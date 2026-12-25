@@ -34,6 +34,9 @@ try{
   p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|WebGL context lost/i.test(m.text()))errors.push(m.text())})
   await p.goto(url);await p.waitForFunction(()=>window.__tidalFrame?.n>1)
   await p.locator('#openGarage').click();await p.locator('#garageBody').click()
+  const ids=await p.locator('#bodyParts [role=group]').evaluateAll(rows=>rows.map(r=>[...r.querySelectorAll('button')].map(b=>Number(b.dataset.part))))
+  assert.deepEqual(ids,[[0,1,2,3,5,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,5,4],[0,1,2,3,4,5]])
+  assert.equal(await p.locator('#bodyParts [role=group] button:last-child.signaturePart').count(),5)
   const stock=await p.evaluate(()=>window.__tidalFrame.faces)
   async function fit(group,part,kit,extra,img){
     const row=p.locator('#bodyParts [role="group"][aria-label="'+group+'"]')

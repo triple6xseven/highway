@@ -125,9 +125,11 @@ function installBodyShop(saved,commit,preview,leaveLooks){
       return b
     }
     options.forEach((name,part)=>button(part,name))
+    // The premium coachwork is the final (and wider) display column.
+    // Keep persisted part IDs and the sparse per-ID button ledger unchanged.
+    if(workshopNames[slot])button(workshopPart,workshopNames[slot])
     const signature=button(signaturePart(slot),'')
     signature.className='signaturePart'
-    if(workshopNames[slot])button(workshopPart,workshopNames[slot])
     parts.append(row)
     return {buttons,signature,selected:null}
   })

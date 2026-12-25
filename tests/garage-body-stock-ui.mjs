@@ -73,8 +73,11 @@ try{
   assert.equal(await el('bodyPanel').locator('select:visible').count(),0)
   for(const [slot,label] of ['Front','Skirts','Arches','Rear','Wing'].entries()){
     const row=el('bodyParts').getByRole('group',{name:label,exact:true})
-    const parts=row.locator('button'),n=slot===4?6:5
+    const parts=row.locator('button'),n=slot===0||slot===3||slot===4?6:5
     assert.equal(await parts.count(),n)
+    assert.equal(await parts.last().getAttribute('class'),'signaturePart')
+    assert.equal(await parts.last().getAttribute('data-part'),String(slot===4?5:4))
+    if(slot===0||slot===3)assert.equal(await parts.nth(n-2).getAttribute('data-part'),'5')
     for(const button of [parts.last(),parts.nth(1)]){
       await button.scrollIntoViewIfNeeded()
       const box=await button.boundingBox()
