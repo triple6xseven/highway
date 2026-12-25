@@ -32,7 +32,7 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().resourceType()!=='media'?r.continue():r.abort())
   await page.goto(origin+'/far-phase')
   const result=await page.evaluate(async useBase=>{
-    const [T,{makeFarPass,buildFarPass},{mountainSampler,tougeCourse}]=await Promise.all([
+    const [T,{makeFarHorizon:makeFarPass,buildFarPass},{mountainSampler,tougeCourse}]=await Promise.all([
       import('/node_modules/three/build/three.module.js'),import('/src/touge-far.js'),import('/src/touge-track.js')])
     const baseline=useBase?await import('/src/__far_phase_baseline.js'):null
     const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true}),gl=renderer.getContext()

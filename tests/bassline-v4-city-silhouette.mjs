@@ -26,9 +26,9 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().resourceType()!=='media'?r.continue():r.abort())
   await page.goto(origin+'/probe')
   const rows=await page.evaluate(async ref=>{
-    const [T,{makeFarPass},{mountainSampler,tougeCourse}]=await Promise.all([
+    const [T,{makeFarHorizon:makeFarPass},{mountainSampler,tougeCourse}]=await Promise.all([
       import('/node_modules/three/build/three.module.js'),import('/src/touge-far.js'),import('/src/touge-track.js')])
-    const baseline=ref&&(await import('/src/__old-far-silhouette.js')).makeFarPass
+    const baseline=ref?(await import('/src/__old-far-silhouette.js')).makeFarPass:null
     const render=new T.WebGLRenderer({alpha:true,antialias:false,preserveDrawingBuffer:true}),gl=render.getContext()
     const W=736,H=384;render.setSize(W,H,false);render.setClearColor(0,0)
     const cam=new T.PerspectiveCamera(54,W/H,.1,850),basis=new T.Matrix4(),Y=new T.Vector3(0,1,0),P=new T.Vector3()

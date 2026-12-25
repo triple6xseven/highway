@@ -1116,7 +1116,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   let emergenceMaterials,bassMaterials
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
-    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-kinetic-lit-architecture'
+    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-v5-ceramic-metal-architecture'
     const quiet={value:new Float32Array(16)},silent={value:0},still={value:new T.Vector3()}
     body.customProgramCacheKey=()=>key
     body.onBeforeCompile=function(shader,renderer){
@@ -1130,10 +1130,12 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         attribute float bassSignal;
         uniform float musicBands[16],musicBass,musicLevel,musicPulse;
         uniform vec3 musicEnergy,musicPhase,musicAccent;
-        varying float bassGlow,bassSweep,bassHue,bassStroke;
+        varying float bassGlow,bassSweep,bassHue,bassStroke,bassMaterial;
+        varying vec3 bassPosition;
         float boundedMusic(float x){return x>=0.&&x<=1.?x:0.;}
       `+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
         float energy=floor(bassSignal*.0625)/15.;
+        bassMaterial=energy;bassPosition=position;
         float bin=mod(bassSignal,16.);
         float frequency=boundedMusic(musicBands[int(bin+.5)]);
         float low=max(boundedMusic(musicBass),.25*(boundedMusic(musicBands[0])+boundedMusic(musicBands[1])+boundedMusic(musicBands[2])+boundedMusic(musicBands[3])));
@@ -1160,12 +1162,29 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         bassSweep=energy*clamp(.60*E.y*scan+.28*E.z*fine+.10*pulse*wave,0.,1.);
         bassHue=clamp(.48+.30*vertical+.19*traverse,0.,1.);
       `)
-      shader.fragmentShader='varying float bassGlow,bassSweep,bassHue,bassStroke;\n'+shader.fragmentShader
+      shader.fragmentShader='varying float bassGlow,bassSweep,bassHue,bassStroke,bassMaterial; varying vec3 bassPosition;\n'+shader.fragmentShader
         .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
         .replace('#include <color_fragment>',`#include <color_fragment>
           // Real fascia, glazing, speaker cones, light pipes and trim.
           // Preserve their dark night-time design in silence; add energy
           // only to tagged physical surfaces instead of flashing the view.
+          // Retain the Blender-authored pigments but reveal the actual
+          // bevels, relief and recesses with a directional ceramic/metal
+          // response. No extra light, normal texture or render pass.
+          if(bassMaterial>.18){
+            vec3 raw=cross(dFdx(bassPosition),dFdy(bassPosition));
+            vec3 normal=raw/max(length(raw),.0001);
+            vec3 rawView=cross(dFdx(hwEye),dFdy(hwEye));
+            vec3 nv=rawView/max(length(rawView),.0001);
+            float light=abs(dot(normal,normalize(vec3(.48,.79,-.38))));
+            float side=abs(dot(normal,normalize(vec3(-.84,.22,.49))));
+            float facing=clamp(abs(dot(nv,normalize(-hwEye))),0.,1.);
+            float fresnel=(1.-facing)*(1.-facing)*(1.-facing);
+            float gloss=smoothstep(.35,.91,bassMaterial);
+            vec3 reflection=mix(vec3(.055,.075,.19),vec3(.24,.065,.028),side);
+            diffuseColor.rgb=diffuseColor.rgb*(.82+.31*light+.10*side)
+              +reflection*fresnel*(.20+.50*gloss)+reflection*gloss*light*.09;
+          }
           float e=clamp(bassGlow,0.,1.);
           vec3 spectral=mix(vec3(.08,.78,1.),vec3(1.,.06,.53),bassHue);
           diffuseColor.rgb=diffuseColor.rgb*(1.+1.45*e)+e*vec3(.14,.028,.24)

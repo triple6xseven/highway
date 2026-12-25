@@ -39,16 +39,18 @@ test('route16 occupies old opaque batches with immutable one-byte music tags, re
       assert.equal(part.children.length,2,'no new scene objects per tile')
       const g=part.children[0].geometry,lights=g.attributes.bassSignal
       assert(lights&&lights.array instanceof Uint8Array&&lights.count===g.attributes.position.count)
-      assert(g.attributes.position.count<65536)
+      assert(g.attributes.position.count<13000 && g.index.count/3<12000,'bounded individual streamed tile')
       const {start,count}=g.userData.lookouts
       groups.push({name:'Bassline/'+s,positions:g.attributes.position.array,indices:g.index.array.subarray(start,start+count)})
       tags.push(lights);faces+=g.index.count/3
-      bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)
+      const tileBytes=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)
+      assert(tileBytes<380000,JSON.stringify({s,tileBytes}));bytes+=tileBytes
       for(const v of lights.array)if(v>=16){bins.add(v%16);if(v>=192)luminous++}
     }
     assert.equal(bins.size,16)
     assert(luminous>6000,'continuous actual rails, fascia, architecture lights should respond')
-    assert(faces<90000&&bytes<2950000,JSON.stringify({faces,bytes}))
+    // Blender hero LOD raises total authored detail without extra tile draw calls.
+    assert(faces<106000&&bytes<3400000,JSON.stringify({faces,bytes}))
     const envelope=roadCorridor({min:-180,max:course.length+180,step:.25,width:course.halfWidth,margin:0,
       point:(s,x)=>course.point(s,x,{})})
     const {hits,examples}=auditProps(envelope,groups,{bottom:-.05,top:4.4})

@@ -17,9 +17,22 @@ palette={
  'black':0x170e35,'deep':0x251936,'blue':0x342659,'shell':0x59457e,'steel':0xa2a6bd,
  'chrome':0xd5c4d9,'rim':0x6f578e,'violet':0xad6dff,'pink':0xff4cbd,'white':0xffecdf,
  'amber':0xffa45d,'cyan':0x47f3ff,'glass':0x24478c,
+ 'umber':0x2d1d39,'oxide':0x344354,'copper':0xb35755,'gold':0xf3b786,'brass':0x995c4d,
+ 'ceramic':0xe1bcd1,'lagoon':0x156472,'turquoise':0x46bdb8,'ice':0xb8dedb,
+ 'carmine':0xaa3768,'indigo':0x383875,'low':0xff765d,'middle':0x61efd3,'upper':0xfcecaa,
  'darkpink':0xa8378e,'speaker':0x332454,'cone':0x56408e,'rubber':0x17112f
 }
-emit={'cyan','pink','amber','white','violet'}
+# A single pigment identity survives all three distances. The six civic
+# instruments are a family, not the same grey building stamped six times.
+liveries={
+ 'studio':{'shell':'lagoon','rim':'brass','steel':'gold','blue':'indigo'},
+ 'stack':{'rim':'copper','glass':'lagoon','steel':'gold'},
+ 'cassette':{'shell':'turquoise','rim':'brass','steel':'ice'},
+ 'pylon':{'shell':'copper','rim':'lagoon','steel':'gold'},
+ 'skyline':{'shell':'lagoon','blue':'indigo','steel':'copper','rim':'brass'},
+ 'relay':{'shell':'carmine','rim':'brass','steel':'gold','blue':'indigo'}}
+emit={'cyan','pink','amber','white','violet','low','middle','upper'}
+metal={'steel','chrome','rim','copper','gold','brass','oxide'}
 names=list(palette)
 mats=[]
 for name,h in palette.items():
@@ -27,8 +40,8 @@ for name,h in palette.items():
     rgb=[c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4 for c in sr]
     m=bpy.data.materials.new(name);m.diffuse_color=(*rgb,1);m.use_nodes=True
     bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*rgb,1)
-    bs.inputs['Metallic'].default_value=.82 if name in ('steel','chrome','rim') else .24
-    bs.inputs['Roughness'].default_value=.24 if name in ('steel','chrome','rim') else .52
+    bs.inputs['Metallic'].default_value=.82 if name in metal else .24
+    bs.inputs['Roughness'].default_value=.24 if name in metal else .52
     if name in emit:bs.inputs['Emission Color'].default_value=(*rgb,1);bs.inputs['Emission Strength'].default_value=.9
     mats.append(m)
 def bl(v):return (v[0],-v[2],v[1])
@@ -43,7 +56,8 @@ class Part:
     def flush(self,label):
         m=bpy.data.meshes.new(label);m.from_pydata([bl(v) for v in self.v],[],self.f);m.update()
         for mat in mats:m.materials.append(mat)
-        m.polygons.foreach_set('material_index',self.tags)
+        livery=liveries.get(self.name.removesuffix('-lod'),{})
+        m.polygons.foreach_set('material_index',[names.index(livery.get(names[t],names[t])) for t in self.tags])
         o=bpy.data.objects.new(label,m);self.collection.objects.link(o)
         self.v=[];self.f=[];self.tags=[]
     def tiers(self,x,z,rows,tags,bevel=.22):
@@ -402,9 +416,214 @@ def relay(far=False):
     a.glint(0,Y+.42,Z-2.21,'pink',.67)
     a.flush('Concave radio telescope, feed tripod and domed observatory gallery');return a
 
+# Hero assemblies. These parts are nested under their parent in the atlas:
+# the approach tier and the first-person listening tier share one core rather
+# than transmitting it twice. Small manufactured parts are not stamped into
+# the skyline; only the six named headline installations use these meshes.
+def jewel_arc(a,x,y,z,r,depth,start,end,n,faces,tilt=0):
+    """Sweep a lathe section over just part of a turn; seal both reveals."""
+    C=cos(tilt);S=sin(tilt)
+    def ring(t):
+        return [(x+cos(t)*(r+u)*C+(z0+depth)*S,
+                 y+sin(t)*(r+u),z+(z0+depth)*C-cos(t)*(r+u)*S) for u,z0,_ in faces]
+    last=ring(start);a.face('umber',last[::-1])
+    for j in range(1,n+1):
+        this=ring(start+(end-start)*j/n)
+        for k,(_,__,col) in enumerate(faces):
+            l=(k+1)%len(faces);a.q(col,last[k],last[l],this[l],this[k])
+        last=this
+    a.face('umber',last)
+def plate(a,x,y,z,rings,angles,inks):
+    """Hollow warped leaf construction: fold relief, coloured chamfers, open gaps."""
+    n=len(angles);rows=[]
+    for rad,depth,twist,gather in rings:
+        rows.append([(x+rad*cos(t+twist),y+rad*sin(t+twist),z+depth+gather*sin(pi*j/(n-1))) for j,t in enumerate(angles)])
+    for i,(A,B) in enumerate(zip(rows,rows[1:])):
+        for j in range(n-1):a.q(inks[min(j,len(inks)-1)],A[j],A[j+1],B[j+1],B[j])
+def fret(a,path,half,thick,colors):
+    """Open-back folded ceramic ribbon: rounded visible ridge and warm underside."""
+    pts=[Vector(p) for p in path];rows=[]
+    for i,p in enumerate(pts):
+        tangent=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
+        U=tangent.cross(Vector((0,0,1)))
+        if U.length_squared<1e-8:U=tangent.cross(Vector((0,1,0)))
+        U.normalize();V=tangent.cross(U).normalized()
+        rows.append([tuple(p+U*(half*w)+V*(thick*d)) for w,d in [(-1,0),(-.78,.74),(.18,1),(.85,.70),(1,0)]])
+    for A,B in zip(rows,rows[1:]):
+        for j,col in enumerate(colors):a.q(col,A[j],A[j+1],B[j+1],B[j])
+def studio_detail(a):
+    # The Signal Opera: a pair of swan-necked brass exhausts surround the
+    # entrance while the instrument above opens like a pair of aerial harps.
+    # Sheet-metal folds roll from the deep portico to the upper tower face.
+    for s in [-1,1]:
+        path=[(s*2.00,4.73,-7.03),(s*3.48,5.32,-7.20),(s*4.70,7.44,-6.76),
+          (s*5.64,11.38,-5.61),(s*6.66,16,-4.58),(s*7.65,19.86,-3.69),
+          (s*8.01,22.26,-3.01),(s*7.86,23.30,-2.14)]
+        fret(a,path,.72,.48,('umber','copper','gold','brass'))
+        for i in range(5):
+            f=i/4;X=s*(2.49+f*3.88);Y=9.0+f*8.98;Z=-5.66+.98*f
+            tube(a,[(X,9.21,Z),(X+s*.17,Y+1.50,Z-.07),(X+s*.52,Y+2.35,Z+.24)],.097 if i%2 else .14,
+              ('gold','umber','brass','upper'),4)
+        # Living glass breaks at every storey; masonry wraps behind and is
+        # visible between the champagne mullions and recessed glaze panels.
+        for h in [9.6,13.7,17.8]:
+            pts=[(s*2.78,h+.48,-4.15),(s*4.42,h-.36,-4.79),(s*7.32,h-.22,-4.95),(s*9.17,h+.41,-4.05)]
+            fret(a,pts,.31,.25,('oxide','ceramic','middle','gold'))
+    # A machined armillary hangs in the atrium. Inner eight dispersive petals
+    # twist through depth around an open gold iris, not a painted flat disk.
+    for j in range(8):
+        t=j*pi/4
+        plate(a,0,12.25,-3.36,[(1.20,-.26,.42,.04),(2.14,-.94,.28,.26),(3.00,-.37,.04,.05)],
+          [t+q for q in [0,.10,.26,.45,.61]],['gold','turquoise','lagoon','upper'])
+    disk(a,0,12.25,-3.45,[(3.12,.08,'umber'),(3.21,-.19,'gold'),(3.16,-.39,'brass'),
+      (3.02,-.44,'copper'),(2.98,-.28,'umber')],32)
+    for s in [-1,1]:
+        tube(a,[(s*2.88,13.39,-3.37),(s*3.38,15.92,-2.52),(s*3.43,19.08,-1.47)],.13,'gold',5)
+    # Fluted cupolas break up the two broad polygon caps. Open oculi sit
+    # inside copper scale armour, visible from the descending camera above.
+    for sign,h in [(-1,28.07),(1,25.05)]:
+        X=sign*6.58
+        for k in range(12):
+            t=k*pi/6
+            path=[(X+r*cos(t+u),y,1.15+d*sin(t+u)) for r,d,y,u in
+                  [(3.94,4.27,h-3.84,.045),(3.72,4.05,h-2.60,.045),(2.87,3.10,h-1.42,.09),(1.54,1.70,h-.19,.15)]]
+            fret(a,path,.18,.13,('umber','copper','gold','brass'))
+        Z=-2.76
+        disk(a,X,h-3.70,Z,[(.98,.16,'umber'),(1.02,-.05,'gold'),(.84,-.19,'brass'),
+           (.65,-.22,'middle'),(.49,-.13,'lagoon'),(.28,-.20,'turquoise')],24)
+    a.flush('01 Signal Opera | tension harps, dichroic atrium and swept horn cheeks')
+def stack_detail(a):
+    # Three opposed centrifugal impellers. Blade camber and overlap have
+    # physical depth; looking through the blade gaps reveals the spine.
+    for j,(x,y,r,z,tlt) in enumerate([(-.32,4.17,3.45,-.18,-.16),(.44,10.05,2.87,.15,.13),(-.32,15.10,2.12,.43,-.14)]):
+        n=(11,9,7)[j];col=('low','middle','upper')[j];rot=(-1 if j==1 else 1)
+        for i in range(n):
+            t=i*2*pi/n+.27*j
+            plate(a,x,y,z,[(r*.29,-.48,rot*.50,.08),(r*.54,-.74,rot*.32,.24),
+              (r*.77,-.66,rot*.12,.16),(r*.86,-.41,0,.03)],
+              [t+q*2*pi/n for q in [0,.18,.42,.62,.79]],
+              ['gold',('carmine','lagoon','indigo')[j],('copper','turquoise','ice')[j],col])
+        for k in range(3):
+            t=k*2*pi/3+j*.24
+            jewel_arc(a,x,y,z,r*.95,-.32,t+.04,t+1.91,8,
+               [(-.09,.04,'umber'),(-.08,-.09,'gold'),(.03,-.16,col),(.10,-.04,'brass')],tlt)
+        disk(a,x,y,z,[(r*.31,-.34,'umber'),(r*.32,-.64,'brass'),(r*.28,-.85,col),(r*.18,-.93,'indigo'),(r*.145,-.71,'umber')],24)
+    a.flush('02 Cyclotron press | cambered impellers, split locking rings, sunken jewel hubs')
+def cassette_detail(a):
+    # A playable cathedral instrument, not a rectangular portal. A vaulted
+    # metal acoustic ceiling refracts into 18 alternating optical cells.
+    n=36
+    for side in [-1,1]:
+        pts=[]
+        for j in range(n+1):
+            t=j*pi/n;bow=sin(t)
+            pts.append((10.98*cos(t),7.89+4.49*bow-.31*sin(3*t),side*(2.34-.72*bow**2)))
+        fret(a,pts,.26,.19,('umber','ceramic','gold','middle' if side>0 else 'low'))
+    for i in range(18):
+        t=(i+.52)*pi/18;d=.051
+        # Four stepped rows running along depth. Alternating thick ceramic
+        # keys curl away from their black recess; gaps show the sky through.
+        A=[]
+        for Z,drop,r in [(-1.88,.18,10.96),(-1.13,.53,10.86),(-.03,.86,10.81),(.98,.56,10.91),(1.85,.13,10.97)]:
+            row=[]
+            for off,fold in [(-d,-.06),(-d*.64,.09),(d*.63,.12),(d,-.04)]:
+                q=t+off;row.append((r*cos(q),7.95+4.54*sin(q)-drop+fold,Z))
+            A.append(row)
+        for U,V in zip(A,A[1:]):
+            for k,ink in enumerate(['gold',('ceramic','carmine','lagoon')[i%3],'brass']):a.q(ink,U[k],U[k+1],V[k+1],V[k])
+        tube(a,[(10.7*cos(t),8.08+4.30*sin(t),-1.82),(10.7*cos(t),8.02+4.30*sin(t),-2.03)],.12,'upper',5)
+    for s in [-1,1]:
+        for j in range(4):
+            X=s*(9.77+.77*j);H=3.0+j*.92
+            path=[(X,1.08,-1.98),(X,2.10,-2.13),(X+s*.14,H,-1.98),(X+s*.21,H+.34,-2.17)]
+            tube(a,path,.23,'copper',8)
+            disk(a,X+s*.21,H+.34,-2.32,[(.32,.19,'brass'),(.32,.02,'gold'),(.25,-.08,'oxide'),(.18,-.10,'middle'),(.13,.04,'umber')],14)
+    a.flush('03 Chromatic nave | chromed pipe chests, folded ceramic carillon and light reveals')
+def pylon_detail(a):
+    # Tesla valve lantern: staggered glass gas capsules with copper cathodes
+    # and a stack of three finned resonators. Its outline still clears road.
+    for j,(Y,R,H,col) in enumerate([(2.72,1.29,1.50,'low'),(7.23,1.05,1.60,'middle'),(11.04,.94,1.50,'upper')]):
+        for k in range(6):
+            t=k*pi/3+j*.30;X=R*cos(t);Z=R*sin(t)
+            rows=[(Y,.18,.18,'umber'),(Y+.08,.28,.28,'gold'),(Y+.26,.25,.25,'ice'),(Y+.41,.26,.26,col),
+              (Y+H-.35,.26,.26,'lagoon'),(Y+H-.12,.19,.19,'brass'),(Y+H,.12,.12,'umber')]
+            round_tower(a,X,Z,rows,8,caps=False)
+        # Inverted fluted ring: six ports, rim and intersecting inner stem
+        # give a material transition visible from either side of the road.
+        for k in range(2):
+            h=Y-.34-.25*k;r=R*(1.17+.08*k)
+            round_tower(a,0,0,[(h,r*.78,r*.78,'umber'),(h+.07,r,r,'gold'),(h+.15,r*.98,r*.98,'copper'),
+              (h+.20,r*.82,r*.82,'brass')],18,caps=False)
+    for k in range(3):
+        t=k*pi*2/3
+        path=[(r*cos(t+u),h,r*sin(t+u)) for r,h,u in [(1.74,1.03,0),(1.55,3.94,.24),
+              (1.56,6.91,.73),(1.35,9.24,1.30),(1.20,11.91,1.64),(1.01,13.87,2.05)]]
+        tube(a,path,.11,('gold','copper','brass','darkpink','brass','gold'),6)
+    a.flush('04 Thermionic lantern | three banks of glass valves, anode fins and feeder wires')
+def skyline_detail(a):
+    # Skyline behaves like the pipes of a nocturnal theatre organ. The mouths
+    # are not decals: cut-away barrels, bevelled gold lips and dark recessed
+    # throats sit in front of one another and read in the driving camera.
+    for j in range(13):
+        X=-13.30+2.22*j;Z=-5.60+.56*sin(j*.90)
+        H=4.2+5.73*sin((j+.65)*pi/13)**2+1.68*(j%3);R=.54+.05*(j%4)
+        round_tower(a,X,Z,[(.83,R*.86,R*.86,'umber'),(1.05,R,R,'brass'),(1.48,R,R,'copper'),
+           (H-.96,R*.90,R*.90,'gold'),(H-.76,R*.96,R*.96,'turquoise')],12,caps=False)
+        # Functional pipe embouchure with a recessed black cavity and a
+        # physically oblique mouth cut, rather than a gold painted cylinder.
+        rows=[]
+        for r,y,fold in [(R*.96,H-.76,0),(R,H-.46,.22),(R,H+.18,.62),(R*.88,H+.24,.62),(R*.82,H-.15,.34)]:
+            rows.append([(X+r*cos(i*2*pi/16),y+fold*sin(i*2*pi/16),Z+r*sin(i*2*pi/16)) for i in range(16)])
+        for k,(A,B) in enumerate(zip(rows,rows[1:])):
+            for i in range(16):n=(i+1)%16;a.q(('copper','gold','upper','umber')[k],A[i],A[n],B[n],B[i])
+    for i,(x,h,z,r) in enumerate([(-10.9,10.60,-5.51,2.04),(-5.3,14.18,-2.09,2.27),(1.8,16.15,-5.54,2.31),(10.4,12.25,-2.16,2.54)]):
+        for j in range(5):
+            w=(j+1)*r/5
+            fret(a,[(x-w,h-.95,z),(x-w*.88,h+.24,z-.25),(x,h+.69+w*.45,z-.34),
+               (x+w*.88,h+.24,z-.25),(x+w,h-.95,z)],.10,.09,('umber','gold','ice','middle'))
+    # Long stage-sized scallops replace the blank upper walls. Their glazing
+    # bands step back behind seven raised copper facets on each distinct crown.
+    for x,z,rx,rz,h in [(-11,-1.2,4.05,4.30,13.1),(-5.3,2.23,3.92,4.30,17.3),(1.85,-.55,4.58,5.10,21.2),(10.4,1.95,4.30,4.15,16.0)]:
+        for i in range(7):
+            t=-pi+(i+.5)*pi/7
+            rings=[(h*.685,.85*rx,.89*rz,.03),(h*.77,.84*rx,.89*rz,.19),(h*.90,.81*rx,.85*rz,.10),(h*.962,.60*rx,.66*rz,.0)]
+            parts=[]
+            for y,R,D,bulge in rings:
+                parts.append([(x+(R+q*bulge)*cos(t+o),y,z+(D+q*bulge)*sin(t+o)) for o,q in [(-.175,0),(-.116,1),(.08,1.55),(.15,0)]])
+            for U,V in zip(parts,parts[1:]):
+                for k,ink in enumerate(['gold','ice' if i%2 else 'turquoise','brass']):a.q(ink,U[k],U[k+1],V[k+1],V[k])
+    a.flush('05 Aeolian works | cutaway organ mouths and stepped theatre canopies')
+def relay_detail(a):
+    # A radio camera with an enormous iris: ten iridescent waveguide vanes
+    # peel off a deep chamber and terminate on a three-piece copper knuckle.
+    x=0;Y=5.86;Z=-.76
+    for j in range(10):
+        t=j*pi/5
+        plate(a,x,Y,Z,[(.49,-.09,.42,.02),(1.02,-.27,.36,.19),(1.97,-.50,.24,.28),(2.90,-.54,.08,.17),(3.42,-.22,0,.03)],
+           [t+q for q in [0,.13,.27,.39,.51]],['gold','copper' if j%2 else 'lagoon','carmine' if j%2 else 'turquoise','middle'])
+    for k in range(3):
+        t=k*2*pi/3+.48
+        jewel_arc(a,0,Y,Z,3.56,-.11,t+.03,t+1.87,16,
+          [(-.14,.08,'umber'),(-.09,-.17,'gold'),(.04,-.20,'upper'),(.11,-.04,'brass')])
+        X=3.05*cos(t);H=Y+3.05*sin(t)
+        path=[(X,H,-1.06),(X*.70,Y+(H-Y)*.70,-1.58),(X*.32,Y+(H-Y)*.32,-2.10),(X*.12,Y+.37+(H-Y)*.12,-2.30)]
+        tube(a,path,.13,('gold','copper','brass','upper','oxide','gold'),6)
+    disk(a,0,Y+.39,-2.22,[(.58,.15,'umber'),(.62,-.13,'gold'),(.52,-.30,'brass'),(.39,-.35,'upper'),(.29,-.40,'lagoon'),(.17,-.28,'umber')],32)
+    for s in [-1,1]:
+        # Side trunnions seat in the observatory, with an open arc around
+        # each to stop the dish from appearing to hang impossibly in space.
+        for j in range(3):
+            path=[(s*(1.4+j*.44),1.85,-2.35),(s*(2.13+j*.43),2.65,-2.23),
+              (s*(2.89+j*.38),4.12,-1.58),(s*(3.25+j*.26),5.80,-.71)]
+            fret(a,path,.18,.16,('umber','copper','gold','low'))
+    a.flush('06 Iris observatory | folding apertures, copper trunnions and three-axis receiver')
+
 models=[studio,stack,cassette,pylon,skyline,relay]
 close=[f() for f in models]
 far=[f(True) for f in models]
+detail=[]
+for model,sculpt in zip(models,(studio_detail,stack_detail,cassette_detail,pylon_detail,skyline_detail,relay_detail)):
+    p=Part(model.__name__+'-hero');sculpt(p);detail.append(p)
 def pack(p):
     verts={};idx=[];colors=[]
     for o in sorted(p.collection.objects,key=lambda o:o.name):
@@ -415,7 +634,7 @@ def pack(p):
             else:
                 key=abs(n.dot(Vector((.64,.72,-.26)).normalized()))
                 sheen=abs(n.dot(Vector((-.34,.22,.91)).normalized()))
-                if tag in ('chrome','steel','rim'):shade=max(6,min(13,round(12*(.53+.29*key+.22*sheen**6))))
+                if tag in metal:shade=max(6,min(13,round(12*(.53+.29*key+.22*sheen**6))))
                 else:shade=max(6,min(13,round(12*(.53+.25*key+.18*abs(n.y)))))
             tone=(palette[tag],shade)
             if tone not in colors:colors.append(tone)
@@ -429,16 +648,30 @@ def pack(p):
                 idx.append(verts[key])
     pos=list(verts);bounds=[[round(min(v[i] for v in pos)*.01,2),round(max(v[i] for v in pos)*.01,2)] for i in range(3)]
     def packed(v,t):return base64.b64encode(struct.pack('<'+t*len(v),*v)).decode()
+    def differences(words,stride):
+        # Detail geometry is largely contiguous machining passes. Delta by
+        # component, then zigzag varint: no quantisation beyond the shared
+        # centimetre grid. The browser decodes only on the first hero stamp.
+        last=[0]*stride;out=bytearray()
+        for i,word in enumerate(words):
+            lane=i%stride;d=word-last[lane];last[lane]=word
+            val=2*d if d>=0 else -2*d-1
+            while val>=128:out.append(128+(val&127));val>>=7
+            out.append(val)
+        return base64.b64encode(out).decode()
     print(p.name,len(pos),'vertices',len(idx)//3,'triangles',bounds)
+    if p.name.endswith('-hero'):
+        return dict(codec=1,nv=4*len(pos),ni=len(idx),v=differences([v for pt in pos for v in pt],4),
+                    i=differences(idx,1),tones=colors,bounds=bounds)
     return dict(v=packed([v for p in pos for v in p],'h'),i=packed(idx,'H'),tones=colors,lights=p.lights,bounds=bounds)
 atlas={p.name:pack(p) for p in close+far}
+for p,h in zip(close,detail):atlas[p.name]['detail']=pack(h)
 pathlib.Path(args[0]).write_text(json.dumps(atlas,separators=(',',':'))+'\n')
 for p in far:p.collection.hide_render=True;p.collection.hide_viewport=True
-if len(args)>1:bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(args[1]).absolute()),compress=True)
-if len(args)>2:
+if len(args)>1:
     # Render model line-up, not a fictional live-game shot.
     offsets=[(-15,0,8),(13,0,8),(1,0,-12),(31,0,4),(1,0,31),(-29,0,-10)]
-    for p,loc in zip(close,offsets):
+    for p,loc in zip(close+detail,offsets+offsets):
         for o in p.collection.objects:o.location+=Vector(bl(loc))
     bpy.ops.mesh.primitive_plane_add(size=350,location=(0,0,-.08));m=bpy.data.materials.new('Studio asphalt');m.diffuse_color=(.046,.026,.057,1);bpy.context.object.data.materials.append(m)
     bpy.ops.object.camera_add(location=(40,92,42));cam=bpy.context.object
@@ -451,4 +684,6 @@ if len(args)>2:
     sc.world=bpy.data.worlds.new('Bassline night');sc.world.color=(.17,.17,.27)
     sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=False
     sc.render.resolution_x=1360;sc.render.resolution_y=820;sc.render.resolution_percentage=100
-    sc.render.filepath=str(pathlib.Path(args[2]).absolute());bpy.ops.render.render(write_still=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(args[1]).absolute()),compress=True)
+    if len(args)>2:
+        sc.render.filepath=str(pathlib.Path(args[2]).absolute());bpy.ops.render.render(write_still=True)

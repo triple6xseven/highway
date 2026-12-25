@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {eclipseBranchBounds} from './course-design/eclipse-cathedral.js'
+import {makeBasslineCityLayer} from './course-design/bassline-v5-city.js'
 import {basslineMusicUniforms,basslineMusicGLSL} from './touge-bassline-sky.js'
 
 // Standalone routes own one extra depth-tested batch beyond their detailed
@@ -388,7 +389,7 @@ export function buildFarPass(route,sampler){
   return geometry
 }
 
-export function makeFarPass(parent,u={}){
+export function makeFarHorizon(parent,u={}){
   const eye={value:new T.Vector3()},lap={value:new T.Vector3()},mist={value:new T.Color()},reach={value:maxReach}
   const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
   // Cathedral's far landmarks never approach the drivable deck. They can
@@ -619,4 +620,17 @@ export function makeFarPass(parent,u={}){
     if(mesh){mesh.geometry.dispose();mesh.material.dispose()}
     else release()
   }}
+}
+
+// Keep the original sub-1000-triangle horizon independently measurable. The
+// three Blender districts and their LOD bank exist only while on pass 16.
+export function makeFarPass(parent,u={}){
+  const horizon=makeFarHorizon(parent,u)
+  let city
+  return {update(index,sampler,translation,eye,lap){
+    horizon.update(index,sampler,translation,eye,lap)
+    if(index===16)(city??=makeBasslineCityLayer(parent,u)).update(sampler,translation,eye,lap)
+    else if(city){city.release();city=null}
+  },release(next){horizon.release(next);city?.release();city=null},
+  parkGPU(){horizon.parkGPU();city?.parkGPU()},lost(){horizon.lost();city?.lost()}}
 }

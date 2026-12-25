@@ -64,6 +64,7 @@ export function buildBasslineKinetic(sampler,halfWidth){
   // Deliberately bevel the plinths rather than using a floating sphere or a
   // glowing billboard. Alternating reflective facets read as ceramic alloy.
   function pedestal(rows,sides=8){
+    joint(-1) // buried foundations remain beneath the close instruments
     let last
     for(const [y,r,ink,glow=0] of rows){
       const ring=[]
@@ -200,6 +201,7 @@ const vertexShader=`
   attribute vec2 kineticBasis;
   attribute vec4 kineticSignal,kineticJoint;
   varying vec3 engraving;
+  varying vec2 atelierLOD;
   varying vec3 eye,hue;
   float bounded(float v){return v>=0.&&v<=1.?v:0.;}
   vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
@@ -254,6 +256,7 @@ const vertexShader=`
     float emission=enamel*clamp(.97*band+.64*energy+.46*pulse+.22*level+.17*bass,0.,1.25);
     hue=color*(1.+.62*emission);
     float n=floor(dot(observer-kineticAnchor,lap)/max(dot(lap,lap),1.)+.5);
+    atelierLOD=vec2(distance(observer,kineticAnchor+n*lap),part<-.5?q.y-.18:100.);
     vec2 b=kineticBasis;
     vec3 p=kineticAnchor+n*lap+vec3(q.x*b.x+q.z*b.y,q.y,q.x*b.y-q.z*b.x);
     vec4 pos=modelViewMatrix*vec4(p,1.);eye=pos.xyz;
@@ -261,7 +264,8 @@ const vertexShader=`
   }
 `
 const fragmentShader=`
-  uniform float valleyRange;
+  uniform float valleyRange,atelierReach;
+  varying vec2 atelierLOD;
   varying vec3 eye,hue;
   varying vec3 engraving;
   ${coverageGLSL}
@@ -270,6 +274,10 @@ const fragmentShader=`
     // details. Preserve that tier on mobile while dissolving into the valley.
     float d=length(eye),reach=1.35*valleyRange;
     if(dissolve(d,.82*reach,reach))discard;
+    // Keep buried footings, but never let the old facets stick through a
+    // carved cheek, bell mouth or aperture near the player. A short overlap
+    // in the handover accommodates the elevated pivots of the old kit.
+    if(atelierReach>0.&&atelierLOD.y>0.&&!dissolve(atelierLOD.x,.60*atelierReach,.84*atelierReach))discard;
     float u=engraving.x*.8;
     float aa=max(fwidth(u),.015);
     float line=(1.-smoothstep(.055,.055+aa,abs(fract(u+.5)-.5)))*(1.-smoothstep(.22,.62,aa));
@@ -293,28 +301,162 @@ const fragmentShader=`
   }
 `
 
+// The Blender instruments are an optional near tier. Loading a different
+// pass does not fetch/decode the library. One immutable kit per instrument,
+// at most three instanced draws, no texture, shadow map, timer or audio copy.
+// The existing 4,800-triangle sculpture garden remains the far silhouette.
+const instrumentVertex=`
+  attribute vec4 fittings,seat;
+  attribute vec2 basis;
+  uniform vec3 observer,musicEnergy,musicPhase,musicAccent;
+  uniform float musicBands[16],musicActive,musicPulse,reach;
+  varying vec3 eye,polish,meta;
+  varying vec2 lighting;
+  vec2 turn(vec2 p,float a){return mat2(cos(a),sin(a),-sin(a),cos(a))*p;}
+  float safeUnit(float f){return f>=0.&&f<=1.?f:0.;}
+  void main(){
+    vec3 p=position*.01,n=normal;
+    float on=safeUnit(musicActive),part=fittings.y,flex=fittings.w/255.;
+    int bin=int(fittings.z+.5),g=bin<4?0:bin<10?1:2;
+    float e=safeUnit(musicEnergy[g])*on,b=safeUnit(musicBands[bin])*on;
+    float a=safeUnit(musicAccent[g])*on,k=safeUnit(musicPulse)*on;
+    float phase=6.2831853*safeUnit(musicPhase[g])*on;
+    if(part==1.){
+      // A restrained stator surrounds an independently turning impeller.
+      float angle=phase+.24*a+.12*k;
+      p.xy=vec2(0.,24.5)+turn(p.xy-vec2(0.,24.5),angle);
+      n.xy=turn(n.xy,angle);
+    }else if(part==2.){
+      // The per-vertex luthier's weight is exactly zero at each tuning
+      // peg: different strings bow different amounts at their own pitch.
+      float bend=(b*1.72+e*.49+a*.85)*sin(phase+p.y*.19+fittings.z*1.57);
+      p.x+=bend*flex;p.z+=flex*(a*.94+e*.41);
+    }else if(part==3.){
+      // The throat piston strokes along the acoustic bell's actual bore.
+      float angle=.25+6.2831853*float(bin-10)/5.;
+      vec3 axis=normalize(vec3(cos(angle)*.70,.60,sin(angle)*.70));
+      p+=axis*(.37*e+1.50*b+.93*a)*flex;
+    }
+    vec2 h=basis;
+    vec3 anchor=seat.xyz;
+    vec3 wp=anchor+vec3(p.x*h.x+p.z*h.y,p.y,p.x*h.y-p.z*h.x)*seat.w;
+    vec3 wn=vec3(n.x*h.x+n.z*h.y,n.y,n.x*h.y-n.z*h.x);
+    vec4 mv=modelViewMatrix*vec4(wp,1.);eye=mv.xyz;
+    polish=normalMatrix*wn;meta=vec3(fittings.x,flex,distance(observer,anchor));
+    lighting=vec2((part==0.?.14*safeUnit(musicEnergy.y)*on:.64*b+.25*e+.63*a),clamp(meta.z/reach,0.,1.));
+    gl_Position=projectionMatrix*mv;
+  }`
+const instrumentFragment=`
+  varying vec3 eye,polish,meta;
+  varying vec2 lighting;
+  ${coverageGLSL}
+  void main(){
+    if(dissolve(lighting.y,.78,1.))discard;
+    vec3 n=normalize(polish),v=normalize(-eye);
+    if(dot(n,v)<0.)n=-n;
+    vec3 r=reflect(-v,n);
+    float idx=meta.x;
+    vec3 base=idx<.5?vec3(.060,.049,.12):idx<1.5?vec3(.46,.51,.63):
+      idx<2.5?vec3(.91,.34,.075):idx<3.5?vec3(.99,.74,.53):idx<4.5?vec3(.92,.032,.17):
+      idx<5.5?vec3(.012,.78,.73):vec3(.021,.014,.045);
+    float metal=idx<2.5?.96:idx<3.5?.37:.11;
+    float ring=1.-smoothstep(.028,.22,abs(r.y-.13));
+    vec3 sky=mix(vec3(.021,.022,.065),vec3(.59,.20,.31),smoothstep(-.1,.94,r.y));
+    sky+=vec3(.44,.62,.89)*ring+.32*vec3(.99,.62,.35)*smoothstep(.32,.89,dot(r,normalize(vec3(-.6,.37,.74))));
+    float key=.39+.67*max(0.,dot(n,normalize(vec3(-.41,.7,.57))));
+    float edge=pow(1.-clamp(dot(n,v),0.,1.),2.3);
+    vec3 col=base*key+metal*(.18+.58*edge)*sky+.24*metal*ring;
+    if(idx>3.5&&idx<5.5)col=base*(.79+.96*lighting.x)+(.06+.16*lighting.x)*vec3(.72,.58,.68);
+    gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
+
+function unpack(str,Type){
+  const decoded=atob(str),bytes=new Uint8Array(decoded.length)
+  for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i)
+  // Asset is little-endian; the supported WebGL targets use little-endian arrays.
+  return new Type(bytes.buffer)
+}
+export function buildBasslineInstrumentKit(record){
+  const g=new T.InstancedBufferGeometry()
+  g.setAttribute('position',new T.Int16BufferAttribute(unpack(record.p,Int16Array),3))
+  g.setAttribute('normal',new T.Int8BufferAttribute(unpack(record.n,Int8Array),3,true))
+  g.setAttribute('fittings',new T.Uint8BufferAttribute(unpack(record.f,Uint8Array),4))
+  g.setIndex(new T.Uint16BufferAttribute(unpack(record.i,Uint16Array),1))
+  return g
+}
+function nearInstruments(parent,library,uniforms,sampler,halfWidth){
+  const sites=[...basslineKineticAnchors(halfWidth)],reach=uniforms.atelierReach,delta=new T.Vector3()
+  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...uniforms,reach},
+    vertexShader:instrumentVertex,fragmentShader:instrumentFragment})
+  const kits=order.map(kind=>{
+    const g=buildBasslineInstrumentKit(library[kind])
+    const marks=sites.filter(s=>s.kind===kind).map(m=>{
+      // Face the approaching driver's sightline, not a side elevation in a specimen sheet.
+      const yaw=sampler.heading(m.s)+m.side*(kind==='tower'?.28:.49)
+      return {...m,anchor:sampler.point(m.s,m.x,new T.Vector3()),c:Math.cos(yaw),t:Math.sin(yaw)}
+    })
+    g.setAttribute('seat',new T.InstancedBufferAttribute(new Float32Array(4*marks.length),4).setUsage(T.DynamicDrawUsage))
+    g.setAttribute('basis',new T.InstancedBufferAttribute(new Float32Array(2*marks.length),2).setUsage(T.DynamicDrawUsage))
+    g.instanceCount=0
+    const mesh=new T.Mesh(g,material);mesh.name='Bassline Atelier / '+kind
+    mesh.frustumCulled=mesh.matrixAutoUpdate=false;parent.add(mesh)
+    return {mesh,marks,ids:new Int32Array(marks.length).fill(-2147483648),cycles:new Float64Array(marks.length)}
+  })
+  return {update(eye,offset,detail){
+    reach.value=detail<.5?102:detail<1.5?162:196
+    const span2=offset.lengthSq()||1
+    for(const {mesh,marks,ids,cycles} of kits){
+      const g=mesh.geometry,{seat,basis}=g.attributes
+      let n=0,dirty=false
+      for(let i=0;i<marks.length;i++){
+        const m=marks[i],l=Math.round(delta.subVectors(eye,m.anchor).dot(offset)/span2)
+        if(delta.addScaledVector(offset,-l).lengthSq()>reach.value**2)continue
+        if(ids[n]!==i||cycles[n]!==l){
+          ids[n]=i;cycles[n]=l
+          seat.setXYZW(n,m.anchor.x+l*offset.x,m.anchor.y+l*offset.y,m.anchor.z+l*offset.z,m.scale)
+          basis.setXY(n,m.c,m.t);dirty=true
+        }
+        n++
+      }
+      if(dirty)seat.needsUpdate=basis.needsUpdate=true
+      g.instanceCount=n;mesh.visible=n>0
+    }
+  },disposeGPU(){for(const {mesh} of kits)mesh.geometry.dispose()},disposeMaterial(){material.dispose()},
+  release(){for(const {mesh} of kits){mesh.removeFromParent();mesh.geometry.dispose()}material.dispose()}}
+}
+
 // Same ownership as the route meters. Shared uniforms keep split/replay view
 // state local, and all CPU/GPU data remains bounded across Park/Lost/Release.
 export function makeBasslineKinetic(parent,u){
-  let mesh=null
+  let mesh=null,instruments=null,load=null,library=null
   const observer={value:new T.Vector3()},lap={value:new T.Vector3()}
   return {update(sampler,halfWidth,transform,eye,offset){
     if(!mesh){
       const silent={value:0},idle={value:new T.Vector3()}
       const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,
-        uniforms:{observer,lap,valleyRange:u.valleyRange,
+        uniforms:{observer,lap,valleyRange:u.valleyRange,atelierReach:{value:0},
           musicBands:u.musicBands??{value:new Float32Array(16)},musicBass:u.musicBass??silent,
           musicLevel:u.musicLevel??silent,musicPulse:u.musicPulse??silent,musicActive:u.musicActive??silent,
-          musicEnergy:u.musicEnergy??idle,musicPhase:u.musicPhase??idle},
+          musicEnergy:u.musicEnergy??idle,musicPhase:u.musicPhase??idle,musicAccent:u.musicAccent??idle},
         vertexShader,fragmentShader,depthTest:true,depthWrite:true})
       mesh=new T.Mesh(buildBasslineKinetic(sampler,halfWidth),material)
       mesh.name='Bassline Kinetic Sculptures';mesh.frustumCulled=mesh.matrixAutoUpdate=false
       parent.add(mesh)
     }
     observer.value.copy(eye);lap.value.copy(offset)
+    // A view which publishes a detail tier (including the compact tier) can
+    // request the near materials. Diagnostic / far-only consumers need none.
+    if(u.detail&&!load){
+      load=import('./bassline-instrument-library.js').then(m=>{library=m.default},()=>{})
+    }
+    if(library&&!instruments)instruments=nearInstruments(mesh,library,mesh.material.uniforms,sampler,halfWidth)
+    instruments?.update(eye,offset,u.detail?.value)
     mesh.matrix.copy(transform);mesh.matrixWorldNeedsUpdate=true
   },release(){
     if(!mesh)return
+    instruments?.release();instruments=null
     mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();mesh=null
-  },parkGPU(){mesh?.geometry.dispose()},lost(){mesh?.geometry.dispose();mesh?.material.dispose()}}
+  },parkGPU(){mesh?.geometry.dispose();instruments?.disposeGPU()},lost(){mesh?.geometry.dispose();mesh?.material.dispose();instruments?.disposeGPU();instruments?.disposeMaterial()}}
 }

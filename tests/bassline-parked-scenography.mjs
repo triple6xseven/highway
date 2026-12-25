@@ -10,7 +10,8 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=process.argv.find(s=>s.startsWith('--photos='))?.slice(9)
-const v4=process.argv.includes('--v4')
+const v4=process.argv.includes('--v4')||process.argv.includes('--v5')
+const v5=process.argv.includes('--v5')
 const cache=await mkdtemp(join(tmpdir(),'bassline-parked-'))
 const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,logLevel:'error',appType:'custom',server:{host:'127.0.0.1',port:0,hmr:false,watch:null,fs:{allow:[root,await realpath(join(root,'node_modules'))]}}})
 server.middlewares.use('/parked-proof',(_req,res)=>{res.setHeader('content-type','text/html');res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="canvas"></canvas><div id="dash"></div>')})
@@ -27,7 +28,7 @@ try{
       const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)))
       page.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
       await page.goto(origin+'/parked-proof')
-      const result=await page.evaluate(async({v4,layout})=>{
+      const result=await page.evaluate(async({v4,v5,layout})=>{
         const [{makeWorld},{Drift},{tougeCourse,selectPass},{normalizeGraphics},{setWeather},{Radio},{radioSpectrum}]=await Promise.all([
           import('/src/world.js'),import('/src/drift.js'),import('/src/touge-track.js'),import('/src/graphics.js'),import('/src/conditions.js'),import('/src/audio.js'),import('/src/radio-spectrum.js')])
         const g=new Drift(519,29),graphics=normalizeGraphics({adaptiveQuality:false,aa:'none',effects:'full',resolution:100,reflections:'full',shadows:'auto'})
@@ -53,6 +54,7 @@ try{
         for(const station of v4?(layout==='landscape'?[86,540]:[1150,1748]):[86,540,1150,1748]){
           g.player.s=station;g.player.x=0;g.player.v=0
           for(let i=0;i<6;i++){await raf();render(quiet)}
+          if(v5){await new Promise(r=>setTimeout(r,500));for(let i=0;i<3;i++){await raf();render(quiet)}}
           const a=capture();render(steady);const b=capture()
           for(let i=0;i<6;i++){await raf();render(steady,.08)}
           const c=capture()
@@ -89,7 +91,7 @@ try{
         if(gl.getError()!==0||gl.isContextLost())throw Error('GL error before disposal')
         world.dispose()
         return {rows,actual,reduced:compare(reduced,reducedOn),still}
-      },{v4,layout})
+      },{v4,v5,layout})
       assert.deepEqual(errors,[]);assert.equal(result.still.v,0);assert.equal(result.still.vx,0);assert.equal(result.still.station,540)
       for(const row of result.rows){
         assert(row.change.changed>row.change.pixels*.30,'parked world responds beyond EQ');assert(row.kinetic.changed>row.kinetic.pixels*.03,'steady audio drives genuinely different animated frames');assert(row.kinetic.large<row.kinetic.pixels*.1,'bounded motion, no full-frame flashes');assert.equal(row.draws[0],row.draws[3],'mute drops soundfield draw');assert.equal(row.draws[1],row.draws[2],'fixed active draw count');assert(row.draws[1]>=row.draws[0]&&row.draws[1]<=row.draws[0]+1,'at most one audio-only draw')

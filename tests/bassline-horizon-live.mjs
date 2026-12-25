@@ -44,7 +44,7 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   await page.goto(origin+'/horizon-fixture')
   const result=await page.evaluate(async useBase=>{
-    const [T,{passSky},{makeFarPass},{asphalt},{mountainSampler,tougeCourse}]=await Promise.all([
+    const [T,{passSky},{makeFarHorizon:makeFarPass},{asphalt},{mountainSampler,tougeCourse}]=await Promise.all([
       import('/node_modules/three/build/three.module.js'),import('/src/touge-sky.js'),import('/src/touge-far.js'),
       import('/src/asphalt.js'),import('/src/touge-track.js')])
     const legacy=useBase?await Promise.all([import('/src/__baseline-touge-sky.js'),import('/src/__baseline-touge-far.js')]):null

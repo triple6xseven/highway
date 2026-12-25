@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {stampBasslineAsset,basslineAssetBounds} from './bassline-highway-assets.js'
+import {stampListeningCourt} from './bassline-v5-streets.js'
 import {coverageGLSL} from '../visibility.js'
 
 // The six-lane expressway is carried by a chrome-and-ceramic viaduct. The
@@ -23,6 +24,15 @@ const listeningBays=Object.freeze([
   [1145,-1,0],[1278,1,1],[1394,-1,2],[1498,1,0],[1621,-1,1],
   [1773,1,2],[1853,-1,0],[1963,1,1],[2063,-1,2],[2158,1,0],[2283,-1,1],[2358,1,2]
 ])
+// Only eight civic-scale acoustic courts in 2.4 km. The rest remain
+// individual roadside instruments: negative space makes the courts read
+// as destinations rather than continuous fences. No collider is authored.
+const listeningCourts=new Map([[82,'cloister'],[176,'slip'],[235,'tide'],[334,'cloister'],
+  [551,'tide'],[1086,'cloister'],[1773,'slip'],[2158,'tide']])
+// Six distinct close encounters get the sculptor's master. A duplicate
+// campus seen behind a court or back along the verge uses its lower LOD.
+const masterStations=new Set([150,226,420,623,1038,1307])
+const campusBackdrop=new Set([382,738,911,1105,1185,1203,1248,1518,1724,1882,2070,2220,2316])
 // Densest around the broadcast studios; the two sweep stretches open onto
 // separated antenna platforms and distant city masses. Clear the complete
 // 24.8m driving deck rather than scaling a narrow existing road.
@@ -61,7 +71,17 @@ function framePaint(first,end,width,api,pause){
   }
   // Bevelled pier with deliberate highlights, independently upright even
   // under the grade and the two jump crests in the road collision surface.
-  function pier(x,z,w,d,foot,cap,ink=dark){
+  function pier(x,z,w,d,foot,cap,ink=dark,backdrop=false){
+    // Back-campus piers are seen below the road, underneath their LOD
+    // building. The polished octagonal cap is reserved for actual close
+    // encounters; two tapered rectangular rings keep the silhouette.
+    if(backdrop){
+      const R=(Y,W,C)=>[p(x-W,Y,z-d*.5,C,.68),p(x+W,Y,z-d*.5,C,.77),
+        p(x+W,Y,z+d*.5,C,.86),p(x-W,Y,z+d*.5,C,.75)]
+      const a=R(foot,w*.58,ink),b=R(cap-.50,w*.49,lip),c=R(cap,w*.58,chrome)
+      for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],b[j],b[i]);q(b[i],b[j],c[j],c[i])}
+      q(...c);return
+    }
     const corners=[[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]]
     const ring=(y,scale,c)=>corners.map(([u,t],i)=>p(x+w*u*scale,y,z+d*t*scale,c,.65+.13*(i%4)))
     const a=ring(foot,1.20,ink),b=ring(foot+1.35,1.18,chrome),c=ring(cap-.38,1,ink),d0=ring(cap,1.15,chrome)
@@ -73,10 +93,14 @@ function framePaint(first,end,width,api,pause){
   // from the fascia like a bridge bracket, with real tension/compression
   // faces. Its open ends intersect the carrier above and foundation below.
   // This buys the geometry budget for detail actually visible at road level.
-  function footing(k){
+  function footing(k,straight){
     const R=(x,y,w,d)=>[p(k*(x-w),y,-d,dark,.72),p(k*(x+w),y,-d,lip,.72),
       p(k*(x+w),y,d,dark,.63),p(k*(x-w),y,d,0x46305d,.82)]
-    const a=R(half+2.25,-2.8,.90,1.90),b=R(half+2.60,-5.7,.64,1.46),c=R(half+1.90,-16,.46,1.02)
+    const a=R(half+2.25,-2.8,.90,1.90),c=R(half+1.90,-16,.46,1.02)
+    // Alternate single-taper webs below the carriageway. Spend the saved
+    // faces on the glazed studio seen from the actual Tide Court approach.
+    if(straight){for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],c[j],c[i])}return}
+    const b=R(half+2.60,-5.7,.64,1.46)
     for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],b[j],b[i]);q(b[i],b[j],c[j],c[i])}
   }
   // Wrist-height trim post with one visible cast liner, not two stacked
@@ -277,6 +301,7 @@ function framePaint(first,end,width,api,pause){
   }
   const landmark=(s,k,kind,scale,extra=0,mode='close')=>{
     at(s)
+    const lod=mode==='far'?'far':masterStations.has(s)?'hero':campusBackdrop.has(s)||k&&kind==='skyline'?'far':'close'
     const [W,,D]=basslineAssetBounds[kind]
     // Facades address the road in 3/4 view, with a different scale and
     // setback for each functional district. Keep beyond the full deck &
@@ -290,18 +315,19 @@ function framePaint(first,end,width,api,pause){
       // from that slab; avoid another floating rectangular platform.
       for(const a of [-1,1]){
         const X=x+a*Math.min(W*scale*.28,6.8)
-        pier(X,0,Math.max(1.05,W*scale*.09),Math.max(2,D*scale*.36),foot-14,foot-.38,dark)
+        pier(X,0,Math.max(1.05,W*scale*.09),Math.max(2,D*scale*.36),foot-14,foot-.38,dark,lod==='far')
         signal((Math.round(s/36)+(a<0?0:8))%16,12,
           ()=>block(X,foot-3.85,-D*scale*.18,.22,6.6,.22,palette(s,k)))
       }
     }
-    stampBasslineAsset(kind,{v,tri,glow,tag},{x,y:foot,scale,width,grade,yaw,lod:k&&kind==='skyline'?'far':mode})
+    stampBasslineAsset(kind,{v,tri,glow,tag},{x,y:foot,scale,width,grade,yaw,lod})
   }
-  return {at,footing,marker,junction,gallery,frame,band,half,landmark,conduit}
+  const court=(s,k,name)=>{at(s);stampListeningCourt(name,k,half,p,tri,tag)}
+  return {at,footing,marker,junction,gallery,court,frame,band,half,landmark,conduit}
 }
 
 export function* paintBasslineSteps(first,end,width,api,pause){
-  const {at,footing,marker,junction,gallery,frame,band,half,landmark,conduit}=framePaint(first,end,width,api,pause)
+  const {at,footing,marker,junction,gallery,court,frame,band,half,landmark,conduit}=framePaint(first,end,width,api,pause)
   for(const k of [-1,1]){
     // All curves follow the same sampled route ribbon, meeting at section
     // boundaries. Continuous fascia silhouettes conceal the streaming edge.
@@ -321,7 +347,7 @@ export function* paintBasslineSteps(first,end,width,api,pause){
       // Alternating support fins and technical islands create a sense of
       // speed at eye height as the broad skyline remains farther away.
       if((s-first)%32===4){
-        footing(k)
+        footing(k,(s-first)%64!==4)
         junction(k,s)
       }
       if(pause?.())yield
@@ -329,6 +355,11 @@ export function* paintBasslineSteps(first,end,width,api,pause){
   }
   for(const [s,k,kind] of listeningBays)if(s>=first&&s<end){
     gallery(s,k,kind)
+    const chamber=listeningCourts.get(s)
+    if(chamber){
+      if(pause?.())yield
+      court(s,k,chamber)
+    }
     if(pause?.())yield
   }
   for(const display of basslineDisplays(half))if(display.s>=first&&display.s<end){
