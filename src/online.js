@@ -170,6 +170,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let method=navigator.onLine===false?'qr':'lan'
   get('methodLan').setAttribute('aria-pressed',String(method==='lan'))
   let discovery=null,invited=null,inviteTimer
+  const nearbyCards=new Map()
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,host=true,clean=null,ready=false,match=null,inside=false
   let friendCaps={}
@@ -652,6 +653,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const scan=discovery
     discovery=null
     scan?.close()
+    for(const row of nearbyCards.values())row.button.onclick=null
+    nearbyCards.clear()
     get('nearbyRooms').replaceChildren()
   }
   function teardown(){
@@ -1154,7 +1157,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     clean=pairing(get('pairArea'),link,host,()=>close())
   }
   function nearbyStatus(message){
-    get('lanState').textContent=message
+    const state=get('lanState')
+    if(state.textContent!==message)state.textContent=message
     get('lanPanel').classList.toggle('scanning',!!discovery)
   }
   function showDriver(node,who,description){
@@ -1176,7 +1180,14 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const location=world()?'global':'nearby'
     nearbyStatus(list.length?list.length+' '+location+(list.length===1?' room':' rooms'):world()&&discovery.hasHub?
       (discovery.peer.bridge.rooms.size?'Connecting to rooms…':'Connected · No open rooms'):'Looking for rooms…')
-    const buttons=list.map(({info,path,join})=>{
+    const container=get('nearbyRooms'),wasEmpty=!container.children.length,owner=discovery
+    const liveKeys=new Set(list.map(card=>card.key??card.info))
+    for(const [key,row] of nearbyCards)if(!liveKeys.has(key)){
+      row.button.onclick=null
+      row.button.remove()
+      nearbyCards.delete(key)
+    }
+    const buttons=list.map(({key,info,path,join})=>{
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
       const seats=Number.isInteger(info.size)&&info.size>=1&&info.size<=4?info.size:1
@@ -1184,43 +1195,71 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       const rolling=openCard(info)
       const format=mode.length===-5?'3D City · '+(rolling?'Open':seats+'/4'):mode.length===-4?passes[mode.pass||0][0]+' · '+(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?seats+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Live contact':''
-      const button=document.createElement('button')
-      button.className='nearbyDriver'
-      button.classList.toggle('arcade',arcade)
-      button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
-      button.classList.toggle('live',rolling)
-      if(rolling)button.querySelector('b').textContent='Ride ›'
-      showDriver(button,who,(!world()&&path==='bridge'?'Bridge · ':path==='routed'?'Routed · ':'')+format+' · '+(mode.length===-5?'Chertogi Goroda':mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail)
+      const description=(!world()&&path==='bridge'?'Bridge · ':path==='routed'?'Routed · ':'')+format+' · '+(mode.length===-5?'Chertogi Goroda':mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail
+      // Each live LAN entry owns a single button until its connection closes.
+      // A repeated preview must not detach a focused/pressed touch target.
+      const id=key??info
+      let row=nearbyCards.get(id)
+      if(!row){
+        const button=document.createElement('button')
+        button.className='nearbyDriver'
+        button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
+        nearbyCards.set(id,row={button})
+      }
+      const {button}=row
+      const signature=JSON.stringify([who.hero,who.nick,paintOf(who),description,arcade,rolling])
+      if(row.signature!==signature){
+        row.signature=signature
+        button.classList.toggle('arcade',arcade)
+        button.classList.toggle('live',rolling)
+        button.querySelector('b').textContent=rolling?'Ride ›':'Join ›'
+        showDriver(button,who,description)
+      }
+      // The display can be identical even when the join ticket changes.
       button.onclick=()=>{
-        if(!discovery||peer)return
+        const owns=()=>discovery===owner&&!peer&&nearbyCards.get(id)===row
+        if(!owns())return
         unlock()
         update()
-        if(!join(me(),invited&&invited.token===info.invite?invited.ticket:undefined)){search();return}
+        if(!owns())return
+        if(!join(me(),invited&&invited.token===info.invite?invited.ticket:undefined)){
+          if(owns())search()
+          return
+        }
+        if(!owns())return
         clearInvite()
         host=false
         if(rolling)open={id:info.rideId,rules:mode,host:false}
-        peer=discovery
+        peer=owner
         discovery=null
+        stopSearch() // release the retired directory without closing its admitted link
         waitForLan('Joining '+who.nick,rolling?'Matching the road and traffic…':'Waiting for the driver to accept your request.')
       }
       return button
     })
-    get('nearbyRooms').replaceChildren(...buttons)
+    // Remove stale nodes first, then move only nodes out of order. An
+    // unchanged card keeps its DOM identity and the driver's focus/scroll.
+    buttons.forEach((button,index)=>{
+      if(container.children[index]!==button)container.insertBefore(button,container.children[index]??null)
+    })
     if(invited){
       const idx=list.findIndex(({info})=>info.invite===invited.token)
       if(idx>=0){buttons[idx].click();return}
       nearbyStatus('Joining friend…')
     }
-    if(buttons.length&&get('driverEditor').hidden&&get('ruleBox').hidden&&!room.querySelector('input:focus,.invited')){
+    if(wasEmpty&&buttons.length&&get('driverEditor').hidden&&get('ruleBox').hidden&&!room.querySelector('input:focus,.invited')){
       buttons[0].scrollIntoView({block:'nearest'})
     }
   }
   function search(){
     if(!inside||method!=='lan'||peer||roomHidden())return
     stopSearch()
-    discovery=makeLink(LanLink,{group:saved[groupKey()],world:world(),ready:()=>nearbyStatus('Looking for rooms…'),rooms:presentRooms})
+    const scan=makeLink(LanLink,{group:saved[groupKey()],world:world(),
+      ready:()=>{if(discovery===scan)nearbyStatus('Looking for rooms…')},
+      rooms:list=>{if(discovery===scan)presentRooms(list)}})
+    discovery=scan
     nearbyStatus(world()?'Opening global rooms…':'Finding your network…')
-    discovery.start(false)
+    scan.start(false)
   }
   // Probe through the same encrypted channel as the manual directory.
   // Keep the host slot unclaimed until the scan actually found no match.

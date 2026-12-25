@@ -272,7 +272,7 @@ export class LanLink extends QuickLink {
     if(this.closed||this.connected||this.host||this.requested)return
     const rooms=[]
     for(const entry of this.connections.values()){
-      if(entry.card&&entry.c.open)rooms.push({info:entry.card,path:entry.path,join:(me,invitation)=>this.knock(entry,me,invitation)})
+      if(entry.card&&entry.c.open)rooms.push({key:entry,info:entry.card,path:entry.path,join:(me,invitation)=>this.knock(entry,me,invitation)})
     }
     this.events.rooms(rooms)
   }

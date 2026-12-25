@@ -2411,10 +2411,12 @@ function animate(now){
       stats.simulation(simMs,clock.ticks-ticks)
       recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
       const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
-      // The in-game Saver keeps a 30 FPS target, but must not double-skip
-      // already scarce mobile callbacks. Explicit custom caps stay strict.
+      // Saver and compact Auto have a permanent 30 Hz budget. Recover
+      // unused slots on irregular mobile arrivals without raising the cap.
+      // A temporary Auto fallback retains its probe; explicit caps stay strict.
+      const compactAuto=phoneCadence&&device.tier==='compact'&&saved.quality==='auto'&&world.requestedTarget===30
       const protectSlow=limit===30&&(
-        phoneCadence&&(world.widePassPacing?'wide':true)||
+        phoneCadence&&(world.widePassPacing?'wide':compactAuto?'saver':true)||
         mobile&&!pair?.active&&saved.graphics.saver&&'saver')
       if(playing()&&!pacer.due(now,limit===Infinity?0:limit,protectSlow)&&!dirtyFrame){
         timing?.mark(3)

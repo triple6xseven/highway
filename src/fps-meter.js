@@ -15,15 +15,28 @@ export function meterDock(box,safe,occupied,wide=true,gap=5){
   const maxX=safe.right-box.width,minY=safe.top,maxY=safe.bottom-box.height
   if(maxX<minX||maxY<minY)return null
   const fit=(n,min,max)=>Math.max(min,Math.min(max,n))
-  const xs=new Set([box.left,minX,maxX,...occupied.flatMap(b=>[b.left-box.width-gap,b.right+gap])].map(x=>fit(x,minX,maxX)))
-  const ys=new Set([box.top,minY,maxY,...occupied.flatMap(b=>[b.top-box.height-gap,b.bottom+gap])].map(y=>fit(y,minY,maxY)))
+  const px=fit(box.left,minX,maxX),py=fit(box.top,minY,maxY)
+  // The clamped requested anchor has the unique minimum distance. If it
+  // is clear, avoid constructing either grid (most untouched HUD controls).
+  if(!occupied.some(b=>px<b.right+gap&&px+box.width>b.left-gap&&
+    py<b.bottom+gap&&py+box.height>b.top-gap))return [px,py]
+  const xs=new Set([px,minX,maxX,...occupied.flatMap(b=>[b.left-box.width-gap,b.right+gap])].map(x=>fit(x,minX,maxX)))
+  const ys=new Set([py,minY,maxY,...occupied.flatMap(b=>[b.top-box.height-gap,b.bottom+gap])].map(y=>fit(y,minY,maxY)))
+  const bands=[],minDy=Math.abs(py-box.top)
   let best=null,score=Infinity
-  for(const x of xs)for(const y of ys){
-    const cost=Math.abs(x-box.left)+Math.abs(y-box.top)
-    if(cost>=score||occupied.some(b=>x<b.right+gap&&x+box.width>b.left-gap&&
-      y<b.bottom+gap&&y+box.height>b.top-gap))continue
-    score=cost
-    best=[x,y]
+  for(const x of xs){
+    const dx=Math.abs(x-box.left)
+    if(dx+minDy>=score)continue
+    // Only obstacles overlapping this column can block its vertical
+    // candidates. Preserve the original scan/tie order, even at subpixels.
+    bands.length=0
+    for(const b of occupied)if(x<b.right+gap&&x+box.width>b.left-gap)bands.push(b)
+    for(const y of ys){
+      const cost=dx+Math.abs(y-box.top)
+      if(cost>=score||bands.some(b=>y<b.bottom+gap&&y+box.height>b.top-gap))continue
+      score=cost
+      best=[x,y]
+    }
   }
   return best
 }

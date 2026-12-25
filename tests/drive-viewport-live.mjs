@@ -140,6 +140,22 @@ try{
   await load('menu')
   assert.deepEqual(await p.evaluate(()=>[defaultState('touchmove','menu'),
     defaultState('gesturestart','menu')]),[false,false])
+  // Compact landscape tabs (not installed PWA) must retain their native
+  // left/right notch clearance even under the <=600px HUD override.
+  await load('ride')
+  for(const [width,height,left,right] of [[844,390,48,48],[390,844,0,0],
+    [568,320,47,0],[320,568,0,0],[568,320,0,47],[667,375,47,0],[844,390,0,47]]){
+    await p.setViewportSize({width,height})
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left,right,top:0,bottom:0}})
+    const coords=await p.evaluate(()=>{
+      const a=document.querySelector('#left').getBoundingClientRect()
+      const b=document.querySelector('#gas').getBoundingClientRect()
+      return [a.left,b.right,document.documentElement.classList.contains('installed')]
+    })
+    assert.equal(coords[2],false,'the browser tab must not be forced into installed mode')
+    assert(coords[0]>=left&&coords[1]<=width-right,
+      `${width}x${height}, insets ${left}/${right}: controls ${coords.slice(0,2)} lie outside the safe area`)
+  }
   assert.deepEqual(errors,[])
   console.log('Native pinch blocked only in active gameplay; scroll, zoom, pedal ownership, single touches and button double taps preserved.')
 }finally{

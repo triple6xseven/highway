@@ -99,3 +99,50 @@ test('preserves a clear centered portrait online anchor instead of favoring the 
   const safe={left:16,top:20,right:398,bottom:872}
   assert.deepEqual(meterDock(box,safe,[],false),[147,763])
 })
+
+test('already-clear mobile anchors skip the candidate grid, including safe-area clamps',()=>{
+  const safe={left:47,top:15,right:797,bottom:375}
+  const occupied=[{left:60,top:20,right:195,bottom:125},{left:60,top:225,right:210,bottom:375}]
+  // Count every grid-construction pass, not elapsed time. The requested
+  // point is the unique nearest in-bounds point, so all others cost more.
+  let grids=0
+  occupied.flatMap=function(...args){grids++;return Array.prototype.flatMap.apply(this,args)}
+  assert.deepEqual(meterDock({left:790,top:360,width:100,height:32},safe,occupied),[697,343])
+  assert.deepEqual(meterDock({left:330,top:140,width:100,height:32},safe,occupied,false),[330,140])
+  assert.equal(grids,0,'clear anchors must not enumerate any obstacles to construct the search grid')
+})
+
+test('mobile docking matches the exhaustive layout across widths, safe insets and collisions',()=>{
+  // The released exhaustive solver is the behavioral oracle; preserve exact
+  // coordinates, null and tie order, not merely the non-overlap result.
+  function reference(box,safe,occupied,wide,gap){
+    const minX=wide?Math.max(safe.left,(safe.left+safe.right)/2-box.width*.15):safe.left
+    const maxX=safe.right-box.width,minY=safe.top,maxY=safe.bottom-box.height
+    if(maxX<minX||maxY<minY)return null
+    const fit=(n,min,max)=>Math.max(min,Math.min(max,n))
+    const xs=new Set([box.left,minX,maxX,...occupied.flatMap(b=>[b.left-box.width-gap,b.right+gap])].map(x=>fit(x,minX,maxX)))
+    const ys=new Set([box.top,minY,maxY,...occupied.flatMap(b=>[b.top-box.height-gap,b.bottom+gap])].map(y=>fit(y,minY,maxY)))
+    let best=null,score=Infinity
+    for(const x of xs)for(const y of ys){
+      const cost=Math.abs(x-box.left)+Math.abs(y-box.top)
+      if(cost>=score||occupied.some(b=>x<b.right+gap&&x+box.width>b.left-gap&&
+        y<b.bottom+gap&&y+box.height>b.top-gap))continue
+      score=cost;best=[x,y]
+    }
+    return best
+  }
+  let seed=42
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const sizes=[[844,390],[390,844],[667,375],[375,667],[568,320],[320,568]]
+  for(let i=0;i<2000;i++){
+    const [w,h]=sizes[i%sizes.length]
+    const safe={left:w>h?47:14,top:14,right:w-(w>h?51:14),bottom:h-21}
+    const box={left:w*(random()*1.5-.25),top:h*(random()*1.5-.25),width:14+random()*140,height:15+random()*90}
+    const obstacles=Array.from({length:Math.floor(random()*42)},()=>{
+      const x=random()*w,y=random()*h
+      return {left:x,top:y,right:x+30+random()*110,bottom:y+20+random()*100}
+    })
+    const wide=random()<.5,gap=4+i%3
+    assert.deepEqual(meterDock(box,safe,obstacles,wide,gap),reference(box,safe,obstacles,wide,gap),`scenario ${i}`)
+  }
+})
