@@ -45,13 +45,51 @@ try{
   second.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0));second.resize(96,48,'auto','none',true);second.draw(s,v)
   const pix=new Uint8Array(4);gl.readPixels(48,24,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix)
   const fallback={center:pix[0],glError:gl.getError()};gl.getExtension=get
-  return {old,white,hot,aa,back,restored,fallback}
+  // iOS compatibility: use a real single-sample normalized target for
+  // PC even if MSAA was explicitly selected; stock keeps its old target.
+  second.releaseGPU()
+  const records=[],setTarget=r.setRenderTarget.bind(r)
+  r.setRenderTarget=(target,...args)=>{
+    if(target&&target.width===96&&target.height===48)records.push({type:target.texture.type,samples:target.samples})
+    return setTarget(target,...args)
+  }
+  const mobile=makeLens(r,{mobileSafePc:true})
+  const flash=new T.Vector4()
+  mobile.storm(new T.Vector4(),flash)
+  function read(lens,pc,quality='ultra',filter='auto',intensity=1,lightning=0){
+    records.length=0
+    space.uniforms.intensity.value=intensity;flash.y=lightning
+    lens.resize(96,48,quality,filter,pc);lens.draw(s,v)
+    const row=new Uint8Array(96*4);gl.readPixels(0,24,96,1,gl.RGBA,gl.UNSIGNED_BYTE,row)
+    return {row:Array.from(row).join(','),center:row[48*4],target:records[0],error:gl.getError()}
+  }
+  const mobileStock=read(mobile,false),mobilePc=read(mobile,true),mobileMsaa=read(mobile,true,'ultra','msaa'),mobileBack=read(mobile,false)
+  mobile.releaseGPU()
+  const desktop=makeLens(r)
+  desktop.storm(new T.Vector4(),flash)
+  const desktopStock=read(desktop,false),desktopPc=read(desktop,true),desktopFlash=read(desktop,true,'ultra','none',16,.9)
+  desktop.releaseGPU()
+  r.setRenderTarget=setTarget
+  const safe={mobileStock,mobilePc,mobileMsaa,mobileBack,desktopStock,desktopPc,desktopFlash,byte:T.UnsignedByteType,half:T.HalfFloatType}
+  return {old,white,hot,aa,back,restored,fallback,safe}
  })
- console.log(JSON.stringify(Object.fromEntries(Object.entries(output).map(([k,{row,...rest}])=>[k,rest]))))
+ const {safe,...regular}=output
+ console.log(JSON.stringify(Object.fromEntries(Object.entries(regular).map(([k,{row,...rest}])=>[k,rest]))))
+ console.log('PC iOS compatibility / desktop HDR:',JSON.stringify(Object.fromEntries(Object.entries(safe).map(([k,x])=>[k,typeof x==='object'?{center:x.center,target:x.target,error:x.error}:x]))))
  assert.deepEqual(errors,[]);const {old,white,hot,aa,back,restored,fallback}=output
  assert.equal(old.center,255);assert.equal(old.row,back.row)
  assert(white.center>170&&white.center<255);assert(hot.center>white.center)
  assert(white.edge<=1&&hot.edge>10);assert.equal(hot.dark,0)
  assert.equal(hot.row,restored.row);assert(fallback.center>160&&fallback.center<255)
- for(const x of Object.values(output))assert.equal(x.glError,0)
+ for(const x of Object.values(regular))assert.equal(x.glError,0)
+ const {mobileStock,mobilePc,mobileMsaa,mobileBack,desktopStock,desktopPc,desktopFlash,byte,half}=safe
+ for(const x of [mobileStock,mobilePc,mobileMsaa,mobileBack,desktopStock,desktopPc,desktopFlash])assert.equal(x.error,0)
+ assert.deepEqual(mobileStock.target,desktopStock.target)
+ assert.equal(mobileStock.row,mobileBack.row);assert.equal(mobileStock.row,desktopStock.row)
+ assert.deepEqual(mobilePc.target,{type:byte,samples:0})
+ assert.deepEqual(mobileMsaa.target,{type:byte,samples:0})
+ assert(desktopPc.target.type===half||desktopPc.target.type===byte)
+ assert.equal(desktopPc.target.samples,0)
+ assert(desktopFlash.center>215,'a bright HDR reflection must not turn black during lightning')
+ assert(mobilePc.center>160&&mobilePc.center<255)
 }finally{await browser?.close();server.close()}

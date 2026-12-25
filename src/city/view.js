@@ -489,7 +489,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!u.pcEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
+        pcAir?.update(scene,!!u.pcHeavyEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
         const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&u.shadowRange.value>38
           ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],town.visible?pcSun:pcRoadSun):undefined
         if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()

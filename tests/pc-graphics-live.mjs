@@ -34,6 +34,7 @@ try{
       await click('settings');await click('viewTab');await click('pcPreset')
       assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'true');await wait(true)
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),before)
+      assert.equal(await page.evaluate(()=>highwayReport().samples),0)
       await click('saver');await wait(false)
       assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'false')
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),30)

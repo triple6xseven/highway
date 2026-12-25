@@ -17,7 +17,7 @@ const before=scene.children.find(o=>o.renderOrder===90).material.fragmentShader
 const edits=new Set()
 await build({root,base:'./',logLevel:'error',build:{outDir},plugins:[{name:'observe-highway-sky',transform(code,id){
   if(id===root+'src/world.js'){
-    const at='const lens=makeLens(renderer)';assert(code.includes(at));edits.add('renderer')
+    const at='const lens=makeLens(renderer,{mobileSafePc:device.ios===true})';assert(code.includes(at));edits.add('renderer')
     return code.replace(at,at+';window.horizonProof={renderer,camera,Scene:T.Scene,Target:T.WebGLRenderTarget}')
   }
   if(id===root+'src/horizon.js'){

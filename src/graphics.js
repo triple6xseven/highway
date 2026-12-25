@@ -40,9 +40,10 @@ export function renderPlan(device,quality,g){
   const cap=g.saver?480000:light?610000:balanced?1210000:quality==='eco'?930000:quality==='ultra'?4200000:quality==='high'?3000000:2600000
   // Only the stock adaptive mobile profile trades supersampling for headroom.
   // An explicit slider, AA, effects or frame-rate choice retains its ceiling.
+  const pcPhone=pc&&device.ios===true
   const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
     g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
-  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
@@ -78,7 +79,11 @@ export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   // its full-screen resolve. Keep both passes below the old 2.1x startup
   // spike, instead of waiting several slow windows to reduce the surface.
   // The HUD and controls are DOM/CSS, independent of this buffer.
-  const scale=stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):plan.scale
+  // The PC overlay on iOS should not begin by allocating a desktop-sized
+  // float/MSAA surface. Keep the saved slider and explicit quality lock;
+  // the adaptive PC starting budget is an independent ceiling.
+  const scale=plan.pcPhone&&plan.adaptiveQuality?Math.min(plan.scale,2):
+    stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):plan.scale
   const requested=Math.min(Math.max(quality==='ultra'||plan.pc?2:1.25,dpr),scale,pixels)*plan.resolution
   // Keep the existing adaptive scale (including its 110% headroom), but
   // do not reserve that headroom permanently when automatic relief is off.
@@ -293,7 +298,8 @@ export function installGraphics(saved,device,apply){
     adaptive.setAttribute('aria-pressed',String(g.adaptiveQuality))
     get('adaptiveQualityInfo').textContent=g.adaptiveQuality?
       'On. The game may lower resolution, smoothing and effects to keep driving smoother.':
-      'Off. Graphics stay at your selected settings within device limits. High settings can lower FPS.'
+      'Off. Graphics stay at your selected settings within device limits. High settings can lower FPS.'+
+        (device.ios&&g.pc?' PC effects may severely reduce frame rate; turn Adaptive quality on for automatic relief.':'')
     controls.disabled=g.saver
     controls.hidden=g.saver
     slider.value=g.resolution
@@ -305,7 +311,8 @@ export function installGraphics(saved,device,apply){
     const detail={eco:'Light effects and simple reflections.',auto:'Starts at a level chosen for this device.',
       high:'Detailed lighting and extra smoothing.',ultra:'Maximum detail and higher resolution.',
       saver:'30 FPS, nearby shadows and light effects. Tap again to restore settings.',
-      pc:'Enhanced materials and lighting. Available on phones; may reduce FPS. Tap PC again to restore the previous preset.',
+      pc:device.ios?'Enhanced materials and lighting. On iOS, PC uses compatible color buffers and FXAA instead of MSAA. Adaptive quality may reduce effects for smoother driving. Tap PC again to restore the previous preset.':
+        'Enhanced materials and lighting. Uses FXAA for stable HDR and may reduce FPS. Tap PC again to restore the previous preset.',
       custom:'Manual settings replace the corresponding '+base+' defaults.'}
     description.firstElementChild.textContent=profile
     description.lastElementChild.textContent=detail[active]

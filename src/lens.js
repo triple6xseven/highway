@@ -25,9 +25,18 @@ function resolveFilter(source){
     .replace('float pixelBlend =',diagonals.replaceAll('l.','luminance.')+'\nfloat pixelBlend =')
 }
 
+// A legacy material can emit a brighter or invalid fragment now that
+// the scene target no longer clamps to RGBA8. Bound the lens's HDR inputs
+// before arithmetic (including bloom accumulation and the ACES matrices).
+const finiteHDR=`
+  vec3 finiteHDR(vec3 c){
+    return clamp(mix(c,vec3(0.),isnan(c)),vec3(0.),vec3(64.));
+  }
+`
+
 // Resolve one bounded buffer into the canvas. FXAA only processes the 3D
 // image. Dashboard typography and the thumb controls retain their native edges.
-export function makeLens(renderer){
+export function makeLens(renderer,{mobileSafePc=false}={}){
   const target=new T.WebGLRenderTarget(1,1,{
     depthBuffer:true,resolveDepthBuffer:false,storeMultisampledDepthBuffer:false
   })
@@ -43,11 +52,15 @@ export function makeLens(renderer){
       uniform sampler2D frame;
       uniform vec2 texel;
       varying vec2 vUv;
+      #ifdef HDR_BLOOM
+      ${finiteHDR}
+      #endif
       void main(){
         vec3 total=vec3(0.);
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
           vec3 p=texture2D(frame,vUv+vec2(float(i),float(j))*texel).rgb;
           #ifdef HDR_BLOOM
+          p=finiteHDR(p);
           // Keep the energy above diffuse white, not a halo around every pale wall.
           float peak=max(p.r,max(p.g,p.b));
           total+=p*(max(peak-1.,0.)/max(peak,.0001));
@@ -84,6 +97,9 @@ export function makeLens(renderer){
     vertexShader:FXAAShader.vertexShader,
     fragmentShader:`#if defined(PC_FILM) && !defined(TONE_MAPPING)
       #include <tonemapping_pars_fragment>
+      #endif
+      #ifdef HDR_RESOLVE
+      ${finiteHDR}
       #endif
       `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       /void main\(\s*\)/,
@@ -132,6 +148,9 @@ export function makeLens(renderer){
       if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
       else image=texture2D(tDiffuse,vUv);
       #endif
+      #ifdef HDR_RESOLVE
+      image.rgb=finiteHDR(image.rgb);
+      #endif
       if(rush>.002){
         vec2 delta=vUv-vec2(.5,.53);
         float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
@@ -139,6 +158,9 @@ export function makeLens(renderer){
           vec2 dir=delta*edge*.036;
           vec3 a=texture2D(tDiffuse,vUv-dir).rgb;
           vec3 b=texture2D(tDiffuse,vUv-dir*2.).rgb;
+          #ifdef HDR_RESOLVE
+          a=finiteHDR(a);b=finiteHDR(b);
+          #endif
           image.rgb=mix(image.rgb,(image.rgb+a+b)/3.,edge*.88);
           image.rb+=vec2(.031,.085)*edge*edge;
         }
@@ -168,7 +190,13 @@ export function makeLens(renderer){
       // Atmospheric fill, never an opaque white frame. This resolve is
       // already on the critical path and adds no extra framebuffer.
       if(squall.y>.001){
+        #ifdef PC_FILM
+        // The LDR fill must not subtract energy from HDR lamp pixels.
+        // Otherwise bright reflections can turn black during a flash.
+        image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*max(vec3(0.),1.-image.rgb)*squall.y;
+        #else
         image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*(1.-image.rgb)*squall.y;
+        #endif
       }
       #ifdef PC_FILM
       image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
@@ -297,26 +325,28 @@ export function makeLens(renderer){
   renderer.info.autoReset=false
   let pcFilm=false,pcFormat
   function highRangeFormat(){
-    // RGBA16F renderability is optional even on WebGL2; global maxSamples
-    // can exceed the sample counts supported by this particular format.
-    if(!gl.getExtension('EXT_color_buffer_float'))return {hdr:false,samples:[]}
-    const counts=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)??[]
-    const depth=counts(gl.DEPTH_COMPONENT24)
-    return {hdr:true,samples:Array.from(counts(gl.RGBA16F)).filter(n=>depth.includes(n))}
+    // RGBA16F renderability is optional even on WebGL2. PC no longer
+    // requests multisample HDR, avoiding the problematic resolve path.
+    return {hdr:!!gl.getExtension('EXT_color_buffer_float')}
   }
   function resize(w,h,quality,aa='auto',pc=false){
     clearHeat()
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
     const limit=Math.min(requested,renderer.capabilities.maxSamples)
-    const format=pc?(pcFormat??=highRangeFormat()):null
+    // On iOS PC use a single-sample, normalized scene target with filmic
+    // resolve and LDR bloom, until float multisampling is qualified there.
+    const format=pc&&!mobileSafePc?(pcFormat??=highRangeFormat()):null
     const type=format?.hdr?T.HalfFloatType:T.UnsignedByteType
-    const samples=format?.hdr?Math.max(0,...format.samples.filter(n=>n<=limit)):limit
-    if(pc!==pcFilm){
+    // The real Orchid Maze scene generated extreme radiance outliers
+    // only under multisampled HDR. Use the same single-sample FXAA path
+    // for all PC targets until that combination is separately qualified.
+    const samples=pc?0:limit
+    const changeFormat=target.texture.type!==type
+    if(pc!==pcFilm||changeFormat){
       pcFilm=pc
-      material.defines=pc?{PC_FILM:1}:{}
+      material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{})}:{}
       material.needsUpdate=true
     }
-    const changeFormat=target.texture.type!==type
     if(changeFormat){
       bloom.dispose()
       bloom.texture.type=type

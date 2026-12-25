@@ -226,8 +226,10 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms
         #endif
         // Analytic reflections keep the wet-road horizon and warm sky in
         // the paint without a cube map, second camera or offscreen pass.
-        vec3 N = normalize(n);
-        vec3 V = normalize(eye);
+        // Interpolation across a folded panel can still cancel opposing
+        // unit normals. In HDR a zero normalization can poison the resolve.
+        vec3 N = dot(n,n)>1.e-12 ? normalize(n) : vec3(0.,1.,0.);
+        vec3 V = dot(eye,eye)>1.e-12 ? normalize(eye) : vec3(0.,0.,1.);
         vec3 R = reflect(V,N);
         float sky = smoothstep(.015,.39,R.y);
         float band = max(0., 1.-abs(R.y-.12)*8.);
@@ -478,6 +480,13 @@ class Panels {
   endWing(){this.wingCuts.push(this.used)}
 
   quad(mat, a, b, c, d, n1 = normal(a, b, d), n2 = n1) {
+    // At a collapsed corner, the first normal may be zero despite a
+    // non-zero second triangle. Recover from the surviving actual face.
+    if(!n1.some(Boolean)){
+      const fallback=normal(a,b,c)
+      n1=fallback.some(Boolean)?fallback:normal(a,c,d)
+    }
+    if(!n2.some(Boolean))n2=n1
     const i=this.count
     this.strip(mat,4)
     this.vertex(a[0],a[1],a[2],n1[0],n1[1],n1[2])
@@ -527,9 +536,16 @@ class Panels {
   sweep(rows, materials) {
     const across=[0,0,0]
     const normals=materials.map((mat,j)=>mat&&rows.map((row,i)=>{
-      const a=rows[Math.max(i-1,0)][j], b=rows[Math.min(i+1,rows.length-1)][j]
+      const before=rows[Math.max(i-1,0)],after=rows[Math.min(i+1,rows.length-1)]
+      const a=before[j],b=after[j]
       for(let k=0;k<3;k++)across[k]=row[j+1][k]-row[j][k]+a[k]
-      return normal(a,across,b)
+      const n=normal(a,across,b)
+      if(n.some(Boolean))return n
+      // A sweep's first rail can be the centre of a circular fan.
+      // Its longitudinal tangent is zero, while the other rail is valid.
+      const outer=before[j+1]
+      for(let k=0;k<3;k++)across[k]=row[j+1][k]-row[j][k]+outer[k]
+      return normal(outer,across,after[j+1])
     }))
     for(let j=0;j<materials.length;j++){
       const mat=materials[j]
@@ -541,7 +557,14 @@ class Panels {
       this.strip(mat,2*rows.length)
       for(let i=0;i<rows.length;i++){
         const start=this.count
-        const n=normals[j][i]
+        let n=normals[j][i]
+        // Repeated stations may collapse both local tangent estimates.
+        // Borrow only the same strip's neighbouring valid orientation.
+        if(!n.some(Boolean)){
+          const previous=normals[j][i-1],next=normals[j][i+1]
+          if(previous?.some(Boolean))n=previous
+          else if(next?.some(Boolean))n=next
+        }
         for(let side=0;side<2;side++){
           const other=j+2*side-1
           const t=normals[other]?.[i]

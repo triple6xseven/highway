@@ -17,3 +17,32 @@ test('the atmospheric pass is opt-in, shared across scenes, and fully released w
   let disposed=0;mesh.geometry.addEventListener('dispose',()=>disposed++);mesh.material.addEventListener('dispose',()=>disposed++)
   air.update(b,false,5);air.dispose();assert.equal(disposed,2);assert.equal(b.children.length,0)
 })
+
+test('mobile-safe slabs halve geometry and blended coverage without halving medium thickness',()=>{
+  const geometry=mobileSafe=>{
+    const scene=new Scene(),air=makePcAtmosphere({mobileSafe})
+    air.update(scene,true,3,0)
+    const mesh=scene.children[0],{geometry,material}=mesh
+    const stride=33*17
+    const summary=[]
+    for(let i=0;i<geometry.attributes.position.count;i+=stride){
+      summary.push([geometry.attributes.position.getZ(i),geometry.attributes.thickness.getX(i)])
+    }
+    const result={summary,indices:geometry.index.count,vertex:material.vertexShader,fragment:material.fragmentShader}
+    air.dispose()
+    return result
+  }
+  const full=geometry(false),compact=geometry(true)
+  assert.equal(compact.indices*2,full.indices)
+  assert.deepEqual(full.summary,[[151,62],[98,44],[61,30],[35.5,21],[18.5,13],[8,8]])
+  assert.deepEqual(compact.summary,[[129,106],[50.5,51],[14.5,21]])
+  const sum=rows=>rows.reduce((a,[,thickness])=>a+thickness,0)
+  assert.equal(sum(full.summary),178);assert.equal(sum(compact.summary),178)
+  for(let i=0;i<compact.summary.length;i++){
+    const [far,near]=full.summary.slice(2*i,2*i+2),[center,width]=compact.summary[i]
+    assert.equal(width,far[1]+near[1])
+    assert.equal(center,(far[0]*far[1]+near[0]*near[1])/width)
+  }
+  assert.equal(compact.vertex,full.vertex)
+  assert.equal(compact.fragment,full.fragment)
+})

@@ -1,11 +1,15 @@
 import * as T from 'three'
 
-// Six depth-tested samples of participating air, composited back to front in
+// Six depth-tested samples of participating air (three on mobile-safe), back to front in
 // one transparent draw. The perspective grid evaluates scattering at vertices,
 // not six times per pixel. No scene-color/depth readback or offscreen targets.
-const bounds=[4,12,25,46,76,120,182]
+const fullBounds=[4,12,25,46,76,120,182]
+// Each mobile slab combines two neighbouring intervals, preserving total
+// path length and the thickness-weighted centre of the paired samples.
+// This halves maximum transparent overdraw, not the optical thickness.
+const mobileBounds=[4,25,76,182]
 const columns=32,rows=16
-function slices(){
+function slices(bounds){
   const stride=columns+1,count=stride*(rows+1)*(bounds.length-1)
   const position=new Float32Array(count*3),thickness=new Float32Array(count)
   const indices=new Uint16Array(columns*rows*6*(bounds.length-1))
@@ -72,7 +76,7 @@ const fragmentShader=`
 // No allocation, shader creation or draw occurs for never-enabled presets.
 // 'sun' is an optional normalized WORLD direction. Omit it for an unauthored
 // sun, eclipsed sky or space scene; this prevents invented off-axis beams.
-export function makePcAtmosphere(){
+export function makePcAtmosphere({mobileSafe=false}={}){
   let mesh
   function disable(){
     if(!mesh)return
@@ -89,7 +93,7 @@ export function makePcAtmosphere(){
       const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()}}
       const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
         transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:false,toneMapped:false})
-      mesh=new T.Mesh(slices(),material)
+      mesh=new T.Mesh(slices(mobileSafe?mobileBounds:fullBounds),material)
       mesh.name='PC atmospheric scattering'
       mesh.frustumCulled=mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false
       // The opaque pass already populated depth. Draw before transparent

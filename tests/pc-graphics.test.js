@@ -45,3 +45,18 @@ test('adaptive PC separates costly passes from material detail, without enabling
   for(const settings of [{pc:false},{pc:true,saver:true},{pc:true,effects:'low'}])
     assert.deepEqual(pcEffectBudget(renderPlan(device,'auto',normalizeGraphics(settings)),0),{active:false,heavy:false})
 })
+
+test('adaptive iOS PC limits initial 3D surface without mutating saved resolution or desktop/stock/locked plans',()=>{
+  const stage=[3,1194,552],phone=devices[1],desktop=devices[0]
+  const g=normalizeGraphics({pc:true,resolution:70,target:'60',aa:'msaa'})
+  const saved={...g},pc=renderPlan(phone,'ultra',g)
+  assert.equal(pc.pcPhone,true)
+  const ratio=renderCeiling(pc,'ultra',...stage)
+  assert.equal(ratio,2*.7)
+  const prior=Math.min(3,Math.sqrt(4200000/(1194*552)))*.7
+  assert(ratio*ratio<prior*prior*.64)
+  assert.deepEqual(g,saved)
+  assert.equal(renderCeiling(renderPlan(desktop,'ultra',g),'ultra',...stage),prior)
+  assert.equal(renderCeiling(renderPlan(phone,'ultra',{...g,adaptiveQuality:false}),'ultra',...stage),prior)
+  assert.equal(renderCeiling(renderPlan(phone,'ultra',{...g,pc:false}),'ultra',...stage),prior)
+})

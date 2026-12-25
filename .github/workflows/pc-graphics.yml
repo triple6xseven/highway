@@ -10,7 +10,7 @@ jobs:
   verify:
     name: PC graphics browser checks
     runs-on: ubuntu-latest
-    timeout-minutes: 19
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -31,6 +31,9 @@ jobs:
           node tests/pc-lens-render.mjs
           node tests/pc-sea-render.mjs
         timeout-minutes: 3
+      - name: Actual Orchid Maze color attachment regression
+        run: node tests/pc-hdr-orchid-render.mjs
+        timeout-minutes: 5
       - name: Vehicle shadow and object-only shutter witnesses
         run: |
           node tests/pc-shadows-webgl.mjs
@@ -39,6 +42,7 @@ jobs:
         timeout-minutes: 4
       - name: Volume and heat pixel witnesses
         run: |
+          node tests/pc-atmosphere-mobile-render.mjs
           node tests/pc-leaf-render.mjs
           node tests/pc-tyre-volume-render.mjs
           node tests/pc-heat-render.mjs

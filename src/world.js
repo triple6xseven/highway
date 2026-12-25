@@ -144,8 +144,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
-  const lens=makeLens(renderer)
-  const pcAir=makePcAtmosphere()
+  const lens=makeLens(renderer,{mobileSafePc:device.ios===true})
+  const pcAir=makePcAtmosphere({mobileSafe:device.ios===true})
   const road=surface(scene,wasm,grain)
   const {u,at}=road
   u.pcEffects={value:0}
@@ -368,7 +368,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.pcHeavyEffects.value=+pc.heavy
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
-    if(!pc.active){pcAir.dispose();releaseCityPc()}
+    if(!pc.active)releaseCityPc()
+    if(!pc.heavy)pcAir.dispose()
     if(!pc.heavy){sky.releasePc();clearPcMotion()}
     if(!pc.heavy||plan.shadows!=='auto')pcShadows.dispose()
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value)
@@ -468,7 +469,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       // Stock landscape City can also have one material step left at
       // level 4. Measure it before slowing presentation to 30 Hz.
       const phoneSurface=mountain&&(device.ios||device.android)&&!graphics.saver||
-        stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)
+        stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)||plan.pcPhone&&plan.adaptiveQuality
       if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate))size()
     }
   }
@@ -1031,7 +1032,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(showFlight||supportExterior||sprung)effects.attach(hero,rev||p)
       staging?.menu?.(scene)
       crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
-      pcAir.update(scene,!!u.pcEffects.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value)
+      pcAir.update(scene,!!u.pcHeavyEffects.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value)
       pcMotionTaps=0
       const pcMotionEnabled=!!u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!race.cinematic&&!race.ghost&&!race.worldReplay
       if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at)
