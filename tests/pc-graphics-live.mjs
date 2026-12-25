@@ -42,9 +42,11 @@ try{
       await page.locator('#summits div button').filter({hasText:'Foxfire Steps'}).click()
       await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().course&&highwayReport().draws>0)
       await wait(true)
+      await page.waitForFunction(()=>highwayReport().pcShadowReady===true)
       // Let the actual scene submit twice, without claiming physical phone FPS.
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
       await click('pause');await click('viewTab');await click('pcPreset');await wait(false)
+      assert.equal(await page.evaluate(()=>highwayReport().pcShadowReady),false)
       await click('pcPreset');await wait(true)
       await page.reload();await wait(true)
       await click('settings');await click('viewTab');assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'true')

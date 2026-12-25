@@ -1,0 +1,49 @@
+name: PC graphics acceptance
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: PC graphics browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: PC toggle, restore and landscape touch/desktop
+        run: node tests/pc-graphics-live.mjs
+        timeout-minutes: 4
+      - name: Real City frame restoration with PC on/off
+        run: node tests/pc-city-render.mjs
+        timeout-minutes: 3
+      - name: HDR and reflection pixel witnesses
+        run: |
+          node tests/pc-lens-render.mjs
+          node tests/pc-sea-render.mjs
+        timeout-minutes: 3
+      - name: Vehicle shadow and object-only shutter witnesses
+        run: |
+          node tests/pc-shadows-webgl.mjs
+          node tests/pc-object-motion-render.mjs
+          node tests/pc-object-motion-car-render.mjs
+        timeout-minutes: 4
+      - name: Volume and heat pixel witnesses
+        run: |
+          node tests/pc-leaf-render.mjs
+          node tests/pc-tyre-volume-render.mjs
+          node tests/pc-heat-render.mjs
+        timeout-minutes: 3
+      - name: PC-enabled packaged City descent
+        run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=4 --width=544 --height=252 --dpr=1 --quality=ultra --fps=60 --pc=true --build="${GITHUB_SHA:0:10}"
+        timeout-minutes: 3
+      - run: node scripts/offline.mjs --check

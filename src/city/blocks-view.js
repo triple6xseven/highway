@@ -26,6 +26,8 @@ import {chunks,obstacles} from './blocks.js'
 import {size,block,wrap,hash,elevation,hairpin,ramps,rampLevel} from './atlas.js'
 import {curb,paved} from './curbs.js'
 import {environment} from './paving.js'
+import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
+import {pcShadowGLSL} from '../pc-shadows.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
@@ -120,7 +122,7 @@ function distantCity(scene,u){
     writes.flush()
   }
 }
-const fragment=skyline+reflection+`
+function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcShadowGLSL:'')+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
@@ -156,8 +158,12 @@ const fragment=skyline+reflection+`
     }
   #endif
   void main(){
-    float dist=length(v-cameraPosition);
-    vec3 n=normalize(cross(dFdx(v),dFdy(v)));
+${pc?`    // The local City UV survives the transform into the folded valley.
+    // Reconstruct tangent directions in its actual rendered world frame.
+    vec2 reliefUV=streetUV*.125,duX=dFdx(reliefUV),duY=dFdy(reliefUV);
+    vec3 dpX=dFdx(v),dpY=dFdy(v);
+`:''}    float dist=length(v-cameraPosition);
+    vec3 n=normalize(cross(${pc?'dpX,dpY':'dFdx(v),dFdy(v)'}));
     bool solidFace=kind<1.5||kind==4.||kind==5.;
     #ifdef FACADE_RELIEF
       solidFace=solidFace||kind==${templeFacing}.;
@@ -277,7 +283,8 @@ const fragment=skyline+reflection+`
       float sheen=pow(max(0.,lane-.015),6.)*(.09+.29*noise);
       vec3 edge=mix(vec3(.24,.87,1.),paint,step(.5,tile.y));
       color=vec3(.143,.121,.211)+vec3(.21,.205,.29)*noise+.11*rim*haze;
-      color+=edge*sheen+.082*accent*pow(1.-lane,5.);
+${pc?`      color=cityAsphalt(color,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.24+.64*storm.y,0.,1.));
+`:''}      color+=edge*sheen+.082*accent*pow(1.-lane,5.);
       color+=vec3(.78,.93,1.)*exp(-.073*abs(longitudinal)-abs(side-.72)/max(.4,.1*longitudinal+.32))
         *smoothstep(1.,3.,longitudinal)*.56*exp(-lift);
       color+=rearLight(v.xz,noise,.42,carEye.x,lift);
@@ -299,7 +306,8 @@ const fragment=skyline+reflection+`
       float scan=.91+.09*sin(tile.y*104.+clock*3.);
       color*=mix(scan,1.,smoothstep(20.,100.,dist));
     }
-    if(abyss>.01&&dist<reach){
+${pc?`    if(solidFace||kind==11.)color*=pcShadow(v);
+`:''}    if(abyss>.01&&dist<reach){
       float pattern=filteredSun(v+vec3(v.y*.44,0.,v.y*.07));
       color+=abyss*vec3(.18,.79,1.)*pattern*(.3+.44*max(0.,n.y)+.38*rim);
       color*=mix(vec3(1.),vec3(.61,.8,.97),abyss);
@@ -316,7 +324,10 @@ const fragment=skyline+reflection+`
       lit=mix(lit,vec3(.59,.62,.86),.35*squall.x*(1.-smoothstep(22.,110.,dist)));
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
-`
+`}
+const fragment=facadeShader()
+let pcFragment
+const pcVariant=()=>pcFragment??=facadeShader(true)
 export function sidewalk(mesh,tile,gate){
   // Raised bevels end before every junction. Each segment follows actual
   // ground elevations, including the crowns and dips of the city grid.
@@ -478,7 +489,7 @@ export function facadeMaterial(u,opaque=false,desktop=false){
   u.shelterParts??={value:shelterMatrices()}
   const defines=opaque?{INSIDE_FACADE:1}:{}
   if(desktop)defines.FACADE_RELIEF=1
-  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
+  return installPcCitySurface(u,new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
     vertexShader:`attribute vec4 tint;
       uniform mat4 marbleArch[3];
       uniform mat4 shelterParts[${shelterRenderEnd-shelterRenderBase}];
@@ -509,7 +520,7 @@ export function facadeMaterial(u,opaque=false,desktop=false){
           if(kind==2.)paint*=instanceColor;
         #endif
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
-      }`,fragmentShader:fragment})
+      }`,fragmentShader:fragment}),pcVariant)
 }
 // The corner index matters for UV-mapped panels. Plain stone, paint,
 // glass and asphalt details use world position and a constant finish.

@@ -86,10 +86,52 @@ export function makeLens(renderer){
       #include <tonemapping_pars_fragment>
       #endif
       `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+      /void main\(\s*\)/,
+      `
+      #ifdef PC_FILM
+      uniform vec4 heatSpan[2],heatProfile[2],heatGuard;
+      bool heatSafe(vec2 p){
+        return any(lessThan(p,heatGuard.xy))||any(greaterThan(p,heatGuard.zw));
+      }
+      vec2 heatWave(vec2 p,vec4 segment,vec4 profile){
+        if(profile.z<=0.)return vec2(0.);
+        float reach=max(profile.x,profile.y);
+        if(any(lessThan(p,min(segment.xy,segment.zw)-reach))||
+           any(greaterThan(p,max(segment.xy,segment.zw)+reach)))return vec2(0.);
+        vec2 span=segment.zw-segment.xy;
+        float phase=clamp(dot(p-segment.xy,span)/max(dot(span,span),1.),0.,1.);
+        vec2 center=segment.xy+span*phase;
+        float radius=mix(profile.x,profile.y,phase);
+        float plume=(1.-smoothstep(.15,1.,length(p-center)/max(radius,.5)))
+          *smoothstep(.0,.18,phase)*(1.-smoothstep(.68,1.,phase));
+        if(plume<.002)return vec2(0.);
+        float t=profile.w;
+        vec2 ripple=vec2(sin(p.y*.19+t*7.+sin(p.x*.101-t*3.)),
+                         sin(p.x*.23-t*5.+sin(p.y*.115+t*2.)));
+        return ripple*plume*profile.z;
+      }
+      // Refraction in projected exhaust wakes, not a screen-wide wobble.
+      vec2 heatUV(vec2 uv){
+        if(max(heatProfile[0].z,heatProfile[1].z)<=0.)return uv;
+        vec2 p=uv/resolution;
+        if(!heatSafe(p))return uv;
+        vec2 a=heatWave(p,heatSpan[0],heatProfile[0]),b=heatWave(p,heatSpan[1],heatProfile[1]);
+        vec2 offset=(dot(a,a)>dot(b,b)?a:b)*min(6.,1./(resolution.y*100.));
+        return heatSafe(p+offset)?clamp(uv+offset*resolution,resolution*.5,1.-resolution*.5):uv;
+      }
+      #endif
+      void main()`
+    ).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image;
+      #ifdef PC_FILM
+      vec2 refracted=heatUV(vUv);
+      if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,refracted);
+      else image=textureLod(tDiffuse,refracted,0.);
+      #else
       if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
       else image=texture2D(tDiffuse,vUv);
+      #endif
       if(rush>.002){
         vec2 delta=vUv-vec2(.5,.53);
         float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
@@ -146,6 +188,112 @@ export function makeLens(renderer){
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
   material.uniforms.toneMappingExposure={value:1}
+  const heatSpan=[new T.Vector4(),new T.Vector4()],heatProfile=[new T.Vector4(),new T.Vector4()],heatGuard=new T.Vector4()
+  const clearHeat=()=>{heatProfile[0].z=heatProfile[1].z=0}
+  material.uniforms.heatSpan={value:heatSpan}
+  material.uniforms.heatProfile={value:heatProfile}
+  material.uniforms.heatGuard={value:heatGuard}
+  // Lazily accumulate bounds of the submitted body and four tyre instances.
+  // Cache geometry bounds, not moving poses. No readback or per-frame allocation.
+  const hotPoint=new T.Vector3(),hotLocal=new T.Vector3(),hotRight=new T.Vector3()
+  const hotBounds=new T.Vector3(),hotMatrix=new T.Matrix4(),hotInstance=new T.Matrix4()
+  const hotStart=new T.Vector2(),hotEnd=new T.Vector2()
+  function projectHeat(p,view){
+    p.project(view)
+    if(!Number.isFinite(p.x+p.y+p.z)||p.z<=-1||p.z>=1)return false
+    p.x=(p.x*.5+.5)*target.width;p.y=(p.y*.5+.5)*target.height
+    return true
+  }
+  function projectGuard(box,matrix,view){
+    if(box.isEmpty())return true
+    for(let i=0;i<8;i++){
+      hotBounds.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(matrix)
+      // When the chase camera intersects a bound, use no haze; a clipped
+      // projection cannot prove the driver's wheels/glass stay sharp.
+      if(!projectHeat(hotBounds,view))return false
+      heatGuard.x=Math.min(heatGuard.x,hotBounds.x)
+      heatGuard.y=Math.min(heatGuard.y,hotBounds.y)
+      heatGuard.z=Math.max(heatGuard.z,hotBounds.x)
+      heatGuard.w=Math.max(heatGuard.w,hotBounds.y)
+    }
+    return true
+  }
+  function guardObject(mesh,shadow,view){
+    if(!mesh.visible||mesh===shadow)return true
+    if(mesh.isMesh){
+      const geometry=mesh.geometry
+      if(!geometry.boundingBox)geometry.computeBoundingBox()
+      if(mesh.isInstancedMesh){
+        for(let i=0;i<mesh.count;i++){
+          mesh.getMatrixAt(i,hotInstance)
+          hotMatrix.multiplyMatrices(mesh.matrixWorld,hotInstance)
+          if(!projectGuard(geometry.boundingBox,hotMatrix,view))return false
+        }
+      }else if(!projectGuard(geometry.boundingBox,mesh.matrixWorld,view))return false
+    }
+    for(const child of mesh.children)if(!guardObject(child,shadow,view))return false
+    return true
+  }
+  function wake(body,side,lateral,distance,rise){
+    hotPoint.copy(hotLocal)
+    hotPoint.x+=(side?side*.34:lateral*.14)*distance
+    hotPoint.y+=rise
+    hotPoint.z+=side?distance*.83:distance
+    hotPoint.applyMatrix4(body.matrixWorld)
+  }
+  function heat(view,hero,seconds,strength){
+    clearHeat()
+    const emitters=hero?.userData.exhaust
+    // First person/cabin, parked menu and reduced motion are excluded at
+    // submission. The caller must renew this declaration for every draw.
+    if(!pcFilm||!hero?.visible||!emitters?.length||!(strength>0)||!Number.isFinite(strength+seconds))return
+    const body=hero.children[0]
+    if(!body)return
+    hero.updateWorldMatrix(true,true);view.updateWorldMatrix(true,false)
+    heatGuard.set(Infinity,Infinity,-Infinity,-Infinity)
+    if(!guardObject(hero,hero.userData.shadow,view)||!Number.isFinite(heatGuard.x+heatGuard.y+heatGuard.z+heatGuard.w))return
+    // Cover bilinear and FXAA source taps as well as output pixels. The
+    // projected rectangle intentionally overestimates the chassis.
+    const padding=material.uniforms.filtered.value?4:2
+    heatGuard.x-=padding;heatGuard.y-=padding
+    heatGuard.z+=padding;heatGuard.w+=padding
+    const side=hero.userData.exhaustSide||0
+    hotRight.setFromMatrixColumn(view.matrixWorld,0).normalize()
+    // A standard car has a left and right bank; side-exit cars have one
+    // plume at the actual sill outlets instead of an invented rear one.
+    for(let i=0;i<2;i++){
+      if(side&&i===1)break
+      const lateral=i===0?-1:1
+      hotLocal.set(0,0,0)
+      let count=0
+      for(const tip of emitters)if(side||tip[0]*lateral>=0){
+        hotLocal.x+=tip[0];hotLocal.y+=tip[1];hotLocal.z+=tip[2];count++
+      }
+      if(!count)continue
+      hotLocal.multiplyScalar(1/count);hotLocal.y-=.347
+      wake(body,side,lateral,.05,.08)
+      if(!projectHeat(hotPoint,view))continue
+      hotStart.set(hotPoint.x,hotPoint.y)
+      // The close chase camera can bisect a long wake. Retreat along the
+      // plume before projection becomes singular; never wrap to the other
+      // side of the near plane. Keep viewport work spatially bounded.
+      let ready=false
+      const maxSpan=1.3*Math.max(target.width,target.height)
+      for(let distance=3.1;distance>=.55;distance*=.65){
+        wake(body,side,lateral,distance,.08+.52*distance)
+        hotBounds.copy(hotPoint).addScaledVector(hotRight,side?.50:.66)
+        if(!projectHeat(hotPoint,view)||!projectHeat(hotBounds,view))continue
+        hotEnd.set(hotPoint.x,hotPoint.y)
+        if(hotEnd.distanceToSquared(hotStart)>maxSpan*maxSpan)continue
+        ready=true;break
+      }
+      if(!ready)continue
+      const radius=Math.min(.13*Math.min(target.width,target.height),Math.abs(hotBounds.x-hotEnd.x))
+      if(radius<1||hotStart.distanceToSquared(hotEnd)<4)continue
+      heatSpan[i].set(hotStart.x,hotStart.y,hotEnd.x,hotEnd.y)
+      heatProfile[i].set(radius*.6,radius,Math.min(strength,1),seconds%(2*Math.PI))
+    }
+  }
   renderer.info.autoReset=false
   let pcFilm=false,pcFormat
   function highRangeFormat(){
@@ -157,6 +305,7 @@ export function makeLens(renderer){
     return {hdr:true,samples:Array.from(counts(gl.RGBA16F)).filter(n=>depth.includes(n))}
   }
   function resize(w,h,quality,aa='auto',pc=false){
+    clearHeat()
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
     const limit=Math.min(requested,renderer.capabilities.maxSamples)
     const format=pc?(pcFormat??=highRangeFormat()):null
@@ -189,28 +338,32 @@ export function makeLens(renderer){
     lighting.uniforms.texel.value.set(1.7/w,1.7/h)
     material.uniforms.resolution.value.set(1/w,1/h)
   }
-  function draw(scene,view,rush=0,interior){
-    material.uniforms.rush.value=rush
-    renderer.info.reset()
-    renderer.setRenderTarget(target)
-    renderer.render(scene,view)
-    interior?.(renderer)
-    // The color resolve is the last consumer. Let tile GPUs retire
-    // this frame's private depth without storing it to system memory.
-    gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
-    if(material.uniforms.amount.value){
-      quad.material=lighting
-      renderer.setRenderTarget(bloom)
-      renderer.render(quad,camera)
-      if(material.uniforms.masked.value){
-        quad.material=classify
-        renderer.setRenderTarget(coverage)
+  function draw(scene,view,rush=0,interior,prepass){
+    if(!pcFilm||interior)clearHeat()
+    try{
+      material.uniforms.rush.value=rush
+      renderer.info.reset()
+      prepass?.()
+      renderer.setRenderTarget(target)
+      renderer.render(scene,view)
+      interior?.(renderer)
+      // The color resolve is the last consumer. Let tile GPUs retire
+      // this frame's private depth without storing it to system memory.
+      gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
+      if(material.uniforms.amount.value){
+        quad.material=lighting
+        renderer.setRenderTarget(bloom)
         renderer.render(quad,camera)
+        if(material.uniforms.masked.value){
+          quad.material=classify
+          renderer.setRenderTarget(coverage)
+          renderer.render(quad,camera)
+        }
+        quad.material=material
       }
-      quad.material=material
-    }
-    renderer.setRenderTarget(null)
-    renderer.render(quad,camera)
+      renderer.setRenderTarget(null)
+      renderer.render(quad,camera)
+    }finally{clearHeat()}
   }
   function warm(scene,view,queue,first){
     const previous=renderer.getRenderTarget()
@@ -269,12 +422,14 @@ export function makeLens(renderer){
     }
   }
   function shrink(){
+    clearHeat()
     renderer.setRenderTarget(null)
     target.setSize(1,1)
     bloom.setSize(1,1)
     coverage.setSize(1,1)
   }
   function releaseGPU(){
+    clearHeat()
     renderer.setRenderTarget(null)
     target.dispose()
     bloom.dispose()
@@ -295,6 +450,6 @@ export function makeLens(renderer){
     // temporarily borrowed by uploadGeometry.
     releaseGPU()
   }
-  return {draw,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
+  return {draw,heat,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
     storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
 }

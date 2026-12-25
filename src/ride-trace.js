@@ -26,6 +26,8 @@ function mode(g,slide=false){
 export class RideTrace{
   rows=[]
   spikes=[]
+  graphicsTransitions=[]
+  sawPc=false
   bytes=0
   capSkips=0
   losses=0
@@ -167,9 +169,25 @@ export class RideTrace{
     this.priorDraw=submit
     this.priorHud=hud
   }
+  // Clipboard-only graphics transitions; the deployed server's v8 numeric
+  // schema remains byte-compatible with prior clients.
+  recordGraphics(now,report){
+    const preset=report?.graphicsPreset
+    if(typeof preset!=='string'||!Array.isArray(report.resolution)||report.resolution.length!==2)return
+    if(preset==='pc')this.sawPc=true
+    const values=[preset,!!report.pcEffects,!!report.pcHeavyEffects,report.loadLevel,...report.resolution,report.samples]
+    const rows=this.graphicsTransitions,previous=rows.at(-1)
+    if(previous&&values.every((v,i)=>v===previous[i+1]))return
+    if(rows.length===12)rows.splice(1,1)
+    rows.push([Math.round(now-this.begin),...values])
+  }
+  graphicsDetail(){
+    return this.sawPc?{columns:'ms,preset,materialFx,heavyFx,loadLevel,width,height,samples',transitions:this.graphicsTransitions.map(row=>row.slice())}:undefined
+  }
   sample(now){
     const {state:v,details:d,audio,transport,extra}=this.read(now,true)
     const {g,report={},settings,pad,pair,slide,run}=extra
+    this.recordGraphics(now,report)
     const p=g.player,w=g.weather,t=this.times,area=ordinal(areas,v[1])
     const sent=Math.max(0,transport.sent-this.sent),dropped=Math.max(0,transport.skipped-this.skipped)
     this.sent=transport.sent;this.skipped=transport.skipped
@@ -302,7 +320,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     if(!live)return
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
-    showDetail({...live.timing.report(__RIDE_BUILD__),platform,gpuProbes:live.probeGpu})
+    showDetail({...live.timing.report(__RIDE_BUILD__),platform,gpuProbes:live.probeGpu,pcGraphics:live.graphicsDetail()})
     live=null
     measure(null)
     ready=data

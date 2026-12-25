@@ -38,6 +38,9 @@ import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
 import {makePcAtmosphere} from './pc-atmosphere.js'
+import {makePcShadows} from './pc-shadows.js'
+import {createObjectMotionBlur} from './pc-object-motion.js'
+import {setPcCitySurface,releasePcCitySurface} from './city/pc-surface.js'
 import { makeFauna } from './fauna.js'
 import { makeSkid } from './skid.js'
 import { headingAt } from './drift-track.js'
@@ -52,7 +55,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,effectiveQuality,normalizeGraphics,renderCeiling,renderPlan,stockWidePhoneSurface,wetRoadRelief} from './graphics.js'
+import {detectDevice,effectiveQuality,normalizeGraphics,pcEffectBudget,renderCeiling,renderPlan,stockWidePhoneSurface,wetRoadRelief} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -146,6 +149,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const road=surface(scene,wasm,grain)
   const {u,at}=road
   u.pcEffects={value:0}
+  u.pcHeavyEffects={value:0}
+  const pcShadows=makePcShadows(renderer)
+  const pcSun=new T.Vector3(-.44,.39,-.81).normalize()
+  Object.assign(u,pcShadows.uniforms)
+  let pcMotion,pcMotionTaps=0,releaseCityPc=()=>{}
+  function clearPcMotion(){pcMotionTaps=0;if(pcMotion){pcMotion.dispose();pcMotion=undefined}}
   const phone=!!(device.ios||device.android)
   const rain=rainCurtain(u,lens,phone)
   const visibility=new Visibility(u)
@@ -186,7 +195,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const nightSky=new T.Vector3(.025,.205,.322)
   const effects=makeEffects(scene)
   const ramps=makeRamps(scene,at,visibility)
-  const skid=makeSkid(scene,at)
+  const skid=makeSkid(scene,at,null,u.pcHeavyEffects)
   const paintDepth=device.ios||device.android?null:{value:0}
   const contactDetail=contactProfile(device)
   // The replay keeps its original paint/contact profile. Only the player's
@@ -271,7 +280,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
   // for distant drivers instead of drawing wheels at subpixel sizes.
   const slots=bots.map(bot=>({
-    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),smoke:createGhostDriftSmoke(at),
+    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),smoke:createGhostDriftSmoke(at,u.pcHeavyEffects),
     farPaint:bot.children[0].children[0].material.uniforms.paintColor.value,
     x:0,y:0,tag:false
   }))
@@ -354,9 +363,14 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
     const pressure=budget.level>=2
     lightFx=plan.lowFx||pressure
-    u.pcEffects.value=+(plan.pcEffects&&!lightFx)
+    const pc=pcEffectBudget(plan,budget.level)
+    u.pcEffects.value=+pc.active
+    u.pcHeavyEffects.value=+pc.heavy
     road.setPcEffects(!!u.pcEffects.value)
-    if(!u.pcEffects.value){pcAir.dispose();sky.releasePc()}
+    setPcCitySurface(u,!!u.pcEffects.value)
+    if(!pc.active){pcAir.dispose();releaseCityPc()}
+    if(!pc.heavy){sky.releasePc();clearPcMotion()}
+    if(!pc.heavy||plan.shadows!=='auto')pcShadows.dispose()
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value)
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
@@ -407,6 +421,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     lens.shrink()
     pcAir.dispose()
     sky.releasePc()
+    pcShadows.dispose()
+    clearPcMotion()
+    releaseCityPc()
     renderer.setSize(1,1,false)
     if(!gl.isContextLost()){
       // These GPU allocations can be repopulated from their existing CPU
@@ -502,12 +519,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     *build(visuals,sliced,shellReady){
       const lifetime=new AbortController()
       // Cover both an interrupted generator and a fully constructed scene.
-      lifetime.signal.addEventListener('abort',()=>releaseCityMaps(u,true),{once:true})
+      lifetime.signal.addEventListener('abort',()=>{releasePcCitySurface(u);releaseCityMaps(u,true)},{once:true})
       let complete=false
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
         shellReady(shell.scene)
-        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir,pcShadows)
         complete=typeof render==='function'
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
@@ -524,6 +541,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     contextLost:()=>gl.isContextLost(),
     failed:error=>console.error('City scene setup failed',error)
   })
+  releaseCityPc=()=>cityScene.render?.releasePc?.()
   function warmCity(ms=3,park=null,ride=0){
     if(surfaceSuspended||lifetime.signal.aborted)return false
     const deadline=performance.now()+ms
@@ -563,6 +581,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
       sky.releasePc()
+      clearPcMotion()
       if(!cityScene.prepare())return
       const cityView3D=cityScene.render
       selectScenery(cityView3D)
@@ -980,7 +999,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }else sky(camera,s,!menu)
     // Acceleration is read from the lens framing and the car's jet. Don't
     // double-sample the whole road just because the bottle is open.
-    const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
+    const rush=reduced||u.pcEffects.value?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h,reduced,eco)
     const staging=menu?retainedScenery.current:null
     const showFlight=!changed&&(sprung||flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
@@ -1013,10 +1032,26 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       staging?.menu?.(scene)
       crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
       pcAir.update(scene,!!u.pcEffects.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value)
+      pcMotionTaps=0
+      const pcMotionEnabled=!!u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!race.cinematic&&!race.ghost&&!race.worldReplay
+      if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at)
+      if(pcMotionEnabled&&pcMotion.begin(camera,s,dt,u.resolution.value,true,changed)){
+        for(let i=0;i<3;i++){
+          const remote=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
+          if(remote&&!remote.away)pcMotionTaps+=pcMotion.observe(i,slots[i].display,remote.remote,remote,remote.previous?.warp??0)
+          else if(!remote&&!match&&race.bots[i])pcMotionTaps+=pcMotion.observe(i,bots[i],race.bots[i],race,0)
+        }
+      }else if(!pcMotionEnabled)clearPcMotion()
+      const shadowPrepass=!!u.pcHeavyEffects.value&&!menu&&!studio&&course?.index!==14&&u.shadowRange.value>38
+        ?()=>pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],pcSun):undefined
+      if(!shadowPrepass&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
+      if(u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
+        lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
-        fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
+        fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined,shadowPrepass)
     }finally{
+      pcMotion?.end()
       if(deck){camera.position.set(cx,cy,cz);camera.updateMatrixWorld()}
       sprung?.restore(hero.children[0])
       if(showFlight||supportExterior){
@@ -1060,7 +1095,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const {signal}=lifetime
   window.addEventListener('resize',resize,{signal})
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
-  canvas.addEventListener('webglcontextlost',()=>{pcAir.dispose();sky.releasePc()},{signal})
+  canvas.addEventListener('webglcontextlost',()=>{pcAir.dispose();sky.releasePc();clearPcMotion();pcShadows.dispose();releaseCityPc()},{signal})
   canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
   canvas.addEventListener('webglcontextlost',()=>{
     cityScene.suspend()
@@ -1107,6 +1142,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         classicCabin?.release()
         pcAir.dispose()
         sky.releasePc()
+        clearPcMotion()
+        pcShadows.dispose()
+        releaseCityPc()
+        releasePcCitySurface(u)
         road.setPcEffects(false)
         lens.releaseGPU()
         rain.releaseGPU()
@@ -1151,6 +1190,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

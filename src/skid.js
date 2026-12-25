@@ -2,6 +2,7 @@ import {tyreContactFX} from './tyre-contact-fx.js'
 import {burnoutScrub} from './physics/burnout.js'
 import * as T from 'three'
 import {uploadPrefix} from './buffer-prefix.js'
+import {tyreVolumeVertex,tyreVolumeFragment} from './pc-tyre-volume.js'
 
 // One repeatable, tileable density field. Two moving samples give the smoke
 // a rolling surface without allocating a render target for each wheel.
@@ -77,6 +78,16 @@ const puffFragment=`
     gl_FragColor=vec4(smoke*(.48+.85*cloud),alpha);
   }
 `
+// The old source stays byte-for-byte identical until the opt-in flag changes.
+// Change the same material, not the geometry, blending, or layer ownership.
+export function setTyreSmokeVolume(mesh,enabled){
+  const material=mesh.material
+  const fragment=enabled?tyreVolumeFragment:puffFragment
+  if(material.fragmentShader===fragment)return
+  material.vertexShader=enabled?tyreVolumeVertex:puffVertex
+  material.fragmentShader=fragment
+  material.needsUpdate=true
+}
 // A remote ghost needs only the cloud layer, not a second ribbon/spark
 // simulation. Share the existing smoke field and shader; one transparent
 // instanced draw, no per-ghost density texture or render target.
@@ -162,7 +173,7 @@ function tracks(){
 
 // Samples are stored in road coordinates. World positions are reconstructed
 // from the *current* bend every frame, including after the origin moves.
-export function makeSkid(scene,at,space=null){
+export function makeSkid(scene,at,space=null,pcEffects=null){
   const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
   function layer(geometry,vertexShader,fragmentShader,order){
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
@@ -230,6 +241,8 @@ export function makeSkid(scene,at,space=null){
     }
   }
   function update(p,dt,wet,enabled,eco,reduced,eye=p,banked=null,remoteScrub=0){
+    const volume=!!pcEffects?.value&&!eco&&!reduced
+    if(pcEffects)setTyreSmokeVolume(smoke,volume)
     if(!enabled){
       tread.visible=smoke.visible=sparks.visible=false
       previous=null
@@ -362,7 +375,7 @@ export function makeSkid(scene,at,space=null){
       const edgeY=banked?.17*(c*right.y-sn*forward.y):0
       const bank=space?(i?h.bankTangent:Math.tan(h.bank||0)):0
       const grade=space?(i?h.gradeTangent:Math.tan(h.grade??h.airPitch)):0
-      const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
+      const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0) && (!volume||index%2===0)
       const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
         const side=j*2-1
@@ -376,7 +389,9 @@ export function makeSkid(scene,at,space=null){
           marks.position.setXYZ(k,wheel.x+sign*edgeX,banked?wheel.y+.022+sign*edgeY:wheel.y+.022,wheel.z+sign*edgeZ)
           marks.trace.setXYZ(k,sign,treadS,opacity*.94)
         }
-        if(!puff||(eco&&alpha<.025))continue
+        // Bound expensive ray integration independently of the mark geometry.
+        // Slot parity is stable over the particle's life even as the ring advances.
+        if(!puff||(eco&&alpha<.025)||volume&&clouds>=40)continue
         const {phase,sin,cos,tone}=plume[2*index+j]
         const rise=age*(3.25+cos*.91)
         const drift=age*(side*1.04+sin*1.45-2.7*h.slip)
@@ -386,7 +401,7 @@ export function makeSkid(scene,at,space=null){
         cloud.origin.setXYZW(clouds,wheel.x+right.x*drift,wheel.y+.19+rise,
           wheel.z+right.z*drift,radius)
         cloud.params.setXYZW(clouds,phase+age*side*2.6,
-          alpha*(eco ? .63 : .38)*(reduced ? .51 : 1),j,tone)
+          alpha*(eco ? .63 : volume ? .59 : .38)*(reduced ? .51 : 1),j,tone)
         clouds++
       }
     }

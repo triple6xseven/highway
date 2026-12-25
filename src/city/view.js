@@ -61,9 +61,10 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows){
   const {scene,sky,ground,markers,facade}=shell
   const pcSun=new T.Vector3(-.171,.19,-1).normalize()
+  const pcRoadSun=new T.Vector3(-.44,.39,-.81).normalize()
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
   scene.updateMatrixWorld(true)
@@ -104,7 +105,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const ridge=makeRidge(scene,u,facade,inner)
   yield
-  const skid=makeSkid(scene,null,space),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
+  const skid=makeSkid(scene,null,space,u.pcHeavyEffects),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const riderStream=u.cityRiders={prepared:0}
@@ -179,7 +180,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       return true
     }
     if(!slot.skid){
-      slot.skid=makeSkid(scene,null,space)
+      slot.skid=makeSkid(scene,null,space,u.pcHeavyEffects)
       return true
     }
     trimCars(slot.cache,id) // a prepared cache hit is the latest selection too
@@ -489,9 +490,14 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
         pcAir?.update(scene,!!u.pcEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
-        lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
+        const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&u.shadowRange.value>38
+          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],town.visible?pcSun:pcRoadSun):undefined
+        if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
+        if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
+          lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
+        lens.draw(scene,camera,eco||u.pcEffects?.value?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
-          fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+          fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined,shadowPrepass)
       }finally{
         if(showFlight){
           body?.restore(hero.children[0])
@@ -508,6 +514,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   render.warmEffects=warm=>warm(jets.shaderMeshes,scene)
   render.effectMeshes=jets.shaderMeshes
+  render.releasePc=()=>palms.releasePc()
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
   render.restoreGPU=()=>{
     waterfall.clear()
@@ -520,6 +527,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.finish=ridge.finish
   render.pausePreview=ridge.pausePreview
   function releaseRide(){
+    palms.releasePc()
     // The ready City shell survives a mode change, not the previous ride.
     // Keep quick Home visits warm; the owner calls this on release or after
     // its existing idle grace and tile drain, never on a connected-ridge view.
@@ -548,6 +556,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.loseHangarGPU=hangar.parkGPU
   render.retireEffects=()=>{jets.retire();for(const rider of riders)rider.jet?.retire()}
   render.parkGPU=()=>{
+    palms.releasePc()
     render.retireEffects()
     hangar.parkGPU()
     ridge.parkGPU()

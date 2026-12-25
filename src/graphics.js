@@ -47,6 +47,14 @@ export function renderPlan(device,quality,g){
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
 
+// Keep the expensive multi-pass PC features separate from the material tier.
+// Manual quality lock leaves both on; adaptive level 1 retires heavy extras
+// before level 2 sheds close-up material and lighting changes.
+export function pcEffectBudget(plan,level){
+  const active=plan.pcEffects===true&&!plan.lowFx&&level<2
+  return {active,heavy:active&&level===0}
+}
+
 export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
   if(!plan.phoneAuto||!singleView)return false
   const aspect=width/height

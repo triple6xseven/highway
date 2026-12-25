@@ -1,7 +1,7 @@
 import {Vector3,MathUtils} from 'three'
 import {wrap} from './city/grid.js'
 import {tyreContactFX} from './tyre-contact-fx.js'
-import {makeTyreSmoke} from './skid.js'
+import {makeTyreSmoke,setTyreSmokeVolume} from './skid.js'
 import {uploadPrefix} from './buffer-prefix.js'
 import {directionSlip} from './observed-drift.js'
 
@@ -37,7 +37,7 @@ const variation=Array.from({length:ghostSmokeCapacity},(_,i)=>{
   const phase=i*2.39
   return {phase,sin:Math.sin(phase),cos:Math.cos(phase),tone:.5+.48*Math.sin(phase*3.81)}
 })
-export function createGhostDriftSmoke(at=null){
+export function createGhostDriftSmoke(at=null,pcEffects=null){
   let mesh,scene,owner,cut,road,clock=-Infinity,lastBirth=-Infinity,first=0,used=0,wasDrifting=false
   // Allocated once per renderer slot, only once it sees a genuine slide.
   let rows,base,forward,right,sideways
@@ -122,6 +122,7 @@ export function createGhostDriftSmoke(at=null){
         count++
       }
     }
+    if(pcEffects)setTyreSmokeVolume(mesh,!!pcEffects.value&&!eco&&!reduced)
     mesh.geometry.instanceCount=count
     if(!count){mesh.visible=false;mesh.removeFromParent();used=0;return 0}
     mesh.material.uniforms.wet.value=wet

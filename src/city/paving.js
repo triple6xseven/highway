@@ -8,6 +8,8 @@ import {cityPockets,pocketShader} from './pockets.js'
 import {surfaceTileSteps} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
+import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
+import {pcShadowGLSL} from '../pc-shadows.js'
 import {glasslineBypass,glasslineBlockedCrossings} from './glassline-roads.js'
 import {basilicaGalleryBypass} from './basilica-roads.js'
 
@@ -135,7 +137,7 @@ const glasslinePaint=`
     return max(shaft,head)*(1.-smoothstep(65.,100.,dist));
   }
 `
-const fragment=pocketShader+environment+reflection+glasslinePaint+`
+function groundShader(pc=false){return pocketShader+environment+reflection+glasslinePaint+(pc?pcCityAsphaltGLSL+pcShadowGLSL:'')+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
@@ -150,7 +152,9 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
   void main(){
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 coord=v.xz,p=coord;
-    float dist=length(v-cameraPosition);
+${pc?`    vec2 reliefUV=coord*.125,duX=dFdx(reliefUV),duY=dFdy(reliefUV);
+    vec3 dpX=dFdx(v),dpY=dFdy(v);
+`:''}    float dist=length(v-cameraPosition);
     #ifndef INSIDE_ROAD
       if(dissolve(dist,.79*reach,reach))discard;
     #endif
@@ -297,7 +301,12 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
             +pocketInk.z*vec3(.19,.186,.21);
           asphalt=asphalt*(1.-surface*.12*tracks)+dust*(.17*apron*surface);
         }
-        // A sequence of repaired joints and a recessed gutter break up the
+${pc?`        // Only ordinary asphalt. The authored courts/parks and their
+        // ceremonial finishes are not asphalt, even where they replace roads.
+        float relief=road*(1.-yard);
+        if(relief>.001)
+          asphalt=mix(asphalt,cityAsphalt(asphalt,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.35*wet+.65*storm.y,0.,1.)),relief);
+`:''}        // A sequence of repaired joints and a recessed gutter break up the
         // regular asphalt tiles. Use signed metres so it stays stable at speed.
         float repair=stripe(s+8.,29.,1.4)*stripe(a+.21,2.61,.51);
         float seams=line(abs(a-9.78),.092);
@@ -480,7 +489,8 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
       color+=court*cool*(.56*line(radius-45.,.113)+.33*line(radius-42.,.061)+.74*line(radius-73.,.181));
       color+=court*gold*line(radius-44.,.06);
     }
-    // Warm lamps use the remaining channel of the existing shadow atlas.
+${pc?`    color*=pcShadow(v);
+`:''}    // Warm lamps use the remaining channel of the existing shadow atlas.
     color+=vec3(1.,.55,.144)*lighting.a*(.175+.4*pools+.16*wet+.25*shine)*(1.+.33*storm.y);
     const float shoreHandoff=.38;
     if(abyss>.006){
@@ -545,7 +555,10 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
     }
     gl_FragColor=sRGBTransferEOTF(vec4(veil(fogCity(color,dist),dist,v),1.));
   }
-`
+`}
+const fragment=groundShader()
+let pcFragment
+const pcVariant=()=>pcFragment??=groundShader(true)
 
 const res=96
 const gardenPixels=shareCityBake(function* (sliced){
@@ -582,7 +595,8 @@ export function* groundSteps(scene,u,desktop=false,sliced=true){
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
   const defines=desktop?{DESKTOP_CITY_SURFACE:1}:{}
-  const material=new T.ShaderMaterial({uniforms:u,defines,vertexShader:vertex,fragmentShader:fragment})
-  const inner=new T.ShaderMaterial({uniforms:u,defines:{...defines,INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
+  const make=defines=>installPcCitySurface(u,
+    new T.ShaderMaterial({uniforms:u,defines,vertexShader:vertex,fragmentShader:fragment}),pcVariant)
+  const material=make(defines),inner=make({...defines,INSIDE_ROAD:1})
   return yield* surfaceTileSteps(scene,material,u,inner,sliced)
 }

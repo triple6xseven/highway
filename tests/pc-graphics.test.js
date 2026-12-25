@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality} from '../src/graphics.js'
+import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality,pcEffectBudget} from '../src/graphics.js'
 const devices=[detectDevice(),detectDevice({userAgent:'Mozilla (iPhone)'}),detectDevice({userAgent:'Android',deviceMemory:4})]
 test('PC is explicit, available on all devices and reversible without altering existing options',()=>{
   for(const device of devices){
@@ -36,4 +36,12 @@ test('Saver overrides PC and restores it; normal preset leaves PC; Light effects
   selectProfile(saved,'high')
   assert.equal(graphics.pc,false);assert.equal(saved.quality,'high')
   assert.equal(normalizeGraphics({pc:'true'}).pc,false)
+})
+
+test('adaptive PC separates costly passes from material detail, without enabling PC in stock profiles',()=>{
+  const device=devices[1],g=normalizeGraphics({pc:true}),plan=renderPlan(device,'auto',g)
+  assert.deepEqual([0,1,2,3,4].map(level=>pcEffectBudget(plan,level)),[
+    {active:true,heavy:true},{active:true,heavy:false},{active:false,heavy:false},{active:false,heavy:false},{active:false,heavy:false}])
+  for(const settings of [{pc:false},{pc:true,saver:true},{pc:true,effects:'low'}])
+    assert.deepEqual(pcEffectBudget(renderPlan(device,'auto',normalizeGraphics(settings)),0),{active:false,heavy:false})
 })

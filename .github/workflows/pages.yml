@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pc-graphics:
+    uses: ./.github/workflows/pc-graphics.yml
   build:
     runs-on: ubuntu-latest
     steps:
@@ -232,7 +234,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [build, browser-city, landscape, mobile-map]
+    needs: [build, browser-city, landscape, mobile-map, pc-graphics]
     runs-on: ubuntu-latest
     permissions:
       pages: write

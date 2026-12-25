@@ -94,7 +94,7 @@ export function leaderCar(u,camera,crests,at){
 }
 
 function slot(u,camera,id,crests,crestSlot,at){
-  const smoke=createGhostDriftSmoke(at)
+  const smoke=createGhostDriftSmoke(at,u.pcHeavyEffects)
   const tag=document.createElement('span')
   tag.id=id
   tag.className='recordPlate'

@@ -1,3 +1,4 @@
+import {cityLeafMaterial,supportsPalmBlades} from './leaf-light.js'
 import {forestPlaneMask,treeRadius} from './forest-window.js'
 import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
@@ -147,11 +148,12 @@ export function* makePalms(scene,u,geometry,brush){
   const matrix=new T.Matrix4(),axis=new T.Vector3(),tilt=new T.Matrix4()
   const scale=new T.Vector3(),center=new T.Vector3()
   const nearest=(a,b)=>a.range-b.range
-  function* batch(geo,sites,cap,base){
+  function* batch(geo,sites,cap,base,kind){
     const trees=new T.InstancedMesh(geo,material,cap)
     trees.instanceMatrix.setUsage(T.DynamicDrawUsage)
     trees.frustumCulled=false
     scene.add(trees)
+    let pcMaterial,pcSupported
     const visible=[],occupants=new Array(cap)
     const poses=new ChangedRows(trees.instanceMatrix)
     const tiles=new Map()
@@ -174,7 +176,13 @@ export function* makePalms(scene,u,geometry,brush){
     // inside that block; the old exact range and row order still apply.
     let oldX,oldZ,oldSpan
     const nearby=[]
-    return (g,frustum,eco,reduced)=>{
+    function releasePc(){
+      if(!pcMaterial)return
+      trees.material=material
+      pcMaterial.dispose()
+      pcMaterial=null
+    }
+    const update=(g,frustum,eco,reduced)=>{
       const p=g.player,damage=g.streets?.active
       const cx=(Math.floor(p.x/block)+.5)*block,cz=(Math.floor(p.z/block)+.5)*block
       const span=u.reach.value*.61+76
@@ -222,6 +230,12 @@ export function* makePalms(scene,u,geometry,brush){
       if(visible.length>budget)visible.sort(nearest)
       trees.count=Math.min(visible.length,budget)
       trees.visible=trees.count>0
+      if(u.pcEffects?.value){
+        if(trees.visible){
+          pcSupported??=kind==='pine'||supportsPalmBlades(geo)
+          if(pcSupported)trees.material=pcMaterial??=cityLeafMaterial(material,kind)
+        }
+      }else releasePc()
       if(!trees.visible)return
       for(let i=0;i<trees.count;i++){
         const tree=visible[i],hit=damage?.get(tree.id)
@@ -247,11 +261,15 @@ export function* makePalms(scene,u,geometry,brush){
       }
       poses.flush()
     }
+    update.releasePc=releasePc
+    return update
   }
-  const palms=yield* batch(geometry,forest.palm,48,.12)
-  const pines=yield* batch(fir,forest.pine,210,.8)
-  return (g,frustum,eco,reduced)=>{
+  const palms=yield* batch(geometry,forest.palm,48,.12,'palm')
+  const pines=yield* batch(fir,forest.pine,210,.8,'pine')
+  const update=(g,frustum,eco,reduced)=>{
     palms(g,frustum,eco,reduced)
     pines(g,frustum,eco,reduced)
   }
+  update.releasePc=()=>{palms.releasePc();pines.releasePc()}
+  return update
 }

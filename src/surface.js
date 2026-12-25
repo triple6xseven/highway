@@ -7,6 +7,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { mountainRibbon } from './touge-track.js'
 import { driftRibbon } from './drift-track.js'
 import {asphalt,asphaltRelief} from './asphalt.js'
+import {pcShadowGLSL} from './pc-shadows.js'
 
 const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
@@ -255,7 +256,7 @@ ${reactive?`  }
     float luminous=.54+.28*musicEnergy.x+.20*musicEnergy.y;
     return skylight*clearcoat+neon*shoulder*streak*(.13+.34*wet+.25*fresnel)*luminous;
 `:``}  }
-${pc?pcRoadGLSL:''}  ${blackSunRoadGLSL}
+${pc?pcRoadGLSL+pcShadowGLSL:''}  ${blackSunRoadGLSL}
   ${orbitalRoadGLSL}
   void main(){
     // The widened Cathedral has a 19m nominal lane pitch; keep each
@@ -616,6 +617,7 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
         col=mix(col,col*.76+reflections*(.16+.2*wet)+vec3(.19,.47,.74)*spark,storm.y);
       }
 ${pc?`      col=pcShadeAsphalt(col,pcUv,dpX,dpY,duX,duY,eye,wet);
+      col*=pcShadow(local);
 `:''}      col+=rearLight(local.xz,fleck,wet,tail.z,lift);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
       if(direction<0. && d>1.8 && d<8.){
@@ -763,6 +765,10 @@ export function surface(scene,wasm,grain=asphalt()){
     if(next===pc)return
     if(next){
       u.pcAsphalt={value:asphaltRelief(grain)}
+      // Independent surface fixtures have no shadow owner; keep the
+      // PC receiver inactive without allocating a render target.
+      if(!u.pcShadowReady)Object.assign(u,{pcShadowReady:{value:0},pcShadowNear:{value:null},pcShadowFar:{value:null},
+        pcShadowNearView:{value:new T.Matrix4()},pcShadowFarView:{value:new T.Matrix4()}})
       grain.addEventListener('dispose',parkPcAsphalt)
     }else{
       grain.removeEventListener('dispose',parkPcAsphalt)

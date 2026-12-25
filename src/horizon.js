@@ -226,7 +226,7 @@ export function makeHorizon(scene,u){
   const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3()
   function update(camera,s,allowPcSea=true){
     trimSea(camera,u.direction.value,u.wide.value)
-    updatePcSea(allowPcSea&&!!u.pcEffects?.value&&u.fullMirror?.value!==0)
+    updatePcSea(allowPcSea&&!!(u.pcHeavyEffects??u.pcEffects)?.value&&u.fullMirror?.value!==0)
     sky.position.copy(camera.position)
     const base=2*Math.tan(camera.fov*Math.PI/360)
     const k=338*base
