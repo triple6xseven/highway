@@ -110,7 +110,7 @@ try{
   note('legacy link selects normal Downhill card, not a new game mode')
   await tap('downhill')
   await select.waitFor({state:'visible'})
-  assert.equal(await el('summits').locator('div button').count(),15,'The picker has just the fifteen ordinary road buttons')
+  assert.equal(await el('summits').locator('div button').count(),mountainRoutes.length,'The picker contains every ordinary road exactly once')
   assert.equal(await down.getAttribute('aria-pressed'),'true','Legacy link preselects ordinary Downhill instead of stored Uphill')
   assert(await select.evaluate(node=>document.activeElement===node),'Legacy link focuses its remapped normal road card')
   assert.equal((await snapshot()).passDirection,-1,'Viewing the hint does not save settings')

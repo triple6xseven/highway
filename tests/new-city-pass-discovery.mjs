@@ -103,7 +103,7 @@ try{
       assert.deepEqual(beforeGuide.slice(0,2),[streetPark.x,streetPark.z])
       await open()
       assert.equal(await row.locator('span').textContent(),g.name)
-      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 12')
+      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 13')
       assert(await el('passPins').locator('button').nth(g.index).isVisible())
       assert.equal(await el('passGuide').textContent(),'Guide')
       await el('passGuide').tap()
@@ -120,7 +120,7 @@ try{
       await el('passSummit').tap()
       await page.waitForFunction(name=>{const r=highwayReport();return r.phase==='drive'&&r.city?.pass===name&&r.city.climb>2400&&r.passStream?.resident>0&&!r.lost},g.name)
       assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[])
-      console.log(g.name+': 8/12 → 9/12 by touch; saved, guided, local board, Summit ↓')
+      console.log(g.name+': 8/13 → 9/13 by touch; saved, guided, local board, Summit ↓')
     }catch(e){console.error(g.name,await page.evaluate(()=>({url:location.href,phase:window.highwayReport?.().phase,city:window.highwayReport?.().city,errors:document.body.innerText.slice(0,250)})).catch(()=>null),errors);throw e}finally{await ctx.close()}
   }
 }finally{await browser?.close();await server.close()}

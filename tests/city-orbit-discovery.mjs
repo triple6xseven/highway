@@ -203,7 +203,7 @@ try{
   assert.deepEqual(boardRequests,[])
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({name,courseId,physical:[found.city.x,found.city.z],oldDiscoveriesPreserved:true,
-    discoveryCount:'8/12 → 9/12',launchAfterDiscovery:true,map:mapReceipt}))
+    discoveryCount:'8/13 → 9/13',launchAfterDiscovery:true,map:mapReceipt}))
 }finally{
   await browser?.close()
   await server.close()
