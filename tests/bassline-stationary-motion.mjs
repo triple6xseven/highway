@@ -101,7 +101,7 @@ try{
       assert(row.motion.changed>100,'A live frequency must move something while the car is stopped')
       assert(row.motion.large<row.motion.pixels*.25,'No screen-wide flashing')
       assert(row.stats.every(s=>s.error===0))
-      assert.equal(new Set(row.stats.map(s=>s.draws)).size,1)
+      assert.equal(new Set(row.stats.slice(0,3).map(s=>s.draws)).size,1);assert(row.stats[0].draws>=row.stats[3].draws&&row.stats[0].draws<=row.stats[3].draws+1)
       // Idle draw may independently round antialiased coplanar edge pixels.
       assert(row.hold.mean<.10,'No advancing delta means no disguised clock beat')
       assert(row.mute.large===0&&row.mute.mean<=row.quietDrift.mean+.20,'Mute restores the calm scene within its independent camera drift')

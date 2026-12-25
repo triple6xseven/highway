@@ -37,7 +37,7 @@ function makeRoadShader(reactive){return common+coverageGLSL+`
   uniform float circuit, lapPosition, direction, passRoad, plaza;
 ${reactive?`  uniform float passPaint,musicPulse,musicBass,musicLevel,musicActive;
   uniform float musicBands[16],musicRoadStation,musicRoadDirection;
-  uniform vec3 musicEnergy,musicPhase;
+  uniform vec3 musicEnergy,musicPhase,musicAccent;
 `:`  uniform float passPaint,musicPulse;
 `}  varying vec2 crossSection;
   varying vec3 local;
@@ -73,12 +73,107 @@ ${reactive?`  }
     float p=s-32.*musicPhase.y+sign(x)*(abs(x)-4.07)*5.5;
     return repeatStripe(p,8.,.66,max(aa,.64*fwidth(p)));
   }
-  float basslineGlitter(float x,float s,float aa,vec3 grain){
-    float r=cos(musicTau*(s/3.2+x*1.72-musicPhase.z));
-    float q=cos(musicTau*(s/6.4-x*2.1+musicPhase.z));
-    float spark=smoothstep(.72,.96,max(0.,r)*max(0.,q));
-    // Fine treble glints disappear before they become subpixel aliases.
-    return spark*(1.-smoothstep(.20,.64,max(aa,1.9*fwidth(x))))*(.44+.56*grain.g);
+  // The deck is a playable pressing: recessed diaphragms, enamelled pickup
+  // leads, and a sliced frequency ruler under smoke glass. Masks use road
+  // metres and measured sound, never camera motion or a synthetic beat.
+  // Leave the two divider paint lines and the tyre surface where they are.
+  vec3 basslineInstrumentDeck(vec3 substrate,vec3 trim,float x,float s,float eye,
+                              float aa,float grain,float spectrum,float carrier){
+    float nearDetail=1.-smoothstep(42.,108.,eye);
+    if(nearDetail<=.001)return substrate;
+    float a=abs(x),side=step(0.,x);
+    float low=musicEnergy.x,mid=musicEnergy.y,high=musicEnergy.z;
+    // Lay opposed pairs of elliptical speaker wells back into the road.
+    // 24m cells stagger by half a cell between sides, and are interleaved
+    // between rows, so there is not a single band across the driving line.
+    float row=min(2.,floor(a/1.67));
+    float station=s+12.*side+8.*row+12.;
+    float z=mod(station,24.)-12.;
+    float dx=(a-(row+.5)*1.67)*1.48;
+    vec2 face=vec2(dx,z*.26);
+    float edgeAA=clamp(.004+max(.9*fwidth(x),.31*aa),.006,.30);
+    vec2 facets=abs(face);
+    vec3 pearl=mix(vec3(.91,.51,.30),vec3(.72,.67,.95),side);
+    vec3 outCol=substrate;
+    // Most road fragments sit between plates. No new sample or scratch
+    // target, and evaluate only the installed transducer inside its bounds.
+    if(max(facets.x,facets.y)<1.40){
+      float recess,lip;
+      vec3 under;
+      float fan=clamp((face.y-face.x)*.83,-1.,1.);
+      vec3 metal=vec3(.060,.044,.116)+pearl*(.035+.05*(.5+.5*fan))+
+                 trim*(.036+.10*grain);
+      // Alternate ceramic ribbon transducers and cone transducers on the
+      // same embedded foil bus. Reeds stay mechanically separate even when
+      // all six lanes hear the same wall of sound.
+      if(mod(floor(station/24.)+row,2.)>.5){
+        float shell=max(facets.x*1.12,facets.y*.98)+.13*min(facets.x,facets.y);
+        recess=1.-smoothstep(.88-edgeAA,1.02+edgeAA,shell);
+        lip=1.-smoothstep(.023,.049+edgeAA,abs(shell-.96));
+        float tooth=fract(face.x*3.2+.5);
+        float comb=1.-smoothstep(.23,.41+edgeAA,abs(tooth-.5));
+        float reach=.37+.30*(1.-facets.x)+.20*mid+.13*musicAccent.y;
+        float tongue=(1.-smoothstep(reach-.06,reach+.04+edgeAA,facets.y))*comb;
+        float bridge=1.-smoothstep(.036,.066+edgeAA,abs(facets.y-.72));
+        under=substrate*.45+metal*.72+pearl*(.26+.11*fan)*lip+
+              pearl*.13*bridge+mix(trim,pearl,.42)*tongue*(.13+.14*mid+.07*grain);
+      }else{
+        float radius=length(face);
+        recess=1.-smoothstep(.88-edgeAA,1.08+edgeAA,radius);
+        float bezel=max(max(facets.x,facets.y),.7071*(facets.x+facets.y));
+        lip=1.-smoothstep(.022,.048+edgeAA,abs(bezel-.96));
+        // Treble plucks slide two segmented pickup contacts inward.
+        float finger=smoothstep(.22,.80,abs(face.x))*(1.-smoothstep(.18,.51,abs(face.y)));
+        float track=1.-smoothstep(.025,.053+edgeAA,abs(radius-(.82-.21*musicAccent.z*finger)));
+        // Frequency and incoming transient change the apparent excursion of
+        // the flexible cone, rather than modulating the whole road's exposure.
+        float travel=.27+.35*low*carrier+.09*musicPulse+.17*musicAccent.x;
+        float dist=radius-travel;
+        float piston=1.-smoothstep(.048,.080+edgeAA,abs(dist));
+        float bell=clamp(1.-abs(dist)*4.,0.,1.);
+        under=substrate*.53+metal;
+        under+=pearl*(.22+.12*fan)*lip+mix(pearl,trim,.70)*(.16+.20*low)*track;
+        under+=pearl*(.14+.24*low+.07*musicPulse)*piston+
+               trim*bell*(.022+.08*low)*(.70+.30*fan);
+        // Opposed micro-ticks cut the rim; caps and recess still read when
+        // muted. Fine scale is faded before any texel-sized moire appears.
+        float ticks=max(clamp(1.-facets.x*17.,0.,1.),clamp(1.-facets.y*17.,0.,1.));
+        ticks=max(ticks,.65*clamp(1.-abs(facets.x-facets.y)*16.,0.,1.));
+        under+=pearl*track*ticks*.28;
+        // Shallow grey-violet concentric cuts give the cone a polymer
+        // surround; the spun cap catches light on one edge without a flash.
+        float cap=1.-smoothstep(.20-edgeAA,.24+edgeAA,radius);
+        float flute=clamp(1.-abs(radius-.65)*17.,0.,1.)+clamp(1.-abs(radius-.73)*22.,0.,1.);
+        under+=pearl*(.09+.055*fan)*flute;
+        under=mix(under,metal+pearl*(.19-.15*fan)*(.65+.35*grain),cap*.74);
+      }
+      outCol=mix(substrate,under,max(recess,lip));
+    }
+    // Braided, pressed-foil traces on both sides of each cartridge. The
+    // traces open and exchange places with midrange content. The carrier
+    // is a pair of straight chamfered ramps, not a time-switched stripe.
+    float route=abs(fract(s/32.-musicPhase.y+side*.5+row*.25)*2.-1.);
+    float dogleg=smoothstep(.15,.83,route);
+    float sweep=mix(.11,.30+.62*dogleg,mid)+.48*musicAccent.y*(1.-dogleg);
+    float wire=abs(abs(dx)-(.31+.50*sweep));
+    float hair=1.-smoothstep(.017,.041+edgeAA,wire);
+    float jacket=1.-smoothstep(.033,.073+edgeAA,wire);
+    float mask=1.-smoothstep(.97,1.15,1.85-abs(z)*.25);
+    vec3 enamel=mix(trim,pearl,.36);
+    outCol=mix(outCol,outCol*.58,jacket*mask*.73);
+    outCol+=enamel*hair*mask*(.15+.35*mid*(.44+.56*dogleg));
+    // The outer strips are shingled read heads: the actual spectrum opens
+    // a graduated tongue within each individual engraved ceramic tile.
+    float strip=smoothstep(3.50,3.57,a)*(1.-smoothstep(4.26,4.35,a));
+    float tile=fract(s*.625+side*.5),distanceToEnd=abs(tile-.50);
+    float ridge=(1.-smoothstep(.37,.47,distanceToEnd))*(1.-smoothstep(.07,.22,aa));
+    float slot=clamp((a-3.52)/.79,0.,1.);
+    float carrierHi=abs(fract(s/16.-musicPhase.z)*2.-1.);
+    float reach=.10+.53*spectrum+.16*high*carrierHi+.21*musicAccent.z;
+    float readout=(1.-smoothstep(reach-.05,reach+.05,slot))*ridge;
+    outCol=mix(outCol,outCol*.56+vec3(.035,.024,.06)*ridge,strip*.74);
+    outCol+=mix(pearl,trim,.63)*strip*readout*(.105+.20*spectrum+.14*high);
+    return mix(substrate,outCol,nearDetail);
   }
   vec3 basslineGloss(vec3 neon,float x,float s,float wet,vec3 grain,vec3 grit){
     vec3 incoming=normalize(local-cameraPosition);
@@ -248,21 +343,16 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
           float expansion=.13+.34*low+.16*musicPulse;
           float current=exp(-laneDistance*laneDistance/(expansion*expansion));
           vec3 resonance=mix(vec3(.34,.20,.94),neon,.70);
-          col+=resonance*(.220+.150*wet)*low*crest*(.32+.68*current);
-          col+=resonance*(.078+.114*wet)*energy*(.40+.60*crest);
+          col+=resonance*(.116+.084*wet)*low*crest*(.32+.68*current);
+          col+=resonance*(.038+.057*wet)*energy*(.40+.60*crest);
           col+=neon*edgeBleed*(.10+.21*wet+.15*low*crest);
           // MIDRANGE: moving segmented traces, rather than a brightness
           // sinusoid. They do not occupy the driver's directional marks.
           float trace=basslineTrace(mx,ms,alongAA);
-          float traceMask=(stripe(a-3.99,.22)+.65*stripe(a-3.02,.142)+.48*stripe(a-1.37,.12))*(1.-curb);
           vec3 wire=mix(neon,vec3(.70,.50,1.),.42);
-          col+=wire*traceMask*trace*mid*(.39+.26*band);
-          col+=wire*exp(-abs(a-4.00)*7.)*trace*mid*(.06+.10*wet);
-          // TREBLE: fine, low-amplitude caustic glints in the clearcoat;
-          // separate phase, fading before the distant pixel grid.
-          float sparkle=basslineGlitter(mx,ms,alongAA,grit);
-          vec3 crystal=mix(vec3(.65,.45,1.),neon,.48);
-          col+=crystal*sparkle*high*(.17+.24*wet)*(.34+.66*max(current,edgeBleed));
+          // The pressed-in instruments replace the all-over mid/treble
+          // streaks; direct that energy into shapes instead of stacking glow.
+          col=basslineInstrumentDeck(col,neon,mx,ms,eye,alongAA,grit.g,band,wave);
           // Metallic directional markings remain stable even at maximal
           // audio energy. Their surrounding radiance breathes with music.
           float laneInk=stripe(a-1.67,.039)+stripe(a-3.34,.039);
@@ -485,12 +575,17 @@ export function applyMusicScene(u,spectrum,enabled,dt=0){
   const active=enabled===true&&spectrum?.active===true&&spectrum.bands?.length===16
   if(active){
     const bins=u.musicBands.value
-    let low=0,mid=0,high=0
+    // Accents are measured short-lived spectral changes, separate from the
+    // level. A dense chorus can stay near the top of a level meter while
+    // still having very clear attacks in different frequency ranges.
+    const accents=spectrum.accents?.length===16?spectrum.accents:null
+    let low=0,mid=0,high=0,lowAccent=0,midAccent=0,highAccent=0
     for(let i=0;i<16;i++){
       const n=bins[i]=musicUnit(spectrum.bands[i])
-      if(i<4)low+=n
-      else if(i<10)mid+=n
-      else high+=n
+      const attack=accents?musicUnit(accents[i]):0
+      if(i<4){low+=n;lowAccent=Math.max(lowAccent,attack)}
+      else if(i<10){mid+=n;midAccent=Math.max(midAccent,attack)}
+      else{high+=n;highAccent=Math.max(highAccent,attack)}
     }
     u.musicBass.value=musicUnit(spectrum.bass)
     u.musicPulse.value=musicUnit(spectrum.pulse)
@@ -498,6 +593,7 @@ export function applyMusicScene(u,spectrum,enabled,dt=0){
     u.musicActive.value=1
     low=Math.max(u.musicBass.value,low*.25);mid/=6;high/=6
     u.musicEnergy?.value.set(low,mid,high)
+    u.musicAccent?.value.set(lowAccent,midAccent,highAccent)
     // Render delta is not a metronome: actual frequency energy determines
     // movement. An idle frequency cannot move its own motif, and a suspended
     // device never catches up with a sudden jump.
@@ -512,6 +608,7 @@ export function applyMusicScene(u,spectrum,enabled,dt=0){
     u.musicBands.value.fill(0)
     u.musicBass.value=u.musicPulse.value=u.musicLevel.value=u.musicActive.value=0
     u.musicEnergy?.value.set(0,0,0)
+    u.musicAccent?.value.set(0,0,0)
     u.musicPhase?.value.set(0,0,0)
   }
   return active
@@ -521,7 +618,7 @@ export function surface(scene,wasm,grain=asphalt()){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,passPaint:0,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),musicEnergy:new T.Vector3(),musicPhase:new T.Vector3(),musicRoadStation:0,musicRoadDirection:1,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),musicEnergy:new T.Vector3(),musicPhase:new T.Vector3(),musicAccent:new T.Vector3(),musicRoadStation:0,musicRoadDirection:1,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}

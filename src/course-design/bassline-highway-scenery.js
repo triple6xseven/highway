@@ -14,6 +14,15 @@ const tones=[0x48f5ff,0x54ffc9,0x9064ff,0xff62cc,0xffae6d,0xffeed4]
 const phase=s=>s<520?0:s<1160?1:s<1910?2:3
 const palette=(s,k)=>tones[(phase(s)+(k>0?2:0))%tones.length]
 const gates=Object.freeze([64,664,1364,2012])
+// Lower-level listening galleries alternate with the skyline and moving
+// sculptures. A single bank at a time leaves the opposite long view open.
+// There is intentionally no continuous row of speakers or fence at eye level.
+const listeningBays=Object.freeze([
+  [23,-1,0],[82,1,1],[176,-1,2],[235,1,0],[334,-1,1],[468,1,2],
+  [551,1,0],[635,-1,2],[726,1,1],[878,-1,0],[980,1,2],[1086,1,1],
+  [1145,-1,0],[1278,1,1],[1394,-1,2],[1498,1,0],[1621,-1,1],
+  [1773,1,2],[1853,-1,0],[1963,1,1],[2063,-1,2],[2158,1,0],[2283,-1,1],[2358,1,2]
+])
 // Densest around the broadcast studios; the two sweep stretches open onto
 // separated antenna platforms and distant city masses. Clear the complete
 // 24.8m driving deck rather than scaling a narrow existing road.
@@ -59,8 +68,141 @@ function framePaint(first,end,width,api,pause){
     const join=(a,b)=>{for(let i=0;i<8;i++){const j=(i+1)%8;q(a[i],a[j],b[j],b[i])}}
     join(a,b);join(b,c);join(c,d0);for(let i=1;i<7;i++)tri(d0[0],d0[i],d0[i+1])
   }
+  // The repeated under-deck footings never need the fine eight-sided
+  // polished tiering of an exposed landmark pier. A folded, raked web drops
+  // from the fascia like a bridge bracket, with real tension/compression
+  // faces. Its open ends intersect the carrier above and foundation below.
+  // This buys the geometry budget for detail actually visible at road level.
+  function footing(k){
+    const R=(x,y,w,d)=>[p(k*(x-w),y,-d,dark,.72),p(k*(x+w),y,-d,lip,.72),
+      p(k*(x+w),y,d,dark,.63),p(k*(x-w),y,d,0x46305d,.82)]
+    const a=R(half+2.25,-2.8,.90,1.90),b=R(half+2.60,-5.7,.64,1.46),c=R(half+1.90,-16,.46,1.02)
+    for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],b[j],b[i]);q(b[i],b[j],c[j],c[i])}
+  }
+  // Wrist-height trim post with one visible cast liner, not two stacked
+  // closed boxes with coincident internal faces.
+  function marker(k,s){
+    const x=k*(half+3.43),bin=(Math.floor(s/16)+(k<0?0:8))%16
+    const a=[p(x-.095,-.41,-.11,lip),p(x+.095,-.41,-.11,lip,.72),p(x+.095,-.41,.11,lip,.87),p(x-.095,-.41,.11,lip)]
+    const b=[p(x-.10,.70,-.12,chrome),p(x+.10,.70,-.12,chrome),p(x+.10,.70,.12,chrome),p(x-.10,.70,.12,chrome)]
+    for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],b[j],b[i])}
+    q(b[0],b[1],b[2],b[3]);for(const id of b)tag?.(id,bin+16*12)
+  }
+  // The recurring junction box has ONE chamfered armour shell. Reuse
+  // its four corner indices across each bevel instead of stacking three
+  // closed boxes with hidden internal caps at every support along the route.
+  function junction(k,s){
+    const x=k*(half+5.25),bin=(Math.floor(s/32)+(k<0?0:8))%16
+    const ring=(w,y,d,ink)=>[p(x-w,y,-d,ink,.68),p(x+w,y,-d,ink,.82),p(x+w,y,d,ink,1.05),p(x-w,y,d,ink,.9)]
+    const a=ring(1.45,-1.06,3.10,dark),b=ring(1.63,-.31,3.30,chrome),
+      c=ring(1.31,-.04,2.85,glass),e=ring(1.08,.17,2.45,palette(s,k))
+    for(let i=0;i<4;i++){const j=(i+1)%4;q(a[i],a[j],b[j],b[i]);q(b[i],b[j],c[j],c[i]);q(c[i],c[j],e[j],e[i]);tag?.(e[i],16*14+bin)}
+    q(...e)
+  }
+  // Each object is a cross-section of a different giant analogue instrument:
+  // a copper waveguide bell, folded filter reeds or a stepped patch bay.
+  // All are in the existing static tile; exposed enamel, diaphragm, gills
+  // and trace edges have their own physical band registration. Local X runs
+  // outward from the carriageway, Z follows the descent.
+  function gallery(s,k,kind){
+    at(s)
+    const X=d=>k*(half+5.70+d),ink=palette(s,k),accent=tones[(phase(s)+(k>0?4:2))%6]
+    const P=(d,y,z,col,lit,bin,shade=1)=>{
+      const n=p(X(d),y,z,col,shade)
+      if(lit)tag?.(n,16*lit+bin)
+      return n
+    }
+    const base=phase(s),strip=(A,B)=>{for(let i=0;i<A.length;i++){const j=(i+1)%A.length;q(A[i],A[j],B[j],B[i])}}
+    // Wide raked footing, scalloped prow rather than a square platform.
+    const corners=[[.14,-4.7],[1.20,-6.8],[5.3,-5.75],[6.2,-2.2],[5.4,6.1],[2.0,6.4],[.10,3.8]]
+    const plinth=(y,f,col)=>corners.map(([d,z],i)=>P(3+(d-3)*f,y,z*f,col,0,0,.68+.09*(i%4)))
+    const Q=plinth(-2.2,.82,chassis),R=plinth(-.22,1,lip),S=plinth(.08,.98,chrome)
+    strip(Q,R);strip(R,S);for(let i=1;i<S.length-1;i++)tri(S[0],S[i],S[i+1])
+    if(kind===0){
+      // A real flared acoustic waveguide: seven individually lit sections
+      // run from a sunken throat out to a rolled copper rim. The opening
+      // faces the approaching driver's sightline, not sideways off-camera.
+      const N=16
+      const bell=(r,depth,th,col,lit,bin)=>{
+        const rad=r*(1+.045*Math.cos(4*th)),u=rad*Math.cos(th)
+        // (-.61,-.79) in outward/forward space points inboard/upstream.
+        return P(3.90+.79*u-.61*depth,4.14+.90*rad*Math.sin(th)+.07*depth,
+          1.10-.61*u-.79*depth,col,lit,bin,.78+.19*(.5+.5*Math.cos(th+.6)))
+      }
+      const ring=(r,depth,col,lit,bin)=>Array.from({length:N},(_,i)=>bell(r,depth,i*Math.PI*2/N,col,lit,bin))
+      const root=ring(.47,-2.85,lip,4,0)
+      let last=root
+      for(const [r,d,col,lit,bin] of [[1.14,-1.80,0x853b62,9,1],[2.06,-.73,accent,12,2],[3.04,.04,0xa84873,6,3],
+        [3.58,.44,chrome,6,4],[3.58,.76,ink,15,2],[3.33,.81,0xd78e88,11,1],[2.35,.17,0x714673,8,2],
+        [1.32,-.84,0x402353,6,1],[.50,-1.78,accent,15,0],[.28,-1.79,glass,7,0]]){
+        const row=ring(r,d,col,lit,bin);strip(last,row);last=row
+      }
+      for(let j=1;j<N-1;j++)tri(last[0],last[j],last[j+1])
+      // Eight swept grille vanes show the depth of the bell even at a
+      // grazing angle. Each is a narrow dark blade with a bright metal tab;
+      // the underlying diaphragm remains visible through the gaps.
+      for(let j=0;j<8;j++){
+        const th=(j+.21)*2*Math.PI/8
+        let prev
+        for(const [r,d,spin,w] of [[.42,-1.69,.13,.074],[1.44,-.69,.20,.045],[2.46,.39,.11,.031],[3.32,.90,0,.024]]){
+          const a=[bell(r,d,th+spin-w,0x231736,0,0),bell(r,d+.08,th+spin,0xeaab83,5,0),bell(r,d,th+spin+w,chassis,0,0)]
+          if(prev){q(prev[0],prev[1],a[1],a[0]);q(prev[1],prev[2],a[2],a[1])}prev=a
+        }
+        const t=th+.19,clip=[bell(3.29,.89,t-.044,lip,0,0),bell(3.55,.88,t-.044,chrome,6,0),
+          bell(3.55,.88,t+.044,chrome,6,0),bell(3.29,.89,t+.044,lip,0,0)]
+        q(...clip)
+      }
+      // A pair of forked mounting irons supports the bell clear of its base.
+      for(const z of [-1.6,2.7]){
+        const a=[P(1.70,.05,z-.30,dark),P(4.18,.05,z-.30,lip),P(4.50,3.62,z+.62,chrome),P(3.81,3.74,z+.62,lip)]
+        const b=[P(1.70,.05,z+.2,lip),P(4.18,.05,z+.2,dark),P(4.50,3.62,z+1.12,lip),P(3.81,3.74,z+1.12,dark)]
+        q(...a);q(...b);strip(a,b)
+      }
+    }else if(kind===1){
+      // An acoustic diffuser of six offset, swept blades. The stepped
+      // heights, divergent tips and dark slots carry parallax; colour on
+      // the leading bevels travels through the actual mid-frequency bins.
+      for(let j=0;j<6;j++){
+        const f=j/5,z=-4.85+1.87*j,h=3.0+5.95*Math.sin(.28+f*2.00),bin=4+(j+base)%6
+        const rows=[[1.24,.08,.82,0],[1.54,h*.33,.78,.26],[2.22,h*.61,.67,.67],
+          [3.67,h*.84,.51,1.14],[5.28+.57*f,h,.20,1.63]]
+        let prev
+        for(const [d,y,w,dz] of rows){
+          const a=[P(d-w,y,z+dz-.23,ink,14,bin),P(d+w,y,z+dz-.23,0x554172,5,bin),
+            P(d+w,y,z+dz+.23,0x955477,7,bin),P(d-w,y,z+dz+.23,chrome,6,bin)]
+          if(prev)strip(prev,a);prev=a
+        }
+        q(...prev)
+      }
+    }else{
+      // A sloping modular patch desk: five open runners, brightly capped
+      // faders at DIFFERENT physical positions, and serrated inboard jacks.
+      // Its underside remains open instead of forming a solid roadside wall.
+      // Suspended rear bus bar and triangular side braces actually hold
+      // the five runners up, leaving the skyline visible between them.
+      block(X(6.23),5.24,.0,.35,.46,9.42,lip,chrome)
+      for(const z of [-4.25,4.25]){
+        const a=[P(3.70,.03,z-.13,dark),P(4.40,.03,z-.13,lip),P(6.45,5.30,z-.13,chrome),P(6.02,5.26,z-.13,lip)]
+        const b=[P(3.70,.03,z+.13,dark),P(4.40,.03,z+.13,lip),P(6.45,5.30,z+.13,chrome),P(6.02,5.26,z+.13,lip)]
+        q(...a);q(...b);strip(a,b)
+      }
+      for(let j=0;j<5;j++){
+        const z=-4.4+j*2.16,bin=9+(j+base)%7,c=j%2?accent:ink
+        const stops=[[.22,.42],[.83,1.76],[2.5,2.50],[4.32,3.48],[6.07,5.72]]
+        let prev
+        for(const [d,y] of stops){
+          const a=[P(d,y,z-.19,c,14,bin),P(d+.23,y-.19,z-.36,chrome,4,bin),P(d+.23,y-.19,z+.36,lip,5,bin),P(d,y,z+.19,c,14,bin)]
+          if(prev)strip(prev,a);prev=a
+        }
+        const t=(j*3+base)%5/5, d=1.5+2.65*t,y=2.04+1.15*t
+        const body=[P(d-.37,y,z-.60,lip),P(d+.29,y+.24,z-.60,chrome),P(d+.29,y+.24,z+.60,chrome),P(d-.37,y,z+.60,lip)]
+        const cap=[P(d-.37,y+.45,z-.52,c,15,bin),P(d+.29,y+.61,z-.52,c,15,bin),P(d+.29,y+.61,z+.52,c,15,bin),P(d-.37,y+.45,z+.52,c,15,bin)]
+        strip(body,cap);q(...cap)
+      }
+    }
+  }
   function frame(display){
-    const {x,y,z,w,h,d,palette:ink}=display
+    const {x,y,z,w,h,d,palette:ink}=display,baseOfGate=phase(display.s)
     // A compact instrument spans between load-bearing sculpted pylons.
     // The open space above and below exposes the atmospheric horizon.
     block(x,y+h*.5,z,w,h,d,chassis,glass)
@@ -87,6 +229,31 @@ function framePaint(first,end,width,api,pause){
           }
         })
         prev=now
+      }
+      // Two shells rise out of each shoulder and converge above the
+      // instrument. Their negative space frames the solar disc; the thick
+      // bearing at each end and visible ribs explain how the roof is held.
+      // An industrial diadem, not a row of freestanding billboard panels.
+      for(let blade=0;blade<2;blade++){
+        let last
+        const n=12,crest=blade===0?4.65:2.90
+        for(let j=0;j<=n;j++){
+          const t=j/n,bow=Math.sin(Math.PI*t),X=s*(half+2.65)*(1-t),
+            Y=y+h+.51+crest*bow*(1.16-.42*t)+.64*t,Z=(blade===0?-1:1)*(.72+2.27*bow)
+          const b=.19+.29*bow,thick=.21+.15*bow
+          const row=[p(X,Y+b,Z,blade===0?0xc094b2:chrome,.97),p(X,Y-.13,Z-thick,lip,.85),
+            p(X,Y-.13-b,Z,ink),p(X,Y-.13,Z+thick,chrome,1.05)]
+          // Graduated copper rim follows the real music across the span.
+          tag?.(row[2],16*15+((s<0?j:15-j)+baseOfGate+4*blade)%16)
+          if(last)for(let l=0;l<4;l++){const m=(l+1)%4;q(last[l],last[m],row[m],row[l])}
+          if(blade===0&&j%3===0&&j>0&&j<n){
+            const Y2=y+h+.51+2.90*bow*(1.16-.42*t)+.64*t,Z2=.72+2.27*bow
+            const a=p(X-.10,Y-.13,Z,chrome),b=p(X+.10,Y-.13,Z,chrome),
+              c=p(X+.10,Y2-.13,Z2,lip),d=p(X-.10,Y2-.13,Z2,lip)
+            q(a,b,c,d)
+          }
+          last=row
+        }
       }
       glow(s*(half+.5)/width,y-.55,z,0x88f5ff,1.45)
     }
@@ -130,11 +297,11 @@ function framePaint(first,end,width,api,pause){
     }
     stampBasslineAsset(kind,{v,tri,glow,tag},{x,y:foot,scale,width,grade,yaw,lod:k&&kind==='skyline'?'far':mode})
   }
-  return {at,block,pier,frame,band,half,landmark,signal,conduit}
+  return {at,footing,marker,junction,gallery,frame,band,half,landmark,conduit}
 }
 
 export function* paintBasslineSteps(first,end,width,api,pause){
-  const {at,block,pier,frame,band,half,landmark,signal,conduit}=framePaint(first,end,width,api,pause)
+  const {at,footing,marker,junction,gallery,frame,band,half,landmark,conduit}=framePaint(first,end,width,api,pause)
   for(const k of [-1,1]){
     // All curves follow the same sampled route ribbon, meeting at section
     // boundaries. Continuous fascia silhouettes conceal the streaming edge.
@@ -150,18 +317,19 @@ export function* paintBasslineSteps(first,end,width,api,pause){
     conduit(first,end,k,[half+3.51,-1.10],[half+3.51,-1.29],12,4)
     for(let s=first+4;s<end;s+=16){
       at(s)
-      block(k*(half+3.42),.17,0,.19,1.15,.22,lip,chrome)
-      signal((Math.floor(s/16)+(k<0?0:8))%16,12,()=>block(k*(half+3.435),.56,0,.20,.27,.25,palette(s,k)))
+      marker(k,s)
       // Alternating support fins and technical islands create a sense of
       // speed at eye height as the broad skyline remains farther away.
       if((s-first)%32===4){
-        pier(k*(half+2.25),0,1.6,3.6,-16,-2.9)
-        block(k*(half+5.25),-.67,0,3.25,.78,6.6,dark,chrome)
-        block(k*(half+5.25),-.04,0,2.65,.38,5.7,glass)
-        signal((Math.floor(s/32)+(k<0?0:8))%16,14,()=>block(k*(half+5.25),.17,0,2.13,.09,4.90,palette(s,k)))
+        footing(k)
+        junction(k,s)
       }
       if(pause?.())yield
     }
+  }
+  for(const [s,k,kind] of listeningBays)if(s>=first&&s<end){
+    gallery(s,k,kind)
+    if(pause?.())yield
   }
   for(const display of basslineDisplays(half))if(display.s>=first&&display.s<end){
     at(display.s);frame(display)

@@ -56,13 +56,18 @@ function display(db,reference){
 
 export function radioSpectrum(){
   const bands=new Float32Array(spectrumBands)
-  const frame={bands,bass:0,pulse:0,level:0,active:false}
+  // Absolute energy answers "what is currently sounding?". A second, causal
+  // envelope answers "which parts of that sound just changed?". Keeping
+  // them separate lets a loud, highly compressed passage still articulate
+  // shapes without pretending a sustained note is a string of new beats.
+  const accents=new Float32Array(spectrumBands),bed=new Float32Array(spectrumBands)
+  const frame={bands,accents,bass:0,pulse:0,level:0,active:false}
   const raw=new Float32Array(spectrumBands)
   let source,context,analyser,bins,layout,bassBins,byteData=true,last=-Infinity,next=-Infinity,first=true
   let previousBass=lowestDb,reference=lowestDb,fluxMean=0,fluxDev=0,lastOnset=-Infinity,warmUntil=-Infinity
   let blockedSource,blockedContext
   function zero(){
-    bands.fill(0)
+    bands.fill(0);accents.fill(0);bed.fill(lowestDb)
     frame.bass=frame.pulse=frame.level=0
     frame.active=false
     raw.fill(lowestDb)
@@ -150,9 +155,24 @@ export function radioSpectrum(){
     // One FFT read, one complete band pass, one tiny independent bass
     // span. No hidden beat clock, BPM extrapolation or future samples.
     const {bounds,bassLow,bassHigh}=layout
+    // A band only attacks after positive spectral movement relative to both
+    // its last observation and its own short-term bed. Then it rings down
+    // between real measurements; no global tempo or playback clock is used.
+    const follow=1-Math.exp(-elapsed/175),fall=Math.exp(-elapsed/96)
     let peak=lowestDb
     for(let i=0;i<spectrumBands;i++){
       const n=bandDb(bins,bounds[2*i],bounds[2*i+1],byteData)
+      const previous=raw[i]
+      if(reset||!primed){bed[i]=n;accents[i]=0}
+      else{
+        const excursion=n-bed[i]-.7
+        // Gate absolute noise and inaudible leakage below a much louder
+        // carrier. Narrow jitter close to a flat bed is not articulation.
+        const audible=clamp((n-Math.max(-78,reference-42))/10)
+        const attack=n-previous>.22&&excursion>0?audible*excursion/(excursion+1.6):0
+        accents[i]=Math.max(attack,accents[i]*fall)
+        bed[i]+=(n-bed[i])*follow
+      }
       raw[i]=n
       peak=Math.max(peak,n)
     }
@@ -201,7 +221,7 @@ export function radioSpectrum(){
     frame.bass=clamp(former+(n-former)*(n>former?attack:decay))
     frame.level=clamp(level/spectrumBands)
     frame.active=highest>.035||frame.bass>.025||frame.pulse>.025
-    if(!frame.active){frame.bass=frame.pulse=frame.level=0;bands.fill(0)}
+    if(!frame.active){frame.bass=frame.pulse=frame.level=0;bands.fill(0);accents.fill(0)}
     first=false
     return frame
   }

@@ -10,6 +10,7 @@ import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
 import {basslineStyle,paintBasslineSteps,makeBasslineMeters} from './course-design/bassline-highway-scenery.js'
 import {makeBasslineKinetic} from './course-design/bassline-kinetic.js'
+import {makeBasslineSoundfield} from './course-design/bassline-soundfield.js'
 import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseMarks,eclipseHeroX,eclipseLodBlend,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
@@ -1105,7 +1106,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene,u)
   const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
-  const meterLayer=makeBasslineMeters(scene,u),kinetic=makeBasslineKinetic(scene,u)
+  const meterLayer=makeBasslineMeters(scene,u),kinetic=makeBasslineKinetic(scene,u),soundfield=makeBasslineSoundfield(scene,u)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
@@ -1123,13 +1124,13 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       Object.assign(shader.uniforms,{
         musicBands:u.musicBands??quiet,musicPulse:u.musicPulse??silent,
         musicBass:u.musicBass??silent,musicLevel:u.musicLevel??silent,
-        musicEnergy:u.musicEnergy??still,musicPhase:u.musicPhase??still
+        musicEnergy:u.musicEnergy??still,musicPhase:u.musicPhase??still,musicAccent:u.musicAccent??still
       })
       shader.vertexShader=`
         attribute float bassSignal;
         uniform float musicBands[16],musicBass,musicLevel,musicPulse;
-        uniform vec3 musicEnergy,musicPhase;
-        varying float bassGlow,bassSweep,bassHue;
+        uniform vec3 musicEnergy,musicPhase,musicAccent;
+        varying float bassGlow,bassSweep,bassHue,bassStroke;
         float boundedMusic(float x){return x>=0.&&x<=1.?x:0.;}
       `+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
         float energy=floor(bassSignal*.0625)/15.;
@@ -1148,12 +1149,18 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         float glint=sin(position.y*1.17-position.z*.138+P.z+bin*.61);
         float wave=.48+.52*traverse;
         float scan=smoothstep(.22,.91,vertical);
+        float measured=bin<4.?musicAccent.x:bin<10.?musicAccent.y:musicAccent.z;
+        // The entire expressway carries a travelling acoustic shockwave.
+        // Real novelty opens the seams in a narrow moving front; it cannot
+        // brighten inert walls indefinitely on compressed sustained music.
+        float front=pow(.5+.5*cos(position.z*.072-position.y*.16-P.x-bin*.27),5.);
+        bassStroke=energy*clamp(measured,0.,1.)*(.25+.75*front);
         float fine=smoothstep(.72,.97,glint);
         bassGlow=energy*clamp(.49*frequency+.22*low+.17*pulse+.10*level+.26*E.x*wave,0.,1.);
         bassSweep=energy*clamp(.60*E.y*scan+.28*E.z*fine+.10*pulse*wave,0.,1.);
         bassHue=clamp(.48+.30*vertical+.19*traverse,0.,1.);
       `)
-      shader.fragmentShader='varying float bassGlow,bassSweep,bassHue;\n'+shader.fragmentShader
+      shader.fragmentShader='varying float bassGlow,bassSweep,bassHue,bassStroke;\n'+shader.fragmentShader
         .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
         .replace('#include <color_fragment>',`#include <color_fragment>
           // Real fascia, glazing, speaker cones, light pipes and trim.
@@ -1162,7 +1169,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
           float e=clamp(bassGlow,0.,1.);
           vec3 spectral=mix(vec3(.08,.78,1.),vec3(1.,.06,.53),bassHue);
           diffuseColor.rgb=diffuseColor.rgb*(1.+1.45*e)+e*vec3(.14,.028,.24)
-            +spectral*bassSweep*(.11+.30*e);
+            +spectral*bassSweep*(.11+.30*e)+mix(spectral,vec3(.90,.72,.54),.28)*bassStroke*.72;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.020,.008,.057),.47*smoothstep(.70*hwRange,.98*hwRange,length(hwEye)));
         `)
     }
@@ -1317,7 +1324,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     discard()
     far?.release(next)
     orbital?.release()
-    meterLayer.release();kinetic.release()
+    meterLayer.release();kinetic.release();soundfield.release()
     if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
@@ -1365,6 +1372,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     if(active===16){
       meterLayer.update(sampler,course.halfWidth,valley.matrix,eye,lap)
       kinetic.update(sampler,course.halfWidth,valley.matrix,eye,lap)
+      soundfield.update(sampler,valley.matrix,eye,lap)
     }
     if(!anchor)camera.updateMatrixWorld()
     if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
@@ -1513,7 +1521,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     scratch=null
     far?.release()
     orbital?.release()
-    meterLayer.release();kinetic.release()
+    meterLayer.release();kinetic.release();soundfield.release()
     if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     return false
   }
@@ -1527,9 +1535,9 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sky.parkGPU()
     far?.parkGPU()
     orbital?.parkGPU()
-    meterLayer.parkGPU();kinetic.parkGPU()
+    meterLayer.parkGPU();kinetic.parkGPU();soundfield.parkGPU()
   }
   update.release=release
-  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost();kinetic.lost()}
+  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost();kinetic.lost();soundfield.lost()}
   return update
 }

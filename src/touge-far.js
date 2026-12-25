@@ -49,6 +49,9 @@ export function buildFarPass(route,sampler){
   const spec=scenes[route]
   if(!spec)return null
   const positions=[],colors=[],anchors=[],faces=[],slots=new WeakMap()
+  // Only Bassline has hinged acoustic fins. A normalized, signed-byte
+  // rest-to-open offset keeps their mounts fixed without matrix buffers.
+  const folds=route===16?[]:null
   // These facades use only a handful of authored paints. Decode each hex
   // once per bake, respecting the current Three color-management settings.
   const palette=new Map(),origin=new T.Vector3(),waterPoint=new T.Vector3()
@@ -67,6 +70,7 @@ export function buildFarPass(route,sampler){
         const [x,y,z,c]=vertex
         slot=positions.length/3
         slots.set(vertex,slot)
+        if(folds)for(let j=4;j<7;j++)folds.push(Math.round(127*Math.max(-1,Math.min(1,(vertex[j]??0)/24))))
         positions.push(x,y,z)
         anchors.push(origin.x,origin.y,origin.z,wet)
         let color=palette.get(c)
@@ -211,56 +215,107 @@ export function buildFarPass(route,sampler){
         for(let j=0;j<4;j++)tri(top[j],top[(j+1)%4],crystal)
       }
     }else if(spec.style==='bassline'){
-      // Twelve individually composed arcology clusters. Spend the old 82
-      // triangle/block allowance on real silhouette design instead of three
-      // rectangular towers and floating window decals. Two chamfered/leaning
-      // lofts, a suspended interchange, and a slender crown beacon all
-      // share the existing immutable city batch and lap ownership.
-      const bevel=[[-.50,-.29],[-.27,-.50],[.50,-.50],[.50,.29],[.27,.50],[-.50,.50]]
-      const lens=[[-.50,0],[-.25,-.50],[.25,-.50],[.50,0],[.25,.50],[-.25,.50]]
-      const style=i%4,centre=y-23
-      // Kind and analyzer-band index are exact shared-face integer tags.
-      // No new attributes, material groups, or per-frame geometry edits.
-      const tag=(kind,bin)=>{wet=kind*16+(bin+16)%16}
-      tag(0,i);terrace(y-38,w,d,15,0,0,ink,shade)
-      const sign=i%2?-1:1,xa=-w*.235,xb=w*.235,za=-.07*d*sign,zb=.07*d*sign
-      const ha=h*[1,.92,1.10,.81][style],hb=h*[.76,.94,.62,1.05][style]
-      const wa=w*[.39,.32,.40,.34][style],wb=w*[.30,.40,.30,.40][style]
-      const da=d*[.48,.46,.54,.42][style],db=d*[.43,.49,.38,.50][style]
-      const paintA=i%2?0x2a4663:0x35234f,paintB=i%3?0x25335a:0x402658
-      function tier(shape,Y,W,D,X,Z,col,twist=0){
+      // An organ-city set into the bank, not a row of illuminated boxes:
+      // each district has a foot buried below the valley, two staggered
+      // shafts and a distinct instrument that changes the skyline itself.
+      // Authored in local metres. The bridge and both towers share the
+      // same anchored transformation; bridge ends cannot pull free.
+      const pent=[[-.50,-.29],[-.20,-.5],[.50,-.41],[.38,.50],[-.50,.34]]
+      const diamond=[[-.50,-.06],[-.07,-.50],[.50,.03],[.09,.50]]
+      const style=i%4,centre=y-23,sign=i%2?-1:1
+      // Integer part = surface/register; the uninterrupted quarter fraction
+      // encodes this district's longitudinal place in the musical score.
+      // All rhythms close around the 2400 m lap, with no fourth GPU stream.
+      const stationFraction=.25*s/2400
+      const tag=(kind,bin)=>{wet=kind*16+(bin+16)%16+stationFraction}
+      tag(0,i)
+      const floor=ring(pent,centre,w*.94,d*.98,0,0,shade)
+      const rock=ring(pent,centre-56,w*1.03,d*1.24,2*k,d*.025,ink)
+      // Taper landforms down to the valley, not flat floating block plinths.
+      // Cut ledges and an uneven toe keep the five planes legible from both
+      // approaches; the load-bearing top under the buildings stays level.
+      for(let j=0;j<rock.length;j++)rock[j][1]-=[8,31,16,24,3][(j+i)%5]
+      if(style===0){
+        const ledge=ring(pent,centre-18,w*1.03,d*1.09,-2*k,d*.012,0x263552)
+        for(let j=0;j<ledge.length;j++)ledge[j][1]+=[0,5,-4,8,-3][(j+i)%5]
+        wall(rock,ledge);wall(ledge,floor)
+      }else wall(rock,floor)
+      cap(floor)
+      const xa=-w*.235,xb=w*.235,za=-.12*d*sign,zb=.13*d*sign
+      const ha=h*[.99,.78,1.08,.61][style],hb=h*[.56,.94,.71,1.03][style]
+      const wa=w*[.43,.34,.36,.48][style],wb=w*[.35,.41,.42,.33][style]
+      const da=d*[.54,.40,.48,.54][style],db=d*[.47,.56,.40,.54][style]
+      function tier(shape,Y,W,D,X,Z,col,twist){
         const co=Math.cos(twist),sn=Math.sin(twist)
         return shape.map(([a,b])=>p(X+a*W*co-b*D*sn,Y,Z+a*W*sn+b*D*co,col))
       }
-      function tower(X,Z,H,W,D,paint,high,bin){
-        const shape=(style+high)%3===1?lens:bevel
-        const turn=style===3?.15:style===2?-.14:0
-        const middle=style===1?.37:style===3?.73:.58
-        const shoulder=style===1?.71:style===2?1.05:style===3?.80:.94
-        const tipWidth=style===0?.52:style===1?.71:style===2?.41:.66
-        const lean=(high?1:-1)*sign*W*(style===2?.28:.12)
+      function loft(X,Z,H,W,D,side,bin){
+        const shape=side>0?diamond:pent,turn=sign*(side>0?.29:-.15)
+        const shoulder=[.79,.49,.64,.59][style],lip=[.49,.78,.65,.42][style]
+        const lean=side*W*[.34,-.16,.25,-.29][style],crownX=X+lean,crownZ=Z+side*D*.11
         tag(1,bin)
-        const foot=tier(shape,centre,W,D,X,Z,ink)
-        const step=tier(shape,centre+H*middle,W*shoulder,D*(style===1?.77:.95),X+lean*.32,Z,paint,turn*.38)
-        const top=tier(shape,centre+H,W*tipWidth,D*(style===2?.55:.73),X+lean,Z+sign*D*.07,edge,turn)
-        wall(foot,step);wall(step,top);cap(top)
-        return [X+lean,Z+sign*D*.07,centre+H]
+        const foot=tier(shape,centre,W,D,X,Z,ink,0)
+        const rib=tier(shape,centre+H*shoulder,W*(style===1?.71:1.04),D*.90,X+lean*.34,Z,side>0?0x35224c:0x264561,turn*.35)
+        const capstone=tier(shape,centre+H,W*lip,D*.68,crownX,crownZ,edge,turn)
+        wall(foot,rib);wall(rib,capstone);cap(capstone)
+        return [crownX,centre+H,crownZ]
       }
-      const crownA=tower(xa,za,ha,wa,da,paintA,0,(i*3+1)%16)
-      const crownB=tower(xb,zb,hb,wb,db,paintB,1,(i*3+7)%16)
-      // The glass bridge joins the two actual shafts, rather than hovering
-      // over the road. Different levels and offsets give every district a
-      // different silhouette and mid-band transit stripe.
+      const A=loft(xa,za,ha,wa,da,-1,(i*3+1)%16),B=loft(xb,zb,hb,wb,db,1,(i*3+7)%16)
+      const C=ha>hb?A:B
+      // Triangular transit deck, its glass sides catch the station light.
       tag(2,(i*5+5)%16)
-      const crossY=centre+Math.min(ha,hb)*[.43,.64,.36,.57][style]
-      terrace(crossY,xb-xa+w*.18,d*.22,h*.075,0,0,0x192940,0x695392)
-      // Needle / crown fin: four sloping reflective faces, no billboard.
-      const crown=ha>=hb?crownA:crownB
-      const tipW=w*.12,tipD=d*.15
-      tag(3,10+i%6)
-      const rails=ring(ledges,crown[2]-.1,tipW,tipD,crown[0],crown[1],0x48387d)
-      const tip=p(crown[0]+sign*tipW*.18,crown[2]+h*(style===1?.15:.21),crown[1],0x3a90a9)
-      for(let j=0;j<4;j++)tri(rails[j],rails[(j+1)%4],tip)
+      const crossY=centre+Math.min(ha,hb)*[.43,.68,.36,.57][style],bridge=[]
+      for(const [x,z] of [[xa,za],[xb,zb]])bridge.push([
+        p(x,crossY,z-d*.11,0x423a72),p(x,crossY+h*.066,z,0x626e92),p(x,crossY,z+d*.11,0x192940)])
+      wall(bridge[0],bridge[1]);cap(bridge[0]);cap(bridge[1])
+      // A three-sided folded baffle. Its hinge is fixed at the rib;
+      // outer corners unfold toward a second, authored pose. The small
+      // packed vectors are world-oriented once, while baking the batch.
+      function blade(X,Y,Z,span,drop,reach,dx,dy,dz,accent,wide){
+        const a=p(X-2.1,Y+2,Z-2.4,0x383052),b=p(X+2.1,Y-2,Z+2.4,0x2a3049)
+        const t=p(X+span,Y+drop,Z+reach,accent),rib=p(X+span*.49,Y+drop*.52+2.5,Z+reach*.49+3.1,0x6593a5)
+        const shift=(v,m)=>v.push((dx*cos-dz*sin)*m,dy*m,(dx*sin+dz*cos)*m)
+        shift(t,1);shift(rib,.49)
+        tri(a,b,rib)
+        if(wide){
+          // Broad, folded copper leaves alternate with slender reeds.
+          // Their shoulders and keel leave an actual notch in silhouette.
+          const L=p(X+span*.57-2.8,Y+drop*.57+4,Z+reach*.57-5.3,accent)
+          const R=p(X+span*.62+3.3,Y+drop*.62-3,Z+reach*.62+4.4,0x7284a9)
+          shift(L,.57);shift(R,.62)
+          tri(a,rib,L);tri(L,rib,t);tri(b,R,rib);tri(R,t,rib)
+        }else{tri(b,t,rib);tri(t,a,rib)}
+      }
+      const [cx,cy,cz]=C
+      if(style===0||style===2){
+        // A fan of organ reeds on the roadward face, in two terraces:
+        // the lower registers remain legible even when the crown is cropped.
+        for(let j=0;j<4;j++){
+          const level=j/3
+          tag(3,10+(i*3+j)%6)
+          blade(cx,centre+(cy-centre)*(.36+.19*j),cz,
+            -k*w*(.26+.10*level),h*(.06+.19*level),sign*d*(.22-.10*level),
+            -k*(6+j*1.9),10+3*j,-sign*3.2,0xdfae78,j%2===0)
+        }
+      }else{
+        // Celestial folded sails: an asymmetrical fork with a real void.
+        // The tall vanes and shoulder fins have independent pinned roots.
+        for(const hand of [-1,1]){
+          tag(3,10+(i+hand+6)%6)
+          blade(cx+hand*2,cy-4,cz,hand*w*.20,h*(hand<0?.29:.21),sign*d*.13,
+            hand*11.7,7,-sign*5,0xd1939d,true)
+          tag(3,10+(i+hand+9)%6)
+          blade(cx,centre+(cy-centre)*.49,cz,hand*w*.26,h*.12,-sign*d*.17,
+            hand*8.4,11,sign*4.6,0x70b6ba)
+        }
+      }
+      // A slim copper-edged suspended canopy crowns the space between
+      // shafts. Different anchoring and rise make a harp or a flying vault.
+      tag(2,5+i%5)
+      const left=p(A[0],A[1]-ha*.18,A[2],0x52668a),right=p(B[0],B[1]-hb*.13,B[2],0x394467)
+      const mid=p((xa+xb)*.5,centre+Math.min(ha,hb)*.80+style*2,0,0x9b796f)
+      const ridge=p((xa+xb)*.5,mid[1]+4,sign*d*.11,0x9489b0)
+      tri(left,mid,ridge);tri(ridge,mid,right)
       wet=0
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
@@ -328,6 +383,7 @@ export function buildFarPass(route,sampler){
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geometry.setAttribute('farAnchor',new T.Float32BufferAttribute(anchors,4))
+  if(folds)geometry.setAttribute('bassFold',new T.Int8BufferAttribute(folds,3,true))
   geometry.setIndex(new T.BufferAttribute(new Uint16Array(faces),1))
   return geometry
 }
@@ -378,14 +434,38 @@ export function makeFarPass(parent,u={}){
   // New analyser vectors are optional for isolated fixtures and old hosts.
   // Their phase is supplied by the actual music clock, never wall time.
   const farEnergy=u.musicEnergy??{value:new T.Vector3()},farPhase=u.musicPhase??{value:new T.Vector3()}
-  bassline.customProgramCacheKey=()=> 'highway-pass-far-bassline-arcologies-2'
+  const farAccent=u.musicAccent??{value:new T.Vector3()}
+  bassline.customProgramCacheKey=()=> 'highway-pass-far-resonator-city-3'
   bassline.onBeforeCompile=shader=>{
     baseCompile(shader)
-    Object.assign(shader.uniforms,music,{farEnergy,farPhase})
-    shader.vertexShader='varying vec3 bassLocal; varying float bassSeed;\n'+shader.vertexShader.replace(
-      'farWet=farAnchor.w;',`farWet=farAnchor.w;
+    Object.assign(shader.uniforms,music,{farEnergy,farPhase,farAccent})
+    shader.vertexShader=`attribute vec3 bassFold;
+      uniform vec3 farEnergy,farPhase,farAccent;
+      uniform float musicPulse,musicBands[16];
+      varying vec3 bassLocal; varying float bassSeed;
+      `+shader.vertexShader.replace(
+      'vec4 mvPosition=modelViewMatrix*vec4(transformed+cycle*farLap,1.);',`
       bassLocal=transformed-farAnchor.xyz;
-      bassSeed=fract(sin(dot(farAnchor.xz,vec2(.1271,.3117)))*43758.5453);`)
+      bassSeed=fract(sin(dot(farAnchor.xz,vec2(.1271,.3117)))*43758.5453);
+      vec3 e=clamp(farEnergy,0.,1.),hit=clamp(farAccent,0.,1.);
+      // A propagating district wave, rather than twelve unsynchronised
+      // oscillators: bass follows the road, mids answer in the opposite
+      // direction and the high registers fold at a shorter spatial scale.
+      float station=4.*fract(farAnchor.w);
+      vec3 p=6.2831853*fract(farPhase-vec3(4.,-3.,6.)*station);
+      float H=clamp(bassLocal.y+23.,0.,184.);
+      // All three motions are driven by the measured spectrum/phase.
+      // One shared district pivot keeps glass floors, mounts and bridges
+      // attached. Quiet gives exactly the static authored city.
+      // Independent, measured transients give a quick mechanical attack.
+      // Clip to the original travel envelope, never to screen brightness.
+      float lift=H*(min(.158,e.x*(.082+.076*cos(p.x))+.038*hit.x)+.035*clamp(musicPulse,0.,1.));
+      vec2 lean=vec2(cos(6.2831853*bassSeed),sin(6.2831853*bassSeed));
+      vec2 excursion=lean*(H*.041*clamp(e.y*sin(p.y)+.32*hit.y,-1.,1.));
+      float key=clamp(musicBands[int(mod(floor(farAnchor.w+.5),16.))],0.,1.);
+      float unfold=min(1.,max(e.z*.68,key)*(.57+.43*cos(p.z))+.25*hit.z);
+      vec3 stage=transformed+vec3(excursion.x,lift,excursion.y)+24.*bassFold*unfold;
+      vec4 mvPosition=modelViewMatrix*vec4(stage+cycle*farLap,1.);`)
     shader.fragmentShader=`${basslineMusicGLSL}
       uniform vec3 farEnergy,farPhase;
       varying vec3 bassLocal;
@@ -472,6 +552,23 @@ export function makeFarPass(parent,u={}){
       // Distant terraces collect an understated bass reflection, extending
       // the glow beyond the road but never flashing the whole landscape.
       float reflected=floorDeck*(.012+.036*energy.x)*(.55+.45*district);
+      // Acoustic bronze fins have folded seams and three offset flutes;
+      // the far plinth is a cut-rock bank carrying a tiered service arcade.
+      // These follow rest coordinates, so the detail travels with the metal.
+      if(beacon>.5){
+        float flute=cityLine(fract(forward*.105+bassLocal.y*.065)-.5,.072,fw.x*.42);
+        float patina=.5+.5*dot(n,normalize(vec3(.39,.73,-.56)));
+        body+=mix(copper,hue,.28)*(.095+.19*patina)+silver*flute*(.095+.18*glint);
+      }else if(floorDeck>.5){
+        float bench=cityLine(fract((bassLocal.y+23.)*.110)-.07,.052,fw.y*.46);
+        float buttress=cityLine(fract(forward*.074)-.5,.065,fw.x*.30);
+        float grade=bassLocal.y+23.+3.3*cos(forward*.071+bassSeed*6.);
+        float stratum=cityLine(fract(grade*.082)-.34,.10,fw.y*.35);
+        float cleft=cityLine(fract(forward*.068+.032*grade)-.13,.052,fw.x*.33);
+        float seamWave=cityLine(fract(forward*.023+grade*.011-phase.x+bassSeed)-.5,.075,.15)*energy.x;
+        body=mix(body,body*(.59+.20*stratum)+indigo*.055,vertical);
+        body+=vertical*(silver*.048*bench+hue*buttress*(.028+.045*scan)+mix(copper,hue,.69)*stratum*(.046+.13*seamWave)+silver*.043*cleft);
+      }
       body+=hue*reflected;
       diffuseColor.rgb=mix(body,farMist,.07+.55*smoothstep(135.,farReach,d));`)
   }

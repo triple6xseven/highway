@@ -10,13 +10,14 @@ export function basslineMusicUniforms(u={}){
     musicPulse:u.musicPulse??{value:0},musicBands:u.musicBands??{value:new Float32Array(16)},
     // Shared, energy-driven phase clocks. Isolated/older renderers retain
     // a quiet zero fallback, without allocating anything per frame.
+    musicAccent:u.musicAccent??{value:new Float32Array(3)},
     musicEnergy:u.musicEnergy??{value:new Float32Array(3)},musicPhase:u.musicPhase??{value:new Float32Array(3)}
   }
 }
 export const basslineMusicGLSL=`
   uniform float musicBass,musicLevel,musicPulse;
   uniform float musicBands[16];
-  uniform vec3 musicEnergy,musicPhase;
+  uniform vec3 musicEnergy,musicPhase,musicAccent;
   vec4 basslineEnergy(){
     float low=clamp(max(musicBass,(musicBands[0]+musicBands[1]+musicBands[2]+musicBands[3])*.25),0.,1.);
     float mid=clamp((musicBands[4]+musicBands[5]+musicBands[6]+musicBands[7]+musicBands[8]+musicBands[9])*.166667,0.,1.);
@@ -56,6 +57,41 @@ export const basslineSkyGLSL=`
   vec3 bassPhases(){return bassTau*fract(musicPhase);}
   float bassGlow(float distance,float width){return exp(-abs(distance)*width);}
   float bassSlice(float y,float middle,float thick,float aa){return 1.-smoothstep(thick-aa,thick+aa,abs(y-middle));}
+
+  // The auroral curtain is a spatial score, sampled from all sixteen
+  // *individual* measured bands. Interpolate adjacent bins continuously:
+  // two sounds with identical low/mid/high averages can paint different
+  // shapes. No time-based pseudo spectrum, new lookup texture or FFT.
+  float bassScore(float t){
+    float cell=clamp(t,0.,1.)*15.;
+    int i=int(floor(cell));
+    return mix(musicBands[i],musicBands[min(15,i+1)],smoothstep(0.,1.,fract(cell)));
+  }
+  vec3 bassSpectralCurtain(vec3 sky,float az,float y,vec3 e,vec3 p,float field){
+    if(y<.18 || y>.62 || max(e.x,max(e.y,e.z))<=0.)return sky;
+    // A folded ribbon crosses the sky with two distinct edges and a soft
+    // underfold. The hem traces the measured spectrum; midrange articulates
+    // the folds and high bands comb them into tiny pearl filaments.
+    float broad=.328+.062*sin(az*2.-.74)+.029*cos(az*5.+.42);
+    if(y<broad-.058 || y>broad+.195)return sky;
+    float scroll=az*3.+.24*sin(p.y)*e.y;
+    float t=.5+.5*sin(scroll+.32);
+    float v=bassScore(t);
+    float pleat=cos(az*24.+3.5*t+e.y*.92*sin(p.y));
+    float lowWave=.023*e.x*cos(4.*az-p.x);
+    float hem=broad+lowWave+.079*v+(.018+.014*musicAccent.y)*pleat*(.24+.76*v);
+    float d=y-hem;
+    float width=.022+.036*v+.008*musicAccent.z;
+    float aa=max(.0006,.85*fwidth(d));
+    float band=smoothstep(-aa,aa,d)*(1.-smoothstep(width-aa,width+aa,d));
+    float lip=bassSlice(d,.001,.0028+aa*.35,aa);
+    float ridge=bassSlice(d,width,.0015+aa*.3,aa);
+    vec3 silk=mix(vec3(.18,.84,1.),vec3(.94,.33,.79),.5+.5*pleat);
+    float strength=min(1.,.75*v+.31*e.y+.20*e.z+.13*e.x);
+    sky=mix(sky,vec3(.15,.16,.41),band*strength*(.18+.13*pleat));
+    sky+=silk*(band*(.12+.09*pleat+.09*field)+lip*.37+ridge*.25)*strength;
+    return sky;
+  }
 
   vec3 bassAtmosphere(vec3 r,float az,vec4 beat){
     float y=r.y;
@@ -121,13 +157,53 @@ export const basslineSkyGLSL=`
     sky+=mix(vec3(.22,.38,.9),vec3(.65,.12,.58),warm)*cirrus*(.38+.10*energy.y);
     float stars=bassStars(vec2(az/bassTau*900.,y*300.));
     sky+=vec3(.72,.86,1.)*stars*smoothstep(.17,.48,y)*(1.-shadow*.6)*(.85+.15*energy.z);
-    return sky;
+    return bassSpectralCurtain(sky,az,y,energy,phase,field);
   }
 
   // Frequency Star — an enormous molten orb with a continuously moving
   // chromatic magnetic corona. The bass gently expands its radius and
   // pushes concentric shockwaves outward; mids twist the plasma loops;
   // treble excites only thin radial strands. Never use a full-frame flash.
+  // The Frequency Star is the spindle of an orbital instrument. Low end
+  // unfolds the orbit; the middle voices tilt its elliptical plane and
+  // the measured spectrum cuts the width of its segmented, enamel inlay.
+  // Compute one analytic annulus, including front/back occlusion. Its
+  // thin front edge passes across the star while the far arc hides behind
+  // it; this reads as volume, rather than a glowing 2-D waveform overlay.
+  vec3 bassOrbitalPress(vec3 sky,vec2 q,float diskRadius,vec3 e,vec3 p){
+    float energy=max(e.x,max(e.y,e.z));
+    if(energy<=0. || diskRadius>2.42)return sky;
+    float bend=.29+.072*e.y*sin(p.y)+.035*musicAccent.y;
+    vec2 local=vec2(q.x+bend*q.y,q.y-bend*q.x);
+    float opening=.38+.122*e.x+.054*e.y*cos(p.y)+.045*musicAccent.x;
+    vec2 plane=vec2(local.x,local.y/opening);
+    float radial=length(plane);
+    // Keep the expensive angular and fine-grain work inside the orbit.
+    if(radial<1.46 || radial>2.22 || (local.y>0. && diskRadius<1.))return sky;
+    float phi=atan(plane.y,plane.x);
+    float t=.5+.5*cos(phi+.30*e.y*sin(p.y));
+    float ink=bassScore(t);
+    float fundamental=1.67+.12*e.x+.052*e.x*cos(3.*phi-p.x);
+    float width=.036+.077*ink+.018*e.y;
+    float d=radial-fundamental;
+    float aa=max(.003,.72*fwidth(radial));
+    float body=bassSlice(d,0.,width,aa);
+    float edge=bassSlice(abs(d),width,.009,aa);
+    // Radial facets and separated recording-head pads. Angular pattern
+    // stays periodic at the seam; treble shifts their highlight locally.
+    float headPhase=phi*28.+.68*e.z*sin(p.z);
+    float facets=.5+.5*cos(headPhase);
+    float pads=smoothstep(.22,.38,facets);
+    float groove=bassSlice(d,(.31-.38*musicAccent.z)*width,.0055,aa)*pads;
+    float skirt=bassSlice(d,-width-.040-.027*musicAccent.z,.006,aa);
+    float nearSide=.5-.5*sin(phi);
+    vec3 metal=mix(vec3(.29,.10,.46),vec3(.38,.47,.74),facets);
+    vec3 edgeTint=mix(vec3(.25,.91,.99),vec3(1.,.61,.39),nearSide);
+    // The light remains local to the bevel; no exposure change on a beat.
+    float gain=smoothstep(0.,.70,energy);
+    sky=mix(sky,metal,body*(.35+.35*pads)*gain);
+    return sky+gain*edgeTint*(edge*.44+groove*.46+skirt*.28);
+  }
   vec3 bassSun(vec3 sky,vec3 r,vec4 beat){
     vec3 pole=bassSolarAxis();
     float toward=dot(r,pole);
@@ -181,7 +257,7 @@ export const basslineSkyGLSL=`
     ripple*=1.-smoothstep(.8,2.7,fwidth(wavePhase));
     sky+=mix(ember,pink,chro)*ripple*(.09+.38*energy.x);
     float disk=1.-smoothstep(1.-aa,1.+aa,d);
-    if(d>1.+aa)return sky;
+    if(d>1.+aa)return bassOrbitalPress(sky,q,d,energy,phase);
     float nz=sqrt(max(0.,1.-d*d));
     // The upper plate is incandescent amber, not blue stone. A pair of
     // slowly circulating convection fields creates textured faculae and
@@ -199,6 +275,22 @@ export const basslineSkyGLSL=`
     float loop=sin(phi*5.+4.7*d-2.3*field+slow*.35+energy.y*.6*sin(phase.y));
     face+=vec3(.19,.045,.02)*pow(.5+.5*loop,9.)*cell.b;
     face+=vec3(1.,.23,.14)*pow(1.-nz,5.)*.26;
+    // Audible surface cartography: arching magnetic flux belts curve around
+    // the spherical face, not the flat screen. At high notes the belts
+    // resolve into stippled warm/copper beads. Reuse the two sampled
+    // material fields; the grooves are pigment and gold, not a white flash.
+    float voice=max(energy.x,max(energy.y,energy.z));
+    if(voice>0.){
+      float shell=q.y+.28*(1.-nz)+.113*sin(3.4*q.x+energy.y*.85*sin(phase.y))
+        +.28*(flow.g-.5)+.095*energy.x*cos(3.8*q.y-phase.x);
+      float winding=shell*25.+energy.y*1.35*sin(phase.y)+2.4*(cell.b-.5);
+      float filigree=.5+.5*cos(winding);
+      float bevel=smoothstep(.86,.99,filigree)*(1.-smoothstep(.7,2.4,fwidth(winding)));
+      float beading=smoothstep(.38,.66,cell.g+.065*energy.z*cos(phase.z+7.*q.x));
+      face=mix(face,vec3(.76,.19,.24),bevel*voice*(.19+.23*beading));
+      face+=vec3(.065,.085,.064)*voice*(1.-filigree)*beading;
+    }
+
     // Lower chromatic scan slices, curved subtly by convection, rather
     // than the menu's exact flat bands or the previous diagonal moon cuts.
     float cutY=q.y+.027*sin(q.x*3.+slow*.38)+.009*energy.x*sin(q.x*7.+phase.x);
@@ -208,7 +300,7 @@ export const basslineSkyGLSL=`
     gap=max(gap,bassSlice(cutY,-.548,.028,rowAA));
     gap=max(gap,bassSlice(cutY,-.742,.041,rowAA));
     gap=max(gap,bassSlice(cutY,-.924,.045,rowAA));
-    return mix(sky,clamp(face,0.,1.),disk*(1.-gap*.97));
+    return bassOrbitalPress(mix(sky,clamp(face,0.,1.),disk*(1.-gap*.97)),q,d,energy,phase);
   }
 
   // The farther skyline is lit by the atmospheric veil. Broad silhouettes,

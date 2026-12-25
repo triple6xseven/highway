@@ -101,7 +101,7 @@ try{
         assert(row.delta.large<row.delta.pixels*.25,'localized EQ not a screen-wide flash')
         assert.equal(row.return.changed,0,'quiet frame restores without persistent effects')
         assert(row.stats.every(s=>s.gl===0))
-        assert.equal(new Set(row.stats.map(s=>s.draws)).size,1,'fixed draw count across spectra')
+        assert.equal(row.stats[0].draws,row.stats[4].draws,'no draw after mute');assert.equal(new Set(row.stats.slice(1,4).map(s=>s.draws)).size,1);assert(row.stats[1].draws>=row.stats[0].draws&&row.stats[1].draws<=row.stats[0].draws+1)
         if(output)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(output),layout+'-'+row.s+'-'+['quiet','bass','mid','treble'][i]+'.png'),Buffer.from(png,'base64'))
         console.log(JSON.stringify({layout,s:row.s,delta:row.delta,bands:row.bands,return:row.return,stats:row.stats}))
       }

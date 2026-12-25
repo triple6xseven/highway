@@ -10,6 +10,7 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=process.argv.find(s=>s.startsWith('--photos='))?.slice(9)
+const v4=process.argv.includes('--v4')
 const cache=await mkdtemp(join(tmpdir(),'bassline-parked-'))
 const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,logLevel:'error',appType:'custom',server:{host:'127.0.0.1',port:0,hmr:false,watch:null,fs:{allow:[root,await realpath(join(root,'node_modules'))]}}})
 server.middlewares.use('/parked-proof',(_req,res)=>{res.setHeader('content-type','text/html');res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="canvas"></canvas><div id="dash"></div>')})
@@ -26,7 +27,7 @@ try{
       const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)))
       page.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
       await page.goto(origin+'/parked-proof')
-      const result=await page.evaluate(async()=>{
+      const result=await page.evaluate(async({v4,layout})=>{
         const [{makeWorld},{Drift},{tougeCourse,selectPass},{normalizeGraphics},{setWeather},{Radio},{radioSpectrum}]=await Promise.all([
           import('/src/world.js'),import('/src/drift.js'),import('/src/touge-track.js'),import('/src/graphics.js'),import('/src/conditions.js'),import('/src/audio.js'),import('/src/radio-spectrum.js')])
         const g=new Drift(519,29),graphics=normalizeGraphics({adaptiveQuality:false,aa:'none',effects:'full',resolution:100,reflections:'full',shadows:'auto'})
@@ -49,13 +50,27 @@ try{
           const pixels=a.bytes.length/4;return {changed,large,pixels,mean:sum/pixels,regions:regions.map(r=>r.hits/r.n)}
         }
         const rows=[]
-        for(const station of [86,540,1150,1748]){
+        for(const station of v4?(layout==='landscape'?[86,540]:[1150,1748]):[86,540,1150,1748]){
           g.player.s=station;g.player.x=0;g.player.v=0
           for(let i=0;i<6;i++){await raf();render(quiet)}
           const a=capture();render(steady);const b=capture()
           for(let i=0;i<6;i++){await raf();render(steady,.08)}
-          const c=capture();render(quiet);const d=capture()
-          rows.push({station,change:compare(a,b),kinetic:compare(b,c),rest:compare(a,d),draws:[a.draws,b.draws,c.draws,d.draws],triangles:c.triangles,textures:c.textures,photos:[a.png,b.png,c.png,d.png]})
+          const c=capture()
+          const accentProof=[],accentPhotos=[]
+          if(v4){
+            // Identical sustained measurements, phase and camera. Only a
+            // single measured spectral accent differs at a time.
+            for(const idx of [1,6,13]){
+              const accents=new Float32Array(16);accents[idx]=.66
+              render({...steady,accents})
+              const accented=capture()
+              accentProof.push(compare(c,accented));accentPhotos.push(accented.png)
+            }
+            render(steady);const restored=capture()
+            if(compare(c,restored).mean>.1)throw Error('Accent leaked into sustained state')
+          }
+          render(quiet);const d=capture()
+          rows.push({station,change:compare(a,b),kinetic:compare(b,c),rest:compare(a,d),draws:[a.draws,b.draws,c.draws,d.draws],triangles:c.triangles,textures:c.textures,accentProof,accentPhotos,photos:[a.png,b.png,c.png,d.png]})
         }
         g.player.s=540;render(quiet,0,true);const reduced=capture();render(steady,0,true);const reducedOn=capture()
         const radio=new Radio();radio.setTrack('iron-circuit');radio.set(true,false);radio.setMenuMusic(true);radio.unlock();await radio.ctx.resume()
@@ -74,16 +89,20 @@ try{
         if(gl.getError()!==0||gl.isContextLost())throw Error('GL error before disposal')
         world.dispose()
         return {rows,actual,reduced:compare(reduced,reducedOn),still}
-      })
+      },{v4,layout})
       assert.deepEqual(errors,[]);assert.equal(result.still.v,0);assert.equal(result.still.vx,0);assert.equal(result.still.station,540)
       for(const row of result.rows){
-        assert(row.change.changed>row.change.pixels*.30,'parked world responds beyond EQ');assert(row.kinetic.changed>row.kinetic.pixels*.03,'steady audio drives genuinely different animated frames');assert(row.kinetic.large<row.kinetic.pixels*.1,'bounded motion, no full-frame flashes');assert.equal(new Set(row.draws).size,1,'fixed draw count')
+        assert(row.change.changed>row.change.pixels*.30,'parked world responds beyond EQ');assert(row.kinetic.changed>row.kinetic.pixels*.03,'steady audio drives genuinely different animated frames');assert(row.kinetic.large<row.kinetic.pixels*.1,'bounded motion, no full-frame flashes');assert.equal(row.draws[0],row.draws[3],'mute drops soundfield draw');assert.equal(row.draws[1],row.draws[2],'fixed active draw count');assert(row.draws[1]>=row.draws[0]&&row.draws[1]<=row.draws[0]+1,'at most one audio-only draw')
+        if(v4)for(const delta of row.accentProof){
+          assert(delta.changed>1000,'measured accent animates a dense steady mix');assert(delta.large<delta.pixels*.06,'accent localised no large flash')
+        }
+        if(out)for(const [i,png] of row.accentPhotos.entries())await writeFile(join(resolve(out),layout+'-'+row.station+'-accent-'+['low','mid','high'][i]+'.png'),Buffer.from(png,'base64'))
         if(out)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(out),layout+'-'+row.station+'-'+['quiet','signal','kinetic','muted'][i]+'.png'),Buffer.from(png,'base64'))
       }
       assert(result.actual.active>2&&result.actual.delta.changed>1000,'real original score animates parked world')
       assert(result.reduced.changed<result.reduced.pixels*.01,'reduced mode remains effectively static')
       if(out)for(const [i,png] of result.actual.photos.entries())await writeFile(join(resolve(out),layout+'-real-audio-'+i+'.png'),Buffer.from(png,'base64'))
-      console.log(JSON.stringify({layout,rows:result.rows.map(({photos,...r})=>r),actual:{...result.actual,photos:undefined},reduced:result.reduced,still:result.still}))
+      console.log(JSON.stringify({layout,rows:result.rows.map(({photos,accentPhotos,...r})=>r),actual:{...result.actual,photos:undefined},reduced:result.reduced,still:result.still}))
     }finally{await ctx.close()}
   }
 }finally{await browser?.close();await server.close();await rm(cache,{recursive:true,force:true})}
