@@ -168,12 +168,12 @@ export function* makeStreetProps(scene,u,brush){
   point.setUsage(T.DynamicDrawUsage)
   const changedBulbs=new ChangedRows(point)
   const burning=new Set()
-  function updateLights(damage,time,eco){
-    glows.visible=!eco
-    if(eco)return
+  function updateLights(damage,time){
+    // These local point sprites are part of the lamp, not lens bloom. Keep
+    // them on every tier; only the existing spatial window is submitted.
     for(const id of burning){
       const event=damage?.get(id)
-      if(!event||time-event.at>=regrow){
+      if(!event||time<event.at||time-event.at>=regrow){
         const row=bulbIndex.get(id)
         point.setY(row,sites[id].y+(sites[id].kind==='lamp'?4.8:1.75))
         changedBulbs.mark(row)
@@ -181,7 +181,7 @@ export function* makeStreetProps(scene,u,brush){
       }
     }
     if(damage)for(const [id,event] of damage){
-      if(!bulbIndex.has(id)||burning.has(id)||time-event.at>=regrow)continue
+      if(!bulbIndex.has(id)||burning.has(id)||time<event.at||time-event.at>=regrow)continue
       const row=bulbIndex.get(id)
       burning.add(id)
       point.setY(row,-4000)
@@ -191,8 +191,8 @@ export function* makeStreetProps(scene,u,brush){
   }
   return (g,camera,frustum,eco,reduced)=>{
     const p=camera.position,time=g.time,damage=g.streets?.active
-    updateLights(damage,time,eco)
-    if(glows.visible)trimGlows(p,u.reach.value)
+    updateLights(damage,time)
+    trimGlows(p,u.reach.value)
     const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)

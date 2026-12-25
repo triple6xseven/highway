@@ -177,16 +177,22 @@ const fragment=skyline+reflection+`
         float style=fract(dot(paint,vec3(3.1,7.3,9.7)));
         vec2 bay=vec2(1.7+style*2.15,3.1+fract(style*5.)*1.5);
         vec2 uv=wall/bay+style*14.;
-        float a=fract(52.982*fract(dot(floor(uv),vec2(.06711056,.00583715))));
-        float glass=stripe(uv.x,1.,.21+.21*style)*stripe(uv.y,1.,.34-.18*style);
-        color+=mix(accent,vec3(1.,.51,.77),step(.74,a))*glass*(.055+.42*step(.61,a));
-        color+=paint*stripe(uv.y,1.,.033)*.57;
+        // A street-level shop replaces the upper-floor finish completely.
+        // Take gradients before the material split: quads crossing the sill
+        // still need neighbouring lanes for the upper-floor stripe widths.
+        vec2 inkAA=.001+.51*fwidth(uv);
+        float tenant=.83;
         float door=step(.16,v.y)*(1.-step(4.32,v.y));
         if(door>0.){
           float glass=.34+.24*sin(floor(wall.x/5.)*3.);
           color=mix(zenith*.18,accent*.68+.24*paint,glass);
           color*=1.-.88*max(stripe(wall.x,2.4,.079),stripe(v.y,3.52,.066));
           color+=accent*.32*line(v.y-1.6,.044);
+        }else{
+          tenant=fract(52.982*fract(dot(floor(uv),vec2(.06711056,.00583715))));
+          float glass=dashInk(uv.x,1.,.21+.21*style,inkAA.x)*dashInk(uv.y,1.,.34-.18*style,inkAA.y);
+          color+=mix(accent,vec3(1.,.51,.77),step(.74,tenant))*glass*(.055+.42*step(.61,tenant));
+          color+=paint*dashInk(uv.y,1.,.033,inkAA.y)*.57;
         }
         #ifdef FACADE_RELIEF
           // The local tile coordinate is seam-stable. Only Glassline gets
@@ -203,8 +209,7 @@ const fragment=skyline+reflection+`
               float lateral=abs(n.z)>.5?sight.x:sight.z;
               vec2 slope=clamp(vec2(lateral,sight.y)/max(1.,face),vec2(-1.),vec2(1.));
               vec3 metal=paint*light+.12*zenith+.16*haze*rim;
-              float room=door>0.?.83:a;
-              color=mix(color,glassline(fract(grid)-.5,aa,slope,metal,room),blend);
+              color=mix(color,glassline(fract(grid)-.5,aa,slope,metal,tenant),blend);
             }
           }
         #endif
@@ -718,8 +723,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     awaySince=null
     frame++
     horizon(eye,frustum)
-    glow.visible=!eco
-    if(glow.visible)trimGlow(eye,u.reach.value)
+    trimGlow(eye,u.reach.value)
     for(const mesh of visible)mesh.visible=false
     visible.length=0
     const now=performance.now(),speed=Math.hypot(p.mx,p.mz)

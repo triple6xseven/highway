@@ -76,10 +76,23 @@ export const environment=coverageGLSL+ocean+`
 const vertex=terrain+trailVertex+`
   varying vec3 v;
   varying float laneShift;
+  flat varying int hasDistrictFinish;
   varying vec4 localInk;
   varying vec2 trailMark;
   uniform sampler2D gardens;
   void main(){
+    // Tile bounds, not interpolated vertex classifications. A settled tile is
+    // block/2 wide at every LOD; allow a metre beyond its half width for the
+    // wrapped translation. An entire primitive takes the same material path.
+    const float pad=${block/4+1}.;
+    vec2 center=instanceMatrix[3].xz;
+    vec2 central=mod(center+${half}.,extent)-${half}.;
+    // These three footprints (including pad) end before the map seam.
+    vec2 court=central-${district}.;
+    float temple=central.x+${district}.;
+    hasDistrictFinish=int((abs(central.x)<73.+pad&&abs(central.y)<73.+pad)
+      ||(abs(court.x)<218.+pad&&abs(court.y)<249.+pad)
+      ||(abs(temple)<19.43+pad&&abs(central.y)<247.+pad));
     vec4 p=instanceMatrix*vec4(position,1.);
     vec2 uv=fieldUV(p.xz);
     p.y=texture2D(heightField,uv).r;
@@ -127,6 +140,7 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
   uniform float choirChord;
   varying vec3 v;
   varying float laneShift;
+  flat varying int hasDistrictFinish;
   varying vec4 localInk;
   varying vec2 trailMark;
   uniform vec3 groundTint;
@@ -149,15 +163,20 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
     float a=min(lane.x,lane.y);
     float s=lane.x<lane.y?p.y:p.x;
     vec2 local=mod(coord+edge,span)-edge;
-    vec2 cathedral=mod(coord-area+edge,span)-edge;
-    float focus=length(local);
-    float radius=length(cathedral);
-    vec2 greek=vec2(phase,local.y);
-    float plaza=1.-smoothstep(72.,73.,focus);
-    float orbit=1.-smoothstep(135.,136.,radius);
-    float track=1.-smoothstep(19.,19.43,abs(greek.x));
-    track*=1.-smoothstep(197.,247.,abs(greek.y));
-    float yard=max(max(plaza,orbit),track);
+    vec2 greek=vec2(phase,local.y),cathedral=vec2(0.);
+    float focus=0.,radius=0.,plaza=0.,orbit=0.,track=0.,path=0.,court=0.,yard=0.;
+    if(hasDistrictFinish!=0){
+      cathedral=mod(coord-area+edge,span)-edge;
+      focus=length(local);
+      radius=length(cathedral);
+      plaza=1.-smoothstep(72.,73.,focus);
+      orbit=1.-smoothstep(135.,136.,radius);
+      track=1.-smoothstep(19.,19.43,abs(greek.x));
+      track*=1.-smoothstep(197.,247.,abs(greek.y));
+      yard=max(max(plaza,orbit),track);
+      path=abs(cathedral.x);
+      court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(213.,249.,abs(cathedral.y)));
+    }
     float road=1.-smoothstep(10.47,10.64,a);
     #ifdef DESKTOP_CITY_SURFACE
       vec2 stoneFootprint=.001+.56*fwidth(v.xz);
@@ -175,8 +194,6 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
     float shine=glancing*glancing*glancing;
     vec2 farUV=coord/vec2(30.,240.);
     float pools=fullMirror>.5?texture2D(rough,farUV+vec2(.035*n.g,0.)).g:.23+.24*n.b;
-    float path=abs(cathedral.x),along=abs(cathedral.y);
-    float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(213.,249.,along));
     vec3 color=vec3(0.);
     if(court<1.){
       float seal=max(yard,road);
@@ -411,8 +428,10 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
           .72*line(dy-2.7,.34)*stripe(arc*44.,1.7,.09)+.53*line(focus-70.,.19));
         color+=vec3(1.,.29,.49)*plaza*(line(focus-21.,.224)+.63*line(focus-21.7,.082));
       }
-      color+=vec3(1.,.67,.31)*line(abs(greek.x)-17.,.19)*track;
-      color+=accent*line(abs(radius-108.)-6.,.18)*orbit;
+      if(hasDistrictFinish!=0){
+        color+=vec3(1.,.67,.31)*line(abs(greek.x)-17.,.19)*track;
+        color+=accent*line(abs(radius-108.)-6.,.18)*orbit;
+      }
     }
     // The Drowned Court has a mirror-wet night procession inlaid with
     // brass. The bearing and repeating seams use the same local metres as

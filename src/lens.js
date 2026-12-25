@@ -49,13 +49,34 @@ export function makeLens(renderer){
           vec3 p=texture2D(frame,vUv+vec2(float(i),float(j))*texel).rgb;
           total+=smoothstep(.42,.88,max(p.r,max(p.g,p.b)))*p;
         }
-        gl_FragColor=vec4(total/9.,1.);
+        gl_FragColor=vec4(total/9.,float(any(greaterThan(total,vec3(0.)))));
+      }`
+  })
+  // One R8 flag covers a 2×2 block of bloom texels. The resolve samples
+  // at most 1.5 bloom texels away, with bilinear filtering: the union of
+  // all possible contributors is the surrounding 6×6 texels. Nine linear
+  // samples read all 36 occupancy bits without losing a one-LSB glow.
+  const coverage=new T.WebGLRenderTarget(1,1,{depthBuffer:false,format:T.RedFormat,
+    minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+  const classify=new T.ShaderMaterial({
+    uniforms:{lights:{value:bloom.texture}},vertexShader:FXAAShader.vertexShader,
+    depthTest:false,depthWrite:false,
+    fragmentShader:`
+      uniform sampler2D lights;
+      void main(){
+        vec2 inv=1./vec2(textureSize(lights,0));
+        vec2 origin=2.*floor(gl_FragCoord.xy)-1.;
+        float occupied=0.;
+        for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+          occupied+=textureLod(lights,(origin+2.*vec2(x,y))*inv,0.).a;
+        }
+        gl_FragColor=vec4(step(.125,occupied),0.,0.,1.);
       }`
   })
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+    fragmentShader:'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image;
       if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
@@ -71,12 +92,14 @@ export function makeLens(renderer){
           image.rb+=vec2(.031,.085)*edge*edge;
         }
       }
-      if(amount>0.){
+      if(amount>0. && (masked<.5 ||
+        texelFetch(region,ivec2(vUv*vec2(textureSize(bloom,0))*.5),0).r>.5)){
         vec2 p=resolution*6.;
         vec2 q=vec2(p.x,-p.y);
-        vec3 hot=texture2D(bloom,vUv).rgb*.38;
-        hot+=.155*(texture2D(bloom,vUv+p).rgb+texture2D(bloom,vUv-p).rgb+
-          texture2D(bloom,vUv+q).rgb+texture2D(bloom,vUv-q).rgb);
+        // The mask can diverge within a fragment quad; this light buffer has one mip.
+        vec3 hot=textureLod(bloom,vUv,0.).rgb*.38;
+        hot+=.155*(textureLod(bloom,vUv+p,0.).rgb+textureLod(bloom,vUv-p,0.).rgb+
+          textureLod(bloom,vUv+q,0.).rgb+textureLod(bloom,vUv-q,0.).rgb);
         image.rgb+=amount*hot*(1.-image.rgb);
       }
       // Tint the existing resolve. Keep bright lamps legible in the dark.
@@ -101,6 +124,8 @@ export function makeLens(renderer){
   quad.frustumCulled=false
   material.uniforms.tDiffuse.value=target.texture
   material.uniforms.bloom={value:bloom.texture}
+  material.uniforms.region={value:coverage.texture}
+  material.uniforms.masked={value:0}
   material.uniforms.amount={value:0}
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
@@ -116,6 +141,9 @@ export function makeLens(renderer){
     const glow=quality==='ultra'||quality==='high'
     material.uniforms.amount.value=glow?.175:0
     bloom.setSize(glow?Math.ceil(w/5):1,glow?Math.ceil(h/5):1)
+    const masked=glow&&w>=64&&h>=64
+    material.uniforms.masked.value=+masked
+    coverage.setSize(masked?Math.ceil(bloom.width/2):1,masked?Math.ceil(bloom.height/2):1)
     lighting.uniforms.texel.value.set(1.7/w,1.7/h)
     material.uniforms.resolution.value.set(1/w,1/h)
   }
@@ -132,6 +160,11 @@ export function makeLens(renderer){
       quad.material=lighting
       renderer.setRenderTarget(bloom)
       renderer.render(quad,camera)
+      if(material.uniforms.masked.value){
+        quad.material=classify
+        renderer.setRenderTarget(coverage)
+        renderer.render(quad,camera)
+      }
       quad.material=material
     }
     renderer.setRenderTarget(null)
@@ -197,11 +230,14 @@ export function makeLens(renderer){
     renderer.setRenderTarget(null)
     target.setSize(1,1)
     bloom.setSize(1,1)
+    coverage.setSize(1,1)
   }
   function releaseGPU(){
     renderer.setRenderTarget(null)
     target.dispose()
     bloom.dispose()
+    coverage.dispose()
+    classify.dispose()
     quad.geometry.dispose()
     lighting.dispose()
     material.dispose()

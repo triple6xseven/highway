@@ -11,6 +11,8 @@ const columns=size/width
 const steps=width/cell
 const stride=steps+1
 const offset=(x,z)=>z*stride+x
+// Uncertain plane distances (metres) retain the original exact box test.
+const clipGuard=1e-5
 
 function patch(step){
   if(step===0)return new T.PlaneGeometry(width,width).rotateX(-Math.PI*.5)
@@ -118,9 +120,16 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
   // bin only needs flat tiles, full detail needs only nonflat tiles, and
   // the two simplified bins can never contain curved tiles.
   let flat=0,simplified=0
-  for(const cell of cells){
-    if(cell.flat)flat++
-    else if(!cell.curved)simplified++
+  const rowY=new Float64Array(columns*2)
+  for(let row=0;row<columns;row++){
+    let lo=Infinity,hi=-Infinity
+    for(let i=row*columns,end=i+columns;i<end;i++){
+      const c=cells[i]
+      lo=Math.min(lo,c.low);hi=Math.max(hi,c.high)
+      if(c.flat)flat++
+      else if(!c.curved)simplified++
+    }
+    rowY[row*2]=lo-.04;rowY[row*2+1]=hi+.04
   }
   const capacities=[flat,cells.length-flat,simplified,simplified]
   // Separate fully opaque ground from the outer dissolve ring. Mobile
@@ -157,17 +166,41 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
     const r=Math.ceil(reach/width+.5),end=Math.min(r+1,columns-r),count=end+r
     span(p.x,-r,end,horizontal)
     span(p.z,-r,end,vertical)
+    const planes=frustum.intersectsBox===T.Frustum.prototype.intersectsBox?frustum.planes:null
     for(let row=0;row<count;row++){
       const dz2=vertical.squared[row]
       if(dz2>reach2)continue
-      const z=vertical.origins[row],base=vertical.ids[row]*columns
+      const z=vertical.origins[row],rowId=vertical.ids[row],base=rowId*columns
+      // For a fixed row the box's furthest corner is linear in x.
+      // Bound the unknown tile height with the row extrema. The outer
+      // interval cannot miss a visible cell; in the inner interval
+      // *every* possible height passes. Exact Three tests settle the rim.
+      let outerLo=-Infinity,outerHi=Infinity,innerLo=Infinity,innerHi=-Infinity
+      if(planes){
+        innerLo=-Infinity;innerHi=Infinity
+        const y0=rowY[2*rowId],y1=rowY[2*rowId+1]
+        for(let i=0;i<6;i++){
+          const {normal:n,constant}=planes[i]
+          const fixed=(n.z>0?z+radius:z-radius)*n.z+Math.abs(n.x)*radius+constant
+          const best=fixed+n.y*(n.y>0?y1:y0)+clipGuard
+          const worst=fixed+n.y*(n.y>0?y0:y1)-clipGuard
+          if(n.x>0){outerLo=Math.max(outerLo,-best/n.x);innerLo=Math.max(innerLo,-worst/n.x)}
+          else if(n.x<0){outerHi=Math.min(outerHi,-best/n.x);innerHi=Math.min(innerHi,-worst/n.x)}
+          else if(best<0){outerLo=Infinity;outerHi=-Infinity;break}
+          else if(worst<0)innerLo=Infinity
+        }
+        if(outerLo>outerHi)continue
+      }
       for(let col=0;col<count;col++){
         const d2=horizontal.squared[col]+dz2
         if(d2>reach2)continue
         const x=horizontal.origins[col],region=cells[base+horizontal.ids[col]]
-        bounds.min.set(x-radius,region.low-.04,z-radius)
-        bounds.max.set(x+radius,region.high+.04,z+radius)
-        if(!frustum.intersectsBox(bounds))continue
+        if(x<outerLo||x>outerHi)continue
+        if(x<innerLo||x>innerHi){
+          bounds.min.set(x-radius,region.low-.04,z-radius)
+          bounds.max.set(x+radius,region.high+.04,z+radius)
+          if(!frustum.intersectsBox(bounds))continue
+        }
         let level=region.flat?0:1
         if(level&&!region.curved&&d2>113*113){
           const max=(Math.sqrt(d2)-radius)*tolerance

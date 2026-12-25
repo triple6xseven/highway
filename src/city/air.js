@@ -19,6 +19,8 @@ const dome=ocean+`
   float star(vec2 uv){
     vec2 h=floor(uv);
     float n=fract(52.982*fract(dot(h,vec2(.06711056,.00583715))));
+    // Almost every lattice cell has identically zero star weight.
+    if(n<=.986)return 0.;
     float l=length(fract(uv)-.5);
     return smoothstep(.986,1.,n)*(1.-smoothstep(.012,.205,l));
   }
@@ -55,17 +57,25 @@ const dome=ocean+`
     }
     float glow=pow(max(0.,1.-1.59*abs(.25-h+clouds*.07)),4.);
     col+=mix(vec3(.14,.028,.102),vec3(.04,.17,.22),deep)*(clouds-.44)*glow;
-    float stars=star(uv*230.)+.41*star(uv*345.);
-    col+=vec3(.79,.88,1.)*stars*(.61+.28*cos(t*1.3+ray.x*900.))*smoothstep(.035,.31,h);
+    if(h>.035){
+      float stars=star(uv*230.)+.41*star(uv*345.);
+      if(stars>0.)col+=vec3(.79,.88,1.)*stars*(.61+.28*cos(t*1.3+ray.x*900.))*smoothstep(.035,.31,h);
+    }
     vec3 axis=normalize(vec3(-.171,.19,-1.));
     float r=length(ray-axis);
-    float disk=1.-smoothstep(.175,.177,r);
-    float sunY=(ray.y-axis.y)*2.87+.5;
-    float cut=mix(.54,-.05,smoothstep(.0,.56,sunY));
-    float bars=smoothstep(cut-.026,cut+.026,fract(sunY*12.));
-    vec3 sun=mix(vec3(1.,.017,.38),vec3(1.,.968,.45),smoothstep(.05,.94,sunY));
-    col+=vec3(1.,.24,.17)*(.32*exp(-5.*r)+.52*exp(-20.*abs(r-.175)))*(1.-deep);
-    col=mix(col,sun,disk*bars*(1.-deep));
+    // The dry halo is identically zero at full submersion; the cyan
+    // eclipse below is independent. Outside the disk only its halo is lit.
+    if(deep<1.){
+      col+=vec3(1.,.24,.17)*(.32*exp(-5.*r)+.52*exp(-20.*abs(r-.175)))*(1.-deep);
+      if(r<.177){
+        float disk=1.-smoothstep(.175,.177,r);
+        float sunY=(ray.y-axis.y)*2.87+.5;
+        float cut=mix(.54,-.05,smoothstep(.0,.56,sunY));
+        float bars=smoothstep(cut-.026,cut+.026,fract(sunY*12.));
+        vec3 sun=mix(vec3(1.,.017,.38),vec3(1.,.968,.45),smoothstep(.05,.94,sunY));
+        col=mix(col,sun,disk*bars*(1.-deep));
+      }
+    }
     // Cyan corona with a slowly circulating veil of suspended particles.
     if(deep>.001){
       float phase=atan(ray.y-axis.y,ray.x-axis.x);
@@ -87,8 +97,12 @@ const dome=ocean+`
     float lat=dot(ray,vec3(.19,1.,.31));
     float arc=abs(lat-.205);
     col+=accent*(.38*exp(-arc*77.)+.64*exp(-arc*710.)+.73*exp(-abs(arc-.014)*650.))*(.25+.75*twilight);
-    float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
-    col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
+    // The ridge cannot exceed .114 (sum of its amplitudes and offset).
+    // Above .12 the original fade is exactly zero, including its AA margin.
+    if(h<.12){
+      float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
+      col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
+    }
     col=mix(haze,col,smoothstep(hazeFloor,.055,ray.y));
     col=weatherHaze(col,h,clouds);
     if(squall.y>.002&&deep<.7){

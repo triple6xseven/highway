@@ -25,7 +25,7 @@ test('the actual City building lights retain their ordered RGB contributors and 
     do step=gen.next();while(!step.done)
     update=step.value
   }finally{if(doc===undefined)delete globalThis.document;else globalThis.document=doc}
-  const geometry=scene.children.find(m=>m.isPoints).geometry,ref=geometry.clone()
+  const batch=scene.children.find(m=>m.isPoints),geometry=batch.geometry,ref=geometry.clone()
   assert(geometry.index?.isBufferAttribute, 'Production building batch needs a stable point index')
   ref.setIndex(null)
   const trim=prepareReference(ref),p=geometry.attributes.position
@@ -34,7 +34,10 @@ test('the actual City building lights retain their ordered RGB contributors and 
   let before=0,after=0,changes=0
   for(let f=0;f<360;f++){
     const eye={x:eventById.slalom.x,y:3,z:eventById.slalom.z-f*88/3.6/60}
-    update({...eye,mx:0,mz:0},false,frustum,eye,true,0,true)
+    // Toggle detail during the drive; both modes keep the actual authored
+    // batch and update its bounded window as the camera crosses cells.
+    update({...eye,mx:0,mz:0},Math.floor(f/60)%2===1,frustum,eye,true,0,true)
+    assert.equal(batch.visible,true,'architectural halos survive High → Eco → High')
     trim(eye,range)
     const start=ref.drawRange.start,end=start+ref.drawRange.count
     const index=mock.upload(geometry.index).subarray(0,geometry.drawRange.count)

@@ -90,20 +90,24 @@ try{
   assert(errors.length>0&&errors.every(error=>/INVALID_OPERATION: delete/.test(error)),JSON.stringify(errors))
  }else assert.deepEqual(errors,[])
  assert.equal(data.lensOwned,!old)
- assert.deepEqual(data.record[0].targets,[1,1])
- assert.deepEqual(data.healthy.targets,[1,1])
+ // The optional R8 empty-region classification texture belongs to the lens
+ // just like its scene and bloom targets (the legacy fixture has only two).
+ const targetCount=old?2:3
+ const listeners=n=>Array(targetCount).fill(n)
+ assert.deepEqual(data.record[0].targets,listeners(1))
+ assert.deepEqual(data.healthy.targets,listeners(1))
  assert(data.record[0].first[0]>25,'Real non-black first render')
  const restored=data.record.filter(stage=>stage.stage==='restored')
  const lost=data.record.filter(stage=>stage.stage==='lost')
  for(let i=0;i<restored.length;i++){
   const row=restored[i]
-  assert.deepEqual(row.targets,[old?i+2:1,old?i+2:1])
+  assert.deepEqual(row.targets,listeners(old?i+2:1))
   assert.equal(row.quad,old?i+2:1)
-  assert.equal(row.textures,2)
+  assert.equal(row.textures,targetCount)
   assert.equal(row.geometries,1)
   assert.equal(row.glError,0)
   assert.deepEqual(row.pixel,data.record[0].first)
-  assert.deepEqual(lost[i].targets,old?[i+1,i+1]:[0,0])
+  assert.deepEqual(lost[i].targets,listeners(old?i+1:0))
   assert.equal(lost[i].quad,old?i+1:0)
   assert.equal(lost[i].shader,old?1:0)
  }

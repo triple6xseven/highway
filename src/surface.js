@@ -27,7 +27,7 @@ const common=`
   }
 `
 
-// Keep the classic road shader's original source byte-for-byte. The
+// Keep the classic road shader independent of music. The
 // extra spectrum analysis lives in a route-16-only program (same material,
 // geometry, draw and textures), so shader compiler changes cannot affect
 // precision or performance on another course.
@@ -221,7 +221,8 @@ ${reactive?`  }
     float s=d+distanceM;
     float alongAA=.0005+.64*fwidth(d);
     vec2 scr=gl_FragCoord.xy/resolution;
-    float beat=sin(.327249235*s-clock*4.5);
+    // Flow is a draw-wide uniform. No oscillation is visible at zero.
+    float beat=flow>0.?sin(.327249235*s-clock*4.5):0.;
     float deep=submerged;
     // On a hairpin, a distant station can be right across the valley.
     float eye=length(local-cameraPosition);
@@ -229,7 +230,14 @@ ${reactive?`  }
     float dist=mix(abs(d),eye,passRoad);
     float end=mix(roadRange,442.,passRoad);
     if(dissolve(abs(d),end*.81,end) || (passRoad>.5 && dissolve(eye,.82*limit,limit)))discard;
-    float fog=smoothstep(52.-34.*storm.z,(.97-.47*storm.z)*limit,dist);
+    float fogEnd=(.97-.47*storm.z)*limit;
+    float fog=smoothstep(52.-34.*storm.z,fogEnd,dist);
+    // Keep an extra two quad widths of fully fogged pixels before the
+    // early return so derivatives on the visible fog boundary are intact.
+    float fogMargin=2.*fwidth(dist)+.05;
+    if(fog>=1.&&dist>fogEnd+fogMargin){
+      gl_FragColor=sRGBTransferEOTF(vec4(horizonColor,1.));return;
+    }
     // The paint is a draw-wide uniform. Only evaluate the selected palette.
     vec3 neon;
     if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
@@ -243,9 +251,11 @@ ${reactive?`    else if(passPaint==6.)neon=mix(vec3(.075,.96,1.),vec3(1.,.12,.84
     else{
       neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
       neon=mix(neon,mix(vec3(.94,.58,.21),vec3(.11,.99,.84),float(x>0.)),magic);
-      float lights=1.-smoothstep(.0,.32,abs(sin(.9817477*s)));
-      neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
-      neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
+      if(nitro>0.){
+        float lights=1.-smoothstep(.0,.32,abs(sin(.9817477*s)));
+        neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
+      }
+      if(flow>0.)neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
     }
     vec3 col;
     if ((passPaint==5.||a>8.3999+7.6*wide-3.2*passRoad)&&h>.0001){
@@ -317,7 +327,8 @@ ${reactive?`        // Rounded metal catches the crest; a second segmented optic
         float curb=clamp(smoothstep(4.44,4.52,a),0.,1.);
         float tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
         float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d));
-        float light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
+        float light=0.;
+        if(reach>0.)light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
         if(passPaint==6.){
 ${reactive?`          // Dark amethyst pavement and structured cold/hot light wells.
           // Preserve the actual six lanes, markings and tyre traction. No
@@ -481,7 +492,7 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
         col+=reflection*gleam*vec3(.93,.73,1.)*(.76+fleck*.55);
         col+=glare*vec3(.73,.18,.08)*(.12+wet*.28+fleck*.18);
         col=mix(col,col*vec3(.38,.82,1.15)+vec3(.0,.075,.16)*wet,deep);
-        col+=deep*vec3(.08,.47,.69)*pow(1.-abs(grit.b+grain.b-1.),17.)*.46;
+        if(deep>0.)col+=deep*vec3(.08,.47,.69)*pow(1.-abs(grit.b+grain.b-1.),17.)*.46;
         if(magic>.001){
           // Moving caustic lace with violet shadows, a silver path to the moon
           // and a second interference pattern that opens up under boost.
@@ -548,7 +559,7 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
         col=mix(vec3(.069,.026,.153),vec3(1.),checker);
         col+=vec3(.03,1.,.75)*step(1.33,abs(d-finishIn));
       }
-      col+=neon*flow*exp(-abs(lane-1.10)*5.)*max(beat,0.)*.29;
+      if(flow>0.)col+=neon*flow*exp(-abs(lane-1.10)*5.)*max(beat,0.)*.29;
       // Wet tarmac catches the two tail lamps and the underbody.
       if(storm.y>.001){
         float spark=pow(max(0.,grain.b-.16),3.);
