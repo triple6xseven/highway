@@ -1104,7 +1104,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   return part
 }
 
-export function makeTouge(scene,u,extension=null,initial=passIndex){
+export function makeTouge(scene,u,extension=null,initial=passIndex,mobileResidency=false){
   // Connected ridges include extra deck windows. Keep the existing
   // standalone path where the complete frame showed no repeatable win.
   const cull=extension?drawPassWindow:drawWindow
@@ -1210,7 +1210,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const lap=sampler.point(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
   const centres=chunks.fill(null).map((_,i)=>sampler.point((i+.5)*span,0,new T.Vector3()))
-  const retryDistance=extension?null:new Float64Array(count),gate=new T.Vector3()
+  const retryDistance=extension&&!mobileResidency?null:new Float64Array(count),gate=new T.Vector3()
   const up=new T.Vector3(0,1,0)
   const frustum=new T.Frustum(),pv=new T.Matrix4(),guard=new T.Sphere()
   let period=lap.lengthSq()
@@ -1219,7 +1219,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sampler.point(0,0,gate)
     for(let i=0;i<count;i++){
       delta.subVectors(centres[i],gate)
-      retryDistance[i]=delta.addScaledVector(lap,-Math.round(delta.dot(lap)/period)).lengthSq()
+      // Connected valleys are not periodic: both real City portals are
+      // pinned for a quick return or Retry, in either travel direction.
+      retryDistance[i]=extension?Math.min(delta.lengthSq(),delta.sub(lap).lengthSq()):
+        delta.addScaledVector(lap,-Math.round(delta.dot(lap)/period)).lengthSq()
     }
   }
   measureRetryWindow()
@@ -1423,11 +1426,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     // Find their nearest translated lap in world space, in both directions.
     // The guard covers half a section plus the outermost valley windows.
     let warm=-1,best=(range+250)**2,missing=false
-    // Compact standalone rides can finish with the entire valley still on
-    // the GPU. Keep the CPU sections and their exact collision-independent
-    // art so a reverse view or seek never rebuilds them. The 620 m gate
-    // reserve covers both translated ends and even a Retry at maximum range.
-    const compact=!extension&&u.detail?.value===0
+    // Mobile rides can finish with the entire valley still on the GPU,
+    // including the separately owned City deck. Keep the CPU sections and
+    // exact art: a reverse view or seek never rebuilds them. Preserve the
+    // 620 m portal reserve and the wider-than-visible distance guard.
+    const retireFar=mobileResidency||!extension&&u.detail?.value===0
     let retire=-1,cold=(range+300)**2
     for(let k=0;k<count;k++){
       delta.subVectors(eye,centres[k])
@@ -1437,7 +1440,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       if(d2>(range+(active===15?186:154))**2){
         if(chunk){
           chunk.visible=false
-          if(compact&&chunk.userData.submitted&&d2>cold&&retryDistance[k]>620**2){
+          if(retireFar&&chunk.userData.submitted&&d2>cold&&retryDistance[k]>620**2){
             retire=k
             cold=d2
           }
@@ -1483,7 +1486,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Leave the City frame with its fixed anchor and separate deck alone.
         // The ordinary distance test reopens the group on the next pose.
         if(!extension&&!body.visible&&!glows.visible)chunk.visible=false
-        if(!extension&&chunk.visible)chunk.userData.submitted=true
+        if(retryDistance&&chunk.visible&&(body.visible||glows.visible||chunk.children[2]?.visible))chunk.userData.submitted=true
         if(u.rideStats){
           const trace=u.rideStats,deck=chunk.children[2]
           if(body.visible){

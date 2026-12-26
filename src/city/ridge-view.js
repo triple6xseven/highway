@@ -64,14 +64,14 @@ function aim(p,g){
   return x>1?0:tougeLength
 }
 
-export function makeRidge(scene,u,facade,inner){
+export function makeRidge(scene,u,facade,inner,mobileResidency=false){
   const root=new T.Group()
   // The City root stays at identity; a moving lens is not a moving ridge.
   root.matrixAutoUpdate=false
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
-  const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()},0)
+  const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()},0,mobileResidency)
   root.visible=false
   let writer,framesAway=0,residentGate,preparing
   function section(s,t,index){return sectionSteps(s,t,false,index).next().value}

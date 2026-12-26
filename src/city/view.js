@@ -110,7 +110,7 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows,pcEnvironment){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows,pcEnvironment,mobileResidency=false){
   const {scene,sky,ground,markers,facade}=shell
   gl.canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())ground.releaseGPU()},{signal})
   const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
@@ -154,7 +154,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
   scene.add(town)
   yield
-  const ridge=makeRidge(scene,u,facade,inner)
+  const ridge=makeRidge(scene,u,facade,inner,mobileResidency)
   yield
   const skid=makeSkid(scene,null,space,u.pcSmokeFx??u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
