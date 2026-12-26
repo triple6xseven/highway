@@ -192,7 +192,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       sceneUV=lensUV(vUv,r2);
       #endif
       #ifdef TITLE_TAPE
-      sceneUV=tapeUV(sceneUV,resolution.xy);
+      if(tapeWarp>.5)sceneUV=tapeUV(sceneUV,resolution.xy);
       #endif
       #ifdef PC_FILM
       vec2 refracted=heatUV(sceneUV);
@@ -312,20 +312,24 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   const tapeSubject=new T.Vector4(0,0,1,1)
   material.uniforms.tapeSubject={value:tapeSubject}
   material.uniforms.tapeTime={value:0}
-  let tapeActive=false
-  function setTitleTape(active,time=0,subject){
-    active=!!active
-    if(tapeActive!==active){
-      tapeActive=active
+  material.uniforms.tapeWarp={value:0}
+  let tapeMode='off'
+  function setTape(mode,time,subject){
+    const active=mode!=='off',wasActive=tapeMode!=='off'
+    tapeMode=mode
+    if(wasActive!==active){
       if(active)material.defines.TITLE_TAPE=1
       else delete material.defines.TITLE_TAPE
       material.needsUpdate=true
     }
     if(active){
       material.uniforms.tapeTime.value=time
+      material.uniforms.tapeWarp.value=mode==='title'?1:0
       if(subject)tapeSubject.copy(subject)
     }
   }
+  function setTitleTape(active,time=0,subject){setTape(active?'title':'off',time,subject)}
+  function setRideTape(active,time=0){setTape(active?'ride':'off',time)}
   let fishEnabled=false,fishOG=false,fishStrength=DEFAULT_FISHEYE,wideStrength=DEFAULT_WIDE_FISHEYE,driveOptics=true,lastBaseFov=54
   const wideActive=()=>driveOptics&&fishEnabled&&!fishOG&&wideStrength>0
   function updateWide(){
@@ -509,6 +513,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     if(pc!==pcFilm||changeFormat||changeDepth){
       pcFilm=pc
       material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{}),...(wantDepth?{PC_AO:1}:{})}:{}
+      if(tapeMode!=='off')material.defines.TITLE_TAPE=1
       material.needsUpdate=true
     }
     if(changeFormat){
@@ -679,7 +684,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     // temporarily borrowed by uploadGeometry.
     releaseGPU()
   }
-  return {draw,heat,setOptics,setOpticsContext,setTitleTape,activeTitleTape:()=>tapeActive,activeFisheye:()=>wideActive()?wideStrength:lensFlags.x,activeFisheyeMode:()=>wideActive()?'wide':lensFlags.x?'og':'off',framedFov,
+  return {draw,heat,setOptics,setOpticsContext,setTitleTape,setRideTape,activeTitleTape:()=>tapeMode==='title',activeRideTape:()=>tapeMode==='ride',activeFisheye:()=>wideActive()?wideStrength:lensFlags.x,activeFisheyeMode:()=>wideActive()?'wide':lensFlags.x?'og':'off',framedFov,
     projectOptics:ndc=>wideActive()?projectWideLabel(ndc,sensor.x,sensor.y,wideBarrel.value):lensFlags.x?projectBarrelLabel(ndc,sensor.x,sensor.y,lensFlags.x):ndc,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
     storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,heatActive:()=>heatLast,heatDepthActive:()=>heatDepthLast,smokeDepthReport:smokeDepth.report}
 }

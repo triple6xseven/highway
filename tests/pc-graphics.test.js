@@ -169,3 +169,15 @@ test('wide and OG optics are mutually exclusive with both independent strengths 
   assert.equal(migrated.fisheye,true);assert.equal(migrated.fisheyeOG,false)
   assert.equal(migrated.fisheyeStrength,12);assert.equal(migrated.fisheyeWideStrength,.7)
 })
+
+test('ride VHS is explicitly opted in independently of graphics preset',()=>{
+  assert.equal(normalizeExperimentalGraphics({rideVhs:'true'}).rideVhs,false)
+  for(const rideVhs of [false,true]){
+    const saved={graphics:normalizeGraphics({experimental:{rideVhs}}),quality:'auto',drawDistance:'auto'}
+    for(const id of ['pc','saver','auto','pc']){
+      selectProfile(saved,id)
+      assert.equal(saved.graphics.experimental.rideVhs,rideVhs)
+      assert.equal(renderPlan(devices[0],saved.quality,saved.graphics).experimental.rideVhs,rideVhs)
+    }
+  }
+})

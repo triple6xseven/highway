@@ -124,11 +124,28 @@ try{
       const titleRestore=draw(l,false)
       l.setOpticsContext(true)
       const back=draw(l,false)
+      const cleanRide=draw(l,false,off)
+      l.setRideTape(true,2)
+      const ride=draw(l,false),rideMode=l.activeRideTape()&&!l.activeTitleTape()
+      let rideMoves=0
+      for(let i=0;i<ride.buf.length;i+=4)rideMoves+=(cleanRide.buf[i]>130)!==(ride.buf[i]>130)
+      const rideBright=draw(l,false,off,1,[.5,.5,.5])
+      let rideEdgeMin=255
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x===0||y===0||x===w-1||y===h-1){
+        const i=(y*w+x)*4
+        rideEdgeMin=Math.min(rideEdgeMin,rideBright.buf[i],rideBright.buf[i+1],rideBright.buf[i+2])
+      }
+      const ridePc=draw(l,true,off,1,[.5,.5,.5]),rideBack=draw(l,false)
+      l.setRideTape(false)
+      const cleanPc=draw(l,true,off,1,[.5,.5,.5])
+      const pcRideChanged=metrics(cleanPc,ridePc).changed,rideRebuildDelta=metrics(ride,rideBack).changed
+      const rideRestore=draw(l,false)
+      const rideTape={mode:rideMode,pcRideChanged,rideRebuildDelta,moves:rideMoves,edgeMin:rideEdgeMin,changed:metrics(cleanRide,ride).changed,restore:metrics(cleanRide,rideRestore).changed,calls:ride.calls}
       const extremes={positive:metrics(stock,positive),negative:metrics(stock,negative),
         distinct:metrics(positive,negative).changed,title:metrics(stock,title).changed,
         tape:metrics(stock,tape).changed,protectedMoves,outsideMoves,titleRestore:metrics(stock,titleRestore).changed,
         back:metrics(negative,back).changed,tapeCalls:tape.calls}
-      rows.push({extremes,mobile,w,h,labelError,legacyChange,legacyUltra,fish:metrics(stock,fish),fringe:metrics(stock,fringe),
+      rows.push({extremes,rideTape,mobile,w,h,labelError,legacyChange,legacyUltra,fish:metrics(stock,fish),fringe:metrics(stock,fringe),
         both:metrics(fish,both),restore:metrics(stock,restore).changed,pcFish:metrics(pcDefault,pcFish).changed,
         pcFringe:metrics(pcFish,pcBoth).changed,calls:[stock,fish,fringe,both,pcDefault,pcFish,pcBoth].map(a=>a.calls),
         palette,highlights,warmFringe,redLeak,mobileBloom})
@@ -146,6 +163,13 @@ try{
     assert.equal(ex.title,0);assert.equal(ex.titleRestore,0);assert.equal(ex.back,0)
     assert(ex.tape>w*h*.5&&ex.outsideMoves>0);assert.equal(ex.protectedMoves,0)
     assert.equal(ex.tapeCalls,2)
+    const ride=row.rideTape
+    assert(ride.mode&&ride.changed>w*h*.9,'ride VHS reaches the full frame')
+    assert.equal(ride.moves,0,'ride VHS never changes checkerboard geometry')
+    assert.equal(ride.restore,0);assert.equal(ride.calls,2)
+    assert.equal(ride.rideRebuildDelta,0,'active VHS survives a PC on/off shader rebuild')
+    assert(ride.pcRideChanged>w*h*.9,'active VHS remains visible inside PC resolve')
+    assert(ride.edgeMin>120,'no black borders in ride VHS')
     assert.equal(mobileBloom,0)
     assert(row.labelError<1,'DOM anchor projects onto the warped marker within one physical pixel')
     if(base){assert.equal(legacyChange,0);assert.equal(legacyUltra,0)}
