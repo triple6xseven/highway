@@ -2,6 +2,7 @@
 // the flake pattern sticks to the panel, not the camera or the road. No
 // texture allocation, second draw, framebuffer, noise animation or capture.
 export const lacquerGLSL = `
+uniform float pcFresnel,pcMetalFlakes;
 #ifdef PC_ENVIRONMENT
 uniform samplerCube pcEnvironmentMap;
 uniform float pcEnvironmentReady,pcEnvironmentMaxMip;
@@ -38,13 +39,14 @@ vec3 pcCarLacquer(vec3 color, vec3 tint, vec3 reflectedSky, vec3 nrm, vec3 toEye
   if (!isPaint) return color;
   float nv = clamp(abs(dot(nrm, toEye)), 0., 1.);
   float grazing = 1. - nv;
-  float f = .04 + .96 * grazing*grazing*grazing*grazing*grazing;
+  float f = .04 + pcFresnel * .96 * grazing*grazing*grazing*grazing*grazing;
   // Dielectric topcoat reflects the existing view-dependent sky with an
   // untinted specular response; retain the tinted substrate below it.
   #ifdef PC_ENVIRONMENT
   reflectedSky=pcClearcoatRadiance(reflectedSky,nrm,toEye,gloss);
   #endif
   vec3 coated = mix(color, reflectedSky, f);
+  if(pcMetalFlakes<.5)return coated;
   float span = max(length(dx), length(dy));
   // Much finer cells, with the discrete contribution gone before the
   // pattern reaches pixel pitch. Keep the unresolved substrate as a broad,

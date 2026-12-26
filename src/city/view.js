@@ -107,7 +107,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const ridge=makeRidge(scene,u,facade,inner)
   yield
-  const skid=makeSkid(scene,null,space,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
+  const skid=makeSkid(scene,null,space,u.pcSmokeFx??u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   let pcMotion,pcMotionTaps=0,pcReflectActive=false
@@ -186,7 +186,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       return true
     }
     if(!slot.skid){
-      slot.skid=makeSkid(scene,null,space,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun)
+      slot.skid=makeSkid(scene,null,space,u.pcSmokeFx??u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun)
       return true
     }
     trimCars(slot.cache,id) // a prepared cache hit is the latest selection too
@@ -356,7 +356,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     chassisPose(hero,p,p.x,p.altitude,p.z,roadPitch,-p.azimuth,p.bank,p.airPitch-p.grade,p.airY,g.setup.cgHeight,
       p.tumbleRoll,p.tumblePitch,g.ground.gx,g.ground.gz)
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
+    hero.userData.shadow.visible=!!(u.playerShadow?.value??1)&&u.shadowRange.value>0&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     // Heading is unreliable at rest and wraps at a half turn. Weight the
     // velocity by forward alignment so reversing or a spin never snaps
@@ -505,9 +505,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!u.pcHeavyEffects?.value,u.clock.value,u.submerged.value,shadowStrength>0?shadowSun:null)
+        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null)
         pcMotionTaps=0
-        const motionEnabled=!!u.pcFullEffects?.value&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
+        const motionEnabled=!!u.pcFullEffects?.value&&!!(u.pcMotionFx?.value??1)&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
           pcMotion??=createObjectMotionBlur(scene,null,{capacity:5,worldPeriod:size})
           if(pcMotion.begin(camera,0,dt,u.resolution.value,true,reset)){
@@ -523,20 +523,20 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           }
         }else releaseMotion()
         const canReflect=pcEnvironment&&!!u.pcDynamicReflection?.value&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.abyss.value<.05
-        const castSun=pcShadows&&!!u.pcHeavyEffects?.value&&shadowStrength>0&&u.shadowRange.value>38
+        const castSun=pcShadows&&!!(u.pcSunFx??u.pcHeavyEffects)?.value&&shadowStrength>0&&u.shadowRange.value>38
         const passFrame=!town.visible&&(canReflect||castSun&&u.pcFullEffects?.value)?ridge.reflectionFrame():null
         const reflectionEnabled=canReflect&&(town.visible||!!passFrame?.sources.length)
         if(!reflectionEnabled)releaseReflection();else pcReflectActive=true
         if(!castSun&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
         const prepass=castSun||reflectionEnabled?()=>{
-          if(castSun)pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],shadowSun,
+          if(castSun)pcShadows.draw(true,camera,[(u.playerShadow?.value??1)?hero:null,...riders.map(r=>r.model)],shadowSun,
             town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],shadowStrength,
             u.pcFullEffects?.value?passFrame:null)
           if(reflectionEnabled)pcEnvironment.draw(true,scene,camera,hero,{sources:town.visible?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],
             passSources:passFrame?.sources,frame:passFrame,time:g.time,epoch:g.warps})
           if(castSun&&passFrame&&u.pcFullEffects?.value)ridge.shadowReceivers()
         }:undefined
-        if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
+        if((u.pcHeatFx??u.pcHeavyEffects)?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
         lens.draw(scene,camera,eco||u.pcEffects?.value?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):

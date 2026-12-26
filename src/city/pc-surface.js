@@ -36,6 +36,7 @@ export function releasePcCitySurface(u){
 }
 export const pcCityAsphaltGLSL=`
   uniform sampler2D pcAsphalt;
+  uniform float pcNormalMap,pcRoughnessMap,pcMaterialAO,pcParallaxFx;
   vec2 cityParallax(vec2 uv,vec2 stride){
     float before=1.-textureLod(rough,uv,2.).g;
     for(int i=1;i<=6;i++){
@@ -57,7 +58,7 @@ export const pcCityAsphaltGLSL=`
     vec3 view=(cameraPosition-pos)/max(dist,.001);
     float footprint=max(length(duX),length(duY))*128.;
     float close=(1.-smoothstep(8.,24.,dist))*(1.-smoothstep(.75,2.,footprint));
-    if(close>.001){
+    if(pcParallaxFx>.5&&close>.001){
       // Six height intersections, bounded at grazing angles. The UV
       // displacement never changes the lane, road edge or tyre contact.
       vec2 stepUV=vec2(dot(view,t),dot(view,b))*(.16/8./6.)/max(dot(view,n),.24);
@@ -65,13 +66,14 @@ export const pcCityAsphaltGLSL=`
     }
     vec4 mat=textureGrad(pcAsphalt,uv,duX,duY);
     vec2 xy=mat.rg*2.-1.;
-    vec3 normal=normalize(t*xy.x+b*xy.y+n*sqrt(max(.001,1.-dot(xy,xy))));
+    vec3 normal=pcNormalMap>.5?normalize(t*xy.x+b*xy.y+n*sqrt(max(.001,1.-dot(xy,xy)))):n;
     vec3 light=normalize(vec3(-.44,.39,-.81)),h=normalize(view+light);
-    float roughness=mix(mat.b,max(.20,mat.b*.60),wet);
+    float baseRough=pcRoughnessMap>.5?mat.b:.65;
+    float roughness=mix(baseRough,max(.20,baseRough*.60),wet);
     float gloss=pow(max(0.,dot(h,normal)),mix(78.,6.,roughness*roughness));
     float diffuse=clamp(dot(normal,light)-dot(n,light),-.6,.6);
     float fade=(1.-smoothstep(35.,62.,dist))*(1.-smoothstep(.38,.85,max(col.r,max(col.g,col.b))));
-    vec3 lit=col*(1.+.62*diffuse)*mix(.45,1.,mat.a)+vec3(.09,.064,.08)*gloss*(1.-roughness);
+    vec3 lit=col*(1.+.62*diffuse)*mix(.45,1.,pcMaterialAO>.5?mat.a:1.)+vec3(.09,.064,.08)*gloss*(1.-roughness);
     return mix(col,lit,fade);
   }
 `

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {FrameBudget} from '../src/frame-budget.js'
-import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality,pcEffectBudget} from '../src/graphics.js'
+import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality,pcEffectBudget,normalizeExperimentalGraphics} from '../src/graphics.js'
 const devices=[detectDevice(),detectDevice({userAgent:'Mozilla (iPhone)'}),detectDevice({userAgent:'Android',deviceMemory:4})]
 test('PC is explicit, available on all devices and reversible without altering existing options',()=>{
   for(const device of devices){
@@ -102,4 +102,27 @@ test('adaptive iOS PC limits initial 3D surface without mutating saved resolutio
   assert.equal(renderCeiling(renderPlan(desktop,'ultra',g),'ultra',...stage),prior)
   assert.equal(renderCeiling(renderPlan(phone,'ultra',{...g,adaptiveQuality:false}),'ultra',...stage),prior)
   assert.equal(renderCeiling(renderPlan(phone,'ultra',{...g,pc:false}),'ultra',...stage),prior)
+})
+
+test('experimental groups persist across PC, stock and custom presets and sanitize saved values',()=>{
+  const graphics=normalizeGraphics({pc:true,experimental:{heatHaze:true,saturation:67,playerShadow:true,motionBlur:false,unknown:true}})
+  const saved={graphics,quality:'high',drawDistance:'near'}
+  assert.equal(graphics.experimental.saturation,65);assert.equal(graphics.experimental.heatHaze,true)
+  assert.equal(graphics.experimental.unknown,undefined)
+  const before=graphics.experimental
+  for(const id of ['saver','saver','pc','eco','custom','pc']){selectProfile(saved,id);assert.deepEqual(graphics.experimental,before)}
+  const defaults=normalizeExperimentalGraphics({heatHaze:'false',playerShadow:0,saturation:999})
+  assert.equal(defaults.heatHaze,false);assert.equal(defaults.playerShadow,false);assert.equal(defaults.saturation,125)
+  assert.equal(normalizeExperimentalGraphics().saturation,85)
+})
+test('experimental select gates are independent and cannot unlock desktop passes on compact',()=>{
+  const base={pc:true,experimental:{ssao:false,volumetricSmoke:false,dynamicReflections:true,carFinish:true,sunShadows:false,motionBlur:false}}
+  const pc=pcEffectBudget(renderPlan(devices[0],'ultra',normalizeGraphics(base)),0)
+  assert.equal(pc.ambientOcclusion,false);assert.equal(pc.illuminatedSmoke,false)
+  assert.equal(pc.environmentCasters,false);assert.equal(pc.highwayFleetMotion,false)
+  assert.equal(pc.dynamicCarReflection,true);assert.equal(pc.facadeRelief,true)
+  const noPaint=pcEffectBudget(renderPlan(devices[0],'ultra',normalizeGraphics({...base,experimental:{carFinish:false}})),0)
+  assert.equal(noPaint.dynamicCarReflection,false);assert.equal(noPaint.ambientOcclusion,true)
+  const phone=pcEffectBudget(renderPlan(devices[1],'ultra',normalizeGraphics({pc:true})),0)
+  assert.equal(phone.desktopFull,false);assert.equal(phone.ambientOcclusion,false)
 })

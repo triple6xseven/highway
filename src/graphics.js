@@ -13,8 +13,29 @@ const defaults={
   target:'auto',aa:'auto',effects:'auto',reflections:'auto',shadows:'auto',
   saver:false,pc:false,telemetry:false,adaptiveQuality:true,resolution:100
 }
+// Independent saved experimental controls. Group tightly coupled shaders
+// honestly rather than expose switches with no rendering effect.
+export const experimentalGraphicsDefaults=Object.freeze({
+  surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
+  sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
+  fog:true,godRays:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
+  bloom:true,filmic:true,saturation:85
+})
+const experimentalLabels={
+  surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
+  foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
+  playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
+  fog:'Volumetric fog',godRays:'City god rays (requires fog)',volumetricSmoke:'Volumetric tyre smoke',
+  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',filmic:'ACES filmic tone mapping'
+}
+export function normalizeExperimentalGraphics(source){
+  const out={...experimentalGraphicsDefaults}
+  for(const key of Object.keys(experimentalLabels))if(typeof source?.[key]==='boolean')out[key]=source[key]
+  if(Number.isFinite(source?.saturation))out.saturation=Math.max(0,Math.min(125,Math.round(source.saturation/5)*5))
+  return out
+}
 export function normalizeGraphics(source){
-  const g={...defaults}
+  const g={...defaults,experimental:normalizeExperimentalGraphics(source?.experimental)}
   for(const key of ['target','aa','effects','reflections','shadows']){
     if(groups[key].choices.some(([v])=>v===source?.[key]))g[key]=source[key]
   }
@@ -46,7 +67,7 @@ export function renderPlan(device,quality,g){
   const pcTier=!pc?'off':device.ios||device.android?'compact':'full'
   const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
     g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
-  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcTier,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcTier,experimental:g.experimental??experimentalGraphicsDefaults,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
@@ -58,14 +79,15 @@ export function pcEffectBudget(plan,level){
   const active=plan.pcEffects===true&&!plan.lowFx&&level<2
   const heavy=active&&level===0
   const desktopFull=heavy&&plan.pcTier==='full'
-  const worldShadows=desktopFull&&plan.shadows==='auto'
+  const e=plan.experimental??experimentalGraphicsDefaults
+  const worldShadows=desktopFull&&plan.shadows==='auto'&&e.sunShadows
   // These optional passes inherit the same full-PC gate; the ordinary
   // reflections, smoke, facade shading and motion paths remain unchanged.
   // Simple reflections must never schedule the new scene capture.
-  const dynamicCarReflection=desktopFull&&!plan.simple
-  return {active,heavy,desktopFull,ambientOcclusion:desktopFull,
-    environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:desktopFull,
-    dynamicCarReflection,illuminatedSmoke:desktopFull,facadeRelief:desktopFull,highwayFleetMotion:desktopFull}
+  const dynamicCarReflection=desktopFull&&!plan.simple&&e.dynamicReflections&&e.carFinish
+  return {active,heavy,desktopFull,ambientOcclusion:desktopFull&&e.ssao,
+    environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:desktopFull&&e.motionBlur,
+    dynamicCarReflection,illuminatedSmoke:desktopFull&&e.volumetricSmoke,facadeRelief:desktopFull&&e.facadeDetail,highwayFleetMotion:desktopFull&&e.motionBlur}
 }
 
 export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
@@ -263,8 +285,8 @@ export function selectProfile(saved,id){
   }
   // Retain the shared graphics object, and keep global toggles independent
   // of presets and the single remembered Custom setup.
-  const {telemetry,adaptiveQuality}=g
-  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,pc:false,telemetry,adaptiveQuality})
+  const {telemetry,adaptiveQuality,experimental}=g
+  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,pc:false,telemetry,adaptiveQuality,experimental:experimental??normalizeExperimentalGraphics()})
   saved.quality=id==='custom'?backup.base:id
   saved.drawDistance=id==='custom'&&['near','far'].includes(backup.range)?backup.range:'auto'
 }
@@ -291,12 +313,39 @@ export function installGraphics(saved,device,apply){
     </fieldset>
     <button id="graphicsReset">Reset to Auto</button>`
   get('advancedGraphics').append(panel)
+  const experimental=document.createElement('details')
+  experimental.id='experimentalGraphics'
+  const experimentalGroups=[
+    ['Materials',['surfaceMaps','normalMap','roughnessMap','materialAO','parallax','facadeDetail','carFinish','fresnel','metalFlakes','foliage']],
+    ['Lighting and reflections',['ssao','sunShadows','playerShadow','water','ripples','caustics','planarReflection','dynamicReflections']],
+    ['Atmosphere and camera',['fog','godRays','volumetricSmoke','heatHaze','motionBlur','bloom','filmic']]
+  ]
+  experimental.innerHTML=`<summary>Experimental Graphics</summary>
+    <p>PC effect overrides. Player car shadow applies to every preset. Desktop passes remain limited on phones; choices are saved across presets.</p>
+    <label for="pcSaturation">PC saturation<input type="range" min="0" max="125" step="5" id="pcSaturation"><output for="pcSaturation"></output></label>
+    ${experimentalGroups.map(([title,keys])=>`<fieldset class="experimentalGroup"><legend>${title}</legend><div class="experimentalGrid">${keys.map(key=>
+      `<button type="button" data-experimental="${key}" aria-pressed="false">${experimentalLabels[key]}</button>`).join('')}</div></fieldset>`).join('')}
+    <button id="experimentalReset" type="button">Reset experimental effects</button>
+    <p>Heat distortion is off by default. Dynamic reflections require the car finish; god rays require fog. Surface maps, car clearcoat and ocean effects are master switches; the options below each master fine-tune its components.</p>`
+  get('advancedGraphics').append(experimental)
+  const experimentalButtons=experimental.querySelectorAll('[data-experimental]'),saturation=get('pcSaturation')
+  for(const button of experimentalButtons)button.onclick=()=>{
+    const key=button.dataset.experimental,previous=saved.graphics.experimental??experimentalGraphicsDefaults
+    saved.graphics.experimental={...previous,[key]:!previous[key]};apply()
+  }
+  saturation.oninput=()=>{saturation.nextElementSibling.value=saturation.value+'%'}
+  saturation.onchange=()=>{saved.graphics.experimental={...(saved.graphics.experimental??experimentalGraphicsDefaults),saturation:saturation.valueAsNumber};apply()}
+  get('experimentalReset').onclick=()=>{saved.graphics.experimental=normalizeExperimentalGraphics();apply()}
+
   const buttons=panel.querySelectorAll('button[data-value]')
   const slider=panel.querySelector('input')
   const controls=get('renderControls'),adaptive=get('adaptiveQuality')
   controls.append(range)
   function refresh(){
     const g=saved.graphics
+    const e=g.experimental??experimentalGraphicsDefaults
+    for(const button of experimentalButtons)button.setAttribute('aria-pressed',String(e[button.dataset.experimental]))
+    saturation.value=e.saturation;saturation.nextElementSibling.value=e.saturation+'%'
     const active=displayProfile(saved)
     for(const button of buttons){
       const option=button.parentNode.dataset.option

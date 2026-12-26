@@ -33,6 +33,7 @@ const common=`
 // not camera or screen; the 8m tile repeats exactly at the 960m station wrap.
 const pcRoadGLSL=`
   uniform sampler2D pcAsphalt;
+  uniform float pcSurfaceDetail,pcNormalMap,pcRoughnessMap,pcMaterialAO,pcParallaxFx;
   vec2 pcParallax(vec2 uv,vec2 stride){
     // March through the height field until the ray is below the surface,
     // then linearly intersect the last bracket instead of snapping layers.
@@ -56,7 +57,7 @@ const pcRoadGLSL=`
     vec3 V=(cameraPosition-local)/max(eye,.001);
     float footprint=max(length(duX),length(duY))*128.;
     float close=(1.-smoothstep(8.,24.,eye))*(1.-smoothstep(.75,2.,footprint));
-    if(close>.001){
+    if(pcParallaxFx>.5&&close>.001){
       // Clamp at grazing angles. Never displace geometry, paint UVs or
       // driveable boundaries. Explicit LOD is safe inside a divergent march.
       vec2 stepUV=vec2(dot(V,T),dot(V,B))*(.16/8./6.)/max(dot(V,N),.24);
@@ -64,13 +65,14 @@ const pcRoadGLSL=`
     }
     vec4 mat=textureGrad(pcAsphalt,uv,duX,duY);
     vec2 xy=mat.rg*2.-1.;
-    vec3 normal=normalize(T*xy.x+B*xy.y+N*sqrt(max(.001,1.-dot(xy,xy))));
+    vec3 normal=pcNormalMap>.5?normalize(T*xy.x+B*xy.y+N*sqrt(max(.001,1.-dot(xy,xy)))):N;
     vec3 L=normalize(vec3(-.44,.39,-.81)),H=normalize(V+L);
-    float roughness=mix(mat.b,max(.20,mat.b*.60),wet);
+    float baseRough=pcRoughnessMap>.5?mat.b:.65;
+    float roughness=mix(baseRough,max(.20,baseRough*.60),wet);
     float gloss=pow(max(0.,dot(H,normal)),mix(78.,6.,roughness*roughness));
     float diffuse=clamp(dot(normal,L)-dot(N,L),-.6,.6);
     float weight=(1.-smoothstep(35.,62.,eye))*(1.-smoothstep(.38,.85,max(col.r,max(col.g,col.b))));
-    vec3 lit=col*(1.+.62*diffuse)*mix(.45,1.,mat.a)+vec3(.09,.064,.08)*gloss*(1.-roughness);
+    vec3 lit=col*(1.+.62*diffuse)*mix(.45,1.,pcMaterialAO>.5?mat.a:1.)+vec3(.09,.064,.08)*gloss*(1.-roughness);
     return mix(col,lit,weight);
   }
 `
@@ -616,7 +618,7 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
         vec3 reflections=neon*exp(-abs(a-4.32-7.6*wide)*.53);
         col=mix(col,col*.76+reflections*(.16+.2*wet)+vec3(.19,.47,.74)*spark,storm.y);
       }
-${pc?`      col=pcShadeAsphalt(col,pcUv,dpX,dpY,duX,duY,eye,wet);
+${pc?`      if(pcSurfaceDetail>.5)col=pcShadeAsphalt(col,pcUv,dpX,dpY,duX,duY,eye,wet);
       col*=pcShadow(local);
 `:''}      col+=rearLight(local.xz,fleck,wet,tail.z,lift);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
@@ -765,6 +767,7 @@ export function surface(scene,wasm,grain=asphalt()){
     if(next===pc)return
     if(next){
       u.pcAsphalt={value:asphaltRelief(grain)}
+      for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx'])u[key]??={value:1}
       // Independent surface fixtures have no shadow owner; keep the
       // PC receiver inactive without allocating a render target.
       if(!u.pcShadowReady)Object.assign(u,{pcShadowReady:{value:0},pcShadowNear:{value:null},pcShadowFar:{value:null},

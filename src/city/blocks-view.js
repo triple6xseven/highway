@@ -124,7 +124,7 @@ function distantCity(scene,u){
     writes.flush()
   }
 }
-function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcFacadeReliefGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects,pcFacadeDetail;\n':'')+`
+function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcFacadeReliefGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects,pcFacadeDetail,pcSurfaceDetail,pcFoliage;\n':'')+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
@@ -274,7 +274,7 @@ ${pc?`    // The local City UV survives the transform into the folded valley.
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
-${pc?`      if(kind==10.)color=ornamentalLeafTransmission(color,v,cross(dpX,dpY),
+${pc?`      if(pcFoliage>.5&&kind==10.)color=ornamentalLeafTransmission(color,v,cross(dpX,dpY),
         (1.-submerged)*(1.-abyss)*(1.-.78*storm.z),tile);
 `:''}    }else if(kind<11.5){
       // Ridge deck vertices share edges using only the across-road UV.
@@ -287,7 +287,7 @@ ${pc?`      if(kind==10.)color=ornamentalLeafTransmission(color,v,cross(dpX,dpY)
       float sheen=pow(max(0.,lane-.015),6.)*(.09+.29*noise);
       vec3 edge=mix(vec3(.24,.87,1.),paint,step(.5,tile.y));
       color=vec3(.143,.121,.211)+vec3(.21,.205,.29)*noise+.11*rim*haze;
-${pc?`      color=cityAsphalt(color,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.24+.64*storm.y,0.,1.));
+${pc?`      if(pcSurfaceDetail>.5)color=cityAsphalt(color,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.24+.64*storm.y,0.,1.));
 `:''}      color+=edge*sheen+.082*accent*pow(1.-lane,5.);
       color+=vec3(.78,.93,1.)*exp(-.073*abs(longitudinal)-abs(side-.72)/max(.4,.1*longitudinal+.32))
         *smoothstep(1.,3.,longitudinal)*.56*exp(-lift);
@@ -491,6 +491,8 @@ function jump(m,r){
 export function facadeMaterial(u,opaque=false,desktop=false){
   u.pcFullEffects??={value:0}
   u.pcFacadeDetail??={value:0}
+  for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx'])u[key]??={value:1}
+  u.pcFoliage??={value:1}
   u.passes??={value:null}
   u.marbleArch??={value:archMatrices()}
   u.shelterParts??={value:shelterMatrices()}

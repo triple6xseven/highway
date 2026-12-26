@@ -76,6 +76,10 @@ jobs:
           node tests/pc-tyre-light-render.mjs
           node tests/pc-smoke-depth-render.mjs
           node tests/pc-heat-render.mjs
+          node tests/pc-heat-depth-render.mjs
+        timeout-minutes: 5
+      - name: Actual drive depth-aware heat
+        run: node tests/pc-heat-live.mjs
         timeout-minutes: 5
       - name: PC-enabled packaged City descent
         run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=4 --width=544 --height=252 --dpr=1 --quality=ultra --fps=60 --pc=true --build="${GITHUB_SHA:0:10}"

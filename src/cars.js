@@ -2334,7 +2334,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  const pcEffects=hero&&solid&&sky.closeCarDetail===true&&sky.pcEffects
+  const pcEffects=hero&&solid&&sky.closeCarDetail===true&&(sky.pcCarFinish??sky.pcEffects)
   let glow,tyres,graphics,fading,lacquer,environmentLacquer,wheelKey,wheelRows
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
@@ -2430,6 +2430,8 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       // or a device that has not opted in. Both finishes share live uniforms
       // (including vinyl and brake lamps), and toggle without rebuilding geometry.
       if(full&&pcEffects?.value){
+        material.uniforms.pcFresnel??=sky.pcFresnel??{value:1}
+        material.uniforms.pcMetalFlakes??=sky.pcMetalFlakes??{value:1}
         const captured=sky.pcFullEffects?.value&&sky.pcEnvironmentReady?.value&&sky.pcEnvironmentMap?.value
         if(captured){
           if(!environmentLacquer){

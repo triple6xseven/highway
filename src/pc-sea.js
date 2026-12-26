@@ -56,7 +56,7 @@ export function makeRippleTile(){
 const overlay=`
   uniform sampler2D pcRipples,pcReflection;
   uniform mat4 pcMirrorWorld;
-  uniform float pcLevel, pcMirrorReady;
+  uniform float pcLevel,pcMirrorReady,pcRipplesFx,pcCausticsFx;
   void main(){
     pcBaseWater();
     float dist=length(cameraPosition-vWorld);
@@ -66,16 +66,16 @@ const overlay=`
     vec2 slope=(rip.rg*255.-128.)/(127.*3.);
     vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
     n=n.y<0.?-n:n;
-    n=normalize(n-vec3(slope.x,0.,slope.y)*nearDetail);
+    n=normalize(n-vec3(slope.x,0.,slope.y)*nearDetail*pcRipplesFx);
     vec3 eye=normalize(cameraPosition-vWorld);
     float F=.0204+.9796*pow(1.-clamp(abs(dot(n,eye)),0.,1.),5.);
-    vec3 bed=gl_FragColor.rgb+vec3(.045,.14,.12)*max(0.,rip.b-.12)*nearDetail*(1.-F);
+    vec3 bed=gl_FragColor.rgb+vec3(.045,.14,.12)*max(0.,rip.b-.12)*nearDetail*(1.-F)*pcCausticsFx;
     vec4 projected=pcMirrorWorld*vec4(vWorld.x,pcLevel,vWorld.z,1.);
     vec2 coord=projected.xy/max(.001,projected.w);
     coord+=n.xz*.012;
     vec2 edge=min(coord,1.-coord);
     float valid=pcMirrorReady*step(.01,projected.w)*smoothstep(0.,.04,min(edge.x,edge.y));
-    vec3 mirrored=texture2D(pcReflection,clamp(coord,.001,.999)).rgb;
+    vec3 mirrored=valid>0.?texture2D(pcReflection,clamp(coord,.001,.999)).rgb:bed;
     // Original sky and surface colours have already been decoded to linear.
     float fog=1.-smoothstep(52.,305.,dist);
     gl_FragColor=vec4(mix(bed,mirrored,F*valid*fog*.82),gl_FragColor.a);
@@ -103,7 +103,7 @@ export function attachPcSea(sea,u){
     mirror.rotation.x=-Math.PI/2
     const world=new Matrix4(),inverse=new Matrix4(),level={value:waveGrid.level},ready={value:0}
     const material=new ShaderMaterial({uniforms:{...base.uniforms,pcRipples:{value:tex},pcReflection:{value:target.texture},
-      pcMirrorWorld:{value:world},pcLevel:level,pcMirrorReady:ready},side:base.side,vertexShader:base.vertexShader,
+      pcMirrorWorld:{value:world},pcLevel:level,pcMirrorReady:ready,pcRipplesFx:u.pcRipplesFx??{value:1},pcCausticsFx:u.pcCausticsFx??{value:1}},side:base.side,vertexShader:base.vertexShader,
       fragmentShader:base.fragmentShader.replace('void main(){','void pcBaseWater(){')+overlay})
     let next=-Infinity,last=-Infinity,lastCam=null,lastLevel=null
     sea.onBeforeRender=function(renderer,scene,camera,...args){
@@ -113,7 +113,8 @@ export function attachPcSea(sea,u){
       if(!sea.geometry.drawRange.count)return
       level.value=waveGrid.level-waveGrid.arcadeDrop*u.wide.value
       const t=u.clock.value
-      if(tile.advance(t))tex.needsUpdate=true
+      if((material.uniforms.pcRipplesFx.value||material.uniforms.pcCausticsFx.value)&&tile.advance(t))tex.needsUpdate=true
+      if(u.pcPlanarFx&&u.pcPlanarFx.value===0){ready.value=0;return}
       // No stale reflection after diving below the plane, reversing time,
       // changing scenes/cameras or toggling Arcade's 55-m ocean drop.
       if(camera.matrixWorld.elements[13]<=level.value+.03){ready.value=0;return}

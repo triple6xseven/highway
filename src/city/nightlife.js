@@ -230,7 +230,7 @@ export function* makePalms(scene,u,geometry,brush){
       if(visible.length>budget)visible.sort(nearest)
       trees.count=Math.min(visible.length,budget)
       trees.visible=trees.count>0
-      if(u.pcEffects?.value){
+      if((u.pcFoliage??u.pcEffects)?.value){
         if(trees.visible){
           pcSupported??=kind==='pine'||supportsPalmBlades(geo)
           if(pcSupported)trees.material=pcMaterial??=cityLeafMaterial(material,kind)

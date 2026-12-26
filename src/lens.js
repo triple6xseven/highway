@@ -104,7 +104,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       #ifdef HDR_RESOLVE
       ${finiteHDR}
       #endif
-      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered, filmGrade, colorSaturation; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       /void main\(\s*\)/,
       `
       #ifdef PC_AO
@@ -112,10 +112,33 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       #endif
       #ifdef PC_FILM
       uniform vec4 heatSpan[2],heatProfile[2],heatGuard;
+      uniform vec4 heatDepth[2];
+      uniform vec2 heatProjection;
+      uniform float heatDepthLive;
+      #ifdef PC_AO
+      // The exhaust segment's perspective depth interpolates in screen
+      // space. Convert the scene and plume to view metres, then integrate
+      // a soft finite thickness rather than a binary screen-space mask.
+      float heatViewZ(float raw){return heatProjection.y/(raw*2.-1.+heatProjection.x);}
+      float heatSceneZ(vec2 pixel){
+        ivec2 size=textureSize(aoDepth,0);
+        float raw=texelFetch(aoDepth,clamp(ivec2(pixel),ivec2(0),size-1),0).r;
+        return heatViewZ(raw);
+      }
+      float heatVisibility(vec2 p,vec4 segment,vec4 profile,vec4 depths){
+        if(heatDepthLive<.5)return 1.;
+        vec2 span=segment.zw-segment.xy;
+        float phase=clamp(dot(p-segment.xy,span)/max(dot(span,span),1.),0.,1.);
+        float z=heatViewZ(mix(depths.x,depths.y,phase));
+        float radial=length(p-mix(segment.xy,segment.zw,phase))/max(.5,mix(profile.x,profile.y,phase));
+        float thickness=max(.035,mix(depths.z,depths.w,phase)*sqrt(max(0.,1.-radial*radial)));
+        return smoothstep(z-thickness,z+thickness,heatSceneZ(p));
+      }
+      #endif
       bool heatSafe(vec2 p){
         return any(lessThan(p,heatGuard.xy))||any(greaterThan(p,heatGuard.zw));
       }
-      vec2 heatWave(vec2 p,vec4 segment,vec4 profile){
+      vec2 heatWave(vec2 p,vec4 segment,vec4 profile,vec4 depths){
         if(profile.z<=0.)return vec2(0.);
         float reach=max(profile.x,profile.y);
         if(any(lessThan(p,min(segment.xy,segment.zw)-reach))||
@@ -130,6 +153,23 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         float t=profile.w;
         vec2 ripple=vec2(sin(p.y*.19+t*7.+sin(p.x*.101-t*3.)),
                          sin(p.x*.23-t*5.+sin(p.y*.115+t*2.)));
+        #ifdef PC_AO
+        if(heatDepthLive>.5){
+          float visible=heatVisibility(p,segment,profile,depths);
+          if(visible<.002)return vec2(0.);
+          // Advect two scales along the exhaust axis, with transverse
+          // curl instead of two screen-locked sine bands. Keep bounded
+          // energy and a continuous phase at the 2π time wrap.
+          vec2 dir=span*inversesqrt(max(dot(span,span),1.));
+          vec2 across=vec2(-dir.y,dir.x);
+          vec2 local=vec2(dot(p-segment.xy,dir),dot(p-center,across));
+          float eddy=sin(.095*local.x-6.*t+1.4*sin(.21*local.y+3.*t));
+          float shear=sin(.24*local.x-11.*t+.13*local.y+eddy);
+          vec2 curl=dir*(.36*eddy+.21*cos(.29*local.y-5.*t+shear))
+                   +across*(.53*shear+.24*sin(.14*local.y+7.*t+eddy));
+          return (.40*ripple+.60*curl)*plume*profile.z*visible;
+        }
+        #endif
         return ripple*plume*profile.z;
       }
       // Refraction in projected exhaust wakes, not a screen-wide wobble.
@@ -137,8 +177,28 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         if(max(heatProfile[0].z,heatProfile[1].z)<=0.)return uv;
         vec2 p=uv/resolution;
         if(!heatSafe(p))return uv;
-        vec2 a=heatWave(p,heatSpan[0],heatProfile[0]),b=heatWave(p,heatSpan[1],heatProfile[1]);
-        vec2 offset=(dot(a,a)>dot(b,b)?a:b)*min(6.,1./(resolution.y*100.));
+        vec2 a=heatWave(p,heatSpan[0],heatProfile[0],heatDepth[0]),b=heatWave(p,heatSpan[1],heatProfile[1],heatDepth[1]);
+        bool first=dot(a,a)>dot(b,b);
+        vec2 offset=(first?a:b)*min(6.,1./(resolution.y*100.));
+        vec2 displaced=p+offset;
+        if(!heatSafe(displaced))return uv;
+        #ifdef PC_AO
+        if(heatDepthLive>.5&&dot(offset,offset)>.0001){
+          // The destination may be behind the plume while its displaced
+          // sample is a nearer pole or another car. Reject that leak;
+          // protect bilinear/FXAA edges with a small source-depth footprint.
+          vec4 segment=first?heatSpan[0]:heatSpan[1],profile=first?heatProfile[0]:heatProfile[1],depths=first?heatDepth[0]:heatDepth[1];
+          float safe=heatVisibility(displaced,segment,profile,depths);
+          if(filtered>.5){
+            safe=min(safe,heatVisibility(displaced+vec2(2.,0.),segment,profile,depths));
+            safe=min(safe,heatVisibility(displaced-vec2(2.,0.),segment,profile,depths));
+            safe=min(safe,heatVisibility(displaced+vec2(0.,2.),segment,profile,depths));
+            safe=min(safe,heatVisibility(displaced-vec2(0.,2.),segment,profile,depths));
+          }
+          if(safe<.30)return uv;
+          offset*=smoothstep(.30,.9,safe);
+        }
+        #endif
         return heatSafe(p+offset)?clamp(uv+offset*resolution,resolution*.5,1.-resolution*.5):uv;
       }
       #endif
@@ -172,16 +232,20 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         }
       }
       #ifdef PC_AO
-      image.rgb=resolveSceneAO(image.rgb,vUv);
+      image.rgb=resolveSceneAO(image.rgb,refracted);
+      #endif
+      vec2 lightUV=vUv;
+      #ifdef PC_AO
+      lightUV=refracted;
       #endif
       if(amount>0. && (masked<.5 ||
-        texelFetch(region,ivec2(vUv*vec2(textureSize(bloom,0))*.5),0).r>.5)){
+        texelFetch(region,ivec2(lightUV*vec2(textureSize(bloom,0))*.5),0).r>.5)){
         vec2 p=resolution*6.;
         vec2 q=vec2(p.x,-p.y);
         // The mask can diverge within a fragment quad; this light buffer has one mip.
-        vec3 hot=textureLod(bloom,vUv,0.).rgb*.38;
-        hot+=.155*(textureLod(bloom,vUv+p,0.).rgb+textureLod(bloom,vUv-p,0.).rgb+
-          textureLod(bloom,vUv+q,0.).rgb+textureLod(bloom,vUv-q,0.).rgb);
+        vec3 hot=textureLod(bloom,lightUV,0.).rgb*.38;
+        hot+=.155*(textureLod(bloom,lightUV+p,0.).rgb+textureLod(bloom,lightUV-p,0.).rgb+
+          textureLod(bloom,lightUV+q,0.).rgb+textureLod(bloom,lightUV-q,0.).rgb);
         #ifdef PC_FILM
         image.rgb+=amount*hot;
         #else
@@ -208,7 +272,11 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         #endif
       }
       #ifdef PC_FILM
-      image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
+      if(filmGrade>.5)image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
+      if(abs(colorSaturation-1.)>.001){
+        float luminance=dot(image.rgb,vec3(.2126,.7152,.0722));
+        image.rgb=max(vec3(0.),mix(vec3(luminance),image.rgb,colorSaturation));
+      }
       #endif
       gl_FragColor=sRGBTransferOETF(image);`
     ),
@@ -225,11 +293,17 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
   material.uniforms.toneMappingExposure={value:1}
+  material.uniforms.filmGrade={value:1}
+  material.uniforms.colorSaturation={value:1}
   const heatSpan=[new T.Vector4(),new T.Vector4()],heatProfile=[new T.Vector4(),new T.Vector4()],heatGuard=new T.Vector4()
-  const clearHeat=()=>{heatProfile[0].z=heatProfile[1].z=0}
+  const heatDepth=[new T.Vector4(),new T.Vector4()],heatProjection=new T.Vector2(),heatDepthLive={value:0}
+  const clearHeat=()=>{heatProfile[0].z=heatProfile[1].z=0;heatDepthLive.value=0}
   material.uniforms.heatSpan={value:heatSpan}
   material.uniforms.heatProfile={value:heatProfile}
   material.uniforms.heatGuard={value:heatGuard}
+  material.uniforms.heatDepth={value:heatDepth}
+  material.uniforms.heatProjection={value:heatProjection}
+  material.uniforms.heatDepthLive=heatDepthLive
   // Lazily accumulate bounds of the submitted body and four tyre instances.
   // Cache geometry bounds, not moving poses. No readback or per-frame allocation.
   const hotPoint=new T.Vector3(),hotLocal=new T.Vector3(),hotRight=new T.Vector3()
@@ -287,6 +361,10 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     const body=hero.children[0]
     if(!body)return
     hero.updateWorldMatrix(true,true);view.updateWorldMatrix(true,false)
+    const projection=view.projectionMatrix.elements
+    if(depthActive&&view.isPerspectiveCamera&&projection[11]===-1&&projection[10]<-1&&projection[14]<0){
+      heatProjection.set(projection[10],projection[14]);heatDepthLive.value=1
+    }
     heatGuard.set(Infinity,Infinity,-Infinity,-Infinity)
     if(!guardObject(hero,hero.userData.shadow,view)||!Number.isFinite(heatGuard.x+heatGuard.y+heatGuard.z+heatGuard.w))return
     // Cover bilinear and FXAA source taps as well as output pixels. The
@@ -311,6 +389,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       wake(body,side,lateral,.05,.08)
       if(!projectHeat(hotPoint,view))continue
       hotStart.set(hotPoint.x,hotPoint.y)
+      const startDepth=.5+.5*hotPoint.z
       // The close chase camera can bisect a long wake. Retreat along the
       // plume before projection becomes singular; never wrap to the other
       // side of the near plane. Keep viewport work spatially bounded.
@@ -325,21 +404,25 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         ready=true;break
       }
       if(!ready)continue
-      const radius=Math.min(.13*Math.min(target.width,target.height),Math.abs(hotBounds.x-hotEnd.x))
+      const projectedRadius=Math.abs(hotBounds.x-hotEnd.x),radius=Math.min(.13*Math.min(target.width,target.height),projectedRadius)
       if(radius<1||hotStart.distanceToSquared(hotEnd)<4)continue
       heatSpan[i].set(hotStart.x,hotStart.y,hotEnd.x,hotEnd.y)
+      if(heatDepthLive.value){
+        const worldRadius=(side?.50:.66)*Math.min(1,radius/projectedRadius)
+        heatDepth[i].set(startDepth,.5+.5*hotPoint.z,worldRadius*.6,worldRadius)
+      }
       heatProfile[i].set(radius*.6,radius,Math.min(strength,1),seconds%(2*Math.PI))
     }
   }
   renderer.info.autoReset=false
-  let pcFilm=false,pcFormat,ao,aoActive=false,aoLast=false
+  let pcFilm=false,pcFormat,ao,aoActive=false,depthActive=false,aoLast=false,heatLast=false,heatDepthLast=false
   function highRangeFormat(){
     // RGBA16F renderability is optional even on WebGL2. PC no longer
     // requests multisample HDR, avoiding the problematic resolve path.
     return {hdr:!!gl.getExtension('EXT_color_buffer_float')}
   }
-  function resize(w,h,quality,aa='auto',pc=false,ambient=false){
-    aoLast=false
+  function resize(w,h,quality,aa='auto',pc=false,ambient=false,controls=null){
+    aoLast=heatLast=heatDepthLast=false
     clearHeat()
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
     const limit=Math.min(requested,renderer.capabilities.maxSamples)
@@ -353,13 +436,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     const samples=pc?0:limit
     const changeFormat=target.texture.type!==type
     const wantAO=!!(pc&&ambient&&!mobileSafePc&&samples===0),changeAO=wantAO!==aoActive
-    if(wantAO&&!ao){
+    const wantDepth=wantAO||!!(pc&&!mobileSafePc&&samples===0&&(controls?.depthHeat||controls?.depthSmoke)),changeDepth=wantDepth!==depthActive
+    if(wantDepth&&!ao){
       ao=makeScreenAO()
       Object.assign(material.uniforms,ao.uniforms)
     }
-    if(pc!==pcFilm||changeFormat||changeAO){
+    if(pc!==pcFilm||changeFormat||changeDepth){
       pcFilm=pc
-      material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{}),...(wantAO?{PC_AO:1}:{})}:{}
+      material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{}),...(wantDepth?{PC_AO:1}:{})}:{}
       material.needsUpdate=true
     }
     if(changeFormat){
@@ -369,21 +453,25 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       lighting.needsUpdate=true
     }
     material.uniforms.filtered.value=aa==='none'?0:1
+    material.uniforms.filmGrade.value=controls?.filmic===false?0:1
+    material.uniforms.colorSaturation.value=Number.isFinite(controls?.saturation)?Math.max(0,Math.min(1.25,controls.saturation/100)):1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h){smokeDepth.release();target.setSize(w,h)}
-    else if(changeFormat||target.samples!==samples||changeAO)target.dispose()
-    if(changeAO){
+    else if(changeFormat||target.samples!==samples||changeDepth)target.dispose()
+    if(changeDepth){
       // Dispose the old framebuffer *before* replacing its depth
       // attachment; Three owns its GPU allocation and disposal listener.
-      target.depthTexture=wantAO?ao.depth:null
-      aoActive=wantAO
-      if(!wantAO){ao.releaseGPU();smokeDepth.release()}
+      target.depthTexture=wantDepth?ao.depth:null
+      depthActive=wantDepth
+      if(!wantDepth){ao.releaseGPU();smokeDepth.release()}
     }
+    aoActive=wantAO
+    if(changeAO&&!wantAO&&wantDepth)ao.releaseGPU()
     if(aoActive)ao.resize(w,h)
     target.texture.type=type
     target.samples=samples
-    const glow=pc||quality==='ultra'||quality==='high'
-    material.uniforms.amount.value=pc?.28:glow?.175:0
+    const glow=pc?controls?.bloom!==false:quality==='ultra'||quality==='high'
+    material.uniforms.amount.value=glow?(pc?.28:.175):0
     bloom.setSize(glow?Math.ceil(w/5):1,glow?Math.ceil(h/5):1)
     const masked=glow&&w>=64&&h>=64
     material.uniforms.masked.value=+masked
@@ -392,19 +480,19 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     material.uniforms.resolution.value.set(1/w,1/h)
   }
   function draw(scene,view,rush=0,interior,prepass){
-    aoLast=false
+    aoLast=heatLast=heatDepthLast=false
     if(!pcFilm||interior)clearHeat()
     try{
       material.uniforms.rush.value=rush
       renderer.info.reset()
       prepass?.()
       renderer.setRenderTarget(target)
-      if(aoActive&&!interior)smokeDepth.begin(scene,view,target)
+      if(depthActive&&!interior)smokeDepth.begin(scene,view,target)
       try{renderer.render(scene,view)}finally{smokeDepth.end()}
       interior?.(renderer)
       // Without AO the color resolve is the last consumer. Let tile GPUs
       // retire the private depth without storing it to system memory.
-      const useAO=aoActive&&!interior
+      const useAO=aoActive&&!interior,useDepth=depthActive&&!interior
       if(ao)ao.uniforms.aoLive.value=+useAO
       if(useAO){
         // Keep the depth attachment alive only for the active desktop AO.
@@ -414,7 +502,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         renderer.setRenderTarget(ao.buffer)
         renderer.render(quad,camera)
         quad.material=material
-      }else gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
+      }else if(!useDepth)gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
       if(material.uniforms.amount.value){
         quad.material=lighting
         renderer.setRenderTarget(bloom)
@@ -429,6 +517,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       renderer.setRenderTarget(null)
       renderer.render(quad,camera)
       aoLast=useAO
+      heatLast=pcFilm&&Math.max(heatProfile[0].z,heatProfile[1].z)>0
+      heatDepthLast=heatLast&&useDepth&&heatDepthLive.value>0
     }finally{quad.material=material;clearHeat()}
   }
   function warm(scene,view,queue,first){
@@ -488,7 +578,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     }
   }
   function shrink(){
-    aoLast=false
+    aoLast=heatLast=heatDepthLast=false
     clearHeat()
     renderer.setRenderTarget(null)
     target.setSize(1,1)
@@ -498,7 +588,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     coverage.setSize(1,1)
   }
   function releaseGPU(){
-    aoLast=false
+    aoLast=heatLast=heatDepthLast=false
     clearHeat()
     renderer.setRenderTarget(null)
     target.dispose()
@@ -523,5 +613,5 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     releaseGPU()
   }
   return {draw,heat,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
-    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,smokeDepthReport:smokeDepth.report}
+    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,heatActive:()=>heatLast,heatDepthActive:()=>heatDepthLast,smokeDepthReport:smokeDepth.report}
 }

@@ -69,3 +69,17 @@
   #hud.city ~ #fps[data-mode=detail]{min-width:120px;min-height:36px;align-content:center}
   #hud.city ~ #fps[data-mode=number]{min-width:64px}
 }
+
+#experimentalGraphics{margin-top:10px;padding:0 10px 8px;border:1px solid #8277b34f;background:#130e2f80;border-radius:13px}
+#experimentalGraphics summary{min-height:44px;line-height:44px;cursor:pointer;color:#75f3e8;font-size:14px;font-weight:700}
+#experimentalGraphics p{font-size:12px;line-height:1.4;color:#c4bcdc;margin:8px 0}
+#experimentalGraphics label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+#experimentalGraphics input{flex:1;min-width:50px;height:40px;accent-color:#7bffe2}
+#experimentalGraphics output{min-width:40px;text-align:right;color:#7bffe2;font-size:12px}
+#experimentalGraphics .experimentalGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}
+#options #experimentalGraphics button{min-width:0;width:100%;margin:0;min-height:44px;padding:6px;font-size:12px;line-height:1.2}
+#experimentalGraphics button[aria-pressed=true]{color:#10203a;background:var(--mint)}
+#options #experimentalReset{margin-top:6px}
+
+#experimentalGraphics .experimentalGroup{border:0;border-top:1px solid #8277b34f;padding:5px 0;margin:12px 0 0;min-width:0}
+#experimentalGraphics legend{font-size:11px;color:#c4bcdc;font-weight:600;padding:0 6px 0 0}
