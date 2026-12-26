@@ -1,16 +1,51 @@
 import assert from 'node:assert/strict'
-import {pathToFileURL} from 'node:url'
-import {resolve} from 'node:path'
+import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {performance as realPerformance} from 'node:perf_hooks'
 import {Frustum,Matrix4,PerspectiveCamera,Scene} from 'three'
 import {makeBlocks,facadeMaterial} from '../src/city/blocks-view.js'
 
 // Synthetic streets and turn/stall sequences, not a copied user log.
-// Optional baseline checkout makes identical visible mesh/draw-window
-// assertions and splits visible cold uploads from speculative work.
-const base=process.argv[2]
-const previous=base?await import(pathToFileURL(resolve(base,'src/city/blocks-view.js'))):null
+// Compare the previous prediction policy against the current one on the
+// identical City geography, including new roads, meshes and draw windows.
+// Only the two policy sections from PC XVII are replaced; dependencies,
+// mesh generation, visible culling, uploads and buffer ownership are current.
+const source=new URL('../src/city/blocks-view.js',import.meta.url)
+let prior=await readFile(source,'utf8')
+function replaceSection(first,last,body){
+  const start=prior.indexOf(first),end=prior.indexOf(last,start+first.length)
+  assert(start>=0&&end>start,'City prediction policy boundaries changed')
+  prior=prior.slice(0,start)+body+prior.slice(end)
+}
+replaceSection('  function predict(', '  function draw(p,eco,frustum,eye,busy,dt,reset,g,reduced){',`  function predict(frustum,eye,p,speed,dt,reset,lead){
+    const dir=frustum.planes[5].normal
+    const cross=prevX*dir.z-prevZ*dir.x
+    if(reset||!dt||Math.abs(cross)>.35||prevX*dir.x+prevZ*dir.z<.5)turn=0
+    else turn=T.MathUtils.damp(turn,cross/dt,16,dt)
+    prevX=dir.x
+    prevZ=dir.z
+    if(!lead)return
+    const spin=Math.abs(turn)>.115?turn:0
+    const ahead=Math.min(1.25,145/speed,.55/(Math.abs(spin)+.001))
+    const cs=Math.cos(spin*ahead),sn=Math.sin(spin*ahead)
+    nextEye.set(eye.x+p.mx*ahead,eye.y,eye.z+p.mz*ahead)
+    for(let i=0;i<6;i++){
+      const plane=frustum.planes[i],n=plane.normal,out=future.planes[i]
+      out.normal.set(cs*n.x-sn*n.z,n.y,sn*n.x+cs*n.z)
+      out.constant=plane.distanceToPoint(eye)-out.normal.dot(nextEye)
+    }
+  }
+`)
+replaceSection('    const lead=predict(', '      const c=chunks[i],mesh=list[i]',`    const lead=!busy&&speed>12&&now>=nextWarm
+    predict(frustum,eye,p,speed,dt,reset,lead)
+    let candidate=null,best=Infinity,cold=false
+    for(const i of nearby(p,u.reach.value+margin+(speed>12?145:0))){
+`)
+// The temporary module is an in-memory policy reference: all imports resolve
+// to this checkout, not a second checkout with different City assets.
+prior=prior.replace(/(\bfrom\s+)(['"])([^'"]+)\2/g,(_,prefix,quote,specifier)=>
+  prefix+quote+(specifier.startsWith('.')?new URL(specifier,source).href:import.meta.resolve(specifier))+quote)
+const previous=await import('data:text/javascript;base64,'+Buffer.from(prior).toString('base64'))
 let now=0
 const priorPerformance=Object.getOwnPropertyDescriptor(globalThis,'performance')
 Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>now}})
@@ -69,28 +104,13 @@ function run(f,c,hz,aspect=1194/552){
   result.drawMs=+result.drawMs.toFixed(3)
   f.draw.release();return result
 }
-// Frozen baseline PC XVII visible state and upload accounting.
-const retained={
-  'east-junction:20': ['eb2bbbfa8cfd70c329877236ffbc9398bb2c9c7a8013b27fbeda07aec7ec6a68',16,0.00000,2063.62891,48,127646],
-  'east-junction:30': ['a6fc77307dea39dfe8881b81885ff5e221f10a4ef9603e6b02512784f475bfe7',16,0.00000,2063.62891,48,186752],
-  'east-junction:60': ['ca35d127ae959c6ae30c06571077f9bf1efd230d0989e4ff577a668a01ac901f',16,0.00000,2063.62891,48,376324],
-  'slow-west-turn:20': ['fefbcf01ec7395a196ccebfa883184970c0b115660ac589e64fe3db25811c2eb',36,64.68359,2011.49609,46,87279],
-  'slow-west-turn:30': ['8758041155f9b01a174f5ddcbeeffb4ad8ebca322d828aace33f5b5f5461e7d5',36,64.68359,2011.49609,46,129421],
-  'slow-west-turn:60': ['7149ac212d722b690e2d4b901081e555f0086c15ec3901aa89948bd2cc6a08a1',36,54.02344,2011.49609,46,259877],
-  'low-speed-corner:20': ['41b3136d74e9a19e402b02b7c7933e72e07fd45b58dedf4ad5f096e5dc10a5a9',33,56.18359,1474.82422,33,60852],
-  'low-speed-corner:30': ['b260b518fb23db97167b4b21b3032f2009bf874663a55d87e3a31d913998e525',33,56.18359,1474.82422,33,91276],
-  'low-speed-corner:60': ['92f9eba4123743342f792efefd15b80f8beeb1e52d126074afcb5fec031d119f',33,56.18359,1474.82422,33,182553],
-  'fast-turn:20': ['5a5c699007ce141cab48004e54a80cf69c6090ee23e2c88cf248ddac5a5a3f7b',18,0.00000,1977.56641,45,81214],
-  'fast-turn:30': ['bbf55980145202d32034d0e94d2a6dafb649bc7f8eb36bb02feff07f0efa8649',18,0.00000,1977.56641,45,118160],
-  'fast-turn:60': ['26f59adb09cde006f84a4b4b267be5bb81094ae185ab242c5ca772d768a52971',18,0.00000,1977.56641,45,239343],
-}
 try{
-  const fresh=fixture({makeBlocks,facadeMaterial}),old=previous?fixture(previous):null,rows=[]
+  const fresh=fixture({makeBlocks,facadeMaterial}),old=fixture(previous),rows=[]
+  assert.equal(fresh.u.cityStream.staticBytes,old.u.cityStream.staticBytes,'same City geometry')
   for(const c of cases)for(const hz of [20,30,60]){
-    const a=old?run(old,c,hz):null,b=run(fresh,c,hz)
-    if(a)assert.deepEqual(a.states,b.states)
-    const [signature,cold,peak,bytes,resident,boxes]=retained[c.id+':'+hz]
-    assert.equal(b.signature,signature,'unchanged visible meshes and index windows')
+    const a=run(old,c,hz),b=run(fresh,c,hz)
+    assert.deepEqual(b.states,a.states,c.id+' '+hz+' unchanged visible meshes and index windows')
+    const {cold,peakColdKiB:peak,totalKiB:bytes,peakResident:resident,boxTests:boxes}=a
     if(c.id==='slow-west-turn'||c.id==='low-speed-corner'){
       assert(b.cold<=cold-8,'slow-turn prediction must retire cold uploads')
       assert(b.peakColdKiB<peak,'lower peak visible upload')
