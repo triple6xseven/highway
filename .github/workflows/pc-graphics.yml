@@ -30,6 +30,7 @@ jobs:
           node tests/menu-radio.mjs
           node tests/lens-optics-render.mjs
           node tests/lens-wide-render.mjs
+          node tests/ghost-optics-render.mjs
           node tests/title-tape-render.mjs
           node tests/title-optics-live.mjs
         timeout-minutes: 9

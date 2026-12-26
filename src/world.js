@@ -332,7 +332,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     echoPaint(car,echo,i===0)
   }
   const crests=createRecoveryCrests()
-  const pacer=leaderCar(u,camera,crests,at)
+  const pacer=leaderCar(u,camera,crests,at,lens.projectOptics,()=>lens.activeFisheye()!==0)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   let legacyCabin,classicCabin

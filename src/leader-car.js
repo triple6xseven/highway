@@ -65,8 +65,8 @@ export function echoPaint(car,echo,prepare=true){
 
 // Lazily create the second car only when different runs own the titles.
 // No contact body or shadow; observed slides own one optical smoke layer.
-export function leaderCar(u,camera,crests,at){
-  const time=slot(u,camera,'ghostPlate',crests,4,at),drift=slot(u,camera,'ghostDriftPlate',crests,5,at)
+export function leaderCar(u,camera,crests,at,projectOptics,compactOptics=()=>false){
+  const time=slot(u,camera,'ghostPlate',crests,4,at,projectOptics,compactOptics),drift=slot(u,camera,'ghostDriftPlate',crests,5,at,projectOptics,compactOptics)
   let parent
   return {
     mount(root){parent=root;time.park();drift.park()},
@@ -93,7 +93,7 @@ export function leaderCar(u,camera,crests,at){
   }
 }
 
-function slot(u,camera,id,crests,crestSlot,at){
+function slot(u,camera,id,crests,crestSlot,at,projectOptics,compactOptics){
   const smoke=createGhostDriftSmoke(at,u.pcHeavyEffects)
   const tag=document.createElement('span')
   tag.id=id
@@ -105,7 +105,7 @@ function slot(u,camera,id,crests,crestSlot,at){
   tag.append(badge,nick)
   let car,practice,official,tape
   const anchor=new Vector3(),bodyPoint=new Vector3(),roofPoint=new Vector3(),screen={}
-  let fit,jet,jetRoot,jetTape,jetTime
+  let fit,lastCompact=false,jet,jetRoot,jetTape,jetTime
   function stopJet(){
     if(!jetTape)return
     jet.retire();jetRoot.removeFromParent();jetTape=null
@@ -216,8 +216,9 @@ function slot(u,camera,id,crests,crestSlot,at){
     crests?.draw(scene,crestSlot,car,remaining,reduced)
     // When two cars draw in the same view, both need their own name.
     // Otherwise the only visible plate looks like it belongs to its neighbor.
+    const compact=compactOptics()
     if(live.showName===false||(!distinct&&(lateral<2.25||distance>117))||
-      !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen,crests?.labelHeight(overlap?4:crestSlot,1.85)))return conceal()
+      !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen,crests?.labelHeight(overlap?4:crestSlot,1.85),projectOptics,compact))return conceal()
     const holder=root||document.getElementById('hud')
     if(tag.parentNode!==holder){
       tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
@@ -232,6 +233,7 @@ function slot(u,camera,id,crests,crestSlot,at){
         (tape.personal?' personal best · ':tape.reference?' reference · ':' world record · ')+tape.leader.name)
       nick.textContent=tape.personal?'PB · '+tape.leader.name:tape.leader.name
     }
+    if(lastCompact!==compact){tag.classList.toggle('compactLensPlate',compact);lastCompact=compact}
     const x=screen.x,y=stackGhostPlate(x,screen.y,other)
     if(y<24)return conceal()
     if(metric==='both'&&screen.fit<96)return conceal()
