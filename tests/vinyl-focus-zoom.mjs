@@ -62,7 +62,7 @@ try{
       return {coarse:matchMedia('(pointer:coarse)').matches,scale:root.dataset.interfaceSize||'100',font,zoom,
         effective:font*zoom,height:rect.height,touch,viewport:visualViewport?.scale||1}
     })
-    for(const scale of [80,90,100,110]){
+    for(const scale of [80,85,90,95,100,105,110]){
       await page.evaluate(scale=>{
         const root=document.documentElement
         if(scale===100){delete root.dataset.interfaceSize;root.style.removeProperty('--interface-scale')}
