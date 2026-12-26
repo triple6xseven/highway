@@ -30,6 +30,7 @@ import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
 import {pcShadowGLSL,pcSurfaceShadowGLSL} from '../pc-shadows.js'
 import {leafTransmissionGLSL} from './leaf-light.js'
 import {pcFacadeReliefGLSL} from './pc-facade-relief.js'
+import {localLightGLSL,localLightUniforms} from '../pc-local-light.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
@@ -124,7 +125,7 @@ function distantCity(scene,u){
     writes.flush()
   }
 }
-function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcFacadeReliefGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects,pcFacadeDetail,pcSurfaceDetail,pcFoliage;\n':'')+`
+function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcFacadeReliefGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+localLightGLSL+'\nuniform float pcFullEffects,pcFacadeDetail,pcSurfaceDetail,pcFoliage;\n':'')+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
@@ -328,6 +329,14 @@ ${pc?`    if(pcFacadeDetail>.5&&(kind==0.||kind==4.||kind==5.))color=pcFacadeRel
     if(squall.x>.001&&n.y>.72&&abyss<.1)
       lit=mix(lit,vec3(.59,.62,.86),.35*squall.x*(1.-smoothstep(22.,110.,dist)));
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
+${pc?`    if(localLightNear(v)&&abyss<.1&&dist<76.&&(kind==0.||kind==4.||kind==5.||kind==11.)){
+      vec3 eyeDir=normalize(cameraPosition-v),faceN=n*(dot(n,eyeDir)<0.?-1.:1.);
+      vec3 reflectance=sRGBTransferEOTF(vec4(kind==11.?color:paint,1.)).rgb;
+      float roughness=kind==11.?mix(.76,.27,storm.y):kind==5.?.43:.71;
+      gl_FragColor.rgb+=localDirectLight(reflectance,v,faceN,eyeDir,roughness,kind==5.?.22:0.)
+        *(1.-smoothstep(.20*reach,.65*reach,dist));
+    }
+`:''}
   }
 `}
 const fragment=facadeShader()
@@ -489,6 +498,7 @@ function jump(m,r){
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
 export function facadeMaterial(u,opaque=false,desktop=false){
+  localLightUniforms(u)
   u.pcFullEffects??={value:0}
   u.pcFacadeDetail??={value:0}
   for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx'])u[key]??={value:1}

@@ -10,6 +10,7 @@ import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
 import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
 import {pcShadowGLSL} from '../pc-shadows.js'
+import {localLightGLSL,localLightUniforms} from '../pc-local-light.js'
 import {glasslineBypass,glasslineBlockedCrossings} from './glassline-roads.js'
 import {basilicaGalleryBypass} from './basilica-roads.js'
 
@@ -137,7 +138,7 @@ const glasslinePaint=`
     return max(shaft,head)*(1.-smoothstep(65.,100.,dist));
   }
 `
-function groundShader(pc=false){return pocketShader+environment+reflection+glasslinePaint+(pc?pcCityAsphaltGLSL+pcShadowGLSL:'')+`
+function groundShader(pc=false){return pocketShader+environment+reflection+glasslinePaint+(pc?pcCityAsphaltGLSL+pcShadowGLSL+localLightGLSL:'')+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
@@ -554,6 +555,13 @@ ${pc?`    color*=pcShadow(v);
       color*=1.-shade*(1.-smoothstep(10.,18.,lift));
     }
     gl_FragColor=sRGBTransferEOTF(vec4(veil(fogCity(color,dist),dist,v),1.));
+${pc?`    if(localLightNear(v)&&abyss<.1&&dist<76.){
+      vec3 normal=normalize(cross(dpX,dpY));normal*=normal.y<0.?-1.:1.;
+      vec3 direct=localDirectLight(sRGBTransferEOTF(vec4(color,1.)).rgb,v,normal,
+        normalize(cameraPosition-v),mix(.76,.27,wet),0.);
+      gl_FragColor.rgb+=direct*(1.-smoothstep(.20*reach,.65*reach,dist));
+    }
+`:''}
   }
 `}
 const fragment=groundShader()
@@ -580,6 +588,7 @@ export function makeGround(scene,u,desktop=false){
   return groundSteps(scene,u,desktop,false).next().value
 }
 export function* groundSteps(scene,u,desktop=false,sliced=true){
+  localLightUniforms(u)
   function field(data,height){
     const t=new T.DataTexture(data,tiles,height,T.RedFormat,T.FloatType)
     t.wrapS=t.wrapT=T.RepeatWrapping

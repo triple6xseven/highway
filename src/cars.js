@@ -1,4 +1,5 @@
 import {lacquerGLSL} from './car-lacquer.js'
+import {localLightGLSL,localLightUniforms} from './pc-local-light.js'
 import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
@@ -76,7 +77,7 @@ function letterTexture(){
   return letters
 }
 
-function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms=null, liveEnvironment=false) {
+function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms=null, liveEnvironment=false, directOnly=false) {
   const paintDepth=solid&&sky.paintDepth
   return new THREE.ShaderMaterial({
     defines:{...(solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{}),...(periodCoat?{PERIOD_COAT:1}:{}),...(liveEnvironment?{PC_ENVIRONMENT:1}:{})},
@@ -200,7 +201,7 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms
         #endif
       }
     `,
-    fragmentShader: ocean+(lacquerUniforms?lacquerGLSL:'')+`
+    fragmentShader: ocean+(lacquerUniforms?(directOnly?'':lacquerGLSL)+localLightGLSL:'')+`
       #include <fog_pars_fragment>
       varying vec4 coat;
       varying vec2 panel;
@@ -392,7 +393,8 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms
           env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
         gl_FragColor = vec4(base + gloss * env * (.31+rim*rim),1.);
-        ${lacquerUniforms?'gl_FragColor.rgb = pcCarLacquer(gl_FragColor.rgb,base,env,N,-V,eye,panel,printPanel,painted,gloss);':''}
+        ${lacquerUniforms&&!directOnly?'gl_FragColor.rgb = pcCarLacquer(gl_FragColor.rgb,base,env,N,-V,eye,panel,printPanel,painted,gloss);':''}
+        ${lacquerUniforms?'if(painted&&abyss<.1&&localLightNear(cameraPosition+eye)) gl_FragColor.rgb+=localDirectLight(base,cameraPosition+eye,N*(dot(N,-V)<0.?-1.:1.),-V,mix(.55,.28,clamp(gloss,0.,1.)),.12);':''}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -2335,7 +2337,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
 
   const wheels=car.userData.wheels=[]
   const pcEffects=hero&&solid&&sky.closeCarDetail===true&&(sky.pcCarFinish??sky.pcEffects)
-  let glow,tyres,graphics,fading,lacquer,environmentLacquer,wheelKey,wheelRows
+  let glow,tyres,graphics,fading,lacquer,environmentLacquer,directMaterial,wheelKey,wheelRows
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -2430,6 +2432,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       // or a device that has not opted in. Both finishes share live uniforms
       // (including vinyl and brake lamps), and toggle without rebuilding geometry.
       if(full&&pcEffects?.value){
+        if(!material.uniforms.pcLocalLights)Object.assign(material.uniforms,localLightUniforms(sky))
         material.uniforms.pcFresnel??=sky.pcFresnel??{value:1}
         material.uniforms.pcMetalFlakes??=sky.pcMetalFlakes??{value:1}
         const captured=sky.pcFullEffects?.value&&sky.pcEnvironmentReady?.value&&sky.pcEnvironmentMap?.value
@@ -2445,6 +2448,9 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
           }
           mesh.material=environmentLacquer
         }else mesh.material=lacquer??=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms)
+      }else if(full&&sky.pcDirectFx?.value){
+        if(!material.uniforms.pcLocalLights)Object.assign(material.uniforms,localLightUniforms(sky))
+        mesh.material=directMaterial??=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms,false,true)
       }else mesh.material=paint
       tyres.material=paint
     }
@@ -2481,6 +2487,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       fading?.dispose()
       lacquer?.dispose()
       environmentLacquer?.dispose()
+      directMaterial?.dispose()
       if(mesh.geometry!==geometry)mesh.geometry.dispose()
       graphics.clear()
       tyres.dispose()

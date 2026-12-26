@@ -85,6 +85,11 @@ jobs:
           node tests/pc-heat-render.mjs
           node tests/pc-heat-depth-render.mjs
         timeout-minutes: 5
+      - name: Shared local direct material BRDF and actual City witness
+        run: |
+          node tests/pc-local-light-render.mjs
+          node tests/pc-local-light-live.mjs
+        timeout-minutes: 5
       - name: Actual City lamp scattering on desktop and compact
         run: node tests/pc-street-light-live.mjs
         timeout-minutes: 5

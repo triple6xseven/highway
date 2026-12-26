@@ -493,7 +493,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)
         palms(g,frustum,eco,reduced)
-        props(g,camera,frustum,eco,reduced,!!u.pcLampFx?.value&&!eco&&u.submerged.value<.05)
+        props(g,camera,frustum,eco,reduced,!!(u.pcLampFx?.value||u.pcDirectFx?.value)&&!eco&&u.submerged.value<.05)
         tide(g,camera.position,frustum,eco,reduced)
         boundary(p)
         ground(p,frustum,camera.position)
@@ -505,6 +505,25 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         markers(g,frustum,eco,reduced)
         for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
       }else blocks.hide()
+      if(u.pcLocalLightCount){
+        let count=0
+        if(town.visible&&u.pcDirectFx?.value&&!eco&&u.submerged.value<.05){
+          u.pcLocalLights.value=props.airLights
+          const limit=u.pcFullEffects?.value?3:2
+          while(count<limit&&props.airLights[count].w>.001)count++
+          if(count){
+            const b=u.pcLocalLightBounds.value,first=props.airLights[0]
+            b.set(first.x,first.z,first.x,first.z)
+            for(let i=1;i<count;i++){
+              const v=props.airLights[i]
+              b.x=Math.min(b.x,v.x);b.y=Math.min(b.y,v.z)
+              b.z=Math.max(b.z,v.x);b.w=Math.max(b.w,v.z)
+            }
+            b.x-=18;b.y-=18;b.z+=18;b.w+=18
+          }
+        }
+        u.pcLocalLightCount.value=count
+      }
       waterfall.update(p,dt,newRide,town.visible&&!g.cinematic&&!test,eco,reduced)
       skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
       jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push,reset,!!g.match?.localAway||!hero.visible)
@@ -523,7 +542,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible?props.airLights:null)
+        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible&&u.pcLampFx?.value?props.airLights:null)
         pcMotionTaps=0
         const motionEnabled=!!u.pcFullEffects?.value&&!!(u.pcMotionFx?.value??1)&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
