@@ -16,6 +16,7 @@ function noise(t){
 
 export class DriveCamera {
   phase=0
+  displayInterval=1/60
   launch=0
   energy=0
   lift=0
@@ -29,6 +30,7 @@ export class DriveCamera {
   advance(p,dt,active,reset=false,city=false,visualBoost=p.nitro){
     const hits=p.hits||0,land=p.landings||0,contact=p.roadPulse||0
     if(reset||!active){
+      this.displayInterval=1/60
       this.energy=this.lift=this.vertical=this.sway=this.lateral=this.launch=0
       this.plunge=this.plungeRate=this.lean=this.leanRate=this.z=0
       this.gear=p.gear
@@ -43,6 +45,12 @@ export class DriveCamera {
     const airborne=p.airborne||p.airY>.14
     const boost=unit(visualBoost||0)
     const step=Math.min(.09,Math.max(0,dt))
+    // Below 30 submitted frames/s the short procedural bands alias into
+    // apparent chassis kicks. Ease their gain with measured presentation
+    // cadence, never the requested cap. Keep the low road swell and every
+    // real wheel impulse/load spring; 30+ steady cadence is byte-identical.
+    if(step>0)this.displayInterval=follow(this.displayInterval,step,9,step)
+    const pressure=ease(unit((this.displayInterval-1/30)/(1/14-1/30)))
     const road=city&&!p.ridge&&!airborne
     const moving=ease(unit(v/4))
     // Eye travel follows tyre load. It stays behind the body on launch
@@ -90,8 +98,8 @@ export class DriveCamera {
       this.sway=Math.max(-.071,Math.min(.071,this.sway+h*this.lateral))
     }
     const t=this.phase,e=this.energy
-    const swell=noise(t*3.1+27),tread=noise(t*9.7+153),flutter=noise(t*16.8+58)
-    const side=noise(t*5.7+17),lean=noise(t*2.7+71)
+    const swell=noise(t*3.1+27)*(1-.30*pressure),tread=noise(t*9.7+153)*(1-.85*pressure),flutter=noise(t*16.8+58)*(1-pressure)
+    const side=noise(t*5.7+17)*(1-.65*pressure),lean=noise(t*2.7+71)*(1-.25*pressure)
     const bob=e*(.54*swell+.38*tread+.18*flutter)
     this.y=this.lift+.031*bob-.017*this.launch
     this.z=this.plunge
