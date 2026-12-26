@@ -1,0 +1,23 @@
+name: Live device lab isolation
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  connected:
+    name: Connected device lab (local relay only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_HIGHWAY_BRIDGE: ws://127.0.0.1:45841/v1/
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/remote-lab-connected.mjs
+        timeout-minutes: 6

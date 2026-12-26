@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  device-lab:
+    uses: ./.github/workflows/device-lab.yml
   pc-graphics:
     uses: ./.github/workflows/pc-graphics.yml
   build:
@@ -269,7 +271,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [build, browser-city, landscape, mobile-map, pc-graphics]
+    needs: [build, browser-city, landscape, mobile-map, pc-graphics, device-lab]
     runs-on: ubuntu-latest
     permissions:
       actions: read

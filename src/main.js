@@ -69,7 +69,7 @@ import {hudLayoutLayer,hudItemVisible} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
 import {installAnalog} from './analog.js'
 import {checkpointKey as runKey,loadPreferences,rememberPreferenceDefaults,writePreferences} from './preferences.js'
-import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
+import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan,ridePacingGuard} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
 import {driveReadouts} from './drive-readouts.js'
 import {FrameStats} from './frame-stats.js'
@@ -2364,7 +2364,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   if(!saved.graphics.telemetry&&(timing?recordRide.wantsGpu:!recordRide.wantsGpu))stats.gpu.reset()
 },telemetryVersion)
 
-remoteLab=installRemoteLab({build:__RIDE_BUILD__,world:()=>world,settings:()=>saved.graphics,phone:!!(device.ios||device.android),
+remoteLab=installRemoteLab({build:__RIDE_BUILD__,world:()=>world,settings:()=>saved.graphics,phone:!!(device.ios||device.android),deviceTier:device.tier,quality:()=>saved.quality,
   available:()=>phase==='settings'&&saved.quickMode==='solo'&&!!world&&!lost&&!document.hidden&&!pair?.active&&!split&&!race.match&&!race.openLAN&&!replay.active&&!recordRide.active,
   repaint:()=>{dirtyFrame=true;last=0;idleTime=0}})
 
@@ -2463,9 +2463,7 @@ function animate(now){
       // unused slots on irregular mobile arrivals without raising the cap.
       // A temporary Auto fallback retains its probe; explicit caps stay strict.
       const compactAuto=phoneCadence&&device.tier==='compact'&&saved.quality==='auto'&&world.requestedTarget===30
-      const protectSlow=limit===30&&(
-        phoneCadence&&(world.widePassPacing?'wide':compactAuto?'saver':true)||
-        mobile&&!pair?.active&&saved.graphics.saver&&'saver')
+      const protectSlow=ridePacingGuard(limit,phoneCadence,world.widePassPacing,compactAuto,mobile&&!pair?.active&&saved.graphics.saver)
       if(playing()&&!pacer.due(now,limit===Infinity?0:limit,protectSlow)&&!dirtyFrame){
         timing?.mark(3)
         recordRide.skip()

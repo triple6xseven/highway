@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Events} from '../src/link/bridge.js'
-import {inviteCode,parseInvite,scenario,command,remoteSession} from '../src/remote-lab-protocol.js'
+import {inviteCode,parseInvite,scenario,command,remoteSession,labSweepStations} from '../src/remote-lab-protocol.js'
 import {labCar,stepLab,stationOf,createLabDrive} from '../src/remote-lab-drive.js'
 
 const wait=async(predicate)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,5))}throw Error('Pairing timeout')}
@@ -35,6 +35,8 @@ test('pairing code is independently random; commands accept only authored modes,
   assert.deepEqual(scenario({mode:'city',route:4,station:1500,x:1e9}),{mode:'city',route:4,station:1500})
   assert.equal(scenario({mode:'city',route:17,station:1500}),null)
   assert.equal(command({type:'command',seq:1,action:'eval',code:'alert(1)'}),null)
+  assert.deepEqual(command({type:'command',seq:1,action:'sweep',scenario:{mode:'city',route:4,station:1500,positions:[15]}}),{seq:1,action:'sweep',scenario:{mode:'city',route:4,station:220}})
+  assert.equal(command({type:'command',seq:1,action:'sweep',scenario:{mode:'city',route:4,station:777}}),null)
   assert.equal(command({type:'command',seq:1,action:'run',scenario:{mode:'city',route:4,station:Infinity}}),null)
 })
 test('proof must precede explicit local consent; only one ordered command, receipt, revoke',async()=>{
@@ -117,10 +119,10 @@ test('deterministic isolated City and standalone cars; actual legal route seed a
   globalThis.localStorage={getItem(){privateReads++;return null},setItem(){privateWrites++}}
   try{
     for(const mode of ['city','standalone'])for(let route=0;route<17;route++)for(const station of [220,1500,2100]){
-      const cfg={mode,route,station},a=labCar(cfg),b=labCar(cfg)
+      const cfg={mode,route,station},a=labCar(cfg),b=labCar(cfg),scratch={input:{},aim:{}}
       assert.equal(stationOf(a),station)
       let n=0
-      for(;n<7200&&stationOf(a)<station+220;n++){stepLab(a);stepLab(b)}
+      for(;n<7200&&stationOf(a)<station+220;n++){stepLab(a);stepLab(b,scratch)}
       assert(stationOf(a)>=station+220);assert.equal(stationOf(a),stationOf(b))
       assert.equal(a.player.v,b.player.v);assert.equal(a.hits,0);assert(!a.match&&!a.openLAN)
       assert.equal(b.hits,0);assert(n<7200)
@@ -141,10 +143,32 @@ test('benchmark executes the same number of real physics ticks at different call
     for(let i=1;i<10000&&!reports.length;i++)runner.draw(1000+i*delta)
     assert.equal(reports.length,1);assert.equal(reports[0].status,'complete')
     const result=reports[0].data
-    assert(result.drawIntervals>30);assert.equal(result.start.deviceFamily,'iOS');assert.equal(result.hits,0)
+    assert(result.drawIntervals>30);assert(result.callbackIntervals>=result.drawIntervals);assert(result.callbackRate>=result.fps-.2);assert.equal(result.start.deviceFamily,'iOS');assert.equal(result.hits,0)
     runner.stop();const stopped=renderer.info.render.frame;runner.draw(200000);assert.equal(renderer.info.render.frame,stopped)
     return [result.ticks,result.meters]
   }
   try{for(const mode of ['city','standalone'])assert.deepEqual(run(mode,16.7),run(mode,47.3))}
   finally{for(let i=0;i<keys.length;i++)if(old[i]===undefined)delete globalThis[keys[i]];else globalThis[keys[i]]=old[i]}
+})
+
+
+test('residency sweep visits every fixed position with five real submissions, all routes and both modes',()=>{
+  const keys=['innerWidth','innerHeight','devicePixelRatio'],old=keys.map(k=>globalThis[k])
+  Object.assign(globalThis,{innerWidth:667,innerHeight:308,devicePixelRatio:1})
+  try{for(const mode of ['city','standalone'])for(let route=0;route<17;route++){
+    const reports=[],drawn=[],progress=[],renderer={getContext:()=>({isContextLost:()=>false}),info:{render:{frame:0}}}
+    let lastRace
+    const world={renderer,target:30,adaptationVersion:0,requestCityVisuals:()=>'ready',adapt(){},draw(r){
+      assert(!lastRace||lastRace===r,'Sweep must retain the same disposable car and view');lastRace=r
+      drawn.push(stationOf(r));renderer.info.render.frame++
+    },report:()=>({resolution:[440,203],renderViewport:[667,308],quality:'eco',device:{ios:true},passStream:{resident:8,built:12,retired:4,reopened:2}})}
+    const runner=createLabDrive({world:()=>world,phone:true,settings:()=>({target:'30'}),receipt:(seq,status,data)=>reports.push({seq,status,data}),progress:(seq,data)=>progress.push(data),status(){},build:'test'})
+    runner.apply(command({type:'command',seq:1,action:'sweep',scenario:{mode,route,station:1500}}))
+    for(let i=1;i<2000&&!reports.length;i++)runner.draw(1000+i*34)
+    assert.equal(reports.length,1);const result=reports[0].data
+    assert.equal(reports[0].status,'complete');assert.equal(result.kind,'residency-sweep');assert.equal(result.rows.length,15)
+    assert.deepEqual(drawn,labSweepStations.flatMap(s=>Array(5).fill(s)))
+    assert.equal(progress.length,15);assert.equal(result.revisitBuildDelta,0);assert.equal(result.adaptationChanged,false)
+    runner.stop()
+  }}finally{for(let i=0;i<keys.length;i++)if(old[i]===undefined)delete globalThis[keys[i]];else globalThis[keys[i]]=old[i]}
 })

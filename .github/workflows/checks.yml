@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  device-lab:
+    uses: ./.github/workflows/device-lab.yml
   pc-graphics:
     uses: ./.github/workflows/pc-graphics.yml
   verify:

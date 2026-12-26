@@ -11,6 +11,9 @@ const proofPattern=/^[a-f0-9]{64}$/
 export const labRoutes=Object.freeze(mountainRoutes.filter(r=>r.index>=0&&r.index<17))
 const routes=new Set(labRoutes.map(r=>r.index))
 const stations=new Set([220,1500,2100])
+// The residency probe mirrors the published browser fixture; no arbitrary
+// remote coordinate or custom sweep enters the protocol.
+export const labSweepStations=Object.freeze([220,360,520,720,920,1120,1320,1520,1720,1920,2120,2250,1120,220,2250])
 const encoder=new TextEncoder()
 export const inviteCode=()=>hex(16)+hex(16)+(Math.floor(Date.now()/1000)+300).toString(16).padStart(8,'0')
 export function parseInvite(raw,wall=Date.now()){
@@ -28,7 +31,7 @@ export function command(value){
   if(!value||value.type!=='command'||!Number.isSafeInteger(value.seq)||value.seq<=0||value.seq>10000)return null
   if(value.action==='stop'||value.action==='status')return {seq:value.seq,action:value.action}
   const target=scenario(value.scenario)
-  return (value.action==='prepare'||value.action==='run')&&target?{seq:value.seq,action:value.action,scenario:target}:null
+  return ['prepare','run','sweep'].includes(value.action)&&target?{seq:value.seq,action:value.action,scenario:{...target,station:value.action==='sweep'?220:target.station}}:null
 }
 async function proof(secret,scope,channel,deviceNonce,operatorNonce,role,build){
   const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
