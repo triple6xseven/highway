@@ -13,3 +13,12 @@
 #remoteLabStop{min-height:44px;padding:8px 16px;color:#fff;background:#a53551;border:1px solid #ffd3df;border-radius:9px;font-weight:bold}
 @media(max-width:480px){#remoteLabOverlayBar{flex-wrap:wrap}#remoteLabOverlayStatus{min-width:40%}#remoteLabStop{margin-left:auto}}
 #remoteLabResult,#remoteLabCopyResult{grid-column:1/-1}
+#remoteLabManeuvers{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0;margin:3px 0;padding:10px;border:1px solid #bb91d563;border-radius:10px}
+#remoteLabManeuvers legend{color:#8cffd3;font-size:.85rem;font-weight:700}
+#remoteLabManeuvers label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:.8rem}
+#remoteLabManeuvers label input{grid-column:1/-1;min-width:0;height:32px;min-height:32px}
+#remoteLabManeuvers label output{grid-row:1;grid-column:2;font-variant-numeric:tabular-nums}
+@media(max-width:480px){#remoteLabManeuvers{grid-template-columns:1fr}}
+
+.remoteLabPhone #remoteLabJoin{background:#164f42;color:#ecfff8;border:1px solid #79d9be;grid-column:1/-1}
+.remoteLabPhone #remoteLabCreate{font-size:.82rem;opacity:.8}

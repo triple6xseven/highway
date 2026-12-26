@@ -1,4 +1,4 @@
-import {remoteSession,labRoutes} from './remote-lab-protocol.js'
+import {remoteSession,labRoutes,manualDurations,physicsTests} from './remote-lab-protocol.js'
 import {labComparison,comparisonSummary} from './remote-lab-matrix.js'
 
 const routeNames=Object.fromEntries(labRoutes.map(r=>[r.index,r.name]))
@@ -9,8 +9,10 @@ const option=(select,text,value)=>select.add(new Option(text,String(value)))
 export function installRemoteLab({build,world,settings,phone,deviceTier,quality,available=()=>false,operatorAvailable=available,controllerOnly=false,repaint=()=>{}}){
   const host=document.getElementById('developerMenu')
   const box=node('div','remoteLab'),heading=node('strong',null,'Live device lab')
-  const explanation=node('p',null,controllerOnly?'Renderer-free controller. Open the game on the test device, join with the one-time code and grant local permission. This page never loads a game scene, touches a save, or grants device access.':'Temporary solo benchmark using the existing renderer and physics, without the normal HUD or audio. Controls only a disposable in-game car. No saves, records, screenshots or device access. Start on the controller, then paste its code on the test device. Commands expire after five minutes.')
-  const create=button('remoteLabCreate','Create controller code')
+  const explanation=node('p',null,controllerOnly?'Renderer-free controller. Open the game on the test device, join with the one-time code and grant local permission. The test device can run bounded driving bursts and physics maneuvers. This page never loads a game scene, touches a save, or grants device access.':'Temporary solo benchmark using the existing renderer and physics, without the normal HUD or audio. Controls only a disposable in-game car, including bounded manual inputs and physics tests. No saves, records, screenshots or device access. Start on the controller, then paste its code on the test device. Commands expire after five minutes.')
+  const phoneDevice=phone&&!controllerOnly
+  const create=button('remoteLabCreate',phoneDevice?'Create code (controller only)':'Create controller code')
+  if(phoneDevice)box.classList.add('remoteLabPhone')
   const invite=node('textarea','remoteLabInvite');invite.readOnly=true;invite.rows=2;invite.hidden=true;invite.setAttribute('aria-label','One-time controller code')
   const copy=button('remoteLabCopy','Copy code');copy.hidden=true
   const code=node('input','remoteLabCode');code.type='text';code.autocomplete='off';code.spellcheck=false;code.autocapitalize='none';code.maxLength=72;code.placeholder='One-time controller code';code.setAttribute('aria-label','Controller code')
@@ -27,10 +29,24 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
   const sweep=button('remoteLabSweep','Sweep route · 15 positions')
   const pairRun=button('remoteLabPairRun','Compare City and standalone')
   const query=button('remoteLabQuery','Device status')
+  const maneuverPanel=node('fieldset','remoteLabManeuvers'),legend=node('legend',null,'Driving & physics')
+  const hint=node('p',null,'Teleport first. Each driving burst stops after its fixed time. No input carries into the next burst. Physics tests start a fresh disposable car and abort on a collision or departure.')
+  const pedals={}
+  for(const [key,label,min,max,initial] of [['steer','Steering',-1,1,0],['throttle','Throttle',0,1,.65],['brake','Brake',0,1,0],['handbrake','Handbrake',0,1,0]]){
+    const line=node('label',null,label),slider=node('input','remoteLabControl'+key);slider.type='range';slider.min=min;slider.max=max;slider.step=.05;slider.value=initial;slider.setAttribute('aria-label',label)
+    const value=node('output',null,String(initial));slider.oninput=()=>value.textContent=slider.value;line.append(slider,value);maneuverPanel.append(line);pedals[key]=slider
+  }
+  const duration=node('select','remoteLabDuration');duration.setAttribute('aria-label','Burst duration');for(const ms of manualDurations)option(duration,ms+' ms',ms);duration.value='1000'
+  const manual=button('remoteLabManual','Drive burst')
+  const physics=node('select','remoteLabPhysicsTest');physics.setAttribute('aria-label','Physics test');physicsTests.forEach(k=>option(physics,({brake:'Acceleration / braking',slalom:'Alternating steering',drift:'Handbrake & drift',pulse:'Throttle / brake stress','city-drift':'Controlled City drift'})[k],k))
+  const runPhysics=button('remoteLabPhysicsRun','Run physics test')
+  function syncPhysicsMode(){const city=physics.querySelector('option[value="city-drift"]');city.disabled=mode.value!=='city';if(city.disabled&&physics.value==='city-drift')physics.value='drift'}
+  mode.addEventListener('change',syncPhysicsMode);syncPhysicsMode()
+  maneuverPanel.prepend(legend,hint);maneuverPanel.append(duration,manual,physics,runPhysics)
   const copyResult=button('remoteLabCopyResult','Copy benchmark JSON');copyResult.hidden=true
   const result=node('pre','remoteLabResult');result.setAttribute('aria-label','Test result')
-  actions.append(mode,route,station,prepare,run,sweep,pairRun,query)
-  box.append(heading,explanation,create,invite,copy,code,join,allow,stop,state,actions,copyResult,result);host.append(box)
+  actions.append(mode,route,station,prepare,run,sweep,pairRun,query,maneuverPanel)
+  box.append(heading,explanation,...(phoneDevice?[code,join,allow,create,invite,copy]:[create,invite,copy,code,join,allow]),stop,state,actions,copyResult,result);host.append(box)
 
   const overlay=node('div','remoteLabOverlay');overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','remoteLabOverlayTitle')
   const hud=node('div','remoteLabOverlayBar'),title=node('strong','remoteLabOverlayTitle','LIVE DEVICE TEST')
@@ -55,7 +71,8 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
   }
   function setOperatorBusy(busy){
     controllerBusy=busy
-    prepare.disabled=run.disabled=sweep.disabled=pairRun.disabled=query.disabled=busy
+    prepare.disabled=run.disabled=sweep.disabled=pairRun.disabled=query.disabled=manual.disabled=runPhysics.disabled=physics.disabled=duration.disabled=busy
+    for(const pedal of Object.values(pedals))pedal.disabled=busy
     mode.disabled=route.disabled=station.disabled=busy
   }
   function showResult(display,raw=display){
@@ -86,7 +103,7 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
     },
     onCommand(cmd){if(!drive){link.receipt(cmd.seq,'rejected',{reason:'Test not initialized'});return}drive.apply(cmd)},
     onMessage(msg){
-      if(msg.type==='progress'){state.textContent=msg.data?.completed?'Sweep · '+msg.data.completed+'/'+msg.data.total:'Running · '+String(msg.data?.meters??0)+' m';return}
+      if(msg.type==='progress'){state.textContent=msg.data?.completed?'Sweep · '+msg.data.completed+'/'+msg.data.total:msg.data?.phase?msg.data.phase+' · '+msg.data.ticks+'/'+msg.data.total+' ticks':'Running · '+String(msg.data?.meters??0)+' m';return}
       if(comparison.receive(msg))return
       if(['complete','rejected','aborted','duplicate'].includes(msg.status))setOperatorBusy(false)
       state.textContent='Device: '+msg.status
@@ -110,17 +127,19 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
       releaseWorld=world().beginDeviceLab()
       drive=createLabDrive({world,settings,phone,deviceTier,quality,build,
         receipt:(seq,state,data)=>link.receipt(seq,state,data),
-        progress:(seq,data)=>{link.progress(seq,data);status.textContent=data.completed?'Sweeping · '+data.completed+'/'+data.total:'Driving · '+data.meters+' m'},
+        progress:(seq,data)=>{link.progress(seq,data);status.textContent=data.completed?'Sweeping · '+data.completed+'/'+data.total:data.phase?data.phase+' · '+data.ticks+'/'+data.total+' ticks':'Driving · '+data.meters+' m'},
         status:(stage,cfg)=>{status.textContent=stage==='idle'?'Waiting for commands':stage+' · '+routeNames[cfg.route]}})
       if(!link.allow()){drive=null;link.stop('Permission expired')}
     }catch{link.stop('Test initialization failed')}finally{allow.disabled=false}
   }
   const selected=()=>({mode:mode.value,route:+route.value,station:+station.value})
-  function issue(action){
+  function issue(action,parameters){
     if(controllerBusy)return
-    if(link.issue(action,selected())){clearResult();setOperatorBusy(true);state.textContent='Command sent…'}
+    if(link.issue(action,selected(),parameters)){clearResult();setOperatorBusy(true);state.textContent='Command sent…'}
   }
   prepare.onclick=()=>issue('prepare');run.onclick=()=>issue('run');query.onclick=()=>issue('status');sweep.onclick=()=>issue('sweep')
+  manual.onclick=()=>issue('manual',{durationMs:+duration.value,control:Object.fromEntries(Object.entries(pedals).map(([k,v])=>[k,+v.value]))})
+  runPhysics.onclick=()=>issue('physics',{test:physics.value})
   pairRun.onclick=()=>{if(controllerBusy)return;clearResult();setOperatorBusy(true);state.textContent='Comparing City and standalone…';if(!comparison.start(selected()))setOperatorBusy(false)}
   copyResult.onclick=async()=>{if(exportValue===null)return;const json=JSON.stringify(exportValue,null,2);try{await navigator.clipboard.writeText(json);state.textContent='Benchmark JSON copied'}catch{result.textContent=json;const range=document.createRange();range.selectNodeContents(result);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)}}
   stop.onclick=emergency.onclick=()=>link.stop('Stopped locally')
