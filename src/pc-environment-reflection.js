@@ -48,7 +48,7 @@ function passGeometry(mesh,reach){
     g.index?.array&&!(g.morphAttributes.position?.length)?g:null
 }
 function geometryCount(g){const count=g.index?.count??g.attributes.position.count;return Math.floor(Math.max(0,Math.min(count-g.drawRange.start,g.drawRange.count))/3)}
-function emptyStats(){return {ready:false,faces:0,completed:0,faceDraws:0,snapshotTriangles:0,snapshotSources:0,passSources:0,passWindows:0,passBlocks:0,treeInstances:0,sourceTriangles:0,candidates:0,failures:0,invalidations:0,size:B.size}}
+function emptyStats(){return {ready:false,faces:0,completed:0,reused:0,faceDraws:0,snapshotTriangles:0,snapshotSources:0,passSources:0,passWindows:0,passBlocks:0,treeInstances:0,sourceTriangles:0,candidates:0,failures:0,invalidations:0,size:B.size}}
 
 function makeSnapshot(){
   const geometry=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(B.triangles*9),3).setUsage(T.DynamicDrawUsage),
@@ -64,7 +64,7 @@ function makeSnapshot(){
   const scene=new T.Scene(),mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;scene.add(mesh)
   const box=new T.Box3(),localBox=new T.Box3(),sphere=new T.Sphere(),instance=new T.Matrix4(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),mainEye=new T.Vector3()
   const candidates=[],trees=[],rows=[],passRanges=[],localAnchor=new T.Vector3(),inverse=new T.Matrix4()
-  let used=0
+  let used=0,identical=false
   function getBox(g,out){return g.boundingBox?out.copy(g.boundingBox):out.setFromBufferAttribute(g.attributes.position)}
   function copy(g,matrix,anchor,eye,stats,kind,mat,reach,limit,range=null){
     const p=g.attributes.position,index=g.index,tint=g.attributes.tint,color=g.attributes.color
@@ -99,13 +99,21 @@ function makeSnapshot(){
       let out=used++*9
       for(let j=0;j<3;j++){
         const point=j===0?a:j===1?b:c,id=j===0?ia:j===1?ib:ic
-        positions.array[out]=point.x-anchor.x;positions.array[out+1]=point.y-anchor.y;positions.array[out+2]=point.z-anchor.z
+        const x=point.x-anchor.x,y=point.y-anchor.y,z=point.z-anchor.z
         const k=kind==='tile'?(tag===2?1.2:1):1
         let red,green,blue
         if(kind==='tile'){red=linear[tint.getX(id)];green=linear[tint.getY(id)];blue=linear[tint.getZ(id)]}
         else if(kind==='tree'){red=color.getX(id);green=color.getY(id);blue=color.getZ(id)}
         else {red=mat.color.r;green=mat.color.g;blue=mat.color.b;if(mat.vertexColors){red*=color.getX(id);green*=color.getY(id);blue*=color.getZ(id)}}
-        colors.array[out++]=linearByte(k*red);colors.array[out++]=linearByte(k*green);colors.array[out++]=linearByte(k*blue)
+        const cr=linearByte(k*red),cg=linearByte(k*green),cb=linearByte(k*blue)
+        // The last completed capture already owns these float/byte streams.
+        // Compare the exact input to the GPU (not source IDs or an approximate
+        // motion threshold). A discarded candidate may force a harmless redraw.
+        if(identical&&positions.array[out]===Math.fround(x)&&positions.array[out+1]===Math.fround(y)&&positions.array[out+2]===Math.fround(z)&&
+          colors.array[out]===cr&&colors.array[out+1]===cg&&colors.array[out+2]===cb){out+=3;continue}
+        identical=false
+        positions.array[out]=x;positions.array[out+1]=y;positions.array[out+2]=z
+        colors.array[out++]=cr;colors.array[out++]=cg;colors.array[out++]=cb
       }
     }
     return used>base
@@ -135,7 +143,8 @@ function makeSnapshot(){
     passRanges.sort((a,b)=>a.distance-b.distance||a.start-b.start)
     return passRanges
   }
-  function build(sources,passSources,hero,excluded,view,anchor,stats){
+  function build(sources,passSources,hero,excluded,view,anchor,stats,canReuse){
+    const previousCount=used;identical=canReuse
     used=0;candidates.length=trees.length=rows.length=0;stats.snapshotTriangles=stats.snapshotSources=stats.passSources=stats.passWindows=stats.passBlocks=stats.treeInstances=stats.sourceTriangles=stats.candidates=0
     mainEye.setFromMatrixPosition(view.matrixWorld)
     const skipSet=new Set(excluded||[]),seen=new Set()
@@ -198,15 +207,16 @@ function makeSnapshot(){
     // The frozen private buffer owns the result, not the live route meshes.
     candidates.length=trees.length=rows.length=passRanges.length=0
     geometry.setDrawRange(0,used*3)
+    if(used&&identical&&used===previousCount)return 'unchanged'
     if(used){for(const attr of [positions,colors]){attr.clearUpdateRanges();attr.addUpdateRange(0,used*9);attr.needsUpdate=true}}
-    return used>0
+    return used?'changed':'empty'
   }
   return {scene,build,dispose(){geometry.dispose();material.dispose()}}
 }
 
 export function makePcEnvironmentReflection(renderer){
   const uniforms={pcEnvironmentMap:{value:null},pcEnvironmentReady:{value:0},pcEnvironmentMaxMip:{value:Math.log2(B.size)},pcEnvironmentRotation:{value:new T.Vector2(1,0)}}
-  const anchor=new T.Vector3(),motionAnchor=new T.Vector3(),snapshotAnchor=new T.Vector3(),publishedAnchor=new T.Vector3(),inverseFrame=new T.Matrix4(),viewport=new T.Vector4(),globalViewport=new T.Vector4(),scissor=new T.Vector4(),clearColor=new T.Color()
+  const anchor=new T.Vector3(),motionAnchor=new T.Vector3(),snapshotAnchor=new T.Vector3(),publishedAnchor=new T.Vector3(),inverseFrame=new T.Matrix4(),viewport=new T.Vector4(),restoredViewport=new T.Vector4(),globalViewport=new T.Vector4(),scissor=new T.Vector4(),clearColor=new T.Color()
   let targets,cube,snapshot,working=0,published=-1,face=0,nextStart=-Infinity,nextFace=-Infinity,lastTime=-Infinity,lastPublish=-Infinity,sceneId,epochId,frameId,routeId,snapshotYaw=0,publishedYaw=0,active=false,stats=emptyStats()
   function ready(){uniforms.pcEnvironmentReady.value=0;uniforms.pcEnvironmentMap.value=null;uniforms.pcEnvironmentRotation.value.set(1,0);stats.ready=false}
   function resetCapture(){active=false;face=0;stats.faces=0;nextStart=nextFace=-Infinity;published=-1;lastPublish=-Infinity;ready()}
@@ -228,9 +238,16 @@ export function makePcEnvironmentReflection(renderer){
     const dst=renderer.getRenderTarget(),cubeFace=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled,
       shadows=renderer.shadowMap.autoUpdate,alpha=renderer.getClearAlpha(),auto=renderer.autoClear,autoColor=renderer.autoClearColor,
       autoDepth=renderer.autoClearDepth,autoStencil=renderer.autoClearStencil,globalScissorTest=renderer.getScissorTest(),gl=renderer.getContext()
-    renderer.getClearColor(clearColor);renderer.getCurrentViewport(viewport);renderer.getViewport(globalViewport);renderer.getScissor(scissor)
-    // A caller can explicitly override scissor while a target is bound.
-    const actualScissor=gl.getParameter(gl.SCISSOR_BOX),actualScissorTest=gl.isEnabled(gl.SCISSOR_TEST)
+    renderer.getClearColor(clearColor);renderer.getCurrentViewport(viewport);renderer.getViewport(globalViewport)
+    // Normal prepasses enter with the default framebuffer. Rebinding it
+    // restores Three's global scissor; no synchronous driver queries. A
+    // bound caller target may have a separate, explicitly overridden box.
+    renderer.getScissor(scissor)
+    const dpr=renderer.getPixelRatio()
+    // Three rounds explicit setScissor but floors the logical box upon
+    // rebinding the canvas. Only a genuinely fractional box is ambiguous.
+    const ambiguous=dst||!Number.isInteger(scissor.x*dpr)||!Number.isInteger(scissor.y*dpr)||!Number.isInteger(scissor.z*dpr)||!Number.isInteger(scissor.w*dpr)
+    const actualScissor=ambiguous?gl.getParameter(gl.SCISSOR_BOX):null,actualScissorTest=dst&&gl.isEnabled(gl.SCISSOR_TEST)
     const target=targets[working],lastFace=face===5
     try{
       renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false
@@ -242,10 +259,10 @@ export function makePcEnvironmentReflection(renderer){
       renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadows
       renderer.autoClear=auto;renderer.autoClearColor=autoColor;renderer.autoClearDepth=autoDepth;renderer.autoClearStencil=autoStencil
       renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(dst,cubeFace,mip)
-      if(!renderer.getCurrentViewport(new T.Vector4()).equals(viewport))renderer.setViewport(globalViewport)
-      const sc=gl.getParameter(gl.SCISSOR_BOX)
-      if(sc.some((v,i)=>v!==actualScissor[i]))renderer.setScissor(scissor)
-      if(gl.isEnabled(gl.SCISSOR_TEST)!==actualScissorTest)renderer.state.setScissorTest(actualScissorTest)
+      if(!renderer.getCurrentViewport(restoredViewport).equals(viewport))renderer.setViewport(globalViewport)
+      // setRenderTarget has just rebound the target- or canvas-owned box.
+      if(actualScissor&&(!dst||!dst.scissor.equals(scissor.fromArray(actualScissor))))renderer.state.scissor(scissor.fromArray(actualScissor))
+      if(dst&&dst.scissorTest!==actualScissorTest)renderer.state.setScissorTest(actualScissorTest)
       // Do not change the renderer's public/global scissor preference.
       if(renderer.getScissorTest()!==globalScissorTest)renderer.setScissorTest(globalScissorTest)
     }
@@ -277,7 +294,10 @@ export function makePcEnvironmentReflection(renderer){
     if(!active){
       if(now+1e-8<nextStart)return false
       ensure();snapshotAnchor.copy(motionAnchor);snapshotYaw=yaw;nextStart=now+B.cycleInterval
-      if(!snapshot.build(sources,passSources,hero,exclude,view,anchor,stats)){
+      const canReuse=stats.ready&&stats.faces===6&&publishedYaw===yaw&&publishedAnchor.equals(motionAnchor)
+      const change=snapshot.build(sources,passSources,hero,exclude,view,anchor,stats,canReuse)
+      if(change==='unchanged'){stats.reused++;lastPublish=now;return false}
+      if(change==='empty'){
         face=0;stats.faces=0;published=-1;ready();return false
       }
       active=true;face=0;stats.faces=0;nextFace=now

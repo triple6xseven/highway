@@ -1,0 +1,9 @@
+#loadedBuild{color:#c6acd7;font:11px ui-monospace,monospace;letter-spacing:.04em}
+#developerMenu{padding:10px 12px 12px;border:1px solid #e6a8ff63;border-radius:12px;background:linear-gradient(145deg,#261841cf,#110e2ce0)}
+#developerTitle{color:#ffd0ec;font-weight:700;letter-spacing:.1em}
+#devCameraOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin:9px 0}
+#options #devCameraOptions button{min-width:0;width:100%;margin:0;min-height:44px;padding:7px;border:1px solid #c780c95e;background:#181237;color:#f1d8fc;font-size:12px}
+#options #devCameraOptions button[aria-pressed=true]{background:var(--mint);color:#17152e;border-color:#c3ffed}
+#devCameraDescription{min-height:2.5em;color:#e9c9f8}
+#opticsOptions .switches{flex-wrap:wrap}
+#opticsOptions button{min-width:0;min-height:44px}

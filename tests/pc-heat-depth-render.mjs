@@ -41,7 +41,7 @@ try{
   lens.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0))
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU)
   function draw(pc,strength=0,aa='none',t=.5,send=true,ambient=true,controls=null){
-    lens.resize(width,height,'high',aa,pc,ambient,controls);if(send)lens.heat(v,hero,t,strength);lens.draw(s,v)
+    lens.resize(width,height,'high',aa,pc,ambient,{filmic:pc,...controls});if(send)lens.heat(v,hero,t,strength);lens.draw(s,v)
     const rgba=new Uint8Array(width*height*4);gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
     const samples=lens.samples();return {rgba,samples,draws:r.info.render.calls,ao:lens.ambientActive(),depth:lens.heatDepthActive(),glError:gl.getError()}
   }

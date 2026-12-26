@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
+import {fisheyeFov,projectBarrelLabel,lensOpticsGLSL,neutralHighlightGLSL} from './lens-optics.js'
 import {makeSmokeDepth} from './pc-smoke-depth.js'
 import {makeScreenAO,screenAOResolve} from './screen-ao.js'
 
@@ -98,13 +99,17 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:`#if defined(PC_FILM) && !defined(TONE_MAPPING)
+    fragmentShader:`#if defined(OPT_IN_ACES) && !defined(TONE_MAPPING)
       #include <tonemapping_pars_fragment>
       #endif
       #ifdef HDR_RESOLVE
       ${finiteHDR}
       #endif
-      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered, filmGrade, colorSaturation; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+      ${lensOpticsGLSL}
+      #ifdef PC_FILM
+      ${neutralHighlightGLSL}
+      #endif
+      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered, colorSaturation; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       /void main\(\s*\)/,
       `
       #ifdef PC_AO
@@ -206,24 +211,38 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     ).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image;
+      vec2 sceneUV=vUv;
+      #ifdef LENS_OPTICS
+      float r2=lensRadius2(vUv);
+      sceneUV=lensUV(vUv,r2);
+      #endif
       #ifdef PC_FILM
-      vec2 refracted=heatUV(vUv);
+      vec2 refracted=heatUV(sceneUV);
       if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,refracted);
       else image=textureLod(tDiffuse,refracted,0.);
       #else
-      if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
-      else image=texture2D(tDiffuse,vUv);
+      vec2 refracted=sceneUV;
+      if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,refracted);
+      else image=texture2D(tDiffuse,refracted);
+      #endif
+      #ifdef LENS_OPTICS
+      if(lensFlags.y>.5 && r2>.13){
+        vec2 shift=lensFringe(vUv,r2,resolution);
+        vec2 rb=vec2(textureLod(tDiffuse,refracted+shift,0.).r,
+                     textureLod(tDiffuse,refracted-shift,0.).b);
+        image.rb=mix(image.rb,rb,.72);
+      }
       #endif
       #ifdef HDR_RESOLVE
       image.rgb=finiteHDR(image.rgb);
       #endif
       if(rush>.002){
-        vec2 delta=vUv-vec2(.5,.53);
+        vec2 delta=sceneUV-vec2(.5,.53);
         float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
         if(edge>.01){
           vec2 dir=delta*edge*.036;
-          vec3 a=texture2D(tDiffuse,vUv-dir).rgb;
-          vec3 b=texture2D(tDiffuse,vUv-dir*2.).rgb;
+          vec3 a=texture2D(tDiffuse,sceneUV-dir).rgb;
+          vec3 b=texture2D(tDiffuse,sceneUV-dir*2.).rgb;
           #ifdef HDR_RESOLVE
           a=finiteHDR(a);b=finiteHDR(b);
           #endif
@@ -232,9 +251,10 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         }
       }
       #ifdef PC_AO
-      image.rgb=resolveSceneAO(image.rgb,refracted);
+      image.rgb=resolveSceneAO(image.rgb,refracted,image.a);
+      if(aoLive>1.5)image.a=1.; // private transmission does not leave the opaque canvas
       #endif
-      vec2 lightUV=vUv;
+      vec2 lightUV=sceneUV;
       #ifdef PC_AO
       lightUV=refracted;
       #endif
@@ -243,18 +263,23 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         vec2 p=resolution*6.;
         vec2 q=vec2(p.x,-p.y);
         // The mask can diverge within a fragment quad; this light buffer has one mip.
-        vec3 hot=textureLod(bloom,lightUV,0.).rgb*.38;
-        hot+=.155*(textureLod(bloom,lightUV+p,0.).rgb+textureLod(bloom,lightUV-p,0.).rgb+
+        vec3 core=textureLod(bloom,lightUV,0.).rgb;
+        vec3 spread=.155*(textureLod(bloom,lightUV+p,0.).rgb+textureLod(bloom,lightUV-p,0.).rgb+
           textureLod(bloom,lightUV+q,0.).rgb+textureLod(bloom,lightUV-q,0.).rgb);
+        vec3 hot=core*.38+spread;
         #ifdef PC_FILM
-        image.rgb+=amount*hot;
+        // Film halation around bright *neutral* emitters: warm the skirt,
+        // never the lamp itself or the authored blue/pink neon. Reuses all
+        // five existing bloom samples, without a second blur or target.
+        float skirt=max(0.,min(spread.r,min(spread.g,spread.b))-.62*max(core.r,max(core.g,core.b)));
+        image.rgb+=amount*(hot+vec3(.32,.058,.012)*skirt);
         #else
         image.rgb+=amount*hot*(1.-image.rgb);
         #endif
       }
       // Tint the existing resolve. Keep bright lamps legible in the dark.
       if(sky.w+sky.z>.002){
-        float band=1.-smoothstep(.015,.39,abs(vUv.y-.54));
+        float band=1.-smoothstep(.015,.39,abs(sceneUV.y-.54));
         float hot=smoothstep(.35,.91,max(max(image.r,image.g),image.b));
         vec3 grade=image.rgb*vec3(.39,.5,.75)+vec3(.007,.009,.035);
         image.rgb=mix(image.rgb,grade,(1.-.85*hot)*sky.w*.89);
@@ -271,8 +296,12 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*(1.-image.rgb)*squall.y;
         #endif
       }
+      #ifdef OPT_IN_ACES
+      image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
+      #elif defined(PC_FILM)
+      image.rgb=preservePalette(image.rgb);
+      #endif
       #ifdef PC_FILM
-      if(filmGrade>.5)image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
       if(abs(colorSaturation-1.)>.001){
         float luminance=dot(image.rgb,vec3(.2126,.7152,.0722));
         image.rgb=max(vec3(0.),mix(vec3(luminance),image.rgb,colorSaturation));
@@ -293,7 +322,25 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
   material.uniforms.toneMappingExposure={value:1}
-  material.uniforms.filmGrade={value:1}
+  const lensFlags=new T.Vector2(),sensor=new T.Vector3(1,1,1)
+  material.uniforms.lensFlags={value:lensFlags}
+  material.uniforms.sensor={value:sensor}
+  let aces=false
+  function syncOpticalProgram(){
+    const d=material.defines,optical=!!(lensFlags.x||lensFlags.y)
+    if(!!d.LENS_OPTICS===optical&&!!d.OPT_IN_ACES===aces)return
+    if(optical)d.LENS_OPTICS=1
+    else delete d.LENS_OPTICS
+    if(aces)d.OPT_IN_ACES=1
+    else delete d.OPT_IN_ACES
+    material.needsUpdate=true
+  }
+  function setOptics(options={}){
+    if(typeof options.aces==='boolean')aces=options.aces
+    if(typeof options.fisheye==='boolean')lensFlags.x=+options.fisheye
+    if(typeof options.aberration==='boolean')lensFlags.y=+options.aberration
+    syncOpticalProgram()
+  }
   material.uniforms.colorSaturation={value:1}
   const heatSpan=[new T.Vector4(),new T.Vector4()],heatProfile=[new T.Vector4(),new T.Vector4()],heatGuard=new T.Vector4()
   const heatDepth=[new T.Vector4(),new T.Vector4()],heatProjection=new T.Vector2(),heatDepthLive={value:0}
@@ -453,7 +500,10 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       lighting.needsUpdate=true
     }
     material.uniforms.filtered.value=aa==='none'?0:1
-    material.uniforms.filmGrade.value=controls?.filmic===false?0:1
+    if(typeof controls?.filmic==='boolean')aces=controls.filmic
+    syncOpticalProgram()
+    const diagonal=Math.hypot(w,h)||1
+    sensor.set(w/diagonal,h/diagonal,Math.max(.9,Math.min(2.4,.0012*diagonal)))
     material.uniforms.colorSaturation.value=Number.isFinite(controls?.saturation)?Math.max(0,Math.min(1.25,controls.saturation/100)):1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h){smokeDepth.release();target.setSize(w,h)}
@@ -487,13 +537,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       renderer.info.reset()
       prepass?.()
       renderer.setRenderTarget(target)
-      if(depthActive&&!interior)smokeDepth.begin(scene,view,target)
-      try{renderer.render(scene,view)}finally{smokeDepth.end()}
+      let smokeMask=false
+      if(depthActive&&!interior)smokeDepth.begin(scene,view,target,aoActive)
+      try{renderer.render(scene,view)}finally{smokeMask=smokeDepth.maskUsed();smokeDepth.end()}
       interior?.(renderer)
       // Without AO the color resolve is the last consumer. Let tile GPUs
       // retire the private depth without storing it to system memory.
       const useAO=aoActive&&!interior,useDepth=depthActive&&!interior
-      if(ao)ao.uniforms.aoLive.value=+useAO
+      if(ao)ao.uniforms.aoLive.value=useAO?(smokeMask?2:1):0
       if(useAO){
         // Keep the depth attachment alive only for the active desktop AO.
         // Switch targets before sampling it; no framebuffer feedback.
@@ -612,6 +663,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     // temporarily borrowed by uploadGeometry.
     releaseGPU()
   }
-  return {draw,heat,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
+  return {draw,heat,setOptics,framedFov:fov=>lensFlags.x?fisheyeFov(fov):fov,
+    projectOptics:ndc=>lensFlags.x?projectBarrelLabel(ndc,sensor.x,sensor.y):ndc,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
     storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,heatActive:()=>heatLast,heatDepthActive:()=>heatDepthLast,smokeDepthReport:smokeDepth.report}
 }

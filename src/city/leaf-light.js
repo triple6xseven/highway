@@ -1,4 +1,5 @@
 import {ShaderMaterial} from 'three'
+import {firSprayAtlas} from './fir-sprays.js'
 
 // The packed Palm GLB has no material/normal attributes. Verify the actual
 // authored layout before using vertex IDs: twenty-two eight-sided trunk
@@ -77,6 +78,48 @@ vec3 ornamentalLeafTransmission(vec3 hue,vec3 world,vec3 face,float dry,vec2 til
 }
 `
 
+// The four corners of each fir fan are its hanging tip, left shoulder,
+// inner attachment and right shoulder (pineModel in monuments.js). Shape
+// fine sprays inside that authored silhouette. No extra cutout card stack,
+// extra triangles or transparent sorting. The pattern follows the bough as
+// the tree tilts, and collapses back to its continuous distant silhouette.
+const firVarying='centroid varying vec4 firFan;'
+const firVertex=`
+  int corner=gl_VertexID%4;
+  vec2 fan=corner==0?vec2(0.,1.):corner==1?vec2(-1.,.64):corner==2?vec2(0.):vec2(1.,.64);
+  // Project the sky bearing into the real rotated instance. Using endpoint
+  // normals instead of a flat per-triangle light keeps the apex continuous.
+  vec3 radial=mat3(instanceMatrix)*vec3(position.x,0.,position.z);
+  float sideLight=dot(radial.xz,vec2(-.169,-.986))*inversesqrt(max(.01,dot(radial,radial)));
+  firFan=vec4(fan,.5+.5*sideLight,0.);
+  // Same lamp origin, bearing and road convention as the City's paving.
+  // Compute a bounded receiver at existing vertices. Do not light a tall
+  // canopy wholesale or add shadow-casting lights to every tree.
+  vec2 delta=v.xz-lampOrigin.xy;
+  float front=dot(delta,vec2(lampOrigin.w,-lampOrigin.z))-2.15;
+  if(front>0.&&front<33.){
+    float side=abs(dot(delta,lampOrigin.zw)),height=abs(v.y-firLampHeight);
+    float h=1.-smoothstep(.65+.13*front,1.35+.32*front,side);
+    float up=1.-smoothstep(.85+.045*front,1.6+.11*front,height);
+    firFan.w=h*up*smoothstep(0.,2.,front)*(1.-smoothstep(8.,33.,front));
+  }
+`
+const firFragment=`
+  uniform sampler2D firSprays;
+  vec3 firSpray(vec3 base,vec3 ink,vec4 fan,float detail,vec2 du,vec2 dv){
+    if(detail<=.001)return ink;
+    vec2 spray=textureGrad(firSprays,vec2(.5+.5*fan.x,fan.y),du,dv).rg;
+    // Keep an unbroken distant shape; close up, the outer sprays have air
+    // between them while a solid inner crown carries the tree silhouette.
+    if(spray.r<.43*detail)discard;
+    float tips=clamp((spray.g-.20)*1.4,0.,1.);
+    vec3 fill=vec3(.008,.010,.023)*(.30+.70*fan.z);
+    vec3 sky=vec3(.036,.054,.106)*(.30+.70*fan.z);
+    vec3 lamp=vec3(.16,.18,.20)*fan.w*(.14+.86*tips);
+    return ink+detail*(base*(-.22+.56*tips)+fill*fan.y+sky*tips+lamp);
+  }
+`
+
 export function cityLeafMaterial(stock,kind){
   const declaration=kind==='palm'?'':'attribute vec4 tint;'
   const blade=kind==='palm'
@@ -92,15 +135,23 @@ export function cityLeafMaterial(stock,kind){
   // Preserve the original material & shared geometry exactly when off.
   // The optional program is constructed only after the user enables PC.
   // A flat structural mask cannot bleed into a neighbouring trunk face.
-  const varying='flat varying float blade; centroid varying float leafDepth;'
-  return new ShaderMaterial({
-    uniforms:stock.uniforms,side:stock.side,vertexColors:true,
-    vertexShader:`${varying} ${declaration}\n`+stock.vertexShader.replace('hue=color.rgb;',
-      `hue=color.rgb; blade=${blade}; leafDepth=${thickness};`),
-    fragmentShader:varying+'\n'+leafTransmissionGLSL+stock.fragmentShader
-      .replace('float d=distance(v,cameraPosition);','vec3 face=cross(dFdx(v),dFdy(v)); float d=distance(v,cameraPosition);')
+  const fir=kind==='pine'
+  const varying='flat varying float blade; centroid varying float leafDepth;'+(fir?firVarying:'')
+  const atlas=fir?firSprayAtlas():null
+  const material=new ShaderMaterial({
+    uniforms:fir?{...stock.uniforms,firSprays:{value:atlas},firLampHeight:{value:-1.e4}}:stock.uniforms,side:stock.side,vertexColors:true,
+    vertexShader:`${varying} ${declaration} ${fir?'uniform vec4 lampOrigin; uniform float firLampHeight;':''}\n`+stock.vertexShader.replace('hue=color.rgb;',
+      `hue=color.rgb; blade=${blade}; leafDepth=${thickness}; ${fir?firVertex:''}`),
+    fragmentShader:varying+'\n'+leafTransmissionGLSL+(fir?firFragment:'')+stock.fragmentShader
+      .replace('float d=distance(v,cameraPosition);',`vec3 face=cross(dFdx(v),dFdy(v)); float d=distance(v,cameraPosition);
+        ${fir?'vec2 firUV=firFan.xy*vec2(.5,1.);vec2 du=dFdx(firUV),dv=dFdy(firUV);float edgeAA=max(max(abs(du.x),abs(du.y)),max(abs(dv.x),abs(dv.y)));':''}`)
       .replace('gl_FragColor=vec4(mix(hue,',`vec3 lit=hue;
         if(blade>.5)lit=leafTransmission(hue,v,face,(1.-submerged)*(1.-abyss)*(1.-.78*storm.z),leafDepth);
+        ${fir?`if(blade>.5&&d<93.)lit=firSpray(hue,lit,firFan,
+          (1.-smoothstep(54.,93.,d))*(1.-smoothstep(.028,.12,edgeAA))
+          *(1.-submerged)*(1.-abyss)*(1.-.78*storm.z),du,dv);`:''}
         gl_FragColor=vec4(mix(lit,`)
   })
+  if(atlas)material.addEventListener('dispose',()=>atlas.dispose())
+  return material
 }

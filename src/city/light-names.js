@@ -3,7 +3,7 @@ import {captain,fieldSize} from './light-heat.js'
 
 // Project the poses actually used by the renderer. The camera, human cars
 // and interpolated AI can all move between two room snapshots.
-export function lightNames(){
+export function lightNames(projectOptics=()=>{}){
   const anchor=new Vector3()
   const layer=document.getElementById('lightNames')
   const visible=[],slots=[]
@@ -54,6 +54,7 @@ export function lightNames(){
     const s=slots[id],c=s?.driver
     if(!c||c.place)return false
     anchor.set(x,y,z).project(cam)
+    projectOptics(anchor)
     if(!(anchor.z>0&&anchor.z<1&&Math.abs(anchor.x)<1.07&&Math.abs(anchor.y)<1))return false
     const name=game.arena.name(game,id)
     const type=id===opponent?'vs':captain(id)?'driver':'ai'

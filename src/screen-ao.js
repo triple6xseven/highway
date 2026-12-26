@@ -72,10 +72,13 @@ export const screenAOResolve = `
   uniform mat4 aoInverseProjection;
   uniform float aoLive;
   ${depthMath}
-  vec3 resolveSceneAO(vec3 rgb,vec2 uv){
+  vec3 resolveSceneAO(vec3 rgb,vec2 uv,float transmission){
     if(aoLive<.5)return rgb;
     float peak=max(rgb.r,max(rgb.g,rgb.b));
     float ambient=1.-smoothstep(.75,1.35,peak);
+    // A dense foreground plume must not be shaded by the bumper/wheel
+    // depths behind it. Thin smoke still reveals contact on real surfaces.
+    if(aoLive>1.5)ambient*=clamp(transmission,0.,1.);
     if(ambient<.002)return rgb;
     ivec2 depthSize=textureSize(aoDepth,0);
     ivec2 pixel=clamp(ivec2(uv*vec2(depthSize)),ivec2(0),depthSize-1);

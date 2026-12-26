@@ -148,7 +148,7 @@ function groundShader(pc=false){return pocketShader+environment+reflection+glass
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
-  uniform float lift,courtPulse,shadowRange;
+  uniform float lift,courtPulse,shadowRange,playerShadow;
   void main(){
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 coord=v.xz,p=coord;
@@ -547,7 +547,7 @@ ${pc?`    color*=pcShadow(v);
     }
     // Keep an anchor on the actual terrain through the arc of a jump.
     // The projected contact softens and spreads with wheel clearance.
-    if(lift>=.1&&lift<18.&&shadowRange>0.){
+    if(playerShadow>.5&&lift>=.1&&lift<18.&&shadowRange>0.){
       float blur=.86+.31*lift;
       vec2 patchDist=max(vec2(side,abs(front+2.15))-vec2(.68,1.63),vec2(0.));
       float shade=(1.-smoothstep(.06,blur,length(patchDist)))*.77*exp(-.158*lift);
@@ -592,6 +592,7 @@ export function* groundSteps(scene,u,desktop=false,sliced=true){
   gardens.wrapS=gardens.wrapT=T.RepeatWrapping
   gardens.needsUpdate=true
   u.gardens={value:gardens}
+  u.playerShadow??={value:1} // standalone scene builders default to the prior contract
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
   const defines=desktop?{DESKTOP_CITY_SURFACE:1}:{}

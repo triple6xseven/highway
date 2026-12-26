@@ -6,6 +6,7 @@ import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from '
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 import {BiomeAir} from './biome-air.js'
+import {lyraShrines} from './site-solids.js'
 
 const dome=ocean+`
   uniform float clock,submerged,magic;
@@ -151,6 +152,22 @@ const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1)
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
     twilight:{value:0},horizonRange:{value:780},reach:{value:380},marker:{value:new T.Vector3()},stunt:{value:0}})
+  // Share the live local palette and the already painted gems of the
+  // three Lyra torii (monuments.shrine). The compact scattering pass asks
+  // only while enabled; there is no PointLight or scan of street props.
+  scene.userData.pcAirHaze=u.haze.value
+  scene.userData.pcAirBeacon=(car,out)=>{
+    const x=wrap(car.x),z=wrap(car.z)
+    if(Math.abs(x+480)>142||z<260||z>737)return
+    for(const shrine of lyraShrines){
+      const dx=shrine.x-x,dz=shrine.z+1-z,dist2=dx*dx+dz*dz
+      // Markedly shorter than the gap between shrines: never switches
+      // sources while visible, including at the boundary of the City tile.
+      if(dist2>=70*70)continue
+      out.set(car.x+dx,shrine.y+8.8,car.z+dz,1-smooth(48*48,70*70,dist2))
+      return
+    }
+  }
   const sky=new T.Mesh(new T.SphereGeometry(875,32,14),new T.ShaderMaterial({
     uniforms:u,side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 v;

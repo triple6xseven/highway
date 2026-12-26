@@ -37,6 +37,7 @@ import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
+import {createDevCameraRig,DEV_CAMERAS} from './dev-cameras.js'
 import {makePcAtmosphere} from './pc-atmosphere.js'
 import {makePcShadows,pcDirectionalShadow} from './pc-shadows.js'
 import {makePcEnvironmentReflection} from './pc-environment-reflection.js'
@@ -144,6 +145,14 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
 function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime,grain}){
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
+  const devRig=createDevCameraRig()
+  let devCamera='off',devCameraActive=false
+  function setDevCamera(id){
+    devCamera=DEV_CAMERAS.some(camera=>camera.id===id)?id:'off'
+    devRig.reset()
+    cityScene.render?.resetDevCamera?.()
+    dirty=true
+  }
   scene.fog=new T.Fog(0xf478a3,45,338)
   const lens=makeLens(renderer,{mobileSafePc:device.ios===true})
   const pcAir=makePcAtmosphere({mobileSafe:device.ios===true||device.android===true})
@@ -407,7 +416,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,godRays:!!u.pcRaysFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
-      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,filmic:pc.active&&e.filmic,saturation:pc.active?e.saturation:100}
+      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,filmic:pc.active&&e.filmic,fisheye:e.fisheye,aberration:e.aberration,saturation:pc.active?e.saturation:100}
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -416,7 +425,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcWaterFx.value)sky.releasePc()
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,filmic:e.filmic,saturation:e.saturation,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    lens.setOptics({aces:pc.active&&e.filmic,fisheye:e.fisheye,aberration:e.aberration})
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,filmic:pc.active&&e.filmic,saturation:e.saturation,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -637,7 +647,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,chaseMount,flightPose)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,chaseMount,flightPose,singleView?devCamera:'off')
+      devCameraActive=cityView3D.devCameraActive?.()??false
+      devRig.reset()
       pcMotionTaps=cityView3D.motionTaps?.()??0
       return
     }
@@ -1040,6 +1052,26 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       horizon=targetX=.5
     }
     mount.apply(camera,p,dt,shakeRoad&&!menu&&!reduced&&!studio&&!rear&&!race.cinematic,changed,fp||bonnet,false,cue)
+    devCameraActive=false
+    if(devCamera!=='off'&&singleView&&!menu&&!studio&&!rear&&!race.cinematic&&!race.worldReplay&&!p.prototype&&view==='chase'&&!look){
+      // Appearance-only experimental mounts operate in the local road frame.
+      // Ground height tracks a bank or grade; bound lateral travel to the
+      // playable corridor and preserve the stock camera when not selected.
+      const bounds=eclipse?eclipseCameraBounds:null
+      const edge=course?(course.halfWidth|| (course.index===16?10.3:4.18)):arcade?15.1:7.12
+      devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:heroY,z:0,heading:p.yaw,speed:p.v,slip:p.slip,dt,reset:changed,reduced,
+        grade:Math.tan(grade),tallWing:hero.userData.tallWing,
+        groundY:(x,z)=>{
+          if(banked){banked.surface(s-z,clamp(x,-banked.halfWidth,banked.halfWidth),cameraDeck);return cameraDeck.y-baseY}
+          return arcade?arcadeHeight(s-z)-arcadeHeight(s):-z*Math.tan(grade)
+        },
+        clearance:(x,y,z)=>{
+          const dx=x-p.x,min=bounds?bounds.min+1.6:-edge,max=bounds?bounds.max-1.6:edge
+          return dx>0?clamp((max-p.x)/dx,0,1):dx<0?clamp((min-p.x)/dx,0,1):1
+        }})
+      if(devCameraActive){horizon=.5;targetX=.5}
+    }else devRig.reset()
+    camera.fov=lens.framedFov(camera.fov)
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
@@ -1084,7 +1116,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(showFlight||supportExterior||sprung)effects.attach(hero,rev||p)
       staging?.menu?.(scene)
       crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
-      pcAir.update(scene,!!u.pcFogFx.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value)
+      pcAir.update(scene,!!u.pcFogFx.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value,null,match?.localAway?null:hero,s)
       pcMotionTaps=0
       const pcMotionEnabled=!!u.pcMotionFx.value&&!menu&&!reduced&&!studio&&!race.cinematic&&!race.ghost&&!race.worldReplay
       if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at,{capacity:phone?3:6})
@@ -1139,6 +1171,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       tmp.copy(model.position)
       tmp.y+=crests.labelHeight(1+i,1.55)
       tmp.project(camera)
+      lens.projectOptics?.(tmp)
       const depth=-model.position.z*u.direction.value
       // Keep the follower's marker on screen even when a steep grade
       // temporarily takes their car above the horizon or past the bonnet.
@@ -1194,7 +1227,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     },
     get cityVisualStatus(){return cityScene.state},warmGhost(shape,key){
       if(!surfaceSuspended&&!signal.aborted)pacer.warm(shape,key)
-    },customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    },customize,markers,adapt,setQuality,setRange,setDevCamera,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
       pacer.mount(node)
@@ -1255,6 +1288,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       chaseCamera:chaseMount.armed?{boomOffset:chaseMount.distance,shoulder:chaseMount.shoulder,fov:camera.fov,bank:chaseMount.horizon,load:chaseMount.load.value}:null,
+      devCamera:{selected:devCamera,active:devCameraActive,pose:devCameraActive?{position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),fov:camera.fov}:null},
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,

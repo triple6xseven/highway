@@ -37,7 +37,12 @@ function slices(bounds){
 const vertexShader=shadowed=>`
   ${shadowed?pcShadowGLSL:''}
   attribute float thickness;
-  uniform float seconds,dry;
+  uniform float seconds,dry,localAir,travel;
+  // Rigid WORLD -> presented chassis. The headlight pair is evaluated in
+  // metres and follows yaw/grade/bank, including first-person and jumps.
+  uniform mat4 worldToCar;
+  uniform vec3 bankTint;
+  uniform vec4 warmBeacon;
   uniform vec3 sunlight;
   varying vec4 medium;
   void main(){
@@ -50,13 +55,48 @@ const vertexShader=shadowed=>`
     vec3 delta=transpose(mat3(viewMatrix))*sight*position.z;
     vec3 world=cameraPosition+delta;
     gl_Position=projectionMatrix*vec4(sight*position.z,1.);
-    vec2 p=world.xz*.054;
+    vec2 p=(world.xz-vec2(0.,travel))*.054;
     float mist=.67+.19*sin(p.x+.31*p.y+seconds*.11)+.14*sin(p.y*.77-seconds*.08);
     // Keep a shallow, forward-visible layer even on elevated passes.
     float localHeight=1.-smoothstep(-2.,64.,delta.y);
     float density=dry*mist*(.00035+.0013*localHeight);
-    float alpha=1.-exp(-density*thickness*length(sight));
     vec3 scattering=vec3(.18,.16,.25);
+    if(localAir>.5){
+      // Low mist separates the first stand of trees from the next one.
+      // Keep gaps between veils rather than tinting the whole frame. The
+      // station offset keeps their phase on the road as its origin moves.
+      float curl=sin(.71*p.x+1.23*p.y+.18*world.y+seconds*.095);
+      float veil=smoothstep(.51,.91,mist+.17*curl);
+      // A thin, uneven inversion layer separated by clear air. Keep it
+      // below the skyline; glints on the bonnet and sky are not "graded".
+      float fold=.29*world.y+1.6*mist+.83*curl;
+      float shelf=1.-smoothstep(.18,.86,abs(sin(fold)));
+      float bank=veil*shelf*(1.-smoothstep(2.,21.,delta.y));
+      density*=1.+3.45*bank;
+      scattering=mix(scattering,bankTint,.86*bank);
+      // A low-beam twin fan; the lateral and vertical cutoffs have
+      // different widths. Suspended droplets reveal the beam. No billboard
+      // edge, additive fullscreen wash, extra pass, or extra shadow taps.
+      vec3 car=(worldToCar*vec4(world,1.)).xyz;
+      float reach=-car.z-2.0;
+      if(reach>0. && reach<43.){
+        float lane=abs(abs(car.x)-(.73+.026*reach))/(.49+.18*reach);
+        float height=(car.y-(.68-.012*reach))/(.37+.060*reach);
+        float section=max(0.,1.-lane*lane-height*height);
+        float strength=section*section*smoothstep(0.,2.2,reach)*
+          (1.-smoothstep(6.,43.,reach))*(.48+.85*mist);
+        scattering+=vec3(.78,.93,1.)*(9.*strength);
+      }
+      // The emissive shrine jewel is a real world position, not a halo
+      // glued to the lens. Shape its light into a soft pool below the gem.
+      if(warmBeacon.w>0.){
+        vec3 local=world-warmBeacon.xyz;
+        vec3 q=vec3(local.x*.105,(local.y+2.4)*.140,local.z*.105);
+        float pool=max(0.,1.-dot(q,q));
+        scattering+=vec3(1.,.34,.095)*(7.*pool*pool*warmBeacon.w);
+      }
+    }
+    float alpha=1.-exp(-density*thickness*length(sight));
     if(sunlight.y>.02){
       // Project each 3D sample along the authored sun direction onto a
       // drifting procedural cloud field. Clearings illuminate columns of fog.
@@ -110,12 +150,13 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     mesh.material.dispose()
     mesh=undefined
   }
-  function update(scene,enabled,seconds,submersion=0,sun=null){
+  function update(scene,enabled,seconds,submersion=0,sun=null,car=null,travel=0){
     if(!enabled){disable();return}
     const dry=1-T.MathUtils.clamp(submersion,0,1)
     if(dry<.001){if(mesh)mesh.visible=false;return}
     if(!mesh){
-      const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()},...shadowUniforms}
+      const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()},
+        localAir:{value:0},travel:{value:0},worldToCar:{value:new T.Matrix4()},bankTint:{value:new T.Color()},warmBeacon:{value:new T.Vector4()},...shadowUniforms}
       const material=new T.ShaderMaterial({uniforms,vertexShader:vertexShader(!!shadowUniforms),fragmentShader,
         transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:false,toneMapped:false})
       mesh=new T.Mesh(slices(mobileSafe?mobileBounds:fullBounds),material)
@@ -129,6 +170,24 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     mesh.visible=true
     const u=mesh.material.uniforms
     u.seconds.value=seconds;u.dry.value=dry
+    u.localAir.value=car?1:0;u.travel.value=travel
+    if(car){
+      car.updateWorldMatrix(true,false)
+      u.worldToCar.value.copy(car.matrixWorld).invert()
+      // Take the colour from the authored horizon (City publishes its
+      // dynamically blended sRGB triplet rather than scene.fog.color).
+      const haze=scene.userData.pcAirHaze
+      if(haze)u.bankTint.value.setRGB(haze.x,haze.y,haze.z,T.SRGBColorSpace)
+      else if(scene.fog?.color)u.bankTint.value.copy(scene.fog.color)
+      else u.bankTint.value.setRGB(.18,.16,.25)
+      // Preserve the local hue. Near-black fog is an extinction colour,
+      // not the brightness of airborne droplets illuminated by the skyline.
+      const tint=u.bankTint.value
+      tint.multiplyScalar(.63/(.055+Math.max(tint.r,tint.g,tint.b))).addScalar(.09)
+      const beacon=u.warmBeacon.value
+      beacon.w=0
+      scene.userData.pcAirBeacon?.(car.position,beacon)
+    }
     if(sun)u.sunlight.value.copy(sun)
     else u.sunlight.value.set(0,0,0)
   }

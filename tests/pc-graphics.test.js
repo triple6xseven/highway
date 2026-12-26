@@ -113,7 +113,10 @@ test('experimental groups persist across PC, stock and custom presets and saniti
   for(const id of ['saver','saver','pc','eco','custom','pc']){selectProfile(saved,id);assert.deepEqual(graphics.experimental,before)}
   const defaults=normalizeExperimentalGraphics({heatHaze:'false',playerShadow:0,saturation:999})
   assert.equal(defaults.heatHaze,false);assert.equal(defaults.playerShadow,false);assert.equal(defaults.saturation,125)
-  assert.equal(normalizeExperimentalGraphics().saturation,85)
+  assert.equal(normalizeExperimentalGraphics().saturation,100)
+  assert.equal(normalizeExperimentalGraphics().filmic,false)
+  assert.equal(normalizeExperimentalGraphics().fisheye,false)
+  assert.equal(normalizeExperimentalGraphics().aberration,false)
 })
 test('experimental select gates are independent and cannot unlock desktop passes on compact',()=>{
   const base={pc:true,experimental:{ssao:false,volumetricSmoke:false,dynamicReflections:true,carFinish:true,sunShadows:false,motionBlur:false}}
@@ -125,4 +128,15 @@ test('experimental select gates are independent and cannot unlock desktop passes
   assert.equal(noPaint.dynamicCarReflection,false);assert.equal(noPaint.ambientOcclusion,true)
   const phone=pcEffectBudget(renderPlan(devices[1],'ultra',normalizeGraphics({pc:true})),0)
   assert.equal(phone.desktopFull,false);assert.equal(phone.ambientOcclusion,false)
+})
+
+test('new optics opt-in is independent; migrate the old PC grade once',()=>{
+  let e=normalizeExperimentalGraphics({filmic:true,saturation:85})
+  assert.equal(e.filmic,false);assert.equal(e.saturation,100)
+  assert.equal(e.fisheye,false);assert.equal(e.aberration,false)
+  e=normalizeExperimentalGraphics({...e,filmic:true,fisheye:true,aberration:true,saturation:70})
+  assert.equal(e.filmic,true);assert.equal(e.saturation,70)
+  assert.equal(e.fisheye,true);assert.equal(e.aberration,true)
+  const saved={graphics:normalizeGraphics({experimental:e}),quality:'high',drawDistance:'auto'}
+  for(const id of ['pc','pc','saver','saver','ultra','pc']){selectProfile(saved,id);assert.deepEqual(saved.graphics.experimental,e)}
 })

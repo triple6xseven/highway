@@ -29,7 +29,7 @@ try{
   s.add(new T.Mesh(new T.PlaneGeometry(2,2),space));lens.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0))
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU)
   function draw(pc,intensity=1,aa='none'){
-    space.uniforms.intensity.value=intensity;lens.resize(96,48,'auto',aa,pc);lens.draw(s,v)
+    space.uniforms.intensity.value=intensity;lens.resize(96,48,'auto',aa,pc,false,{filmic:pc});lens.draw(s,v)
     const row=new Uint8Array(96*4);gl.readPixels(0,24,96,1,gl.RGBA,gl.UNSIGNED_BYTE,row)
     const red=n=>row[4*n];return {center:red(48),edge:red(37),dark:red(0),glError:gl.getError(),samples:lens.samples(),row:Array.from(row).join(',')}
   }
@@ -42,7 +42,7 @@ try{
   // Simulate a driver without float render targets, without changing shader support.
   const second=makeLens(r),get=gl.getExtension.bind(gl)
   gl.getExtension=name=>name==='EXT_color_buffer_float'?null:get(name)
-  second.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0));second.resize(96,48,'auto','none',true);second.draw(s,v)
+  second.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0));second.resize(96,48,'auto','none',true,false,{filmic:true});second.draw(s,v)
   const pix=new Uint8Array(4);gl.readPixels(48,24,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix)
   const fallback={center:pix[0],glError:gl.getError()};gl.getExtension=get
   // iOS compatibility: use a real single-sample normalized target for
@@ -59,7 +59,7 @@ try{
   function read(lens,pc,quality='ultra',filter='auto',intensity=1,lightning=0){
     records.length=0
     space.uniforms.intensity.value=intensity;flash.y=lightning
-    lens.resize(96,48,quality,filter,pc);lens.draw(s,v)
+    lens.resize(96,48,quality,filter,pc,false,{filmic:pc});lens.draw(s,v)
     const row=new Uint8Array(96*4);gl.readPixels(0,24,96,1,gl.RGBA,gl.UNSIGNED_BYTE,row)
     return {row:Array.from(row).join(','),center:row[48*4],target:records[0],error:gl.getError()}
   }

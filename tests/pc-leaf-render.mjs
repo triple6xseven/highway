@@ -28,7 +28,7 @@ try{
    const {palm}= (await import('/src/island-assets.js')).islandGeometry(await new GLTFLoader().loadAsync('/public/islands.glb'))
    const r=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setSize(680,500,false)
    const scene=new T.Scene();scene.background=new T.Color(0x515151)
-   const u={reach:{value:5000},haze:{value:new T.Vector3(.2,.3,.4)},submerged:{value:0},abyss:{value:0},storm:{value:new T.Vector4()},pcEffects:{value:0}}
+   const u={reach:{value:5000},haze:{value:new T.Vector3(.2,.3,.4)},submerged:{value:0},abyss:{value:0},storm:{value:new T.Vector4()},lampOrigin:{value:new T.Vector4(0,9,1,0)},pcEffects:{value:0}}
    const gen=makePalms(scene,u,palm,()=>{});let go;do{go=gen.next()}while(!go.done)
    const update=go.value,mesh=scene.children,frustum=new T.Frustum(...Array.from({length:6},()=>new T.Plane(new T.Vector3(1,0,0),1e6)))
    const updateAll=()=>update({player:{x:0,z:0},time:0},frustum,false,false)
@@ -41,6 +41,17 @@ try{
      camera.position.set(3.2,4.2,16);camera.lookAt(0,4.8,0)
      isolate();const old=snap(camera)
      u.pcEffects.value=1;isolate();const on=snap(camera),pc=target.material
+     let litNeedles=0
+     if(index===1){
+       // An actual projected headlamp cone lights the low branches only
+       // when it is aimed at the tree, not when it points away.
+       pc.uniforms.firLampHeight.value=1.6
+       const toward=snap(camera);u.lampOrigin.value.z=-1;const away=snap(camera)
+       for(let i=0;i<toward.p.length;i+=4)
+         if(toward.p[i+2]>away.p[i+2]+2)litNeedles++
+       if(litNeedles<=20)throw Error('Missing local headlight receiver: '+litNeedles)
+       u.lampOrigin.value.z=1;pc.uniforms.firLampHeight.value=-1.e4
+     }
      const shader=pc.fragmentShader
      // Hold optical depth fixed without changing the mask, normals or
      // lighting. Real foliage must respond to its authored depth gradient.
@@ -53,7 +64,10 @@ try{
        depthChanges+=Math.max(...[0,1,2].map(j=>Math.abs(fixed.p[i+j]-on.p[i+j])))>2
      pc.fragmentShader=shader.replace(/gl_FragColor=vec4\(mix\(lit[^;]+;/,'gl_FragColor=vec4(blade,0.,0.,1.);')
      pc.needsUpdate=true
-     const mask=snap(camera);pc.fragmentShader=shader;pc.needsUpdate=true
+     // Capture the original authored blade footprint, not its near PC cutout:
+     // a newly exposed background/trunk pixel was previously covered by needles.
+     u.submerged.value=1;const mask=snap(camera);u.submerged.value=0
+     pc.fragmentShader=shader;pc.needsUpdate=true
      let changed=0,claimed=0,wood=0,woodChanges=0,bladePixels=0
      for(let i=0;i<on.p.length;i+=4){
        const blade=mask.p[i]>200&&mask.p[i+1]<4&&mask.p[i+2]<4
@@ -66,7 +80,7 @@ try{
      u.submerged.value=1;const deep=snap(camera);u.submerged.value=0
      u.pcEffects.value=0;isolate();const back=snap(camera)
      let restored=0,deepChanged=0;for(let i=0;i<old.p.length;i++){if(old.p[i]!==back.p[i])restored++;if(old.p[i]!==deep.p[i])deepChanged++}
-     reports.push({index,changed,claimed,wood,woodChanges,bladePixels,restored,deepChanged,depthChanges,draws:[old.draw,on.draw],tris:[old.tris,on.tris],sameStock:target.material===stock,error:r.getContext().getError()})
+     reports.push({index,litNeedles,changed,claimed,wood,woodChanges,bladePixels,restored,deepChanged,depthChanges,draws:[old.draw,on.draw],tris:[old.tris,on.tris],sameStock:target.material===stock,error:r.getContext().getError()})
    }
    // A controlled two-sided optical sheet independently checks directional
    // illumination, grazing attenuation and Beer-Lambert thickness.

@@ -72,3 +72,22 @@ test('desktop medium borrows the same cascade uniforms; compact and detached pat
   full.update(a,true,21,0,sun);assert.equal(a.children[0].material.uniforms.pcShadowReady,uniforms.pcShadowReady)
   compact.dispose();full.dispose()
 })
+
+test('local headlight frame follows the actual banked chassis; the street beacon cannot leak to a different world',()=>{
+  const a=new Scene(),b=new Scene(),air=makePcAtmosphere(),car=new Scene()
+  const bank={x:.63,y:.28,z:.49}
+  a.userData.pcAirHaze=bank
+  a.userData.pcAirBeacon=(position,beacon)=>beacon.set(position.x+8,17,position.z-11,.7)
+  car.position.set(-7,12,23);car.rotation.set(-.19,1.3,.24,'YXZ')
+  a.add(car);air.update(a,true,7,0,null,car)
+  const {geometry,material}=a.children.at(-1),u=material.uniforms
+  assert.equal(u.localAir.value,1);assert.deepEqual(u.warmBeacon.value.toArray(),[1,17,12,.7])
+  const mounted=new Vector3(.73,.68,-2).applyMatrix4(car.matrixWorld)
+  assert(mounted.applyMatrix4(u.worldToCar.value).distanceTo(new Vector3(.73,.68,-2))<1e-10)
+  car.rotation.y+=Math.PI;air.update(b,true,8,0,null,car,419.2)
+  assert.equal(b.children[0].geometry,geometry);assert.equal(b.children[0].material,material)
+  assert.equal(u.warmBeacon.value.w,0);assert.equal(u.travel.value,419.2)
+  assert(new Vector3(.73,.68,-2).applyMatrix4(car.matrixWorld).applyMatrix4(u.worldToCar.value).distanceTo(new Vector3(.73,.68,-2))<1e-10)
+  air.update(b,true,9);assert.equal(u.localAir.value,0);assert.equal(u.travel.value,0)
+  air.update(b,false,10);assert.equal(b.children.length,0)
+})

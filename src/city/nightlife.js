@@ -233,7 +233,10 @@ export function* makePalms(scene,u,geometry,brush){
       if((u.pcFoliage??u.pcEffects)?.value){
         if(trees.visible){
           pcSupported??=kind==='pine'||supportsPalmBlades(geo)
-          if(pcSupported)trees.material=pcMaterial??=cityLeafMaterial(material,kind)
+          if(pcSupported){
+            trees.material=pcMaterial??=cityLeafMaterial(material,kind)
+            if(kind==='pine')pcMaterial.uniforms.firLampHeight.value=(p.altitude??-1.e4)+(p.airY||0)+.72
+          }
         }
       }else releasePc()
       if(!trees.visible)return

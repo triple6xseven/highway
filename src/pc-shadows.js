@@ -117,14 +117,19 @@ export const pcSurfaceShadowGLSL=`
   }
   float pcSurfaceShadow(vec3 world,vec3 worldDX,vec3 worldDY){
     if(pcShadowReady<.5)return 1.;
-    vec4 n=pcShadowNearView*vec4(world,1.),f=pcShadowFarView*vec4(world,1.);
-    vec3 nearUV=.5+.5*n.xyz/n.w,farUV=.5+.5*f.xyz/f.w;
-    vec2 sn=pcReceiverSlope(pcShadowNearView,worldDX,worldDY),sf=pcReceiverSlope(pcShadowFarView,worldDX,worldDY);
     float d=-(viewMatrix*vec4(world,1.)).z;
     if(d<0.||d>=${far}.)return 1.;
     float nearVisibility=1.,farVisibility=1.;
-    if(d<${split+blend}.)nearVisibility=pcSurfaceSample(pcShadowNear,nearUV,sn,.045/${lightDepth}.);
-    if(d>${split-blend}.)farVisibility=pcSurfaceSample(pcShadowFar,farUV,sf,.11/${lightDepth}.);
+    // Compute only the participating cascade(s). The caller already took
+    // its screen derivatives unconditionally, before its material branch.
+    if(d<${split+blend}.){
+      vec4 n=pcShadowNearView*vec4(world,1.);
+      nearVisibility=pcSurfaceSample(pcShadowNear,.5+.5*n.xyz/n.w,pcReceiverSlope(pcShadowNearView,worldDX,worldDY),.045/${lightDepth}.);
+    }
+    if(d>${split-blend}.){
+      vec4 f=pcShadowFarView*vec4(world,1.);
+      farVisibility=pcSurfaceSample(pcShadowFar,.5+.5*f.xyz/f.w,pcReceiverSlope(pcShadowFarView,worldDX,worldDY),.11/${lightDepth}.);
+    }
     float visible=mix(nearVisibility,farVisibility,smoothstep(${split-blend}.,${split+blend}.,d));
     return 1.-.56*pcShadowStrength*(1.-visible)*(1.-smoothstep(${far-5}.,${far}.,d));
   }

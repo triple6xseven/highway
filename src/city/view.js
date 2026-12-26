@@ -1,3 +1,4 @@
+import {createDevCameraRig} from '../dev-cameras.js'
 import {replayInk} from '../replay/print.js'
 import {liveTread,treadSmoke} from './tyre-cue.js'
 import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
@@ -67,6 +68,8 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
 export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows,pcEnvironment){
   const {scene,sky,ground,markers,facade}=shell
   const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
+  const devRig=createDevCameraRig()
+  let devCameraActive=false
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
   scene.updateMatrixWorld(true)
@@ -98,7 +101,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
   const beacon=raceBeacon(scene,facade,Geometry)
-  const arena=lastLightView(scene,u,Geometry),names=lightNames()
+  const arena=lastLightView(scene,u,Geometry),names=lightNames(anchor=>lens.projectOptics(anchor))
   let naming=false
   const town=new T.Group()
   town.add(...scene.children)
@@ -209,6 +212,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const normal=peer.remote.prototype===heli||car.userData.tallWing?3.12:2.25
       anchor.y+=crests?.labelHeight(1+i,normal)??normal
       anchor.project(camera)
+      lens.projectOptics(anchor)
       if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
         shown=true
         driverMark(tag,peer.friend,peer.gap)
@@ -311,7 +315,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera(),mountainChase=passChase(),nitroView=new NitroView()
   let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView='',ignoreLaunch=null
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit,chaseMount,flightPose){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit,chaseMount,flightPose,devCamera='off'){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
@@ -441,7 +445,21 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const offset=mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view,cinema?chaseMount:null)
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true,push)
     if(g.cinematic)positionShot(camera,g)
-    commitCityProjection(camera,w,h,offset)
+    devCameraActive=false
+    if(devCamera!=='off'&&view==='chase'&&!test&&!g.lookBack&&!g.cinematic&&!g.worldReplay&&!g.splitTags&&!look){
+      devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:p.altitude,z:p.z,heading:p.azimuth,speed:p.v,slip:p.slip,dt,reset,reduced,
+        grade:p.grade,tallWing:hero.userData.tallWing,
+        groundY:(x,z)=>p.ridge?p.altitude-p.airY+((z-p.z)*(-Math.cos(p.azimuth))+(x-p.x)*Math.sin(p.azimuth))*p.grade:elevation(x,z),
+        clearance:(x,y,z)=>{
+          const dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
+          if(len<.001)return 1
+          if(p.ridge){const {fx,fz,side,width}=g.ground,lateral=fx*dz-fz*dx
+            return Math.abs(lateral)<.001?1:clamp((width-.39-Math.sign(lateral)*side)/Math.abs(lateral),0,1)}
+          return clamp(boomLength(p,-dx/len,dz/len,p.altitude+1.12,y-(p.altitude+1.12),len,g.streets?.shelters)/len,0,1)
+        }})
+    }else devRig.reset()
+    camera.fov=lens.framedFov(camera.fov)
+    commitCityProjection(camera,w,h,devCameraActive?undefined:offset)
     camera.updateMatrixWorld()
     const viewProjection=matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     rain.apply(scene,g,eco,reduced,dt)
@@ -505,7 +523,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null)
+        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero)
         pcMotionTaps=0
         const motionEnabled=!!u.pcFullEffects?.value&&!!(u.pcMotionFx?.value??1)&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
@@ -559,6 +577,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.warmEffects=warm=>warm(jets.shaderMeshes,scene)
   render.effectMeshes=jets.shaderMeshes
   render.releasePc=()=>{palms.releasePc();releaseMotion();releaseReflection()}
+  render.devCameraActive=()=>devCameraActive
+  render.resetDevCamera=()=>devRig.reset()
   render.releaseMotion=releaseMotion
   render.motionTaps=()=>pcMotionTaps
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)

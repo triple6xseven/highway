@@ -44,7 +44,28 @@ try{
       full.update(scene,true,20,0,sun);const desktop=read()
       full.dispose();compact.update(scene,true,20,0,sun);const mobile=read()
       const calls=renderer.info.render.calls
-      compact.dispose();const restored=read()
+      // Same camera, air mass and opaque blocker. Only rotate the car to
+      // distinguish a real chassis-space source from a screen-space wash.
+      const car=new T.Object3D()
+      car.position.set(x,camera.position.y-2.7,z-5)
+      const turned=[]
+      for(const volume of [compact,full]){
+        compact.dispose()
+        volume.update(scene,true,20,0,sun,car)
+        const forward=read()
+        car.rotation.y=Math.PI
+        volume.update(scene,true,20,0,sun,car)
+        const back=read()
+        let lit=0,blocked=0,peak=0
+        for(let i=0;i<back.length;i+=4){
+          const d=Math.max(Math.abs(forward[i]-back[i]),Math.abs(forward[i+1]-back[i+1]),Math.abs(forward[i+2]-back[i+2]))
+          lit+=d>=3;peak=Math.max(peak,d)
+          if(baseline[i+1]>baseline[i]&&baseline[i+1]>baseline[i+2]&&d>0)blocked++
+        }
+        turned.push({lit,blocked,peak})
+        car.rotation.y=0;volume.dispose()
+      }
+      const restored=read()
       let protectedPixels=0,desktopBlocked=0,mobileBlocked=0,desktopChanged=0,mobileChanged=0,n=0,delta=0,maxDelta=0,restoredChanged=0
       for(let i=0;i<baseline.length;i+=4){
         const blocked=baseline[i+1]>baseline[i]&&baseline[i+1]>baseline[i+2]
@@ -60,7 +81,7 @@ try{
         else {n++;desktopChanged+=d>0;mobileChanged+=m>0;delta+=c;maxDelta=Math.max(maxDelta,c)}
       }
       cases.push({w,h,location,protectedPixels,desktopBlocked,mobileBlocked,desktopChanged,mobileChanged,
-        meanDelta:delta/n,maxDelta,restoredChanged,calls,error:gl.getError()})
+        meanDelta:delta/n,maxDelta,restoredChanged,calls,turned,error:gl.getError()})
       block.geometry.dispose();block.material.dispose()
     }
     renderer.dispose()
@@ -73,6 +94,7 @@ try{
     assert.equal(row.restoredChanged,0)
     assert.equal(row.calls,2);assert.equal(row.error,0)
     assert(row.meanDelta<20)
+    for(const result of row.turned){assert(result.lit>20,JSON.stringify(row));assert.equal(result.blocked,0)}
   }
   console.log(JSON.stringify(rows))
 }finally{await browser?.close();await server.close()}

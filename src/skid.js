@@ -94,6 +94,20 @@ export function setTyreSmokeVolume(mesh,enabled,full=false,sun=null){
   material.fragmentShader=fragment
   material.needsUpdate=true
 }
+function prepareSmokeDraw(renderer,scene,view){
+  const m=this.material
+  const mark=bindSmokeDepth(renderer,scene,view,m.uniforms,m.fragmentShader===tyreVolumeLitFragment)
+  // Scene RGB is the usual straight-alpha blend on both paths. Only when
+  // a desktop AO resolve will consume it, use spare *destination* alpha
+  // for remaining background transmission: T(new) = T(old) * (1-a).
+  const blend=mark?T.CustomBlending:T.NormalBlending
+  if(m.blending===blend)return
+  m.blending=blend
+  if(mark){
+    m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor
+    m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneMinusSrcAlphaFactor
+  }
+}
 // A remote ghost needs only the cloud layer, not a second ribbon/spark
 // simulation. Share the existing smoke field and shader; one transparent
 // instanced draw, no per-ghost density texture or render target.
@@ -106,9 +120,7 @@ export function makeTyreSmoke(count){
   }))
   mesh.frustumCulled=mesh.visible=false
   mesh.renderOrder=1
-  mesh.onBeforeRender=(renderer,scene,view)=>{
-    if(mesh.material.fragmentShader===tyreVolumeLitFragment)bindSmokeDepth(renderer,scene,view,uniforms)
-  }
+  mesh.onBeforeRender=prepareSmokeDraw
   return mesh
 }
 const sparkVertex=`
@@ -200,9 +212,7 @@ export function makeSkid(scene,at,space=null,pcEffects=null,pcLit=null,sun=null)
   }
   const tread=layer(tracks(),markVertex,markFragment,-3)
   const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
-  smoke.onBeforeRender=(renderer,scene,view)=>{
-    if(smoke.material.fragmentShader===tyreVolumeLitFragment)bindSmokeDepth(renderer,scene,view,uniforms)
-  }
+  smoke.onBeforeRender=prepareSmokeDraw
   const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
   const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,front:false,

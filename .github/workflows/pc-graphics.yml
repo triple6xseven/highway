@@ -23,6 +23,11 @@ jobs:
       - name: PC toggle, restore and landscape touch/desktop
         run: node tests/pc-graphics-live.mjs
         timeout-minutes: 4
+      - name: Developer Camera Lab and lens controls
+        run: |
+          node tests/dev-camera-menu-live.mjs
+          node tests/lens-optics-render.mjs
+        timeout-minutes: 5
       - name: Real City frame restoration with PC on/off
         run: node tests/pc-city-render.mjs
         timeout-minutes: 3
@@ -37,6 +42,7 @@ jobs:
       - name: Real dynamic environment cube and car clearcoat
         run: |
           node tests/pc-environment-reflection-render.mjs
+          node tests/pc-environment-reuse-render.mjs
           node tests/pc-car-environment-render.mjs
           node tests/pc-environment-city-live.mjs
         timeout-minutes: 5
@@ -75,6 +81,7 @@ jobs:
           node tests/pc-tyre-volume-render.mjs
           node tests/pc-tyre-light-render.mjs
           node tests/pc-smoke-depth-render.mjs
+          node tests/pc-smoke-occlusion-render.mjs
           node tests/pc-heat-render.mjs
           node tests/pc-heat-depth-render.mjs
         timeout-minutes: 5

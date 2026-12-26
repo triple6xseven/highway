@@ -116,6 +116,8 @@ import './interface-size.css'
 import {installInterfaceSize} from './interface-size.js'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
+import {installDeveloperMenu} from './dev-menu.js'
+import './dev-menu.css'
 
 installViewport()
 const el=id=>document.getElementById(id)
@@ -470,6 +472,12 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
+const devMenu=installDeveloperMenu({build:__RIDE_BUILD__,onSelect(id){
+  if(id!=='off'&&saved.view!=='chase')camera('chase',true)
+  world?.setDevCamera(id)
+  dirtyFrame=true
+  sync()
+}})
 const {spot:linkedSpot,mountain:linkedMountain}=markRide()
 function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
@@ -1653,7 +1661,8 @@ function finish(){
     }
   }
 }
-function camera(selection){
+function camera(selection,keepDev=false){
+  if(!keepDev)devMenu.disable()
   input.changeView()
   setRear(false)
   const views=Object.keys(rideCameras)
@@ -1770,7 +1779,7 @@ click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 click('turnPass',()=>turnPass())
 for(const button of el('camera').children)button.onclick=()=>{
-  if(button.dataset.value!==saved.view)camera(button.dataset.value)
+  if(button.dataset.value!==saved.view||devMenu.selection()!=='off')camera(button.dataset.value)
 }
 click('switchView',camera)
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
@@ -2607,6 +2616,7 @@ async function start(){
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
+  world.setDevCamera(devMenu.selection())
   const recovery=graphicsRecovery(el('graphicsRecovery'),el('resume'),()=>location.reload())
   el('canvas').addEventListener('webglcontextlost',event=>{
     if(graphicsPage.closed)return

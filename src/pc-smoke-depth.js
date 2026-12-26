@@ -8,25 +8,25 @@ export const smokeDepthPixelLimit=4200000
 const activeScopes=new WeakMap()
 export function makeSmokeDepth(renderer){
   const gl=renderer.getContext()
-  let target,frame=null,copy,copyFbo,copied=false,attempted=false,copies=0,failedWidth=0,failedHeight=0
+  let target,frame=null,copy,copyFbo,copied=false,attempted=false,copies=0,maskUsed=false,failedWidth=0,failedHeight=0
   const viewport=new T.Vector4()
   function release(){
     end()
     copy?.dispose();copy=copyFbo=undefined;failedWidth=failedHeight=0
   }
-  function begin(scene,view,destination){
+  function begin(scene,view,destination,maskAO=false){
     end()
     const projection=view.projectionMatrix.elements
     if(typeof gl.blitFramebuffer!=='function'||!view.isPerspectiveCamera||projection[11]!==-1||projection[10]>=-1||projection[14]>=0||destination.samples!==0||destination.depthTexture?.type!==T.UnsignedIntType||
       destination.depthTexture.format!==T.DepthFormat||destination.stencilBuffer||
       destination.width*destination.height>smokeDepthPixelLimit||gl.isContextLost()){release();return}
     target=destination
-    frame={scene,view}
+    frame={scene,view,maskAO}
     activeScopes.set(renderer,bind)
   }
   function end(){
     if(activeScopes.get(renderer)===bind)activeScopes.delete(renderer)
-    target=frame=null;copied=attempted=false
+    target=frame=null;copied=attempted=maskUsed=false
   }
   function capture(){
     const w=target.width,h=target.height
@@ -62,8 +62,10 @@ export function makeSmokeDepth(renderer){
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,draw);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read)
     }
   }
-  function bind(scene,view,uniforms){
+  function bind(scene,view,uniforms,needsDepth){
     if(!frame||scene!==frame.scene||view!==frame.view||renderer.getRenderTarget()!==target)return
+    if(frame.maskAO)maskUsed=true
+    if(!needsDepth)return frame.maskAO
     if(!attempted){
       attempted=true
       try{copied=capture()}catch{
@@ -72,17 +74,18 @@ export function makeSmokeDepth(renderer){
         copied=false
       }
     }
-    if(!copied||gl.isContextLost())return
+    if(!copied||gl.isContextLost())return frame.maskAO
     const p=view.projectionMatrix.elements
     uniforms.smokeDepth.value=copy.depthTexture
     uniforms.smokeProjection.value.set(p[10],p[14],view.near)
     uniforms.smokeDepthLive.value=1
+    return frame.maskAO
   }
-  return {begin,end,release,report:()=>({copies,allocatedPixels:copy?copy.width*copy.height:0})}
+  return {begin,end,release,maskUsed:()=>maskUsed,report:()=>({copies,allocatedPixels:copy?copy.width*copy.height:0})}
 }
 
-export function bindSmokeDepth(renderer,scene,view,uniforms){
+export function bindSmokeDepth(renderer,scene,view,uniforms,needsDepth=true){
   uniforms.smokeDepthLive.value=0
   uniforms.smokeDepth.value=null
-  activeScopes.get(renderer)?.(scene,view,uniforms)
+  return !!activeScopes.get(renderer)?.(scene,view,uniforms,needsDepth)
 }
