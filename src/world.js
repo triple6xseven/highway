@@ -433,7 +433,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,headlightSurfaces:!!u.pcHeadlightFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
-      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration}
+      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration,rideVhs:e.rideVhs}
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -669,7 +669,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null,titleTape=false){
     if(surfaceSuspended||lifetime.signal.aborted)return
     lens.setOpticsContext(!menu)
-    if(!menu||!titleTape)lens.setTitleTape(false)
+    if(!menu&&plan.experimental.rideVhs)lens.setRideTape(true,reduced?0:u.clock.value+dt)
+    else if(!menu||!titleTape)lens.setTitleTape(false)
     // One bounded numeric frame for the actual Bassline ride, shared by
     // asphalt, architectural lights and sky. Preview/reduced motion/other
     // modes never keep the preceding station's energy or invent a tempo.
@@ -1357,7 +1358,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,
       pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),
       pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,
-      pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,titleTapeActive:lens.activeTitleTape()}},
+      pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,titleTapeActive:lens.activeTitleTape(),rideTapeActive:lens.activeRideTape()}},
     report(){
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
@@ -1367,6 +1368,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       renderViewport:[w,h],pcTier:plan.pcTier,effectiveAA:renderAA==='none'?'none':lens.samples()>0?'msaa+fxaa':'fxaa',
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),fisheyeMode:lens.activeFisheyeMode(),cameraFov:camera.fov,titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),fisheyeMode:lens.activeFisheyeMode(),cameraFov:camera.fov,titleTapeActive:lens.activeTitleTape(),rideTapeActive:lens.activeRideTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

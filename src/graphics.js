@@ -20,14 +20,14 @@ export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
   fog:true,aerialDepth:true,godRays:true,lampScattering:true,directLighting:true,headlightSurfaces:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
-  bloom:true,fisheye:false,fisheyeOG:false,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE,fisheyeStrength:DEFAULT_FISHEYE,aberration:false
+  bloom:true,fisheye:false,fisheyeOG:false,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE,fisheyeStrength:DEFAULT_FISHEYE,aberration:false,rideVhs:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
   foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
   playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
   fog:'Volumetric fog',aerialDepth:'Layered aerial depth (requires fog)',godRays:'Daylight god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',directLighting:'City direct material lighting',headlightSurfaces:'Vehicle headlight surfaces',volumetricSmoke:'Volumetric tyre smoke',
-  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',fisheyeOG:'OG fisheye',aberration:'Chromatic aberration'
+  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',fisheyeOG:'OG fisheye',aberration:'Chromatic aberration',rideVhs:'VHS effect'
 }
 export function normalizeExperimentalGraphics(source){
   const out={...experimentalGraphicsDefaults}
@@ -356,9 +356,9 @@ export function installGraphics(saved,device,apply){
   const experimentalCounts=[...experimental.querySelectorAll('.experimentalCount')]
   const optics=document.createElement('section')
   optics.id='opticsOptions'
-  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration'].map(key=>
+  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration','rideVhs'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
-     '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Both are off by default, even in PC; neither affects the title screen or HUD.</p>'
+     '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Both are off by default, even in PC. VHS grades the ride, including City and Downhill, separately from the title demo. Text and controls stay sharp.</p>'
   get('advancedGraphics').after(optics)
   const fishRange=get('fisheyeStrength'),fishValue=fishRange.previousElementSibling
   const wideRange=get('fisheyeWideStrength'),wideValue=wideRange.previousElementSibling

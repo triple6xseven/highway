@@ -71,12 +71,13 @@ try{
         if(gl.getError()!==0)throw Error('WebGL error');return bytes
       }
       sourceChart('flat');const a=draw(false),b=draw(true,0,true),held=draw(true,0,true),moving=draw(true,3,true),off=draw(false)
-      let minInterior=255,motion=0,restore=0,repeat=0,rim=0,centre=0,centreN=0
+      let minInterior=255,minEdge=255,motion=0,restore=0,repeat=0,rim=0,centre=0,centreN=0
       const changed=Array(9).fill(0),total=Array(9).fill(0)
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=(y*w+x)*4,u=(x+.5)/w,v=(y+.5)/h,d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);const tile=Math.floor(u*3)+3*Math.floor(v*3)
         total[tile]++;if(d>=6)changed[tile]++
         if(u>.06&&u<.94&&v>.06&&v<.94)minInterior=Math.min(minInterior,b[i],b[i+1],b[i+2])
+        if(x===0||y===0||x===w-1||y===h-1)minEdge=Math.min(minEdge,b[i],b[i+1],b[i+2])
         if(x===0&&y===0)rim=b[i]
         if(u>.45&&u<.55&&v>.45&&v<.55){centre+=b[i];centreN++}
         for(let j=0;j<3;j++){motion+=b[i+j]!==moving[i+j];restore+=a[i+j]!==off[i+j];repeat+=b[i+j]!==held[i+j]}
@@ -96,12 +97,13 @@ try{
         sourceChart('chart');const sheet=document.createElement('canvas');sheet.width=w*2;sheet.height=h;const c=sheet.getContext('2d');draw(false);c.drawImage(canvas,0,0);draw(true,3);c.drawImage(canvas,w,0);proof=sheet.toDataURL('image/png').split(',')[1]
       }
       gl.getExtension('WEBGL_lose_context')?.loseContext()
-      return {proof,report:{w,h,minInterior,rim,centre:Math.round(centre/centreN),tileCoverage:changed.map((n,i)=>+(n/total[i]).toFixed(3)),silhouette,motion,restore,repeat,chromaDelta}}
+      return {proof,report:{w,h,minInterior,minEdge,rim,centre:Math.round(centre/centreN),tileCoverage:changed.map((n,i)=>+(n/total[i]).toFixed(3)),silhouette,motion,restore,repeat,chromaDelta}}
     },{source:titleTapeGLSL,w,h,save:!!process.env.TITLE_TAPE_PROOF&&w>h})
     console.log(JSON.stringify(report))
     assert.equal(report.silhouette,0);assert.equal(report.restore,0);assert.equal(report.repeat,0)
     assert(report.tileCoverage.every(v=>v>.7),'including centre, even for full-frame subject')
-    assert(report.minInterior>100,'no black holes or striped dropout on bright glass');assert(report.rim<report.centre*.6)
+    assert(report.minInterior>100,'no black holes or striped dropout on bright glass')
+    assert(report.minEdge>report.centre*.77&&report.rim>report.centre*.8,'no artificial bezel or clipped corners, even on the last pixel')
     assert(report.motion>w*h&&report.chromaDelta>8,'moving tracking/grain and measurable chroma delay')
     if(proof)await writeFile(process.env.TITLE_TAPE_PROOF,Buffer.from(proof,'base64'))
   }
