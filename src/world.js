@@ -604,7 +604,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
         shellReady(shell.scene)
-        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir,pcShadows,pcEnvironment)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir,pcShadows,pcEnvironment,phone)
         complete=typeof render==='function'
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
@@ -1126,7 +1126,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(course){
       sky.releasePc()
       road.finishMountain(camera.position)
-      touge??=makeTouge(mountains,u)
+      touge??=makeTouge(mountains,u,null,undefined,phone)
       selectScenery(touge)
       touge(camera,course,s,null,null,behind)
     }else sky(camera,s,!menu)
