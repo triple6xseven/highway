@@ -309,10 +309,11 @@ export class City {
   line=new StreetLine()
   streets=new StreetState()
   wheels=new WheelContact()
-  hunt=new RelicHunt()
+  hunt
   trafficFlow=new TrafficPasses()
   trafficOffset=0
-  constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null,nitroRule=null){
+  constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null,nitroRule=null,huntStorage){
+    this.hunt=new RelicHunt(huntStorage)
     this.seed=seed
     this.match=match
     this.openLAN=open
