@@ -1275,8 +1275,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   return {renderer,draw,warmCity,trimParkedScenery:retainedScenery.staticFrame,requestCityVisuals(ms){
       return surfaceSuspended||signal.aborted?'pending':cityScene.requestDrive(ms)
     },
-    warmRideEffects(city){
+    warmRideEffects(city,idleGeometry=null){
       if(surfaceSuspended||signal.aborted||viewport||filmFormat||graphics.saver)return
+      // The immutable rain attributes are independent of program readiness.
+      // Do not upload them from the stopped City map, a live transition,
+      // or a hidden page. The caller grants only a spare Home callback.
+      if(!city&&rain.geometryWarmPending&&idleGeometry?.()&&!document.hidden&&!gl.isContextLost()&&rain.warmGeometry(lens.uploadGeometry))return
       // Only link one weather program on a spare menu callback, with
       // KHR_parallel_shader_compile. Never gate play on compilation.
       if(phone&&rain.allowed&&rainWarm.step(rain.shaderMeshes,scene))return

@@ -31,3 +31,16 @@ test('cleanup of a displaced owner can reenter, but cannot settle the newer owne
   owner.cancel()
   assert.deepEqual(released,['split','prepare','drive'])
 })
+
+test('spare menu work must wait until the transition finishes or cancels',()=>{
+  const owner=createHandoffOwner()
+  assert(!owner.busy)
+  const ticket=owner.begin('prepare',()=>assert(owner.busy,'settling still owns the transition'))
+  assert(owner.busy)
+  owner.finish(ticket,()=>assert(!owner.busy))
+  assert(!owner.busy)
+  owner.begin('split')
+  assert(owner.busy)
+  owner.cancel()
+  assert(!owner.busy)
+})

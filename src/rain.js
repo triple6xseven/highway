@@ -85,7 +85,18 @@ export function rainCurtain(u,lens,mobile=false){
   const curtain=new T.Mesh(geo,mat)
   curtain.frustumCulled=curtain.visible=false
   curtain.renderOrder=90
-  let allowed=true,owner=null,count=0,cap=0
+  let allowed=true,owner=null,count=0,cap=0,geometryAttempted=false
+  // Rain keeps its immutable seed and quad lanes through ordinary weather
+  // changes. Upload once on an idle callback (or at the first real draw).
+  // An unsuccessful optional upload stays optional: never retry in a loop.
+  curtain.onAfterRender=()=>{geometryAttempted=true}
+  const geometryWarmPending=()=>mobile&&allowed&&!geometryAttempted&&curtain.parent===null
+  function warmGeometry(upload){
+    if(!geometryWarmPending())return false
+    geometryAttempted=true
+    try{upload(geo)}catch{/* The next visible draw owns the normal upload. */}
+    return true
+  }
   function park(){
     owner=null
     count=0
@@ -127,8 +138,8 @@ export function rainCurtain(u,lens,mobile=false){
     const speed=T.MathUtils.clamp(p.v/62,0,1)
     motion.set((u.clock.value%300)*(reduced?.2:1),reduced?0:speed,p.steer??0,reduced?.43:mobile?.72:1)
   }
-  function releaseGPU(){park();geo.dispose();mat.dispose()}
-  return {apply,park,releaseGPU,enable(on){allowed=on;if(!on)park()},shaderMeshes:[curtain],
-    get allowed(){return allowed},
+  function releaseGPU(){park();geo.dispose();mat.dispose();geometryAttempted=false}
+  return {apply,park,releaseGPU,warmGeometry,enable(on){allowed=on;if(!on)park()},shaderMeshes:[curtain],
+    get allowed(){return allowed},get geometryWarmPending(){return geometryWarmPending()},
     report:()=>({curtain:geo.instanceCount,limit:cap,pane:u.paneRain.value,attached:curtain.parent!==null})}
 }
