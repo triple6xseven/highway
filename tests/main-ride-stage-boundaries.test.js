@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
-import {Pacer} from '../src/graphics.js'
+import {Pacer,ridePacingGuard} from '../src/graphics.js'
 import {titleTapeEnabled} from '../src/title-tape.js'
 import {basslineIndex} from '../src/course-design/bassline-highway.js'
 import {basslineRide,passRadioOwner} from '../src/pass-audio-route.js'
@@ -28,7 +28,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={remoteLab:null,recordRide:record,titleTapeEnabled,basslineRide,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={remoteLab:null,ridePacingGuard,recordRide:record,titleTapeEnabled,basslineRide,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,

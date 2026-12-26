@@ -150,6 +150,12 @@ export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   return plan.adaptiveQuality?requested:Math.min(requested,pixels)
 }
 
+// Single cadence-guard decision for the normal ride and isolated lab.
+// A manual 30 cap stays strict; Saver and compact Auto recover unused slots.
+export function ridePacingGuard(limit,phoneCadence,widePass,compactAuto,phoneSaver){
+  return limit===30&&(phoneCadence&&(widePass?'wide':compactAuto?'saver':true)||phoneSaver&&'saver')
+}
+
 export class Pacer{
   next=0
   hz=0

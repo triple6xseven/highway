@@ -1115,7 +1115,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex,mobileResiden
   let orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
   const meterLayer=makeBasslineMeters(scene,u),kinetic=makeBasslineKinetic(scene,u),soundfield=makeBasslineSoundfield(scene,u)
   const chunks=Array(count)
-  const stream=u.passStream??={resident:0,built:0}
+  const stream=u.passStream??={resident:0,built:0,retired:0,reopened:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
@@ -1486,7 +1486,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex,mobileResiden
         // Leave the City frame with its fixed anchor and separate deck alone.
         // The ordinary distance test reopens the group on the next pose.
         if(!extension&&!body.visible&&!glows.visible)chunk.visible=false
-        if(retryDistance&&chunk.visible&&(body.visible||glows.visible||chunk.children[2]?.visible))chunk.userData.submitted=true
+        if(retryDistance&&chunk.visible&&(body.visible||glows.visible||chunk.children[2]?.visible)){
+          if(chunk.userData.retired){stream.reopened=(stream.reopened??0)+1;chunk.userData.retired=false}
+          chunk.userData.submitted=true
+        }
         if(u.rideStats){
           const trace=u.rideStats,deck=chunk.children[2]
           if(body.visible){
@@ -1505,6 +1508,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex,mobileResiden
       const chunk=chunks[retire]
       for(const mesh of chunk.children)mesh.geometry.dispose()
       chunk.userData.submitted=false
+      chunk.userData.retired=true
+      stream.retired=(stream.retired??0)+1
     }
     sky(anchor?origin:camera,theta,station,camera,active)
     if(u.rideStats){

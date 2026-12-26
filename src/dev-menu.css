@@ -31,3 +31,4 @@
 #remoteLabOverlayStatus{flex:1;font-size:.85rem}
 #remoteLabStop{min-height:44px;padding:8px 16px;color:#fff;background:#a53551;border:1px solid #ffd3df;border-radius:9px;font-weight:bold}
 @media(max-width:480px){#remoteLabOverlayBar{flex-wrap:wrap}#remoteLabOverlayStatus{min-width:40%}#remoteLabStop{margin-left:auto}}
+#remoteLabResult,#remoteLabCopyResult{grid-column:1/-1}
