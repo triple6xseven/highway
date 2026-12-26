@@ -92,6 +92,9 @@ test('personal tapes require a matching layout and cannot be accepted by the wir
   assert(markLocalPassTape(shared,'descent2',0))
   assert(readLocalPassTape(shared.buffer,'descent2',0,leader))
   assert.equal(readTape(shared.buffer,'descent2',0,leader),null)
+  const nativeMismatch=local.slice()
+  assert.equal(markLocalPassTape(nativeMismatch,'ridgeDown2',14),false)
+  assert.deepEqual(nativeMismatch,local,'a rejected native/standalone kind must not mutate the tape')
   local[25]=1
   assert.equal(readLocalPassTape(local.buffer,'descent2',14,leader),null)
   assert.equal(markLocalPassTape(local,'ridgeDown2',14),false)

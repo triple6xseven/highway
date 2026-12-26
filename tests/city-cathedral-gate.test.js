@@ -46,7 +46,7 @@ test('street travel is safe, only actual drive uncovers the landmark and old sav
   assert.equal(book.visit(g),undefined)
   assert.equal(data.get('highway.city.cathedral1'),'1')
   data.set('highway.city.explore1','canyon|ridge5')
-  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','eclipse-cathedral','orbital-descent','ridge5'])
+  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','eclipse-cathedral','ridge14','ridge5'])
   for(const field of [{v:0},{airborne:true},{prototype:1},{ridge:1},{altitude:p.altitude+40}])
     assert.equal(passesCathedralGate({...g,player:{...p,...field}}),false)
 })

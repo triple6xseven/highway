@@ -8,9 +8,13 @@ permissions:
 
 jobs:
   verify:
-    name: PC graphics browser checks
+    name: PC graphics browser checks (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [controls, surfaces, lighting]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -21,9 +25,11 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: PC toggle, restore and landscape touch/desktop
+        if: matrix.shard == 'controls'
         run: node tests/pc-graphics-live.mjs
         timeout-minutes: 4
       - name: Advanced cameras, pause, radio and lens controls
+        if: matrix.shard == 'controls'
         run: |
           node tests/camera-advanced-live.mjs
           node tests/pause-navigation-live.mjs
@@ -35,15 +41,19 @@ jobs:
           node tests/title-optics-live.mjs
         timeout-minutes: 9
       - name: Preserve independent graphics selections across two live tabs
+        if: matrix.shard == 'controls'
         run: node tests/graphics-preference-tabs-live.mjs
         timeout-minutes: 3
       - name: Packed terrain survives actual context loss and restore
+        if: matrix.shard == 'controls'
         run: node tests/city-terrain-offset-restore.mjs
         timeout-minutes: 2
       - name: Original synth stations and shared audio graph
+        if: matrix.shard == 'controls'
         run: node tests/synth-stations-live.mjs
         timeout-minutes: 4
       - name: Finite CC0 playlist and real receiver lifecycle
+        if: matrix.shard == 'controls'
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
           node tests/radio-finite-playlist-wasm.mjs
@@ -51,17 +61,21 @@ jobs:
           node tests/radio-curated-ui.mjs
         timeout-minutes: 5
       - name: Real City frame restoration with PC on/off
+        if: matrix.shard == 'surfaces'
         run: node tests/pc-city-render.mjs
         timeout-minutes: 3
       - name: HDR and reflection pixel witnesses
+        if: matrix.shard == 'surfaces'
         run: |
           node tests/pc-lens-render.mjs
           node tests/pc-sea-render.mjs
         timeout-minutes: 3
       - name: Actual Orchid Maze color attachment regression
+        if: matrix.shard == 'surfaces'
         run: node tests/pc-hdr-orchid-render.mjs
         timeout-minutes: 5
       - name: Real dynamic environment cube and car clearcoat
+        if: matrix.shard == 'surfaces'
         run: |
           node tests/pc-environment-reflection-render.mjs
           node tests/pc-environment-reuse-render.mjs
@@ -69,20 +83,25 @@ jobs:
           node tests/pc-environment-city-live.mjs
         timeout-minutes: 5
       - name: Actual standalone and connected downhill reflections
+        if: matrix.shard == 'surfaces'
         run: node tests/pc-environment-pass-live.mjs
         timeout-minutes: 5
       - name: Scene depth ambient occlusion witness
+        if: matrix.shard == 'surfaces'
         run: |
           node tests/pc-screen-ao-render.mjs
           node tests/pc-screen-ao-coverage.mjs
         timeout-minutes: 4
       - name: Single-mip FXAA edge-search reference
+        if: matrix.shard == 'surfaces'
         run: node tests/lens-fxaa-search.mjs
         timeout-minutes: 2
       - name: Full desktop PC City integration
+        if: matrix.shard == 'surfaces'
         run: node tests/pc-full-city.mjs
         timeout-minutes: 5
       - name: Vehicle shadow and object-only shutter witnesses
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-shadows-webgl.mjs
           node tests/pc-environment-shadow-render.mjs
@@ -94,11 +113,13 @@ jobs:
           node tests/pc-object-motion-road-render.mjs
         timeout-minutes: 5
       - name: Real static pass cast and receive witnesses
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-pass-shadow-render.mjs
           node tests/pc-pass-shadow-live.mjs
         timeout-minutes: 5
       - name: Volume and heat pixel witnesses
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-atmosphere-mobile-render.mjs
           node tests/pc-shadowed-air-render.mjs
@@ -113,19 +134,23 @@ jobs:
           node tests/pc-heat-depth-render.mjs
         timeout-minutes: 5
       - name: Layered aerial depth and cloud canopy across real scenes
+        if: matrix.shard == 'lighting'
         run: node tests/pc-aerial-depth-live.mjs
         timeout-minutes: 5
       - name: Shared local direct material BRDF and actual City witness
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-local-light-render.mjs
           node tests/pc-local-light-live.mjs
         timeout-minutes: 5
       - name: City twin headlight surface and real frames
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-headlight-render.mjs
           node tests/pc-headlight-live.mjs
         timeout-minutes: 5
       - name: Downhill headlight surface matrix and artifact regressions
+        if: matrix.shard == 'lighting'
         run: |
           node tests/pc-pass-headlight-live.mjs
           node tests/pc-headlight-fog-render.mjs
@@ -133,19 +158,22 @@ jobs:
           node tests/ios-wide-high-live.mjs
         timeout-minutes: 8
       - name: Actual City lamp scattering on desktop and compact
+        if: matrix.shard == 'lighting'
         run: node tests/pc-street-light-live.mjs
         timeout-minutes: 5
       - name: Actual drive depth-aware heat
+        if: matrix.shard == 'lighting'
         run: node tests/pc-heat-live.mjs
         timeout-minutes: 5
       - name: PC-enabled packaged City descent
+        if: matrix.shard == 'lighting'
         run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=4 --width=544 --height=252 --dpr=1 --quality=ultra --fps=60 --pc=true --build="${GITHUB_SHA:0:10}"
         timeout-minutes: 3
       - run: node scripts/offline.mjs --check
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: release-manifest-pc-graphics
+          name: release-manifest-pc-graphics-${{ matrix.shard }}
           path: dist/sw.js
           if-no-files-found: error
           overwrite: true

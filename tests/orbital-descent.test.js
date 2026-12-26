@@ -16,16 +16,18 @@ import {followRoad} from './pilot.js'
 const index=14,down=tougeCourse(1,index),up=tougeCourse(-1,index),length=tougeLength
 const close=(a,b,tolerance=1e-8)=>assert(Math.abs(a-b)<tolerance,`${a} != ${b}`)
 
-test('Orbital Descent is the fifteenth ordinary Downhill card, not a City or network pose',()=>{
+test('Orbital Descent preserves the fifteenth Downhill card and gains an independent City pose',()=>{
   const {name,id,pose,replay,layout,shared,number,previousLayout}=mountainRoute(index)
   assert.deepEqual({name,id,pose,replay,layout,shared,number,previousLayout},{
-    name:'Orbital Descent',id:'ridge14',pose:null,replay:null,layout:orbitalDescent.revision,
+    name:'Orbital Descent',id:'ridge14',pose:16,replay:19,layout:orbitalDescent.revision,
     shared:false,number:'15',previousLayout:1
   })
   assert.equal(passes.length,mountainRoutes.length)
   assert.equal(passes[index][0],name)
-  assert.equal(cityMountainRoutes.length,15)
+  assert.equal(cityMountainRoutes.length,16)
   assert.equal(routeFromPose(index)?.id,'ridge13')
+  assert.equal(routeFromPose(pose),mountainRoute(index))
+  assert.equal(poseFromReplay(replay),pose)
   assert.equal(poseFromReplay(15),12)
   assert.equal(down.id,'touge')
   assert(down.banked&&up.banked)

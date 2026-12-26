@@ -56,7 +56,7 @@ test('all current standalone and City directions opt in without mislabeling a fo
     assert.deepEqual([...data.keys()].sort(),['handling/adrenaline','handling/standard'])
     boards++
   }
-  assert.equal(boards,64)
+  assert.equal(boards,66)
   const {send}=stand()
   assert.deepEqual((await (await send(path('descent1',0),opt)).json()).overall,{time:[],drift:[]})
 })

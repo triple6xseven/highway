@@ -233,7 +233,7 @@ test('all connected signs, clues, replay links and physical entries share stable
   const {trailAt}=await import('../src/city/trails.js')
   const {linkToRide,parseRide}=await import('../src/replay/route.js')
   const {passSignRows,passSignKind}=await import('../src/city/ridge-art.js')
-  assert.equal(climbs.length,15)
+  assert.equal(climbs.length,16)
   assert(climbs.length<passes.length)
   assert.equal(passSignRows,Math.max(...climbs.map(g=>g.index))+1)
   assert.equal(new Set(climbs.map(g=>g.id)).size,climbs.length)
@@ -258,7 +258,7 @@ test('old 8/8 discoveries survive real entries into all new roads and sequential
     const exp=readers[i],game=new City(1)
     assert.equal(exp.passes.size,8)
     assert.equal(exp.routes,17)
-    assert.equal(climbs.length,15)
+    assert.equal(climbs.length,16)
     game.travel(g.id)
     assert.equal(exp.visit(game),undefined)
     let found

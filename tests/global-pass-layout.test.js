@@ -7,7 +7,7 @@ import {passTable,forecasts} from '../src/pass-standings.js'
 
 const origin='https://triple6xseven.github.io',base='https://records.test/records-v1/'
 
-test('all 17 standalone and all 15 native City passes have isolated Global boards both ways',()=>{
+test('all 17 standalone and all 16 native City passes have isolated Global boards both ways',()=>{
   let original=0,versioned=0
   for(const route of mountainRoutes)for(const city of [false,true])for(const direction of [1,-1]){
     const {index,layout}=route,kind=passTable(direction,city),suffix=globalPassSuffix(kind,index)
@@ -30,9 +30,9 @@ test('all 17 standalone and all 15 native City passes have isolated Global board
     if(isSharedPass(index))original++;else versioned++
   }
   assert.equal(original,32)
-  assert.equal(versioned,32)
+  assert.equal(versioned,34)
   for(const kind of ['ascent1','descent1'])for(let i=8;i<17;i++)assert.equal(globalPassSuffix(kind,i),null)
-  for(const kind of ['ridgeUp2','ridgeDown2'])for(const i of [14,15]){
+  for(const kind of ['ridgeUp2','ridgeDown2'])for(const i of [15]){
     assert.equal(boardKey(new URL(base+kind+'/clear/standard/'+i+'/layout2')),null)
   }
 })
@@ -66,7 +66,7 @@ function complete(kind,index){
 }
 
 test('two isolated clients share new ranked finishes and their matching winner film, not private or previous-layout films',async()=>{
-  for(const [kind,index] of [['descent2',14],['descent2',15],['descent2',16],['ridgeUp2',10]]){
+  for(const [kind,index] of [['descent2',14],['descent2',15],['descent2',16],['ridgeDown2',14],['ridgeUp2',10]]){
     const env=namespace(),id=kind+'/rain/standard/'+globalPassSuffix(kind,index)
     const {bytes,row}=complete(kind,index),layout=mountainRoutes[index].layout
     const req=(id,qs='',body,grant)=>{

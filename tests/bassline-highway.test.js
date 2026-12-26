@@ -17,7 +17,8 @@ test('Bassline is a distinct wide standalone expressway with an independent reco
   const entry=mountainRoute(index)
   assert.deepEqual([entry.id,entry.name,entry.pose,entry.replay,entry.layout,entry.previousLayout,entry.shared],
     ['ridge16','Bassline Highway',15,18,2,null,false])
-  assert.equal(routeFromPose(index),undefined)
+  assert.equal(routeFromPose(index)?.id,'ridge14')
+  assert.equal(routeFromPose(entry.pose),entry)
   assert.equal(globalPassSuffix('descent2',index),'16/layout2')
   assert.notEqual(tougeKey('attack',1,index),tougeKey('attack',1,11))
   assert.equal(track.halfWidth,12.4)

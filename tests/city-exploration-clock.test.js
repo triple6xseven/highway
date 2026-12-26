@@ -1,13 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
-import {climbs,entryGate,crest} from '../src/city/climbs.js'
+import {climbs,entryGate,crest,climbByIndex} from '../src/city/climbs.js'
 import {ridgePoint} from '../src/city/ridge-road.js'
 import {CityMatch,rendezvous} from '../src/city/session.js'
 import {Exploration} from '../src/city/exploration.js'
 import {cityPockets,pocketEntry} from '../src/city/pockets.js'
 import {districtName,elevation} from '../src/city/atlas.js'
-import {orbitGate} from '../src/city/orbit-gate.js'
 import {soloNitroBoost} from '../src/physics/nitro.js'
 import {stepSeconds} from '../src/physics/version.js'
 import {SplitGame} from '../src/split-game.js'
@@ -136,14 +135,13 @@ test('A sequential stale tab merges saved pass and separate Orbit keys without a
   assert.deepEqual(a.session.take(),{gate,count:1})
   assert(b.book.passes.has(gate.id))
   assert.equal(b.session.take(),undefined)
-  for(const game of [first,stale]){
-    game.travel('orbital',0,{x:orbitGate.x,z:orbitGate.z+4,azimuth:0})
-    for(let i=0;i<80;i++)game.step(stepSeconds,input)
-  }
-  assert.deepEqual(a.session.take(),{gate:orbitGate,count:2})
+  const native=climbByIndex(14)
+  for(const game of [first,stale])driveToRidge(game,native)
+  assert.deepEqual(a.session.take(),{gate:native,count:2})
   assert.equal(b.session.take(),undefined)
-  assert(b.book.passes.has(orbitGate.id))
+  assert(b.book.passes.has(native.id))
   assert.equal(store.getItem('highway.city.orbit1'),'1')
-  assert(!store.getItem(key).includes(orbitGate.id))
+  assert(store.getItem(key).includes(native.id))
+  assert(!store.getItem(key).includes('orbital-descent'))
   assert.equal(store.writes.filter(k=>k==='highway.city.orbit1').length,1)
 })

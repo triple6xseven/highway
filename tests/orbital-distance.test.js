@@ -57,3 +57,20 @@ test('direction, lookback, residency and WebGL loss reuse the same orbital batch
   assert.equal(freed,2)
   assert.equal(scene.children.length,0)
 })
+
+test('native finite distant viaduct keeps route endpoints and does not repeat the standalone lap',()=>{
+  const scene=new Group(),projection=new Matrix4(),eye=new Vector3(),lap=sampler.point(tougeLength,0,new Vector3())
+  const finite=makeOrbitalDistance(scene,{value:213},false)
+  finite.update(sampler,down,4,false,projection,eye,lap)
+  const mesh=scene.children[0],geometry=mesh.geometry
+  assert.equal(mesh.material.defines.ORBITAL_FINITE,1)
+  assert.match(mesh.material.vertexShader,/#ifdef ORBITAL_FINITE\s+float cycle=0\.;/)
+  finite.update(sampler,up,tougeLength-4,true,projection,eye,lap)
+  assert.equal(scene.children.length,1);assert.equal(mesh.geometry,geometry)
+  assert.equal(mesh.material.uniforms.orbitalStation.value,tougeLength-4)
+  finite.release();assert.equal(scene.children.length,0)
+  const loop=makeOrbitalDistance(scene,{value:213})
+  loop.update(sampler,down,4,false,projection,eye,lap)
+  assert.equal(scene.children[0].material.defines.ORBITAL_FINITE,undefined)
+  loop.release()
+})

@@ -81,6 +81,9 @@ export function markLocalPassTape(bytes,kind,index){
   const layout=passCourseLayout(kind,index)
   if(!layout||!(bytes instanceof Uint8Array)||bytes.byteLength<ghostHeader)return false
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  // A native City film and standalone film may use the same route index
+  // and layout. Never relabel one kind as the other.
+  if(v.getUint8(4)!==kinds.indexOf(kind))return false
   // Rebuilt numbered layouts already have a source layout mark. An old
   // world/personal film cannot be relabelled as a new physical ride.
   if(mountainRoute(index)?.previousLayout>1&&

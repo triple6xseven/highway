@@ -7,7 +7,7 @@ import {elevation,eventById,districtName,street} from '../src/city/atlas.js'
 import {chunkIndex,chunks,insideSolid,solidsAt} from '../src/city/blocks.js'
 import {streetsAt} from '../src/city/street-plan.js'
 import {Exploration} from '../src/city/exploration.js'
-import {climbs} from '../src/city/climbs.js'
+import {climbs,climbByIndex,entryGate,crest} from '../src/city/climbs.js'
 import {passes} from '../src/touge-track.js'
 import {isLocalPass,mountainRoute,routeFromPose,poseFromReplay} from '../src/mountain-contract.js'
 import {TileWriter} from '../src/city/blocks-view.js'
@@ -17,72 +17,57 @@ function store(entries=[]){
   const values=new Map(entries)
   return {values,getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}
 }
-test('the Orbital landmark is discovered by a real unranked City drive and keeps legacy saved IDs',()=>{
+test('old Orbital receipts migrate, while actual native driving alone unlocks the pass',()=>{
   const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
-  const book=new Exploration().load(progress,[])
+  const book=new Exploration().load(progress,[]),route=mountainRoute(orbitalDescentIndex),gate=climbByIndex(route.index)
   assert.equal(book.routes,17)
-  assert.equal(climbs.length,15)
-  assert.equal(passes[orbitalDescentIndex]?.[0],orbitGate.name)
-  const route=mountainRoute(orbitalDescentIndex)
-  assert.equal(route.id,'ridge14')
+  assert.equal(climbs.length,16)
+  assert.equal(passes[route.index]?.[0],orbitGate.name)
   assert.ok(isLocalPass(route.index))
-  assert.deepEqual([route.pose,route.replay,routeFromPose(route.index)?.id],[null,null,'ridge13'])
-  assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10','The old replay slot still belongs to Vesper')
-  assert.equal(eventById[orbitGate.id],undefined,'Not a rank/warp activity')
+  assert.deepEqual([route.id,route.pose,route.replay],['ridge14',16,19])
+  assert.equal(routeFromPose(poseFromReplay(19)),route)
+  assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10')
+  assert.equal(eventById[orbitGate.id],undefined)
   assert.deepEqual([...book.passes],['canyon','ridge5'])
-  const game=new City(84,1,'sport')
-  const {x,z}=orbitGate,launch=z+48
-  assert.ok(game.travel('orbital',0,{x,z:launch,azimuth:0,altitude:elevation(x,launch)}))
-  assert.equal(book.visit(game),undefined)
+  const game=new City(84,1,'sport'),{x,z}=orbitArrival
+  assert.ok(game.travel('orbital',0,orbitArrival))
   const before=game.warps
-  let unlocked
-  for(let i=0;i<1600&&!unlocked;i++){
-    game.step(dt,{throttle:.6,steer:0,brake:0})
-    unlocked=book.visit(game)
+  let passed=false
+  for(let i=0;i<1600&&!passed;i++){
+    game.step(dt,{throttle:.6})
+    passed=passesOrbitGate(game)
+    assert.equal(book.visit(game),undefined)
   }
-  assert.equal(game.hits,0)
-  assert.equal(game.warps,before)
-  assert.equal(unlocked,orbitGate)
-  assert.deepEqual([...book.passes],['canyon','ridge5',orbitGate.id])
-  assert.equal(book.visit(game),undefined,'No repeat unlock in the same visit')
-  assert.equal(progress.getItem('highway.city.orbitClear1'),'1','Old platform-mode clear stays untouched')
+  assert(passed&&game.hits===0&&game.warps===before)
+  assert(!book.passes.has(gate.id))
+  assert(!progress.getItem('highway.city.orbit1'))
+  const gx=gate.x-entryGate.side*gate.dir,gz=gate.z-3*gate.dir
+  assert(game.travel('glass',0,{x:gx,z:gz,altitude:elevation(gx,gz),azimuth:gate.dir>0?Math.PI:0}))
+  for(let i=0;i<1400&&!game.portalStart;i++){game.step(dt,{throttle:.65});book.visit(game)}
+  assert(game.player.ridge===gate.pose&&game.player.climb>crest&&game.portalStart)
+  assert(book.passes.has(gate.id))
+  assert(!book.passes.has(orbitGate.id))
+  assert.equal(progress.getItem('highway.city.orbitClear1'),'1')
   assert.equal(progress.getItem('highway.city.orbit1'),'1')
-  // An old build doesn't know Orbital. Its ordinary write cannot erase it.
   progress.setItem('highway.city.explore1','Helios Plaza|canyon|ridge5|ridge1')
   const reopened=new Exploration().load(progress,[])
-  assert.ok(reopened.passes.has(orbitGate.id))
-  assert.ok(reopened.passes.has('ridge1'))
+  assert(reopened.passes.has(gate.id)&&reopened.passes.has('ridge1'))
   assert.equal(progress.getItem('highway.city.explore1'),'Helios Plaza|canyon|ridge5|ridge1')
 })
 
-test('a map teleport parks on the approach and leaves discovery to physical driving',()=>{
+test('native map arrival parks on the approach and leaves discovery to physical driving',()=>{
   const progress=store([['highway.city.explore1','canyon']]),book=new Exploration().load(progress,[])
-  const game=new City(84,1,'sport'),before=game.warps
-  const {x,z,azimuth,altitude}=orbitArrival
-  assert.ok(Math.abs(z-orbitGate.z)>orbitGate.radius)
-  assert.equal(z,orbitGate.z+48)
-  assert.equal(azimuth,0)
-  assert.equal(altitude,elevation(x,z))
-  assert.ok(street(x,z)<8)
-  assert.equal(floorAt(x,z,altitude).ramp,null)
-  assert.equal(insideSolid(x,altitude+.7,z,2.5),false)
-  assert.ok(game.travel('orbital',0,orbitArrival))
+  const game=new City(84,1,'sport'),before=game.warps,gate=climbByIndex(orbitalDescentIndex)
+  assert(game.travel(gate.id))
   assert.equal(game.warps,before+1)
-  assert.deepEqual([game.player.x,game.player.z,game.player.azimuth,game.player.v],[x,z,azimuth,0])
+  assert.equal(game.player.ridge,0)
   assert.equal(book.visit(game),undefined)
-  assert.equal(book.passes.has(orbitGate.id),false)
+  assert(!book.passes.has(gate.id))
   assert.equal(progress.getItem('highway.city.orbit1'),undefined)
-  assert.equal(progress.getItem('highway.city.orbitClear1'),undefined)
-  const loaded=new Exploration().load(progress,[])
-  assert.deepEqual([...loaded.passes],['canyon'])
-  // Subsequent real exploration still owns the discovery receipt.
   let found
-  for(let i=0;i<1600&&!found;i++){
-    game.step(dt,{throttle:.6,steer:0,brake:0})
-    found=loaded.visit(game)
-  }
-  assert.equal(found,orbitGate)
-  assert.deepEqual([...loaded.passes],['canyon',orbitGate.id])
+  for(let i=0;i<1600&&!found;i++){game.step(dt,{throttle:.68});found=book.visit(game)}
+  assert.equal(found,gate)
+  assert(book.passes.has(gate.id))
   assert.equal(progress.getItem('highway.city.orbitClear1'),undefined)
 })
 

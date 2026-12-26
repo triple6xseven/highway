@@ -1,11 +1,12 @@
 import {withGhostFinish} from './ghost-finish.js'
 import {markAttitude} from './recorded-attitude.js'
 import {ghostHeader,storePose,stampTape,poseSize,poseLimit} from './world-ghost.js'
-import {tougeLength} from './touge-track.js'
+import {tougeLength,mountainSampler} from './touge-track.js'
 import {passTable} from './pass-standings.js'
 import {angle,wrap} from './city/atlas.js'
 import {approach,crest,climbByIndex} from './city/climbs.js'
-import {sampleRoad,ridgePoint} from './city/ridge-road.js'
+import {sampleRoad,ridgePoint,ridgeSurfaceAtPose} from './city/ridge-road.js'
+import {ridgeBank,ridgePitch,clearBankedRidgeSurface} from './city/ridge-surface.js'
 
 const period=50
 
@@ -51,9 +52,12 @@ export class PassRecorder{
     }
     const q=sampleRoad(climbByIndex(run.index),p.climb,this.road)
     const lane=wrap(p.z-q.z)*q.fx-wrap(p.x-q.x)*q.fz
+    if(mountainSampler(run.index).banked)ridgeSurfaceAtPose(p,q)
+    else clearBankedRidgeSurface(q)
     const heading=Math.atan2(q.fx,-q.fz)+(run.direction===1?Math.PI:0)
+    const pitch=q.banked?ridgePitch(q,p.azimuth):Math.atan(-run.direction*q.grade)
     const f=storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
-      p.airPitch-Math.atan(-run.direction*q.grade),p,cut,true)|halo
+      p.airPitch-pitch,p,cut,true)|halo
     if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
   }
   tick(g,run){
@@ -153,10 +157,17 @@ export function cityPose(tape,ms,out,station,reach){
     const d=tape.direction
     ridgePoint(climbByIndex(tape.index),d===1?crest-out.a:approach+out.a,-d*out.b,out)
     out.azimuth=angle(out.azimuth+(d===1?Math.PI:0)+out.yaw)
-    out.airPitch+=Math.atan(-d*out.grade)
+    out.airPitch+=out.banked?ridgePitch(out,out.azimuth):Math.atan(-d*out.grade)
+    if(out.banked){
+      out.bank=ridgeBank(out,out.azimuth)
+      // HWG already stores roll + bank. The renderer now carries the bank
+      // on the whole chassis; keep the remainder on the suspension only.
+      out.roll=(out.roll||0)-out.bank
+    }
     out.altitude+=out.height
     out.airY=Math.max(0,out.height)
   }else{
+    clearBankedRidgeSurface(out)
     out.x=out.a;out.z=out.b;out.altitude=out.height;out.azimuth=out.yaw
     out.ridge=0
   }

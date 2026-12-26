@@ -9,9 +9,9 @@ import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
 import {makeRidge} from './ridge-view.js'
 import {sameRoad,ridgeOf,crest} from './climbs.js'
-import {tougeCourse} from '../touge-track.js'
+import {tougeCourse,mountainSampler} from '../touge-track.js'
 import {pcDirectionalShadow} from '../pc-shadows.js'
-import {sampleRoad} from './ridge-road.js'
+import {sampleRoad,ridgeSurfaceAtPose} from './ridge-road.js'
 import {floorAt} from './drive.js'
 import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
@@ -51,6 +51,16 @@ import {paintOf,driverMark,positionDriver} from '../paint.js'
 import {SteeringPose} from '../steering-pose.js'
 import {cityTakeoffPose,cityBodyPitch} from './takeoff-pose.js'
 import {makeWaterfallContact} from './waterfall-contact-view.js'
+
+// Dev mounts measure their height over the road. Native banked contact
+// already owns a signed world gradient: use it on both lateral and forward
+// booms instead of asking the smoothed car pitch to describe the deck.
+// Legacy road and street expressions remain exactly as before.
+export function cityDevGroundY(p,ground,x,z){
+  if(!p.ridge)return elevation(x,z)
+  if(ground.banked)return p.altitude-p.airY+(x-p.x)*ground.gx+(z-p.z)*ground.gz
+  return p.altitude-p.airY+((z-p.z)*(-Math.cos(p.azimuth))+(x-p.x)*Math.sin(p.azimuth))*p.grade
+}
 
 // Link the slowest programs while the driver is still in the menu.
 // Delay the tiled city, lighting atlas and full building meshes until entry.
@@ -296,16 +306,17 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       car.children[0].position.y=.347+(p.strut||0)
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
       let gx=0,gz=0
+      const ridge=p.ridge&&ridgeOf(p),banked=!!ridge&&mountainSampler(ridge.index).banked
       if(p.tumblePitch!=null&&(p.tumbleRoll||p.tumblePitch)&&p.airY<3.1){
-        const ridge=p.ridge&&ridgeOf(p)
         if(ridge){
-          sampleRoad(ridge,p.climb,peerGround);gx=peerGround.fx*peerGround.grade;gz=peerGround.fz*peerGround.grade
+          if(banked&&ridgeSurfaceAtPose(p,peerGround)?.banked){gx=peerGround.gx;gz=peerGround.gz}
+          else{sampleRoad(ridge,p.climb,peerGround);gx=peerGround.fx*peerGround.grade;gz=peerGround.fz*peerGround.grade}
         }else{
           floorAt(p.x,p.z,p.altitude,peerGround,game.streets?.shelters);gx=peerGround.gx;gz=peerGround.gz
         }
       }
       chassisPose(car,p,game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z),
-        p.airPitch,-p.azimuth,0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch,gx,gz)
+        p.airPitch,-p.azimuth,banked?p.bank||0:0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch,gx,gz)
       crests?.draw(scene,1+i,car,p.recoveryFx,reduced)
       nameplate(i,peer,car,w,h)
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
@@ -451,7 +462,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     if(devCamera!=='off'&&view==='chase'&&!test&&!g.lookBack&&!g.cinematic&&!g.worldReplay&&!g.splitTags&&!look){
       devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:p.altitude,z:p.z,heading:p.azimuth,speed:p.v,slip:p.slip,dt,reset,reduced,
         grade:p.grade,tallWing:hero.userData.tallWing,
-        groundY:(x,z)=>p.ridge?p.altitude-p.airY+((z-p.z)*(-Math.cos(p.azimuth))+(x-p.x)*Math.sin(p.azimuth))*p.grade:elevation(x,z),
+        groundY:(x,z)=>cityDevGroundY(p,g.ground,x,z),
         clearance:(x,y,z)=>{
           const dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
           if(len<.001)return 1

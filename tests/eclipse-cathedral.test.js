@@ -18,7 +18,8 @@ test('Eclipse layout3 has its own identity without consuming any old pose or tim
   assert.deepEqual([entry.id,entry.name,entry.pose,entry.replay,entry.shared,entry.layout,entry.previousLayout],
     ['ridge15','Eclipse Cathedral',null,null,false,3,2])
   assert.equal(routeFromPose(15)?.id,'ridge16')
-  assert.equal(routeFromPose(16),undefined)
+  assert.equal(routeFromPose(16)?.id,'ridge14')
+  assert.equal(routeFromPose(17),undefined)
   assert.equal(globalPassSuffix('descent2',15),'15/layout3')
   assert.notEqual(tougeKey('attack',1,15),tougeKey('attack',1,14))
   assert.equal(passStorageKey('downhill','clear','sport',15),'highway.downhill.layout3/clear/sport/15')
