@@ -132,6 +132,7 @@ const saved=loadPreferences(preferencesStorage,{
   touchOnly:coarse&&!matchMedia('(any-pointer:fine)').matches,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches
 })
+saved.menuVhs=saved.menuVhs===true
 saved.cameraOrder=normalizeCameraOrder(saved.cameraOrder)
 saved.advancedCamera=isAdvancedCamera(saved.advancedCamera)?saved.advancedCamera:'off'
 if(saved.advancedCamera!=='off')saved.view='chase'
@@ -884,6 +885,7 @@ function sync(){
   for(const button of el('camera').children)button.setAttribute('aria-pressed',String(button.dataset.value===activeCamera()))
   el('switchView').title=cameraLabel(activeCamera())
   cameraEditor?.refresh(activeCamera())
+  el('menuVhs').setAttribute('aria-pressed',String(saved.menuVhs))
   const audible=!saved.muted&&(saved.music||saved.effects)
   el('sound').querySelector('use').setAttribute('href',audible?'#i-sound':'#i-muted')
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
@@ -1795,6 +1797,7 @@ for(const button of el('camera').children)button.onclick=()=>{
   if(button.dataset.value!==activeCamera())camera(button.dataset.value)
 }
 click('switchView',camera)
+click('menuVhs',()=>{saved.menuVhs=!saved.menuVhs;save();dirtyFrame=true;sync()})
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
 function selectCitySetup(value){
@@ -2519,7 +2522,7 @@ function animate(now){
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
         race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,
-        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null)
+        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null,phase==='menu'&&saved.menuVhs)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

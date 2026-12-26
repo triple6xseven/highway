@@ -140,3 +140,11 @@ test('optics persist but retired colour overrides never return',()=>{
   const saved={graphics:normalizeGraphics({experimental:e}),quality:'high',drawDistance:'auto'}
   for(const id of ['pc','pc','saver','saver','ultra','pc']){selectProfile(saved,id);assert.deepEqual(saved.graphics.experimental,e)}
 })
+
+test('signed fisheye magnitude survives profiles and malformed saves',()=>{
+  for(const [input,want] of [[undefined,.5],[NaN,.5],[Infinity,.5],['16',.5],[-40,-16],[40,16],[0,0],[-3.4,-3.4]]){
+    assert.equal(normalizeExperimentalGraphics({fisheyeStrength:input}).fisheyeStrength,want)
+  }
+  const saved={graphics:normalizeGraphics({experimental:{fisheye:true,fisheyeStrength:-12}}),quality:'auto',drawDistance:'auto'}
+  for(const mode of ['pc','saver','high','auto']){selectProfile(saved,mode);assert.equal(saved.graphics.experimental.fisheyeStrength,-12)}
+})

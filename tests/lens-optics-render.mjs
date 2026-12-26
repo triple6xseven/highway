@@ -108,7 +108,27 @@ try{
         sumX+=(i/4%w)+.5;sumY+=Math.floor(i/4/w)+.5;pixels++
       }
       const labelError=Math.hypot(sumX/pixels-(1+anchor.x)*w*.5,sumY/pixels-(1+anchor.y)*h*.5)
-      rows.push({mobile,w,h,labelError,legacyChange,legacyUltra,fish:metrics(stock,fish),fringe:metrics(stock,fringe),
+      const positive=draw(l,false,{fisheye:true,fisheyeStrength:16,aberration:false})
+      const negative=draw(l,false,{fisheye:true,fisheyeStrength:-16})
+      l.setOpticsContext(false)
+      const title=draw(l,false),subject=new T.Vector4(.35,.2,.77,.8)
+      l.setTitleTape(true,2,subject)
+      const tape=draw(l,false)
+      let protectedMoves=0,outsideMoves=0
+      for(let i=0;i<stock.buf.length;i+=4){
+        const x=(i/4%w+.5)/w,y=(Math.floor(i/4/w)+.5)/h
+        const moved=(stock.buf[i]>130)!==(tape.buf[i]>130)
+        if(moved){if(x>=subject.x&&x<=subject.z&&y>=subject.y&&y<=subject.w)protectedMoves++;else outsideMoves++}
+      }
+      l.setTitleTape(false)
+      const titleRestore=draw(l,false)
+      l.setOpticsContext(true)
+      const back=draw(l,false)
+      const extremes={positive:metrics(stock,positive),negative:metrics(stock,negative),
+        distinct:metrics(positive,negative).changed,title:metrics(stock,title).changed,
+        tape:metrics(stock,tape).changed,protectedMoves,outsideMoves,titleRestore:metrics(stock,titleRestore).changed,
+        back:metrics(negative,back).changed,tapeCalls:tape.calls}
+      rows.push({extremes,mobile,w,h,labelError,legacyChange,legacyUltra,fish:metrics(stock,fish),fringe:metrics(stock,fringe),
         both:metrics(fish,both),restore:metrics(stock,restore).changed,pcFish:metrics(pcDefault,pcFish).changed,
         pcFringe:metrics(pcFish,pcBoth).changed,calls:[stock,fish,fringe,both,pcDefault,pcFish,pcBoth].map(a=>a.calls),
         palette,highlights,warmFringe,redLeak,mobileBloom})
@@ -120,6 +140,12 @@ try{
   for(const row of rows){
     console.log(JSON.stringify(row))
     const {mobile,w,h,legacyChange,legacyUltra,fish,fringe,both,restore,pcFish,pcFringe,calls,palette,highlights,warmFringe,redLeak,mobileBloom}=row
+    const ex=row.extremes
+    assert(ex.positive.changed>w*h*.1&&ex.negative.changed>w*h*.1&&ex.distinct>w*h*.1)
+    assert.equal(ex.positive.blackEdges,0);assert.equal(ex.negative.blackEdges,0)
+    assert.equal(ex.title,0);assert.equal(ex.titleRestore,0);assert.equal(ex.back,0)
+    assert(ex.tape>w*h*.5&&ex.outsideMoves>0);assert.equal(ex.protectedMoves,0)
+    assert.equal(ex.tapeCalls,2)
     assert.equal(mobileBloom,0)
     assert(row.labelError<1,'DOM anchor projects onto the warped marker within one physical pixel')
     if(base){assert.equal(legacyChange,0);assert.equal(legacyUltra,0)}

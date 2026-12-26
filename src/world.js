@@ -423,7 +423,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
-      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,aberration:e.aberration}
+      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration}
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -432,7 +432,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcWaterFx.value)sky.releasePc()
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
-    lens.setOptics({fisheye:e.fisheye,aberration:e.aberration})
+    lens.setOptics({fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
@@ -630,8 +630,26 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let lastView='',lastRace,pcPassReflectActive=false
   const startPos=new T.Vector3(),eclipseCameraBounds={}
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null){
+  const tapeBox=new T.Box3(),tapeDriver=new T.Box3(),tapePoint=new T.Vector3(),tapeRect=new T.Vector4()
+  function tapeBounds(hero){
+    tapeBox.setFromObject(hero)
+    if(driver.visible)tapeBox.union(tapeDriver.setFromObject(driver))
+    camera.updateMatrixWorld(true)
+    const lo=tapeBox.min,hi=tapeBox.max
+    tapeRect.set(1,1,0,0)
+    for(let i=0;i<8;i++){
+      tapePoint.set(i&1?hi.x:lo.x,i&2?hi.y:lo.y,i&4?hi.z:lo.z).project(camera)
+      if(!Number.isFinite(tapePoint.x)||!Number.isFinite(tapePoint.y)||tapePoint.z>1)return tapeRect.set(0,0,1,1)
+      const x=.5+tapePoint.x*.5,y=.5+tapePoint.y*.5
+      tapeRect.x=Math.min(tapeRect.x,x);tapeRect.y=Math.min(tapeRect.y,y)
+      tapeRect.z=Math.max(tapeRect.z,x);tapeRect.w=Math.max(tapeRect.w,y)
+    }
+    return tapeRect.set(Math.max(0,tapeRect.x-.04),Math.max(0,tapeRect.y-.04),Math.min(1,tapeRect.z+.04),Math.min(1,tapeRect.w+.04))
+  }
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null,titleTape=false){
     if(surfaceSuspended||lifetime.signal.aborted)return
+    lens.setOpticsContext(!menu)
+    if(!menu||!titleTape)lens.setTitleTape(false)
     // One bounded numeric frame for the actual Bassline ride, shared by
     // asphalt, architectural lights and sky. Preview/reduced motion/other
     // modes never keep the preceding station's energy or invent a tempo.
@@ -1162,6 +1180,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       }:undefined
       if(u.pcHeatFx.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
         lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
+      if(titleTape&&menu)lens.setTitleTape(true,reduced?0:u.clock.value,tapeBounds(hero))
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined,prepass)
@@ -1308,6 +1327,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},fisheyeActive:lens.activeFisheye(),titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

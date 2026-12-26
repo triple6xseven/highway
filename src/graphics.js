@@ -1,3 +1,4 @@
+import {DEFAULT_FISHEYE,MAX_FISHEYE,normalizeFisheye} from './lens-optics.js'
 // Approximate browser hints choose a starting budget only. No model list,
 // GPU fingerprint, storage or network lookup. Missing hints are common.
 export function detectDevice(nav={}){
@@ -19,7 +20,7 @@ export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
   fog:true,aerialDepth:true,godRays:true,lampScattering:true,directLighting:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
-  bloom:true,fisheye:false,aberration:false
+  bloom:true,fisheye:false,fisheyeStrength:DEFAULT_FISHEYE,aberration:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
@@ -31,6 +32,7 @@ const experimentalLabels={
 export function normalizeExperimentalGraphics(source){
   const out={...experimentalGraphicsDefaults}
   for(const key of Object.keys(experimentalLabels))if(typeof source?.[key]==='boolean')out[key]=source[key]
+  out.fisheyeStrength=normalizeFisheye(source?.fisheyeStrength)
   // Deliberately discard the retired colour grade, including saved overrides.
   return out
 }
@@ -331,8 +333,13 @@ export function installGraphics(saved,device,apply){
   optics.id='opticsOptions'
   optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','aberration'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
-    '</div><p>Both start off, even in PC. Fisheye and chromatic fringe affect the 3D image, never the driving HUD.</p>'
+     '</div><label class="fish-strength" for="fisheyeStrength">Fisheye strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Both start off, even in PC. Driving fisheye never affects the title screen or HUD.</p>'
   get('advancedGraphics').before(optics)
+  const fishRange=get('fisheyeStrength'),fishValue=fishRange.previousElementSibling
+  const showFish=value=>{fishValue.textContent=(value>0?'+':'')+Math.round(value*100)+'%'}
+  fishRange.oninput=()=>showFish(fishRange.valueAsNumber/100)
+  fishRange.onchange=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeStrength:fishRange.valueAsNumber/100};apply()}
+  get('fisheyeReset').onclick=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeStrength:DEFAULT_FISHEYE};apply()}
   const experimentalButtons=[...experimental.querySelectorAll('[data-experimental]'),...optics.querySelectorAll('[data-experimental]')]
   for(const button of experimentalButtons)button.onclick=()=>{
     const key=button.dataset.experimental,previous=saved.graphics.experimental??experimentalGraphicsDefaults
@@ -347,6 +354,8 @@ export function installGraphics(saved,device,apply){
   function refresh(){
     const g=saved.graphics
     const e=g.experimental??experimentalGraphicsDefaults
+    fishRange.value=String(Math.round(normalizeFisheye(e.fisheyeStrength)*100))
+    showFish(normalizeFisheye(e.fisheyeStrength))
     for(const button of experimentalButtons)button.setAttribute('aria-pressed',String(e[button.dataset.experimental]))
     const active=displayProfile(saved)
     for(const button of buttons){

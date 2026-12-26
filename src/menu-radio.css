@@ -21,3 +21,9 @@
   #menuRadio{position:absolute;left:calc(100% + 10px);bottom:0;margin:0;width:clamp(170px,20vw,245px)}
   #menu:has(#buildStatus:not([hidden])) #menuRadio{bottom:59px}
 }
+
+#menu #menuVhs{display:grid;align-content:center;justify-items:center;min-width:44px;min-height:44px;padding:4px 8px;gap:1px;color:#c6e7ea;background:#211536dc;border:1px solid #bca3d890;border-radius:10px;font:700 12px/1 'Space Grotesk',sans-serif;letter-spacing:.08em}
+#menu #menuVhs small{font-size:8px;letter-spacing:.06em;color:#e3cce4}
+#menu #menuVhs[aria-pressed=true]{background:#98eee3;color:#122832;border-color:#cdfffa}
+#menu #menuVhs[aria-pressed=true] small{color:#264c59}
+@media(max-width:365px){#menu #menuVhs{padding-inline:3px}}

@@ -29,6 +29,7 @@ jobs:
           node tests/pause-navigation-live.mjs
           node tests/menu-radio.mjs
           node tests/lens-optics-render.mjs
+          node tests/title-optics-live.mjs
         timeout-minutes: 9
       - name: Real City frame restoration with PC on/off
         run: node tests/pc-city-render.mjs

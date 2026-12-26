@@ -42,3 +42,28 @@ test('projected labels undo the shader lookup in portrait, landscape and outside
   assert(Number.isNaN(clipped.x));assert.equal(clipped.y,.6)
   lens.releaseGPU()
 })
+
+test('signed maximum lens preserves monotone finite mappings and title context never leaks',()=>{
+  const lens=makeLens({getContext:()=>({}),setRenderTarget(){},info:{},capabilities:{maxSamples:4}})
+  for(const [w,h] of [[320,180],[141,285],[111,111]]){
+    lens.resize(w,h,'auto','none',false)
+    for(const k of [-16,-4,-.5,0,.5,4,16]){
+      lens.setOptics({fisheye:true,fisheyeStrength:k})
+      assert.equal(lens.activeFisheye(),k)
+      const f=lens.framedFov(54)
+      assert(f>=8&&f<=125)
+      for(let x=-1;x<=1;x+=.05)for(let y=-1;y<=1;y+=.05){
+        const p={x,y};lens.projectOptics(p)
+        const r2=(p.x*p.x*w*w+p.y*p.y*h*h)/(w*w+h*h)
+        const edge=Math.max(Math.abs(p.x),Math.abs(p.y))
+        const s=k>=0?(1+k*r2)/(1+k):(1-k)/(1-k*edge)
+        assert(Math.abs(p.x*s-x)<1e-8&&Math.abs(p.y*s-y)<1e-8,JSON.stringify({k,x,y,p}))
+      }
+      lens.setOpticsContext(false)
+      assert.equal(lens.activeFisheye(),0);assert.equal(lens.framedFov(54),54)
+      const p={x:.64,y:-.3};lens.projectOptics(p);assert.deepEqual(p,{x:.64,y:-.3})
+      lens.setOpticsContext(true);assert.equal(lens.activeFisheye(),k)
+    }
+  }
+  lens.releaseGPU()
+})
