@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
 import {Pacer} from '../src/graphics.js'
+import {titleTapeEnabled} from '../src/title-tape.js'
 import {basslineIndex} from '../src/course-design/bassline-highway.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
@@ -25,7 +26,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,titleTapeEnabled,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,
@@ -33,7 +34,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     world:{target,widePassPacing:wide,renderer:{},requestCityVisuals:()=> 'ready',markers(){},adapt(...args){adaptation=args;return work('adapt',200,true)()},warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
-    wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},reflex:{pose:()=>null},
+    wheelMeter:{hidden:true},cameraLab:{id:'off'},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},reflex:{pose:()=>null},
     touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>events.push('assistChanged'),notify:()=>events.push('pressureWarning'),
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
     cityMap:{},streams:{pickerOpen:false,spectrum(now,enabled){spectrumCalls.push([now,enabled]);return {bands:new Float32Array(16),pulse:0,active:false}}},basslineDescentIndex:basslineIndex,label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
@@ -61,6 +62,23 @@ test('default recording keeps CPU stages without enabling the GPU timer',()=>{
   assert.equal(run.marks.get(7),22)
   assert.equal(run.marks.get(10),24)
   assert.ok(run.events.includes('finishLog')&&!run.events.includes('gpuSetup')&&!run.events.includes('gpuEnd'))
+})
+
+test('a filming preview borrows chase only on a live compatible seat',()=>{
+  function cameraCase(options={},alter=()=>{}){
+    const rendered=[]
+    fixture({...options,beforeFrame(env){
+      env.cameraLab.id='lab-pocket-arc';alter(env)
+      const draw=env.world.draw
+      env.world.draw=(...args)=>{rendered.push(args[2]);return draw(...args)}
+    }})
+    return rendered
+  }
+  assert.deepEqual(cameraCase(),['chase'])
+  assert.deepEqual(cameraCase({paired:true}),['driver'])
+  for(const key of ['lookBack','worldReplay','cinematic'])assert.deepEqual(cameraCase({},e=>{e.race[key]=true}),['driver'])
+  assert.deepEqual(cameraCase({},e=>{e.race.player.prototype=true}),['driver'])
+  assert.deepEqual(cameraCase({},e=>{e.meet.studio=true}),['driver'])
 })
 
 test('ordinary play has no detailed clock, no timer probe and no new work',()=>{

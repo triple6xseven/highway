@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
-import {DEFAULT_FISHEYE,normalizeFisheye,fisheyeFov,projectBarrelLabel,lensOpticsGLSL,titleTapeGLSL,neutralHighlightGLSL} from './lens-optics.js'
+import {DEFAULT_FISHEYE,DEFAULT_WIDE_FISHEYE,normalizeFisheye,normalizeWideFisheye,fisheyeFov,wideFisheyeFov,wideBarrelCoefficient,projectWideLabel,projectBarrelLabel,lensOpticsGLSL,titleTapeGLSL,neutralHighlightGLSL} from './lens-optics.js'
 import {makeSmokeDepth} from './pc-smoke-depth.js'
 import {makeScreenAO,screenAOResolve} from './screen-ao.js'
 
@@ -215,7 +215,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       sceneUV=lensUV(vUv,r2);
       #endif
       #ifdef TITLE_TAPE
-      sceneUV=tapeUV(sceneUV);
+      sceneUV=tapeUV(sceneUV,resolution.xy);
       #endif
       #ifdef PC_FILM
       vec2 refracted=heatUV(sceneUV);
@@ -227,13 +227,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       else image=texture2D(tDiffuse,refracted);
       #endif
       #ifdef TITLE_TAPE
-      float tapeEdge=tapeMargin(vUv);
-      if(tapeEdge>.02){
-        vec2 shift=vec2(resolution.x*(1.4+.55*sin(vUv.y*67.+tapeTime*3.))*tapeEdge,0.);
-        vec2 rb=vec2(textureLod(tDiffuse,clamp(refracted+shift,resolution*.5,1.-resolution*.5),0.).r,
-                     textureLod(tDiffuse,clamp(refracted-shift,resolution*.5,1.-resolution*.5),0.).b);
-        image.rb=mix(image.rb,rb,.52);
-      }
+      image.rgb=tapeChroma(tDiffuse,image.rgb,refracted,resolution.xy);
       #endif
       #ifdef LENS_OPTICS
       if(lensFlags.y>.5 && r2>.13){
@@ -307,7 +301,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         #endif
       }
       #ifdef TITLE_TAPE
-      image.rgb=tapeColor(image.rgb,vUv);
+      image.rgb=tapeColor(image.rgb,vUv,resolution.xy);
       #endif
       #ifdef HDR_RESOLVE
       image.rgb=preservePalette(image.rgb);
@@ -329,8 +323,10 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   const lensFlags=new T.Vector2(),sensor=new T.Vector3(1,1,1)
   material.uniforms.lensFlags={value:lensFlags}
   material.uniforms.sensor={value:sensor}
+  const wideBarrel={value:0}
+  material.uniforms.wideBarrel=wideBarrel
   function syncOpticalProgram(){
-    const d=material.defines,optical=!!(lensFlags.x||lensFlags.y)
+    const d=material.defines,optical=!!(lensFlags.x||lensFlags.y||wideActive())
     if(!!d.LENS_OPTICS===optical)return
     if(optical)d.LENS_OPTICS=1
     else delete d.LENS_OPTICS
@@ -353,10 +349,32 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       if(subject)tapeSubject.copy(subject)
     }
   }
-  let fishEnabled=false,fishStrength=DEFAULT_FISHEYE,driveOptics=true
-  function updateFish(){lensFlags.x=fishEnabled&&driveOptics?fishStrength:0;syncOpticalProgram()}
+  let fishEnabled=false,fishOG=false,fishStrength=DEFAULT_FISHEYE,wideStrength=DEFAULT_WIDE_FISHEYE,driveOptics=true,lastBaseFov=54
+  const wideActive=()=>driveOptics&&fishEnabled&&!fishOG&&wideStrength>0
+  function updateWide(){
+    if(!wideActive()){wideBarrel.value=0;return lastBaseFov}
+    const capture=wideFisheyeFov(lastBaseFov,wideStrength)
+    wideBarrel.value=wideBarrelCoefficient(lastBaseFov,capture,wideStrength)
+    return capture
+  }
+  function updateFish(){
+    lensFlags.x=fishOG&&driveOptics?fishStrength:0
+    updateWide();syncOpticalProgram()
+  }
+  function framedFov(fov){
+    lastBaseFov=fov
+    return wideActive()?updateWide():lensFlags.x?fisheyeFov(fov,lensFlags.x):fov
+  }
   function setOptics(options={}){
-    if(typeof options.fisheye==='boolean')fishEnabled=options.fisheye
+    if(typeof options.fisheye==='boolean'){
+      fishEnabled=options.fisheye
+      if(fishEnabled)fishOG=false
+    }
+    if(typeof options.fisheyeOG==='boolean'){
+      fishOG=options.fisheyeOG
+      if(fishOG)fishEnabled=false
+    }
+    if(typeof options.fisheyeWideStrength==='number')wideStrength=normalizeWideFisheye(options.fisheyeWideStrength)
     if(typeof options.fisheyeStrength==='number')fishStrength=normalizeFisheye(options.fisheyeStrength)
     if(typeof options.aberration==='boolean')lensFlags.y=+options.aberration
     updateFish()
@@ -684,7 +702,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     // temporarily borrowed by uploadGeometry.
     releaseGPU()
   }
-  return {draw,heat,setOptics,setOpticsContext,setTitleTape,activeTitleTape:()=>tapeActive,activeFisheye:()=>lensFlags.x,framedFov:fov=>lensFlags.x?fisheyeFov(fov,lensFlags.x):fov,
-    projectOptics:ndc=>lensFlags.x?projectBarrelLabel(ndc,sensor.x,sensor.y,lensFlags.x):ndc,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
+  return {draw,heat,setOptics,setOpticsContext,setTitleTape,activeTitleTape:()=>tapeActive,activeFisheye:()=>wideActive()?wideStrength:lensFlags.x,activeFisheyeMode:()=>wideActive()?'wide':lensFlags.x?'og':'off',framedFov,
+    projectOptics:ndc=>wideActive()?projectWideLabel(ndc,sensor.x,sensor.y,wideBarrel.value):lensFlags.x?projectBarrelLabel(ndc,sensor.x,sensor.y,lensFlags.x):ndc,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
     storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,heatActive:()=>heatLast,heatDepthActive:()=>heatDepthLast,smokeDepthReport:smokeDepth.report}
 }

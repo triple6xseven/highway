@@ -160,3 +160,12 @@ test('adaptive default high/ultra wide iOS caps initial pixel density but preser
   assert.equal(renderCeiling(renderPlan(phone,'ultra',g),'ultra',...stage,false),prior)
   assert.equal(g.resolution,100);assert.equal(g.aa,'auto')
 })
+
+test('wide and OG optics are mutually exclusive with both independent strengths retained',()=>{
+  const e=normalizeExperimentalGraphics({fisheye:true,fisheyeOG:true,fisheyeStrength:-16,fisheyeWideStrength:2})
+  assert.equal(e.fisheye,false);assert.equal(e.fisheyeOG,true)
+  assert.equal(e.fisheyeStrength,-16);assert.equal(e.fisheyeWideStrength,1)
+  const migrated=normalizeExperimentalGraphics({fisheye:true,fisheyeStrength:12})
+  assert.equal(migrated.fisheye,true);assert.equal(migrated.fisheyeOG,false)
+  assert.equal(migrated.fisheyeStrength,12);assert.equal(migrated.fisheyeWideStrength,.7)
+})

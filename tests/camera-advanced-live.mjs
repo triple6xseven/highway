@@ -7,6 +7,7 @@ import {join} from 'node:path'
 import {build,preview} from 'vite'
 import {chromium} from 'playwright'
 import {DEV_CAMERAS} from '../src/dev-cameras.js'
+import {SKATE_CAMERAS} from '../src/skate-camera-lab.js'
 
 const stock=['chase','close','bonnet','cockpit','driver']
 const mounts=DEV_CAMERAS.map(m=>m.id),all=[...stock,...mounts]
@@ -48,7 +49,7 @@ try{
       if(advanced){if(c?.active&&c.selected===id&&c.pose)return c.pose}
       else if(c?.selected==='off'&&!c.active&&q.view===id)return {stock:id}
       return false
-    },{id,advanced:mounts.includes(id)})
+    },{id,advanced:mounts.includes(id)||SKATE_CAMERAS.some(c=>c.id===id)})
     try{return await h.jsonValue()}finally{await h.dispose()}
   }
   await p.goto(url);await ready();await click('#settings');await advanced()
@@ -107,15 +108,35 @@ try{
   assert.equal(await p.locator('#developerMenu').isVisible(),false)
   await click('#helpTab');assert.equal(await p.locator('#developerMenu').isVisible(),true)
   assert.equal(await p.locator('#rideLogPanel').evaluate(e=>e.open),true)
-  assert.equal(await p.locator('#helpPage [data-dev-camera], #helpPage [data-camera-select], #developerMenu button').count(),0,'Help is not a second camera picker')
+  assert.equal(await p.locator('#helpPage [data-camera-select], #helpPage [data-camera-toggle]').count(),0,'Help must not duplicate the saved camera editor')
+  const film=p.locator('#filmerCamera'),shots=SKATE_CAMERAS.map(c=>c.id)
+  assert.deepEqual(await film.locator('option').evaluateAll(os=>os.map(o=>o.value)),['off',...shots])
+  const filmPoses=new Set()
+  for(const id of shots){
+    await film.selectOption(id);await click('#resume')
+    const pose=await actual(id);filmPoses.add(pose.position.map(x=>x.toFixed(2)).join(','))
+    assert.equal((await save()).advancedCamera,'road-skimmer')
+    assert.deepEqual((await save()).cameraOrder,custom)
+    await click('#pause')
+  }
+  assert.equal(filmPoses.size,shots.length)
+  await click('#developerMenu button');await click('#resume');await actual('road-skimmer');await click('#pause')
+  await film.selectOption(shots[0]);await click('#resume');await actual(shots[0]);await click('#switchView');await actual('chase')
+  await click('#pause');await advanced();await select('road-skimmer');await click('#helpTab');await film.selectOption(shots[0])
   await click('#home');await p.reload();await ready()
   assert.deepEqual((await save()).cameraOrder,custom,'reload must not restore the old preset')
   assert.equal((await save()).advancedCamera,'road-skimmer','active advanced mount saved with the cycle')
+  assert.equal(await p.evaluate(()=>window.highwayReport().cameraLab),'off','live preview must not persist across reloads')
   await click('#settings');await advanced();assert.deepEqual(await currentOrder(),custom)
   await select('tele-chase');await click('#close');await click('#city');await actual('tele-chase')
   await click('#switchView');await actual('road-skimmer');await click('#switchView');await actual('chase')
+  await click('#pause');await advanced();await select('cockpit')
+  for(let i=0;i<10;i++)await click('#helpTab')
+  await film.selectOption('lab-curb-tripod');await click('#resume');await actual('lab-curb-tripod')
+  assert.equal((await save()).view,'cockpit','filming a City run must not migrate the cabin preference')
+  await click('#pause');await click('#developerMenu button');await click('#resume');await actual('cockpit')
   assert.deepEqual(errors,[])
-  console.log(`Camera: ${all.length} selectable; ${mounts.length} distinct rendered mounts; real touch drag, ordered cycle and reload verified. Advanced pause, Help x10 and City verified.`)
+  console.log(`Camera: ${all.length} selectable; ${mounts.length} distinct rendered mounts; real touch drag, ordered cycle and reload verified. Six session-only filming rigs, restore, Advanced pause, Help x10 and City verified.`)
 }finally{
   await browser?.close();await server?.close();await rm(out,{recursive:true,force:true})
 }

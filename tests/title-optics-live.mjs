@@ -13,7 +13,7 @@ try{
   await ctx.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     if(localStorage.getItem('highway.afterglow.v1')===null)localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
-      graphics:{resolution:65,aa:'none',effects:'low',shadows:'off',adaptiveQuality:false,target:'30',experimental:{fisheye:true,fisheyeStrength:16}}}))
+      graphics:{resolution:65,aa:'none',effects:'low',shadows:'off',adaptiveQuality:false,target:'30',experimental:{fisheyeOG:true,fisheyeStrength:16}}}))
   })
   const p=await ctx.newPage(),errors=[]
   p.setDefaultTimeout(50000)
@@ -37,7 +37,7 @@ try{
   }
   await p.setViewportSize({width:896,height:414})
   await demo.click();await state('menu',0,true)
-  await click('settings');await state('settings',0,false)
+  await click('settings');await state('settings',0,true)
   await click('viewTab')
   const slider=p.locator('#fisheyeStrength')
   assert.equal(await slider.inputValue(),'1600')
@@ -48,6 +48,22 @@ try{
   await click('pause');await click('viewTab');await click('fisheyeReset')
   assert.equal(await slider.inputValue(),'50')
   await click('resume');await state('drive',.5,false)
+  await click('pause');await click('viewTab')
+  await p.locator('[data-experimental=fisheye]').click()
+  assert.equal(await p.locator('[data-experimental=fisheyeOG]').getAttribute('aria-pressed'),'false')
+  assert.equal(await slider.isHidden(),true)
+  const wide=p.locator('#fisheyeWideStrength')
+  await wide.fill('100')
+  await click('resume');await state('drive',1,false)
+  assert.equal(await p.evaluate(()=>window.highwayReport().fisheyeMode),'wide')
+  const wideFov=await p.evaluate(()=>window.highwayReport().cameraFov)
+  if(process.env.OPTICS_SCREENSHOTS)await p.screenshot({path:process.env.OPTICS_SCREENSHOTS+'/wide-drive.png'})
+  await click('pause');await click('viewTab');await p.locator('[data-experimental=fisheye]').click()
+  await click('resume');await state('drive',0,false)
+  const stockFov=await p.evaluate(()=>window.highwayReport().cameraFov)
+  assert(wideFov>stockFov+20,JSON.stringify({wideFov,stockFov}))
+  if(process.env.OPTICS_SCREENSHOTS)await p.screenshot({path:process.env.OPTICS_SCREENSHOTS+'/stock-drive.png'})
+  console.log({wideFov,stockFov})
   await click('pause');await click('home')
   // Exit may require confirmation depending on current run.
   const exit=p.getByRole('button',{name:'Exit run',exact:true})
@@ -57,5 +73,5 @@ try{
   await demo.click();await state('menu',0,false)
   await p.reload();await state('menu',0,false)
   assert.deepEqual(errors,[])
-  console.log('Title VHS independent on/off, six viewport hit tests, settings and driving isolated, signed strength persistence/reset, no GL/page errors.')
+  console.log('Title VHS independent on/off, six viewport hit tests, title-backed settings and driving isolated, signed OG and wide strength, no GL/page errors.')
 }finally{await browser?.close();await server.close()}

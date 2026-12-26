@@ -117,6 +117,7 @@ import {installInterfaceSize} from './interface-size.js'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 import {installDeveloperMenu} from './dev-menu.js'
+import {titleTapeEnabled} from './title-tape.js'
 import {installAdvancedCamera} from './camera-advanced.js'
 import {normalizeCameraOrder,nextCamera,cameraLabel,isAdvancedCamera} from './camera-presets.js'
 import './dev-menu.css'
@@ -480,7 +481,10 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
-installDeveloperMenu({build:__RIDE_BUILD__})
+const cameraLab=installDeveloperMenu({build:__RIDE_BUILD__,onCamera(id){
+  world?.setDevCamera(id==='off'?saved.advancedCamera:id)
+  dirtyFrame=true
+}})
 cameraEditor=installAdvancedCamera({saved,save,onCamera:camera,onOrder:()=>{}})
 const {spot:linkedSpot,mountain:linkedMountain}=markRide()
 function watchLeader(trace){
@@ -1672,6 +1676,7 @@ function finish(){
 function setCameraSelection(id){
   // The actual advanced rig is still the tested world camera. Chase is
   // its conventional fallback in cockpit, replay and shared view modes.
+  cameraLab.clear()
   saved.advancedCamera=isAdvancedCamera(id)?id:'off'
   saved.view=saved.advancedCamera==='off'?drivingView(id):'chase'
   world?.setDevCamera(saved.advancedCamera)
@@ -1794,7 +1799,7 @@ click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 click('turnPass',()=>turnPass())
 for(const button of el('camera').children)button.onclick=()=>{
-  if(button.dataset.value!==activeCamera())camera(button.dataset.value)
+  if(cameraLab.id!=='off'||button.dataset.value!==activeCamera())camera(button.dataset.value)
 }
 click('switchView',camera)
 click('menuVhs',()=>{saved.menuVhs=!saved.menuVhs;save();dirtyFrame=true;sync()})
@@ -2516,14 +2521,17 @@ function animate(now){
     const submit=performance.now()
     const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
     if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
-    const view=visibleView()
+    // Keep saved input mapping, replay capture and presets untouched. Only
+    // the local single-view render is temporarily composed from the lab mount.
+    const film=cameraLab.id!=='off'&&!menu&&!pair?.active&&!race.worldReplay&&!race.cinematic&&!race.lookBack&&!race.player?.prototype&&!meet.studio
+    const view=film?'chase':visibleView()
     const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
         race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,
-        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null,phase==='menu'&&saved.menuVhs)
-      if(!menu&&view!=='driver')lastOutsideDriver=view
+        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null,titleTapeEnabled(phase,saved.menuVhs))
+      if(!menu&&!film&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}
     if(playing()){
@@ -2639,7 +2647,7 @@ async function start(){
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
-  world.setDevCamera(saved.advancedCamera)
+  world.setDevCamera(cameraLab.id==='off'?saved.advancedCamera:cameraLab.id)
   const recovery=graphicsRecovery(el('graphicsRecovery'),el('resume'),()=>location.reload())
   el('canvas').addEventListener('webglcontextlost',event=>{
     if(graphicsPage.closed)return
@@ -2683,7 +2691,7 @@ async function start(){
     view:visibleView(),motion,lost,replay,saved,room,clock,flow,control:control(),underwater:underwater(),
     courseName:race.course?passes[passIndex][0]:null,meeting:!!meet.studio,standings,cityMap,arcade:arcade(),
     assisted,look:input.look,drift:drift(),rewind,transportStats,streams}),
-    cameraSelection:activeCamera(),cameraOrder:[...saved.cameraOrder]})
+    cameraLab:cameraLab.id,cameraSelection:activeCamera(),cameraOrder:[...saved.cameraOrder]})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(buildStatus.setRegistration).catch(()=>notify('Offline save unavailable'))
   }

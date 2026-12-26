@@ -77,14 +77,14 @@ try{
         }
         return {changed,centre,green,blackEdges}
       }
-      const off={fisheye:false,aberration:false},stock=draw(l,false)
+      const off={fisheyeOG:false,aberration:false},stock=draw(l,false)
       const legacyChange=ref&&metrics(draw(ref,false),stock).changed
       // Guard the real FXAA rush + bloom path, not just a nearest-filtered fixture.
       const legacyUltra=ref&&metrics(draw(ref,false,null,0,[0,0,0],null,'fxaa','ultra',.7),
                                      draw(l,false,null,0,[0,0,0],null,'fxaa','ultra',.7)).changed
-      const fish=draw(l,false,{fisheye:true}),fringe=draw(l,false,{fisheye:false,aberration:true})
-      const both=draw(l,false,{fisheye:true}),restore=draw(l,false,off)
-      const pcDefault=draw(l,true),pcFish=draw(l,true,{fisheye:true}),pcBoth=draw(l,true,{aberration:true})
+      const fish=draw(l,false,{fisheyeOG:true}),fringe=draw(l,false,{fisheyeOG:false,aberration:true})
+      const both=draw(l,false,{fisheyeOG:true}),restore=draw(l,false,off)
+      const pcDefault=draw(l,true),pcFish=draw(l,true,{fisheyeOG:true}),pcBoth=draw(l,true,{aberration:true})
       const center=out=>Array.from(out.buf.slice((Math.floor(h/2)*w+Math.floor(w/2))*4,(Math.floor(h/2)*w+Math.floor(w/2))*4+3))
       const inks=[[19/255,80/255,164/255],[.54,.085,.38],[.06,.53,.27]]
       const palette=inks.map(c=>{
@@ -101,15 +101,15 @@ try{
         warmFringe=Math.max(warmFringe,glow.buf[i]-glow.buf[i+2])
         redLeak=Math.max(redLeak,colored.buf[i])
       }
-      const marker=draw(l,false,{fisheye:true},3),anchor={x:.68,y:-.34,z:.55}
+      const marker=draw(l,false,{fisheyeOG:true},3),anchor={x:.68,y:-.34,z:.55}
       l.projectOptics(anchor)
       let sumX=0,sumY=0,pixels=0
       for(let i=0;i<marker.buf.length;i+=4)if(marker.buf[i]>140){
         sumX+=(i/4%w)+.5;sumY+=Math.floor(i/4/w)+.5;pixels++
       }
       const labelError=Math.hypot(sumX/pixels-(1+anchor.x)*w*.5,sumY/pixels-(1+anchor.y)*h*.5)
-      const positive=draw(l,false,{fisheye:true,fisheyeStrength:16,aberration:false})
-      const negative=draw(l,false,{fisheye:true,fisheyeStrength:-16})
+      const positive=draw(l,false,{fisheyeOG:true,fisheyeStrength:16,aberration:false})
+      const negative=draw(l,false,{fisheyeOG:true,fisheyeStrength:-16})
       l.setOpticsContext(false)
       const title=draw(l,false),subject=new T.Vector4(.35,.2,.77,.8)
       l.setTitleTape(true,2,subject)

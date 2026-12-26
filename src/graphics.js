@@ -1,4 +1,4 @@
-import {DEFAULT_FISHEYE,MAX_FISHEYE,normalizeFisheye} from './lens-optics.js'
+import {DEFAULT_FISHEYE,DEFAULT_WIDE_FISHEYE,MAX_FISHEYE,normalizeFisheye,normalizeWideFisheye} from './lens-optics.js'
 // Approximate browser hints choose a starting budget only. No model list,
 // GPU fingerprint, storage or network lookup. Missing hints are common.
 export function detectDevice(nav={}){
@@ -20,19 +20,21 @@ export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
   fog:true,aerialDepth:true,godRays:true,lampScattering:true,directLighting:true,headlightSurfaces:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
-  bloom:true,fisheye:false,fisheyeStrength:DEFAULT_FISHEYE,aberration:false
+  bloom:true,fisheye:false,fisheyeOG:false,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE,fisheyeStrength:DEFAULT_FISHEYE,aberration:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
   foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
   playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
   fog:'Volumetric fog',aerialDepth:'Layered aerial depth (requires fog)',godRays:'Daylight god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',directLighting:'City direct material lighting',headlightSurfaces:'Vehicle headlight surfaces',volumetricSmoke:'Volumetric tyre smoke',
-  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',aberration:'Chromatic aberration'
+  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',fisheyeOG:'OG fisheye',aberration:'Chromatic aberration'
 }
 export function normalizeExperimentalGraphics(source){
   const out={...experimentalGraphicsDefaults}
   for(const key of Object.keys(experimentalLabels))if(typeof source?.[key]==='boolean')out[key]=source[key]
   out.fisheyeStrength=normalizeFisheye(source?.fisheyeStrength)
+  out.fisheyeWideStrength=normalizeWideFisheye(source?.fisheyeWideStrength)
+  if(out.fisheyeOG)out.fisheye=false
   // Deliberately discard the retired colour grade, including saved overrides.
   return out
 }
@@ -342,19 +344,26 @@ export function installGraphics(saved,device,apply){
   get('advancedGraphics').append(experimental)
   const optics=document.createElement('section')
   optics.id='opticsOptions'
-  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','aberration'].map(key=>
+  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
-     '</div><label class="fish-strength" for="fisheyeStrength">Fisheye strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Both start off, even in PC. Driving fisheye never affects the title screen or HUD.</p>'
+     '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Both are off by default, even in PC; neither affects the title screen or HUD.</p>'
   get('advancedGraphics').before(optics)
   const fishRange=get('fisheyeStrength'),fishValue=fishRange.previousElementSibling
+  const wideRange=get('fisheyeWideStrength'),wideValue=wideRange.previousElementSibling
   const showFish=value=>{fishValue.textContent=(value>0?'+':'')+Math.round(value*100)+'%'}
+  const showWide=value=>{wideValue.textContent=Math.round(value*100)+'%'}
+  wideRange.oninput=()=>showWide(wideRange.valueAsNumber/100)
+  wideRange.onchange=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeWideStrength:wideRange.valueAsNumber/100};apply()}
   fishRange.oninput=()=>showFish(fishRange.valueAsNumber/100)
   fishRange.onchange=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeStrength:fishRange.valueAsNumber/100};apply()}
-  get('fisheyeReset').onclick=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeStrength:DEFAULT_FISHEYE};apply()}
+  get('fisheyeReset').onclick=()=>{saved.graphics.experimental={...saved.graphics.experimental,fisheyeStrength:DEFAULT_FISHEYE,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE};apply()}
   const experimentalButtons=[...experimental.querySelectorAll('[data-experimental]'),...optics.querySelectorAll('[data-experimental]')]
   for(const button of experimentalButtons)button.onclick=()=>{
     const key=button.dataset.experimental,previous=saved.graphics.experimental??experimentalGraphicsDefaults
-    saved.graphics.experimental={...previous,[key]:!previous[key]};apply()
+    const next={...previous,[key]:!previous[key]}
+    if(next[key]&&key==='fisheye')next.fisheyeOG=false
+    if(next[key]&&key==='fisheyeOG')next.fisheye=false
+    saved.graphics.experimental=next;apply()
   }
   get('experimentalReset').onclick=()=>{saved.graphics.experimental=normalizeExperimentalGraphics();apply()}
 
@@ -367,6 +376,10 @@ export function installGraphics(saved,device,apply){
     const e=g.experimental??experimentalGraphicsDefaults
     fishRange.value=String(Math.round(normalizeFisheye(e.fisheyeStrength)*100))
     showFish(normalizeFisheye(e.fisheyeStrength))
+    wideRange.value=String(Math.round(normalizeWideFisheye(e.fisheyeWideStrength)*100))
+    showWide(normalizeWideFisheye(e.fisheyeWideStrength))
+    fishRange.closest('label').hidden=!e.fisheyeOG
+    wideRange.closest('label').hidden=!!e.fisheyeOG
     for(const button of experimentalButtons)button.setAttribute('aria-pressed',String(e[button.dataset.experimental]))
     const active=displayProfile(saved)
     for(const button of buttons){

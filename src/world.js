@@ -40,7 +40,7 @@ import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
-import {createDevCameraRig,DEV_CAMERAS} from './dev-cameras.js'
+import {createDevCameraRig,isRigCamera} from './dev-cameras.js'
 import {makePcAtmosphere} from './pc-atmosphere.js'
 import {makePcShadows,pcDirectionalShadow} from './pc-shadows.js'
 import {makePcEnvironmentReflection} from './pc-environment-reflection.js'
@@ -151,7 +151,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const devRig=createDevCameraRig()
   let devCamera='off',devCameraActive=false
   function setDevCamera(id){
-    devCamera=DEV_CAMERAS.some(camera=>camera.id===id)?id:'off'
+    devCamera=isRigCamera(id)?id:'off'
     devCameraActive=false
     devRig.reset()
     cityScene.render?.resetDevCamera?.()
@@ -428,7 +428,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,headlightSurfaces:!!u.pcHeadlightFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
-      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration}
+      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration}
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -437,7 +437,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcWaterFx.value)sky.releasePc()
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
-    lens.setOptics({fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
+    lens.setOptics({fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
     lens.resize(width,height,pressure||plan.eco?'eco':quality,(pressure&&plan.aa!=='none'||adaptiveWideHighPhoneSurface(plan,devicePixelRatio,w,h,singleView))?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
@@ -1100,7 +1100,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       // playable corridor and preserve the stock camera when not selected.
       const bounds=eclipse?eclipseCameraBounds:null
       const edge=course?(course.halfWidth|| (course.index===16?10.3:4.18)):arcade?15.1:7.12
-      devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:heroY,z:0,heading:p.yaw,speed:p.v,slip:p.slip,dt,reset:changed,reduced,
+      devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:heroY,z:0,roadTravel:s,heading:p.yaw,speed:p.v,slip:p.slip,dt,reset:changed,reduced,
         grade:Math.tan(grade),tallWing:hero.userData.tallWing,
         groundY:(x,z)=>{
           if(banked){banked.surface(s-z,clamp(x,-banked.halfWidth,banked.halfWidth),cameraDeck);return cameraDeck.y-baseY}
@@ -1347,6 +1347,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),fisheyeMode:lens.activeFisheyeMode(),cameraFov:camera.fov,titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

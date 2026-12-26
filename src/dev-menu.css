@@ -9,3 +9,10 @@
 #opticsOptions .fish-strength small{grid-column:1/-1;letter-spacing:0;text-transform:none;text-align:center}
 #opticsOptions .fish-strength output{font-variant-numeric:tabular-nums;color:var(--mint)}
 #opticsOptions #fisheyeReset{width:auto;margin-top:7px}
+
+#developerMenu .filmerLab{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin-top:8px}
+#developerMenu .filmerLab label{font-weight:700;color:var(--mint)}
+#developerMenu .filmerLab select,#developerMenu .filmerLab button{min-height:44px;max-width:100%;margin:0}
+#developerMenu .filmerLab p{margin:0;font-size:.81rem;line-height:1.35;overflow-wrap:anywhere}
+#developerMenu .filmerLab button{width:auto;justify-self:end}
+@media(max-width:480px){#developerMenu .filmerLab{grid-template-columns:minmax(0,1fr)}#developerMenu .filmerLab button{justify-self:start}}
