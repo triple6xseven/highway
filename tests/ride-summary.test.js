@@ -302,3 +302,22 @@ test('incomplete or inconsistent pacer counters do not falsely assign undrawn ca
   const [wrong]=summarizeRides(json({...exportRow,windows:broken,spikes:[]}))
   assert.equal(wrong.groups.find(g=>g.kind==='drive').cadence.pacerSkipsPerSecond,null)
 })
+
+test('v9 Chase FOV is presentation evidence, not a graphics setting boundary',async()=>{
+  const {telemetryColumns,telemetrySpikeColumns,telemetryVersion,effectiveAA}=await import('../diagnostics/format.js')
+  const template=Object.fromEntries(columns.map((k,i)=>[k,row({})[i]]))
+  const fov=[630,634,641,649,650,652,661,667,668]
+  const rows=fov.map((cameraFov10,i)=>pack(telemetryColumns,{
+    ...template,cameraFov10,width:i<5?3014:2111,height:i<5?1393:975,renderViewportW:1194,renderViewportH:552,
+    effectiveAA:effectiveAA.indexOf(i<7?'fxaa':'msaa+fxaa'),aaSamples:i<7?0:2,rendered:24,drawIntervals:24
+  }))
+  const spikeFields=Object.fromEntries(spikeColumns.map((k,i)=>[k,spike({window:3})[i]]))
+  const body=[json([telemetryVersion,receipt,build,summary]),json(rows),json([pack(telemetrySpikeColumns,spikeFields)])].join('\n')
+  const [report]=summarizeRides(body)
+  assert.deepEqual(report.boundaries,[1,6,8])
+  const steady=report.groups.find(g=>g.kind==='drive'&&g.atEnd.width===3014)
+  assert.equal(steady.windows,4)
+  assert.deepEqual(steady.cameraFovRange,{min:63.4,max:65})
+  assert.equal(steady.atEnd.telemetry.cameraFov,65)
+  assert.equal(report.largest[0].windowContext.atEnd.telemetry.cameraFov,64.9)
+})
