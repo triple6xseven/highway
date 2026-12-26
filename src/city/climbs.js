@@ -1,5 +1,5 @@
 import {tougeCourse,tougeHalfWidth} from '../touge-track.js'
-import {cityMountainRoutes,routeFromPose,tougeLength} from '../mountain-contract.js'
+import {cityMountainRoutes,routeFromPose,tougeLength,cityMountainThreshold} from '../mountain-contract.js'
 
 // The centre of each slip road is halfway between north/south streets.
 // dir is the sign of world Z while climbing. No branch covers an avenue.
@@ -18,7 +18,8 @@ const mouths={
   ridge10:[1020,735,1,8,0xf5bd7f,'Orrery Court · Look south on the easternmost road'],
   ridge11:[60,255,1,7,0xff9aba,'Tape Beach · South turn between the runway and the bandstand'],
   ridge12:[-900,225,-1,3,0xffdba5,'Asterion · Take the north turn from the west end of the temple avenue'],
-  ridge13:[900,465,-1,8,0xff9167,'Orrery Court · North of the eastern observatory road']
+  ridge13:[900,465,-1,8,0xff9167,'Orrery Court · North of the eastern observatory road'],
+  ridge16:[420,-855,-1,2,0x73fff0,'Signal East · Take the north turn from the next street east of the equalizer monument']
 }
 export const climbs=Object.freeze(cityMountainRoutes.map(route=>{
   const [x,z,dir,zone,ink,clue]=mouths[route.id]
@@ -31,8 +32,13 @@ export const entryGate={d:16,side:-3.35,radius:2.29}
 export const returnGate={d:crest+26,side:-11.6,radius:4.15}
 export const width=tougeHalfWidth
 export const mouthFlareEnd=16,mouthFlareSlope=.13,mouthGuardWidth=.26,mouthGuardHeight=.8
-export const ridgeOf=p=>climbs[routeFromPose(p.ridge)?.index]
-export const mountain=p=>p.ridge>0&&p.climb>58
+// Course indices and City pose IDs are stable wire/save identities, not
+// positions in the compact list of physically connected mouths.
+const byIndex=[]
+for(const gate of climbs)byIndex[gate.index]=gate
+export const climbByIndex=index=>Number.isInteger(index)?byIndex[index]:undefined
+export const ridgeOf=p=>climbByIndex(routeFromPose(p.ridge)?.index)
+export const mountain=p=>p.ridge>0&&p.climb>cityMountainThreshold
 export const sameRoad=(a,b)=>a.ridge===b.ridge||(!mountain(a)&&!mountain(b))
 export function mapPoint(p){
   const gate=ridgeOf(p)

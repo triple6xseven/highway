@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {fileURLToPath} from 'node:url'
-import {climbs,crest} from '../src/city/climbs.js'
+import {climbs,climbByIndex,crest} from '../src/city/climbs.js'
 import {mountainRoutes} from '../src/mountain-contract.js'
 
 // Build first; no live relay or player data. JSON lines are structural
@@ -13,12 +13,13 @@ const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
 const modes=(flag('modes')??'city,standalone').split(',')
 assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode==='standalone'),'unknown/duplicate mode')
 const routes={city:climbs,standalone:mountainRoutes}
+const routeAt=(mode,index)=>mode==='city'?climbByIndex(index):mountainRoutes[index]
 const selection=flag('routes')?.split(',').map(Number)
 const expectedRoutes=flag('expected-routes')
 if(expectedRoutes!==undefined)assert.equal(modes.length,1,'expected route count applies to one entry mode')
 const indices=Object.fromEntries(modes.map(mode=>{
  const catalog=routes[mode],list=selection??catalog.map(route=>route.index)
- assert(new Set(list).size===list.length&&list.every(i=>Number.isSafeInteger(i)&&catalog[i]),'unknown/duplicate '+mode+' route index')
+ assert(new Set(list).size===list.length&&list.every(i=>Number.isSafeInteger(i)&&routeAt(mode,i)),'unknown/duplicate '+mode+' route index')
  if(expectedRoutes!==undefined){
   assert.equal(catalog.length,Number(expectedRoutes),'unexpected landscape route catalog size')
   assert.equal(list.length,catalog.length,'release matrix must cover every route')
@@ -82,13 +83,13 @@ async function city(){
   await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city,undefined,75000)
 }
 async function route(mode,index){
- const name=routes[mode][index].name
+ const name=routeAt(mode,index).name
  logstage(mode+' #'+(index+1)+' '+name+' entry')
  if(mode==='city'){
   await city()
   await tap('cityStop')
   await tap('passView')
-  const id=climbs[index].id
+  const id=climbByIndex(index).id
   const listing=p.locator('#passList button[data-pass="'+id+'"]')
   await listing.tap()
   await tap('passSummit')

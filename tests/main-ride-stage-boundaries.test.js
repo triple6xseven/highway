@@ -7,6 +7,8 @@ import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
 import {Pacer} from '../src/graphics.js'
 import {titleTapeEnabled} from '../src/title-tape.js'
 import {basslineIndex} from '../src/course-design/bassline-highway.js'
+import {basslineRide,passRadioOwner} from '../src/pass-audio-route.js'
+import {mountainRoute} from '../src/mountain-contract.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
@@ -14,7 +16,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
 function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,pageClosed=false,pageFrozen=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
-  const deltas=[],spectrumCalls=[]
+  const deltas=[],spectrumCalls=[],radioUpdates=[]
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
   const record=Object.assign((...args)=>{
@@ -26,7 +28,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,titleTapeEnabled,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,titleTapeEnabled,basslineRide,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,
@@ -37,13 +39,15 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     wheelMeter:{hidden:true},cameraLab:{id:'off'},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},reflex:{pose:()=>null},
     touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>events.push('assistChanged'),notify:()=>events.push('pressureWarning'),
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
-    cityMap:{},streams:{pickerOpen:false,spectrum(now,enabled){spectrumCalls.push([now,enabled]);return {bands:new Float32Array(16),pulse:0,active:false}}},basslineDescentIndex:basslineIndex,label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
+    cityMap:{},streams:{pickerOpen:false,orbital(){},reactive(){},update(phase){radioUpdates.push(phase)},spectrum(now,enabled){spectrumCalls.push([now,enabled]);return {bands:new Float32Array(16),pulse:0,active:false}}},basslineDescentIndex:basslineIndex,label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
+  env.syncPassRadio=passRadioOwner(env.streams)
+  env.syncPassRadio(env.race,env.phase)
   let error
   try{
     const frame=runInNewContext(`${animate}\nanimate`,env)
     frameTimes.forEach((now,index)=>{beforeFrame?.(env,index);frame(now)})
   }catch(e){if(!drawThrows)throw e;error=e.message}
-  return {reads,kind,marks,events,pacing,adaptation,error,deltas,spectrumCalls,phase:env.phase,mapOpen:env.cityMap.visible}
+  return {reads,kind,marks,events,pacing,adaptation,error,deltas,spectrumCalls,radioUpdates,phase:env.phase,mapOpen:env.cityMap.visible}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -94,6 +98,12 @@ test('only an actual Bassline driving submission samples the existing radio spec
   assert.deepEqual(fixture({city:false,course:route}).spectrumCalls,[[100,true]])
   assert.deepEqual(fixture({city:false,course:route,capped:true}).spectrumCalls,[])
   assert.deepEqual(fixture({city:false,course:{index:14,direction:1}}).spectrumCalls,[])
+  const native=fixture({frameTimes:[100,116,132,148],beforeFrame(e,i){
+    e.race.player.ridge=mountainRoute(basslineIndex).pose
+    e.race.player.climb=i===0||i===3?40:100
+  }})
+  assert.deepEqual(native.spectrumCalls,[[116,true],[132,true]])
+  assert.deepEqual(native.radioUpdates,['drive','drive'],'only entering and exiting the native mountain refresh the audio state')
 })
 
 test('cap skips, replay and hidden callbacks cannot masquerade as submitted driving',()=>{

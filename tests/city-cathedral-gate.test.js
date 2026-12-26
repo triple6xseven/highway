@@ -15,7 +15,7 @@ test('Cathedral is a standalone road, never a new City physics/record/replay slo
   const route=mountainRoute(cathedralDescentIndex)
   assert.equal(route,cityStandaloneDescent(15))
   assert.equal(route.name,cathedralGate.name)
-  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(15),eventById[cathedralGate.id]],['ridge15',null,null,undefined,undefined])
+  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(15)?.id,eventById[cathedralGate.id]],['ridge15',null,null,'ridge16',undefined])
   assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10')
 })
 

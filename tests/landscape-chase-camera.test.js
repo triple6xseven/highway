@@ -97,7 +97,7 @@ test('connected passes share the lead only in their optional solo landscape Chas
   const gate=climbs[2],station=crest-500,road=sampleRoad(gate,station,{})
   function record({dir=-1,view=null,comfort=1,rear=false,enabled=true,look=null,split=false}={}){
     const camera=new PerspectiveCamera(54,844/390,.23,915),steer=passChase()
-    const p={ridge:gate.index+1,climb:station,x:road.x,z:road.z,v:34,slip:.38,nitro:0,airY:0,strut:0,roll:0,
+    const p={ridge:gate.pose,climb:station,x:road.x,z:road.z,v:34,slip:.38,nitro:0,airY:0,strut:0,roll:0,
       azimuth:Math.atan2(dir*road.fx,-dir*road.fz)}
     const g={player:p,ground:{side:0},lookBack:rear,...(split?{splitTags:{}}:{})}
     for(let i=0;i<60;i++){

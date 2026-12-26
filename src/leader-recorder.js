@@ -4,7 +4,7 @@ import {ghostHeader,storePose,stampTape,poseSize,poseLimit} from './world-ghost.
 import {tougeLength} from './touge-track.js'
 import {passTable} from './pass-standings.js'
 import {angle,wrap} from './city/atlas.js'
-import {approach,crest,climbs} from './city/climbs.js'
+import {approach,crest,climbByIndex} from './city/climbs.js'
 import {sampleRoad,ridgePoint} from './city/ridge-road.js'
 
 const period=50
@@ -49,7 +49,7 @@ export class PassRecorder{
       if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
       return
     }
-    const q=sampleRoad(climbs[run.index],p.climb,this.road)
+    const q=sampleRoad(climbByIndex(run.index),p.climb,this.road)
     const lane=wrap(p.z-q.z)*q.fx-wrap(p.x-q.x)*q.fz
     const heading=Math.atan2(q.fx,-q.fz)+(run.direction===1?Math.PI:0)
     const f=storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
@@ -151,7 +151,7 @@ export function cityPose(tape,ms,out,station,reach){
   if(!tape.sample(ms,out,station,reach))return
   if(tape.mountain){
     const d=tape.direction
-    ridgePoint(climbs[tape.index],d===1?crest-out.a:approach+out.a,-d*out.b,out)
+    ridgePoint(climbByIndex(tape.index),d===1?crest-out.a:approach+out.a,-d*out.b,out)
     out.azimuth=angle(out.azimuth+(d===1?Math.PI:0)+out.yaw)
     out.airPitch+=Math.atan(-d*out.grade)
     out.altitude+=out.height

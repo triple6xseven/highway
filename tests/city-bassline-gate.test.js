@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {climbByIndex,entryGate,crest} from '../src/city/climbs.js'
 import {City,floorAt} from '../src/city/drive.js'
 import {basslineArrival,basslineGate,basslineDescentIndex,passesBasslineGate} from '../src/city/bassline-gate.js'
 import {paintBasslineMarker} from '../src/city/bassline-marker.js'
@@ -11,16 +12,17 @@ import {mountainRoute,routeFromPose,poseFromReplay} from '../src/mountain-contra
 import {cityStandaloneDescent,cityDescentBlock} from '../src/city/descent-entry.js'
 import {TileWriter} from '../src/city/blocks-view.js'
 
-test('Bassline is a standalone road, never a new City physics/record/replay slot',()=>{
+test('Bassline keeps standalone layout identity with an append-only physical City and replay pose',()=>{
   const route=mountainRoute(basslineDescentIndex)
   assert.equal(route,cityStandaloneDescent(16))
   assert.equal(route.name,basslineGate.name)
   assert.deepEqual([route.shared,route.layout],[false,2])
-  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(16),eventById[basslineGate.id]],['ridge16',null,null,undefined,undefined])
+  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(16),eventById[basslineGate.id]],['ridge16',15,18,undefined,undefined])
   assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10')
+  assert.equal(routeFromPose(poseFromReplay(18)),route)
 })
 
-test('street travel is safe, only actual drive uncovers the landmark and old saves keep discovery',()=>{
+test('old landmark visits do not reveal a new native road; the legacy discovery still migrates exactly once',()=>{
   const data=new Map([['highway.city.explore1','canyon'],['highway.city.orbit1','1'],['highway.city.cathedral1','1']]),storage={
     getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)
   }
@@ -35,19 +37,27 @@ test('street travel is safe, only actual drive uncovers the landmark and old sav
   assert.deepEqual([p.x,p.z,p.azimuth,p.v,p.ridge],[basslineArrival.x,basslineArrival.z,basslineArrival.azimuth,0,0])
   assert.equal(book.visit(g),undefined)
   assert(!data.has('highway.city.bassline1'))
-  let gate
-  for(let i=0;i<1600&&!gate;i++){
+  let passed=false
+  for(let i=0;i<1600&&!passed;i++){
     g.step(1/120,{throttle:.6,steer:0,brake:0})
-    gate=book.visit(g)
+    passed=passesBasslineGate(g)
+    assert.equal(book.visit(g),undefined)
   }
   assert.equal(g.hits,0)
   assert.equal(g.warps,before+1)
-  assert.equal(gate,basslineGate)
-  assert(passesBasslineGate(g))
-  assert.equal(book.visit(g),undefined)
+  assert(passed)
+  assert(!book.passes.has('ridge16'))
+  assert(!data.has('highway.city.bassline1'))
+  // The actual drive-in lens has a different physical mouth. The player
+  // is never launched by passing the historical decorative equalizer.
+  const gate=climbByIndex(16),x=gate.x-entryGate.side*gate.dir,z=gate.z-3*gate.dir
+  assert(g.travel('glass',0,{x,z,altitude:elevation(x,z),azimuth:0}))
+  for(let i=0;i<1400&&!g.portalStart;i++){g.step(1/120,{throttle:.65});book.visit(g)}
+  assert(p.ridge===gate.pose&&p.climb>crest&&g.portalStart)
+  assert(book.passes.has('ridge16'))
   assert.equal(data.get('highway.city.bassline1'),'1')
   data.set('highway.city.explore1','canyon|ridge5')
-  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['bassline-highway','canyon','eclipse-cathedral','orbital-descent','ridge5'])
+  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','eclipse-cathedral','orbital-descent','ridge16','ridge5'])
   for(const field of [{v:0},{airborne:true},{prototype:1},{ridge:1},{altitude:p.altitude+40}])
     assert.equal(passesBasslineGate({...g,player:{...p,...field}}),false)
 })

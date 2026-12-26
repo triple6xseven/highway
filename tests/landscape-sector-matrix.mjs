@@ -6,7 +6,7 @@ import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {climbs,crest} from '../src/city/climbs.js'
+import {climbs,climbByIndex,crest} from '../src/city/climbs.js'
 import {tougeCourse} from '../src/touge-track.js'
 import {authoredStart,sectorTargets} from './landscape-sector-fixtures.js'
 
@@ -21,9 +21,9 @@ const sustained=process.argv.includes('--sustained-stream')
 const defaults=sustained?{routes:'4',modes:'city',sectors:'middle',station:'1500',metres:'220',fps:'30',resolution:'60'}:{}
 const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)??defaults[name]
 const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
-const indices=(flag('routes')??climbs.map((_,i)=>i).join(',')).split(',').map(Number)
+const indices=(flag('routes')??climbs.map(route=>route.index).join(',')).split(',').map(Number)
 const modes=(flag('modes')??'city,standalone').split(',')
-assert(new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&climbs[i]),'unknown/duplicate route index (0–10)')
+assert(new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&climbByIndex(i)),'unknown/duplicate native route index')
 assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode==='standalone'),'unknown/duplicate mode')
 const sectors=(flag('sectors')??'early,middle,late').split(',')
 assert(new Set(sectors).size===sectors.length&&sectors.every(s=>Object.hasOwn(sectorTargets,s)),'unknown/duplicate sector')
@@ -85,14 +85,14 @@ async function city(){
   await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
 }
 async function route(mode,index){
- const name=climbs[index].name
+ const name=climbByIndex(index).name
  logstage(mode+' #'+(index+1)+' '+name+' entry')
  if(mode==='city'){
   await city()
   if(sustained)logstage('Violet Fang: City active; opening the pass chooser')
   await tap('cityStop')
   await tap('passView')
-  const id=climbs[index].id
+  const id=climbByIndex(index).id
   const listing=p.locator('#passList button[data-pass="'+id+'"]')
   await listing.tap()
   await tap('passSummit')

@@ -27,7 +27,7 @@ test('Foxfire chase holds the reduced-motion lens in both directions, including 
     const azimuth=Math.atan2(dir*road.fx,-dir*road.fz)
     const chase=passChase(),cam=new PerspectiveCamera()
     for(const lookBack of [false,true])for(const slip of [0,.45,-.66,Math.PI]){
-      const player=Object.freeze({ridge:gate.index+1,climb:d,azimuth,slip,v:59,nitro:.8,roll:.04,airY:.1,strut:.04,x:road.x,z:road.z})
+      const player=Object.freeze({ridge:gate.pose,climb:d,azimuth,slip,v:59,nitro:.8,roll:.04,airY:.1,strut:.04,x:road.x,z:road.z})
       chase({player,ground:{side:0},lookBack},cam,896,414,null,false,false,1/60,0,1,false,true)
       near(cam.fov,2*Math.atan(.493*zoom(0))*180/Math.PI)
     }

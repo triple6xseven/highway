@@ -1,4 +1,5 @@
-import {basslineArrival,basslineGate,basslineDescentIndex} from './city/bassline-gate.js'
+import {basslineDescentIndex} from './city/bassline-gate.js'
+import {basslineRide,passRadioOwner} from './pass-audio-route.js'
 import {cathedralArrival,cathedralGate,cathedralDescentIndex} from './city/cathedral-gate.js'
 import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
@@ -199,6 +200,7 @@ let recordAtStart=0, nextSave=0, alone=false
 import {installStreams} from './streams.js'
 const radio=new Radio()
 const streams=installStreams({saved,radio,save,sync,notify})
+const syncPassRadio=passRadioOwner(streams)
 const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
 const maxLevel=id=>id==='music'?200:100
 saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
@@ -501,7 +503,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,teleportBassline:teleportBasslineGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -776,8 +778,7 @@ function cameraControls(){
   el('speed').hidden=fp
 }
 function sync(){
-  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&(race.course?.index===orbitalDescentIndex||race.course?.index===cathedralDescentIndex||race.course?.index===basslineDescentIndex))
-  streams.reactive(phase==='drive'&&race.course?.index===basslineDescentIndex)
+  syncPassRadio(race,phase)
   totals.reset()
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
@@ -1347,16 +1348,6 @@ function teleportCathedralGate(){
   if(race.events){race.events.goal='';race.events.timer=0}
   afterCityTravel()
   notify('Eclipse Cathedral entrance · Map → Passes to drive',2300)
-  return true
-}
-function teleportBasslineGate(){
-  const route=cityStandaloneDescent(basslineDescentIndex)
-  if(!world||lost||document.hidden||phase!=='drive'||!route||standaloneCityBlock(route))return false
-  if(!race.travel(basslineGate.travel,0,basslineArrival)){notify('The entrance lane is blocked',2200);return false}
-  race.player.invulnerable=1.5
-  if(race.events){race.events.goal='';race.events.timer=0}
-  afterCityTravel()
-  notify('Bassline Highway entrance · Map → Passes to drive',2300)
   return true
 }
 function wireCity(match){
@@ -2476,6 +2467,7 @@ function animate(now){
       // animation callback, including frames that do not submit GPU work.
       const before=performance.now(),ticks=clock.ticks
       if(pair?.active||!scrub(delta))run(recovering&&!pair?.active?mobileRideDelta(race,delta):delta)
+      if(race.city&&syncPassRadio(race,phase))streams.update(phase)
       if(pair?.active)pair.audio(dt)
       if(phoneFeel&&saved.phoneVibration!==false){
         const live=playing()&&!gamepadActive&&!race.match?.localAway&&!rewind.active&&
@@ -2540,7 +2532,7 @@ function animate(now){
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
         race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,
-        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null,titleTapeEnabled(phase,saved.menuVhs))
+        phase==='drive'&&basslineRide(race)?streams.spectrum(now,!saved.smooth):null,titleTapeEnabled(phase,saved.menuVhs))
       if(!menu&&!film&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

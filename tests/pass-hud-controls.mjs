@@ -20,7 +20,7 @@ try{
     const {passBoards}=await import('/src/pass-boards.js')
     const {cityMountainRoutes,mountainRoutes,tougeLength}=await import('/src/mountain-contract.js')
     const {selectPass}=await import('/src/touge-track.js')
-    const {climbs,crest}=await import('/src/city/climbs.js')
+    const {climbByIndex,crest}=await import('/src/city/climbs.js')
     const {ridgePoint}=await import('/src/city/ridge-road.js')
     let g,reads=0
     const board=passBoards({nick:'Driver',quickMode:'solo',showLeader:false},()=>g,()=>{})
@@ -40,7 +40,7 @@ try{
       selectPass(route.index)
       let player={s:0,slip:0,variant:0}
       if(city){
-        player={...ridgePoint(climbs[route.index],crest),...player,mx:0,mz:0}
+        player={...ridgePoint(climbByIndex(route.index),crest),...player,mx:0,mz:0}
         player.azimuth+=Math.PI
       }
       g={city,time:0,hits:0,handling:'sport',warps:0,course:city?null:{direction:1},pass:{event:'practice'},
@@ -94,5 +94,5 @@ try{
   }
   const reads=rows.reduce((n,r)=>n+r.rideReads+r.finishReads,0)
   assert.equal(reads,0,'avoid DOM reads on unchanged controls over 2,250 drive and 990 receipt frames')
-  console.log('11 City + 14 standalone; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
+  console.log('Every native and standalone route; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
 }finally{await browser?.close();await server.close()}

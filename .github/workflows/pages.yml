@@ -170,7 +170,7 @@ jobs:
       matrix:
         include:
           - mode: city
-            expected_routes: 14
+            expected_routes: 15
           - mode: standalone
             expected_routes: 17
     steps:

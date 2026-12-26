@@ -5,7 +5,8 @@ import {runInNewContext} from 'node:vm'
 import {cityStandaloneDescents,cityDescentBlock} from '../src/city/descent-entry.js'
 import {orbitGate} from '../src/city/orbit-gate.js'
 import {cathedralGate} from '../src/city/cathedral-gate.js'
-import {basslineGate} from '../src/city/bassline-gate.js'
+import {climbByIndex} from '../src/city/climbs.js'
+const basslineGate=climbByIndex(16)
 
 const source=readFileSync(new URL('../src/city/map.js',import.meta.url),'utf8')
 const first=source.indexOf("  const passList=get('passList')"),last=source.indexOf('  directions.onclick=',first)
@@ -28,18 +29,18 @@ const setup=runInNewContext(`(city)=>{
   const header={nextElementSibling:{}}
   get('passAside').querySelector=()=>header
   const document={createElement:()=>node()},game=()=>city,move=()=>{},districtName=()=> 'District'
-  const skies=[null,null,[0,0,0,'Cloudy']]
+  const skies=Array.from({length:17},()=>[0,0,0,'Cloudy'])
   const text=(n,t)=>n.textContent=t,setHidden=(n,v)=>n.hidden=v
   const orbitBlock=()=>cityDescentBlock(city,orbitGate.name),standaloneBlock=route=>cityDescentBlock(city,route.name)
   const startStandaloneDescent=i=>{launched.push(['solo',i]);return true}
   const startOrbitalDescent=()=>{launched.push(['orbital']);return true}
   const startPass=(route,side)=>{launched.push([route.id,side]);return true}
-  const streetDescent=g=>g===orbitGate||g===cathedralGate||g===basslineGate
-  const teleportOrbit=()=>true,teleportCathedral=()=>{launched.push(['cathedralTeleport']);return true},teleportBassline=()=>{launched.push(['basslineTeleport']);return true},notify=()=>{},standings={open(){}}
+  const streetDescent=g=>g===orbitGate||g===cathedralGate
+  const teleportOrbit=()=>true,teleportCathedral=()=>{launched.push(['cathedralTeleport']);return true},notify=()=>{},standings={open(){}}
   const clearGuide=()=>{guide=''},close=()=>{panel.open=false;closed.push(true)}
   ${source.slice(first,last)}
   chooseGate(localGate)
-  return {get,city,panel,header,launched,closed,updateStandalonePass,localGate}
+  return {get,city,panel,header,launched,closed,updateStandalonePass,localGate,exploration}
 }`,{cityStandaloneDescents,cityDescentBlock,orbitGate,cathedralGate,basslineGate})
 
 test('the real City Passes scope exposes standalone starts without touching native rows or pins',()=>{
@@ -117,21 +118,37 @@ test('Cathedral has an always-visible landmark and separate direct start and tel
   assert.equal(gui.launched.length,0)
 })
 
-test('Bassline gives distinct direct start, teleport and guide without borrowing Cathedral or Orbital',()=>{
+test('Bassline uses the real City guide/summit after discovery, while the separate Solo practice stays available',()=>{
   let gui=setup({city:true,player:{}})
   const select=()=>gui.get('passList').children[3].onclick()
   select()
-  assert.match(gui.header.textContent,/Signal East.*West avenue/)
+  assert.match(gui.header.textContent,/Signal East.*equalizer/)
+  assert.equal(gui.get('passList').children[3].lastElementChild.textContent,'Hidden pass')
+  assert.equal(gui.get('passPins').children[3].hidden,true)
+  assert.equal(gui.get('passSummit').hidden,true)
+  assert.equal(gui.get('passOrbitTeleport').hidden,true)
+  assert.equal(gui.get('passStandings').hidden,true)
+  assert.equal(gui.get('passGuide').disabled,true)
+  gui.get('passSummit').onclick()
+  assert.equal(gui.launched.length,0)
+  gui.exploration.passes.add('ridge16')
+  select()
   assert.equal(gui.get('passList').children[3].lastElementChild.textContent,'Bassline Highway')
   assert.equal(gui.get('passPins').children[3].hidden,false)
-  assert.equal(gui.get('passStandings').hidden,true)
+  assert.equal(gui.get('passStandings').hidden,false)
   assert.equal(gui.get('passGuide').disabled,false)
-  assert.match(gui.get('passGuide').title,/neon equalizer/)
+  assert.match(gui.get('passGuide').title,/Follow public streets/)
+  assert.equal(gui.get('passOrbitTeleport').hidden,true)
+  gui.get('passOrbitTeleport').onclick()
+  assert.equal(gui.launched.length,0)
+  gui.get('passSummit').onclick()
+  assert.deepEqual(Array.from(gui.launched,row=>Array.from(row)),[['ridge16',1]])
+
+  gui=setup({city:true,player:{}})
+  gui.get('soloDescentScope').onclick()
+  gui.get('soloDescentList').children.at(-1).onclick()
+  assert.equal(gui.header.textContent,'Bassline Highway')
+  assert.equal(gui.get('passStandings').hidden,true)
   gui.get('passSummit').onclick()
   assert.deepEqual(Array.from(gui.launched,row=>Array.from(row)),[['solo',16]])
-  gui=setup({city:true,player:{}});select();gui.get('passOrbitTeleport').onclick()
-  assert.deepEqual(Array.from(gui.launched,row=>Array.from(row)),[['basslineTeleport']])
-  gui=setup({city:true,player:{}});select();gui.city.daily={status:'running'}
-  gui.get('passSummit').onclick();gui.get('passOrbitTeleport').onclick()
-  assert.equal(gui.panel.open,true);assert.equal(gui.launched.length,0)
 })

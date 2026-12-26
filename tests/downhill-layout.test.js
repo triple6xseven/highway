@@ -43,7 +43,7 @@ test('layout-only rewrite leaves all eight original record namespaces, parks, an
 })
 
 test('old P2P clients cannot join City with new mountain geometry',()=>{
-  assert.equal(cityProtocol,'cg4-a38')
+  assert.equal(cityProtocol,'cg4-a39')
   const city=new City(1)
   for(const g of climbs){
     assert(city.travel(g.id,0,ridgePoint(g,crest-300)))
@@ -54,7 +54,7 @@ test('old P2P clients cannot join City with new mountain geometry',()=>{
   }
 })
 
-test('three distinct 2.4 km drops coincide with City contact rows and not the active menu route',()=>{
+test('authored 2.4 km drops coincide with City contact rows and not the active menu route',()=>{
   for(const g of climbs.slice(8)){
     const course=tougeCourse(1,g.index),up=tougeCourse(-1,g.index)
     const {data}=roadData(g)
@@ -68,7 +68,9 @@ test('three distinct 2.4 km drops coincide with City contact rows and not the ac
         assert(Math.abs(up.height(d-approach)-course.height(s))<1e-10)
         const numeric=(course.height(s+.001)-course.height(s-.001))/.002
         assert(Math.abs(numeric-course.grade(s))<1e-7)
-        assert(course.grade(s)>-.125&&course.grade(s)<.125)
+        // Bassline's two authored pulse crests retain their measured
+        // standalone envelope, rather than flattening the existing road.
+        assert(course.grade(s)>(g.index===16?-.14:-.125)&&course.grade(s)<(g.index===16?.045:.125))
       }
     }finally{selectPass(before)}
   }

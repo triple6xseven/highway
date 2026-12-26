@@ -1,3 +1,4 @@
+import {basslineRide} from './pass-audio-route.js'
 import {localLightUniforms} from './pc-local-light.js'
 import {headlightSurfaceUniforms,updateHeadlightSurface,roadHeadlightPower} from './pc-headlight-surface.js'
 import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
@@ -671,7 +672,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // One bounded numeric frame for the actual Bassline ride, shared by
     // asphalt, architectural lights and sky. Preview/reduced motion/other
     // modes never keep the preceding station's energy or invent a tempo.
-    applyMusicScene(u,spectrum,!menu&&race.course?.index===16&&!race.cinematic&&!reduced,dt)
+    applyMusicScene(u,spectrum,!menu&&basslineRide(race)&&!race.cinematic&&!reduced,dt)
     const hero=playbackCar(race)
     if(!leader)pacer.park()
     retainMenuPortrait(menu)

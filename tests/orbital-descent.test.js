@@ -24,7 +24,7 @@ test('Orbital Descent is the fifteenth ordinary Downhill card, not a City or net
   })
   assert.equal(passes.length,mountainRoutes.length)
   assert.equal(passes[index][0],name)
-  assert.equal(cityMountainRoutes.length,14)
+  assert.equal(cityMountainRoutes.length,15)
   assert.equal(routeFromPose(index)?.id,'ridge13')
   assert.equal(poseFromReplay(15),12)
   assert.equal(down.id,'touge')
