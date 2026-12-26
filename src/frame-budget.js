@@ -103,9 +103,9 @@ export class FrameBudget {
   rest(){
     this.elapsed=this.frames=this.slow=this.fast=this.atFloor=this.capSlow=0
     this.cooldown=1.5
-    this.pressure=this.steady=this.probeTime=this.probeFrames=0
+    this.pressure=this.steady=this.probeTime=this.probeFrames=this.severeFrames=0
   }
-  sample(dt,automatic=false,passMaximum=0,phoneCadence=false,callbackRate=0){
+  sample(dt,automatic=false,passMaximum=0,phoneCadence=false,callbackRate=0,wideIos=false){
     // A locked quality profile only needs policy measurements for FPS Auto.
     // Fixed caps must never turn into an automatic emergency 30 FPS cap.
     const adaptive=this.adaptiveQuality
@@ -177,7 +177,14 @@ export class FrameBudget {
       // the active deadline is withholding already available callbacks.
       const stall=dt>.045&&!(this.capped&&callbackHeadroom)
       this.pressure=stall?this.pressure+Math.min(dt,.08):Math.max(0,this.pressure-2*dt)
-      if(this.pressure>=1.15){
+      // iOS landscape thermal/callback collapse can leave the ordinary
+      // clipped pressure threshold waiting 3s for fifteen 5Hz draws.
+      // Four consecutive >=100ms callbacks are independent evidence of
+      // a sustained collapse, not one shader compile or an OS stall.
+      // Only an explicitly adaptive ride may resize; desktop and other
+      // phone paths retain their existing policy.
+      this.severeFrames=wideIos&&stall&&dt>=.1?this.severeFrames+1:0
+      if(this.pressure>=1.15||this.severeFrames>=4){
         if(this.level<4){
           this.level=Math.min(4,this.level+2)
           this.change('stall')
@@ -193,7 +200,7 @@ export class FrameBudget {
           if(this.useWideRelief(passMaximum))return this.enableWideRelief()
           // No material resize is available. Do not reset the ordinary
           // measurement window or repeatedly reallocate the same surface.
-          this.pressure=0
+          this.pressure=this.severeFrames=0
         }else{
           // Quality can still shed pixels under an explicit FPS target,
           // but only FPS Auto can lower the selected frame-rate ceiling.

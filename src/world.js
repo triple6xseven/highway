@@ -61,7 +61,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,effectiveQuality,normalizeGraphics,pcEffectBudget,renderCeiling,renderPlan,stockWidePhoneSurface,adaptiveWideHighPhoneSurface,wetRoadRelief} from './graphics.js'
+import {detectDevice,effectiveQuality,normalizeGraphics,pcEffectBudget,renderCeiling,renderPlan,stockWidePhoneSurface,adaptiveWideHighPhoneSurface,wetRoadRelief,sceneAA} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -443,7 +443,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
     lens.setOptics({fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,(pressure&&plan.aa!=='none'||adaptiveWideHighPhoneSurface(plan,devicePixelRatio,w,h,singleView))?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,sceneAA(plan,device,devicePixelRatio,w,h,singleView,width,height,pressure),!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -542,7 +542,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       // level 4. Measure it before slowing presentation to 30 Hz.
       const phoneSurface=mountain&&(device.ios||device.android)&&!graphics.saver||
         stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)||adaptiveWideHighPhoneSurface(plan,devicePixelRatio,w,h,singleView)||plan.pcPhone&&plan.adaptiveQuality
-      if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate))size()
+      if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate,device.ios&&singleView&&w>=730&&aspect>=1.55))size()
     }
   }
   resize()

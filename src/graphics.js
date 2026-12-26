@@ -114,6 +114,17 @@ export function adaptiveWideHighPhoneSurface(plan,dpr,width,height,singleView=tr
   return !!plan.iosWideHighAuto&&dpr>=2&&singleView&&(height<=540&&width/height>=1.55||height<=600&&width/height>=2)
 }
 
+// Auto AA is permission to choose the compatible sampling path, not a
+// request for 4× MSAA. On a dense wide Apple display an Ultra locked
+// 4.2M-pixel surface can allocate 16.8M samples before the existing FXAA.
+// Keep the exact resolution and all effects; explicit MSAA remains 2×.
+export function sceneAA(plan,device,dpr,w,h,singleView,width,height,pressure=false){
+  if(pressure&&plan.aa!=='none'||adaptiveWideHighPhoneSurface(plan,dpr,w,h,singleView))return 'fxaa'
+  const wide=singleView&&dpr>=2&&(h<=540&&w/h>=1.55||h<=600&&w/h>=2)
+  if(device.ios&&wide&&plan.aa==='auto'&&width*height>=2500000)return 'fxaa'
+  return plan.aa
+}
+
 // A downpour on ordinary streets can exhaust the same last surface as a
 // mountain. Eligibility alone never changes quality when rain starts.
 export function wetRoadRelief(plan,device,dpr,width,height,singleView,rain,active){
@@ -397,7 +408,7 @@ export function installGraphics(saved,device,apply){
     get('adaptiveQualityInfo').textContent=g.adaptiveQuality?
       'On. The game may lower resolution, smoothing and effects to keep driving smoother.':
       'Off. Graphics stay at your selected settings within device limits. High settings can lower FPS.'+
-        ((device.ios||device.android)&&active==='pc'?' PC effects may severely reduce frame rate; turn Adaptive quality on for automatic relief.':'')
+        ((device.ios||device.android)&&['pc','high','ultra','custom'].includes(active)?' On phones, high render resolution can cause severe slowdowns; turn Adaptive quality on for automatic relief.':'')
     controls.disabled=g.saver
     controls.hidden=g.saver
     slider.value=g.resolution
@@ -424,6 +435,7 @@ export function installGraphics(saved,device,apply){
       (active==='pc'?'PC '+(compact?'compact':'full')+' uses Ultra as its base. ':'Auto follows '+base+'. ' )+'Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
         'Frame rate and resolution are ceilings. Only FPS Auto can lower the cap to 30. Resolution climbs back gradually.':
         'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')+
+      (device.ios?' On dense landscape iOS, Auto AA uses FXAA for large surfaces; explicit MSAA is unchanged.':'')+
       ' Unlimited removes the game cap, not the browser/display refresh limit. Telemetry shows received callbacks.'
   }
   for(const button of buttons)button.onclick=()=>{
