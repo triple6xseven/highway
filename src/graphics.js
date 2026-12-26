@@ -347,7 +347,7 @@ export function installGraphics(saved,device,apply){
   optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
      '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Both are off by default, even in PC; neither affects the title screen or HUD.</p>'
-  get('advancedGraphics').before(optics)
+  get('advancedGraphics').after(optics)
   const fishRange=get('fisheyeStrength'),fishValue=fishRange.previousElementSibling
   const wideRange=get('fisheyeWideStrength'),wideValue=wideRange.previousElementSibling
   const showFish=value=>{fishValue.textContent=(value>0?'+':'')+Math.round(value*100)+'%'}

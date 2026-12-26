@@ -28,8 +28,8 @@ try{
   for(const [width,height] of [[896,414],[667,375],[390,844]]){
     await p.setViewportSize({width,height})
     const baseline={}
-    for(const n of [100,80,90,110]){
-      await p.locator('#interfaceScale button[data-value="'+n+'"]').evaluate(el=>el.click())
+    for(const n of [100,80,85,90,95,105,110]){
+      await p.locator('#interfaceScale').evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))},n)
       await click('arrangeViewHud')
       for(const layer of ['city-pass','downhill','city','highway']){
         await click('hudLayoutLayer')

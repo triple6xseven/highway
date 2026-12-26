@@ -78,11 +78,18 @@ try{
   await p.goto(url);try{await p.waitForFunction(()=>window.__garageFrame?.n>1)}catch(e){console.error('boot',await p.evaluate(()=>({game:typeof window.highwayReport,ctx:document.querySelector('#canvas')?.getContext('webgl2')?.isContextLost?.(),frame:window.__garageFrame?.n})),errors);throw e}
   info.default=await dimensions()
   await tap('#settings');await tap('#viewTab')
-  const compact='#interfaceScale [data-value="80"]'
+  const compact='#interfaceScale'
+  async function pickScale(n){
+    const slider=l(compact)
+    await slider.scrollIntoViewIfNeeded()
+    const b=await slider.boundingBox(),pad=Math.min(16,b.width*.08)
+    await p.touchscreen.tap(b.x+(n===80?2:n===110?b.width-2:pad+(b.width-2*pad)*(n-80)/30),b.y+b.height/2)
+    await p.waitForFunction(n=>Number(document.getElementById('interfaceScale').value)===n,n)
+  }
   const hasScale=await l(compact).count()
   check(hasScale,'View has no combined 80% interface size option')
   if(hasScale){
-    await tap(compact);await p.waitForFunction(()=>Number(JSON.parse(localStorage.getItem('highway.afterglow.v1')).interfaceScale)===80)
+    await pickScale(80);await p.waitForFunction(()=>Number(JSON.parse(localStorage.getItem('highway.afterglow.v1')).interfaceScale)===80)
     await shot('view-80')
   }
   await tap('#close')
@@ -162,7 +169,7 @@ try{
   await tap('#select');await p.reload();await p.waitForFunction(()=>window.__garageFrame?.n>1)
   assert.equal((await profile()).tunes[0].kit,kit);assert.equal((await profile()).best,4321)
   if(hasScale){
-    await tap('#settings');await tap('#viewTab');await tap('#interfaceScale [data-value="100"]');await tap('#close')
+    await tap('#settings');await tap('#viewTab');await pickScale(100);await tap('#close')
     assert.deepEqual(await dimensions(),info.default,'100% did not restore original menu and render size')
   }
   console.log('Landscape garage journey:',JSON.stringify(info))

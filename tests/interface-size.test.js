@@ -4,29 +4,37 @@ import {controlInterfaceSize,interfaceSize,installInterfaceSize} from '../src/in
 import {interfaceLayoutSize,usableLayoutSize,naturalLayoutSize} from '../src/hud-layout-scale.js'
 
 test('legacy, malformed and unsupported interface preferences keep the authored original',()=>{
-  for(const value of [undefined,null,0,20,85,'80',NaN,Infinity,130,{}])assert.equal(interfaceSize(value),100)
-  for(const value of [80,90,100,110])assert.equal(interfaceSize(value),value)
+  for(const value of [undefined,null,0,20,83,'80',NaN,Infinity,130,{}])assert.equal(interfaceSize(value),100)
+  for(const value of [80,85,90,95,100,105,110])assert.equal(interfaceSize(value),value)
 })
 
 test('global settings never change custom sizes/positions and only an explicit change writes preferences',()=>{
   const saved={hudLayouts:{'shared-city/touch-wide':{gas:[.7,.6],_sizes:{gas:120}}}},rows=JSON.stringify(saved)
   const props=new Map(),root={dataset:{},style:{removeProperty:k=>props.delete(k),setProperty:(k,v)=>props.set(k,v)}}
-  const buttons=[80,90,100,110].map(n=>({dataset:{value:String(n)},closest(){return this},setAttribute(name,val){this[name]=val}}))
-  const group={addEventListener(_,fn){this.select=target=>fn({target})},querySelectorAll:()=>buttons,contains:n=>buttons.includes(n)}
+  const output={value:''},progress=new Map(),events={}
+  const input={value:'',ownerDocument:{getElementById:()=>output},style:{setProperty:(name,value)=>progress.set(name,value)},
+    get valueAsNumber(){return Number(this.value)},setAttribute(name,value){this[name]=value},
+    addEventListener(name,fn){events[name]=fn}}
+  const select=(value,event='change')=>{input.value=String(value);events[event]()}
   let writes=0
-  installInterfaceSize(saved,()=>writes++,group,root)
+  installInterfaceSize(saved,()=>writes++,input,root)
   assert.equal(writes,0);assert.equal(JSON.stringify(saved),rows)
-  group.select(buttons[0]);group.select(buttons[0])
+  assert.equal(output.value,'100%')
+  select(85,'input');select(95,'input');select(80,'input')
+  assert.equal(output.value,'80%');assert.equal(input['aria-valuetext'],'80%');assert.equal(progress.get('--interface-progress'),'0%')
+  assert.equal(writes,0);assert.equal(props.size,0);assert.equal(JSON.stringify(saved),rows)
+  select(80);select(80)
   assert.equal(saved.interfaceScale,80);assert.equal(writes,1);assert.equal(props.get('--interface-scale'),'0.8')
-  group.select(buttons[2])
-  assert.equal(props.size,0);assert.equal(root.dataset.interfaceSize,undefined);assert.equal(writes,2)
-  assert.equal(buttons.filter(b=>b['aria-pressed']==='true').length,1)
+  select(95);assert.equal(saved.interfaceScale,95);assert.equal(output.value,'95%');assert.equal(writes,2)
+  select(83);assert.equal(saved.interfaceScale,95);assert.equal(output.value,'95%');assert.equal(writes,2)
+  select(100)
+  assert.equal(props.size,0);assert.equal(root.dataset.interfaceSize,undefined);assert.equal(writes,3)
   assert.deepEqual(saved.hudLayouts,JSON.parse(rows).hudLayouts)
 })
 
 test('global factor and personal sizes compose around unchanged centers and protect touch targets',()=>{
   const row={_sizes:{gas:120,brake:80}},source=JSON.stringify(row)
-  for(const [w,h] of [[37,42],[44,44],[51,70],[75,96]])for(const ui of [80,90,100,110])for(const id of ['gas','brake','radio']){
+  for(const [w,h] of [[37,42],[44,44],[51,70],[75,96]])for(const ui of [80,85,90,95,100,105,110])for(const id of ['gas','brake','radio']){
     const nat={width:w,height:h},base=interfaceLayoutSize(nat,ui,44),user=usableLayoutSize(row,id,base,44)
     const rendered=base.percent*user/100,box={width:w*rendered/100,height:h*rendered/100}
     assert(Math.min(box.width,box.height)>=Math.min(w,h,44)-1e-8)
@@ -39,7 +47,7 @@ test('global factor and personal sizes compose around unchanged centers and prot
 
 test('tightly packed pass and brake rows cannot grow into adjacent controls',()=>{
   for(const id of ['nitro','handbrake','descentChip','passRanks','passGhost','restartClimb']){
-    assert.deepEqual([80,90,100,110].map(ui=>controlInterfaceSize(id,ui)),[80,90,100,100])
+    assert.deepEqual([80,85,90,95,100,105,110].map(ui=>controlInterfaceSize(id,ui)),[80,85,90,95,100,100,100])
   }
   assert.equal(controlInterfaceSize('gas',110),110)
 })

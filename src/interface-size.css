@@ -18,9 +18,7 @@ html[data-interface-size] #hud :is(#speed,#flow,#hint,#pass,#rearLabel){
 }
 html[data-interface-size] #hud #driveStats > div:not([id]){scale:var(--interface-scale);transform-origin:top left}
 html[data-interface-size] #hud #speed{transform-origin:bottom center}
-#interfaceScale button{font-variant-numeric:tabular-nums}
 @media (pointer:coarse){
-  #options #interfaceScale button{min-height:max(44px,calc(44px / var(--interface-scale,1)))}
   html[data-interface-size] :is(#options,#garage,#menu,#vinylLab,#catalog) :is(button,summary){
     min-block-size:calc(44px / var(--interface-scale))
   }
@@ -36,7 +34,61 @@ html[data-interface-size] #hud #speed{transform-origin:bottom center}
 html[data-interface-size] #menu #grid{
   max-inline-size:calc(100% - var(--l) - var(--r))
 }
-#viewInterfaceSize{grid-column:1/-1}
+/* Keep the View columns independently useful: long graphics disclosures
+   must not create full-width blank rows below the shorter preset card. */
+#options #viewPage{gap:10px 18px;padding-block:6px;grid-template-areas:'preset advanced' 'hud advanced' 'scale advanced';grid-template-rows:min-content min-content 1fr}
+#options #viewGraphicsPreset{grid-area:preset}
+#options #viewPage #viewHudLayout{grid-area:hud}
+#options #viewInterfaceSize{grid-area:scale;padding:10px 12px;border:1px solid #8277b34f;border-radius:12px;background:linear-gradient(125deg,#18334c77,#20163288)}
+#options #viewAdvancedGraphics{grid-area:advanced}
+#options #viewPage>section>small:first-child{margin:0 0 6px;color:var(--mint)}
+#options #viewPage #viewHudLayout{padding:10px 12px;border:1px solid #8277b34f;border-radius:12px;background:#130e2f80}
+#options #viewPage #arrangeViewHud{width:100%;margin:0}
+#options #viewPage #viewHudLayoutHint{font-size:12px;margin:6px 0 0}
+#options #viewPage .interfaceSizeHeading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#options #viewPage .interfaceSizeHeading label{display:block;color:var(--mint);font-size:11px;letter-spacing:.10em;font-weight:700;text-transform:uppercase;line-height:1.3}
+#options #interfaceSizeValue{flex:none;padding:5px 9px;border-radius:7px;background:#112c37;border:1px solid #7efdee55;color:#a6fff0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#options #interfaceScale{display:block;min-width:0;width:100%;height:max(44px,calc(44px / var(--interface-scale,1)));margin:0;background:transparent;appearance:none;-webkit-appearance:none;touch-action:none;cursor:pointer;--interface-progress:66.6667%}
+#options #interfaceScale::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(to right,#7efdee 0%,#d1ffa5 var(--interface-progress),#4a3f66 var(--interface-progress),#4a3f66 100%)}
+#options #interfaceScale::-moz-range-track{height:8px;border-radius:6px;background:linear-gradient(to right,#7efdee 0%,#d1ffa5 var(--interface-progress),#4a3f66 var(--interface-progress),#4a3f66 100%)}
+#options #interfaceScale::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;border:2px solid #e8fff9;background:#83f5de;box-shadow:0 2px 6px #05131e9e}
+#options #interfaceScale::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:2px solid #e8fff9;background:#83f5de;box-shadow:0 2px 6px #05131e9e}
+#options #interfaceScale:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:6px}
+#options #viewInterfaceSize .interfaceSizeTicks{display:flex;justify-content:space-between;color:#c6acd7;font-size:10px;font-variant-numeric:tabular-nums;line-height:1.2}
+#options #interfaceSizeHint{margin:7px 0 0;font-size:12px;color:#c9bfdf}
+#options #viewPage :is(#renderOptions,#experimentalGraphics):not([open]){padding-bottom:0}
+#options #viewPage :is(#renderOptions,#experimentalGraphics) summary{line-height:1.3;align-content:center}
+#options #viewPage #opticsOptions{margin-top:12px}
+#options #viewPage #opticsOptions small{margin-top:0}
+@media (max-width:680px){
+  #options #viewPage{grid-template-columns:minmax(0,1fr);grid-template-areas:'preset' 'advanced' 'hud' 'scale';grid-template-rows:auto;gap:8px}
+  #options #viewPage #viewHudLayout,#options #viewPage #viewInterfaceSize{padding:8px 10px}
+}
+/* Keep all pause actions reachable when three or more contextual actions
+   are visible. Don't shrink the hit zone with the interface scale. */
+#options #pauseButtons button:not(.round){min-width:0;white-space:normal;line-height:1.15;height:auto;min-height:max(44px,calc(44px / var(--interface-scale,1)));padding:5px 8px}
+@media (orientation:portrait) and (max-width:390px){
+  #options #pauseButtons button:not(.round){font-size:12px;padding-inline:4px}
+  #options #pauseButtons #resume{font-size:14px}
+  #options #pauseButtons:has(#turnPass:not([hidden])){flex-wrap:wrap;gap:6px}
+  #options #pauseButtons:has(#turnPass:not([hidden])) button:not(.round){flex:1 1 calc(50% - 3px)}
+}
+@media (orientation:portrait) and (max-width:350px){
+  #options #pauseButtons{flex-wrap:wrap;gap:6px}
+  #options #pauseButtons button:not(.round){flex:1 1 calc(50% - 3px);font-size:13px}
+}
+/* The ghosts' long explanation used to occupy only the right column, while
+   the much shorter Driving Style column was empty. Share a full-width row. */
+#options #drivePage{gap:12px 18px}
+#options #drivePage>section>small:first-child{margin:0 0 6px}
+#options #worldGhostOptions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px;margin:0;padding:9px 10px;border:1px solid #8277b34f;border-radius:12px;background:#130e2f80}
+#options #worldGhostOptions>small,#options #worldGhostOptions>p{grid-column:1/-1;margin:0}
+#options #worldGhostOptions .switches{margin:0;min-width:0}
+#options #worldGhostOptions .switches button{min-width:0;white-space:normal;line-height:1.15}
+@media (max-width:680px){
+  #options #drivePage{display:grid;gap:12px}
+  #options #worldGhostOptions{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:5px 6px;padding:6px 0 0;background:none;border:0;border-top:1px solid #8277b34f;border-radius:0}
+}
 @media (orientation:landscape){
   html.installed.edgePhone[data-interface-size] :is(#menu,#garage){
     --l:calc(max(50px,env(safe-area-inset-left) + 7px) / var(--interface-scale));

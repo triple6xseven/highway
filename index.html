@@ -262,17 +262,6 @@
           <section>
             <small>City display</small>
             <div id="cityDisplays" class="switches" role="group" aria-label="City HUD"></div>
-            <div id="worldGhostOptions">
-              <small>World record ghosts</small>
-              <div class="switches" role="group" aria-label="World record ghosts">
-                <button type="button" id="showLeader" aria-describedby="worldGhostHelp">Show ghosts</button>
-              </div>
-              <div class="switches" role="group" aria-label="Mountain ghosts">
-                <button type="button" id="pace-time">Time</button>
-                <button type="button" id="pace-drift">Drift</button>
-              </div>
-              <p id="worldGhostHelp">Time follows the fastest run. Drift follows the highest score. When the AI is off, a recorded run can fill an empty ghost slot. Show ghosts changes what you see, not what you share. For mountain passes, tap to hide names, again to hide ghost cars, and once more to show both. Global can publish a leading run’s route. Play Solo or LAN to avoid publishing to Global.</p>
-            </div>
             <div id="weatherOptions">
               <small id="weatherLabel">Free ride weather</small>
               <div id="weatherMode" class="group" role="group" aria-labelledby="weatherLabel">
@@ -281,6 +270,17 @@
               </div>
               <p id="weatherTip"></p>
             </div>
+          </section>
+          <section id="worldGhostOptions">
+            <small>World record ghosts</small>
+            <div class="switches" role="group" aria-label="World record ghosts">
+              <button type="button" id="showLeader" aria-describedby="worldGhostHelp">Show ghosts</button>
+            </div>
+            <div class="switches" role="group" aria-label="Mountain ghosts">
+              <button type="button" id="pace-time">Time</button>
+              <button type="button" id="pace-drift">Drift</button>
+            </div>
+            <p id="worldGhostHelp">Time follows the fastest run. Drift follows the highest score. When the AI is off, a recorded run can fill an empty ghost slot. Show ghosts changes what you see, not what you share. For mountain passes, tap to hide names, again to hide ghost cars, and once more to show both. Global can publish a leading run’s route. Play Solo or LAN to avoid publishing to Global.</p>
           </section>
         </div>
         <div id="controlsPage" role="tabpanel" aria-labelledby="controlsTab" hidden>
@@ -348,19 +348,7 @@
           </section>
         </div>
         <div class="optionPage" id="viewPage" role="tabpanel" aria-labelledby="viewTab" hidden>
-          <section id="viewInterfaceSize" aria-labelledby="interfaceSizeLabel">
-            <small id="interfaceSizeLabel">Interface &amp; text size</small>
-            <div class="group" id="interfaceScale" role="group" aria-labelledby="interfaceSizeLabel" aria-describedby="interfaceSizeHint">
-              <button type="button" data-value="80">80%</button><button type="button" data-value="90">90%</button><button type="button" data-value="100" aria-pressed="true">100%</button><button type="button" data-value="110">110%</button>
-            </div>
-            <p id="interfaceSizeHint">Resize menus, text and driving controls together. 100% is the original size.</p>
-          </section>
-          <section id="viewHudLayout">
-            <small>HUD layout</small>
-            <button type="button" id="arrangeViewHud" aria-controls="layoutBar" aria-describedby="viewHudLayoutHint">Arrange driving HUD</button>
-            <p id="viewHudLayoutHint">Tap a button to move, resize, hide or bring it back. Dim buttons are hidden while driving.</p>
-          </section>
-          <section>
+          <section id="viewGraphicsPreset">
             <small>Graphics preset</small>
             <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
             <div class="switches" id="profileSwitches">
@@ -371,8 +359,8 @@
             <div class="switches"><button type="button" id="passCamera" aria-pressed="false">Downhill camera</button></div>
             <p>Use the mountain chase camera on city passes. Your street view returns in town.</p>
           </section>
-          <section>
-            <small>Advanced graphics</small>
+          <section id="viewAdvancedGraphics">
+            <small>Graphics details</small>
             <div id="advancedGraphics"></div>
             <div id="drawDistance" class="group" role="group" aria-label="Draw distance"><button data-value="near">Near</button><button data-value="auto">Auto</button><button data-value="far">Far</button></div>
             <div class="switches" id="displayOptions"><button id="rainFX">Weather FX</button><button id="telemetry">Telemetry</button></div>
@@ -382,6 +370,17 @@
               <button type="button" id="meter" data-value="number" aria-pressed="false">FPS only</button>
               <button type="button" id="meterCap" data-value="detail" aria-pressed="false">FPS + cap</button>
             </div>
+          </section>
+          <section id="viewHudLayout">
+            <small>HUD layout</small>
+            <button type="button" id="arrangeViewHud" aria-controls="layoutBar" aria-describedby="viewHudLayoutHint">Arrange driving HUD</button>
+            <p id="viewHudLayoutHint">Tap a button to move, resize, hide or bring it back. Dim buttons are hidden while driving.</p>
+          </section>
+          <section id="viewInterfaceSize" aria-labelledby="interfaceSizeLabel">
+            <div class="interfaceSizeHeading"><label id="interfaceSizeLabel" for="interfaceScale">Interface &amp; text size</label><output id="interfaceSizeValue" for="interfaceScale">100%</output></div>
+            <input id="interfaceScale" type="range" min="80" max="110" step="5" value="100" aria-describedby="interfaceSizeHint" aria-valuetext="100%">
+            <div class="interfaceSizeTicks" aria-hidden="true"><span>80%</span><span>90%</span><span>100%</span><span>110%</span></div>
+            <p id="interfaceSizeHint">Resize menus, text and driving controls. 100% is the original size.</p>
           </section>
         </div>
         <div class="optionPage" id="soundPage" role="tabpanel" aria-labelledby="soundTab" hidden>

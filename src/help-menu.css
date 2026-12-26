@@ -22,3 +22,11 @@
   #options #helpPage #serverRide,#options #helpPage #rideLogPanel{grid-column:auto}
 }
 @media(pointer:coarse){#helpPage :is(#helpReference,#ridePrivacy) summary{min-height:44px;align-content:center}}
+
+/* At the narrowest settings width, the recorder label must not lose its
+   last letter behind the adjacent action. Keep the 44px Send/Record target. */
+@media (max-width:380px){
+  #options #helpPage #serverRide{grid-template-columns:minmax(0,1fr);gap:4px;padding-block:9px}
+  #options #helpPage #serverRideTitle{grid-column:1;overflow-wrap:anywhere}
+  #options #helpPage #serverRecord{grid-column:1;justify-self:start}
+}
