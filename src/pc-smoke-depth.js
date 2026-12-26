@@ -43,23 +43,29 @@ export function makeSmokeDepth(renderer){
         depthTexture:depth,depthBuffer:true,stencilBuffer:false})
       // Three owns attachment creation, size and disposal. Initialization
       // temporarily binds framebuffers, so every path restores the source.
-      try{renderer.setRenderTarget(copy);copyFbo=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)}finally{
+      try{
+        renderer.setRenderTarget(copy)
+        // The private attachments remain fixed until resize, release or
+        // context loss. Querying completeness every smoke frame can sync.
+        if(gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)
+          copyFbo=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
+      }finally{
         renderer.setRenderTarget(target)
+      }
+      if(!copyFbo){
+        copy.dispose();copy=undefined;failedWidth=w;failedHeight=h;return false
       }
     }
     try{
       // This is the one isolated raw blit. Restore actual targets and
       // viewport before Three submits the waiting smoke draw. No color
       // resolve, opaque re-render or renderer render-list mutation.
-      const dst=copyFbo
-      if(!dst){failedWidth=w;failedHeight=h;return false}
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst)
-      if(gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){failedWidth=w;failedHeight=h;return false}
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,copyFbo)
       gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST)
       copies++
       return true
     }finally{
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,draw);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,draw) // READ was not rebound by the blit
     }
   }
   function bind(scene,view,uniforms,needsDepth){

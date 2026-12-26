@@ -86,7 +86,7 @@ test('an immediate fallback resumes a sliced shell with the same textures, LODs 
       assert.equal(x.height,y.height)
       assert.deepEqual(x.data,y.data)
     }
-    const ground=v=>v.scene.children.filter(c=>c.isInstancedMesh&&c.rows&&c.material?.uniforms?.gardens)
+    const ground=v=>v.scene.children.filter(c=>c.geometry?.isInstancedBufferGeometry&&c.geometry.attributes.tileOrigin&&c.material?.uniforms?.gardens)
     const first=ground(active),second=ground(direct)
     assert.equal(first.length,8)
     assert.equal(second.length,8)
@@ -110,9 +110,9 @@ test('an immediate fallback resumes a sliced shell with the same textures, LODs 
       direct.ground({x,z},frustum,camera.position)
       for(let i=0;i<first.length;i++){
         const m=first[i],n=second[i]
-        assert.equal(m.count,n.count)
+        assert.equal(m.geometry.instanceCount,n.geometry.instanceCount)
         assert.equal(m.visible,n.visible)
-        assert.deepEqual(m.instanceMatrix.array.subarray(0,m.count*16),n.instanceMatrix.array.subarray(0,n.count*16))
+        assert.deepEqual(m.geometry.attributes.tileOrigin.array.subarray(0,m.geometry.instanceCount*2),n.geometry.attributes.tileOrigin.array.subarray(0,n.geometry.instanceCount*2))
       }
     }
   }

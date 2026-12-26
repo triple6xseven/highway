@@ -3,8 +3,8 @@ import {hasDrive3Rules} from '../physics/version.js'
 import {rollRadius2,tripContact} from '../physics/air-chassis.js'
 import {orchidBoom,orchidContact} from './orchid-stems.js'
 import {copperStemBoom,copperStemContact} from './copper-stems.js'
-import {clamp,wrap} from './atlas.js'
-import {solidsAt} from './blocks.js'
+import {block,size,half,clamp,wrap} from './atlas.js'
+import {chunks,solidsAt} from './blocks.js'
 import {canopyBoom,canopyContact,canopyStemRadius} from './canopy-stems.js'
 import {galleryLampBoom,galleryLampContact} from './gallery-lamps.js'
 import {rockBoom,rockContact,rockProfile} from './rock-footprints.js'
@@ -17,6 +17,35 @@ const shapes=[[2.38-radius,1.14-radius,1.35],[1.21-radius,.44-radius,1.51],
   [2.67-radius,.95-radius,2.24],[2.65-radius,1.76-radius,1.98]]
 // Lyra spurs have a circular base even on a narrow, elliptical central rock.
 const rockDepthBound=b=>b.area===6?Math.max(b.d*.66,.37*b.d+.275*b.w):b.d*.66
+// A negative broad phase only. A clear subcell cannot meet any static wall
+// at any height, body yaw or playable vehicle size. If even one wall could
+// touch, keep the full original list/order: a correction at the first wall
+// can move a car into another wall during this same tick.
+const shift=4,cells=1<<shift,cellMask=cells-1,subcell=block/cells,tiles=size/block
+const hull=radius+Math.max(...shapes.map(([length,width])=>Math.hypot(length,width)))+1e-6
+const occupancy=[],empty=Object.freeze([])
+function markWalls(tile){
+  const rows=new Uint16Array(cells)
+  for(const b of tile.nearby){
+    const x=wrap(b.x-tile.x)+block*.5,z=wrap(b.z-tile.z)+block*.5
+    const stem=b.kind==='canopy'?canopyStemRadius:(b.galleryLamp||b.orchidStem||b.copperStem)?b.w*.5:0
+    const trim=b.kind==='tower'?.21:b.kind==='rib'?.14:0
+    const w=hull+Math.max(stem,b.kind==='rock'?b.w*.66:b.w*.5+trim)
+    const d=hull+Math.max(stem,b.kind==='rock'?rockDepthBound(b):b.d*.5+trim)
+    const x0=Math.max(0,Math.floor((x-w)/subcell)),x1=Math.min(cells-1,Math.floor((x+w)/subcell))
+    if(x1<x0)continue
+    const mask=(0xffff<<x0)&(0xffff>>>(cellMask-x1))
+    for(let i=Math.max(0,Math.floor((z-d)/subcell)),end=Math.min(cells-1,Math.floor((z+d)/subcell));i<=end;i++)rows[i]|=mask
+  }
+  return rows
+}
+export function bodyWallCandidates(x,z){
+  const i=Math.floor((wrap(x)+half)/subcell),j=Math.floor((wrap(z)+half)/subcell)
+  const id=(i>>shift)+(j>>shift)*tiles,tile=chunks[id]
+  if(!tile.nearby.length)return empty
+  const rows=occupancy[id]??=markWalls(tile)
+  return rows[j&cellMask]&(1<<(i&cellMask))?tile.nearby:empty
+}
 const reach=(forward,right,length,width)=>radius+length*Math.abs(forward)+width*Math.abs(right)
 const pressure=v=>v/Math.sqrt(v*v+.002)
 
@@ -160,7 +189,8 @@ export function boomLength(p,sn,cs,y,rise,length,shelters){
 
 // Test the two wall and two vehicle axes. A mouth rail projects just
 // that one contact into the visible face's coordinate frame.
-export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z)){
+export function walls(game,previousY,nearby=bodyWallCandidates(game.player.x,game.player.z)){
+  if(!nearby.length)return
   const p=game.player,sn=Math.sin(p.azimuth),cs=Math.cos(p.azimuth)
   const ac=Math.abs(cs),as=Math.abs(sn)
   const shape=shapes[p.prototype||0]

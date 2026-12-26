@@ -34,26 +34,32 @@ export const rejoinRuleset=taxiRuleset+'-rejoin2'
 // treated +pi to -pi as a discontinuity. A new revision preserves all
 // existing tapes and saves while allowing an actual controlled catch.
 export const ruleset=rejoinRuleset+'-catch3'
+// A gate belongs to its first released integrator and all later *known*
+// releases. Keep an exact registry: a suffix, unknown future rule or malformed
+// tape must not opt in. Current live cars take one comparison; archived cars
+// use one lookup, rather than forwarding through every later gate per tick.
+const lineage=[axleRuleset,airRuleset,zxcRuleset,tuneRuleset,drive3Ruleset,end2Ruleset,
+  supportRuleset,sportRuleset,contactRuleset,bodyRuleset,crestRuleset,pivotRuleset,
+  taxiRuleset,rejoinRuleset,ruleset]
+const rank=new Map(lineage.map((id,i)=>[id,i]))
+function since(first){
+  const min=rank.get(first)
+  return version=>version===ruleset||rank.get(version)>=min
+}
 export const hasCatchRules=version=>version===ruleset
-export const hasRollingRecoveryRules=version=>version===rejoinRuleset||hasCatchRules(version)
-export const hasTaxiTuneRules=version=>version===taxiRuleset||hasRollingRecoveryRules(version)
-export const hasPivotRules=version=>version===pivotRuleset||hasTaxiTuneRules(version)
-export const hasCrestRules=version=>version===crestRuleset||hasPivotRules(version)
-export const hasBodyContactRules=version=>version===bodyRuleset||hasCrestRules(version)
-export const hasContactRules=version=>version===contactRuleset||hasBodyContactRules(version)
-export const hasDriverSport=version=>version===sportRuleset||hasContactRules(version)
-export const continuousSupport=version=>version===supportRuleset||hasDriverSport(version)
-export const hasEndRules=version=>version===end2Ruleset||continuousSupport(version)
-// The released Drive3 fleet, Raw tune, two-pedal controls and side roll
-// still apply to its recorded inputs. Only the newer integrator flips endwise.
-export const hasDrive3Rules=version=>version===drive3Ruleset||hasEndRules(version)
-// Tune2 was the first release with parts and advanced settings. Drive3
-// changes stock fleet forces and adds handling features, not a new HWG1 format.
-export const hasWorkshopRules=version=>version===tuneRuleset||hasDrive3Rules(version)
-// Air2 introduced free chassis rotation and the revised Bingo; ZXC changed
-// later. A stored input stream selects both its forces and its chassis model.
-export const hasAirRules=version=>version===airRuleset||version===zxcRuleset||hasWorkshopRules(version)
-export const hasAxleRules=version=>version===axleRuleset||hasAirRules(version)
+export const hasRollingRecoveryRules=since(rejoinRuleset)
+export const hasTaxiTuneRules=since(taxiRuleset)
+export const hasPivotRules=since(pivotRuleset)
+export const hasCrestRules=since(crestRuleset)
+export const hasBodyContactRules=since(bodyRuleset)
+export const hasContactRules=since(contactRuleset)
+export const hasDriverSport=since(sportRuleset)
+export const continuousSupport=since(supportRuleset)
+export const hasEndRules=since(end2Ruleset)
+export const hasDrive3Rules=since(drive3Ruleset)
+export const hasWorkshopRules=since(tuneRuleset)
+export const hasAirRules=since(airRuleset)
+export const hasAxleRules=since(axleRuleset)
 // A resumed run keeps the axle model and scoring board it began with.
 // Revision 2 used separate keys before and after the Drift judge shipped.
 export const firstRuleset='2.1.1.1.1.1.2'

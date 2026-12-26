@@ -1,3 +1,4 @@
+import {response} from '../physics/damping.js'
 import {endTouches} from '../physics/endwise.js'
 import {twoPedals} from '../physics/burnout.js'
 import {rampRoll} from '../physics/air-chassis.js'
@@ -32,7 +33,8 @@ import {insideSolid,chunks,chunkIndex} from './blocks.js'
 import {markCityTakeoff} from './takeoff-pose.js'
 
 const still={}
-const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
+// Match the exact variable-step response as well as archived 120 Hz inputs.
+const followAir=response(5.6),followGrade=response(25),followBank=response(19),followPitch=response(14)
 
 function roofRunup(game){
   if(game.player.variant!==ramanchikId||game.handling==='adrenaline')return 0
@@ -237,7 +239,7 @@ function flight(game,dt,prior,next){
     p.altitude+=dt*(p.airV-.5*g*dt)
     p.airV-=g*dt
     airborneRotation(p,dt,Math.hypot(p.mx,p.mz))
-    p.grade=follow(p.grade,p.airPitch,5.6,dt)
+    p.grade+=(p.airPitch-p.grade)*followAir(dt)
     if(next.y<=oldY+.34&&endTouches(p,setup,p.altitude-next.y,next.gx*p.mx+next.gz*p.mz-p.airV,continuousSupport(game.surface.version))){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
       if(p.flight>.085||impact>2||p.launch!=='Crest')p.landings++
@@ -262,9 +264,10 @@ function flight(game,dt,prior,next){
   if(!p.airborne){
     p.altitude=next.y
     p.airV=0
-    p.grade=follow(p.grade,Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth)),25,dt)
-    p.bank=follow(p.bank,Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)),19,dt)
-    p.airPitch=follow(p.airPitch,p.grade,14,dt)
+    const sn=Math.sin(p.azimuth),cs=Math.cos(p.azimuth)
+    p.grade+=(Math.atan(next.gx*sn-next.gz*cs)-p.grade)*followGrade(dt)
+    p.bank+=(Math.atan(next.gx*cs+next.gz*sn)-p.bank)*followBank(dt)
+    p.airPitch+=(p.grade-p.airPitch)*followPitch(dt)
   }
   p.strut=p.dynamics.deflection
   p.strutRate=p.dynamics.heaveRate

@@ -1343,9 +1343,13 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       if(stepSection())break
     }
   }
+  const staticReceiverRoute=next=>Number.isInteger(next)&&next!==15&&next!==16
   function release(next){
     reflectionFrame.sources.length=0
-    releaseShadowMaterials()
+    // Static routes use the same headlight/shadow programs and this
+    // view's same live uniforms. Swapping geometry must not force a new
+    // GPU link. Parking, complete trimming and terminal release retire them.
+    if(!staticReceiverRoute(next))releaseShadowMaterials()
     discard()
     far?.release(next)
     orbital?.release()
@@ -1531,7 +1535,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     return stepSection()
   }
   update.discard=discard
-  update.trim=()=>{
+  update.trim=next=>{
     reflectionFrame.sources.length=0
     discard()
     for(let k=0;k<count;k++){
@@ -1544,7 +1548,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       return true
     }
     sky.release()
-    releaseShadowMaterials()
+    if(!staticReceiverRoute(next))releaseShadowMaterials()
     scratch=null
     far?.release()
     orbital?.release()

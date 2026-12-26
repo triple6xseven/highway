@@ -1,6 +1,6 @@
 import {rankedReflexFilm} from './reflex-ranked.js'
 import {passTable} from './pass-standings.js'
-import {readTape,readLocalPassTape} from './world-ghost.js'
+import {readPracticeSlot} from './world-ghost.js'
 import {carAt} from './city/record-identity.js'
 import {downloadLeader} from './leader-network.js'
 import {cityPose} from './leader-recorder.js'
@@ -41,7 +41,7 @@ function practicePack(city,extra=false){
   return packs[k]
 }
 function readPractice(bytes,index,direction,city){
-  const lines=unpackLines(bytes,index,direction,city)
+  const lines=unpackLines(bytes,index,direction,city,true)
   // The chooser only needs two model IDs. Do not retain pose copies or
   // a mutable sampler beyond the lifetime of the board that owns them.
   if(index===0&&direction===1)chooserCars[city?1:0]={time:lines.time?.variant,drift:lines.drift?.variant}
@@ -52,7 +52,7 @@ export async function practiceLines(index,direction,city=false,ready=decodeNow){
   const extra=!isSharedPass(index)
   if(extra&&(!isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction)))return ready(()=>null)
   const bytes=await practicePack(city,extra)
-  return ready(()=>extra?unpackExtraLines(bytes,index,direction,city):readPractice(bytes,index,direction,city))
+  return ready(()=>extra?unpackExtraLines(bytes,index,direction,city,true):readPractice(bytes,index,direction,city))
 }
 // Share the raw fetch above. After it resolves, the first interested seat
 // (or ranked film) decodes both lines synchronously; everyone else reuses
@@ -73,23 +73,30 @@ export async function chooserPracticeCars(city,active){
   if(!chooserCars[k])readPractice(bytes,0,1,city)
   return chooserCars[k]
 }
-export function unpackLines(bytes,index,direction,city=false){
+// The session owns fetch().arrayBuffer() results and never mutates them.
+// External callers retain ownership of their buffer: snapshot one film, not
+// a view into mutable caller memory. No change to network tape validation.
+function unpackSlot(v,a,b,index,direction,city,local,borrow){
+  const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
+    time:v.getUint32(a+8),drift:v.getUint32(a+12)}
+  const pack=borrow?v.buffer:v.buffer.slice(a,b)
+  return readPracticeSlot(pack,borrow?a:0,borrow?b:b-a,passTable(direction,city),index,leader,local)
+}
+export function unpackLines(bytes,index,direction,city=false,borrow=false){
   if(!isSharedPass(index))return {time:null,drift:null}
   const v=new DataView(bytes)
   const read=(key,n)=>{
     const slot=(4*index+(direction===1?1:0)+n)*4
     const a=v.getUint32(slot),b=v.getUint32(slot+4)
     if(a<132||b>v.byteLength||b-a<64)return
-    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
-      time:v.getUint32(a+8),drift:v.getUint32(a+12)}
-    const tape=readTape(bytes.slice(a,b),passTable(direction,city),index,leader)
+    const tape=unpackSlot(v,a,b,index,direction,city,false,borrow)
     if(tape)return {...tape,id:'reference-'+slot,key,reference:true}
   }
   return {time:read('time',0),drift:read('drift',2)}
 }
 // Local-only routes have four optional slots each, in the same metric and
 // direction order as the base pack. The tape binds its exact layout and car.
-export function unpackExtraLines(bytes,index,direction,city=false){
+export function unpackExtraLines(bytes,index,direction,city=false,borrow=false){
   const directory=extraPaceDirectory(bytes)
   if(!directory||!isLocalPass(index)||index-sharedPassCount>=directory.count||
     city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
@@ -98,9 +105,7 @@ export function unpackExtraLines(bytes,index,direction,city=false){
     const slot=(4*(index-sharedPassCount)+(direction===1?1:0)+n)*4
     const a=v.getUint32(slot),b=v.getUint32(slot+4)
     if(a<directory.base||b>v.byteLength||b-a<64)return undefined
-    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
-      time:v.getUint32(a+8),drift:v.getUint32(a+12)}
-    const tape=readLocalPassTape(bytes.slice(a,b),passTable(direction,city),index,leader)
+    const tape=unpackSlot(v,a,b,index,direction,city,true,borrow)
     if(tape&&(key!=='drift'||tape.points>0))return {...tape,id:'reference-extra-'+(city?'city-':'solo-')+slot,key,reference:true}
   }
   const time=read('time',0),drift=read('drift',2)
@@ -175,6 +180,9 @@ export class PassGhosts{
   clear(){
     this.time=this.drift=this.timeLocal=this.driftLocal=this.timeRef=this.driftRef=null
     this.localSource=null
+    // Reuse the two scratch poses, not their last recordings (whose
+    // samplers own motion prefixes and can outlive an evicted board).
+    this.fast.tape=this.slide.tape=this.fast.other=this.slide.other=null
   }
   local(lines,time,drift){
     this.timeLocal=time?lines?.time??null:null

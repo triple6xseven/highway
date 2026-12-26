@@ -28,7 +28,7 @@ test('A pending instance range survives another update before Three consumes it'
   assert.deepEqual(field.updateRanges,[{start:5,count:1}])
 })
 
-test('Stationary streets have no repeated matrix uploads and a seam crossing refreshes their positions',()=>{
+test('Stationary streets have no repeated translation uploads and a seam crossing refreshes their positions',()=>{
   const scene=new Scene()
   const inner=new MeshBasicMaterial()
   const ground=surfaceTiles(scene,new MeshBasicMaterial(),{reach:{value:378},resolution:{value:{y:669}}},inner)
@@ -36,19 +36,17 @@ test('Stationary streets have no repeated matrix uploads and a seam crossing ref
     ground({x,z:85},{intersectsBox:()=>true},{x,y:2,z:85})
     assert.ok(scene.children.some(m=>m.visible&&m.material===inner))
     assert.ok(scene.children.some(m=>m.visible&&m.material!==inner))
-    return scene.children.map(mesh=>mesh.instanceMatrix.version)
+    return scene.children.map(mesh=>mesh.geometry.attributes.tileOrigin.version)
   }
   const first=draw(1079)
   assert.ok(first.some(Boolean))
   assert.deepEqual(draw(1079),first)
   const second=draw(-1079)
   assert.notDeepEqual(second,first)
-  for(const m of scene.children)for(let i=0;i<m.count;i++){
-    const a=m.instanceMatrix.array
-    assert.ok(Math.abs(a[16*i+12]+1079)<421)
-    if(m.material===inner)assert.ok(Math.hypot(Math.abs(a[16*i+12]+1079)+30,Math.abs(a[16*i+14]-85)+30)<378*.79)
-    assert.equal(a[16*i+5],1)
-    assert.equal(a[16*i+15],1)
+  for(const m of scene.children)for(let i=0;i<m.geometry.instanceCount;i++){
+    const a=m.geometry.attributes.tileOrigin.array
+    assert.ok(Math.abs(a[2*i]+1079)<421)
+    if(m.material===inner)assert.ok(Math.hypot(Math.abs(a[2*i]+1079)+30,Math.abs(a[2*i+1]-85)+30)<378*.79)
   }
   assert.deepEqual(draw(-1079),second)
 })

@@ -190,7 +190,10 @@ function fit(light,camera,bounds,direction,scratch){
   light.near=.1;light.far=lightDepth;light.updateProjectionMatrix()
 }
 function target(){
-  const map=new T.WebGLRenderTarget(mapSize,mapSize,{depthBuffer:true,stencilBuffer:false,
+  // Three needs an attached colour texture, but neither depth caster ever
+  // writes it and no receiver samples it. R8 instead of RGBA8 saves three
+  // requested bytes per texel across both 512² maps; keep depth unchanged.
+  const map=new T.WebGLRenderTarget(mapSize,mapSize,{format:T.RedFormat,depthBuffer:true,stencilBuffer:false,
     minFilter:T.NearestFilter,magFilter:T.NearestFilter})
   map.depthTexture=new T.DepthTexture(mapSize,mapSize,T.UnsignedIntType)
   map.depthTexture.minFilter=map.depthTexture.magFilter=T.NearestFilter

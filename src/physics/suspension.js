@@ -141,7 +141,9 @@ export function loadAxles(p,d,setup,road,dt) {
   const resting=road.deckGravity==null?gravity*cosine:road.deckGravity+road.deckAttraction
   const normal = clamp(resting+accel+d.landing,0,3*gravity)
   if(modern)d.support=normal/gravity
-  d.landing *= Math.exp(-dt*setup.stiffness)
+  // Once settled, zero times this finite positive decay remains the same
+  // signed zero. An actual landing (including its entire tail) is untouched.
+  if(d.landing!==0)d.landing *= Math.exp(-dt*setup.stiffness)
   // Use the previous contact acceleration, not gravity on the incline.
   // The spring carries the slower part of the transfer, the links the rest.
   const spring = setup.stiffness**2

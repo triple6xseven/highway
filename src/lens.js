@@ -4,29 +4,7 @@ import {DEFAULT_FISHEYE,normalizeFisheye,fisheyeFov,projectBarrelLabel,lensOptic
 import {makeSmokeDepth} from './pc-smoke-depth.js'
 import {makeScreenAO,screenAOResolve} from './screen-ao.js'
 
-// The scene target has exactly one mip. Use explicit LOD in the edge
-// search so derivatives remain defined when neighbouring pixels exit at
-// different iterations. Defer the four diagonals until the contrast test.
-// Preserve all taps and weights for the pixels that need smoothing.
-function resolveFilter(source){
-  const diagonals=source.match(/l\.ne = SampleLuminance[\s\S]*?l\.sw = SampleLuminance[^;]+;/)?.[0]
-  const shader=source.replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')
-  const center='l.m = SampleLuminance( tex2D, uv );'
-  const neighborhood='SampleLuminanceNeighborhood( sampler2D tex2D, vec2 texSize, vec2 uv )'
-  const call='SampleLuminanceNeighborhood( tex2D, texSize, uv )'
-  const paths=/if \( ShouldSkipPixel\( luminance \) \) \{\s+return Sample\( tex2D, uv \);\s+\}([\s\S]*?)return Sample\( tex2D, uv \);/
-  if(!diagonals||![center,neighborhood,call,'float pixelBlend ='].every(anchor=>shader.includes(anchor))||!paths.test(shader))return shader
-  // The center color already supplies the contrast test. Keep it as the
-  // result on a flat pixel rather than sampling again at the same UV.
-  // Retain one exit for ANGLE/D3D11 and sample the displaced UV on edges.
-  return shader.replace(neighborhood,neighborhood.replace('vec2 uv )','vec2 uv, vec4 color )'))
-    .replace(center,'l.m = dot( color.rgb, vec3( 0.3, 0.59, 0.11 ) );')
-    .replace('LuminanceData luminance = '+call,'vec4 color = Sample( tex2D, uv );\nLuminanceData luminance = '+
-      call.replace('uv )','uv, color )'))
-    .replace(diagonals,'l.ne = l.nw = l.se = l.sw = 0.0;')
-    .replace(paths,'if (!ShouldSkipPixel(luminance)) {$1 color = Sample( tex2D, uv ); } return color;')
-    .replace('float pixelBlend =',diagonals.replaceAll('l.','luminance.')+'\nfloat pixelBlend =')
-}
+import {lensFxaaGLSL} from './lens-fxaa.js'
 
 // A legacy material can emit a brighter or invalid fragment now that
 // the scene target no longer clamps to RGBA8. Bound the lens's HDR inputs
@@ -107,9 +85,10 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       #ifdef HDR_RESOLVE
       ${neutralHighlightGLSL}
       #endif
-      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
-      /void main\(\s*\)/,
-      `
+      uniform sampler2D bloom, region;
+      uniform float masked, amount, rush, filtered;
+      uniform vec4 sky,squall;
+      ${lensFxaaGLSL}
       #ifdef PC_AO
       ${screenAOResolve}
       #endif
@@ -205,10 +184,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         return heatSafe(p+offset)?clamp(uv+offset*resolution,resolution*.5,1.-resolution*.5):uv;
       }
       #endif
-      void main()`
-    ).replace(
-      'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
-      `vec4 image;
+      void main(){
+      vec4 image;
       vec2 sceneUV=vUv;
       #ifdef LENS_OPTICS
       float r2=lensRadius2(vUv);
@@ -312,8 +289,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       #ifdef HDR_RESOLVE
       image.rgb=preservePalette(image.rgb);
       #endif
-      gl_FragColor=sRGBTransferOETF(image);`
-    ),
+      gl_FragColor=sRGBTransferOETF(image);
+      }`,
     depthWrite:false,depthTest:false
   })
   const camera=new T.OrthographicCamera(-1,1,1,-1,0,2)
