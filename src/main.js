@@ -2384,6 +2384,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   if(!saved.graphics.telemetry&&(timing?recordRide.wantsGpu:!recordRide.wantsGpu))stats.gpu.reset()
 })
 
+const idleRainGeometry=()=>phase==='menu'&&saved.rainFX&&!localLaunch.busy&&!el('quickPicker').open&&!el('summits')?.open
 function animate(now){
   // A callback already queued before pagehide must not submit or sample.
   if(document.hidden||graphicsPage.hidden)return
@@ -2505,7 +2506,7 @@ function animate(now){
       // callback for input. Retire abandoned scenery there without a draw.
       // Pause, results and replay retain the current ride.
       if(phase==='settings'||phase==='events'||phase==='room'||phase==='academy'||phase==='touge')world.trimParkedScenery(now)
-      if(!pair?.active&&!saved.smooth&&(phase==='menu'||phase==='touge'))world.warmRideEffects(false)
+      if(!pair?.active&&!saved.smooth&&(phase==='menu'||phase==='touge'))world.warmRideEffects(false,idleRainGeometry)
       return
     }
     dirtyFrame=false

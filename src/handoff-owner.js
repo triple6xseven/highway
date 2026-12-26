@@ -30,5 +30,5 @@ export function createHandoffOwner(){
     if(previous.phase==='pending')previous.release()
     return true
   }
-  return {begin,owns,finish,cancel}
+  return {begin,owns,finish,cancel,get busy(){return state!==idle}}
 }
