@@ -12,9 +12,6 @@ import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {fieldSites} from './offroad-discovery.js'
 import {SouthLoopGuide,canFollowSouthLoop,southLoopLength,southLoopPath,southLoopStart} from './south-loop-guide.js'
-import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
-import {cathedralGate} from './cathedral-gate.js'
-import {streetGates,streetDescent,streetGuide} from './street-descent-gates.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
 import {downloadLeader,watchLeaderWithRefresh} from '../leader-network.js'
@@ -53,7 +50,7 @@ const styles=[
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
-const passEntries=[...climbs,...streetGates].sort((a,b)=>Number(a.number)-Number(b.number))
+const passEntries=[...climbs].sort((a,b)=>Number(a.number)-Number(b.number))
 const viewpoints=cityPockets.map(p=>({id:p.id,title:p.title,zone:p.zone,x:p.x,z:p.z,help:p.help,pocket:p}))
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
@@ -130,7 +127,6 @@ const markup=`
       <div id="passList"></div>
       <div id="soloDescentList" hidden></div>
       <div class="passOptions"><button id="passGuide" class="primary" type="button"></button>
-        <button id="passOrbitTeleport" type="button" title="Teleport to the selected descent landmark" hidden>Teleport</button>
         <button id="passSummit" type="button" hidden>Summit ↓</button>
         <button id="passStandings" type="button" hidden>Records</button></div>
       <small id="orbitEntryHint" role="status" hidden></small>
@@ -228,7 +224,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,startPass,startOrbitalDescent=()=>false,startStandaloneDescent=()=>false,standaloneBlock=route=>cityDescentBlock(game(),route.name),teleportOrbit=()=>false,teleportCathedral=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
+export function installCityMap({saved,save,game,park,travel,startPass,startStandaloneDescent=()=>false,standaloneBlock=route=>cityDescentBlock(game(),route.name),radio,notify,standings,watchLeader}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -348,13 +344,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   }
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
-  const summit=get('passSummit'),teleport=get('passOrbitTeleport'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
+  const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
   const soloList=get('soloDescentList'),soloScope=get('soloDescentScope')
   soloScope.hidden=!soloChosen
   const soloRows=new Map()
   function updateStandalonePass(){
     const reason=standaloneBlock(soloChosen)
-    for(const node of [directions,teleport,passRecords])setHidden(node,true)
+    for(const node of [directions,passRecords])setHidden(node,true)
     setHidden(summit,false)
     if(summit.disabled!==!!reason)summit.disabled=!!reason
     text(summit,'Start descent')
@@ -390,81 +386,50 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     else if(chosen){chooseGate(chosen);if(panel.open)revealChosenPass()}
   }
   soloScope.onclick=()=>{if(panel.open&&passPage&&soloChosen)selectSoloPage(!soloPage)}
-  function gateBlock(g){
-    if(g===orbitGate)return orbitBlock()
-    if(streetDescent(g)){
-      const route=cityStandaloneDescents.find(route=>route.index===g.index)
-      return route?standaloneBlock(route):'Route unavailable on this build'
-    }
-    return ''
-  }
-  function streetAction(action){
-    const reason=gateBlock(chosen)
-    if(reason){notify(reason);return false}
-    return action()!==false
-  }
   summit.onclick=()=>{
     if(!panel.open||!passPage||summit.hidden||summit.disabled)return
     if(soloPage){
       if(!soloChosen||standaloneBlock(soloChosen)||!startStandaloneDescent(soloChosen.index))return
-    }else if(!chosen)return
-    else if(streetDescent(chosen)){
-      const start=chosen===orbitGate?startOrbitalDescent:()=>startStandaloneDescent(chosen.index)
-      if(!streetAction(start))return
-    }else if(!exploration.passes.has(chosen.id)||!startPass(chosen,1))return
-    clearGuide()
-    close()
-  }
-  teleport.onclick=()=>{
-    if(!panel.open||!passPage||soloPage||!streetDescent(chosen)||teleport.disabled)return
-    const action=chosen===orbitGate?teleportOrbit:chosen===cathedralGate?teleportCathedral:null
-    if(!action||!streetAction(action))return
+    }else if(!chosen||!exploration.passes.has(chosen.id)||!startPass(chosen,1))return
     clearGuide()
     close()
   }
   passRecords.onclick=()=>{
-    if(!soloPage&&chosen&&!streetDescent(chosen)&&exploration.passes.has(chosen.id))standings.open(chosen.index)
+    if(!soloPage&&chosen&&exploration.passes.has(chosen.id))standings.open(chosen.index)
   }
   function updatePassAction(g,known){
-    const orbit=streetDescent(g),city=game(),p=city.player
-    const reason=orbit?gateBlock(g):''
-    summit.hidden=!known&&!orbit
-    summit.disabled=orbit?!!reason:!!(city.arena?.active||city.match?.battle?.current||p.prototype)
-    teleport.hidden=!orbit
-    teleport.disabled=!!reason
-    if(orbit)teleport.title='Teleport · '+g.location
-    text(summit,orbit?'Start descent':'Summit ↓')
-    summit.title=orbit?reason||'Drive '+g.name+' in Solo':known?'Travel to the top of '+g.name:''
-    passRecords.hidden=!known||orbit
-    const note=reason||(orbit?(known?'2.4 km · Solo practice':'2.4 km · Solo practice · No discovery required'):'')
-    setHidden(orbitHint,!note)
-    text(orbitHint,note)
+    const city=game(),p=city.player
+    summit.hidden=!known
+    summit.disabled=!!(city.arena?.active||city.match?.battle?.current||p.prototype)
+    text(summit,'Summit ↓')
+    summit.title=known?'Travel to the top of '+g.name:''
+    passRecords.hidden=!known
+    setHidden(orbitHint,true)
+    text(orbitHint,'')
   }
   function chooseGate(g){
     chosen=g
-    const orbit=streetDescent(g)
-    const here=!orbit&&game().player.ridge===g.pose
+    const here=game().player.ridge===g.pose
     const known=exploration.passes.has(g.id)
     const headline=get('passAside').querySelector('strong')
-    text(headline,orbit?g.location:
-      known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
+    text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
     passCount=exploration.passes.size
     text(headline.nextElementSibling,passCount+' / '+exploration.routes)
     for(const [i,entry] of passEntries.entries()){
       const selected=entry===g,unlocked=exploration.passes.has(entry.id)
-      passPins.children[i].hidden=!unlocked&&!streetDescent(entry)
-      passPins.children[i].classList.toggle('locked',!unlocked&&!streetDescent(entry))
-      passList.children[i].classList.toggle('locked',!unlocked&&!streetDescent(entry))
-      text(passList.children[i].lastElementChild,unlocked||streetDescent(entry)?entry.name:'Hidden pass')
+      passPins.children[i].hidden=!unlocked
+      passPins.children[i].classList.toggle('locked',!unlocked)
+      passList.children[i].classList.toggle('locked',!unlocked)
+      text(passList.children[i].lastElementChild,unlocked?entry.name:'Hidden pass')
       passPins.children[i].setAttribute('aria-pressed',String(selected))
       passList.children[i].setAttribute('aria-pressed',String(selected))
-      passList.children[i].classList.toggle('cleared',!streetDescent(entry)&&book.found.has(entry.id))
+      passList.children[i].classList.toggle('cleared',book.found.has(entry.id))
     }
     directions.hidden=false
-    directions.disabled=!known&&!orbit
+    directions.disabled=!known
     updatePassAction(g,known)
-    text(directions,guide===g.id?'Clear guide':!known&&!orbit?'Find the entrance by car':here?'Resume':'Guide')
-    directions.title=orbit?(g===orbitGate?'Mark the blue ring on the west road in Helios Plaza':g.guideTitle??'Mark the golden eclipse monument on the east avenue'):!known?'Explore the streets to reveal this pass':
+    text(directions,guide===g.id?'Clear guide':!known?'Find the entrance by car':here?'Resume':'Guide')
+    directions.title=!known?'Explore the streets to reveal this pass':
       'Follow public streets to the marked pass turnoff'
   }
   // Keep the selected route visible without moving focus or scrolling the map.
@@ -495,11 +460,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     passPins.append(pin)
   }
   directions.onclick=()=>{
-    if(soloPage||!chosen||!streetDescent(chosen)&&!exploration.passes.has(chosen.id))return
+    if(soloPage||!chosen||!exploration.passes.has(chosen.id))return
     const g=game(),p=g.player
-    if(guide===chosen.id||!streetDescent(chosen)&&p.ridge===chosen.pose){clearGuide();close();return}
-    const next=streetDescent(chosen)?null:createPassStreetApproach(g,chosen)
-    if(!streetDescent(chosen)&&!next){
+    if(guide===chosen.id||p.ridge===chosen.pose){clearGuide();close();return}
+    const next=createPassStreetApproach(g,chosen)
+    if(!next){
       setHidden(orbitHint,false)
       text(orbitHint,'No street route here · Join a regular avenue at ground level.')
       return
@@ -921,9 +886,9 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       const p=game().player
       const known=passEntries.filter(g=>exploration.passes.has(g.id))
       const nearest=known.length?known.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best):climbs[0]
-      chosen=ridgeOf(p)??(streetGuide(guide)??eventById[guide]?.climb)??nearest
+      chosen=ridgeOf(p)??eventById[guide]?.climb??nearest
       selectSoloPage(false)
-      if(known.some(g=>!streetDescent(g))&&!streetDescent(chosen))standings.warm(true,()=>panel.open&&passPage&&!soloPage&&!streetDescent(chosen))
+      if(known.length)standings.warm(true,()=>panel.open&&passPage&&!soloPage)
     }
     driversOnly=drivers
     pins=showPins
@@ -1106,7 +1071,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const nextTurn=tour?.focus
     // A ridge or test vehicle never uses the street challenge arrow.
     const passLeg=passStreet?.leg
-    const focus=p.ridge||p.prototype?null:nextTurn??scenic??passLeg??(streetGuide(guide)??active.focus())
+    const focus=p.ridge||p.prototype?null:nextTurn??scenic??passLeg??active.focus()
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -1141,7 +1106,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     if(panel.open){
       if(passPage&&soloPage)updateStandalonePass()
       else if(passPage&&chosen&&passCount!==exploration.passes.size)chooseGate(chosen)
-      else if(passPage&&streetDescent(chosen))updatePassAction(chosen,exploration.passes.has(chosen.id))
       drawDrivers(g,now)
       const spot=mapPoint(p)
       move(self,spot.x,spot.z,p.azimuth)
@@ -1171,7 +1135,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       return
     }
     const sprint=g.daily
-    const dailyInfo=sprint&&(!streetGuide(guide)||sprint.status==='running')&&
+    const dailyInfo=sprint&&
       (sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)
     const a=focus
     const info=active.timer>g.time
@@ -1189,13 +1153,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===passLeg?passLeg.view.number+' · '+passLeg.view.name:streetDescent(a)?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===passLeg?passLeg.view.number+' · '+passLeg.view.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
       const id=a?.event??(active.pulse?'pulse':active.slalom?'slalom':null)
-      if(streetDescent(a))message=exploration.passes.has(a.id)?
-        'Map → Passes → Start descent':a===orbitGate?'Stay on the west road and drive past the blue ring.':a.approach
-      else if(a&&a===nextTurn)message=tour.message
+      if(a&&a===nextTurn)message=tour.message
       else if(a&&a===scenic)message=scenic.instruction
       else if(a&&a===passLeg)message=passLeg.instruction
       else if(timedStreet(id)&&active[id])message=gateProgress(eventById[id],active[id],g.time-active[id+'At'])
@@ -1224,5 +1186,5 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     }
   }
   return {attach,open,close,update,clear,parkArt,recording,get visible(){return panel.open},get book(){return book},
-    get summitPreview(){return panel.open&&passPage&&!soloPage&&!streetDescent(chosen)&&!summit.hidden&&!summit.disabled?chosen:null}}
+    get summitPreview(){return panel.open&&passPage&&!soloPage&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

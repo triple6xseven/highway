@@ -1,6 +1,6 @@
 import {basslineDescentIndex} from './city/bassline-gate.js'
 import {basslineRide,passRadioOwner} from './pass-audio-route.js'
-import {cathedralArrival,cathedralGate,cathedralDescentIndex} from './city/cathedral-gate.js'
+import {cathedralDescentIndex} from './city/cathedral-gate.js'
 import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
 import {cityParkingPose,createCityParkingSave} from './city/parking-save.js'
@@ -57,7 +57,6 @@ import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
 import { TickClock,stepSeconds,presetName,scoreRulesetFor,hasDrive3Rules,hasDriverSport } from './physics/version.js'
@@ -503,7 +502,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -1298,20 +1297,14 @@ function goSpot(id,destination=null,deferDrive=false,keepSteering=false){
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
   return true
 }
-function orbitalCityBlock(){
-  return pair?'Switch to Solo to start Orbital Descent':orbitEntryBlock(race)
-}
 function standaloneCityBlock(route){
   return cityDescentBlock(race,route.name,!!pair)
 }
-function enterOrbitalDescent(){
-  return enterCityDescent(orbitalDescentIndex,orbitalCityBlock)
-}
 function enterStandaloneDescent(index){
   const route=cityStandaloneDescent(index)
-  return !!route&&enterCityDescent(index,()=>standaloneCityBlock(route),true)
+  return !!route&&enterCityDescent(index,()=>standaloneCityBlock(route))
 }
-function enterCityDescent(index,blocked,directReturn=false){
+function enterCityDescent(index,blocked){
   if(!world||lost||document.hidden||phase!=='drive'||blocked())return false
   // Keep the ordinary durable park for the menu/reload path. A direct
   // return uses this exact outbound pose, not whichever route was last
@@ -1319,7 +1312,7 @@ function enterCityDescent(index,blocked,directReturn=false){
   const options={leaveUnstartedDaily:true},park=cityParkingPose(race,options)
   if(!park){notify('Return to a regular City drive to park here',2200);return false}
   rememberCity(options)
-  begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:index,returnCity:directReturn?park:null}})
+  begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:index,returnCity:park}})
   return true
 }
 function returnFromCityDescent(){
@@ -1327,27 +1320,6 @@ function returnFromCityDescent(){
   if(!park||phase!=='pause'||!world||lost||document.hidden)return false
   selectPass(0)
   beginCity(null,null,null,undefined,false,park)
-  return true
-}
-function teleportOrbitGate(){
-  if(!world||lost||document.hidden||phase!=='drive'||orbitalCityBlock())return false
-  // This is a safe normal street spawn near the blue sculpture, not the
-  // Orbital Radar challenge spawn, and never starts the descent itself.
-  if(!race.travel('orbital',0,orbitArrival)){notify('The entrance lane is blocked',2200);return false}
-  race.player.invulnerable=1.5
-  if(race.events){race.events.goal='';race.events.timer=0}
-  afterCityTravel()
-  notify('Orbital Descent entrance · Map → Passes to drive',2300)
-  return true
-}
-function teleportCathedralGate(){
-  const route=cityStandaloneDescent(cathedralDescentIndex)
-  if(!world||lost||document.hidden||phase!=='drive'||!route||standaloneCityBlock(route))return false
-  if(!race.travel(cathedralGate.travel,0,cathedralArrival)){notify('The entrance lane is blocked',2200);return false}
-  race.player.invulnerable=1.5
-  if(race.events){race.events.goal='';race.events.timer=0}
-  afterCityTravel()
-  notify('Eclipse Cathedral entrance · Map → Passes to drive',2300)
   return true
 }
 function wireCity(match){

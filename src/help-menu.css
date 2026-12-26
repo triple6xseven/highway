@@ -30,3 +30,20 @@
   #options #helpPage #serverRideTitle{grid-column:1;overflow-wrap:anywhere}
   #options #helpPage #serverRecord{grid-column:1;justify-self:start}
 }
+
+/* In a short landscape panel, give the two kinds of information their own
+   columns: basic help on the left, live log actions on the right. The log
+   remains visible near the top rather than below the long controls guide. */
+@media (min-width:550px) and (max-width:680px) and (orientation:landscape){
+  #options #helpPage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'goal record' 'guide record' 'guide short' 'dev dev';grid-template-rows:min-content min-content 1fr auto;gap:8px 12px}
+  #options #helpPage>section:has(#objective){grid-area:goal}
+  #options #helpPage>section:has(#guide){grid-area:guide}
+  #options #helpPage #serverRide{grid-area:record;grid-template-columns:minmax(0,1fr);gap:4px}
+  #options #helpPage #serverRecord{grid-column:1;justify-self:start;max-width:100%;width:100%}
+  #options #helpPage #rideLogPanel{grid-area:short}
+  #options #helpPage #developerMenu{grid-area:dev}
+}
+
+@media(pointer:coarse){
+  #options #helpPage :is(#serverRecord,#serverDiscard,#rideLogPanel button,#rideLogPanel summary,#helpReference summary,#ridePrivacy summary){min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+}

@@ -182,7 +182,7 @@ jobs:
   interface-layout:
     name: Interface and touch text checks
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -201,6 +201,8 @@ jobs:
         timeout-minutes: 7
       - run: node tests/city-pass-chooser.mjs
         timeout-minutes: 3
+      - run: node tests/settings-density-live.mjs
+        timeout-minutes: 4
       - run: node scripts/offline.mjs --check
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'

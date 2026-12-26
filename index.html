@@ -384,25 +384,27 @@
           </section>
         </div>
         <div class="optionPage" id="soundPage" role="tabpanel" aria-labelledby="soundTab" hidden>
-          <section>
+          <section id="soundMix">
             <small>Audio</small>
-            <button id="muteAll" aria-pressed="false">Mute all</button>
-            <div class="switches"><button id="music">Music</button><button id="effects">Effects</button></div>
+            <div class="switches" id="audioSwitches"><button id="muteAll" aria-pressed="false">Mute all</button><button id="music">Music</button><button id="effects">Effects</button></div>
             <div id="musicVolume"></div>
+            <details id="mixBoard"><summary>Volume mixer</summary></details>
+          </section>
+          <section id="soundRadio">
+            <small>Radio &amp; soundtrack</small>
+            <div id="stationChip"><i class="fmBrandMark" aria-hidden="true"></i><div><small>Afterglow FM</small><p id="radioStatus" aria-live="polite"></p></div></div>
             <small>Soundtrack · Tap to listen</small>
             <div class="group" id="track" role="group" aria-label="Soundtrack"><button data-value="classic">Classic · 100</button><button data-value="afterglow">Afterglow · 126</button></div>
-            <div id="stationChip"><i class="fmBrandMark" aria-hidden="true"></i><div><small>Afterglow FM</small><p id="radioStatus" aria-live="polite"></p></div></div>
             <button type="button" id="nightCircuit" aria-controls="stations" aria-pressed="false">Night Circuit · dark &amp; industrial presets</button>
             <div class="group" id="stations" role="group" aria-label="Radio stations"></div>
           </section>
-          <section>
-            <details id="mixBoard"><summary>Volume mixer</summary></details>
+          <section id="soundPrefs">
+            <small>Radio preferences</small>
             <button type="button" id="rememberRadio" aria-pressed="false" aria-describedby="radioPresetHint">Remember last radio station</button>
             <p id="radioPresetHint">Your pick overrides the Orbital Descent EBSM preset. With memory off, the next launch starts on Chillsynth.</p>
             <button type="button" id="backgroundMusic" aria-pressed="false">Keep music in background</button>
             <p id="backgroundHint" hidden>Radio uses data in the background. Your device may suspend playback.</p>
-            <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
-            <button type="button" id="radioStationName" aria-pressed="true">Station name on HUD</button>
+            <div class="group" id="radioDisplay"><button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button><button type="button" id="radioStationName" aria-pressed="true">Station name on HUD</button></div>
             <p>Swipe the radio widget to tune or tap for stations. Turning off the station name keeps its icon; turn off the radio shortcut to hide the widget. D-pad Left or Right changes stations. Classic and Afterglow work offline; live stations and CC0 playlists use mobile data.</p>
           </section>
         </div>

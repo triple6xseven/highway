@@ -6,6 +6,7 @@ import {City} from '../src/city/drive.js'
 import {CityMatch} from '../src/city/session.js'
 import {DailyAttempt} from '../src/city/daily.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from '../src/city/orbit-gate.js'
+import {cityStandaloneDescent,cityDescentBlock} from '../src/city/descent-entry.js'
 import {cityParkingPose,createCityParkingSave} from '../src/city/parking-save.js'
 import {soloNitroBoost} from '../src/physics/nitro.js'
 import {mountainRoutes} from '../src/mountain-contract.js'
@@ -65,9 +66,9 @@ function descent(race){
   const launches=[],notices=[],writes=[],saved={}
   const enter=runInNewContext([
     source('const saveCityParking=','function recoverCity('),
-    source('function orbitalCityBlock(','function teleportOrbitGate('),
-    'enterOrbitalDescent'
-  ].join('\n'),{race,saved,createCityParkingSave,cityParkingPose,orbitEntryBlock,orbitalDescentIndex,
+    source('function standaloneCityBlock(','function wireCity('),
+    '()=>enterStandaloneDescent(orbitalDescentIndex)'
+  ].join('\n'),{race,saved,createCityParkingSave,cityParkingPose,cityStandaloneDescent,cityDescentBlock,orbitalDescentIndex,
     save:()=>{writes.push(saved.cityPark);return true},
     phase:'drive',world:{},lost:false,document:{hidden:false},pair:null,
     notify:label=>notices.push(label),begin:options=>launches.push(options)})
@@ -103,6 +104,7 @@ test('Orbital Descent saves the real City position after a settled sprint or whe
     assert(enter(),`Opening Orbital Descent after Daily status ${status}`)
     assert.equal(launches.length,1)
     assert.equal(launches[0].route.pass,orbitalDescentIndex)
+    assert.deepEqual(launches[0].route.returnCity,expected)
     assert.deepEqual(notices,[])
     assert.deepEqual(writes,[expected])
     assert.deepEqual(saved.cityPark,expected)

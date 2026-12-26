@@ -97,3 +97,46 @@
   #options .keyGrid button{height:36px;flex-basis:54px;font-size:12px}
   #options .keyGrid section>div{min-height:44px}
 }
+
+/* The HUD editor is a common action, not an entire row on short and wide
+   screens. Keep the existing device tabs and all three binding panels. */
+@media (min-width:550px) and (orientation:landscape){
+  #options #controlsPage{display:grid;grid-template-columns:minmax(0,1fr) minmax(132px,29%);gap:8px 12px;align-items:start}
+  #options #controlsPage>:not(#controlDevices):not(#controlLayout){grid-column:1/-1}
+  #options #controlDevices{margin:0;padding:0 0 4px;gap:4px}
+  #options #controlLayout{margin:0;min-width:0}
+  #options #controlLayout button{width:100%;height:auto;min-height:44px;line-height:1.2;padding:4px 6px;white-space:normal}
+  #options #controlDevices button{font-size:13px;height:44px}
+  #options #touchControls{padding-block:3px}
+  #options #padControls{margin-top:0}
+  #options #keyControls .keyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:min-content 1fr;gap:4px 16px}
+  #options #keyControls .keyGrid section:first-child{grid-row:1/3}
+  #options #keyControls .keyGrid section:last-child{grid-column:2;grid-row:2;display:block}
+}
+@media (min-width:681px){
+  #options #touchControls{grid-template-rows:min-content 1fr;gap:8px 16px}
+  #options #touchControls>section:nth-child(2){grid-column:2;grid-row:1/3}
+  #options #touchControls #phonePanel{grid-column:1;align-self:start}
+}
+@media (pointer:coarse){
+  /* Match the scale-aware target size even when 100% has no data attribute. */
+  #options #controlsPage :is(button,summary,select){min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+  #options #controlsPage input[type=range]{min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+  #options #controlsPage summary{align-content:center;line-height:1.25}
+  #options #controlsPage .keyGrid section>div{min-height:46px}
+  #options #controlsPage .keyGrid button{min-width:44px}
+}
+#options #touchControls #analogSettings .switches button{min-width:0;white-space:normal;line-height:1.15;padding:4px 5px;height:auto;min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+#options #touchControls #analogSettings .switches button::before{flex:none}
+@media (max-width:680px) and (min-width:550px) and (orientation:landscape){
+  #options #controlDevices button{font-size:12px}
+  #options #keyControls .keyGrid section>div{gap:4px}
+  #options #keyControls .keyGrid button{flex-basis:44px;padding-inline:2px}
+  #options #keyControls .keyGrid span{font-size:12px;min-width:0;overflow-wrap:anywhere}
+}
+@media (pointer:coarse){
+  #options #padControls #padSetup select{min-height:max(44px,calc(44px / var(--interface-scale,1)));font-size:max(16px,calc(16px / var(--interface-scale,1)))}
+  #options #padControls :is(#padFeel,#padSetup){padding-block:7px}
+  #options #padControls :is(#padFeel,#padSetup) label{margin-block:2px}
+  #options #padControls #padSetup>label{margin-block:1px}
+}

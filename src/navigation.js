@@ -50,7 +50,7 @@ export function navigation(saved,save,presence){
   window.addEventListener('online',refresh)
   window.addEventListener('offline',refresh)
   // Match the two-column layout. A manual fold survives switching tabs.
-  const wideSound=matchMedia('(min-width:681px) and (min-height:540px), (min-width:681px) and (pointer:fine)')
+  const wideSound=matchMedia('(min-width:681px) and (min-height:700px), (min-width:681px) and (pointer:fine)')
   const fitMixer=()=>{get('mixBoard').open=wideSound.matches}
   fitMixer()
   wideSound.addEventListener('change',fitMixer)

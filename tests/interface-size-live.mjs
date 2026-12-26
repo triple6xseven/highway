@@ -83,7 +83,7 @@ try{
     })
     assert.deepEqual(layout.order,['viewGraphicsPreset','viewAdvancedGraphics','viewHudLayout','viewInterfaceSize'])
     assert(layout.disclosuresBefore);assert(layout.raw<=1,JSON.stringify(layout))
-    for(const selector of ['#quality','#renderOptions summary','#experimentalGraphics summary','#opticsOptions .switches','#arrangeViewHud','#fpsOptions','#interfaceScale']){
+    for(const selector of ['#quality','#renderOptions summary','#experimentalGraphics > summary','#opticsOptions .switches','#arrangeViewHud','#fpsOptions','#interfaceScale']){
       const el=p.locator(selector);await el.scrollIntoViewIfNeeded()
       const hit=await el.evaluate(e=>{const b=e.getBoundingClientRect(),p=document.getElementById('optionBody').getBoundingClientRect();return b.left>=p.left-.7&&b.right<=p.right+.7&&b.bottom<=p.bottom+.7&&b.top>=p.top-.7})
       assert(hit,JSON.stringify({size,selector}))

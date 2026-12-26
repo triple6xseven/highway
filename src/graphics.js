@@ -337,11 +337,12 @@ export function installGraphics(saved,device,apply){
   ]
   experimental.innerHTML=`<summary>Experimental Graphics</summary>
     <p>PC effect overrides. Player car shadow and lens distortion apply to every preset. Desktop passes remain limited on phones; choices are saved across presets.</p>
-    ${experimentalGroups.map(([title,keys])=>`<fieldset class="experimentalGroup"><legend>${title}</legend><div class="experimentalGrid">${keys.map(key=>
-      `<button type="button" data-experimental="${key}" aria-pressed="false">${experimentalLabels[key]}</button>`).join('')}</div></fieldset>`).join('')}
+    ${experimentalGroups.map(([title,keys])=>`<details class="experimentalGroup"><summary>${title}<b class="experimentalCount"></b></summary><div class="experimentalGrid" role="group" aria-label="${title}">${keys.map(key=>
+      `<button type="button" data-experimental="${key}" aria-pressed="false">${experimentalLabels[key]}</button>`).join('')}</div></details>`).join('')}
     <button id="experimentalReset" type="button">Reset experimental effects</button>
     <p>Heat distortion is off by default. Dynamic reflections require the car finish; god rays require fog. Surface maps, car clearcoat and ocean effects are master switches; the options below each master fine-tune its components.</p>`
   get('advancedGraphics').append(experimental)
+  const experimentalCounts=[...experimental.querySelectorAll('.experimentalCount')]
   const optics=document.createElement('section')
   optics.id='opticsOptions'
   optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration'].map(key=>
@@ -381,6 +382,7 @@ export function installGraphics(saved,device,apply){
     fishRange.closest('label').hidden=!e.fisheyeOG
     wideRange.closest('label').hidden=!!e.fisheyeOG
     for(const button of experimentalButtons)button.setAttribute('aria-pressed',String(e[button.dataset.experimental]))
+    experimentalGroups.forEach(([,keys],i)=>{experimentalCounts[i].textContent=keys.reduce((n,key)=>n+Number(!!e[key]),0)+'/'+keys.length+' selected'})
     const active=displayProfile(saved)
     for(const button of buttons){
       const option=button.parentNode.dataset.option
