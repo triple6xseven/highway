@@ -1,7 +1,7 @@
 import {environment} from './paving.js'
 import * as T from 'three'
 import {Geometry} from './prop-geometry.js'
-import {elevation,wrap} from './atlas.js'
+import {elevation,axleHeights,wrap} from './atlas.js'
 import {trafficRoadPose} from '../traffic-road-pose.js'
 import {TrafficWindow} from './traffic.js'
 import {uploadPrefix} from '../buffer-prefix.js'
@@ -111,7 +111,7 @@ export function makeCityTraffic(scene,u){
     scene.add(mesh)
     return mesh
   })
-  const matrix=new T.Matrix4(),sphere=new T.Sphere()
+  const matrix=new T.Matrix4(),sphere=new T.Sphere(),axles=new Float64Array(4)
   const chips=new T.InstancedMesh(new T.IcosahedronGeometry(.27,0),
     new T.MeshBasicMaterial({color:0xffffff}),60)
   chips.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -144,8 +144,8 @@ export function makeCityTraffic(scene,u){
       // heights cover a long truck as well as a sedan without a terrain scan.
       const dir=car.speed>0?-1:1,halfWidth=(car.truck?2.45:1.92)*.47
       const front=(car.truck?-3.72:-1.28)*dir,rear=(car.truck?4.01:1.29)*dir
-      const a=elevation(x-halfWidth,z+front),b=elevation(x+halfWidth,z+front)
-      const c=elevation(x-halfWidth,z+rear),d=elevation(x+halfWidth,z+rear)
+      axleHeights(x,z,halfWidth,front,rear,axles)
+      const a=axles[0],b=axles[1],c=axles[2],d=axles[3]
       const gx=(b-a+d-c)/(4*halfWidth),gz=((c-a)+(d-b))/(2*(rear-front))
       trafficRoadPose(matrix,x,(a+b)*.5-gz*front,z,0,-dir,gx,gz)
       // The shader only uses xyz of the transformed point. The spare w

@@ -184,6 +184,21 @@ export function elevation(x,z){
   const i=Math.floor(u),j=Math.floor(v)
   return heightAt(i%tiles,(i+1)%tiles,j%tiles*tiles,(j+1)%tiles*tiles,u-i,v-j)
 }
+// Four axle samples use the same x columns and z rows. Keep the exact
+// triangle interpolation and wrapped expressions used by elevation().
+export function axleHeights(x,z,halfWidth,front,rear,out){
+  const u=(wrap(x-halfWidth)+half)/cell,v=(wrap(x+halfWidth)+half)/cell
+  const i=Math.floor(u),j=Math.floor(v)
+  const l=i%tiles,r=(i+1)%tiles,L=j%tiles,R=(j+1)%tiles
+  const a=u-i,b=v-j
+  const f=(wrap(z+front)+half)/cell,h=(wrap(z+rear)+half)/cell
+  const fi=Math.floor(f),hi=Math.floor(h)
+  const ft=fi%tiles*tiles,fb=(fi+1)%tiles*tiles,ht=hi%tiles*tiles,hb=(hi+1)%tiles*tiles
+  out[0]=heightAt(l,r,ft,fb,a,f-fi)
+  out[1]=heightAt(L,R,ft,fb,b,f-fi)
+  out[2]=heightAt(l,r,ht,hb,a,h-hi)
+  out[3]=heightAt(L,R,ht,hb,b,h-hi)
+}
 // The longitudinal pair share the centre column; the lateral pair share
 // its row. One metre offsets still wrap independently at the world seam.
 export function elevationGradient(x,z,out){
