@@ -26,6 +26,7 @@ try{
       if(stamp!==t){now+=stamp===undefined?1000/60:Math.min(100,t-stamp);stamp=t}
       callback(now)
     })
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{if(window.dropRideTerminal)e.stopImmediatePropagation()},true)
     Object.defineProperty(navigator,'onLine',{value:false})
     window.controller={id:'Wireless Controller',index:0,connected:true,mapping:'standard',
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
@@ -97,6 +98,15 @@ try{
   await start()
   await cancel()
   assert.equal(await state(),'false','An interrupted touch alone must not latch')
+  // A stalled page can lose the entire terminal sequence. Resume with
+  // another trusted primary contact, not a focus/visibility change.
+  await start()
+  await p.evaluate(()=>window.dropRideTerminal=true)
+  await end()
+  await p.evaluate(()=>window.dropRideTerminal=false)
+  assert.equal(await state(),'true','fixture must retain the old rear contact')
+  await start();await cancel()
+  assert.equal(await state(),'false','fresh primary contact must recover an abandoned rear owner')
   const events=await p.evaluate(()=>rearEvents)
   assert.ok(events.some(e=>e.type==='pointercancel'))
   assert.ok(events.some(e=>e.type==='lostpointercapture'&&e.id===events.filter(e=>e.type==='pointerdown')[2].id))

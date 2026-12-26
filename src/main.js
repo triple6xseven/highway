@@ -360,10 +360,10 @@ const meet=installMeet({
 // reserve zero-detail clicks for keys, accessibility and gamepad actions.
 function rideButton(id,start,release=()=>{}){
   const button=el(id)
-  let finger=null
+  let finger=null,fingerType=null
   function cancel(e){
     if(finger===null||e?.pointerId!==undefined&&e.pointerId!==finger)return
-    finger=null
+    finger=null;fingerType=null
     button.classList.remove('active')
     release()
   }
@@ -371,7 +371,7 @@ function rideButton(id,start,release=()=>{}){
     if(!playing()||e.button!==0||touchLayout.editing||finger!==null)return
     e.preventDefault()
     e.stopPropagation()
-    finger=e.pointerId
+    finger=e.pointerId;fingerType=e.pointerType
     try{button.setPointerCapture(finger)}catch{}
     button.classList.add('active')
     start()
@@ -382,6 +382,9 @@ function rideButton(id,start,release=()=>{}){
     release()
   }
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,cancel,true)
+  window.addEventListener('pointerdown',e=>{
+    if(fingerType==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)cancel()
+  },true)
   button.onlostpointercapture=cancel
   window.addEventListener('blur',()=>cancel())
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
@@ -1706,8 +1709,8 @@ function setRear(on){
 const rearButton=el('rear')
 rearButton.onpointerdown=e=>{
   if(e.button!==0||rearTouch||!playing())return
-  rearButton.setPointerCapture(e.pointerId)
-  rearTouch={id:e.pointerId,at:performance.now(),was:race.lookBack,tap:e.pointerType==='touch'||e.pointerType==='pen'}
+  try{rearButton.setPointerCapture(e.pointerId)}catch{}
+  rearTouch={id:e.pointerId,type:e.pointerType,at:performance.now(),was:race.lookBack,tap:e.pointerType==='touch'||e.pointerType==='pen'}
   setRear(true)
 }
 rearButton.onpointerup=e=>{
@@ -1720,6 +1723,12 @@ rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
   rearTouch=null
   setRear(mirrorKeys.size||padMirror)
 }
+window.addEventListener('pointerdown',e=>{
+  if(rearTouch?.type==='touch'&&e.pointerType==='touch'&&e.isPrimary===true){
+    rearTouch=null
+    setRear(mirrorKeys.size||padMirror)
+  }
+},true)
 rearButton.onclick=e=>{if(e.detail===0&&!e.pointerType)setRear(!race.lookBack)}
 rearButton.oncontextmenu=e=>e.preventDefault()
 function catchUp(){

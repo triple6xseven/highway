@@ -51,6 +51,9 @@ jobs:
       - run: node tests/touch-pedal-ownership.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
+      - run: node tests/hud-stale-contact.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 3
       - run: node tests/room-rejoin.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
