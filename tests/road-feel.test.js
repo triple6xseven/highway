@@ -79,3 +79,39 @@ test('Load transfer eases back to centre and motor events cancel on exit',()=>{
   rig.advance(p,0,false,false,true)
   assert.equal(rig.z,0)
 })
+
+test('low actual render cadence reduces procedural bob without killing slow road feel',()=>{
+  const thresholds=[[14,.008],[15,.008],[20,.012],[24,.014]]
+  for(const [hz,limit] of thresholds){
+    const rig=new DriveCamera(),p={v:67,nitro:.5},heights=[],deltas=[]
+    rig.advance(p,0,true,true)
+    let previous=0
+    for(let i=1;i<=hz*10;i++){
+      rig.advance(p,1/hz,true)
+      if(i>hz*2){heights.push(rig.y);deltas.push(Math.abs(rig.y-previous))}
+      previous=rig.y
+    }
+    deltas.sort((a,b)=>a-b)
+    assert(deltas[Math.floor(.95*deltas.length)]<limit,`${hz}Hz has a visible procedural jump`)
+    assert(Math.max(...heights)-Math.min(...heights)>.015,'The low road swell stays present')
+  }
+})
+
+test('cadence relief never attenuates the actual wheel-impact spring or allows a stale shake after a reset',()=>{
+  for(const hz of [14,20,30,60]){
+    const quiet=new DriveCamera(),bump=new DriveCamera(),p={v:50,nitro:0,roadPulse:0,roadKick:0,roadSide:0},q={...p}
+    for(let i=0;i<3*hz;i++){
+      quiet.advance(p,1/hz,true,i===0,true);bump.advance(q,1/hz,true,i===0,true)
+    }
+    q.roadPulse=1;q.roadKick=-2;q.roadSide=1
+    let peak=0
+    for(let i=0;i<2*hz;i++){
+      quiet.advance(p,1/hz,true,false,true);bump.advance(q,1/hz,true,false,true)
+      assert(Math.abs((bump.y-quiet.y)-bump.lift)<1e-10)
+      assert(Math.abs((bump.x-quiet.x)-bump.sway)<1e-10)
+      peak=Math.max(peak,Math.abs(bump.lift))
+    }
+    assert(peak>.025,'Real road impact must still reach the camera')
+    bump.advance(q,0,true,true,true);assert.equal(bump.y,0);assert.equal(bump.displayInterval,1/60)
+  }
+})
