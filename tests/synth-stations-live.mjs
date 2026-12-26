@@ -11,12 +11,15 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {radioStations,stationURL} from '../src/radio-stations.js'
 
-const ids=process.argv.includes('--legacy-control')?['iron-circuit','black-signal','ghost-port']:['sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay',
-  'drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
-for(const id of ids){
-  assert.equal(radioStations[id]?.localTrack,id,`${id}: local score must be registered`)
-  assert.equal(stationURL(id),null,`${id}: must never require a stream URL`)
-  assert.ok(radioStations[id].label&&radioStations[id].genre)
+// Keep this test entry point for CI, but exercise the retained music graph
+// and the explicit removal of the thirteen station IDs.
+const ids=['classic','afterglow']
+const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon',
+  'lunar-drive','afterhours-bay','drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
+assert.equal(Object.keys(radioStations).length,23)
+for(const id of retired){
+  assert.equal(Object.hasOwn(radioStations,id),false)
+  assert.equal(stationURL(id),null)
 }
 const root=fileURLToPath(new URL('../',import.meta.url)),req=createRequire(import.meta.url)
 const cache=await mkdtemp(join(tmpdir(),'synth-stations-'))
@@ -34,7 +37,7 @@ try{
     const u=new URL(r.request().url())
     if(u.origin!==origin){blocked.push(u.href);return r.abort()}
     if(u.pathname!=='/synth-stations-fixture')return r.continue()
-    return r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><title>Local original stations</title>
+    return r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><title>Retained original soundtracks</title>
       <main id="menu"><div id="grid"></div></main><button id="nightCircuit" aria-pressed="false"></button><button id="rememberRadio"></button><div id="stations"></div>
       <button id="radioGesture"><span class="fmSlide">Radio</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
       <section id="radioPicker" hidden><header><button aria-label="Close radio stations">Close</button><button id="rideNightCircuit"></button></header>
@@ -51,7 +54,7 @@ try{
     const Audio=window.AudioContext,random=Math.random,rows=[]
     const rate=32000,seconds=24
     try{
-      for(const id of ['classic','afterglow',...ids]){
+      for(const id of ids){
         const ctx=new OfflineAudioContext(2,rate*seconds,rate)
         let t=0,nodes=0,seed=113
         Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -118,7 +121,7 @@ try{
   // injected by the test. The browser's output is muted, not the audio graph.
   await p.evaluate(async ids=>{
     const {Radio}=await import('/src/audio.js'),{installStreams}=await import('/src/streams.js')
-    const saved={radioPreset:ids[0],track:'classic',muted:false,music:true,effects:false,levels:{music:100},smooth:false}
+    const saved={radioPreset:'iron-circuit',track:'classic',muted:false,music:true,effects:false,levels:{music:100},smooth:false}
     Object.defineProperty(navigator,'onLine',{configurable:true,value:false})
     let streams,phase='menu',plays=0,workers=0,metadata=0
     const nativePlay=HTMLMediaElement.prototype.play,NativeWorker=window.Worker,NativeEventSource=window.EventSource
@@ -134,14 +137,17 @@ try{
       enterDrive(){phase='drive';sync();streams.reactive(true)},
       stats:()=>({plays,workers,metadata}),close:()=>streams.close()}
   },ids)
+  assert.deepEqual(await p.evaluate(()=>[window.synthFixture.saved.radioPreset,window.synthFixture.saved.station]),['chillsynth','chillsynth'])
+  assert.equal(await p.locator('#stations [data-id]').count(),23)
+  assert.equal(await p.locator('#rideStations [data-id]').count(),23)
+  assert.equal(await p.locator('#rideStations [data-local-track]').count(),0)
   const live=[]
   for(const [i,id] of ids.entries()){
     await p.evaluate(online=>window.synthFixture.enterMenu(online),i%2===1)
     await p.locator('#menuRadio').click()
-    await p.locator(`#rideStations [data-id="${id}"]`).click()
-    assert.equal(await p.locator(`#stations [data-id="${id}"]`).getAttribute('aria-pressed'),'true')
-    assert.equal(await p.locator(`#rideStations [data-id="${id}"]`).getAttribute('data-local-track'),id)
-    assert.match(await p.locator('#radioStatus').textContent(),/Original · Offline ready/)
+    await p.locator(`#rideStations [data-track="${id}"]`).click()
+    assert.equal(await p.locator(`#rideStations [data-track="${id}"]`).getAttribute('aria-pressed'),'true')
+    assert.equal(await p.evaluate(()=>window.synthFixture.saved.station),'')
     const row=await p.evaluate(async id=>{
       const {radio:r,streams,ctx,graph,saved,enterDrive}=window.synthFixture
       const selected=r.track,memory=saved.radioPreset,isSameGraph=r.g===graph&&r.ctx===ctx&&Boolean(r.music)
@@ -163,15 +169,15 @@ try{
       return {id,selected,memory,isSameGraph,samples,active,bands,peak,pulses,distinct:distinct.size,released}
     },id)
     console.log(JSON.stringify({live:row}));live.push(row)
-    assert.equal(row.selected,id);assert.equal(row.memory,id);assert.ok(row.isSameGraph)
+    assert.equal(row.selected,id);assert.equal(row.memory,'');assert.ok(row.isSameGraph)
     assert.ok(row.active>row.samples*.55&&row.distinct>12&&row.bands>=6,`${id}: real changing audible spectrum`)
     assert.ok(row.released,`${id}: disabling the route analyser must release it`)
   }
   assert.ok(live.some(r=>r.pulses>=2&&r.peak>.22),'driving music produces measured pulse transients')
-  assert.deepEqual(await p.evaluate(()=>window.synthFixture.stats()),{plays:0,workers:0,metadata:0},'tuning originals never enters stream playback/decoder/metadata paths')
+  assert.deepEqual(await p.evaluate(()=>window.synthFixture.stats()),{plays:0,workers:0,metadata:0},'tuning either original soundtrack never enters stream playback/decoder/metadata paths')
   await p.evaluate(()=>window.synthFixture.close())
   assert.deepEqual(errors,[]);assert.deepEqual(blocked,[])
-  console.log(`${ids.length} original stations: unique audible stereo scores, shared graph, real retunes and passive spectra, zero stream requests.`)
+  console.log(`${ids.length} retained soundtracks: distinct audible stereo scores, shared graph, real retunes and passive spectra, zero stream requests.`)
 }finally{
   await browser?.close();await server.close();await rm(cache,{recursive:true,force:true})
 }

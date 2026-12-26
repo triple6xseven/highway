@@ -54,12 +54,11 @@
 :is(#hud,#menu) #rideStations button[aria-pressed=true]{border-color:var(--tone);background:#23545551}
 :is(#hud,#menu) #rideStations button:is(:hover,:focus-visible){background:#c59cf824}
 :is(#hud,#menu) #rideStations button[hidden]{display:none}
-#options #stations.nightCircuitActive [data-local-track],:is(#hud,#menu) #rideStations.nightCircuitActive [data-local-track]{order:-1}
 #rideStations em{grid-row:1/3;align-self:center;display:grid;place-items:center;color:var(--tone);font:700 11px/1 system-ui;border-bottom:2px solid currentColor;padding-bottom:3px;width:24px}
 #rideStations b,#rideStations small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
 #rideStations b{font-size:14px;font-weight:600}
 #rideStations small{color:#b4a8cc;font-size:11px;font-weight:500;letter-spacing:.1px;margin:1px 0 0;text-transform:none}
-#rideStations button:is([data-id^="flux-"],[data-local-track]) b{
+#rideStations button[data-id^="flux-"] b{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   white-space:normal
 }

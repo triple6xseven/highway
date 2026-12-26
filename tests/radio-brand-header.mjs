@@ -70,8 +70,10 @@ try{
           noOverlap:buttons[0].right<=buttons[1].left+1,buttons}
       })
       assert(header.sameSun&&header.mark.every(v=>v>=20)&&header.fits&&header.noOverlap&&header.buttons.every(x=>x.hit),JSON.stringify({label,header}))
-      assert.deepEqual(await page.locator('#rideStations [data-local-track]').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),
-        Object.keys(radioStations).filter(id=>radioStations[id].localTrack),label+' must offer every offline channel in the real HUD')
+      assert.deepEqual(await page.locator('#rideStations [data-id]').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),
+        Object.keys(radioStations),label+' must offer all 23 live stations in the real HUD')
+      assert.equal(await page.locator('#rideStations [data-local-track]').count(),0)
+      assert.equal(await page.locator('#rideStations [data-track]').count(),2)
       if(photos)await page.locator('#radioPicker').screenshot({path:join(photos,label+'-all.png')})
       await page.locator('#rideNightCircuit')[mobile?'tap':'click']();await settle()
       const filtered=await page.evaluate(()=>{
@@ -84,10 +86,11 @@ try{
         return {ids:rendered.map(b=>b.dataset.id),firstThreeAboveFold,visibleHidden:buttons.filter(b=>b.hidden&&getComputedStyle(b).display!=='none').length,
           hidden:buttons.filter(b=>b.hidden).length,settings:document.getElementById('nightCircuit').getAttribute('aria-pressed')}
       })
-      const originals=new Set(['iron-circuit','black-signal','ghost-port'])
-      assert.equal(filtered.ids.length,11,JSON.stringify({label,filtered}));assert.deepEqual(new Set(filtered.ids.slice(0,3)),originals)
-      assert(filtered.ids.includes('ebsm')&&filtered.ids.includes('horrorsynth')&&filtered.hidden>0)
-      assert.equal(filtered.visibleHidden,0);assert.equal(filtered.settings,'true');assert(filtered.firstThreeAboveFold,label+' should show the three Night Circuit originals without scrolling')
+      const expected=new Set(['ebsm','horrorsynth','darksynth','datawave','rekt','rektify','rektory','flux-techno'])
+      assert.equal(filtered.ids.length,8,JSON.stringify({label,filtered}))
+      assert.deepEqual(new Set(filtered.ids),expected)
+      assert(filtered.hidden>0);assert.equal(filtered.visibleHidden,0);assert.equal(filtered.settings,'true')
+      assert(filtered.firstThreeAboveFold,label+' should show the first real filtered stations without scrolling')
       if(photos)await page.locator('#radioPicker').screenshot({path:join(photos,label+'-night.png')})
       console.log(JSON.stringify({label,header,filtered}))
       await page.locator('#rideNightCircuit')[mobile?'tap':'click']()

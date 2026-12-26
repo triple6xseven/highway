@@ -4,7 +4,6 @@ import {makeLandingSound} from './landing-sound.js'
 import {makeThunder} from './thunder.js'
 import {makePowertrain} from './powertrain-sound.js'
 import {trailTyre} from './city/trail-sound.js'
-import {nightCircuitStepLength,nightCircuitLoopSteps,playNightCircuit} from './night-circuit-score.js'
 
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
@@ -13,7 +12,7 @@ const materials={
   tin:[540,.122,1806,.055,2.42],wood:[196,.044,683,.079,1.66],
   stone:[124,.062,1200,.103,3.54],glass:[1738,.084,6470,.109,1.55]
 }
-const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4, ...nightCircuitStepLength }
+const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4 }
 const hz = note => 440 * 2 ** ((note - 69) / 12)
 
 // Bass, four sustained voices, and the lead's syncopated sixteenth-note entries.
@@ -561,14 +560,9 @@ export class Radio {
   sequence(t,flow=0,nitro=0,water=0,magic=0,ahead=.32) {
     if(!this.pageOutput||!this.music || this.ctx.state!=='running')return
     if(this.next<t)this.next=t+.02
-    const night=Object.hasOwn(nightCircuitStepLength,this.track)
-    // Keep the new channels within the existing background lookahead. No
-    // extra scheduler, unbounded event queue or work dependent on song age.
-    const horizon=night?Math.min(2.4,Math.max(0,Number.isFinite(ahead)?ahead:0)):ahead
-    const loop=night?nightCircuitLoopSteps:score.length*32
-    while(this.next<t+horizon){
+    const loop=score.length*32
+    while(this.next<t+ahead){
       if(this.track==='classic')playClassic(this.g,this.step,this.next,flow)
-      else if(night)playNightCircuit(this.g,this.track,this.step,this.next,flow,nitro,envelope)
       else playAfterglow(this.g,this.step,this.next,flow,nitro,water,magic)
       this.step=(this.step+1)%loop
       this.next+=stepLength[this.track]

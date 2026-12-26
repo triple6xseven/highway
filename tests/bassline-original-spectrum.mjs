@@ -21,7 +21,7 @@ try{
   const result=await page.evaluate(async()=>{
     const {Radio}=await import('/src/audio.js'),{radioSpectrum}=await import('/src/radio-spectrum.js')
     const rows=[]
-    for(const id of ['iron-circuit','black-signal','ghost-port']){
+    for(const id of ['classic','afterglow']){
       const radio=new Radio();radio.setTrack(id);radio.set(true,false);radio.setMenuMusic(true);radio.unlock()
       const ctx=radio.ctx;await ctx.resume()
       const meter=radioSpectrum(),start=performance.now(),samples=[]

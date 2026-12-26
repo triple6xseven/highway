@@ -2,6 +2,7 @@ import {TUNING_VERSION,validateTuning} from './physics/profiles.js'
 import {listSetups,mergeSetupBooks,normalizedSetupBook} from './garage-setups.js'
 import {listBodyLooks,mergeBodyLooks,normalizedBodyLooks} from './garage-body-looks.js'
 import {firstRunTouchOptions,resetThumbGesturesOnce} from './analog.js'
+import {retiredRadioMigration} from './radio-preset.js'
 
 export const preferenceKey='highway.afterglow.v1'
 export const checkpointKey=preferenceKey+'.checkpoint'
@@ -158,9 +159,9 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
         Object.assign(saved,first)
       }
     }
-    const migration=resetThumbGesturesOnce(existing??saved)
+    const migration={...resetThumbGesturesOnce(existing??saved),...retiredRadioMigration(existing??saved)}
     Object.assign(saved,migration)
-    if(existing&&migration.thumbDefaultsRevision!==undefined){
+    if(existing&&Object.keys(migration).length){
       // Another tab may already have migrated this profile and edited it.
       if(storage.getItem(preferenceKey)===raw){
         const updated=JSON.stringify({...existing,...migration})

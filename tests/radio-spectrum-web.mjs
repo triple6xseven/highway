@@ -9,8 +9,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
 import {chromium,devices} from 'playwright'
-import {radioStations} from '../src/radio-stations.js'
-const offlineOriginals=Object.keys(radioStations).filter(id=>radioStations[id].localTrack)
+const offlineOriginals=['classic','afterglow']
 const root=fileURLToPath(new URL('../',import.meta.url)),req=createRequire(import.meta.url)
 const cache=await mkdtemp(join(tmpdir(),'radio-spectrum-'))
 const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,logLevel:'error',
@@ -155,19 +154,19 @@ try{
       online=false;dispatchEvent(new Event('offline'))
       check(count()===0&&!sample(420).active,'Offline returns silent visuals even with fallback audio')
       // A network failure must not impersonate a live stream. The
-      // published offline originals, however, really play through the local
+      // two built-in soundtracks, however, really play through the local
       // gain and can be analyzed without creating a media/PCM connection.
       const priorPlay=playCalls,priorWorkers=workers.length
       const originals=[]
       let previousTap=null
       for(const [i,id] of offlineOriginals.entries()){
-        const button=document.querySelector('#rideStations [data-id="'+id+'"]')
-        check(button&&button.dataset.localTrack===id,'Missing original station '+id)
+        const button=document.querySelector('#rideStations [data-track="'+id+'"]')
+        check(button&&button.dataset.track===id,'Missing built-in soundtrack '+id)
         button.click()
         const got=sample(460+i*40)
         check(got===frame&&got.active&&got.bands===fixed&&count()===1&&analyserNodes.at(-1).owner===localGain&&radio.music,
           'Offline original must own only local post-fader tap: '+id)
-        check(currentTrack===id&&saved.station===id,'Selected real offline track: '+id)
+        check(currentTrack===id&&saved.station===''&&saved.track===id,'Selected real offline track: '+id)
         const tap=analyserNodes.at(-1)
         check(tap!==previousTap&&(!previousTap||!previousTap.owner)&&got.pulse===0,'Retune resets onset history on the shared native gain')
         previousTap=tap

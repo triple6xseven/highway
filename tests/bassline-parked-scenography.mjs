@@ -75,7 +75,7 @@ try{
           rows.push({station,change:compare(a,b),kinetic:compare(b,c),rest:compare(a,d),draws:[a.draws,b.draws,c.draws,d.draws],triangles:c.triangles,textures:c.textures,accentProof,accentPhotos,photos:[a.png,b.png,c.png,d.png]})
         }
         g.player.s=540;render(quiet,0,true);const reduced=capture();render(steady,0,true);const reducedOn=capture()
-        const radio=new Radio();radio.setTrack('iron-circuit');radio.set(true,false);radio.setMenuMusic(true);radio.unlock();await radio.ctx.resume()
+        const radio=new Radio();radio.setTrack('afterglow');radio.set(true,false);radio.setMenuMusic(true);radio.unlock();await radio.ctx.resume()
         const meter=radioSpectrum(),start=performance.now(),signal=[];let previous=start,first,last
         while(performance.now()-start<5500||signal.length<6&&performance.now()-start<15000){
           const now=performance.now();radio.sequence(radio.ctx.currentTime,0,0,0,0,.32);const spectrum=meter.sample(radio.g.radio,radio.ctx,now)

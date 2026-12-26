@@ -483,11 +483,12 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 **Garage → Finish → Nitro look** changes the exhaust and trail on the current car. Keep Stock or pick a custom color and a bubble, butterfly, heart or star trail. These choices do not change boost power and are not sent to multiplayer drivers. Changing a choice is silent; **Preview nitro** plays one short burst using your sound settings.
 
-### Radio and original synth stations
+### Radio and built-in soundtracks
 
-Afterglow Originals includes **Sunset Drive** (Sunset Relay, Violet Coast, Neon Horizon, Lunar Drive and Afterhours Bay) and **Drift Fuel** (Drift Pulse, Apex Current, Redline Signal, Midnight Boost and Asphalt Velocity). Ten distinct original 48-bar synth arrangements play fully offline through the existing audio graph (78–166 BPM); choose them from either station picker. No downloads or extra audio voices are needed. The 26 previous station IDs remain in their original order.
-
-iOS decodes the MP3 stream continuously in a dedicated worker with a bounded Web Audio queue. The prebuilt module ships in the offline bundle. Run `npm run radio` with Rust and the `wasm32-unknown-unknown` target to rebuild it. During playback, `highwayReport().radio` reports scheduled audio in milliseconds and iOS underruns.
+The radio offers the existing 23 live stations, and the original **Classic**
+and **Afterglow** soundtracks still play fully offline. A remembered station
+that was retired is migrated to Chillsynth, with the user's mute, volume
+and station-memory choice preserved.
 
 New players start with Chillsynth. **Settings → Sound** offers 23 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Left and Right. Tap the music button to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Controls → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
 

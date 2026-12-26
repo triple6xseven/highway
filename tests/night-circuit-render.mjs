@@ -1,4 +1,4 @@
-// Render all three complete ORIGINAL 48-bar scores using the production
+// Render both retained ORIGINAL soundtracks using the production
 // WebAudio graph. OfflineAudioContext never writes to a sound device.
 // No external streams, music samples, or remotely fetched audio.
 import assert from 'node:assert/strict'
@@ -15,19 +15,18 @@ try{
   await c.route('**/*',async r=>{
     const url=new URL(r.request().url()),path=url.pathname
     if(url.origin!==origin){blocked.push(url.href);return r.abort()}
-    if(path==='/')return r.fulfill({contentType:'text/html',body:'<title>Original Night Circuit score test</title>'})
+    if(path==='/')return r.fulfill({contentType:'text/html',body:'<title>Retained original soundtracks test</title>'})
     if(!/^\/src\/(?:[\w-]+\/)*[\w-]+\.js$/.test(path))return r.abort()
     return r.fulfill({contentType:'text/javascript',body:await readFile(root+path.slice(1))})
   })
   await page.goto(origin)
   const rows=await page.evaluate(async({rate})=>{
     const {Radio}=await import('/src/audio.js')
-    const {nightCircuitTrackIds,nightCircuitStepLength,nightCircuitLoopSteps}=await import('/src/night-circuit-score.js')
     const Original=window.AudioContext,random=Math.random
     const rows=[]
     try{
-      for(const id of nightCircuitTrackIds){
-        const seconds=nightCircuitLoopSteps*nightCircuitStepLength[id]
+      for(const [id,bpm] of [['classic',100],['afterglow',126]]){
+        const seconds=256*60/bpm/4
         const ctx=new OfflineAudioContext(2,Math.ceil(rate*seconds),rate)
         let now=0,nodes=0,seed=113
         Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -77,7 +76,7 @@ try{
     assert.equal(row.clipped,0)
     assert.equal(row.bad,0)
     assert(row.stereoCorrelation<.99999)
-    assert(Math.max(...row.segmentRms)/Math.min(...row.segmentRms)>1.08)
+    assert(row.segmentRms.every(n=>Number.isFinite(n)&&n>.004),"Every section of the retained loop stays audible")
   }
   assert.equal(new Set(rows.map(r=>r.hash)).size,rows.length)
   assert.equal(new Set(rows.map(r=>r.initialNodes)).size,1)

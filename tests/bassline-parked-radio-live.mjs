@@ -21,7 +21,7 @@ try{
   await ctx.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false});Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     const key='highway.afterglow.v1'
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',muted:false,music:true,effects:false,variant:0,levels:{music:100},stationLabel:true,radioPreset:'iron-circuit',smooth:false,quality:'high',view:'chase',handling:'sport',weather:'clear',showLeader:false,graphics:{target:'30',adaptiveQuality:false,resolution:80,effects:'full',shadows:'auto',reflections:'full'}}))
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',muted:false,music:true,effects:false,variant:0,levels:{music:100},stationLabel:true,radioPreset:'',track:'afterglow',smooth:false,quality:'high',view:'chase',handling:'sport',weather:'clear',showLeader:false,graphics:{target:'30',adaptiveQuality:false,resolution:80,effects:'full',shadows:'auto',reflections:'full'}}))
     window.nativeRadioProof={reads:0,active:0,peak:-120}
     const Native=window.AudioContext||window.webkitAudioContext,p=Native.prototype,create=p.createAnalyser
     p.createAnalyser=function(){const a=create.call(this),get=a.getFloatFrequencyData.bind(a);a.getFloatFrequencyData=function(out){get(out);let peak=-120;for(let i=1;i<out.length;i++)if(Number.isFinite(out[i]))peak=Math.max(peak,out[i]);window.nativeRadioProof.reads++;if(peak>-75)window.nativeRadioProof.active++;window.nativeRadioProof.peak=Math.max(window.nativeRadioProof.peak,peak)};return a}
@@ -34,7 +34,7 @@ try{
   await el('downhill').click();await el('summits').locator('[data-side="1"]').click();await el('summits').locator('[data-route-id="ridge16"]').click()
   await wait(()=>highwayReport().phase==='drive'&&highwayReport().course?.name==='Bassline Highway'&&highwayReport().draws>0)
   stage='route launched';console.log(stage,await page.evaluate(()=>({phase:highwayReport().phase,speed:highwayReport().speed,proof:window.nativeRadioProof,station:document.querySelector('#radioStationReadout strong')?.textContent,status:document.querySelector('#radioStatus')?.textContent})))
-  assert.equal(await el('radioStationReadout').locator('strong').innerText(),'Iron Circuit')
+  assert.equal(await el('radioStationReadout').locator('strong').innerText(),'Afterglow')
   // Drive briefly using real input, then brake and stay in Drive; never use Pause.
   stage='driving';await page.keyboard.down('ArrowUp');await wait(()=>highwayReport().speed>3);await page.keyboard.up('ArrowUp')
   await wait(()=>window.nativeRadioProof.active>=2)
@@ -57,6 +57,6 @@ try{
   const still=await page.evaluate(()=>({...window.nativeRadioProof}));assert.equal(still.reads,off.reads)
   await page.screenshot({path:join(out,'parked-muted.png')});assert.equal((await report()).phase,'drive')
   await page.keyboard.up('Space');assert.deepEqual(errors,[]);assert.deepEqual(media,[])
-  console.log(JSON.stringify({build:stopped.build,station:'Iron Circuit',stopped:{s:stopped.metres,v:stopped.speed},after:{s:second.metres,v:second.speed},analysis:{first,live,off,still},out}))
+  console.log(JSON.stringify({build:stopped.build,station:'Afterglow',stopped:{s:stopped.metres,v:stopped.speed},after:{s:second.metres,v:second.speed},analysis:{first,live,off,still},out}))
 }catch(e){console.error(stage,await page?.evaluate(()=>({report:window.highwayReport?.(),proof:window.nativeRadioProof,status:document.querySelector('#radioStatus')?.textContent,saved:JSON.parse(localStorage.getItem('highway.afterglow.v1')||'{}').radioPreset})).catch(()=>null));throw e}
 finally{await ctx?.close();await browser?.close();await server.close()}

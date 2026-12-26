@@ -10,14 +10,12 @@ const legacy=['chillsynth','plaza','chillhop','nightride','datawave','spacesynth
   'd-notive','darksynth','horrorsynth','ebsm','rekt','rektify','rektory']
 const ids=Object.keys(radioStations)
 const added=ids.filter(id=>id.startsWith('flux-'))
-const sunset=['sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay']
-const drift=['drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
-const originals=['iron-circuit','black-signal','ghost-port',...sunset,...drift]
-assert.deepEqual(ids,[...legacy,...added,...originals])
-assert.deepEqual(sunset.map(id=>radioStations[id].collection),Array(5).fill('Sunset Drive'))
-assert.deepEqual(drift.map(id=>radioStations[id].collection),Array(5).fill('Drift Fuel'))
-assert.equal(new Set([...ids,'classic','afterglow'].map(stationArt)).size,ids.length+2,'Every station owns its unique emblem')
-for(const id of originals){assert.equal(stationURL(id),null);assert.equal(radioStations[id].localTrack,id)}
+const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay',
+  'drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
+assert.deepEqual(ids,[...legacy,...added])
+assert.equal(ids.length,23)
+assert.equal(new Set([...ids,'classic','afterglow'].map(stationArt)).size,25)
+for(const id of retired){assert.equal(stationURL(id),null);assert.equal(radioStations[id],undefined)}
 assert.deepEqual(ids.slice(0,legacy.length),legacy)
 assert.equal(added.length,10)
 assert.equal(new Set(added.map(stationURL)).size,added.length)
@@ -110,8 +108,8 @@ try{
   assert.equal(await page.evaluate(()=>Object.hasOwn(radioTest.saved,'radioPreset')),false)
   await page.locator('#nightCircuit').evaluate(b=>b.click())
   assert.equal(await page.locator('#stations [data-id="chillsynth"]').evaluate(b=>b.hidden),true)
-  assert.equal(await page.locator('#stations button:not([hidden])').count(),11)
-  assert.equal(await page.locator('#rideStations button:not([hidden])').count(),11)
+  assert.equal(await page.locator('#stations button:not([hidden])').count(),8)
+  assert.equal(await page.locator('#rideStations button:not([hidden])').count(),8)
   assert.equal(await page.locator('#rideNightCircuit').getAttribute('aria-pressed'),'true')
   await page.locator('#rideNightCircuit').evaluate(b=>b.click())
   assert.equal(await page.locator('#nightCircuit').getAttribute('aria-pressed'),'false')
@@ -338,25 +336,19 @@ try{
   assert.match(await recovered.textContent(),/Techno Underground.*Connecting/)
   await page.clock.fastForward(12010)
   assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
-  // Original channels must not allocate a stream or metadata request, even
-  // after a failed provider attempt and with the network offline.
+  // The two built-in soundtracks must not allocate a stream or metadata
+  // request even after a failed provider attempt and with the network offline.
   const before=await page.evaluate(()=>({played:radioTest.stats.played.length,metadata:radioTest.stats.metadata.length}))
   await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false}))
-  for(const id of originals){
-    await page.locator(`#stations [data-id=${id}]`).evaluate(b=>b.click())
+  assert.equal(await page.locator('#rideStations [data-local-track]').count(),0)
+  for(const id of ['classic','afterglow']){
+    await dial.evaluate(b=>b.click())
+    await page.locator('#rideStations [data-track="'+id+'"]').evaluate(b=>b.click())
     assert.equal(await page.evaluate(()=>radioTest.stats.tracks.at(-1)),id)
     assert.equal(await readout.locator('small').textContent(),'LOCAL')
-    assert.equal(await readout.locator('strong').textContent(),radioStations[id].label)
-    assert.match(await recovered.textContent(),/Original · Offline ready/)
+    assert.equal(await readout.locator('strong').textContent(),id==='classic'?'Classic':'Afterglow')
     assert.equal(await readout.locator('svg path').getAttribute('d'),stationArt(id).match(/<path d="([^"]+)"/)[1])
-    assert.equal(await page.locator('#rideStations [data-id="'+id+'"]').getAttribute('aria-pressed'),'true')
-  }
-  await dial.evaluate(b=>b.click())
-  for(const [width,height] of [[320,568],[667,375],[568,320]]){
-    await page.setViewportSize({width,height})
-    const clipped=await page.locator('#rideStations [data-local-track] b').evaluateAll(nodes=>
-      nodes.filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.textContent))
-    assert.deepEqual(clipped,[],width+'x'+height+' original names must fit')
+    assert.equal(await page.locator('#rideStations [data-track="'+id+'"]').getAttribute('aria-pressed'),'true')
   }
   assert.deepEqual(await page.evaluate(()=>({played:radioTest.stats.played.length,metadata:radioTest.stats.metadata.length})),before)
   const persisted=await page.evaluate(async()=>{
@@ -364,9 +356,9 @@ try{
     const saved={radioPreset:'asphalt-velocity'};const p=radioPreset(saved)
     p.orbital(true);return saved.station
   })
-  assert.equal(persisted,'asphalt-velocity')
+  assert.equal(persisted,'chillsynth')
   await ctx.close()
-  console.log('Radio catalog: 36 stations including thirteen original offline channels, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 23 live stations and two preserved built-in soundtracks; retired IDs and memory migration, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})
