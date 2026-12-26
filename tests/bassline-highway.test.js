@@ -16,7 +16,7 @@ const near=(a,b,tol=1e-6)=>assert(Math.abs(a-b)<tol,`${a} vs ${b}`)
 test('Bassline is a distinct wide standalone expressway with an independent record identity',()=>{
   const entry=mountainRoute(index)
   assert.deepEqual([entry.id,entry.name,entry.pose,entry.replay,entry.layout,entry.previousLayout,entry.shared],
-    ['ridge16','Bassline Highway',null,null,2,null,false])
+    ['ridge16','Bassline Highway',15,18,2,null,false])
   assert.equal(routeFromPose(index),undefined)
   assert.equal(globalPassSuffix('descent2',index),'16/layout2')
   assert.notEqual(tougeKey('attack',1,index),tougeKey('attack',1,11))

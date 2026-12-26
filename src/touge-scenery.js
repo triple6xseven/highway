@@ -1117,7 +1117,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
-  let emergenceMaterials,bassMaterials,shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid
+  let emergenceMaterials,bassMaterials,shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid,headBass
+  function releaseBassMaterials(){
+    bassMaterials?.solid.dispose();bassMaterials=null
+    headBass?.dispose();headBass=null
+  }
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
     const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-v5-ceramic-metal-architecture'
@@ -1354,7 +1358,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     far?.release(next)
     orbital?.release()
     meterLayer.release();kinetic.release();soundfield.release()
-    if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
+    releaseBassMaterials()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
@@ -1553,7 +1557,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     far?.release()
     orbital?.release()
     meterLayer.release();kinetic.release();soundfield.release()
-    if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
+    releaseBassMaterials()
     return false
   }
   update.parkGPU=()=>{
@@ -1594,8 +1598,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     return reflectionFrame
   }
   function releaseShadowMaterials(){
-    for(const material of [shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid])material?.dispose()
-    shadowNear=shadowSolid=headNear=headSolid=headShadowNear=headShadowSolid=null
+    for(const material of [shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid,headBass])material?.dispose()
+    shadowNear=shadowSolid=headNear=headSolid=headShadowNear=headShadowSolid=headBass=null
   }
   // Called after the real shadow and reflection capture, so the providers
   // always inspect the original static material and no GPU source is leased.
@@ -1622,7 +1626,13 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         const radius=bounds.radius
         if(Math.abs(headlightCenter.x-light.x)>55+radius||Math.abs(headlightCenter.z-light.z)>55+radius||Math.abs(headlightCenter.y-light.y)>8+radius)continue
       }
-      // Special kinetic/emergence materials preserve their own lighting.
+      // Bassline opaque architecture retains its authored reactive shader.
+      // Its dedicated variant composes the existing headlight receiver;
+      // independent kinetic/emergence and transparent layers stay untouched.
+      if(bassMaterials&&body.material===bassMaterials.solid){
+        body.material=headBass??=passHeadlightReceiver(basslineMaterials().solid,u)
+        continue
+      }
       if(body.material===near)body.material=headNear??=passHeadlightReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u)
       else if(body.material===solid)body.material=headSolid??=passHeadlightReceiver(radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange),u)
       else if(body.material===shadowNear)body.material=headShadowNear??=passHeadlightReceiver(passShadowReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u),u,true)

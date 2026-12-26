@@ -19,7 +19,7 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
     [0,'canyon',1,1,true],[1,'ridge1',2,2,true],[2,'ridge2',3,3,true],[3,'ridge3',4,4,true],
     [4,'ridge4',5,5,true],[5,'ridge5',6,6,true],[6,'ridge6',7,7,true],[7,'ridge7',8,8,true],
     [8,'ridge8',9,12,false],[9,'ridge9',10,13,false],[10,'ridge10',11,14,false],
-    [11,'ridge11',12,15,false],[12,'ridge12',13,16,false],[13,'ridge13',14,17,false]
+    [11,'ridge11',12,15,false],[12,'ridge12',13,16,false],[13,'ridge13',14,17,false],[16,'ridge16',15,18,false]
   ])
   for(const route of cityMountainRoutes){
     assert(Object.isFrozen(route))
@@ -35,7 +35,7 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
   }
   assert.deepEqual(mountainRoutes.slice(11).map(({index,id,pose,replay,shared,number})=>[index,id,pose,replay,shared,number]),[
     [11,'ridge11',12,15,false,'12'],[12,'ridge12',13,16,false,'13'],[13,'ridge13',14,17,false,'14'],
-    [14,'ridge14',null,null,false,'15'],[15,'ridge15',null,null,false,'16'],[16,'ridge16',null,null,false,'17']
+    [14,'ridge14',null,null,false,'15'],[15,'ridge15',null,null,false,'16'],[16,'ridge16',15,18,false,'17']
   ])
   assert.deepEqual(mountainRoutes.filter(r=>hasPreviousPassLayout(r.index)).map(r=>r.index),[8,9,10,14,15])
   assert.equal(routeFromPose(12)?.id,'ridge11')
@@ -127,5 +127,5 @@ test('Orbital revision keeps the previous local board without sharing a current 
   assert.equal(keys(15,false),'highway.downhill.layout3/all/sport/15')
   assert.equal(mountainRoute(15).previousLayout,2)
   assert.equal(keys(7,false),'highway.downhill/all/sport/7')
-  assert.equal(routeFromPose(15),undefined)
+  assert.equal(routeFromPose(15)?.id,'ridge16')
 })

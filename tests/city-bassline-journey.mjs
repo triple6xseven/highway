@@ -5,7 +5,9 @@ import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {elevation} from '../src/city/atlas.js'
-import {basslineGate,basslineArrival,basslineDescentIndex} from '../src/city/bassline-gate.js'
+import {basslineDescentIndex} from '../src/city/bassline-gate.js'
+import {climbByIndex,entryGate,crest} from '../src/city/climbs.js'
+const basslineGate=climbByIndex(basslineDescentIndex),gateX=basslineGate.x-entryGate.side*basslineGate.dir,gateZ=basslineGate.z-3*basslineGate.dir
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -33,9 +35,9 @@ try{
       quickMode:'solo',quality:'eco',muted:true,control:'touch',handling:'sport',weather:'clear',view:'chase',cityChallenges:false,
       cityPark:park,graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',shadows:'off'},
       mountainPass:8,passDirection:-1,showLeader:false}))
-  },{x:360,z:0,altitude:elevation(360,0),azimuth:Math.PI,spot:'glass',ridge:0})
+  },{x:gateX,z:gateZ,altitude:elevation(gateX,gateZ),azimuth:0,spot:'glass',ridge:0})
   const p=await context.newPage(),errors=[]
-  p.setDefaultTimeout(75000)
+  p.setDefaultTimeout(150000)
   p.on('pageerror',err=>errors.push(err.message))
   p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
   const el=id=>p.locator('#'+id),tap=id=>el(id).tap()
@@ -94,51 +96,34 @@ try{
   await wait(()=>{const r=highwayReport();return r.phase==='drive'&&!!r.city})
   const initial=await parking()
   await open()
-  assert.equal(await row.locator('span').textContent(),basslineGate.name)
-  assert.match(await el('passAside').locator('strong').textContent(),/Signal East.*West avenue/)
-  assert(await el('passPins').getByRole('button',{name:basslineGate.name,exact:true}).isVisible())
-  assert(await el('passSummit').isEnabled()&&await el('passOrbitTeleport').isEnabled()&&await el('passStandings').isHidden())
-  // All three actions must survive a narrow landscape phone.
-  for(const [width,height] of [[568,320],[667,375]]){
-    await p.setViewportSize({width,height})
-    const clipped=await p.evaluate(()=>['passSummit','passOrbitTeleport','passGuide'].filter(id=>{
-      const b=document.getElementById(id),r=b.getBoundingClientRect()
-      return !b.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))
-    }))
-    assert.deepEqual(clipped,[],width+'px landscape tap targets')
-  }
-  // Direct Start never warps to the portal and is not landmark discovery.
+  assert.equal(await row.locator('span').textContent(),'Hidden pass')
+  assert.match(await el('passAside').locator('strong').textContent(),/Signal East.*equalizer/)
+  assert(await el('passPins').getByRole('button',{name:basslineGate.name,exact:true,includeHidden:true}).isHidden())
+  assert(await el('passSummit').isHidden()&&await el('passOrbitTeleport').isHidden()&&await el('passStandings').isHidden())
+  // The separate, optional Solo practice still preserves parking exactly.
+  await tap('soloDescentScope')
+  await el('soloDescentList').locator('[data-pass=ridge16]').tap()
   await tap('passSummit');const direct=await course()
   assert.equal(await found(),null)
   await back(initial)
-  console.log('Direct City start and exact Return to City',direct.course.name,initial)
-  await p.setViewportSize({width:896,height:414})
-  await open()
-  await tap('passOrbitTeleport')
-  await wait(({x,z})=>{
+  console.log('Optional standalone and exact Return to City',direct.course.name,initial)
+  const before=await report()
+  await gasUntil(({name,station})=>{
     const r=highwayReport()
-    return r.phase==='drive'&&r.city&&!r.city.map&&r.city.x===x&&r.city.z===z&&r.physics.speed<.08
-  },basslineArrival)
-  assert.equal(await found(),null)
-  const parked=await parking()
-  // Guide starts at the real monument. Physically approach without the
-  // map or any synthetic discovery write.
-  await open();await tap('passGuide')
-  await wait(()=>document.querySelector('#spotHint b').textContent.includes('Bassline Highway'))
-  await gasUntil(()=>localStorage.getItem('highway.city.bassline1')==='1')
+    return r.city?.pass===name&&r.city.climb>station&&r.passStream?.resident>0&&!r.lost
+  },{name:basslineGate.name,station:crest-20})
   const approached=await report()
+  assert.equal(approached.warps,before.warps+1,'Only the original left-lens handoff launches at the summit')
   assert.equal(approached.hits,0)
-  assert(Math.abs(approached.city.z-basslineGate.z)<20)
-  await open()
-  // Braking under the open map may settle the car a few metres farther.
-  // Measure the exact pose after it stops, not the discovery frame.
-  await wait(()=>highwayReport().physics.speed<.015)
-  const outbound=await parking()
-  await tap('passSummit');const portal=await course()
-  await back(outbound)
-  assert.equal(portal.course.name,basslineGate.name)
   assert.equal(await found(),'1')
+  assert(await p.evaluate(()=>localStorage.getItem('highway.city.explore1')?.split('|').includes('ridge16')))
+  await open()
+  assert.equal(await row.locator('span').textContent(),basslineGate.name)
+  assert(await el('passPins').getByRole('button',{name:basslineGate.name,exact:true}).isVisible())
+  assert.equal(await el('passSummit').textContent(),'Summit ↓')
+  assert(await el('passStandings').isVisible())
+  assert(await el('passOrbitTeleport').isHidden())
   assert.deepEqual(errors,[])
   assert.deepEqual(packets,[],'no Global scores or historical tape downloads in Solo')
-  console.log('Map teleport, real driving discovery, same route, exact round trip',parked,outbound)
+  console.log('Physical City lens, connected pass and restored native menu identity',approached.city.pass,approached.city.climb)
 }finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve))}

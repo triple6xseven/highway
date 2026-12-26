@@ -2,7 +2,7 @@ import * as T from 'three'
 import {makeTouge} from '../touge-scenery.js'
 import {tougeCourse,tougeLength,mountainSampler} from '../touge-track.js'
 import {skies} from '../touge-sky.js'
-import {climbs,ridgeOf,crest,end,mountain} from './climbs.js'
+import {climbByIndex,ridgeOf,crest,end,mountain} from './climbs.js'
 import {ridgeAnchor,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
 import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
@@ -76,7 +76,7 @@ export function makeRidge(scene,u,facade,inner){
   let writer,framesAway=0,residentGate,preparing
   function section(s,t,index){return sectionSteps(s,t,false,index).next().value}
   function* sectionSteps(s,t,sliced,index){
-    const g=climbs[index],path=ridgeAnchor(g)
+    const g=climbByIndex(index),path=ridgeAnchor(g)
     writer??=new TileWriter()
     if(t===tougeLength)paintMouth(writer,g,true)
     yield* deckSteps(writer,g,crest-t,s?crest-s:end,sliced)

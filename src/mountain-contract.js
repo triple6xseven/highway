@@ -3,6 +3,8 @@
 export const tougeVersion=4
 export const tougeLength=2400
 export const sharedPassCount=8
+// Native City scenery activates after the short portal/streaming apron.
+export const cityMountainThreshold=58
 
 // Index is used by scores, packs, standalone rooms and diagnostics. City ID
 // is used by discoveries/checkpoints and City action links; pose is the City
@@ -27,7 +29,7 @@ export const mountainRoutes=Object.freeze([
   [13,'ridge13','Black Sun',14,17,2],
   [14,'ridge14','Orbital Descent',null,null,2,1],
   [15,'ridge15','Eclipse Cathedral',null,null,3,2],
-  [16,'ridge16','Bassline Highway',null,null,2]
+  [16,'ridge16','Bassline Highway',15,18,2]
 ].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({
   index,id,name,pose,replay,layout,previousLayout,number:String(index+1).padStart(2,'0'),shared:index<sharedPassCount
 })))

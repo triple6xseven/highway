@@ -2,7 +2,7 @@ import {districtName,zones,quarters,eventById} from './atlas.js'
 import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
-import {streetGateReceipts,streetGuide} from './street-descent-gates.js'
+import {streetGateReceipts,migratedStreetGates,streetGuide} from './street-descent-gates.js'
 import {FieldNotes} from './offroad-discovery.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
@@ -23,6 +23,7 @@ export class Exploration{
   mergeStored(){
     try{
       for(const row of streetGateReceipts)if(this.storage?.getItem(row.storage)==='1')this.passes.add(row.gate.id)
+      for(const [id,storage] of Object.entries(migratedStreetGates))if(this.storage?.getItem(storage)==='1')this.passes.add(id)
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
@@ -56,6 +57,7 @@ export class Exploration{
       this.mergeStored()
       if(this.passes.has(g.id))return
       this.passes.add(g.id)
+      if(migratedStreetGates[g.id])try{this.storage?.setItem(migratedStreetGates[g.id],'1')}catch{}
       pass=g
     }else{
       for(const row of streetGateReceipts){

@@ -107,7 +107,7 @@ test('Either driver can climb and descend every city pass without replacing the 
       r.travel(g.id,0,dest)
       const msg=send(i)
       assert.equal(msg.car.length,street.car.length+2)
-      assert.equal(peer.previous.car.ridge,g.index+1)
+      assert.equal(peer.previous.car.ridge,g.pose)
       assert.equal(peer.previous.car.climb,d)
       assert.equal(peer.remote,parked[1-i])
       assert.equal(other.warps,before)
@@ -176,7 +176,7 @@ test('Entrance clearance, safe regroup, compact mountain replays and route valid
     assert.equal(game.warps,old)
     for(let i=0;i<18;i++)tape.tick(game,{})
     const frame=tape.read(tape.duration).player
-    assert.equal(frame.ridge,g.index+1)
+    assert.equal(frame.ridge,g.pose)
     assert(Math.abs(frame.climb-game.player.climb)<.01)
     assert(tape.bytes<2*1024*1024)
   }
@@ -233,9 +233,9 @@ test('all connected signs, clues, replay links and physical entries share stable
   const {trailAt}=await import('../src/city/trails.js')
   const {linkToRide,parseRide}=await import('../src/replay/route.js')
   const {passSignRows,passSignKind}=await import('../src/city/ridge-art.js')
-  assert.equal(climbs.length,14)
+  assert.equal(climbs.length,15)
   assert(climbs.length<passes.length)
-  assert.equal(passSignRows,climbs.length)
+  assert.equal(passSignRows,Math.max(...climbs.map(g=>g.index))+1)
   assert.equal(new Set(climbs.map(g=>g.id)).size,climbs.length)
   for(const g of climbs){
     assert.equal(g.name,passes[g.index][0])
@@ -258,7 +258,7 @@ test('old 8/8 discoveries survive real entries into all new roads and sequential
     const exp=readers[i],game=new City(1)
     assert.equal(exp.passes.size,8)
     assert.equal(exp.routes,17)
-    assert.equal(climbs.length,14)
+    assert.equal(climbs.length,15)
     game.travel(g.id)
     assert.equal(exp.visit(game),undefined)
     let found

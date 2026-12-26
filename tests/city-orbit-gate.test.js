@@ -21,7 +21,7 @@ test('the Orbital landmark is discovered by a real unranked City drive and keeps
   const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
   const book=new Exploration().load(progress,[])
   assert.equal(book.routes,17)
-  assert.equal(climbs.length,14)
+  assert.equal(climbs.length,15)
   assert.equal(passes[orbitalDescentIndex]?.[0],orbitGate.name)
   const route=mountainRoute(orbitalDescentIndex)
   assert.equal(route.id,'ridge14')

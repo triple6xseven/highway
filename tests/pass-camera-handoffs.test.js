@@ -12,7 +12,7 @@ const angle=v=>Math.atan2(Math.sin(v),Math.cos(v))
 function sample(turn,rate,w,h){
   const c=new PerspectiveCamera(55,w/h,.23,915),pass=passChase(),mount=new ChaseMount()
   const previous=new Quaternion(),eye=new Vector3(),gate=climbs[2],dt=1/rate
-  const p={ridge:gate.index+1,climb:crest-500,v:turn==='slow-flick'?6:48,nitro:0,strut:0,roll:0}
+  const p={ridge:gate.pose,climb:crest-500,v:turn==='slow-flick'?6:48,nitro:0,strut:0,roll:0}
   const g={time:0,city:true,player:p,ground:{side:0}}
   let maxAngle=0,maxTravel=0,maxOffset=0,maxFov=0,oldFov=0,oldOffset=0
   for(let i=0;i<=rate*4;i++){

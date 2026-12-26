@@ -1,9 +1,11 @@
 import {wrap,elevation} from './atlas.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
-// Signal East's roadside equalizer marks a standalone route. This is not
-// a new City collision pose, challenge, or shared room slot.
+// The original Signal East equalizer landmark stays at its authored
+// location. The native Bassline turnoff is a separate physical entrance;
+// keep the historical discovery key and the Solo practice shortcut.
 export const basslineDescentIndex=16
+export const basslineDiscoveryKey='highway.city.bassline1'
 export const basslineGate=Object.freeze({
   id:'bassline-highway',index:basslineDescentIndex,name:'Bassline Highway',
   number:'17',zone:2,x:360,z:-780,radius:13,ink:0x73fff0,markerX:382,travel:'beam',

@@ -4,7 +4,7 @@ import {mouthHeight,sampleRoad} from './ridge-road.js'
 
 // A separate material range keeps route 09 distinct from the glowing
 // tunnel cap (32) and the Asterion facade (33).
-export const passSignKind=40, passSignRows=climbs.length
+export const passSignKind=40, passSignRows=Math.max(...climbs.map(g=>g.index))+1
 // All entrance plates share a small atlas. A number, silhouette and
 // accent colour identify the pass from either an avenue or the route sheet.
 export function passSigns(){
@@ -105,6 +105,14 @@ export function* deckSteps(m,g,from,to,sliced=true){
         m.box(x,y,z,.32,4.2,.35,steel,4)
         m.box(x,y+1,z,.35,3.04,.4,g.ink,2)
         m.box(x,y+4.16,z,.46,.17,.48,0xffefb5,2)
+      }
+    }else if(g.index===16&&d>=approach&&d<crest){
+      // Six lanes share the physical wide ribbon. Their across-road
+      // coordinates follow the same taper as the approach and summit;
+      // keep the unmodified original line in the narrow entrance.
+      if(d%8<4)for(let lane=-2;lane<=2;lane++){
+        const l=w*lane/3,r=W*lane/3,ink=lane===0?0xff94d3:0x9fddeb
+        band(l-.055,.055,l+.055,.055,ink,2,r-.055,r+.055)
       }
     }else if(d<crest-44&&d%8<4){
       band(-.087,.055,.087,.055,0xffd388,2)
