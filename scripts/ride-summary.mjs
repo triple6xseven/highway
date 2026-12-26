@@ -161,7 +161,11 @@ function triage({version:wireVersion,build,summary,windows,spikes},fixedOutside,
     const w=name=>values[windowKey[name]]
     const info=context(w), network=links[w('network')]??null, coverage=windowCoverage(w)
     const emergencyCap=w('autoCap')===1?true:w('autoCap')===0?false:null
-    const id=JSON.stringify([info,network,emergencyCap])
+    // Chase FOV is a continuous presentation signal (speed/drift), not
+    // a change in the renderer's settings. Keep it in the emitted evidence.
+    const {cameraFov,...settings}=info.telemetry??{}
+    const stable=info.telemetry?{...info,telemetry:settings}:info
+    const id=JSON.stringify([stable,network,emergencyCap])
     const adaptSeq=w('adaptSeq')
     const boundary=!prior||prior.id!==id||prior.adaptSeq!==adaptSeq||w('modeTransitions')>0||w('hiddenMs')>0
     const layoutViewportAtPriorSample=prior?prior.layoutViewport:layoutViewportAtStart
@@ -176,6 +180,14 @@ function triage({version:wireVersion,build,summary,windows,spikes},fixedOutside,
       outsidePerCallbackPeakMs:null,peerRttMs:{fresh:0,missing:0,legacyAmbiguous:0,minMs:null,maxMs:null}})
     const group=groups.get(key)
     group.windows++
+    if(info.telemetry){
+      group.atEnd=info
+      group.cameraFovRange??=null
+      if(Number.isFinite(cameraFov)){
+        const range=group.cameraFovRange
+        group.cameraFovRange={min:Math.min(range?.min??cameraFov,cameraFov),max:Math.max(range?.max??cameraFov,cameraFov)}
+      }
+    }
     takeCadence(group.cadence,w)
     takeRtt(group.peerRttMs,w('ping'),fresh)
     takeTransport(group.transportByRecentPeers,w)
