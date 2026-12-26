@@ -14,7 +14,7 @@ export function commitCityProjection(camera,w,h,offset){
 // Transform the Downhill chase rig to a physical, bidirectional road. The
 // underlying city camera keeps following the car, even during the blend.
 export function passChase(){
-  const here={},ahead={},farther={},lead=new MountainChaseLead()
+  const here={},ahead={},farther={},corridor={},lead=new MountainChaseLead()
   let last=0,sign=0,turn=0,lane=0,tilt=0,elastic=0,slip=0
   return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro,view=null,mount=null)=>{
     const p=g.player
@@ -71,7 +71,9 @@ export function passChase(){
     }else lead.reset()
     const oldDepth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,boost,p.airY)
     const depth=oldDepth+.32*lead.opening+(mount?.distance??0)
-    const lateral=clamp(lane-oldDepth*Math.sin(turn)*(rear?.5:.76)+lead.shoulder+(mount?.shoulder??0),-4.18,4.18)-sign*g.ground.side
+    const row=gate.branch?.bounds(p.climb,g.ground.side,corridor)
+    const min=row?(sign>0?row.min:-row.max)+1.6:-4.18,max=row?(sign>0?row.max:-row.min)-1.6:4.18
+    const lateral=clamp(lane-oldDepth*Math.sin(turn)*(rear?.5:.76)+lead.shoulder+(mount?.shoulder??0),min,max)-sign*g.ground.side
     const grade=sign*here.grade
     const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
     const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)+.10*lead.opening+(mount?.height??0)

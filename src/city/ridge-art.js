@@ -75,6 +75,11 @@ export function* deckSteps(m,g,from,to,sliced=true){
   // two far vertex IDs into the next strip instead of hashing them again.
   // Never reuse a row between generators or for broken lines and caps.
   const ends=m.vertex?new Int32Array(14).fill(-1):null
+  const branchEnds=g.branch&&m.vertex?new Int32Array(42).fill(-1):null
+  const stripA={},stripB={}
+  // Dedicated near/far heights for the shared-plaza internal rails,
+  // which open into three physical bridges instead of one broad ribbon.
+  const height=(h,scale)=>.033+(h-.033)*scale
   function id(q,w,y,col,mode,corner){
     const p=at(g,q,w,y,A)
     return m.vertex(p[0],p[1],p[2],col,mode,mode===11?corner:-1)
@@ -87,11 +92,46 @@ export function* deckSteps(m,g,from,to,sliced=true){
     m.face(l0,l1,r1,r0)
     ends[slot]=l1;ends[slot+1]=r1
   }
+  function branchJoined(slot,l,h,r,k,n,H,t,K,col,mode){
+    if(!branchEnds){m.quad(at(g,a,l,h,A),at(g,b,n,H,B),at(g,b,t,K,C),at(g,a,r,k,D),col,mode);return}
+    const first=branchEnds[slot]<0
+    const l0=first?id(a,l,h,col,mode,0):branchEnds[slot],l1=id(b,n,H,col,mode,1),r1=id(b,t,K,col,mode,2)
+    const r0=first?id(a,r,k,col,mode,3):branchEnds[slot+1]
+    m.face(l0,l1,r1,r0)
+    branchEnds[slot]=l1;branchEnds[slot+1]=r1
+  }
+  function branchRow(d){
+    for(let lane=-1;lane<=1;lane++){
+      const a=g.branch.strip(d,lane,stripA),b=g.branch.strip(d+2,lane,stripB),base=(lane+1)*14
+      // City side is the reverse of the authored Cathedral lateral x:
+      // the Gothic warm bank is positive, Neon is central, Astral is negative.
+      const ink=lane===1?0xe9b789:lane===0?0xff739b:0x79c4f6
+      branchJoined(base,a.min,.033,a.max,.033,b.min,.033,b.max,.033,ink,11)
+      for(const sign of [-1,1]){
+        const x=sign<0?a.min:a.max,X=sign<0?b.min:b.max
+        const u=sign<0?a.minRailScale:a.maxRailScale,v=sign<0?b.minRailScale:b.maxRailScale
+        const slot=base+(sign<0?2:8)
+        branchJoined(slot,x,height(-.3,u),x,height(.83,u),X,height(-.3,v),X,height(.83,v),steel,4)
+        branchJoined(slot+2,x,height(mouthGuardHeight,u),x+sign*mouthGuardWidth*u,height(mouthGuardHeight,u),
+          X,height(mouthGuardHeight,v),X+sign*mouthGuardWidth*v,height(mouthGuardHeight,v),0x927c99,4)
+        branchJoined(slot+4,x-sign*.014*u,height(.58,u),x-sign*.014*u,height(.71,u),
+          X-sign*.014*v,height(.58,v),X-sign*.014*v,height(.71,v),ink,2)
+      }
+      if(d!==approach&&d%8<4){
+        const mid=(a.min+a.max)*.5,next=(b.min+b.max)*.5
+        band(mid-.087,.055,mid+.087,.055,ink,2,next-.087,next+.087)
+      }
+    }
+  }
   for(let d=from;d<to;d+=2){
     if(sliced&&!(d%8))yield
     point(g,d+2,b)
     const w=a.width,W=b.width
-    joined(0,-w,.033,w,.033,g.ink,11,-W,W)
+    const divided=g.branch&&d>=approach&&d<crest
+    if(divided){
+      if(d===approach)ends?.fill(-1)
+      branchRow(d)
+    }else joined(0,-w,.033,w,.033,g.ink,11,-W,W)
     if(d===approach||d===crest){
       // Each timing line serves as the finish and the opposite start.
       // Continue the checks across the full width of the summit bay.
@@ -116,9 +156,10 @@ export function* deckSteps(m,g,from,to,sliced=true){
         const l=w*lane/3,r=W*lane/3,ink=lane===0?0xff94d3:0x9fddeb
         band(l-.055,.055,l+.055,.055,ink,2,r-.055,r+.055)
       }
-    }else if(d<crest-44&&d%8<4){
+    }else if(!divided&&d<crest-44&&d%8<4){
       band(-.087,.055,.087,.055,0xffd388,2)
     }
+    if(divided){const last=a;a=b;b=last;continue}
     for(const side of [-1,1]){
       const light=side===1?g.ink:cyan
       const x=w*side,X=W*side

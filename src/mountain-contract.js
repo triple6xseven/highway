@@ -29,12 +29,15 @@ export const mountainRoutes=Object.freeze([
   [13,'ridge13','Black Sun',14,17,2],
   // Pose 15 / film 18 are reserved for the preceding Bassline integration.
   [14,'ridge14','Orbital Descent',16,19,2,1],
-  [15,'ridge15','Eclipse Cathedral',null,null,3,2],
+  [15,'ridge15','Eclipse Cathedral',17,20,3,2],
   [16,'ridge16','Bassline Highway',15,18,2]
 ].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({
   index,id,name,pose,replay,layout,previousLayout,number:String(index+1).padStart(2,'0'),shared:index<sharedPassCount
 })))
-export const cityMountainRoutes=Object.freeze(mountainRoutes.filter(route=>route.pose!==null))
+// City arrays (obstacle serials, activity and short-film stop slots) are
+// append-only in their published order, not reordered by standalone index.
+const cityOrder=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,15]
+export const cityMountainRoutes=Object.freeze(cityOrder.map(index=>mountainRoutes[index]))
 export const hasPreviousPassLayout=index=>{
   const route=mountainRoute(index)
   return Number.isInteger(route?.previousLayout)&&route.previousLayout>=1&&route.previousLayout<route.layout

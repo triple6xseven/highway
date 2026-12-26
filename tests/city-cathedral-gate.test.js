@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City,floorAt} from '../src/city/drive.js'
+import {climbByIndex,entryGate,crest} from '../src/city/climbs.js'
 import {cathedralArrival,cathedralGate,cathedralEntryBlock,cathedralDescentIndex,passesCathedralGate} from '../src/city/cathedral-gate.js'
 import {paintCathedralMarker} from '../src/city/cathedral-marker.js'
 import {elevation,eventById,districtName,street} from '../src/city/atlas.js'
@@ -11,15 +12,16 @@ import {mountainRoute,routeFromPose,poseFromReplay} from '../src/mountain-contra
 import {cityStandaloneDescent} from '../src/city/descent-entry.js'
 import {TileWriter} from '../src/city/blocks-view.js'
 
-test('Cathedral is a standalone road, never a new City physics/record/replay slot',()=>{
+test('Cathedral preserves standalone identity and appends its independent native City/replay slot',()=>{
   const route=mountainRoute(cathedralDescentIndex)
   assert.equal(route,cityStandaloneDescent(15))
   assert.equal(route.name,cathedralGate.name)
-  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(15)?.id,eventById[cathedralGate.id]],['ridge15',null,null,'ridge16',undefined])
+  assert.deepEqual([route.id,route.pose,route.replay,routeFromPose(15)?.id,eventById[cathedralGate.id]],['ridge15',17,20,'ridge16',undefined])
   assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10')
+  assert.equal(routeFromPose(poseFromReplay(20)),route)
 })
 
-test('street travel is safe, only actual drive uncovers the landmark and old saves keep discovery',()=>{
+test('old landmark travel is safe; only the physical native mouth creates a new discovery',()=>{
   const data=new Map([['highway.city.explore1','canyon'],['highway.city.orbit1','1']]),storage={
     getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)
   }
@@ -34,21 +36,26 @@ test('street travel is safe, only actual drive uncovers the landmark and old sav
   assert.deepEqual([p.x,p.z,p.azimuth,p.v,p.ridge],[cathedralArrival.x,cathedralArrival.z,cathedralArrival.azimuth,0,0])
   assert.equal(book.visit(g),undefined)
   assert(!data.has('highway.city.cathedral1'))
-  let gate
-  for(let i=0;i<1600&&!gate;i++){
+  let passed=false
+  for(let i=0;i<1600&&!passed;i++){
     g.step(1/120,{throttle:.6,steer:0,brake:0})
-    gate=book.visit(g)
+    passed=passesCathedralGate(g)
+    assert.equal(book.visit(g),undefined)
   }
-  assert.equal(g.hits,0)
-  assert.equal(g.warps,before+1)
-  assert.equal(gate,cathedralGate)
-  assert(passesCathedralGate(g))
-  assert.equal(book.visit(g),undefined)
+  assert.equal(g.hits,0);assert.equal(g.warps,before+1);assert(passed)
+  assert(!book.passes.has('ridge15'));assert(!data.has('highway.city.cathedral1'))
+  const landmarkCar={...p}
+  for(const field of [{v:0},{airborne:true},{prototype:1},{ridge:1},{altitude:p.altitude+40}])
+    assert.equal(passesCathedralGate({...g,player:{...landmarkCar,...field}}),false)
+  const gate=climbByIndex(15),x=gate.x-entryGate.side*gate.dir,z=gate.z-3*gate.dir
+  assert(g.travel(gate.id,0,{x,z,altitude:elevation(x,z),azimuth:gate.dir>0?Math.PI:0}))
+  for(let i=0;i<1400&&!g.portalStart;i++){g.step(1/120,{throttle:.65});book.visit(g)}
+  assert(p.ridge===gate.pose&&p.climb>crest&&g.portalStart)
+  assert(book.passes.has(gate.id));assert(!book.passes.has(cathedralGate.id))
   assert.equal(data.get('highway.city.cathedral1'),'1')
   data.set('highway.city.explore1','canyon|ridge5')
-  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','eclipse-cathedral','ridge14','ridge5'])
-  for(const field of [{v:0},{airborne:true},{prototype:1},{ridge:1},{altitude:p.altitude+40}])
-    assert.equal(passesCathedralGate({...g,player:{...p,...field}}),false)
+  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','ridge14','ridge15','ridge5'])
+
 })
 test('entrance corridor has no solids/ramps and low-cost sculpture remains behind the shoulder',()=>{
   const {x,z,markerX:m}=cathedralGate

@@ -53,6 +53,7 @@ function roofRunup(game){
 // metre. A wheel may also land on a roof from either side. Use the higher
 // end of a flight step for swept contact on the way down.
 export function floorAt(x,z,altitude,out={},shelters){
+  if('paved' in out)delete out.paved
   const ground=elevation(x,z)
   clearBankedRidgeSurface(out)
   out.y=ground
@@ -210,7 +211,7 @@ function motion(game,dt,command,ground){
   p.z=wrap(z+dz)
 }
 
-function flight(game,dt,prior,next){
+function flight(game,dt,prior,next,railResolved=false){
   const p=game.player
   const setup=hasDrive3Rules(game.surface.version)&&!p.prototype?game.setup:null
   const edge=prior.ramp&&!next.ramp||prior.structure&&prior.structure!==next.structure&&!next.ramp
@@ -278,7 +279,7 @@ function flight(game,dt,prior,next){
   }
   p.strut=p.dynamics.deflection
   p.strutRate=p.dynamics.heaveRate
-  if(p.ridge)railContact(game,next)
+  if(p.ridge){if(!railResolved)railContact(game,next)}
   else{
     walls(game,oldY)
     rampWalls(game,oldY,prior,next)
@@ -524,7 +525,7 @@ export class City {
     p.altitude-=p.kerbLift
     p.kerbLift=0
     const prior=this.ground
-    const x=p.x,z=p.z
+    const x=p.x,z=p.z,fromD=p.climb
     motion(this,dt,command,prior)
     const was=ridgeOf(p)
     const joined=!p.prototype&&!was&&enterRoad(p,z)
@@ -547,7 +548,15 @@ export class City {
       this.climbing=this.summit=false
     }
     const next=p.ridge?roadFloor(p,this.future):floorAt(p.x,p.z,p.altitude,this.future,this.streets.shelters)
-    flight(this,dt,prior,next)
+    const branch=!!p.ridge&&!!(was?.branch??joined?.branch)
+    if(branch){
+      // The centre before motion (not a stale prior.side after last tick's
+      // rail correction) determines the occupied corridor. Resolve the rail
+      // before sampling support/landing for this candidate; no gap floor.
+      const fromSide=was?.branch?wrap(z-prior.z)*prior.fx-wrap(x-prior.x)*prior.fz:next.side
+      railContact(this,next,was?.branch?fromD:p.climb,fromSide)
+    }
+    flight(this,dt,prior,next,branch)
     if(!p.ridge)this.wheels.update(this,next,dt)
     this.ground=next
     this.future=prior

@@ -1,6 +1,6 @@
 import {tougeLength,passIndexFromPose} from './mountain-contract.js'
 import {approach,crest,ridgeOf} from './city/climbs.js'
-import {drivingUp,ridgePoint} from './city/ridge-road.js'
+import {drivingUp,ridgePoint,ridgeSurfaceAtPose} from './city/ridge-road.js'
 import {carAt} from './city/records.js'
 import {wrap} from './city/atlas.js'
 import {stepSeconds} from './physics/version.js'
@@ -27,6 +27,7 @@ export function retryDirection(g,run){
 export const passDivision=g=>g.handling==='adrenaline'?'adrenaline':'standard'
 export const passForecast=g=>g.weather?.mode??'clear'
 
+const recoveryRoad={}
 export class PassRun{
   constructor(finish,capture){
     this.capture=capture
@@ -87,8 +88,11 @@ export class PassRun{
       const up=this.active&&!this.waiting?this.direction===-1:drivingUp(p)
       const first=up?1:-1
       let place
+      const side=gate.branch?ridgeSurfaceAtPose(p,recoveryRoad).side:0
       for(const lane of [1.65,-1.65,4.35,-4.35,0]){
-        const q=ridgePoint(gate,p.climb,first*lane)
+        const offset=gate.branch?gate.branch.safeOffset(p.climb,side,first*lane):first*lane
+        if(offset===undefined)continue
+        const q=ridgePoint(gate,p.climb,offset)
         if((g.localRiders??g.match?.drivers)?.some(peer=>{
           const car=peer.previous?.car
           return car?.ridge===p.ridge&&Math.abs(car.climb-p.climb)<6&&

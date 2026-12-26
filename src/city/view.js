@@ -11,7 +11,7 @@ import {makeRidge} from './ridge-view.js'
 import {sameRoad,ridgeOf,crest} from './climbs.js'
 import {tougeCourse,mountainSampler} from '../touge-track.js'
 import {pcDirectionalShadow} from '../pc-shadows.js'
-import {sampleRoad,ridgeSurfaceAtPose} from './ridge-road.js'
+import {sampleRoad,ridgeSurfaceAtPose,roadFloor} from './ridge-road.js'
 import {floorAt} from './drive.js'
 import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
@@ -62,6 +62,40 @@ export function cityDevGroundY(p,ground,x,z){
   return p.altitude-p.airY+((z-p.z)*(-Math.cos(p.azimuth))+(x-p.x)*Math.sin(p.azimuth))*p.grade
 }
 
+// Dev rigs either take their entire boom or retain the stock camera. A
+// divided road has no continuous scalar width: even a legal eye can have
+// crossed an inner rail on its way from the car to a merging boulevard.
+// Reuse one projection and bounds scratch per viewport, never the player.
+export function createCityDevClearance(){
+  const pose={},contact={},bounds={}
+  return (p,ground,x,y,z,shelters)=>{
+    const dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
+    if(len<.001)return 1
+    if(p.ridge){
+      const branch=ridgeOf(p)?.branch
+      if(branch){
+        const steps=Math.ceil(len)
+        if(!Number.isFinite(steps)||steps>24)return 0
+        pose.ridge=p.ridge
+        for(let i=1;i<=steps;i++){
+          const t=i/steps
+          pose.x=p.x+dx*t;pose.z=p.z+dz*t;pose.climb=p.climb
+          roadFloor(pose,contact)
+          const row=branch.motionBounds(p.climb,ground.side,pose.climb,bounds)
+          // Submetre checks protect the ray; the larger eye inset
+          // also leaves room for a landscape near-plane corner.
+          const inset=i===steps?.60:.30
+          if(!row||contact.side<row.min+inset||contact.side>row.max-inset)return 0
+        }
+        return 1
+      }
+      const {fx,fz,side,width}=ground,lateral=fx*dz-fz*dx
+      return Math.abs(lateral)<.001?1:clamp((width-.39-Math.sign(lateral)*side)/Math.abs(lateral),0,1)
+    }
+    return clamp(boomLength(p,-dx/len,dz/len,p.altitude+1.12,y-(p.altitude+1.12),len,shelters)/len,0,1)
+  }
+}
+
 // Link the slowest programs while the driver is still in the menu.
 // Delay the tiled city, lighting atlas and full building meshes until entry.
 export function* cityShellSteps(u,desktopFacades=false,sliced=true){
@@ -80,7 +114,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const {scene,sky,ground,markers,facade}=shell
   gl.canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())ground.releaseGPU()},{signal})
   const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
-  const devRig=createDevCameraRig()
+  const devRig=createDevCameraRig(),devClearance=createCityDevClearance()
   let devCameraActive=false
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -463,13 +497,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       devCameraActive=devRig.apply(camera,devCamera,{x:p.x,y:p.altitude,z:p.z,heading:p.azimuth,speed:p.v,slip:p.slip,dt,reset,reduced,
         grade:p.grade,tallWing:hero.userData.tallWing,
         groundY:(x,z)=>cityDevGroundY(p,g.ground,x,z),
-        clearance:(x,y,z)=>{
-          const dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
-          if(len<.001)return 1
-          if(p.ridge){const {fx,fz,side,width}=g.ground,lateral=fx*dz-fz*dx
-            return Math.abs(lateral)<.001?1:clamp((width-.39-Math.sign(lateral)*side)/Math.abs(lateral),0,1)}
-          return clamp(boomLength(p,-dx/len,dz/len,p.altitude+1.12,y-(p.altitude+1.12),len,g.streets?.shelters)/len,0,1)
-        }})
+        clearance:(x,y,z)=>devClearance(p,g.ground,x,y,z,g.streets?.shelters)})
     }else devRig.reset()
     camera.fov=lens.framedFov(camera.fov)
     commitCityProjection(camera,w,h,devCameraActive?undefined:offset)

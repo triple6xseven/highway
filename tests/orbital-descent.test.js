@@ -24,7 +24,7 @@ test('Orbital Descent preserves the fifteenth Downhill card and gains an indepen
   })
   assert.equal(passes.length,mountainRoutes.length)
   assert.equal(passes[index][0],name)
-  assert.equal(cityMountainRoutes.length,16)
+  assert.equal(cityMountainRoutes.length,17)
   assert.equal(routeFromPose(index)?.id,'ridge13')
   assert.equal(routeFromPose(pose),mountainRoute(index))
   assert.equal(poseFromReplay(replay),pose)

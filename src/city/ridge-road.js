@@ -202,24 +202,33 @@ export function ridgePoint(g,d,offset=0,out={}){
   out.ridge=g.pose;out.climb=d
   return out
 }
-export function validLocation(p){
+export function validLocation(p,tolerance=0){
   const g=ridgeOf(p)
   if(!g||!Number.isInteger(p.ridge)||!Number.isFinite(p.climb)||p.climb<0||p.climb>end)return false
   sampleRoad(g,p.climb,detail)
   const dx=wrap(p.x-detail.x),dz=wrap(p.z-detail.z)
   const along=dx*detail.fx+dz*detail.fz,side=dz*detail.fx-dx*detail.fz
   bankContact(g,p.climb,side,detail)
-  return Math.abs(along)<3.1&&Math.abs(side)<detail.width+.55&&p.altitude>=detail.y-1&&p.altitude<=detail.y+65
+  return Math.abs(along)<3.1&&(g.branch?g.branch.contains(p.climb,side,0,tolerance):Math.abs(side)<detail.width+.55)&&p.altitude>=detail.y-1&&p.altitude<=detail.y+65
 }
+const regroupBounds={}
 export function stopOnRoad(leader,others){
   if(!validLocation(leader))return
   const g=ridgeOf(leader),q=sampleRoad(g,leader.climb,detail)
   const dir=Math.sign(Math.sin(leader.azimuth)*q.fx-Math.cos(leader.azimuth)*q.fz)||1
+  const side=wrap(leader.z-q.z)*q.fx-wrap(leader.x-q.x)*q.fz
   for(const back of [9,17,25,34,46,-12,-20,-28,-36])for(const offset of [2.4,-2.4]){
     const d=leader.climb-dir*back
     if(d<8||d>end-5)continue
-    const dest=ridgePoint(g,d,offset*dir)
-    if(others.some(p=>p.ridge===dest.ridge&&Math.abs(p.climb-d)<6))continue
+    let target=offset*dir
+    if(g.branch){
+      const lane=g.branch.motionBounds(leader.climb,side,d,regroupBounds)
+      target=lane&&g.branch.safeOffset(d,(lane.min+lane.max)*.5,target)
+      if(target===undefined)continue
+    }
+    const dest=ridgePoint(g,d,target)
+    if(others.some(p=>p.ridge===dest.ridge&&Math.abs(p.climb-d)<6&&
+      (!g.branch||Math.hypot(wrap(p.x-dest.x),wrap(p.z-dest.z))<5.35)))continue
     if(dir<0)dest.azimuth=angle(dest.azimuth+Math.PI)
     return {x:dest.x,z:dest.z,altitude:dest.altitude,azimuth:dest.azimuth,ridge:dest.ridge,climb:d}
   }
@@ -247,6 +256,10 @@ export function roadFloor(p,out){
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz
+  // A raw candidate can be in a gap before collision is resolved. The
+  // divided step corrects this pose before flight/support is integrated.
+  if(g.branch)out.paved=g.branch.contains(d,out.side)
+  else if('paved' in out)delete out.paved
   if(!bankContact(g,d,out.side,out)){
     out.gx=out.fx*out.grade
     out.gz=out.fz*out.grade
@@ -288,19 +301,56 @@ function hit(race,nx,nz,penetration,arm){
   }
 }
 
-export function railContact(game,road){
+const branchBounds={},edgeMin={},edgeMax={}
+function branchEdge(topology,bounds,sign,curvature,along,lateral,side,margin,out){
+  if(!topology.edgeForBounds(bounds,sign,curvature,out))return
+  const {normalSide:nx,normalForward:nz,boundary}=out
+  const extent=railReach(nx*along-nz*lateral,nx*lateral+nz*along)
+  out.depth=sign*(side-boundary)+extent/Math.abs(nx)+margin
+  out.normalDepth=out.depth*Math.abs(nx)
+  return out
+}
+function branchRail(game,g,road,fromD,fromSide){
+  const p=game.player,{fx,fz,side}=road,topology=g.branch
+  const lane=topology.motionBounds(fromD,fromSide,p.climb,branchBounds)
+  if(!lane)throw Error('Invalid divided road station')
+  const axis=Math.hypot(fx,fz)
+  const lateral=(-fz*Math.sin(p.azimuth)-fx*Math.cos(p.azimuth))/axis
+  const along=(fx*Math.sin(p.azimuth)-fz*Math.cos(p.azimuth))/axis
+  const curvature=lane.station===null?0:mountainSampler(g.index).curvature(lane.station)
+  const margin=p.climb>=17&&p.climb<=99?.26:.068
+  const lo=branchEdge(topology,lane,-1,curvature,along,lateral,side,margin,edgeMin)
+  const hi=branchEdge(topology,lane,1,curvature,along,lateral,side,margin,edgeMax)
+  if(!lo||!hi)throw Error('Invalid divided road edge')
+  const edge=lo.normalDepth>hi.normalDepth?lo:hi
+  p.railGap=Math.max(0,-edge.normalDepth)
+  if(edge.depth>0){
+    // Correct only the lateral projection. The angled impact normal changes
+    // both velocity components, not the centreline station or earned time.
+    const sign=edge===lo?-1:1,correction=-sign*(edge.depth+.001)
+    const unit=correction/(fx*fx+fz*fz)
+    p.x=wrap(p.x-fz*unit);p.z=wrap(p.z+fx*unit)
+    road.side=side+correction
+    hit(game,(fz*edge.normalSide-fx*edge.normalForward)/axis,(-fx*edge.normalSide-fz*edge.normalForward)/axis,0,-Math.sign(lateral)*.9)
+  }
+  road.paved=topology.contains(p.climb,road.side)
+}
+export function railContact(game,road,fromD=game.player.climb,fromSide=road.side){
   const p=game.player
-  const {fx,fz,side,width}=road
+  const {fx,fz,side,width}=road,g=ridgeOf(p)
+  if(g?.branch)branchRail(game,g,road,fromD,fromSide)
   const lateral=-fz*Math.sin(p.azimuth)-fx*Math.cos(p.azimuth)
   const along=fx*Math.sin(p.azimuth)-fz*Math.cos(p.azimuth)
-  const extent=railReach(along,lateral)
-  // Recessed tunnel ribs extend beyond the painted edge.
-  const inside=width-(p.climb>=17&&p.climb<=99?.26:.068)
-  const depth=Math.abs(side)+extent-inside
-  p.railGap=Math.max(0,-depth)
-  if(depth>0){
-    const s=Math.sign(side)
-    hit(game,s*fz,-s*fx,depth+.001,-Math.sign(lateral)*.9)
+  if(!g?.branch){
+    const extent=railReach(along,lateral)
+    // Recessed tunnel ribs extend beyond the painted edge.
+    const inside=width-(p.climb>=17&&p.climb<=99?.26:.068)
+    const depth=Math.abs(side)+extent-inside
+    p.railGap=Math.max(0,-depth)
+    if(depth>0){
+      const s=Math.sign(side)
+      hit(game,s*fz,-s*fx,depth+.001,-Math.sign(lateral)*.9)
+    }
   }
   if(p.climb>=end-3){
     const cap=(wrap(p.x-road.x)*fx+wrap(p.z-road.z)*fz)+p.climb-end+railReach(lateral,along)

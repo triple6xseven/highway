@@ -92,7 +92,8 @@ test('The retired Gauntlet landing link becomes the ordinary Orbital Descent pic
 })
 
 test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
-  for(const hash of ['#ride/city/ridge15','#ride/city/ridge17','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
+  assert.deepEqual(parseRide('#ride/city/ridge15'),{id:'city',spot:'ridge15'})
+  for(const hash of ['#ride/city/ridge17','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
     '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court',
     '#ride/downhill/ridge99/uphill','#ride/downhill/ridge9','#ride/downhill/ridge9/steep',
     '#ride/downhill/ridge9/uphill/extra','#ride/city/slalom/uphill','#ride/trial/ridge9/uphill']){

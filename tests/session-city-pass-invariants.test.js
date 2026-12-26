@@ -205,8 +205,8 @@ test('City standalone descents use regular Solo course identities and restore th
   const f=fixture(t),{ui}=f
   assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun','Orbital Descent','Eclipse Cathedral','Bassline Highway'])
   for(const route of cityStandaloneDescents){
-    assert.equal(route.pose,route.index===16?15:route.index===14?16:route.index<=13?route.index+1:null)
-    assert.equal(route.replay,route.index===16?18:route.index===14?19:route.index<=13?route.index+4:null)
+    assert.equal(route.pose,route.index===16?15:route.index===14?16:route.index<=13?route.index+1:17)
+    assert.equal(route.replay,route.index===16?18:route.index===14?19:route.index<=13?route.index+4:20)
     assert.equal(passes[route.index][0],route.name)
     f.clickCity()
     const city=ui.race

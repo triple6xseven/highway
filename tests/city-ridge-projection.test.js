@@ -20,6 +20,7 @@ function reference(g,p,out){
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz
+  if(g.branch)out.paved=g.branch.contains(d,out.side)
   out.gx=out.fx*out.grade
   out.gz=out.fz*out.grade
   out.structure=out.ramp=null

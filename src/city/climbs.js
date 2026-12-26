@@ -1,6 +1,7 @@
 import {tougeCourse,tougeHalfWidth} from '../touge-track.js'
 import {cityMountainRoutes,routeFromPose,tougeLength,cityMountainThreshold} from '../mountain-contract.js'
 import {ridgeTopology} from './ridge-surface.js'
+import {eclipseRidgeTopology} from './eclipse-ridge-topology.js'
 
 // The centre of each slip road is halfway between north/south streets.
 // dir is the sign of world Z while climbing. No branch covers an avenue.
@@ -21,13 +22,15 @@ const mouths={
   ridge12:[-900,225,-1,3,0xffdba5,'Asterion · Take the north turn from the west end of the temple avenue'],
   ridge13:[900,465,-1,8,0xff9167,'Orrery Court · North of the eastern observatory road'],
   ridge14:[60,225,-1,4,0x9fe5ff,'Helios Plaza · North turn from the eastern avenue, east of the blue ring'],
+  ridge15:[420,735,1,8,0xe9b789,'Night Basilica · Turn south from the avenue west of Drowned Court'],
   ridge16:[420,-855,-1,2,0x73fff0,'Signal East · Take the north turn from the next street east of the equalizer monument']
 }
 export const climbs=Object.freeze(cityMountainRoutes.map(route=>{
   const [x,z,dir,zone,ink,clue]=mouths[route.id]
   const course=tougeCourse(1,route.index),topology=ridgeTopology(course)
-  if(topology==='branch')throw Error('Divided route needs a native corridor contract: '+route.id)
-  return Object.freeze({...route,x,z,dir,zone,ink,clue,roadWidth:route.index<11?tougeHalfWidth:course.halfWidth})
+  const branch=topology==='branch'?route.index===eclipseRidgeTopology.index?eclipseRidgeTopology:null:null
+  if(topology==='branch'&&!branch)throw Error('Divided route needs a native corridor contract: '+route.id)
+  return Object.freeze({...route,x,z,dir,zone,ink,clue,roadWidth:route.index<11?tougeHalfWidth:course.halfWidth,...branch?{branch}:null})
 }))
 export const approach=128,crest=approach+tougeLength,end=crest+38
 // Stay on the main lane to climb. The small left arch leads into the
@@ -50,6 +53,7 @@ export function mapPoint(p){
 }
 const blend=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 export function sideAt(s,g){
+  if(g?.branch)return g.branch.outerWidth(Math.max(0,Math.min(end,s)))
   // Identical street lens and summit bay for every route. Blend to the
   // authored driving ribbon before the start line, including the reverse.
   const authored=g?.roadWidth??width

@@ -129,7 +129,10 @@ function eclipseMaterials(u){
   const places=eclipseHeavy.map(s=>route.point(s,eclipseHeroX(...eclipseMarks.find(mark=>mark[0]===s)),new T.Vector3()))
   const distances=new Float32Array(eclipseHeavy.length),delta=new T.Vector3()
   const body=eclipseBody(u.valleyRange,uniform,blend,true)
-  return {solid:body,near:body,halo,distance(mark){return distances[eclipseHeavy.indexOf(mark)]},update(station,eye,lap){
+  let head=null
+  return {solid:body,near:body,halo,
+    headlight(){return head??=passHeadlightReceiver(eclipseBody(u.valleyRange,uniform,blend,true),u)},
+    releaseHead(){head?.dispose();head=null},distance(mark){return distances[eclipseHeavy.indexOf(mark)]},update(station,eye,lap){
     if(station!==lastStation){
       lastStation=station
       eclipseEmergence.forEach((mark,i)=>{pose[2*i+2]=eclipseRiseOffset(station,mark)})
@@ -1358,7 +1361,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     far?.release(next)
     orbital?.release()
     meterLayer.release();kinetic.release();soundfield.release()
-    releaseBassMaterials()
+    releaseBassMaterials();emergenceMaterials?.releaseHead()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
@@ -1560,7 +1563,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     far?.release()
     orbital?.release()
     meterLayer.release();kinetic.release();soundfield.release()
-    releaseBassMaterials()
+    releaseBassMaterials();emergenceMaterials?.releaseHead()
     return false
   }
   update.parkGPU=()=>{
@@ -1603,6 +1606,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function releaseShadowMaterials(){
     for(const material of [shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid,headBass])material?.dispose()
     shadowNear=shadowSolid=headNear=headSolid=headShadowNear=headShadowSolid=headBass=null
+    emergenceMaterials?.releaseHead()
   }
   // Called after the real shadow and reflection capture, so the providers
   // always inspect the original static material and no GPU source is leased.
@@ -1631,9 +1635,13 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       }
       // Bassline opaque architecture retains its authored reactive shader.
       // Its dedicated variant composes the existing headlight receiver;
-      // independent kinetic/emergence and transparent layers stay untouched.
+      // independent kinetic and transparent layers stay untouched.
       if(bassMaterials&&body.material===bassMaterials.solid){
         body.material=headBass??=passHeadlightReceiver(basslineMaterials().solid,u)
+        continue
+      }
+      if(emergenceMaterials&&body.material===emergenceMaterials.solid){
+        body.material=emergenceMaterials.headlight()
         continue
       }
       if(body.material===near)body.material=headNear??=passHeadlightReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u)

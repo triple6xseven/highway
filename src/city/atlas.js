@@ -265,6 +265,8 @@ export const meetSpots=[
   {id:'solar-court',title:'Solar Court Meet',zone:4,x:-44,z:26,ink:0xffc277,accent:0x7dffe7,appendStreet:true},
   {id:'relay-yard',title:'Relay Yard Meet',zone:2,x:514,z:-636,ink:0xfd85ce,accent:0x80eafe,appendStreet:true}
 ]
+const climbStep=g=>({...step(g.id,g.name,g.zone,g.x,g.z-g.dir*15,g.x-g.dir*entryGate.side,g.z+g.dir*entryGate.d,
+  'Left portal for Downhill · Keep right to climb'),angle:g.dir>0?Math.PI:0,climb:g})
 export const activities=[
   ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),
   step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
@@ -292,9 +294,10 @@ export const activities=[
   step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns'),
   ...trails.map(t=>({...step(t.id,t.title,t.zone,t.x,t.z-6,t.flags[0].x,t.flags[0].z,
     'Run north through the pennants · Link crests for nitro'),trail:t})),
-  ...climbs.map(g=>({...step(g.id,g.name,g.zone,g.x,g.z-g.dir*15,g.x-g.dir*entryGate.side,g.z+g.dir*entryGate.d,
-    'Left portal for Downhill · Keep right to climb'),angle:g.dir>0?Math.PI:0,climb:g})),
-  ...biomes.map(b=>({...step(b.id,b.title,b.zone,b.x,b.z+174,b.x,b.z+120,b.goal+' · Drive north through all three'),biome:b}))
+  ...climbs.filter(g=>g.pose<=16).map(climbStep),
+  ...biomes.map(b=>({...step(b.id,b.title,b.zone,b.x,b.z+174,b.x,b.z+120,b.goal+' · Drive north through all three'),biome:b})),
+  // New physical passes append after the published activity/film stops.
+  ...climbs.filter(g=>g.pose>16).map(climbStep)
 ]
 export const gates=[]
 function gate(event,x,z,width=8){
