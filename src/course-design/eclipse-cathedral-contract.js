@@ -12,6 +12,14 @@ export const eclipseForks=Object.freeze([
 ].map(Object.freeze))
 // Legacy consumers may need a single span while migrating to eclipseForks.
 export const eclipseFork=Object.freeze([200,460,1900,2160])
+// Mark both ends of each fork: the physical divider becomes active as
+// soon as the gap is nonzero, long before its rail reaches visible height.
+// 80m of advance warning in either travel direction; keep the marking
+// through the first/last 54m of the opening, when the rail is emerging.
+export const eclipseForkWarningSpans=Object.freeze(eclipseForks.flatMap(([,split,,,join])=>[
+  Object.freeze([split-80,split+54]),Object.freeze([join-54,join+80])
+]))
+export const eclipseForkWarning=s=>eclipseForkWarningSpans.some(([lo,hi])=>s>=lo&&s<hi)
 const L=2400,extra=46,startHalf=eclipseSharedHalfWidth/3
 const ease=t=>t*t*t*(10+t*(-15+6*t))
 const rate=t=>30*t*t*(1-t)*(1-t)

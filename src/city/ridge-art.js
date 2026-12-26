@@ -1,3 +1,4 @@
+import {eclipseForkWarning} from '../course-design/eclipse-cathedral-contract.js'
 import * as T from 'three'
 import {climbs,approach,crest,end,sideAt,returnGate,mouthGuardWidth,mouthGuardHeight} from './climbs.js'
 import {mouthHeight,ridgeSurface} from './ridge-road.js'
@@ -101,6 +102,7 @@ export function* deckSteps(m,g,from,to,sliced=true){
     branchEnds[slot]=l1;branchEnds[slot+1]=r1
   }
   function branchRow(d){
+    const warn=eclipseForkWarning(crest-d-1)
     for(let lane=-1;lane<=1;lane++){
       const a=g.branch.strip(d,lane,stripA),b=g.branch.strip(d+2,lane,stripB),base=(lane+1)*14
       // City side is the reverse of the authored Cathedral lateral x:
@@ -116,6 +118,12 @@ export function* deckSteps(m,g,from,to,sliced=true){
           X,height(mouthGuardHeight,v),X+sign*mouthGuardWidth*v,height(mouthGuardHeight,v),0x927c99,4)
         branchJoined(slot+4,x-sign*.014*u,height(.58,u),x-sign*.014*u,height(.71,u),
           X-sign*.014*v,height(.58,v),X-sign*.014*v,height(.71,v),ink,2)
+        // The paint is a non-colliding deck overlay (1.2cm off asphalt).
+        // It warns before the internal rail exists; no outer-edge changes.
+        if(warn&&(lane===0||lane*sign<0)){
+          band(x-sign*.48,.045,x-sign*.98,.045,0xffcf54,2,X-sign*.48,X-sign*.98)
+          if(d%8<4)band(x-sign*1.27,.045,x-sign*1.66,.045,0xffcf54,2,X-sign*1.27,X-sign*1.66)
+        }
       }
       if(d!==approach&&d%8<4){
         const mid=(a.min+a.max)*.5,next=(b.min+b.max)*.5

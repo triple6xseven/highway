@@ -60,6 +60,10 @@ jobs:
           node tests/radio-finite-playlist-live.mjs
           node tests/radio-curated-ui.mjs
         timeout-minutes: 5
+      - name: Eclipse divider visibility before contact
+        if: matrix.shard == 'surfaces'
+        run: node tests/eclipse-divider-warning-live.mjs
+        timeout-minutes: 2
       - name: Real City frame restoration with PC on/off
         if: matrix.shard == 'surfaces'
         run: node tests/pc-city-render.mjs

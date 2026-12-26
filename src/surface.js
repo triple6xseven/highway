@@ -1,3 +1,4 @@
+import {eclipseForkWarningSpans} from './course-design/eclipse-cathedral-contract.js'
 import {blackSunRoadGLSL} from './black-sun-road.js'
 import {orbitalRoadGLSL} from './orbital-road.js'
 import { coverageGLSL } from './visibility.js'
@@ -85,6 +86,7 @@ function makeRoadShader(reactive,pc=false){return common+coverageGLSL+`
   uniform float roadRange,valleyRange;
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
+  uniform float eclipseStation,eclipseDirection;
 ${reactive?`  uniform float passPaint,musicPulse,musicBass,musicLevel,musicActive;
   uniform float musicBands[16],musicRoadStation,musicRoadDirection;
   uniform vec3 musicEnergy,musicPhase,musicAccent;
@@ -482,6 +484,15 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
           }
           // Common plaza still has clear, consistent directional guidance.
           col+=neon*.20*stripe(lane-4.65,.07)*repeatStripe(s,14.,.44,alongAA);
+          // High-contrast, stationary divider paint on the exact internal
+          // strips, not the outer rails. No added geometry or texture tap.
+          float physical=mod(eclipseStation+d*eclipseDirection,2400.);
+          bool warning=${eclipseForkWarningSpans.map(([lo,hi])=>`(physical>=${lo}.&&physical<${hi}.)`).join('||')};
+          if(warning&&(center==0.||(x-center)*center<0.)){
+            float guide=stripe(lane-4.61,.14);
+            float hatch=stripe(lane-4.20,.12)*repeatStripe(physical,8.,1.7,alongAA);
+            col=mix(col,vec3(.99,.78,.26),max(guide,hatch)*.92);
+          }
         }else if(passPaint==1.){
           // Analog expressway: two lanes per direction, dashed white ink
           // and separate cyan/rose shoulder strips. No extra texture taps.
@@ -694,7 +705,7 @@ export function surface(scene,wasm,grain=asphalt()){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,passPaint:0,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),musicEnergy:new T.Vector3(),musicPhase:new T.Vector3(),musicAccent:new T.Vector3(),musicRoadStation:0,musicRoadDirection:1,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,eclipseStation:0,eclipseDirection:1,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),musicEnergy:new T.Vector3(),musicPhase:new T.Vector3(),musicAccent:new T.Vector3(),musicRoadStation:0,musicRoadDirection:1,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
@@ -822,6 +833,10 @@ export function surface(scene,wasm,grain=asphalt()){
       selectRoadShader()
     }
     u.passPaint.value=pass>=11&&pass<=16?pass-10:0
+    if(pass===15){
+      u.eclipseStation.value=((course.station(s)%2400)+2400)%2400
+      u.eclipseDirection.value=course.direction
+    }
     if(musicRoad){
       u.musicRoadStation.value=((course.station(s)%960)+960)%960
       u.musicRoadDirection.value=course.direction
