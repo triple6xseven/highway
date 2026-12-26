@@ -27,10 +27,21 @@ export function scenario(value){
   if(!value||typeof value!=='object'||!['city','standalone'].includes(value.mode)||!routes.has(value.route)||!stations.has(value.station))return null
   return {mode:value.mode,route:value.route,station:value.station}
 }
+export const manualDurations=Object.freeze([250,500,1000,2000])
+export const physicsTests=Object.freeze(['brake','slalom','drift','pulse','city-drift'])
+const unit=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1
+export function manualControl(value){
+  if(!value||typeof value!=='object'||!Number.isFinite(value.steer)||Math.abs(value.steer)>1||
+    !unit(value.throttle)||!unit(value.brake)||!unit(value.handbrake))return null
+  return {steer:value.steer,throttle:value.throttle,brake:value.brake,handbrake:value.handbrake}
+}
 export function command(value){
   if(!value||value.type!=='command'||!Number.isSafeInteger(value.seq)||value.seq<=0||value.seq>10000)return null
   if(value.action==='stop'||value.action==='status')return {seq:value.seq,action:value.action}
   const target=scenario(value.scenario)
+  if(!target)return null
+  if(value.action==='manual'){const control=manualControl(value.control);return control&&manualDurations.includes(value.durationMs)?{seq:value.seq,action:'manual',scenario:target,control,durationMs:value.durationMs}:null}
+  if(value.action==='physics')return physicsTests.includes(value.test)&&(value.test!=='city-drift'||target.mode==='city')?{seq:value.seq,action:'physics',scenario:target,test:value.test}:null
   return ['prepare','run','sweep'].includes(value.action)&&target?{seq:value.seq,action:value.action,scenario:{...target,station:value.action==='sweep'?220:target.station}}:null
 }
 async function proof(secret,scope,channel,deviceNonce,operatorNonce,role,build){
@@ -173,9 +184,9 @@ export function remoteSession({onState=()=>{},onCommand=()=>{},onMessage=()=>{},
       usedScopes.add(credentials.scope)
       if(usedScopes.size>16)usedScopes.delete(usedScopes.values().next().value)
       lastPeer=now();change('active');return send({type:'allow'})},
-    issue(action,target){
+    issue(action,target,parameters={}){
       if(role!=='operator'||state!=='active'||!live()||pending&&action!=='stop')return false
-      const cmd=command({type:'command',seq:seq+1,action,scenario:target})
+      const cmd=command({type:'command',seq:seq+1,action,scenario:target,control:parameters.control,durationMs:parameters.durationMs,test:parameters.test})
       if(!cmd)return false
       seq=cmd.seq;pending=seq;return send({type:'command',...cmd})
     },

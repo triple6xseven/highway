@@ -9,9 +9,11 @@ import {stepSeconds,TickClock} from './physics/version.js'
 import {Pacer,ridePacingGuard} from './graphics.js'
 import {mobileRideDelta} from './mobile-frame-recovery.js'
 import {scenario,labSweepStations} from './remote-lab-protocol.js'
+import {labManeuver} from './remote-lab-maneuvers.js'
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
 const emptyStorage={getItem:()=>null,setItem:()=>{throw Error('Lab storage write')}}
+const labOwners=new WeakMap()
 // Accepted by the local fixture only. External selectors still use scenario().
 function placeLabCar(race,cfg,station){
   if(race.city){
@@ -32,6 +34,7 @@ export function labCar(input){
   const race=cfg.mode==='city'?new City(2412,0,'sport',null,{},null,null,null,emptyStorage):new Drift(2412,0)
   if(!race.city&&!startPass(race,'practice',1,{index:cfg.route,preset:'sport'}))throw Error('Course unavailable')
   placeLabCar(race,cfg,cfg.station)
+  labOwners.set(race,cfg.route)
   return race
 }
 export const stationOf=r=>r.city?crest-r.player.climb:r.player.s
@@ -52,12 +55,20 @@ export function labPilot(race,target=14,out={},aim={}){
   out.steer=clamp((wheel+.51*p.slip+.02*d.yawRate)/(race.setup.lock*scale),-1,1)
   out.throttle=clamp(.19+.44*(target-p.v));out.brake=clamp(.45*(p.v-target-.35),0,.55);return out
 }
-export function stepLab(r,scratch){
-  const c=labPilot(r,14,scratch?.input,scratch?.aim)
+export function legalLabCar(r){
+  const station=stationOf(r)
+  const route=labOwners.get(r)
+  return route!==undefined&&!r.match&&!r.openLAN&&(r.city?ridgeOf(r.player)?.index===route:r.course?.index===route)&&r.player.alive&&Number.isFinite(station)&&station>=0&&station<=2400
+}
+export function advanceLab(r,c){
+  if(!legalLabCar(r))return false
   if(r.pass)activatePass(r,c)
   r.step(stepSeconds,r.pass?passCommand(r,c):c)
   if(r.pass)stepPass(r)
-  if(r.city&&!ridgeOf(r.player)||!r.player.alive||!Number.isFinite(stationOf(r)))throw Error('Test car left route')
+  return legalLabCar(r)
+}
+export function stepLab(r,scratch){
+  if(!advanceLab(r,labPilot(r,14,scratch?.input,scratch?.aim)))throw Error('Test car left route')
 }
 
 // Bounded fixed-size histogram of actual submitted frame gaps. No GPU
@@ -91,22 +102,29 @@ function sweepSample(world,station,cost){
 }
 export function createLabDrive({world,phone=false,deviceTier,quality=()=>null,settings,receipt,progress,status,build}){
   const scratch={input:{},aim:{}}
-  let race,cfg,interruptions=0,actualTicks=0,stage='idle',seq=0,last=0,drawAt=0,phaseAt=0,gaps,simGaps,submitGaps,simTotal=0,drawTotal=0,submits=0,startReport,layout,initialRevision,clock=new TickClock(),pacer=new Pacer(),nextProgress=0,idleTime=0,simSinceDraw=0,sweepRows=[],sweepIndex=0,sweepDraws=0,sweepCost=0,callbackGaps,adaptGaps,skipped=0,unsubmitted=0,cityWaits=0
+  let race,cfg,interruptions=0,actualTicks=0,stage='idle',seq=0,last=0,drawAt=0,phaseAt=0,gaps,simGaps,submitGaps,simTotal=0,drawTotal=0,submits=0,startReport,layout,initialRevision,clock=new TickClock(),pacer=new Pacer(),nextProgress=0,idleTime=0,simSinceDraw=0,sweepRows=[],sweepIndex=0,sweepDraws=0,sweepCost=0,callbackGaps,adaptGaps,skipped=0,unsubmitted=0,cityWaits=0,maneuver=null
   function state(next){stage=next;status(next,cfg)}
   function reset(){
     race=labCar(cfg);clock=new TickClock();pacer=new Pacer()
     last=drawAt=phaseAt=nextProgress=idleTime=simSinceDraw=0;gaps=new Gaps();simGaps=new Gaps(10);submitGaps=new Gaps(10);callbackGaps=new Gaps();adaptGaps=new Gaps(10);skipped=unsubmitted=cityWaits=0;simTotal=drawTotal=submits=0
-    startReport=null;initialRevision=null;interruptions=actualTicks=0
+    startReport=null;initialRevision=null;interruptions=actualTicks=0;maneuver=null
   }
   function stop(reason='aborted'){
-    if(stage!=='idle'&&seq)receipt(seq,'aborted',{reason,scenario:cfg,...(stage==='measuring'?{partial:gaps.report(),meters:Math.round(stationOf(race)-cfg.station),interruptions}:stage==='sweeping'?{completedStations:sweepRows.length}:null)})
-    race=null;cfg=null;seq=0;state('idle')
+    if(stage!=='idle'&&seq)receipt(seq,'aborted',{reason,scenario:cfg,...(stage==='measuring'?{partial:gaps.report(),meters:Math.round(stationOf(race)-cfg.station),interruptions}:stage==='sweeping'?{completedStations:sweepRows.length}:stage==='maneuver'&&maneuver?{build,isolated:true,interruptions,...maneuver.report(reason)}:null)})
+    race=null;cfg=null;seq=0;maneuver=null;state('idle')
   }
   function apply(cmd){
-    if(cmd.action==='status'){receipt(cmd.seq,'complete',{build,stage,scenario:cfg,...renderReceipt(world())});return}
+    if(cmd.action==='status'){receipt(cmd.seq,'complete',{build,stage,scenario:cfg,station:race?stationOf(race):null,speedMs:race?.player?.v??null,...renderReceipt(world())});return}
     if(stage!=='idle'&&stage!=='ready'){receipt(cmd.seq,'rejected',{reason:'Test already running'});return}
+    if(cmd.action==='manual'){
+      // A manual burst continues only a prepared, disposable legal pose.
+      // Idle or different-route requests cannot implicitly teleport or move.
+      if(stage!=='ready'||!race||!legalLabCar(race)||!cfg||cfg.mode!==cmd.scenario.mode||cfg.route!==cmd.scenario.route||cfg.station!==cmd.scenario.station){receipt(cmd.seq,'rejected',{reason:'Teleport to the selected test section first'});return}
+      seq=cmd.seq;clock=new TickClock();pacer=new Pacer();last=drawAt=phaseAt=nextProgress=idleTime=simSinceDraw=0;interruptions=0
+      layout=innerWidth+'x'+innerHeight;initialRevision=world().adaptationVersion;maneuver=labManeuver(cmd,race,stationOf);state('maneuver');return
+    }
     cfg=cmd.scenario;seq=cmd.seq
-    try{reset();sweepRows=[];sweepIndex=sweepDraws=sweepCost=0;layout=innerWidth+'x'+innerHeight;initialRevision=world().adaptationVersion;state(cmd.action==='prepare'?'preparing':cmd.action==='sweep'?'sweeping':'warming')}catch{race=null;state('idle');receipt(seq,'rejected',{reason:'Invalid test pose'});seq=0}
+    try{reset();sweepRows=[];sweepIndex=sweepDraws=sweepCost=0;layout=innerWidth+'x'+innerHeight;initialRevision=world().adaptationVersion;if(cmd.action==='physics')maneuver=labManeuver(cmd,race,stationOf);state(cmd.action==='prepare'?'preparing':cmd.action==='sweep'?'sweeping':cmd.action==='physics'?'maneuver':'warming')}catch{race=null;state('idle');receipt(seq,'rejected',{reason:'Invalid test pose'});seq=0}
   }
   function draw(now){
     if(!race)return
@@ -115,13 +133,18 @@ export function createLabDrive({world,phone=false,deviceTier,quality=()=>null,se
     if(!phaseAt)phaseAt=now
     const elapsed=now-phaseAt,dt=last?Math.max(0,(now-last)/1000):0
     last=now
-    if(stage!=='ready'&&elapsed>(stage==='sweeping'?90000:60000)){stop('Test timeout');return}
-    if((stage==='measuring'||stage==='sweeping')&&layout!==innerWidth+'x'+innerHeight){stop('Viewport changed');return}
+    if(stage!=='ready'&&elapsed>(stage==='sweeping'?90000:stage==='maneuver'?maneuver.wallLimit:60000)){stop('Test timeout');return}
+    if((stage==='measuring'||stage==='sweeping'||stage==='maneuver')&&layout!==innerWidth+'x'+innerHeight){stop('Viewport changed');return}
     const measuring=stage==='measuring'
     if(measuring&&dt>0)callbackGaps.add(dt*1000)
     if(race.city&&w.requestCityVisuals(6)!=='ready'){if(measuring)cityWaits++;return}
     const simulation=performance.now()
-    if(stage==='warming'||stage==='measuring'){
+    if(stage==='maneuver'){
+      const ticks=clock.add(phone?mobileRideDelta(race,dt):dt)
+      if(ticks<0){interruptions++;stop('Interrupted maneuver clock');return}
+      for(let i=0;i<ticks&&!maneuver.done;i++)maneuver.step(target=>labPilot(race,target,scratch.input,scratch.aim),c=>advanceLab(race,c))
+      if(maneuver.done&&maneuver.reason){stop(maneuver.reason);return}
+    }else if(stage==='warming'||stage==='measuring'){
       const ticks=clock.add(phone?mobileRideDelta(race,dt):dt)
       if(ticks<0)interruptions++ // production TickClock drops an interrupted callback, but record its presentation gap
       try{for(let i=0;i<ticks&&stationOf(race)-cfg.station<220;i++){stepLab(race,scratch);actualTicks++}}catch{stop('Left the route');return}
@@ -143,6 +166,11 @@ export function createLabDrive({world,phone=false,deviceTier,quality=()=>null,se
       state('ready');receipt(seq,'complete',{build,scenario:cfg,station:stationOf(race),...renderReceipt(w)});seq=0;return
     }
     if(stage==='ready')return
+    if(stage==='maneuver'){
+      if(now>=nextProgress){nextProgress=now+1000;progress(seq,{meters:Math.round(stationOf(race)-cfg.station),ticks:maneuver.ticks,total:maneuver.total,phase:maneuver.name})}
+      if(maneuver.done){receipt(seq,'complete',{build,scenario:cfg,isolated:true,...maneuver.report(),wallMs:Math.round(elapsed),interruptions,adaptationChanged:initialRevision!==w.adaptationVersion});seq=0;maneuver=null;state('ready')}
+      return
+    }
     if(stage==='sweeping'){
       sweepCost+=submit
       if(++sweepDraws<sweepFrames)return
