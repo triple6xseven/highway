@@ -2,7 +2,7 @@ import {districtName,zones,quarters,eventById} from './atlas.js'
 import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
-import {streetGateReceipts,migratedStreetGates,streetGuide} from './street-descent-gates.js'
+import {migratedStreetGates} from './street-descent-gates.js'
 import {FieldNotes} from './offroad-discovery.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
@@ -19,10 +19,9 @@ export class Exploration{
   notes=new FieldNotes()
   passes=new Set()
   get total(){return places.size}
-  get routes(){return climbs.length+streetGateReceipts.length}
+  get routes(){return climbs.length}
   mergeStored(){
     try{
-      for(const row of streetGateReceipts)if(this.storage?.getItem(row.storage)==='1')this.passes.add(row.gate.id)
       for(const [id,storage] of Object.entries(migratedStreetGates))if(this.storage?.getItem(storage)==='1')this.passes.add(id)
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
@@ -60,18 +59,6 @@ export class Exploration{
       if(migratedStreetGates[g.id])try{this.storage?.setItem(migratedStreetGates[g.id],'1')}catch{}
       pass=g
     }else{
-      for(const row of streetGateReceipts){
-        const {gate}=row
-        if(this.passes.has(gate.id)||!row.passes(game))continue
-        this.mergeStored()
-        if(!this.passes.has(gate.id)){
-          this.passes.add(gate.id)
-          pass=gate
-          try{this.storage?.setItem(row.storage,'1')}catch{}
-        }
-        // Physical bands are distinct; one receipt per actual street pose.
-        break
-      }
       if(!samplePlace||this.places.size===places.size)return pass
       const name=districtName(p.x,p.z),pocket=localPocket(p.x,p.z)
       if(this.places.has(name)&&(!pocket||this.places.has(pocket.title)))return pass
@@ -80,8 +67,7 @@ export class Exploration{
     }
     // A resumed tab must not discard discoveries another drive already saved.
     this.mergeStored()
-    const mountain=[...this.passes].filter(id=>!streetGuide(id))
-    try{this.storage?.setItem(key,[...this.places,...mountain].join('|'))}catch{}
+    try{this.storage?.setItem(key,[...this.places,...this.passes].join('|'))}catch{}
     return pass
   }
 }

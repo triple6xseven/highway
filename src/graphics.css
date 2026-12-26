@@ -78,5 +78,57 @@
 #experimentalGraphics button[aria-pressed=true]{color:#10203a;background:var(--mint)}
 #options #experimentalReset{margin-top:6px}
 
-#experimentalGraphics .experimentalGroup{border:0;border-top:1px solid #8277b34f;padding:5px 0;margin:12px 0 0;min-width:0}
-#experimentalGraphics legend{font-size:11px;color:#c4bcdc;font-weight:600;padding:0 6px 0 0}
+#experimentalGraphics .experimentalGroup{border:1px solid #8277b34f;border-radius:9px;padding:0 7px;margin:6px 0;min-width:0;background:#231b3b66}
+#experimentalGraphics .experimentalGroup>summary{font-size:13px;font-weight:700;color:#e5def7}
+#experimentalGraphics .experimentalCount{float:right;color:#9be5d8;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}
+#experimentalGraphics .experimentalGroup[open]>summary{border-bottom:1px solid #8277b34f}
+#experimentalGraphics summary:focus-visible{outline-offset:1px}
+@media (max-width:380px){#experimentalGraphics .experimentalCount{float:none;display:block;margin-left:14px}}
+
+/* A separate radio column keeps station choices beside, rather than below,
+   the audio controls. No nested station scroller: the settings body owns
+   scrolling for both columns and the single, original set of buttons. */
+#options #soundPage{--sound-target:max(44px,calc(44px / var(--interface-scale,1)));gap:10px 18px;grid-template-areas:'mix radio' 'prefs radio';grid-template-rows:min-content 1fr;padding-block:6px}
+#soundMix{grid-area:mix}#soundRadio{grid-area:radio}#soundPrefs{grid-area:prefs}
+#options #soundPage>section>small:first-child{margin:0 0 6px;color:var(--mint)}
+#options #soundPage :is(.switches,.group){gap:6px}
+#options #audioSwitches{margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#options #audioSwitches button{min-width:0;width:100%;margin:0;padding:4px 5px;font-size:13px;line-height:1.15;height:auto;min-height:var(--sound-target)}
+#options #audioSwitches #muteAll::before{display:none}
+#options #audioSwitches #muteAll{margin:0;width:100%;min-height:var(--sound-target);height:auto}
+#options #soundPage #stationChip{margin:0;padding:7px 9px}
+#options #soundPage #stationChip div{min-width:0;overflow-wrap:anywhere}
+#options #soundPage #track button{min-width:0;padding:4px 6px;white-space:normal;height:auto;min-height:var(--sound-target);line-height:1.2;font-size:13px}
+#options #soundPage #nightCircuit{margin-top:7px;padding:4px 8px;white-space:normal;height:auto;min-height:var(--sound-target);line-height:1.2;font-size:13px}
+#options #soundPage #stations{max-height:none;overflow:visible}
+#options #soundPage #stations button:last-child:nth-child(3n+1){grid-column:auto}
+#options #soundPage #stations button{overflow-wrap:anywhere;min-height:var(--sound-target)}
+#options #soundPage #mixBoard{margin:5px 0 0}
+#options #soundPage #mixBoard summary{min-height:var(--sound-target);align-content:center;line-height:1.2}
+#options #soundPage #mixBoard label{height:auto;min-height:var(--sound-target);grid-template-columns:clamp(54px,26%,92px) minmax(0,1fr) 36px}
+#options #soundPage :is(#musicVolume,#mixBoard) input{min-height:var(--sound-target);touch-action:none}
+#options #soundPrefs{padding:9px 10px;background:#130e2f80;border:1px solid #8277b34f;border-radius:12px}
+#options #soundPrefs>button,#options #radioDisplay button{min-width:0;width:100%;margin:4px 0 0;padding:5px 6px;font-size:13px;line-height:1.2;min-height:var(--sound-target);height:auto;white-space:normal}
+#options #radioDisplay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 0}
+#options #soundPrefs p{margin:5px 0 8px}
+#options #soundPrefs p:last-child{margin-bottom:0}
+@media (max-width:680px){
+  #options #soundPage{grid-template-areas:'mix' 'radio' 'prefs';grid-template-rows:auto;gap:12px}
+}
+@media (max-width:680px) and (min-width:550px) and (orientation:landscape){
+  #options #soundPage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'mix radio' 'prefs radio';grid-template-rows:min-content 1fr;gap:8px 12px}
+  #options #soundPage #stations{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #options #audioSwitches button{font-size:12px;padding-inline:3px}
+  #options #audioSwitches button::before{margin-right:3px}
+  #options #radioDisplay{grid-template-columns:1fr}
+}
+@media (max-width:360px){#options #soundPage #stations{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Retain the compact station list on tall narrow phones, where a full
+   station column would otherwise push the radio preferences off screen. */
+@media (max-width:680px) and (orientation:portrait){
+  #options #soundPage #stations{max-height:154px;overflow:auto;overscroll-behavior:contain}
+}
+
+@media (pointer:coarse){
+  #options #experimentalGraphics :is(summary,button){min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+}

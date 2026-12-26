@@ -126,13 +126,12 @@
 #cityMap #passList button.cleared::after{content:'✓';color:var(--pass);margin-left:auto}
 #cityMap :is(#passList,#soloDescentList) button[aria-pressed=true]{color:var(--pass);border-color:var(--pass);background:#201c39}
 #cityMap .passOptions{display:flex;gap:6px;margin-top:8px}
-#cityMap :is(#passGuide,#passStandings,#passSummit,#passOrbitTeleport){height:auto;min-height:41px;font-size:14px;padding:4px 8px;border-radius:11px}
+#cityMap :is(#passGuide,#passStandings,#passSummit){height:auto;min-height:41px;font-size:14px;padding:4px 8px;border-radius:11px}
 #cityMap #passGuide{flex:1}
-#cityMap #passOrbitTeleport{flex:.9;color:#bcf9ed;background:#17323a;border:1px solid #6de0d18a}
 #cityMap #passSummit{flex:1.15;color:#ffcae5;background:linear-gradient(112deg,#502248,#2d1848);border:1px solid #ff9acf99}
 @media(max-width:750px){
   #cityMap .passOptions{gap:4px}
-  #cityMap .passOptions :is(#passSummit,#passGuide,#passStandings,#passOrbitTeleport){padding-inline:4px;font-size:12px}
+  #cityMap .passOptions :is(#passSummit,#passGuide,#passStandings){padding-inline:4px;font-size:12px}
 }
 #cityMap #passStandings{color:#ffdb97;background:#251937}
 @media(max-height:380px),(max-width:380px){
