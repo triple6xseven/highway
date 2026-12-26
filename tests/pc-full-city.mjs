@@ -31,7 +31,7 @@ try{
       function report(){
         const r=w.report()
         return {full:r.pcFullEffects,ao:r.pcAmbientOcclusion,shadow:r.pcShadowReady,
-          environment:r.pcEnvironmentShadow,sunStrength:r.pcSunShadowStrength,contactRange:r.shadows,motion:r.pcMotionTaps,samples:r.samples,draws:r.draws,error:gl.getError()}
+          environment:r.pcEnvironmentShadow,sunStrength:r.pcSunShadowStrength,contactRange:r.shadows,motion:r.pcMotionTaps,smokeDepth:r.pcSmokeDepth,samples:r.samples,draws:r.draws,error:gl.getError()}
       }
       function view(pc){gfx.pc=pc;w.setQuality('ultra',true);for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false);return report()}
       const read=()=>{const p=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,p);return p}
@@ -41,9 +41,14 @@ try{
         for(const [name,x,z,azimuth] of [['Solstice',846,-921,Math.atan2(12,16)],['Orchid',-420,-495,0],['Asterion',-480,220,0]]){
           if(!g.travel('glass',0,{x,z,azimuth}))throw Error('Invalid City parking: '+name)
           g.time=20;g.trafficFlow.clock=20;g.weather={rain:0,wet:0,fog:0,dusk:.2,snow:0,flash:0,thunder:0,direction:.2}
-          view(false);const a=view(false),base=read();for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false);const repeat=read(),b=view(true),full=read()
+          view(false);const a=view(false),base=read();for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false);const repeat=read()
+          // Two pre-toggle stock witnesses avoid a single lucky near-zero
+          // raster-edge sample setting the restoration bound.
+          for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false)
+          const third=read(),stockRepeat=Math.max(count(base,repeat),count(repeat,third),count(base,third))
+          const b=view(true),full=read()
           const c=view(false),restored=read()
-          cases.push({name,stock:a,pc:b,off:c,changed:count(base,full),stockRepeat:count(base,repeat),restored:count(repeat,restored)})
+          cases.push({name,stock:a,pc:b,off:c,changed:count(base,full),stockRepeat,restored:count(third,restored)})
         }
         // Real scheduled traffic moves while the camera remains parked.
         // Changes to the visible actor row never change game state.
@@ -56,10 +61,25 @@ try{
           last=report();motion=Math.max(motion,last.motion)
           if(motion>0)break
         }
+        // A controlled sliding pose sequence submits the real City's local
+        // skid owner through the real lens (no synthetic mesh injection).
+        if(!g.travel('solstice',0,{x:846,z:-921,azimuth:0}))throw Error('Smoke parking')
+        g.time=20;view(true)
+        const initialCopies=report().smokeDepth.copies
+        for(let i=0;i<24;i++){
+          const p=g.player
+          p.s+=.6;p.z-=.6;p.v=22;p.slip=.56;p.yaw=.35
+          p.airY=0;p.airborne=false
+          if(p.dynamics){p.dynamics.frontLoad=3500;p.dynamics.rearLoad=3500}
+          g.time+=1/30
+          w.draw(g,false,'chase',1/30,0,false)
+          if(report().smokeDepth.copies>=initialCopies+3)break
+        }
+        const driftSmoke=report().smokeDepth
         gfx.shadows='off';w.setQuality('ultra',true);w.draw(g,false,'chase',0,0,false)
         const disabledShadows=report()
         gfx.pc=false;w.setQuality('ultra',true);w.draw(g,false,'chase',0,0,false)
-        return {cases,motion,last,disabledShadows,disabled:report()}
+        return {cases,motion,last,driftSmoke,initialCopies,disabledShadows,disabled:report()}
       }finally{w.dispose()}
     })
     console.log(JSON.stringify(result))
@@ -86,6 +106,8 @@ try{
       assert(e.nearDraws<=8&&e.farDraws<=8&&e.nearTriangles<=12000&&e.farTriangles<=12000)
     }
     assert(result.motion>0,'actual City traffic should submit motion samples')
+    assert(result.driftSmoke.copies>result.initialCopies&&result.driftSmoke.allocatedPixels>0,'actual City skid owner should request depth')
+    assert.equal(result.disabled.smokeDepth.allocatedPixels,0)
     assert.equal(result.disabledShadows.shadow,false);assert.equal(result.disabledShadows.contactRange,0)
     assert.equal(result.disabledShadows.ao,true)
     assert.equal(result.disabled.full,false);assert.equal(result.disabled.ao,false)

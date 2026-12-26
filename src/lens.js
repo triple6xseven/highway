@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
+import {makeSmokeDepth} from './pc-smoke-depth.js'
 import {makeScreenAO,screenAOResolve} from './screen-ao.js'
 
 // The scene target has exactly one mip. Use explicit LOD in the edge
@@ -42,6 +43,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     depthBuffer:true,resolveDepthBuffer:false,storeMultisampledDepthBuffer:false
   })
   const gl=renderer.getContext()
+  const smokeDepth=makeSmokeDepth(renderer)
   const transientDepth=[gl.DEPTH_ATTACHMENT]
   // A small fixed light buffer softens the hottest neon and exhaust on
   // the two higher settings. No effect composers or per-preset scenes.
@@ -368,14 +370,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     }
     material.uniforms.filtered.value=aa==='none'?0:1
     // Release the old framebuffer with its original multisample configuration.
-    if(target.width!==w||target.height!==h)target.setSize(w,h)
+    if(target.width!==w||target.height!==h){smokeDepth.release();target.setSize(w,h)}
     else if(changeFormat||target.samples!==samples||changeAO)target.dispose()
     if(changeAO){
       // Dispose the old framebuffer *before* replacing its depth
       // attachment; Three owns its GPU allocation and disposal listener.
       target.depthTexture=wantAO?ao.depth:null
       aoActive=wantAO
-      if(!wantAO)ao.releaseGPU()
+      if(!wantAO){ao.releaseGPU();smokeDepth.release()}
     }
     if(aoActive)ao.resize(w,h)
     target.texture.type=type
@@ -397,7 +399,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       renderer.info.reset()
       prepass?.()
       renderer.setRenderTarget(target)
-      renderer.render(scene,view)
+      if(aoActive&&!interior)smokeDepth.begin(scene,view,target)
+      try{renderer.render(scene,view)}finally{smokeDepth.end()}
       interior?.(renderer)
       // Without AO the color resolve is the last consumer. Let tile GPUs
       // retire the private depth without storing it to system memory.
@@ -489,6 +492,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     clearHeat()
     renderer.setRenderTarget(null)
     target.setSize(1,1)
+    smokeDepth.release()
     if(aoActive)ao.buffer.setSize(1,1)
     bloom.setSize(1,1)
     coverage.setSize(1,1)
@@ -498,6 +502,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     clearHeat()
     renderer.setRenderTarget(null)
     target.dispose()
+    smokeDepth.release()
     ao?.releaseGPU()
     bloom.dispose()
     coverage.dispose()
@@ -518,5 +523,5 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     releaseGPU()
   }
   return {draw,heat,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
-    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast}
+    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast,smokeDepthReport:smokeDepth.report}
 }

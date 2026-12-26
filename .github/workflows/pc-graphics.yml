@@ -66,6 +66,7 @@ jobs:
           node tests/pc-facade-relief-render.mjs
           node tests/pc-tyre-volume-render.mjs
           node tests/pc-tyre-light-render.mjs
+          node tests/pc-smoke-depth-render.mjs
           node tests/pc-heat-render.mjs
         timeout-minutes: 5
       - name: PC-enabled packaged City descent

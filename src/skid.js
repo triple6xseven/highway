@@ -2,6 +2,7 @@ import {tyreContactFX} from './tyre-contact-fx.js'
 import {burnoutScrub} from './physics/burnout.js'
 import * as T from 'three'
 import {uploadPrefix} from './buffer-prefix.js'
+import {bindSmokeDepth} from './pc-smoke-depth.js'
 import {tyreVolumeVertex,tyreVolumeFragment,tyreVolumeLitFragment} from './pc-tyre-volume.js'
 
 // One repeatable, tileable density field. Two moving samples give the smoke
@@ -97,13 +98,17 @@ export function setTyreSmokeVolume(mesh,enabled,full=false,sun=null){
 // simulation. Share the existing smoke field and shader; one transparent
 // instanced draw, no per-ghost density texture or render target.
 export function makeTyreSmoke(count){
-  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
+  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0},
+    smokeDepth:{value:null},smokeProjection:{value:new T.Vector3()},smokeDepthLive:{value:0}}
   const mesh=new T.Mesh(particles(count),new T.ShaderMaterial({
     uniforms,vertexShader:puffVertex,fragmentShader:puffFragment,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true
   }))
   mesh.frustumCulled=mesh.visible=false
   mesh.renderOrder=1
+  mesh.onBeforeRender=(renderer,scene,view)=>{
+    if(mesh.material.fragmentShader===tyreVolumeLitFragment)bindSmokeDepth(renderer,scene,view,uniforms)
+  }
   return mesh
 }
 const sparkVertex=`
@@ -179,7 +184,8 @@ function tracks(){
 // Samples are stored in road coordinates. World positions are reconstructed
 // from the *current* bend every frame, including after the origin moves.
 export function makeSkid(scene,at,space=null,pcEffects=null,pcLit=null,sun=null){
-  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
+  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0},
+    smokeDepth:{value:null},smokeProjection:{value:new T.Vector3()},smokeDepthLive:{value:0}}
   function layer(geometry,vertexShader,fragmentShader,order){
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
       uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,
@@ -194,6 +200,9 @@ export function makeSkid(scene,at,space=null,pcEffects=null,pcLit=null,sun=null)
   }
   const tread=layer(tracks(),markVertex,markFragment,-3)
   const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
+  smoke.onBeforeRender=(renderer,scene,view)=>{
+    if(smoke.material.fragmentShader===tyreVolumeLitFragment)bindSmokeDepth(renderer,scene,view,uniforms)
+  }
   const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
   const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,front:false,

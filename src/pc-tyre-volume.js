@@ -35,6 +35,9 @@ const densityGLSL=`
       float density=max(0.,1.-dot(p,p))*billow;`
 const directLightGLSL=`
   uniform vec3 smokeSun;
+  uniform sampler2D smokeDepth;
+  uniform vec3 smokeProjection;
+  uniform float smokeDepthLive;
   float densityAt(vec3 p,vec2 seed){${densityGLSL}
     return density;
   }
@@ -72,9 +75,30 @@ ${lit?directLightGLSL:''}  void main(){
     // Ray/sphere intersection, with midpoint quadrature of heterogeneous
     // 3D density. Extinction is exponential in the integrated optical depth,
     // not in distance to a painted 2D silhouette.
-    float chord=sqrt(halfChord2)*2./radius;
+    float halfChord=sqrt(halfChord2);
+    float chord=halfChord*2./radius;
     vec3 localRay=transpose(mat3(viewMatrix))*ray;
     vec3 sampleAt=transpose(mat3(viewMatrix))*offset/radius-localRay*chord*.5;
+${lit?`
+    // The billboard centre is not a physical smoke surface. Clip the
+    // integrated ray at the actual opaque depth (including intersections
+    // inside the puff) and depth-test the front, not the centre plane.
+    gl_FragDepth=gl_FragCoord.z;
+    if(smokeDepthLive>.5){
+      float entry=t-halfChord,exit=t+halfChord;
+      float zRate=max(1.e-6,-ray.z);
+      float raw=texelFetch(smokeDepth,ivec2(gl_FragCoord.xy),0).r;
+      if(raw<1.){
+        float sceneZ=smokeProjection.y/(raw*2.-1.+smokeProjection.x);
+        exit=min(exit,sceneZ/zRate);
+      }
+      float first=max(entry,smokeProjection.z/zRate);
+      if(exit<=first)discard;
+      sampleAt+=localRay*((first-entry)/radius);
+      chord=(exit-first)/radius;
+      gl_FragDepth=clamp(.5*(1.-smokeProjection.x+smokeProjection.y/(first*zRate)),0.,1.);
+    }
+`:''}
     const int steps=6;
     float ds=chord/float(steps);
     sampleAt+=localRay*ds*.5;
