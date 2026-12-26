@@ -141,7 +141,7 @@ const glasslinePaint=`
     return max(shaft,head)*(1.-smoothstep(65.,100.,dist));
   }
 `
-function groundShader(pc=false){return pocketShader+environment+reflection+glasslinePaint+(pc?pcCityAsphaltGLSL+pcShadowGLSL+localLightGLSL+headlightSurfaceGLSL:'')+`
+function groundShader(pc=false){return pocketShader+environment+reflection+glasslinePaint+(pc?pcCityAsphaltGLSL+pcShadowGLSL+localLightGLSL+headlightSurfaceGLSL+'\nuniform float pcSurfaceDetail;\n':'')+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
@@ -308,7 +308,7 @@ ${pc?`    vec2 reliefUV=coord*.125,duX=dFdx(reliefUV),duY=dFdy(reliefUV);
 ${pc?`        // Only ordinary asphalt. The authored courts/parks and their
         // ceremonial finishes are not asphalt, even where they replace roads.
         float relief=road*(1.-yard);
-        if(relief>.001)
+        if(pcSurfaceDetail>.5&&relief>.001)
           asphalt=mix(asphalt,cityAsphalt(asphalt,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.35*wet+.65*storm.y,0.,1.)),relief);
 `:''}        // A sequence of repaired joints and a recessed gutter break up the
         // regular asphalt tiles. Use signed metres so it stays stable at speed.

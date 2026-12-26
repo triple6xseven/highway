@@ -49,7 +49,9 @@ const pcRoadGLSL=`
     return uv;
   }
   vec3 pcShadeAsphalt(vec3 col,vec2 uv,vec3 dpX,vec3 dpY,vec2 duX,vec2 duY,float eye,float wet){
-    if(eye>62.)return col;
+    // The blend is exactly zero on bright emitters and beyond the
+    // authored range. No relief texture or tangent work can affect them.
+    if(eye>=62.||max(col.r,max(col.g,col.b))>=.85)return col;
     float det=duX.x*duY.y-duX.y*duY.x;
     if(abs(det)<1.e-12)return col;
     vec3 T=normalize((dpX*duY.y-dpY*duX.y)*sign(det));
@@ -59,13 +61,14 @@ const pcRoadGLSL=`
     vec3 V=(cameraPosition-local)/max(eye,.001);
     float footprint=max(length(duX),length(duY))*128.;
     float close=(1.-smoothstep(8.,24.,eye))*(1.-smoothstep(.75,2.,footprint));
-    if(pcParallaxFx>.5&&close>.001){
+    bool maps=pcNormalMap>.5||pcRoughnessMap>.5||pcMaterialAO>.5;
+    if(maps&&pcParallaxFx>.5&&close>.001){
       // Clamp at grazing angles. Never displace geometry, paint UVs or
       // driveable boundaries. Explicit LOD is safe inside a divergent march.
       vec2 stepUV=vec2(dot(V,T),dot(V,B))*(.16/8./6.)/max(dot(V,N),.24);
       uv=pcParallax(uv,stepUV*close);
     }
-    vec4 mat=textureGrad(pcAsphalt,uv,duX,duY);
+    vec4 mat=maps?textureGrad(pcAsphalt,uv,duX,duY):vec4(.5,.5,.65,1.);
     vec2 xy=mat.rg*2.-1.;
     vec3 normal=pcNormalMap>.5?normalize(T*xy.x+B*xy.y+N*sqrt(max(.001,1.-dot(xy,xy)))):N;
     vec3 L=normalize(vec3(-.44,.39,-.81)),H=normalize(V+L);
