@@ -1,4 +1,5 @@
 import {localLightUniforms} from './pc-local-light.js'
+import {headlightSurfaceUniforms} from './pc-headlight-surface.js'
 import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
 import {replayInk} from './replay/print.js'
 import {createRecoveryCrests} from './recovery-crest.js'
@@ -167,8 +168,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   u.pcFacadeDetail={value:0}
   u.pcDynamicReflection={value:0}
   u.pcFleetMotion={value:0}
-  for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx','pcCarFinish','pcFresnel','pcMetalFlakes','pcFoliage','pcSunFx','pcWaterFx','pcRipplesFx','pcCausticsFx','pcPlanarFx','pcFogFx','pcAerialFx','pcRaysFx','pcLampFx','pcDirectFx','pcSmokeFx','pcHeatFx','pcMotionFx','playerShadow'])u[key]={value:0}
+  for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx','pcCarFinish','pcFresnel','pcMetalFlakes','pcFoliage','pcSunFx','pcWaterFx','pcRipplesFx','pcCausticsFx','pcPlanarFx','pcFogFx','pcAerialFx','pcRaysFx','pcLampFx','pcDirectFx','pcHeadlightFx','pcSmokeFx','pcHeatFx','pcMotionFx','playerShadow'])u[key]={value:0}
   localLightUniforms(u)
+  headlightSurfaceUniforms(u)
   let experimentalReport={}
   const pcShadows=makePcShadows(renderer)
   const pcEnvironment=makePcEnvironmentReflection(renderer)
@@ -414,13 +416,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.pcRaysFx.value=+(pc.heavy&&e.fog&&e.godRays)
     u.pcLampFx.value=+(pc.heavy&&e.fog&&e.lampScattering)
     u.pcDirectFx.value=+(pc.heavy&&e.directLighting)
+    u.pcHeadlightFx.value=+(pc.heavy&&e.headlightSurfaces)
+    if(!u.pcHeadlightFx.value)u.pcHeadlampFrame.value.w=0
     if(!u.pcDirectFx.value)u.pcLocalLightCount.value=0
     u.pcSmokeFx.value=+(pc.heavy&&e.volumetricSmoke)
     u.pcHeatFx.value=+(pc.heavy&&e.heatHaze)
     u.pcMotionFx.value=+(pc.heavy&&e.motionBlur)
     u.playerShadow.value=+e.playerShadow
     experimentalReport={surfaceMaps:!!u.pcSurfaceDetail.value,normalMap:!!u.pcNormalMap.value,roughnessMap:!!u.pcRoughnessMap.value,materialAO:!!u.pcMaterialAO.value,parallax:!!u.pcParallaxFx.value,carFinish:!!u.pcCarFinish.value,fresnel:!!u.pcFresnel.value,metalFlakes:!!u.pcMetalFlakes.value,foliage:!!u.pcFoliage.value,
-      sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,
+      sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,headlightSurfaces:!!u.pcHeadlightFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
       dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration}
@@ -679,6 +683,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       return
     }
     u.pcLocalLightCount.value=0
+    u.pcHeadlampFrame.value.w=0
     if(lastView==='city'){cityScene.render?.releaseMotion?.();pcEnvironment.dispose()}
     if(menu){
       retainedScenery.current?.pausePreview?.()
@@ -1327,6 +1332,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},fisheyeActive:lens.activeFisheye(),titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

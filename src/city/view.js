@@ -3,6 +3,7 @@ import {replayInk} from '../replay/print.js'
 import {liveTread,treadSmoke} from './tyre-cue.js'
 import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
 import {chassisPose} from '../tumble-presentation.js'
+import {updateHeadlightSurface} from '../pc-headlight-surface.js'
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
@@ -541,6 +542,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         jets.attach(hero,p)
       }
       try{
+        const headlight=u.pcHeadlightFx?.value&&town.visible&&!test&&!g.match?.localAway&&u.submerged.value<.05
+        updateHeadlightSurface(u,hero,headlight?1:0)
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
         pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible&&u.pcLampFx?.value?props.airLights:null,+(u.pcAerialFx?.value??0),Math.max(u.storm.value.z,.48*u.storm.value.x),Math.min(1,shadowStrength/.52),true)
         pcMotionTaps=0
