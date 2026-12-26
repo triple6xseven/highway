@@ -547,7 +547,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  let swipe,swipeWide,suppressClick=false
+  let swipe,swipeWide,swipeType,suppressClick=false
   const hintSwipe=dir=>{
     if(dir){
       if(gesture.dataset.swipe!==dir)gesture.dataset.swipe=dir
@@ -563,6 +563,14 @@ export function installStreams({saved,radio,save,sync,notify}){
     hintSwipe(null)
     if(gesture.hasPointerCapture(id))gesture.releasePointerCapture(id)
   }
+  // A new native primary touch proves the prior touch group ended even
+  // if the HUD missed pointerup/cancel/lostpointercapture. Cancel only a
+  // touch-owned gesture, before the next target can start its own swipe.
+  // A secondary finger (or an independent mouse/pen owner) is not evidence
+  // of an abandoned touch.
+  window.addEventListener('pointerdown',e=>{
+    if(swipe?.contact&&swipeType==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)interruptSwipe()
+  },true)
   window.addEventListener('orientationchange',interruptSwipe)
   window.screen.orientation?.addEventListener('change',interruptSwipe)
   const wide=()=>window.innerWidth>window.innerHeight
@@ -572,6 +580,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   gesture.onpointerdown=e=>{
     if(!canTune()||e.button!==0||swipe?.contact)return
     swipeWide=wide()
+    swipeType=e.pointerType
     swipe=new RadioSwipe(gesture.clientWidth)
     swipe.begin(e.pointerId,e.clientX,e.clientY)
     suppressClick=false

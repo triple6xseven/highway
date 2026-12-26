@@ -292,6 +292,86 @@ try{
     await picker.waitFor({state:'visible'})
     await picker.locator('[aria-label="Close radio stations"]').evaluate(b=>b.click())
   }
+  // The UI can miss every terminal event without a navigation/blur.
+  // Drop only the browser's real contact end in the fixture; subsequent
+  // primary touch proves the prior native touch group is finished.
+  await resizeOnly(667,375)
+  await page.evaluate(()=>{
+    window.dropRadioTerminals=false
+    window.radioDowns=[]
+    for(const name of ['pointerup','pointercancel','lostpointercapture']){
+      window.addEventListener(name,e=>{
+        if(window.dropRadioTerminals&&e.isTrusted&&e.pointerType==='touch')e.stopImmediatePropagation()
+      },true)
+    }
+    window.addEventListener('pointerdown',e=>{
+      if(e.isTrusted)window.radioDowns.push([e.pointerType,e.isPrimary])
+    },true)
+  })
+  const box=await dial.boundingBox()
+  const origin={id:81,x:box.x+box.width/2,y:box.y+box.height/2}
+  const moved={...origin,x:origin.x-34}
+  const elsewhere={id:82,x:650,y:365}
+  assert(await page.evaluate(({x,y})=>!document.getElementById('radioGesture').contains(document.elementFromPoint(x,y)),elsewhere),'Recovery touch targets outside radio')
+  const touch=(type,...touchPoints)=>native.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const lost=async()=>{
+    await page.evaluate(()=>{window.dropRadioTerminals=true})
+    await touch('touchEnd')
+    await page.evaluate(()=>{window.dropRadioTerminals=false})
+  }
+  const expired=await state()
+  await touch('touchStart',origin)
+  await touch('touchMove',moved)
+  assert.equal(await dial.getAttribute('data-swipe'),'left')
+  await lost()
+  assert.equal(await dial.getAttribute('data-swipe'),'left','Witness that the lost terminal leaves the old swipe armed')
+  await touch('touchStart',elsewhere)
+  assert.equal(await dial.getAttribute('data-swipe'),null,'Fresh primary touch away from the radio retires the abandoned swipe')
+  await touch('touchEnd')
+  assert.deepEqual(await state(),expired,'Abandoned swipe must never tune')
+  await touch('touchStart',origin)
+  await touch('touchMove',moved)
+  await lost()
+  await touch('touchStart',{...origin,id:83})
+  await touch('touchMove',{...moved,id:83})
+  await touch('touchEnd')
+  assert.deepEqual(await state(),{station:'chillsynth',writes:expired.writes+1},'Fresh primary touch directly on radio must rearm, then tune once')
+  assert(await picker.isHidden())
+  assert.equal(await dial.getAttribute('data-swipe'),null)
+  // A real secondary touch is not evidence that the first finger has
+  // lifted. Keep the primary gesture and commit only its own release.
+  const second=await state()
+  await touch('touchStart',origin)
+  await touch('touchMove',{...origin,x:origin.x+35})
+  await touch('touchStart',{...origin,x:origin.x+35},elsewhere)
+  assert.equal(await dial.getAttribute('data-swipe'),'right','Legitimate secondary touch must not cancel the original radio swipe')
+  await touch('touchEnd',{...origin,x:origin.x+35})
+  await touch('touchEnd')
+  assert.deepEqual(await state(),{station:'',writes:second.writes+1})
+  assert(await page.evaluate(()=>radioDowns.some(([type,primary])=>type==='touch'&&!primary)), 'Native secondary touch observed')
+  // An unrelated fresh touch cannot cancel an independent mouse/pen owner.
+  const independent=await state()
+  await page.mouse.move(origin.x,origin.y)
+  await page.mouse.down()
+  await page.mouse.move(origin.x-35,origin.y)
+  assert.equal(await dial.getAttribute('data-swipe'),'left')
+  await touch('touchStart',elsewhere)
+  await touch('touchEnd')
+  assert.equal(await dial.getAttribute('data-swipe'),'left','Touch must not cancel a mouse-owned swipe')
+  await page.mouse.up()
+  assert.deepEqual(await state(),{station:'chillsynth',writes:independent.writes+1})
+  await dial.evaluate((node,{x,y})=>{
+    const pen=(type,px)=>node.dispatchEvent(new PointerEvent(type,{pointerId:211,pointerType:'pen',isPrimary:true,button:0,buttons:1,clientX:px,clientY:y,bubbles:true}))
+    pen('pointerdown',x);pen('pointermove',x+35)
+  },origin)
+  assert.equal(await dial.getAttribute('data-swipe'),'right')
+  await touch('touchStart',elsewhere)
+  await touch('touchEnd')
+  assert.equal(await dial.getAttribute('data-swipe'),'right','Touch must not cancel a pen-owned swipe')
+  await dial.evaluate((node,{x,y})=>node.dispatchEvent(new PointerEvent('pointerup',{pointerId:211,pointerType:'pen',isPrimary:true,button:0,clientX:x+35,clientY:y,bubbles:true})),origin)
+  assert.deepEqual(await state(),{station:'',writes:independent.writes+2})
+  assert(await picker.isHidden())
+
   const beforeArrowKeys=await state()
   await dial.focus()
   await page.keyboard.press('ArrowRight')
@@ -358,7 +438,7 @@ try{
   })
   assert.equal(persisted,'chillsynth')
   await ctx.close()
-  console.log('Radio catalog: 23 live stations and two preserved built-in soundtracks; retired IDs and memory migration, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 23 live stations and two preserved built-in soundtracks; retired IDs and memory migration, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, abandoned primary recovery with secondary/mouse/pen preservation, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})
