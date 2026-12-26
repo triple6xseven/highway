@@ -6,7 +6,7 @@
   max-width:none;max-height:none;overflow:hidden;
   padding:0;border:0;margin:0;
   background:linear-gradient(108deg,#1007297a,transparent 58%);
-  color:#f8f2ff;touch-action:none;
+  color:#f8f2ff;touch-action:pan-y pinch-zoom;
   font-size:clamp(12px,1vw,15px);
 }
 #vinylLab::backdrop{background:transparent}
@@ -36,7 +36,7 @@
 #vinylLab strong{margin-left:7px;flex:auto;font-weight:900;font-size:clamp(22px,1.8vw,28px);font-style:italic;letter-spacing:-.03em}
 #vinylLab strong i{color:#ff81bb}
 #vinylLab button.primary{background:linear-gradient(117deg,#76ffe5,#62ccff);color:#110b28;flex:0 0 24%;height:38px;border-radius:10px}
-#vinylLab [data-do=scroll] {overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#vinylLab [data-do=scroll] {overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;min-height:0;scrollbar-width:thin}
 #vinylLab [data-do=sets],#vinylLab [data-do=edit],#vinylLab [data-do=position] {display:grid;gap:7px}
 #vinylLab .inkBar button{font-size:clamp(11px,1vw,14px)}
 #vinylLab .collections{gap:0;background:#100829;border-radius:8px;padding:3px}
@@ -64,9 +64,9 @@
 #vinylLab .inkLine [data-do=copy]{font-size:12px;flex:1.28}
 #vinylLab .inkLine [data-do=delete]{color:#ff86ae}
 #vinylLab [data-do=faces] button{font-size:12px;height:32px}
-#vinylLab [data-do=type] {min-width:0;color:#fff;font-size:16px;box-sizing:border-box;width:100%;height:34px;
+#vinylLab [data-do=type] {min-width:0;color:#fff;font-size:18px;box-sizing:border-box;width:100%;height:34px;
   padding:0 10px;background:#100d29;border:1px solid #ebcaff55;border-radius:7px;
-  -webkit-user-select:text;user-select:text;touch-action:manipulation}
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
 #vinylLab [data-do=sheet]{width:100%;max-width:100%;border-radius:8px;touch-action:none;cursor:crosshair;}
 #vinylLab .inkPosition{justify-content:space-between;font-size:11px;color:#d9c8ef}
 #vinylLab [data-do=place]{flex:0 0 auto;padding:0 10px;height:26px;font-variant-numeric:tabular-nums;color:#8effed}
@@ -104,4 +104,24 @@
 }
 @media (orientation:landscape) and (max-width:735px){
   #vinylLab {--pane:min(302px,47vw)}
+}
+
+/* The studio's section, not the document, carries interface zoom. Keep the
+   actual text over the browser's focus-zoom threshold even at 80%, including
+   fractional font rounding on a narrow phone. Do not shrink the entry box. */
+html #vinylLab section input[data-do=type][type=text]{
+  font-size:max(18px,calc(18px / var(--interface-scale,1)))
+}
+@media (pointer:coarse){
+  #vinylLab input[data-do=type]{min-block-size:calc(44px / var(--interface-scale,1))}
+}
+/* Some installed browsers resize only the visual viewport for the keyboard.
+   Use that visible band only while editing text at normal page scale. */
+#vinylLab[data-text-keyboard] section{
+  top:calc((var(--ink-visible-top) + 6px) / var(--interface-scale,1));
+  bottom:auto;transform:none;
+  max-height:calc(max(0px,var(--ink-visible-height) - 12px) / var(--interface-scale,1))
+}
+@media (max-aspect-ratio:94/100){
+  #vinylLab[data-text-keyboard] section{transform:translateX(-50%)}
 }

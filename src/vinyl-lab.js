@@ -171,6 +171,9 @@ export function vinylLab(saved,showroom,preview,refresh){
   }
   function apply(){
     try{
+      // The final keyboard/IME update can reach the field before the last
+      // input event. Commit that native value before encoding the design.
+      commitText()
       if(frame){cancelAnimationFrame(frame);redraw()}
       const id=saveDesign(variant,draft,stamp)
       if(id)tune.ink=id
@@ -181,6 +184,39 @@ export function vinylLab(saved,showroom,preview,refresh){
       return
     }
     session.close()
+  }
+  function commitText(){
+    if(!panel?.open||view!=='edit'||active()?.[0]!==typeMark)return
+    const text=by('type'),value=words(text.value)
+    if(text.value!==value)text.value=value
+    if(active()[7]!==value){active()[7]=value;schedule()}
+  }
+  function clearTextViewport(){
+    if(!panel?.hasAttribute('data-text-keyboard'))return
+    delete panel.dataset.textKeyboard
+    panel.style.removeProperty('--ink-visible-top')
+    panel.style.removeProperty('--ink-visible-height')
+  }
+  function fitTextViewport(){
+    const visual=window.visualViewport
+    if(!panel?.open||!visual||Math.abs(visual.scale-1)>.01||window.innerHeight-visual.height<48){
+      clearTextViewport()
+      return
+    }
+    const editing=document.activeElement===by('type')
+    // Keep an already-short layout until the keyboard actually retracts.
+    // Moving Apply between pointerdown and its click could eat that action.
+    if(!editing&&!panel.hasAttribute('data-text-keyboard'))return
+    // Preserve user-requested pinch zoom and native text selection; never
+    // change the viewport meta tag or page scale. Only the editor reflows.
+    panel.dataset.textKeyboard=''
+    panel.style.setProperty('--ink-visible-top',visual.offsetTop+'px')
+    panel.style.setProperty('--ink-visible-height',visual.height+'px')
+    if(!editing)return
+    const scroll=by('scroll'),bounds=scroll.getBoundingClientRect(),entry=by('type').getBoundingClientRect()
+    const scale=Number(document.documentElement.dataset.interfaceSize)/100||1
+    if(entry.bottom>bounds.bottom)scroll.scrollTop+=(entry.bottom-bounds.bottom)/scale
+    else if(entry.top<bounds.top)scroll.scrollTop-=(bounds.top-entry.top)/scale
   }
   function build(){
     panel=document.createElement('dialog')
@@ -211,7 +247,7 @@ export function vinylLab(saved,showroom,preview,refresh){
             </div>
             <div data-do="faces"></div>
             <canvas width="512" height="128" data-do="sheet" aria-label="Drag to place the selected layer"></canvas>
-            <div class="inkPosition"><span data-do="dragHint">Drag above to place</span><input data-do="type" aria-label="Decal text" type="text" maxlength="24" autocomplete="off" spellcheck="false"><button data-do="place" title="Adjust coordinates"></button></div>
+            <div class="inkPosition"><span data-do="dragHint">Drag above to place</span><input data-do="type" aria-label="Decal text" type="text" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done"><button data-do="place" title="Adjust coordinates"></button></div>
             <div class="inkSwatches"><div data-do="colors"></div><input data-do="color" type="color" aria-label="Custom decal color"></div>
             <div class="inkAdjust">
               <label>Size <output data-do="sizeOut"></output><input data-do="size" type="range" min="2" max="160"></label>
@@ -253,13 +289,14 @@ export function vinylLab(saved,showroom,preview,refresh){
       draft.splice(cursor+1,0,b)
       pick(cursor+1,false)
     }
-    by('type').oninput=by('type').oncompositionend=e=>{
-      if(e.isComposing)return
-      const value=words(e.target.value)
-      if(value!==e.target.value)e.target.value=value
-      active()[7]=value
-      schedule()
+    const text=by('type'),viewport=window.visualViewport
+    text.oninput=text.oncompositionend=text.onchange=e=>{
+      if(!e.isComposing)commitText()
     }
+    text.onfocus=fitTextViewport
+    text.onblur=()=>{commitText();fitTextViewport()}
+    viewport?.addEventListener('resize',fitTextViewport)
+    viewport?.addEventListener('scroll',fitTextViewport)
     by('color').oninput=e=>{
       active()[6]=parseInt(e.target.value.slice(1),16)
       updateColor();schedule()
@@ -347,10 +384,11 @@ export function vinylLab(saved,showroom,preview,refresh){
     gestures()
     panel.onkeydown=e=>{
       e.stopPropagation()
-      if(e.key==='Enter'&&e.target===by('type'))e.target.blur()
+      if(e.key==='Enter'&&e.target===by('type')&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur()}
     }
     panel.oncancel=e=>{e.preventDefault();cancel()}
     session=dialogSession(panel,reopening=>{
+      clearTextViewport()
       if(frame)cancelAnimationFrame(frame)
       frame=move=turn=null
       // Preview borrowers are detached by refresh below; closing the draft
