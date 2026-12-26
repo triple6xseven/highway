@@ -1,12 +1,12 @@
-// Offline triage of v8 extended ride logs. Emit only allowlisted fields.
+// Offline triage of v8/v9 extended ride logs. Emit only allowlisted fields.
 import {open} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
 import {newSpikeEvidence,recordSpikeEvidence} from './ride-spike-evidence.mjs'
 import {compareVioletPair} from './violet-ride-compare.mjs'
-import {areas,columns,devices,limit,links,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
+import {areas,columns,devices,limit,links,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,telemetryVersion,rideSchema,telemetryColumns,telemetrySpikeColumns,timingStages,layoutOrientations,screenOrientations,actualProfiles,requestedAA,effectiveAA,pcTiers,inputModes,inputEvents,effectBits,pcBits,views} from '../diagnostics/format.js'
 
 const keys=columns=>Object.fromEntries(columns.map((name,i)=>[name,i]))
-const windowKey=keys(columns), spikeKey=keys(spikeColumns), summaryKey=keys(summaryColumns)
+const windowKey=keys(telemetryColumns), spikeKey=keys(telemetrySpikeColumns), summaryKey=keys(summaryColumns)
 const value=v=>v===null||Number.isSafeInteger(v)&&Math.abs(v)<=99999999999
 const row=(values,fields)=>Array.isArray(values)&&values.length===fields.length&&values.every(value)
 const table=(values,fields,min,max)=>Array.isArray(values)&&values.length>=min&&values.length<=max&&values.every(values=>row(values,fields))
@@ -24,7 +24,7 @@ const unassigned=(total,sim,submit,hud)=>{
 }
 
 const hz=(n,ms)=>ms>0?rounded(1000*n/ms):null
-const bad=()=>{throw new Error('Expected bounded v8 ride NDJSON or a local D1 result export')}
+const bad=()=>{throw new Error('Expected bounded v8/v9 ride NDJSON or a local D1 result export')}
 
 function readRides(source){
   if(Buffer.byteLength(source)>maxBytes)bad()
@@ -44,16 +44,29 @@ function readRides(source){
 }
 
 function checked(entry){
-  if(entry?.version!==version||!buildId(entry.build))bad()
+  const schema=rideSchema(entry?.version)
+  if(!schema||!buildId(entry.build))bad()
   const summary=decode(entry.summary), windows=decode(entry.windows), spikes=decode(entry.spikes)
-  if(!row(summary,summaryColumns)||!table(windows,columns,1,maxWindows)||!table(spikes,spikeColumns,0,maxSpikes))bad()
-  return {build:entry.build,summary,windows,spikes}
+  if(!row(summary,schema.summaryColumns)||!table(windows,schema.columns,1,maxWindows)||!table(spikes,schema.spikeColumns,0,maxSpikes))bad()
+  return {version:entry.version,build:entry.build,summary,windows,spikes}
 }
 
 const positive=n=>Number.isSafeInteger(n)&&n>0
 const nonnegative=n=>Number.isSafeInteger(n)&&n>=0?n:null
 const viewport=(width,height)=>positive(width)&&positive(height)?
   {width,height,orientation:width===height?'square':width>height?'landscape':'portrait'}:null
+const mask=(keys,n)=>Number.isSafeInteger(n)&&n>=0?keys.filter((_,i)=>Math.floor(n/2**i)%2===1):null
+const flag=n=>n===1?true:n===0?false:null
+const extraContext=w=>({
+  orientation:layoutOrientations[w('layoutOrientation')]??null,screenOrientation:screenOrientations[w('screenOrientation')]??null,
+  renderViewport:viewport(w('renderViewportW'),w('renderViewportH')),visualViewport:viewport(w('visualViewportW'),w('visualViewportH')),
+  visualScale:w('visualScale100')==null?null:w('visualScale100')/100,dpr:w('dprNow100')==null?null:w('dprNow100')/100,
+  adaptiveQuality:flag(w('adaptiveEnabled')),actualProfile:actualProfiles[w('actualProfile')]??null,
+  requestedAA:requestedAA[w('requestedAA')]??null,effectiveAA:effectiveAA[w('effectiveAA')]??null,
+  requestedResolutionPct:w('requestedScale100')??null,pcTier:pcTiers[w('pcTier')]??null,
+  activePcFeatures:mask(pcBits,w('pcBits')),activeEffects:mask(effectBits,w('effectBits')),gpuProbes:flag(w('gpuProbes')),
+  cameraFov:tenths(w('cameraFov10')??null),inputMode:inputModes[w('inputMode')]??null
+})
 const context=w=>({
   phase:phases[w('phase')]??null, mode:modes[w('mode')]??null, route:areas[w('area')]??null,
   direction:w('direction')===1?'downhill':w('direction')===-1?'uphill':null,
@@ -64,7 +77,8 @@ const context=w=>({
   // The actual drawing buffer can stay fixed independently of the layout.
   layoutViewport:viewport(w('screenW'),w('screenH')),
   weather:[['rain',w('rain')],['fog',w('fog')],['snow',w('snow')],['storm',w('storm')]]
-    .filter(([,n])=>n>0).map(([name])=>name).join('+')||(w('rain')===null?null:'clear')
+    .filter(([,n])=>n>0).map(([name])=>name).join('+')||(w('rain')===null?null:'clear'),
+  ...(w('layoutOrientation')!==undefined?{telemetry:extraContext(w)}:{})
 })
 const totals={
   windowMs:'windowMs',driveMs:'driveMs',drawIntervals:'drawIntervals',callbacks:'callbacks',
@@ -137,7 +151,7 @@ function cadenceOf(group){
   }
 }
 
-function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
+function triage({version:wireVersion,build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
   let prior
   const s=name=>summary[summaryKey[name]]
   const layoutViewportAtStart=viewport(s('viewportW'),s('viewportH'))
@@ -177,6 +191,27 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     }
     return {kind,atEnd:info,network,coverage,layoutViewportAtPriorSample,layoutChangedSincePriorSample}
   })
+  const extra=wireVersion===telemetryVersion?(()=>{
+    const stages=Object.fromEntries(timingStages.map(k=>[k,{totalMs:null,maxMs:null}]))
+    const counts={draws:0,skips:0,other:0,orientationChanges:0,resizeEvents:0}
+    const events=Object.fromEntries(inputEvents.map(k=>[k,0]))
+    const input={peakHeld:null,peakTouchContacts:null,windowsWithManualDrive:0,windowsWithGasLock:0}
+    const external={hud:{count:0,totalMs:0,maxMs:0},resize:{count:0,totalMs:0,maxMs:0}}
+    for(const values of windows){
+      const w=k=>values[windowKey[k]]
+      for(const [key,field] of [['draws','timedDraws'],['skips','timedSkips'],['other','timedOther'],['orientationChanges','orientationChanges'],['resizeEvents','resizeEvents']])counts[key]=addCounter(counts[key],w(field))
+      for(const k of inputEvents)events[k]=addCounter(events[k],w(k))
+      for(const [name,field] of [['peakHeld','heldInputs'],['peakTouchContacts','touchContacts']])if(Number.isFinite(w(field)))input[name]=Math.max(input[name]??0,w(field))
+      input.windowsWithManualDrive+=+(w('manualDrive')===1);input.windowsWithGasLock+=+(w('gasLock')===1)
+      for(const k of timingStages){const total=w(k+'Total10'),peak=w(k+'Max10'),out=stages[k]
+        if(Number.isFinite(total)&&total>=0)out.totalMs=(out.totalMs??0)+total/10
+        if(Number.isFinite(peak)&&peak>=0)out.maxMs=Math.max(out.maxMs??0,peak/10)
+      }
+      for(const [name,prefix] of [['hud','externalHud'],['resize','externalResize']]){const e=external[name];e.count=addCounter(e.count,w(prefix+'Count'));e.totalMs=w(prefix+'Total10')==null||e.totalMs===null?null:e.totalMs+w(prefix+'Total10')/10;e.maxMs=w(prefix+'Max10')==null||e.maxMs===null?null:Math.max(e.maxMs,w(prefix+'Max10')/10)}
+    }
+    for(const a of Object.values(stages))if(a.totalMs!==null)a.totalMs=rounded(a.totalMs)
+    return {counts,stages,external,events,input,note:'Wall-clock checkpoints; no GPU duration inferred from submission or external wait. Aggregates include only callbacks observed by the recorder.'}
+  })():undefined
   const retainedSpikeEvidence=newSpikeEvidence()
   const largest=spikes.map(values=>{
     const p=name=>values[spikeKey[name]], i=p('window')
@@ -198,13 +233,19 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
       simulationMs:[tenths(before[1]),tenths(after[1])],
       hudMs:[tenths(before[3]),tenths(after[3])],
       callbackWorkMs:[tenths(before[0]),tenths(after[0])],
-      unassignedCallbackMs:[unassigned(...before),unassigned(...after)]
+      unassignedCallbackMs:[unassigned(...before),unassigned(...after)],
+      ...(wireVersion===telemetryVersion?{drawTelemetry:{orientation:layoutOrientations[p('layoutOrientation')]??null,
+        renderViewport:viewport(p('renderViewportW'),p('renderViewportH')),dpr:p('dprNow100')==null?null:p('dprNow100')/100,
+        adaptiveQuality:flag(p('adaptiveEnabled')),actualProfile:actualProfiles[p('actualProfile')]??null,effectiveAA:effectiveAA[p('effectiveAA')]??null,
+        activePcFeatures:mask(pcBits,p('pcBits')),stages:Object.fromEntries(['previous','skipped','current'].map(prefix=>[prefix,
+          Object.fromEntries(timingStages.map(k=>[k,tenths(p(prefix+'_'+k+'10')??null)]))]))}}:{})
     }
   }).sort((a,b)=>(b.gapMs??-1)-(a.gapMs??-1)).slice(0,top)
   return {
+    ...(extra?{telemetry:extra}:{}),
     build, platform:devices[s('platform')]??null, installed:s('installed')===null?null:s('installed')===1, durationMs:s('durationMs'),
     layoutViewportAtStart,dprAtStart:positive(s('dpr100'))?s('dpr100')/100:null,
-    layoutViewportAccounting:"CSS layout viewport at start and window ends; each spike's orientation was not recorded",
+    layoutViewportAccounting:wireVersion===telemetryVersion?'CSS layout, visual and render viewports at window ends; spike orientation sampled at its draw':"CSS layout viewport at start and window ends; each spike's orientation was not recorded",
     outsideAccounting:trustedOutside?'per-callback':'unverified; capped outside values may include skipped callback work',
     latencyAccounting:fresh?'fresh peer RTT only':'unverified; v8 ping may be a room-server heartbeat, a stale RTT or absent',
     boundaries,
@@ -261,7 +302,7 @@ async function main(args){
         const input=await f.readFile('utf8')
         result.push(...(compareViolet?readChecked(input):summarizeRides(input,{fixedOutside,freshPeerBuilds,top})))
       }finally{await f.close()}
-    }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
+    }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8/v9 ride export')}
   }
   console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside,compareViolet==='--compare-violet-policy',confirmedSettings):result,null,2))
 }

@@ -63,6 +63,7 @@ import { TickClock,stepSeconds,presetName,scoreRulesetFor,hasDrive3Rules,hasDriv
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
+import {telemetryVersion} from '../diagnostics/format.js'
 import { installLayout } from './touch-layout.js'
 import {hudLayoutLayer,hudItemVisible} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
@@ -2353,13 +2354,13 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
     report?.samples,city&&p.ridge?Math.round(p.climb):null,
     report?.passStream?.resident??0,report?.passStream?.built??0]
   return {state,details,audio:streams.diagnostics(),transport:transportStats,
-    extra:detailed?{report,g:race,settings:saved,pad:gamepadActive,pair:!!pair?.active,slide:drift,area:rideArea,run:standings.run}:null}
+    extra:detailed?{report,g:race,settings:saved,pad:gamepadActive,pair:!!pair?.active,slide:drift,area:rideArea,run:standings.run,inputMode:control(),inputState:input.diagnostics(),gasLock:assisted}:null}
 },(signal,timing=null)=>{
   world?.measureRide(signal,timing)
   touchLayout.measureRide(timing)
   // Drop stale readings on a deep capture start and release its pending query on stop.
   if(!saved.graphics.telemetry&&(timing?recordRide.wantsGpu:!recordRide.wantsGpu))stats.gpu.reset()
-})
+},telemetryVersion)
 
 const idleRainGeometry=()=>phase==='menu'&&saved.rainFX&&!localLaunch.busy&&!el('quickPicker').open&&!el('summits')?.open
 function animate(now){

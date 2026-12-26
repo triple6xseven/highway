@@ -506,5 +506,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Some browser/PWA resizes cross the aspect boundary without firing
   // either orientation event. A toolbar-only resize keeps its held pedals.
   window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
-  return {clear,restart,recover,pauseHeldPedals,withHeldPedalRestart,motion,recenter,sample,burnout,releaseBurnout,manualDriveActive,changeView,look}
+  return {clear,restart,recover,pauseHeldPedals,withHeldPedalRestart,motion,recenter,sample,burnout,releaseBurnout,manualDriveActive,changeView,look,
+    // Opt-in diagnostics use counts and flags, never pointer IDs, key codes,
+    // touch coordinates or typed content. No extra reads in normal play.
+    diagnostics:()=>({held:held.size,touches:touchContacts.size,drag:!!drag,wheel:wheel?.id!=null,manual:manualDriveActive()})}
 }
