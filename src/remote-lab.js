@@ -6,15 +6,15 @@ const node=(tag,id,label)=>{const n=document.createElement(tag);if(id)n.id=id;if
 const button=(id,label)=>{const n=node('button',id,label);n.type='button';return n}
 const option=(select,text,value)=>select.add(new Option(text,String(value)))
 
-export function installRemoteLab({build,world,settings,phone,deviceTier,quality,available,repaint}){
+export function installRemoteLab({build,world,settings,phone,deviceTier,quality,available=()=>false,operatorAvailable=available,controllerOnly=false,repaint=()=>{}}){
   const host=document.getElementById('developerMenu')
   const box=node('div','remoteLab'),heading=node('strong',null,'Live device lab')
-  const explanation=node('p',null,'Temporary solo benchmark using the existing renderer and physics, without the normal HUD or audio. Controls only a disposable in-game car. No saves, records, screenshots or device access. Start on the controller, then paste its code on the test device. Commands expire after five minutes.')
+  const explanation=node('p',null,controllerOnly?'Renderer-free controller. Open the game on the test device, join with the one-time code and grant local permission. This page never loads a game scene, touches a save, or grants device access.':'Temporary solo benchmark using the existing renderer and physics, without the normal HUD or audio. Controls only a disposable in-game car. No saves, records, screenshots or device access. Start on the controller, then paste its code on the test device. Commands expire after five minutes.')
   const create=button('remoteLabCreate','Create controller code')
   const invite=node('textarea','remoteLabInvite');invite.readOnly=true;invite.rows=2;invite.hidden=true;invite.setAttribute('aria-label','One-time controller code')
   const copy=button('remoteLabCopy','Copy code');copy.hidden=true
   const code=node('input','remoteLabCode');code.type='text';code.autocomplete='off';code.spellcheck=false;code.autocapitalize='none';code.maxLength=72;code.placeholder='One-time controller code';code.setAttribute('aria-label','Controller code')
-  const join=button('remoteLabJoin','Join test session')
+  const join=button('remoteLabJoin','Join test session');join.hidden=controllerOnly;code.hidden=controllerOnly
   const allow=button('remoteLabAllow','Allow test control');allow.hidden=true
   const stop=button('remoteLabDisconnect','Disconnect');stop.hidden=true
   const state=node('p','remoteLabState','Disconnected');state.setAttribute('role','status')
@@ -66,15 +66,15 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
     setOperatorBusy(false);showResult(comparisonSummary(value),value);state.textContent='Comparison: '+value.reason
   })
   const link=remoteSession({build,
-    canAllow:()=>available(),
+    canAllow:()=>!controllerOnly&&available(),
     onState(s){
       state.textContent=s.reason||({connecting:'Connecting controller…',waiting:'Waiting for test device',pairing:'Connecting…',authenticating:'Checking both pairing proofs…',consent:s.role==='device'?'Controller verified. Allow it to control a disposable test car.':'Waiting for permission on the test device',active:'Connected · expires in five minutes',closed:'Disconnected'}[s.state]||s.state)
       const idle=s.state==='closed'||s.state==='idle'
-      create.disabled=join.disabled=code.disabled=!idle
+      create.disabled=!idle;join.disabled=code.disabled=controllerOnly||!idle
       invite.hidden=copy.hidden=!(s.role==='operator'&&s.state==='waiting')
       if(s.code)invite.value=s.code
       else invite.value=''
-      allow.hidden=!(s.role==='device'&&s.state==='consent')
+      allow.hidden=controllerOnly||!(s.role==='device'&&s.state==='consent')
       stop.hidden=idle
       actions.hidden=!(s.role==='operator'&&s.state==='active')
       if(s.state==='active'&&s.role==='device')show()
@@ -94,15 +94,15 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
       showResult(msg.data??{})
     }
   })
-  create.onclick=()=>{if(!available()){state.textContent='Open Settings from Solo Home first.';return}clearResult();link.operator()}
+  create.onclick=()=>{if(!operatorAvailable()){state.textContent='Open Settings from Solo Home first.';return}clearResult();link.operator()}
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(invite.value);state.textContent='Code copied; send it to the test device.'}catch{invite.select();state.textContent='Select and copy the code manually.'}}
   join.onclick=()=>{
-    if(!available()){state.textContent='Open Settings from Solo Home first.';return}
+    if(controllerOnly||!available()){state.textContent='A real game scene in Solo Home is required to join.';return}
     const value=code.value;code.value='';clearResult()
     if(!link.join(value))state.textContent='Invalid controller code.'
   }
   allow.onclick=async()=>{
-    if(!available()){link.stop('Local conditions changed');return}
+    if(controllerOnly||!available()){link.stop('Local conditions changed');return}
     const ticket=epoch;allow.disabled=true
     try{
       const {createLabDrive}=await import('./remote-lab-drive.js')
@@ -140,7 +140,7 @@ export function installRemoteLab({build,world,settings,phone,deviceTier,quality,
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&link.role==='device')link.stop('Device backgrounded')})
   let width=innerWidth,height=innerHeight
   window.addEventListener('resize',()=>{if((width!==innerWidth||height!==innerHeight)&&link.role==='device'&&link.active)link.stop('Viewport changed');width=innerWidth;height=innerHeight})
-  document.getElementById('canvas').addEventListener('webglcontextlost',()=>{if(link.role==='device')link.stop('Graphics context lost')})
+  document.getElementById('canvas')?.addEventListener('webglcontextlost',()=>{if(link.role==='device')link.stop('Graphics context lost')})
   return {
     frame(now){if(link.role!=='device'||!link.active)return false
       if(!available()){link.stop('Local conditions changed');return false}

@@ -12,7 +12,7 @@ const bridge=process.env.VITE_HIGHWAY_BRIDGE
 assert.match(bridge??'',/^ws:\/\/127\.0\.0\.1:\d+\/v1\/$/,'build and run with loopback relay')
 const relay=await localRelay(),root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
-const browsers=[],errors=[],writes=[]
+const browsers=[],errors=[],writes=[],operatorRequests=[]
 try{
   const [addr]=server.resolvedUrls.local,origin=new URL(addr).origin
   const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
@@ -21,21 +21,34 @@ try{
     browsers.push(browser)
     const ctx=await browser.newContext({...mobile?phone:{},viewport:mobile?{width:667,height:308}:{width:920,height:700},
       deviceScaleFactor:1,serviceWorkers:'block'})
-    await ctx.route('**/*',r=>{if(r.request().method()!=='GET')writes.push(r.request().method());return new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort()})
+    await ctx.route('**/*',r=>{if(!mobile)operatorRequests.push(new URL(r.request().url()).pathname);if(r.request().method()!=='GET')writes.push(r.request().method());return new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort()})
     await ctx.routeWebSocket('**/*',s=>s.url().startsWith(bridge)?relay.upgrade(s):s.close())
-    await ctx.addInitScript(()=>{
+    await ctx.addInitScript(mobile=>{
+      if(!mobile){
+        HTMLCanvasElement.prototype.getContext=function(){throw Error('Controller attempted to load a renderer')}
+        Storage.prototype.getItem=Storage.prototype.setItem=function(){throw Error('Controller accessed a game save')}
+        return
+      }
       Object.defineProperty(navigator,'onLine',{value:false})
       Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
         variant:0,view:'chase',control:'touch',handling:'sport',weather:'clear',
         cityPark:{x:684,z:-678,altitude:0,azimuth:0,spot:'glass',ridge:0,climb:0},
         graphics:{adaptiveQuality:false,target:'30',resolution:60,aa:'fxaa'}}))
-    })
+    },mobile)
     const p=await ctx.newPage();p.setDefaultTimeout(90000)
     p.on('pageerror',e=>errors.push(e.message))
-    await p.goto(addr);await p.waitForFunction(()=>window.highwayReport?.().draws>0)
-    await p.locator('#settings').click()
-    for(let i=0;i<10;i++)await p.locator('#helpTab').click()
+    if(mobile){
+      await p.goto(addr);await p.waitForFunction(()=>window.highwayReport?.().draws>0)
+      await p.locator('#settings').click()
+      for(let i=0;i<10;i++)await p.locator('#helpTab').click()
+    }else{
+      await p.goto(new URL('device-lab.html',addr).href)
+      await p.locator('#controllerBuild').waitFor({state:'visible'})
+      assert.equal(await p.locator('canvas').count(),0)
+      assert.equal(await p.locator('#remoteLabJoin').isVisible(),false)
+      assert.equal(await p.locator('#remoteLabAllow').isVisible(),false)
+    }
     await p.locator('#remoteLab').waitFor({state:'visible'})
     return p
   }
@@ -141,6 +154,35 @@ try{
   await device.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
   assert.equal(await el(device,'remoteLabOverlay').isVisible(),false)
   assert.deepEqual(await snapshot(device),before)
+  // Regression for the exact cloud-browser failure: the game shell opens
+  // Settings but the renderer cannot initialize. Creating a code is a
+  // controller operation, whereas joining a test device must stay blocked.
+  const fallbackContext=await browsers[0].newContext({viewport:{width:920,height:700},serviceWorkers:'block'})
+  await fallbackContext.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort())
+  await fallbackContext.routeWebSocket('**/*',s=>s.url().startsWith(bridge)?relay.upgrade(s):s.close())
+  await fallbackContext.addInitScript(()=>{
+    const context=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:context.call(this,type,...args)}
+    Object.defineProperty(navigator,'onLine',{value:false})
+    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',muted:true}))
+  })
+  const fallback=await fallbackContext.newPage();fallback.setDefaultTimeout(45000)
+  await fallback.goto(addr)
+  await el(fallback,'settings').click()
+  for(let i=0;i<10;i++)await el(fallback,'helpTab').click()
+  await el(fallback,'remoteLabCreate').click()
+  await el(fallback,'remoteLabInvite').waitFor({state:'visible'})
+  assert.match(await el(fallback,'remoteLabInvite').inputValue(),/^[a-f0-9]{72}$/)
+  await el(fallback,'remoteLabDisconnect').click()
+  await el(fallback,'remoteLabCode').fill('f'.repeat(72))
+  await el(fallback,'remoteLabJoin').click()
+  assert.match(await el(fallback,'remoteLabState').textContent(),/real game scene/)
+  assert.equal(await el(fallback,'remoteLabAllow').isVisible(),false)
+  await fallbackContext.close()
+  console.log('Game shell without WebGL creates controller invite; device join stays blocked.')
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[])
+  assert(operatorRequests.some(x=>x.endsWith('/device-lab.html')))
+  assert(!operatorRequests.some(x=>/three-|\/index-|remote-lab-drive|\/view-|\.wasm$|\.mp3$|\.ogg$/.test(x)),'Controller downloaded a renderer or game asset')
+  console.log('Renderer-free operator fetched',operatorRequests)
   console.log('Local consent, legal teleport, two route sweeps, comparison, Stop, background and storage isolation passed.')
 }finally{for(const b of browsers)await b.close();await server.close()}

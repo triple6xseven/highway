@@ -2365,6 +2365,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 },telemetryVersion)
 
 remoteLab=installRemoteLab({build:__RIDE_BUILD__,world:()=>world,settings:()=>saved.graphics,phone:!!(device.ios||device.android),deviceTier:device.tier,quality:()=>saved.quality,
+  operatorAvailable:()=>phase==='settings'&&saved.quickMode==='solo'&&!document.hidden&&!pair?.active&&!split&&!race.match&&!race.openLAN&&!replay.active&&!recordRide.active,
   available:()=>phase==='settings'&&saved.quickMode==='solo'&&!!world&&!lost&&!document.hidden&&!pair?.active&&!split&&!race.match&&!race.openLAN&&!replay.active&&!recordRide.active,
   repaint:()=>{dirtyFrame=true;last=0;idleTime=0}})
 
