@@ -59,7 +59,7 @@
 #rideStations b,#rideStations small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
 #rideStations b{font-size:14px;font-weight:600}
 #rideStations small{color:#b4a8cc;font-size:11px;font-weight:500;letter-spacing:.1px;margin:1px 0 0;text-transform:none}
-#rideStations button[data-id^="flux-"] b{
+#rideStations button:is([data-id^="flux-"],[data-local-track]) b{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   white-space:normal
 }

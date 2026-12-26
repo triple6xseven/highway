@@ -31,7 +31,19 @@ export function installStreams({saved,radio,save,sync,notify}){
     <button id="menuRadioNext" type="button" aria-label="Next radio station"><svg aria-hidden="true"><use href="#i-next"/></svg></button>`
   document.getElementById('grid')?.append(menuRadio)
   const menuSelect=menuRadio.querySelector('select'),menuName=menuRadio.querySelector('b'),menuStatus=menuRadio.querySelector('small span')
-  for(const id of ids)menuSelect.add(new Option(stations[id]?.label||'Local soundtrack',id))
+  menuSelect.add(new Option('Local soundtrack',''))
+  const groups=new Map()
+  for(const [id,station] of Object.entries(stations)){
+    const label=station.localTrack?(station.collection||'Originals')+' · Offline':'Live radio'
+    let group=groups.get(label)
+    if(!group){
+      group=document.createElement('optgroup')
+      group.label=label
+      groups.set(label,group)
+      menuSelect.append(group)
+    }
+    group.append(new Option(station.label,id))
+  }
   menuRadio.firstElementChild.onclick=()=>step(-1)
   menuRadio.lastElementChild.onclick=()=>step(1)
   menuSelect.onchange=()=>select(menuSelect.value)

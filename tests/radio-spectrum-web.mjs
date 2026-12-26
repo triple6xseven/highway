@@ -9,6 +9,8 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
 import {chromium,devices} from 'playwright'
+import {radioStations} from '../src/radio-stations.js'
+const offlineOriginals=Object.keys(radioStations).filter(id=>radioStations[id].localTrack)
 const root=fileURLToPath(new URL('../',import.meta.url)),req=createRequire(import.meta.url)
 const cache=await mkdtemp(join(tmpdir(),'radio-spectrum-'))
 const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,logLevel:'error',
@@ -40,7 +42,7 @@ try{
     })
     const page=await context.newPage()
     await page.goto(origin+'/spectrum-fixture')
-    const result=await page.evaluate(async({mobile})=>{
+    const result=await page.evaluate(async({mobile,offlineOriginals})=>{
       const check=(pass,reason)=>{if(!pass)throw Error(reason)}
       let online=true
       Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>online})
@@ -152,13 +154,13 @@ try{
       check(count()===1,'Visible again')
       online=false;dispatchEvent(new Event('offline'))
       check(count()===0&&!sample(420).active,'Offline returns silent visuals even with fallback audio')
-      // A network failure must not impersonate a live stream. The three
+      // A network failure must not impersonate a live stream. The
       // published offline originals, however, really play through the local
       // gain and can be analyzed without creating a media/PCM connection.
       const priorPlay=playCalls,priorWorkers=workers.length
       const originals=[]
       let previousTap=null
-      for(const [i,id] of ['iron-circuit','black-signal','ghost-port'].entries()){
+      for(const [i,id] of offlineOriginals.entries()){
         const button=document.querySelector('#rideStations [data-id="'+id+'"]')
         check(button&&button.dataset.localTrack===id,'Missing original station '+id)
         button.click()
@@ -174,21 +176,21 @@ try{
       }
       online=true
       streams.chooseLocal();sync()
-      sample(580)
+      sample(460+offlineOriginals.length*40)
       check(frame.active&&analyserNodes.at(-1).owner===localGain&&radio.music,'Existing local soundtrack uses its music-only gain')
       saved.levels.music=0;streams.volume()
-      check(count()===0&&!sample(620).active,'Zero fader detaches tap without stealing output')
-      saved.levels.music=100;streams.volume();sample(660)
+      check(count()===0&&!sample(500+offlineOriginals.length*40).active,'Zero fader detaches tap without stealing output')
+      saved.levels.music=100;streams.volume();sample(540+offlineOriginals.length*40)
       check(count()===1,'Positive fader resumes local analysis')
       streams.visibility(phase,true)
-      check(count()===0&&!sample(700).active,'Pagehide releases and late samples cannot reopen')
+      check(count()===0&&!sample(580+offlineOriginals.length*40).active,'Pagehide releases and late samples cannot reopen')
       streams.close()
       check(count()===0&&masterGain.edges.has(speaker)&&localGain.edges.has(speaker),'Closing does not cut an unrelated output edge')
       return {mobile,creates,reads,playCalls,started,stops,workerCloses,originals,frameStable:frame.bands===fixed}
-    },{mobile})
+    },{mobile,offlineOriginals})
     console.log(result)
     assert.equal(result.frameStable,true)
-    assert.deepEqual(result.originals,['iron-circuit','black-signal','ghost-port'])
+    assert.deepEqual(result.originals,offlineOriginals)
     assert.deepEqual(unexpected,[],'No external streams or metadata accessed')
     await context.close()
   }

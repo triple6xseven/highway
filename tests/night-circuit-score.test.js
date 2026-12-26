@@ -29,13 +29,15 @@ function score(track){
 }
 
 test('each 48-bar original station has its own tempo, instrumentation, rhythm and evolving form',()=>{
-  assert.deepEqual(nightCircuitTrackIds,['iron-circuit','black-signal','ghost-port'])
-  assert.deepEqual(nightCircuitTrackIds.map(id=>Math.round(15/nightCircuitStepLength[id])),[136,108,148])
-  const signatures=[]
+  assert.deepEqual(nightCircuitTrackIds,['iron-circuit','black-signal','ghost-port',
+    'sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay',
+    'drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity'])
+  assert.deepEqual(nightCircuitTrackIds.map(id=>Math.round(15/nightCircuitStepLength[id])),[136,108,148,96,84,112,78,102,132,124,154,142,166])
+  const signatures=[],pitches=[],rhythms=[],forms=[]
   for(const track of nightCircuitTrackIds){
     const a=score(track),b=score(track)
     assert.deepEqual(a.events,b.events,'deterministic native score')
-    assert(a.events.length>3000&&a.events.length<28000)
+    assert(a.events.length>1500&&a.events.length<28000,`${track}: ${a.events.length} events`)
     assert.equal(a.bars.length,48)
     const perBar=a.bars.map((n,i)=>n-(a.bars[i-1]??0))
     assert(new Set(perBar).size>=8,'not a one-bar repeating beat')
@@ -48,9 +50,17 @@ test('each 48-bar original station has its own tempo, instrumentation, rhythm an
     }
     assert.equal(voices.size,12,'all original fixed voices are available')
     signatures.push(a.events.filter(e=>e[0]==='classicKick'&&e[1]==='pitch').slice(0,40).map(e=>[e[2],e[3]]))
+    // Normalize timing and pitch to compare score content, not merely tempo.
+    const step=nightCircuitStepLength[track]
+    pitches.push(a.events.filter(e=>e[0]==='lead'&&e[1]==='pitch').map(e=>Math.round(12*Math.log2(e[2]/440))))
+    const kickSteps=a.events.filter(e=>e[0]==='classicKick'&&e[1]==='pitch').map(e=>Math.round(e[3]/step))
+    rhythms.push(kickSteps)
+    forms.push(perBar)
     console.log(track, 'duration seconds', (nightCircuitStepLength[track]*nightCircuitLoopSteps).toFixed(2), 'events',a.events.length)
   }
-  for(let i=0;i<signatures.length;i++)for(let j=i+1;j<signatures.length;j++)assert.notDeepEqual(signatures[i],signatures[j])
+  for(let i=0;i<signatures.length;i++)for(let j=i+1;j<signatures.length;j++){
+    for(const pair of [signatures,pitches,rhythms,forms])assert.notDeepEqual(pair[i],pair[j])
+  }
 })
 
 // A mock audio graph, not a second sound engine. Ensure radio clock routing,

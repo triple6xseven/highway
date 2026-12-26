@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
 import {chromium,devices} from 'playwright'
 import {stationArt} from '../src/station-art.js'
+import {radioStations} from '../src/radio-stations.js'
 const root=fileURLToPath(new URL('../',import.meta.url)),req=createRequire(import.meta.url)
 const photos=process.argv.find(s=>s.startsWith('--photos='))?.slice(9)
 const path=stationArt('ebsm').match(/<path d="([^"]+)"/)[1]
@@ -69,6 +70,8 @@ try{
           noOverlap:buttons[0].right<=buttons[1].left+1,buttons}
       })
       assert(header.sameSun&&header.mark.every(v=>v>=20)&&header.fits&&header.noOverlap&&header.buttons.every(x=>x.hit),JSON.stringify({label,header}))
+      assert.deepEqual(await page.locator('#rideStations [data-local-track]').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),
+        Object.keys(radioStations).filter(id=>radioStations[id].localTrack),label+' must offer every offline channel in the real HUD')
       if(photos)await page.locator('#radioPicker').screenshot({path:join(photos,label+'-all.png')})
       await page.locator('#rideNightCircuit')[mobile?'tap':'click']();await settle()
       const filtered=await page.evaluate(()=>{
@@ -84,7 +87,7 @@ try{
       const originals=new Set(['iron-circuit','black-signal','ghost-port'])
       assert.equal(filtered.ids.length,11,JSON.stringify({label,filtered}));assert.deepEqual(new Set(filtered.ids.slice(0,3)),originals)
       assert(filtered.ids.includes('ebsm')&&filtered.ids.includes('horrorsynth')&&filtered.hidden>0)
-      assert.equal(filtered.visibleHidden,0);assert.equal(filtered.settings,'true');assert(filtered.firstThreeAboveFold,label+' should show all three originals without scrolling')
+      assert.equal(filtered.visibleHidden,0);assert.equal(filtered.settings,'true');assert(filtered.firstThreeAboveFold,label+' should show the three Night Circuit originals without scrolling')
       if(photos)await page.locator('#radioPicker').screenshot({path:join(photos,label+'-night.png')})
       console.log(JSON.stringify({label,header,filtered}))
       await page.locator('#rideNightCircuit')[mobile?'tap':'click']()

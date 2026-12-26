@@ -477,7 +477,9 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 **Garage → Finish → Nitro look** changes the exhaust and trail on the current car. Keep Stock or pick a custom color and a bubble, butterfly, heart or star trail. These choices do not change boost power and are not sent to multiplayer drivers. Changing a choice is silent; **Preview nitro** plays one short burst using your sound settings.
 
-### Live radio
+### Radio and original synth stations
+
+Afterglow Originals includes **Sunset Drive** (Sunset Relay, Violet Coast, Neon Horizon, Lunar Drive and Afterhours Bay) and **Drift Fuel** (Drift Pulse, Apex Current, Redline Signal, Midnight Boost and Asphalt Velocity). Ten distinct original 48-bar synth arrangements play fully offline through the existing audio graph (78–166 BPM); choose them from either station picker. No downloads or extra audio voices are needed. The 26 previous station IDs remain in their original order.
 
 iOS decodes the MP3 stream continuously in a dedicated worker with a bounded Web Audio queue. The prebuilt module ships in the offline bundle. Run `npm run radio` with Rust and the `wasm32-unknown-unknown` target to rebuild it. During playback, `highwayReport().radio` reports scheduled audio in milliseconds and iOS underruns.
 

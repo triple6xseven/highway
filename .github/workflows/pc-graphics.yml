@@ -31,6 +31,9 @@ jobs:
           node tests/lens-optics-render.mjs
           node tests/title-optics-live.mjs
         timeout-minutes: 9
+      - name: Original synth stations and shared audio graph
+        run: node tests/synth-stations-live.mjs
+        timeout-minutes: 4
       - name: Real City frame restoration with PC on/off
         run: node tests/pc-city-render.mjs
         timeout-minutes: 3

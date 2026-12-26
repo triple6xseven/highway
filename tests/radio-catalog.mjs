@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium,devices} from 'playwright'
 import {createServer} from 'vite'
 import {radioStations,stationURL} from '../src/radio-stations.js'
+import {stationArt} from '../src/station-art.js'
 
 // Default: deterministic browser test without third-party calls.
 // --live: additionally check the provider with the same worker iOS uses.
@@ -9,8 +10,13 @@ const legacy=['chillsynth','plaza','chillhop','nightride','datawave','spacesynth
   'd-notive','darksynth','horrorsynth','ebsm','rekt','rektify','rektory']
 const ids=Object.keys(radioStations)
 const added=ids.filter(id=>id.startsWith('flux-'))
-const originals=['iron-circuit','black-signal','ghost-port']
-assert.deepEqual(ids.slice(-3),originals)
+const sunset=['sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay']
+const drift=['drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
+const originals=['iron-circuit','black-signal','ghost-port',...sunset,...drift]
+assert.deepEqual(ids,[...legacy,...added,...originals])
+assert.deepEqual(sunset.map(id=>radioStations[id].collection),Array(5).fill('Sunset Drive'))
+assert.deepEqual(drift.map(id=>radioStations[id].collection),Array(5).fill('Drift Fuel'))
+assert.equal(new Set([...ids,'classic','afterglow'].map(stationArt)).size,ids.length+2,'Every station owns its unique emblem')
 for(const id of originals){assert.equal(stationURL(id),null);assert.equal(radioStations[id].localTrack,id)}
 assert.deepEqual(ids.slice(0,legacy.length),legacy)
 assert.equal(added.length,10)
@@ -342,16 +348,25 @@ try{
     assert.equal(await readout.locator('small').textContent(),'LOCAL')
     assert.equal(await readout.locator('strong').textContent(),radioStations[id].label)
     assert.match(await recovered.textContent(),/Original · Offline ready/)
+    assert.equal(await readout.locator('svg path').getAttribute('d'),stationArt(id).match(/<path d="([^"]+)"/)[1])
+    assert.equal(await page.locator('#rideStations [data-id="'+id+'"]').getAttribute('aria-pressed'),'true')
+  }
+  await dial.evaluate(b=>b.click())
+  for(const [width,height] of [[320,568],[667,375],[568,320]]){
+    await page.setViewportSize({width,height})
+    const clipped=await page.locator('#rideStations [data-local-track] b').evaluateAll(nodes=>
+      nodes.filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.textContent))
+    assert.deepEqual(clipped,[],width+'x'+height+' original names must fit')
   }
   assert.deepEqual(await page.evaluate(()=>({played:radioTest.stats.played.length,metadata:radioTest.stats.metadata.length})),before)
   const persisted=await page.evaluate(async()=>{
     const {radioPreset}=await import('/src/radio-preset.js')
-    const saved={radioPreset:'ghost-port'};const p=radioPreset(saved)
+    const saved={radioPreset:'asphalt-velocity'};const p=radioPreset(saved)
     p.orbital(true);return saved.station
   })
-  assert.equal(persisted,'ghost-port')
+  assert.equal(persisted,'asphalt-velocity')
   await ctx.close()
-  console.log('Radio catalog: 26 stations including three original offline channels, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 36 stations including thirteen original offline channels, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})
