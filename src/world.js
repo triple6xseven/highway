@@ -1070,18 +1070,19 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
           if(candidate.row>=0)pcMotionTaps+=pcMotion.observeInstanceRoad(3+i,candidate.mesh,candidate.row,candidate,candidate.owner,candidate.epoch)
         }
       }else if(!pcMotionEnabled)clearPcMotion()
-      const shadowPrepass=!!u.pcHeavyEffects.value&&!menu&&!studio&&shadowStrength>0&&u.shadowRange.value>38
-        ?()=>pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength):undefined
-      if(!shadowPrepass&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
-      const passFrame=course&&u.pcDynamicReflection.value&&!menu&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05
-        ?touge?.reflectionFrame():null
-      const reflectionEnabled=!!passFrame?.sources.length
+      const castSun=!!u.pcHeavyEffects.value&&!menu&&!studio&&shadowStrength>0&&u.shadowRange.value>38
+      const canReflect=course&&u.pcDynamicReflection.value&&!menu&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05
+      const passFrame=course&&(canReflect||castSun&&u.pcFullEffects.value)?touge?.reflectionFrame():null
+      const reflectionEnabled=canReflect&&!!passFrame?.sources.length
       if(!reflectionEnabled&&pcPassReflectActive){pcEnvironment.dispose();pcPassReflectActive=false}
       else if(reflectionEnabled)pcPassReflectActive=true
-      const prepass=reflectionEnabled?()=>{
-        shadowPrepass?.()
-        pcEnvironment.draw(true,scene,camera,hero,{passSources:passFrame.sources,frame:passFrame,time:race.time,epoch:race.warps})
-      }:shadowPrepass
+      if(!castSun&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
+      const prepass=castSun||reflectionEnabled?()=>{
+        if(castSun)pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength,
+          u.pcFullEffects.value?passFrame:null)
+        if(reflectionEnabled)pcEnvironment.draw(true,scene,camera,hero,{passSources:passFrame.sources,frame:passFrame,time:race.time,epoch:race.warps})
+        if(castSun&&passFrame&&u.pcFullEffects.value)touge.shadowReceivers()
+      }:undefined
       if(u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
         lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
       lens.draw(scene,camera,fromSeat?rush*.48:rush,

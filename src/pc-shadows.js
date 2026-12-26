@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Two overlapping view-depth slices. Explicit opaque vehicles and a bounded
-// static subset of actual City structures/near trees may cast. No terrain,
+// static subset of actual City structures/near trees and pass side faces may cast. No terrain,
 // water, fade, skyline or contact-blob proxies. Receivers use WORLD positions.
 const split=18,blend=2,far=56,mapSize=512,lightDepth=256
 const nearBounds=[.1,split+blend],farBounds=[split-blend,far]
@@ -130,6 +130,23 @@ export const pcSurfaceShadowGLSL=`
   }
 `
 
+// Production receiver for the ordinary vertex-colored pass body. Do not
+// copy its paint/visibility callbacks into the depth caster. The lit shader
+// retains its original color pipeline and only attenuates direct sunlight.
+export function passShadowReceiver(material,uniforms){
+  const before=material.onBeforeCompile,key=material.customProgramCacheKey()+'-pc-pass-shadow-v1'
+  material.customProgramCacheKey=()=>key
+  material.onBeforeCompile=function(shader,renderer){
+    before.call(this,shader,renderer)
+    for(const name of ['pcShadowReady','pcShadowStrength','pcShadowNear','pcShadowFar','pcShadowNearView','pcShadowFarView'])shader.uniforms[name]=uniforms[name]
+    shader.vertexShader='varying vec3 pcPassWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',
+      'pcPassWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
+    shader.fragmentShader='varying vec3 pcPassWorld;\n'+pcShadowGLSL+pcSurfaceShadowGLSL+shader.fragmentShader
+      .replace('#include <color_fragment>','#include <color_fragment>\nvec3 pcPassDX=dFdx(pcPassWorld),pcPassDY=dFdy(pcPassWorld);\ndiffuseColor.rgb*=pcSurfaceShadow(pcPassWorld,pcPassDX,pcPassDY);')
+  }
+  return material
+}
+
 // A projection fitted to an actual camera-frustum slice, including the
 // framing offset used by the road and City cameras. No changes to the game
 // camera. Snap the light-space window centre to a texel on the WORLD grid.
@@ -222,6 +239,32 @@ export function cityShadowGeometry(cpu){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(out.slice(0,at),3));g.computeBoundingBox()
   return g
 }
+// The pass owner nominates only ordinary static, vertex-colored body
+// sections. Use the complete immutable index, not a camera-dependent draw
+// range. Filter terrain, low rails, roofs and degenerate triangles; retain
+// actual substantial near-vertical walls/structures (not replacement boxes).
+// All-or-nothing per section; never manufacture a partial wall.
+export function passShadowGeometry(cpu){
+  const p=cpu?.attributes.position,idx=cpu?.index
+  if(p?.itemSize!==3||!p.array||!idx?.array||idx.count/3>B.sourceTriangles||
+    cpu.attributes.eclipseId||cpu.attributes.bassSignal||cpu.morphAttributes.position?.length)return null
+  const src=p.array,index=idx.array,out=new Float32Array(Math.min(B.tileCapacity,idx.count/3)*9)
+  let at=0
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,ay=src[a+1],by=src[b+1],cy=src[c+1]
+    if(Math.max(ay,by,cy)-Math.min(ay,by,cy)<.9)continue
+    const ux=src[b]-src[a],uy=by-ay,uz=src[b+2]-src[a+2],vx=src[c]-src[a],vy=cy-ay,vz=src[c+2]-src[a+2]
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,area2=nx*nx+ny*ny+nz*nz
+    if(!(area2>.06&&ny*ny<.36*area2))continue
+    if(at+9>out.length)return null
+    out[at++]=src[a];out[at++]=ay;out[at++]=src[a+2]
+    out[at++]=src[b];out[at++]=by;out[at++]=src[b+2]
+    out[at++]=src[c];out[at++]=cy;out[at++]=src[c+2]
+  }
+  if(!at)return null
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(out.slice(0,at),3));g.computeBoundingBox()
+  return g
+}
 function cityTile(mesh){
   const cpu=mesh.userData.source||mesh.geometry
   // Only actual City tile owners (not a similarly coloured prop, ridge or
@@ -237,7 +280,7 @@ function cityTrees(mesh){
     mat.vertexShader.includes('v=(instanceMatrix*vec4(position,1.)).xyz;')&&
     mat.fragmentShader.includes('if(dissolve(d,.37*reach,.61*reach))discard;')&&Number.isFinite(mat.uniforms.reach?.value)
 }
-function zeroEnvironment(){return {candidates:0,tiles:0,treeInstances:0,draws:0,triangles:0,nearDraws:0,farDraws:0,nearTriangles:0,farTriangles:0,sourceTriangles:0,built:0,cacheBytes:0}}
+function zeroEnvironment(){return {candidates:0,tiles:0,passSections:0,passTriangles:0,treeInstances:0,draws:0,triangles:0,nearDraws:0,farDraws:0,nearTriangles:0,farTriangles:0,sourceTriangles:0,built:0,cacheBytes:0}}
 function makeEnvironmentCasterPass(scene){
   const cache=new Map(),trees=new Map(),admitted=[],candidates=[],rows=[]
   const frusta=[new T.Frustum(),new T.Frustum()],matrices=[new T.Matrix4(),new T.Matrix4()]
@@ -254,7 +297,7 @@ function makeEnvironmentCasterPass(scene){
     fragmentShader:'varying vec3 point;uniform vec3 eye;uniform float radius;void main(){if(distance(eye,point)>=radius)discard;gl_FragColor=vec4(0.);}'})
   const maskBox=b=>(frusta[0].intersectsBox(b)?1:0)|(frusta[1].intersectsBox(b)?2:0)
   const maskSphere=s=>(frusta[0].intersectsSphere(s)?1:0)|(frusta[1].intersectsSphere(s)?2:0)
-  let frame=0,stats=zeroEnvironment(),rejected=new WeakSet()
+  let frame=0,stats=zeroEnvironment(),rejected=new WeakSet(),passKey,passRoute
   function own(proxy){
     proxy.visible=false;proxy.frustumCulled=false;proxy.matrixAutoUpdate=false
     proxy.onBeforeRender=()=>{material.uniforms.radius.value=proxy.userData.radius;material.uniformsNeedUpdate=true}
@@ -281,33 +324,41 @@ function makeEnvironmentCasterPass(scene){
     if(mask&2){stats.farDraws++;stats.farTriangles+=count}
     return true
   }
-  function begin(camera,cameras,meshes){
+  function begin(camera,cameras,meshes,passFrame){
     frame++;stats=zeroEnvironment();admitted.length=candidates.length=rows.length=0
     for(const entry of cache.values())if(entry.proxy)entry.proxy.visible=false
     for(const entry of trees.values())entry.proxy.visible=false
-    if(!meshes?.length){reset();return stats}
+    const passSources=passFrame?.sources??[]
+    if(passKey!==passFrame?.key||passRoute!==passFrame?.route){
+      for(const [key,entry] of cache)if(entry.pass)dropTile(key,entry)
+      passKey=passFrame?.key;passRoute=passFrame?.route
+    }
+    if(!meshes?.length&&!passSources.length){reset();return stats}
     eye.setFromMatrixPosition(camera.matrixWorld)
     for(let i=0;i<2;i++)frusta[i].setFromProjectionMatrix(matrices[i].multiplyMatrices(cameras[i].projectionMatrix,cameras[i].matrixWorldInverse))
-    const seen=new Set(),treeSources=[]
-    for(const mesh of meshes){
+    const seen=new Set(),treeSources=[],passByMesh=new Map(passSources.map(source=>[source.mesh,source]))
+    for(const mesh of [...(meshes??[]),...passByMesh.keys()]){
       if(stats.candidates>=B.candidateScan)break
       if(!mesh||seen.has(mesh))continue
       seen.add(mesh);stats.candidates++
       if(!shown(mesh)||!opaque(mesh))continue
       if(cityTrees(mesh)){treeSources.push(mesh);continue}
-      const cpu=cityTile(mesh),reach=mesh.material.uniforms?.reach?.value
+      const pass=passByMesh.get(mesh),cpu=pass?mesh.geometry:cityTile(mesh),reach=pass?.reach??mesh.material.uniforms?.reach?.value
       if(!cpu||rejected.has(cpu)||!(reach>0&&Number.isFinite(reach)))continue
+      if(pass&&(!pass.matrix?.isMatrix4||!mesh.material.isMeshBasicMaterial||!mesh.material.vertexColors||!cpu.index?.array||!cpu.boundingSphere))continue
       // Parent City uses a frozen matrixWorld for its nearest wrapped image.
       // Do not update/borrow its leased GL buffers or replace the torus pose.
-      const radius=mesh.material.defines?.INSIDE_FACADE?1e6:reach*.6688-.05
-      box.copy(cpu.boundingBox).applyMatrix4(mesh.matrixWorld)
+      const radius=pass?reach:mesh.material.defines?.INSIDE_FACADE?1e6:reach*.6688-.05
+      const pose=pass?pass.matrix:mesh.matrixWorld
+      if(pass)cpu.boundingSphere.getBoundingBox(box);else box.copy(cpu.boundingBox)
+      box.applyMatrix4(pose)
       const distance=box.distanceToPoint(eye),mask=maskBox(box)
-      if(mask&&distance<radius)candidates.push({mesh,cpu,distance,mask,radius})
+      if(mask&&distance<radius)candidates.push({mesh,cpu,distance,mask,radius,pass,pose})
     }
     candidates.sort((a,b)=>a.distance-b.distance)
     candidates.length=Math.min(candidates.length,B.candidates)
     const used=new Set()
-    for(const {mesh,cpu,radius} of candidates){
+    for(const {mesh,cpu,radius,pass,pose} of candidates){
       if(used.has(cpu))continue
       used.add(cpu)
       if(stats.tiles>=B.tileDraws||stats.triangles>=B.tileTriangles)break
@@ -322,19 +373,20 @@ function makeEnvironmentCasterPass(scene){
           if(old)dropTile(old,cache.get(old));else continue
         }
         stats.sourceTriangles+=sourceCount;stats.built++
-        const geometry=cityShadowGeometry(cpu)
+        const geometry=pass?passShadowGeometry(cpu):cityShadowGeometry(cpu)
         // Static empty/oversize tiles cannot become valid by warming them
         // again. Keep negative admission weakly keyed and out of the LRU.
         if(!geometry){rejected.add(cpu);continue}
         const proxy=own(new T.Mesh(geometry,material))
-        entry={geometry,proxy,used:frame-1};cache.set(cpu,entry)
+        entry={geometry,proxy,pass:!!pass,used:frame-1};cache.set(cpu,entry)
       }
       const {geometry,proxy}=entry,amount=geometry.attributes.position.count/3
       if(stats.triangles+amount>B.tileTriangles)continue
-      box.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
+      box.copy(geometry.boundingBox).applyMatrix4(pose)
       const mask=maskBox(box)
       if(box.distanceToPoint(eye)>=radius||!admit(proxy,amount,mask,radius))continue
-      proxy.matrix.copy(mesh.matrixWorld);proxy.matrixWorldNeedsUpdate=true;entry.used=frame;stats.tiles++
+      proxy.matrix.copy(pose);proxy.matrixWorldNeedsUpdate=true;entry.used=frame;stats.tiles++
+      if(pass){stats.passSections++;stats.passTriangles+=amount}
     }
     // Evaluate explicit forest batches only. Compact actual visible near
     // instance matrices, never treat a whole 210-tree pool as four wheels.
@@ -428,7 +480,7 @@ export function makePcShadows(renderer){
       mirror.count=mesh.count
     }
   }
-  function draw(enabled,camera,objects,sun=defaultDirection,environmentMeshes,strength=1){
+  function draw(enabled,camera,objects,sun=defaultDirection,environmentMeshes,strength=1,passFrame=null){
     uniforms.pcShadowReady.value=0
     uniforms.pcShadowStrength.value=0
     strength=unit(strength)
@@ -452,8 +504,8 @@ export function makePcShadows(renderer){
     camera.updateWorldMatrix(true,false)
     fit(cameras[0],camera,nearBounds,direction,scratch)
     fit(cameras[1],camera,farBounds,direction,scratch)
-    if(environmentMeshes?.length&&!environment)environment=makeEnvironmentCasterPass(scene)
-    const env=environment?.begin(camera,cameras,environmentMeshes)
+    if((environmentMeshes?.length||passFrame?.sources.length)&&!environment)environment=makeEnvironmentCasterPass(scene)
+    const env=environment?.begin(camera,cameras,environmentMeshes,passFrame)
     if(!mirrors.size&&!env?.draws)return false
     uniforms.pcShadowNearView.value.multiplyMatrices(cameras[0].projectionMatrix,cameras[0].matrixWorldInverse)
     uniforms.pcShadowFarView.value.multiplyMatrices(cameras[1].projectionMatrix,cameras[1].matrixWorldInverse)

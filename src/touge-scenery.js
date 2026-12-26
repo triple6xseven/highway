@@ -2,6 +2,7 @@ import * as T from 'three'
 import { passIndex,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
 import { packedWindowSteps,packedWindowStride,groupBounds,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
+import {passShadowReceiver} from './pc-shadows.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
 import { lookoutStyles,paintLookoutSteps } from './touge-lookouts.js'
@@ -1114,7 +1115,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
-  let emergenceMaterials,bassMaterials
+  let emergenceMaterials,bassMaterials,shadowNear,shadowSolid
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
     const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-v5-ceramic-metal-architecture'
@@ -1342,6 +1343,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   }
   function release(next){
     reflectionFrame.sources.length=0
+    releaseShadowMaterials()
     discard()
     far?.release(next)
     orbital?.release()
@@ -1540,6 +1542,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       return true
     }
     sky.release()
+    releaseShadowMaterials()
     scratch=null
     far?.release()
     orbital?.release()
@@ -1549,6 +1552,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   }
   update.parkGPU=()=>{
     reflectionFrame.sources.length=0
+    releaseShadowMaterials()
     // Dispose GPU copies without dropping section geometry, release-time
     // counters or the authored CPU pose windows.
     for(const chunk of valley.children){
@@ -1582,6 +1586,16 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       sources.push(source)
     }
     return reflectionFrame
+  }
+  function releaseShadowMaterials(){shadowNear?.dispose();shadowSolid?.dispose();shadowNear=shadowSolid=null}
+  // Called after the real shadow and reflection capture, so the providers
+  // always inspect the original static material and no GPU source is leased.
+  update.shadowReceivers=()=>{
+    if(!u.pcFullEffects?.value||!u.pcShadowReady?.value)return
+    for(const {mesh} of reflectionFrame.sources){
+      if(mesh.material===near)mesh.material=shadowNear??=passShadowReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u)
+      else if(mesh.material===solid)mesh.material=shadowSolid??=passShadowReceiver(radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange),u)
+    }
   }
   update.release=release
   update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost();kinetic.lost();soundfield.lost()}

@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {BoxGeometry,BufferAttribute} from 'three'
 import {TileWriter} from '../src/city/blocks-view.js'
-import {cityShadowGeometry,pcEnvironmentShadowBudget as B} from '../src/pc-shadows.js'
+import {cityShadowGeometry,passShadowGeometry,pcEnvironmentShadowBudget as B} from '../src/pc-shadows.js'
 
 test('real City packed tile extracts only substantial static side faces, never road/water/dynamic/curb',()=>{
   const w=new TileWriter()
@@ -21,4 +22,16 @@ test('dense tile admission rejects rather than silently cutting a partial struct
   const w=new TileWriter()
   for(let i=0;i<Math.floor(B.tileCapacity/8)+1;i++)w.box(i*4,0,0,2,4,2,0xffffff,1)
   assert.equal(cityShadowGeometry(w.finish()),null)
+})
+
+test('pass geometry copies real substantial walls independent of camera draw range, not animated sections',()=>{
+  const geometry=new BoxGeometry(4,8,4)
+  const before=geometry.attributes.position.array.slice()
+  geometry.setDrawRange(0,0)
+  const proxy=passShadowGeometry(geometry)
+  assert(proxy);assert.equal(proxy.attributes.position.count/3,8)
+  assert.deepEqual(geometry.attributes.position.array,before)
+  geometry.setAttribute('bassSignal',new BufferAttribute(new Uint8Array(geometry.attributes.position.count),1))
+  assert.equal(passShadowGeometry(geometry),null)
+  proxy.dispose();geometry.dispose()
 })

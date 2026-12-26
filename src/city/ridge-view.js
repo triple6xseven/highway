@@ -255,6 +255,7 @@ export function makeRidge(scene,u,facade,inner){
     return true
   }
   render.reflectionFrame=()=>root.visible?draw.reflectionFrame():null
+  render.shadowReceivers=()=>draw.shadowReceivers()
   render.finish=finish
   render.pausePreview=()=>{finish();cancelPreview()}
   render.resume=(park,range)=>{

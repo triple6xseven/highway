@@ -523,18 +523,19 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           }
         }else releaseMotion()
         const canReflect=pcEnvironment&&!!u.pcDynamicReflection?.value&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.abyss.value<.05
-        const passFrame=canReflect&&!town.visible?ridge.reflectionFrame():null
+        const castSun=pcShadows&&!!u.pcHeavyEffects?.value&&shadowStrength>0&&u.shadowRange.value>38
+        const passFrame=!town.visible&&(canReflect||castSun&&u.pcFullEffects?.value)?ridge.reflectionFrame():null
         const reflectionEnabled=canReflect&&(town.visible||!!passFrame?.sources.length)
         if(!reflectionEnabled)releaseReflection();else pcReflectActive=true
-        const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&shadowStrength>0&&u.shadowRange.value>38
-          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],shadowSun,
-            town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],shadowStrength):undefined
-        if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
-        const prepass=reflectionEnabled?()=>{
-          shadowPrepass?.()
-          pcEnvironment.draw(true,scene,camera,hero,{sources:town.visible?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],
+        if(!castSun&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
+        const prepass=castSun||reflectionEnabled?()=>{
+          if(castSun)pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],shadowSun,
+            town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],shadowStrength,
+            u.pcFullEffects?.value?passFrame:null)
+          if(reflectionEnabled)pcEnvironment.draw(true,scene,camera,hero,{sources:town.visible?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],
             passSources:passFrame?.sources,frame:passFrame,time:g.time,epoch:g.warps})
-        }:shadowPrepass
+          if(castSun&&passFrame&&u.pcFullEffects?.value)ridge.shadowReceivers()
+        }:undefined
         if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
         lens.draw(scene,camera,eco||u.pcEffects?.value?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),

@@ -60,6 +60,11 @@ jobs:
           node tests/pc-object-motion-city-render.mjs
           node tests/pc-object-motion-road-render.mjs
         timeout-minutes: 5
+      - name: Real static pass cast and receive witnesses
+        run: |
+          node tests/pc-pass-shadow-render.mjs
+          node tests/pc-pass-shadow-live.mjs
+        timeout-minutes: 5
       - name: Volume and heat pixel witnesses
         run: |
           node tests/pc-atmosphere-mobile-render.mjs
