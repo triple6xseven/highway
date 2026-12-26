@@ -1,18 +1,44 @@
 // iOS needs the station inside the Web Audio mixer for continuous volume
 // control. Keep the network reader and MP3 synthesis off the render thread.
-export function playMp3(url, context, destination, signal, onPlaying, stats) {
+// An array selects a finite archive which repeats continuously. A URL
+// string still means the original live broadcast (including EOF failure).
+// Archive metadata is indexed at audible output time, not decoder time.
+export function playMp3(url, context, destination, signal, onPlaying, stats, onTrack=()=>{}) {
   return new Promise((resolve,reject) => {
     if (signal.aborted) return resolve()
+    const playlist=Array.isArray(url)?Array.from(url):null
+    if(playlist&&(!playlist.length||playlist.some(value=>typeof value!=='string'||!value)))
+      return reject(Error('Radio playlist unavailable'))
     const worker = new Worker(new URL('./radio-worker.js', import.meta.url), {type:'module'})
     const playing = new Set()
     const rate = context.sampleRate
     let deadline = 0, timer, closed = false, spare = null
     const priming = []
     let playedBuffer = null
+    // A block is normally decoded ~2.6 s before it reaches the mixer.
+    // Cues live only in that bounded scheduled window, never a history.
+    const cues = []
+    let cueTimer
+    function flushCues(){
+      clearTimeout(cueTimer)
+      cueTimer=undefined
+      if(closed||context.state!=='running')return
+      let latest
+      while(cues.length&&cues[0].at<=context.currentTime)latest=cues.shift()
+      if(latest){
+        try{onTrack(latest.index,playlist[latest.index])}catch{fail();return}
+      }
+      if(!closed&&cues.length)
+        cueTimer=setTimeout(flushCues,Math.max(4,Math.ceil((cues[0].at-context.currentTime)*1000)))
+    }
+    if(playlist)context.addEventListener('statechange',flushCues)
     function stop() {
       if (closed) return
       closed = true
       clearTimeout(timer)
+      clearTimeout(cueTimer)
+      if(playlist)context.removeEventListener('statechange',flushCues)
+      cues.length=0
       worker.onmessage=worker.onerror=worker.onmessageerror=null
       worker.terminate()
       signal.removeEventListener('abort', abort)
@@ -45,7 +71,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
         }else worker.postMessage(message)
       }catch{fail()}
     }
-    function schedule(buffer) {
+    function schedule(buffer,changes) {
       const node = context.createBufferSource()
       node.buffer = buffer
       node.connect(destination)
@@ -59,6 +85,9 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       }
       playing.add(node)
       node.start(deadline / rate)
+      if(playlist&&changes?.length){
+        for(const {index,offset} of changes)cues.push({index,at:(deadline+offset)/rate})
+      }
       deadline += buffer.length
     }
     function resume(){
@@ -85,13 +114,13 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
         playedBuffer = null
         buffer.copyToChannel(l,0)
         buffer.copyToChannel(r,1)
-        spare=data
+        spare=playlist?{l,r}:data
         if (deadline && deadline/rate <= context.currentTime) {
           stats.underruns++
           deadline = 0
         }
         if (!deadline) {
-          priming.push(buffer)
+          priming.push({buffer,changes:data.changes})
           if (priming.length*l.length < rate*(stats.underruns ? 1.5 : .96)) {
             request()
             return
@@ -99,18 +128,19 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
           // Ease into a station that may start midway through a waveform.
           const fade = Math.ceil(rate*.008)
           for (let ch=0;ch<2;ch++) {
-            const samples = priming[0].getChannelData(ch)
+            const samples = priming[0].buffer.getChannelData(ch)
             for (let i=0;i<fade;i++) samples[i] *= i/fade
           }
           deadline = Math.ceil((context.currentTime+.06)*rate)
-          for (const block of priming) schedule(block)
+          for (const block of priming) schedule(block.buffer,block.changes)
           priming.length = 0
-        } else schedule(buffer)
+        } else schedule(buffer,data.changes)
         stats.until = deadline/rate
-        onPlaying()
+        if(playlist)flushCues()
+        if(!closed)onPlaying()
         pull()
       } catch { fail() }
     }
-    request({url,rate,decoder:new URL('./radio.wasm', document.baseURI).href})
+    request({...(playlist?{urls:playlist}:{url}),rate,decoder:new URL('./radio.wasm', document.baseURI).href})
   })
 }
