@@ -1,11 +1,21 @@
 import {areas,changes,controls,links,modes,phases,profiles,views,columns,summaryColumns,spikeColumns,
-  version,endpoint,maxWindows,maxSpikes,limit} from '../diagnostics/format.js'
+  version,telemetryVersion,rideSchema,timingStages,layoutOrientations,screenOrientations,actualProfiles,requestedAA,effectiveAA,pcTiers,inputModes,inputEvents,effectBits,pcBits,endpoint,maxWindows,maxSpikes,limit} from '../diagnostics/format.js'
 import {RideStages} from './ride-stages.js'
 import {rideDevice,deviceCode,deviceLabel} from '../diagnostics/device.js'
 
 const tenths=x=>Number.isFinite(x)?Math.round(10*x):null
 const percent=x=>Math.round((x||0)*100)
 const ordinal=(keys,value)=>{const n=keys.indexOf(value);return n<0?null:n}
+const layoutOrientation=(w,h)=>w>0&&h>0?ordinal(layoutOrientations,w===h?'square':w>h?'landscape':'portrait'):null
+const bitset=(keys,source)=>source&&keys.every(k=>typeof source[k]==='boolean')?keys.reduce((bits,k,i)=>bits+(source[k]?2**i:0),0):null
+const bool=x=>typeof x==='boolean'?+x:null
+const aaMode=report=>report.effectiveAA??(report.aa==='none'?'none':report.samples>0?'msaa+fxaa':report.aa?'fxaa':null)
+const size100=x=>Number.isFinite(x)?Math.round(x*100):null
+function liveRenderState(report={},settings={}){
+  const [w,h]=report.renderViewport??[]
+  return [layoutOrientation(innerWidth,innerHeight),w,h,size100(devicePixelRatio),bool(report.adaptiveQuality),
+    ordinal(actualProfiles,settings.graphics?.saver?'saver':report.graphicsPreset),ordinal(effectiveAA,aaMode(report)),bitset(pcBits,report)]
+}
 const code=x=>x==='display'?0:x
 const integer=n=>n==='500+'?500:Number.isFinite(n)?Math.min(99999999999,Math.max(-99999999999,Math.round(n))):null
 const packet=(keys,values)=>{
@@ -44,11 +54,16 @@ export class RideTrace{
   priorDraw=0
   priorHud=0
   currentSim=0
-  constructor(now,read,session,times,device,probeGpu=false){
+  constructor(now,read,session,times,device,probeGpu=false,wireVersion=version){
     this.begin=this.at=now
-    this.timing=new RideStages(now)
-    // Reuse the renderer's existing geometry stopwatch; the leaf goes
-    // only into the local detail, never into the v8 server payload.
+    this.schema=rideSchema(wireVersion)
+    if(!this.schema)throw Error('Unsupported ride wire version')
+    this.telemetry=wireVersion===telemetryVersion
+    this.timing=new RideStages(now,this.telemetry)
+    this.lastOrientation=this.telemetry?layoutOrientation(innerWidth,innerHeight):null
+    this.orientationChanges=this.resizeEvents=0
+    if(this.telemetry)this.events=new Uint32Array(inputEvents.length)
+    // Reuse existing geometry stopwatch, now also available in v9 aggregates.
     this.signal.timing=this.timing
     this.read=read
     this.session=session
@@ -75,7 +90,15 @@ export class RideTrace{
     this.chunks=this.faces=this.lights=this.deck=this.sky=this.ghostCars=this.mask=0
     this.carMs=this.ghostMs=this.ghostPrep=this.buildMs=this.peakBuild=this.transitions=0
   }
+  noteOrientation(){
+    if(!this.telemetry)return
+    const next=layoutOrientation(innerWidth,innerHeight)
+    if(next!==this.lastOrientation){this.orientationChanges++;this.lastOrientation=next}
+  }
+  viewportEvent(){if(this.telemetry){this.resizeEvents++;this.noteOrientation()}}
+  countEvent(index){if(this.events&&index>=0&&index<this.events.length)this.events[index]++}
   visibility(now,hidden){
+    this.countEvent(6)
     if(this.hiddenAt)this.hiddenMs+=now-this.hiddenAt
     this.hiddenAt=hidden?now:0
     this.last=0
@@ -135,6 +158,7 @@ export class RideTrace{
       a[19]=p.x;a[20]=g.city?p.z:p.s;a[21]=g.city&&p.ridge?p.climb:NaN;a[22]=p.v*3.6
       a[23]=(p.azimuth??p.heading??0)*180/Math.PI;a[24]=this.rows.length
       a[25]=tenths(work);a[26]=tenths(this.priorWork);a[27]=tenths(free);a[28]=this.between
+      if(this.telemetry)this.worstExtra=liveRenderState(world.rideRenderState??{})
     }
     this.exit=this.enter+work
     this.priorWork=work
@@ -169,8 +193,8 @@ export class RideTrace{
     this.priorDraw=submit
     this.priorHud=hud
   }
-  // Clipboard-only graphics transitions; the deployed server's v8 numeric
-  // schema remains byte-compatible with prior clients.
+  // Compact clipboard history remains available even for legacy v8. The
+  // v9 wire separately stores effective settings at each sample.
   recordGraphics(now,report){
     const preset=report?.graphicsPreset
     if(typeof preset!=='string'||!Array.isArray(report.resolution)||report.resolution.length!==2)return
@@ -197,7 +221,8 @@ export class RideTrace{
     this.previousUnderruns=audioCount
     const tiles=report.cityStream
     const upload=tiles?.uploadedBytes||0
-    const row=packet(columns,[
+    this.noteOrientation()
+    const vals=[
       now-this.begin,now-this.at,ordinal(phases,v[0]),ordinal(modes,mode(g,slide())),area,v[2],v[3],d[6],v[5],d[0],ordinal(views,d[1]),
       ordinal(controls,g.handling||'classic'),p.variant,ordinal(links,settings.quickMode),d[2],d[3],v[6],g.warps||0,
       this.frames,this.draws,t.count,t.ms,this.skips,t.peak,t.count?t.percentile(.5):null,t.count?t.percentile(.95):null,
@@ -213,13 +238,23 @@ export class RideTrace{
       g.course?.direction??(p.ridge?run?.direction:null),run?.active?run.elapsed:null,+report.adaptive30,
       this.frames*1000/(now-this.at),report.drawDistance?.valley,report.drawDistance?.road,report.drawDistance?.city,
       +report.lightFx,+report.reflections,report.shadows,report.visibleVehicles,tenths(this.work),tenths(this.otherWork),tenths(this.free),
-      this.hiddenMs,percent(report.renderScale),+(settings.graphics.target==='auto'),+(report.aa!=='none')])
+      this.hiddenMs,percent(report.renderScale),+(settings.graphics.target==='auto'),+(report.aa!=='none')]
+    if(this.telemetry){
+      const [orientation,rw,rh,dpr,adaptive,profile,actualAA,pc]=liveRenderState(report,settings)
+      const visual=globalThis.visualViewport,orientationType=globalThis.screen?.orientation?.type
+      vals.push(orientation,ordinal(screenOrientations,orientationType),rw,rh,visual?.width,visual?.height,size100(visual?.scale),dpr,
+        adaptive,profile,ordinal(requestedAA,settings.graphics?.aa),actualAA,settings.graphics?.resolution,ordinal(pcTiers,report.pcTier),pc,
+        bitset(effectBits,report.pcExperimental),+this.probeGpu,tenths(report.cameraFov),this.orientationChanges,this.resizeEvents,ordinal(inputModes,extra.inputMode),extra.inputState?.held,extra.inputState?.touches,bool(extra.inputState?.drag),bool(extra.inputState?.wheel),bool(extra.inputState?.manual),bool(extra.gasLock),size100(typeof p.throttle==='boolean'?+p.throttle:p.throttle),size100(typeof p.brake==='boolean'?+p.brake:p.brake),...this.events,...this.timing.drainWindow())
+      this.events.fill(0)
+      this.orientationChanges=this.resizeEvents=0
+    }
+    const row=packet(this.schema.columns,vals)
     this.upload=upload
     this.rows.push(row)
     this.bytes+=row.length+1
     if(t.peak>33){
       const a=this.worst
-      const spike={ms:t.peak,line:packet(spikeColumns,Array.from(a))}
+      const spike={ms:t.peak,line:packet(spikeColumns,Array.from(a)),...(this.telemetry?{extra:this.worstExtra}:null)}
       if(this.spikes.length<maxSpikes)this.spikes.push(spike)
       else{
         let min=0
@@ -229,7 +264,8 @@ export class RideTrace{
     }
     this.at=now
     this.clearWindow()
-    return this.rows.length>=maxWindows||this.bytes>limit-102000
+    const reserve=this.telemetry?maxSpikes*(this.schema.spikeColumns.length*13+2)+4096:102000
+    return this.rows.length>=maxWindows||this.bytes>limit-reserve
   }
   finish(now,receipt,build){
     if(!this.rows.length||(now-this.at>20||this.draws)&&this.rows.length<maxWindows)this.sample(now)
@@ -237,16 +273,21 @@ export class RideTrace{
     const summary=packet(summaryColumns,[...this.device,this.at-this.begin,a?.intervals||0,a?.ms||0,tenths(a?.fps),
       a?.p50,a?.p95,a?.p99,a?.peak,a?.long50||0,paced30Ms,n?.intervals||0,n?.ms||0,f?.intervals||0,f?.ms||0,
       this.underruns,this.losses,this.capSkips])
-    const metadata=JSON.stringify([version,receipt,build,JSON.parse(summary)])
+    const metadata=JSON.stringify([this.schema.version,receipt,build,JSON.parse(summary)])
     const rows='['+this.rows.join(',')+']'
-    const spikes='['+this.spikes.map(x=>x.line).join(',')+']'
+    const spans=this.telemetry?this.timing.wireSpans():null
+    const spikes='['+this.spikes.map(x=>{
+      if(!spans)return x.line
+      const row=JSON.parse(x.line)
+      return packet(this.schema.spikeColumns,[...row,...(x.extra??Array(8).fill(null)),...(spans.get(row[0])??Array(3*timingStages.length).fill(null))])
+    }).join(',')+']'
     return [metadata,rows,spikes].join('\n')
   }
 }
 
 const detailText=capture=>'Highway frame timing v1\n'+JSON.stringify(capture,null,2)
 
-export function extendedLog(read,measure,session,DrawTimes){
+export function extendedLog(read,measure,session,DrawTimes,wireVersion=version){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),action=get('serverRecord'),label=get('serverRecordLabel')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
@@ -353,7 +394,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     const device=[deviceCode(platform),
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
     // GPU fences and timer queries can perturb the very frame gaps we are measuring.
-    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,probe.checked===true)
+    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,probe.checked===true,wireVersion)
     measure(live.signal,live.timing)
     size.textContent='0 s'
     update(live.probeGpu?'Recording locally · GPU checks on when supported.':'Recording locally · GPU checks off.')
@@ -387,6 +428,15 @@ export function extendedLog(read,measure,session,DrawTimes){
   }
   probe.checked=false
   addEventListener('pagehide',reset)
+  if(wireVersion===telemetryVersion){
+    addEventListener('resize',()=>live?.viewportEvent())
+    // These are numeric event counts, never keys, coordinates or targets.
+    // Count only while recording; do not capture pointermove or change input.
+    for(const [i,name] of ['pointerdown','pointerup','pointercancel','lostpointercapture'].entries())
+      document.addEventListener(name,()=>live?.countEvent(i),{capture:true,passive:true})
+    addEventListener('focus',()=>live?.countEvent(4));addEventListener('blur',()=>live?.countEvent(5))
+    globalThis.visualViewport?.addEventListener?.('resize',()=>live?.countEvent(7),{passive:true})
+  }
   update('Off · Nothing will be sent automatically.')
   return {
     get current(){return live},

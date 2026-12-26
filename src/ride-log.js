@@ -135,12 +135,12 @@ function drivingLog(){
   }
 }
 
-export function installRideLog(button,copy,status,read,measure){
+export function installRideLog(button,copy,status,read,measure,wireVersion){
   const probe=new QueueProbe()
   const server=extendedLog(read,(signal,timing)=>{
     measure(signal,timing)
     probe.reset()
-  },drivingLog,DrawTimes)
+  },drivingLog,DrawTimes,wireVersion)
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0
   let intervals=0,driveMs=0,longGaps=0,session,hitch,hitchScore=0,baseline
   const capacity=64, rows=new Array(capacity)

@@ -363,7 +363,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const desktopFacades=!device.ios&&!device.android
   if(desktopFacades)u.facadeRelief={value:0}
   const budget=new FrameBudget()
-  let pending=0,nextQuality,mountainRide=false,roadDriving=false,wetRoadActive=false,surfaceSuspended=false
+  let pending=0,nextQuality,mountainRide=false,roadDriving=false,wetRoadActive=false,surfaceSuspended=false,renderAA='none'
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
   budget.reset(plan.target,minimum(),plan.adaptiveQuality)
   const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h,singleView)
@@ -443,7 +443,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
     lens.setOptics({fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,sceneAA(plan,device,devicePixelRatio,w,h,singleView,width,height,pressure),!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    renderAA=sceneAA(plan,device,devicePixelRatio,w,h,singleView,width,height,pressure)
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,renderAA,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -1348,7 +1349,16 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     get passBuilt(){return u.passStream?.built??0},
     get adaptationVersion(){return budget.revision},
     get cityBuffers(){return u.cityStream},
-    format(value){filmFormat=value;resize()},report(){
+    format(value){filmFormat=value;resize()},
+    // Only the opt-in v9 recorder reads this on a newly worst draw, not
+    // renderer.report(), DOM geometry or a driver query in the hot path.
+    get rideRenderState(){return {renderViewport:[w,h],adaptiveQuality:plan.adaptiveQuality,
+      graphicsPreset:graphics.saver?'saver':plan.pc?'pc':baseQuality,effectiveAA:renderAA==='none'?'none':lens.samples()>0?'msaa+fxaa':'fxaa',
+      pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,
+      pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),
+      pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,
+      pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,titleTapeActive:lens.activeTitleTape()}},
+    report(){
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       chaseCamera:chaseMount.armed?{boomOffset:chaseMount.distance,shoulder:chaseMount.shoulder,fov:camera.fov,bank:chaseMount.horizon,load:chaseMount.load.value}:null,
@@ -1356,6 +1366,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
+      renderViewport:[w,h],pcTier:plan.pcTier,effectiveAA:renderAA==='none'?'none':lens.samples()>0?'msaa+fxaa':'fxaa',
       resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcHeatHaze:lens.heatActive(),pcHeatDepth:lens.heatDepthActive(),pcExperimental:{...experimentalReport},pcHeadlampPower:u.pcHeadlampFrame.value.w,fisheyeActive:lens.activeFisheye(),fisheyeMode:lens.activeFisheyeMode(),cameraFov:camera.fov,titleTapeActive:lens.activeTitleTape(),pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcSmokeDepth:lens.smokeDepthReport(),pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

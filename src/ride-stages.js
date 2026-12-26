@@ -1,14 +1,10 @@
-// Local supplement only. The v8 upload stays three fixed-width NDJSON rows.
+// v8 local supplement and v9 bounded numeric timing aggregates.
 // Numbers measure wall time between game checkpoints, not CPU ownership:
 // the OS, GC or a synchronous graphics call can all delay a checkpoint.
-const stages=[
-  'diagnosticsStart','inputAndAudio','simulation','simulationStatsAndPacing',
-  'adaptAndResize','cockpitPrep','gpuSetup','renderSubmit','drawStatsOverlay',
-  'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample',
-  'downhillSectionBuild','downhillSectionWarm'
-]
+import {timingStages as stages} from '../diagnostics/format.js'
+
 const dataWidth=2+stages.length, header=12, width=header+3*dataWidth
-const capacity=8
+const capacity=8,wireCapacity=32
 const rounded=n=>Math.round(n*10)/10
 
 export class RideStages {
@@ -26,7 +22,38 @@ export class RideStages {
   largestSkip=new Float64Array(dataWidth)
   externalWork=new Float64Array(6)
   slots=new Float64Array(capacity*width)
-  constructor(start){this.start=start;this.largestSkip[0]=-1}
+  constructor(start,wire=false){
+    this.start=start;this.largestSkip[0]=-1
+    if(wire){this.slots=new Float64Array(wireCapacity*width);this.windowCounts=new Uint32Array(3);this.windowTotals=new Float64Array(stages.length);this.windowMax=new Float64Array(stages.length);this.windowExternal=new Float64Array(6)}
+  }
+  collectWindow(kind){
+    if(!this.windowCounts)return
+    this.windowCounts[kind===1?0:kind===2?1:2]++
+    for(let i=0;i<stages.length;i++){
+      const n=Math.max(0,this.current[i+2]);this.windowTotals[i]+=n;this.windowMax[i]=Math.max(this.windowMax[i],n)
+    }
+  }
+  drainWindow(){
+    if(!this.windowCounts)return []
+    const count=this.windowCounts[0]+this.windowCounts[1]+this.windowCounts[2]
+    const x=this.windowExternal
+    const result=[...this.windowCounts,x[0],x[1]*10,x[2]*10,x[3],x[4]*10,x[5]*10,
+      ...Array.from(this.windowTotals,n=>count?n*10:null),...Array.from(this.windowMax,n=>count?n*10:null)]
+    this.windowCounts.fill(0);this.windowTotals.fill(0);this.windowMax.fill(0);x.fill(0)
+    return result
+  }
+  wireSpans(){
+    const result=new Map(),s=this.slots
+    for(let i=0;i<this.count;i++){
+      const row=i*width,values=[]
+      for(let j=0;j<3;j++){
+        const at=row+header+j*dataWidth
+        for(let k=0;k<stages.length;k++)values.push(s[at]<0?null:Math.max(0,s[at+2+k])*10)
+      }
+      result.set(Math.round(s[row]),values)
+    }
+    return result
+  }
   breakDraw(){
     this.drawAt=this.exit=null
     this.outside=this.skips=0
@@ -64,6 +91,7 @@ export class RideStages {
     a[index]++
     a[index+1]+=ms
     a[index+2]=Math.max(a[index+2],ms)
+    if(this.windowExternal){const b=this.windowExternal;b[index]++;b[index+1]+=ms;b[index+2]=Math.max(b[index+2],ms)}
   }
   hudReflow(ms){this.external(0,ms)}
   viewportResize(ms){this.external(3,ms)}
@@ -74,10 +102,11 @@ export class RideStages {
   end(kind,hangarRide=0,airborne=false){
     if(!this.active)return
     this.active=false
-    if(!kind){this.breakDraw();return}
+    if(!kind){if(this.windowCounts){this.current[14]+=performance.now()-this.tail;this.collectWindow(kind)}this.breakDraw();return}
     const t=performance.now(),now=this.now,current=this.current
     current[this.last===10&&kind===1?13:14]+=t-this.tail
     current[1]=t-this.enter
+    this.collectWindow(kind)
     this.exit=t
     if(kind===2){
       if(this.drawAt!==null){
@@ -97,7 +126,7 @@ export class RideStages {
   keep(gap,hangarRide,airborne){
     const s=this.slots
     let row=this.count*width
-    if(this.count<capacity)this.count++
+    if(this.count<this.slots.length/width)this.count++
     else{
       row=0
       for(let i=width;i<s.length;i+=width)if(s[i+1]<s[row+1])row=i
