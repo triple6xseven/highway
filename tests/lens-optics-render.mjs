@@ -77,7 +77,7 @@ try{
         }
         return {changed,centre,green,blackEdges}
       }
-      const off={aces:false,fisheye:false,aberration:false},stock=draw(l,false)
+      const off={fisheye:false,aberration:false},stock=draw(l,false)
       const legacyChange=ref&&metrics(draw(ref,false),stock).changed
       // Guard the real FXAA rush + bloom path, not just a nearest-filtered fixture.
       const legacyUltra=ref&&metrics(draw(ref,false,null,0,[0,0,0],null,'fxaa','ultra',.7),
@@ -88,9 +88,10 @@ try{
       const center=out=>Array.from(out.buf.slice((Math.floor(h/2)*w+Math.floor(w/2))*4,(Math.floor(h/2)*w+Math.floor(w/2))*4+3))
       const inks=[[19/255,80/255,164/255],[.54,.085,.38],[.06,.53,.27]]
       const palette=inks.map(c=>{
-        const original=center(draw(l,false,off,1,c)),neutral=center(draw(l,true,null,1,c)),film=center(draw(l,true,{aces:true},1,c))
-        return {original,neutral,film}
+        const original=center(draw(l,false,off,1,c)),neutral=center(draw(l,true,null,1,c)),retired=center(draw(l,true,{aces:true},1,c,{bloom:false,filmic:true,saturation:125}))
+        return {original,neutral,retired}
       })
+      const mobileBloom=mobile?metrics(draw(l,false,off,0,[0,0,0],{bloom:true},'fxaa','ultra'),draw(l,true,off,0,[0,0,0],{bloom:true},'fxaa','ultra')).changed:0
       const highlights=[[.8,.4,.2],[1,.5,.25],[2,1,.5],[6,3,1.5]].map(c=>center(draw(l,true,off,1,c)))
       const glow=draw(l,true,off,2,[4,4,4],{bloom:true}),colored=draw(l,true,off,2,[0,4,4],{bloom:true})
       let warmFringe=0,redLeak=0
@@ -110,7 +111,7 @@ try{
       rows.push({mobile,w,h,labelError,legacyChange,legacyUltra,fish:metrics(stock,fish),fringe:metrics(stock,fringe),
         both:metrics(fish,both),restore:metrics(stock,restore).changed,pcFish:metrics(pcDefault,pcFish).changed,
         pcFringe:metrics(pcFish,pcBoth).changed,calls:[stock,fish,fringe,both,pcDefault,pcFish,pcBoth].map(a=>a.calls),
-        palette,highlights,warmFringe,redLeak})
+        palette,highlights,warmFringe,redLeak,mobileBloom})
       l.releaseGPU();ref?.releaseGPU()
     }
     plane.dispose();mat.dispose();r.dispose();return rows
@@ -118,16 +119,17 @@ try{
   assert.deepEqual(errors,[])
   for(const row of rows){
     console.log(JSON.stringify(row))
-    const {mobile,w,h,legacyChange,legacyUltra,fish,fringe,both,restore,pcFish,pcFringe,calls,palette,highlights,warmFringe,redLeak}=row
+    const {mobile,w,h,legacyChange,legacyUltra,fish,fringe,both,restore,pcFish,pcFringe,calls,palette,highlights,warmFringe,redLeak,mobileBloom}=row
+    assert.equal(mobileBloom,0)
     assert(row.labelError<1,'DOM anchor projects onto the warped marker within one physical pixel')
     if(base){assert.equal(legacyChange,0);assert.equal(legacyUltra,0)}
     assert.equal(restore,0);assert.equal(fish.blackEdges,0);assert.equal(fringe.blackEdges,0)
     assert(fish.changed>w*h*.1);assert(pcFish>w*h*.1);assert(fringe.changed>100&&both.changed>100&&pcFringe>100)
     assert.equal(fringe.green,0);assert.equal(fringe.centre,0)
     assert(calls.every(c=>c===2),'no additional optical passes')
-    for(const {original,neutral,film} of palette){
+    for(const {original,neutral,retired} of palette){
       assert(Math.max(...neutral.map((v,i)=>Math.abs(v-original[i])))<=1,'SDR palette preserved')
-      assert(Math.max(...film.map((v,i)=>Math.abs(v-neutral[i])))>6,'ACES is an actual opt-in')
+      assert.deepEqual(retired,neutral,'retired ACES/saturation cannot change pixels')
     }
     // Mobile's normalized scene target is not an HDR format.
     if(!mobile){
@@ -138,6 +140,7 @@ try{
         assert(Math.abs(linear(v[2])/linear(v[0])-.25)<.013,'linear B:R ratio')
       }
     }
-    assert(warmFringe>=1&&redLeak===0,'halation on white lamps only')
+    if(!mobile)assert(warmFringe>=1&&redLeak===0,'HDR halation on white lamps only')
+    else assert.equal(warmFringe,0,'compact uses stock neutral bloom')
   }
 }finally{await browser?.close();server.close()}

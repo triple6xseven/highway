@@ -416,7 +416,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,godRays:!!u.pcRaysFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
-      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,filmic:pc.active&&e.filmic,fisheye:e.fisheye,aberration:e.aberration,saturation:pc.active?e.saturation:100}
+      dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,aberration:e.aberration}
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -425,8 +425,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcWaterFx.value)sky.releasePc()
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
-    lens.setOptics({aces:pc.active&&e.filmic,fisheye:e.fisheye,aberration:e.aberration})
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,filmic:pc.active&&e.filmic,saturation:e.saturation,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    lens.setOptics({fisheye:e.fisheye,aberration:e.aberration})
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0

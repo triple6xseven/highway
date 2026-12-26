@@ -48,18 +48,27 @@ export const pcFacadeReliefGLSL=`
     vec3 viewDir=viewDelta*inversesqrt(view2);
     normal*=dot(normal,viewDir)>=0.?1.:-1.;
 
+    // Ray/height intersection reused from the road, with a shallower
+    // wall-specific relief scale. Fade before distant/magnified samples.
+    // The projected UV moves only the microstructure, never the silhouette.
+    float close=(1.-smoothstep(8.,27.,dist))*(1.-smoothstep(.75,2.,footprint));
+    if(pcParallaxFx>.5&&close>.001){
+      float height=kind==4.?.095:kind==0.?.075:.045;
+      vec2 stride=vec2(dot(viewDir,tangent),dot(viewDir,bitangent))*(height*scale/6.)/max(dot(viewDir,normal),.24);
+      uv=cityParallax(uv,stride*close);
+    }
     vec4 mapped=textureGrad(pcAsphalt,uv,duX,duY);
     if(all(lessThan(abs(mapped.rgb-vec3(128./255.)),vec3(1./1024.)))&&mapped.a>.999)return base;
     // Decode the neutral byte 128 exactly, so the flat-map control
     // adds zero. Fine mineral relief is shallower than road aggregate.
     vec2 slope=clamp((mapped.rg*255.-128.)/127.,vec2(-1.),vec2(1.));
     float strength=kind==0.?.48:kind==4.?.68:.38;
-    vec2 xy=slope*strength;
+    vec2 xy=pcNormalMap>.5?slope*strength:vec2(0.);
     vec3 perturbed=normalize(normal*sqrt(max(.001,1.-dot(xy,xy)))+tangent*xy.x+bitangent*xy.y);
 
     float reference=kind==0.?.66:kind==4.?.78:.5;
     reference*=1.-.34*clamp(wet,0.,1.);
-    float roughness=clamp(reference+.34*(mapped.b*255.-128.)/127.,.16,.94);
+    float roughness=pcRoughnessMap>.5?clamp(reference+.34*(mapped.b*255.-128.)/127.,.16,.94):reference;
     vec3 sun=normalize(vec3(-.171,.19,-1.));
     float diffuse=clamp(dot(perturbed,sun)-dot(normal,sun),-.5,.5);
     vec3 h=viewDir+sun;
@@ -70,7 +79,7 @@ export const pcFacadeReliefGLSL=`
       // already contains illumination and must not be relit wholesale.
       spec=facadeGloss(perturbed,h,sun,roughness)-facadeGloss(normal,h,sun,reference);
     }
-    float visibility=mix(.58,1.,clamp(mapped.a,0.,1.));
+    float visibility=pcMaterialAO>.5?mix(.58,1.,clamp(mapped.a,0.,1.)):1.;
     float signedLight=(1.+.86*diffuse)*visibility-1.;
     vec3 offset=base*signedLight+vec3(.17,.13,.105)*spec;
     // The local contribution stays bounded even on pale metal rims.

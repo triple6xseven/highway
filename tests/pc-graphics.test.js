@@ -107,14 +107,14 @@ test('adaptive iOS PC limits initial 3D surface without mutating saved resolutio
 test('experimental groups persist across PC, stock and custom presets and sanitize saved values',()=>{
   const graphics=normalizeGraphics({pc:true,experimental:{heatHaze:true,saturation:67,playerShadow:true,motionBlur:false,unknown:true}})
   const saved={graphics,quality:'high',drawDistance:'near'}
-  assert.equal(graphics.experimental.saturation,65);assert.equal(graphics.experimental.heatHaze,true)
+  assert.equal(graphics.experimental.saturation,undefined);assert.equal(graphics.experimental.heatHaze,true)
   assert.equal(graphics.experimental.unknown,undefined)
   const before=graphics.experimental
   for(const id of ['saver','saver','pc','eco','custom','pc']){selectProfile(saved,id);assert.deepEqual(graphics.experimental,before)}
   const defaults=normalizeExperimentalGraphics({heatHaze:'false',playerShadow:0,saturation:999})
-  assert.equal(defaults.heatHaze,false);assert.equal(defaults.playerShadow,false);assert.equal(defaults.saturation,125)
-  assert.equal(normalizeExperimentalGraphics().saturation,100)
-  assert.equal(normalizeExperimentalGraphics().filmic,false)
+  assert.equal(defaults.heatHaze,false);assert.equal(defaults.playerShadow,false);assert.equal(defaults.saturation,undefined)
+  assert.equal(normalizeExperimentalGraphics().saturation,undefined)
+  assert.equal(normalizeExperimentalGraphics().filmic,undefined)
   assert.equal(normalizeExperimentalGraphics().fisheye,false)
   assert.equal(normalizeExperimentalGraphics().aberration,false)
 })
@@ -130,12 +130,12 @@ test('experimental select gates are independent and cannot unlock desktop passes
   assert.equal(phone.desktopFull,false);assert.equal(phone.ambientOcclusion,false)
 })
 
-test('new optics opt-in is independent; migrate the old PC grade once',()=>{
+test('optics persist but retired colour overrides never return',()=>{
   let e=normalizeExperimentalGraphics({filmic:true,saturation:85})
-  assert.equal(e.filmic,false);assert.equal(e.saturation,100)
+  assert.equal(e.filmic,undefined);assert.equal(e.saturation,undefined)
   assert.equal(e.fisheye,false);assert.equal(e.aberration,false)
   e=normalizeExperimentalGraphics({...e,filmic:true,fisheye:true,aberration:true,saturation:70})
-  assert.equal(e.filmic,true);assert.equal(e.saturation,70)
+  assert.equal(e.filmic,undefined);assert.equal(e.saturation,undefined)
   assert.equal(e.fisheye,true);assert.equal(e.aberration,true)
   const saved={graphics:normalizeGraphics({experimental:e}),quality:'high',drawDistance:'auto'}
   for(const id of ['pc','pc','saver','saver','ultra','pc']){selectProfile(saved,id);assert.deepEqual(saved.graphics.experimental,e)}

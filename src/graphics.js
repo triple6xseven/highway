@@ -19,26 +19,19 @@ export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
   fog:true,godRays:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
-  bloom:true,filmic:false,fisheye:false,aberration:false,saturation:100,opticsRevision:1
+  bloom:true,fisheye:false,aberration:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
   foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
   playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
   fog:'Volumetric fog',godRays:'City god rays (requires fog)',volumetricSmoke:'Volumetric tyre smoke',
-  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',filmic:'ACES filmic tone mapping',fisheye:'Fisheye lens',aberration:'Chromatic aberration'
+  heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',aberration:'Chromatic aberration'
 }
 export function normalizeExperimentalGraphics(source){
   const out={...experimentalGraphicsDefaults}
   for(const key of Object.keys(experimentalLabels))if(typeof source?.[key]==='boolean')out[key]=source[key]
-  if(Number.isFinite(source?.saturation))out.saturation=Math.max(0,Math.min(125,Math.round(source.saturation/5)*5))
-  // The earlier PC preset enabled ACES and dulled saturation automatically.
-  // Existing normalized saves cannot distinguish that default from a choice.
-  // Reset only the old grade once; explicit new choices then persist.
-  if(source?.opticsRevision!==1){
-    out.filmic=false
-    if(source?.saturation===85)out.saturation=100
-  }
+  // Deliberately discard the retired colour grade, including saved overrides.
   return out
 }
 export function normalizeGraphics(source){
@@ -329,7 +322,6 @@ export function installGraphics(saved,device,apply){
   ]
   experimental.innerHTML=`<summary>Experimental Graphics</summary>
     <p>PC effect overrides. Player car shadow and lens distortion apply to every preset. Desktop passes remain limited on phones; choices are saved across presets.</p>
-    <label for="pcSaturation">PC saturation<input type="range" min="0" max="125" step="5" id="pcSaturation"><output for="pcSaturation"></output></label>
     ${experimentalGroups.map(([title,keys])=>`<fieldset class="experimentalGroup"><legend>${title}</legend><div class="experimentalGrid">${keys.map(key=>
       `<button type="button" data-experimental="${key}" aria-pressed="false">${experimentalLabels[key]}</button>`).join('')}</div></fieldset>`).join('')}
     <button id="experimentalReset" type="button">Reset experimental effects</button>
@@ -337,17 +329,15 @@ export function installGraphics(saved,device,apply){
   get('advancedGraphics').append(experimental)
   const optics=document.createElement('section')
   optics.id='opticsOptions'
-  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['filmic','fisheye','aberration'].map(key=>
+  optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','aberration'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
-    '</div><p>All three start off, even in PC. ACES is an optional PC color grade. Fisheye and chromatic fringe affect the 3D image, never the driving HUD.</p>'
+    '</div><p>Both start off, even in PC. Fisheye and chromatic fringe affect the 3D image, never the driving HUD.</p>'
   get('advancedGraphics').before(optics)
-  const experimentalButtons=[...experimental.querySelectorAll('[data-experimental]'),...optics.querySelectorAll('[data-experimental]')],saturation=get('pcSaturation')
+  const experimentalButtons=[...experimental.querySelectorAll('[data-experimental]'),...optics.querySelectorAll('[data-experimental]')]
   for(const button of experimentalButtons)button.onclick=()=>{
     const key=button.dataset.experimental,previous=saved.graphics.experimental??experimentalGraphicsDefaults
     saved.graphics.experimental={...previous,[key]:!previous[key]};apply()
   }
-  saturation.oninput=()=>{saturation.nextElementSibling.value=saturation.value+'%'}
-  saturation.onchange=()=>{saved.graphics.experimental={...(saved.graphics.experimental??experimentalGraphicsDefaults),saturation:saturation.valueAsNumber};apply()}
   get('experimentalReset').onclick=()=>{saved.graphics.experimental=normalizeExperimentalGraphics();apply()}
 
   const buttons=panel.querySelectorAll('button[data-value]')
@@ -358,7 +348,6 @@ export function installGraphics(saved,device,apply){
     const g=saved.graphics
     const e=g.experimental??experimentalGraphicsDefaults
     for(const button of experimentalButtons)button.setAttribute('aria-pressed',String(e[button.dataset.experimental]))
-    saturation.value=e.saturation;saturation.nextElementSibling.value=e.saturation+'%'
     const active=displayProfile(saved)
     for(const button of buttons){
       const option=button.parentNode.dataset.option

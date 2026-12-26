@@ -41,7 +41,7 @@ try{
   lens.storm(new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0))
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU)
   function draw(pc,strength=0,aa='none',t=.5,send=true,ambient=true,controls=null){
-    lens.resize(width,height,'high',aa,pc,ambient,{filmic:pc,...controls});if(send)lens.heat(v,hero,t,strength);lens.draw(s,v)
+    lens.resize(width,height,'high',aa,pc,ambient,{...controls});if(send)lens.heat(v,hero,t,strength);lens.draw(s,v)
     const rgba=new Uint8Array(width*height*4);gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
     const samples=lens.samples();return {rgba,samples,draws:r.info.render.calls,ao:lens.ambientActive(),depth:lens.heatDepthActive(),glError:gl.getError()}
   }
@@ -105,11 +105,9 @@ try{
   }
   foreground.visible=false
   const stale=draw(true,1,'none',.5,false)
-  const neutral=draw(true,0,'none',.5,true,true,{saturation:0,bloom:false})
-  const noFilmic=draw(true,0,'none',.5,true,true,{filmic:false})
-  let colored=0
-  for(let i=0;i<neutral.rgba.length;i+=4)if(Math.max(neutral.rgba[i],neutral.rgba[i+1],neutral.rgba[i+2])-Math.min(neutral.rgba[i],neutral.rgba[i+1],neutral.rgba[i+2])>1)colored++
-  const settings={colored,bloomDraws:[far.draws,neutral.draws],filmicChanged:delta(far,noFilmic).changed,heatOnly:{ao:heatOnly.ao,depth:heatOnly.depth,changed:delta(near,heatOnly).changed}}
+  const neutral=draw(true,0,'none',.5,true,true,{bloom:false})
+  const settings={bloomDraws:[far.draws,neutral.draws],heatOnly:{ao:heatOnly.ao,depth:heatOnly.depth,changed:delta(near,heatOnly).changed}}
+
 
   // The already-owned scene depth must survive a real context recovery.
   const once=n=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error(n)),4000);canvas.addEventListener(n,e=>{clearTimeout(t);resolve()},{once:true})})
@@ -128,8 +126,7 @@ try{
  assert(output.far.changed>50&&output.far.carChanged===0)
  assert(output.motion.changed>50)
  assert.equal(output.near.changed,0)
- assert.equal(output.settings.colored,0)
- assert(output.settings.bloomDraws[1]<output.settings.bloomDraws[0]&&output.settings.filmicChanged>100)
+ assert(output.settings.bloomDraws[1]<output.settings.bloomDraws[0])
  assert.equal(output.settings.heatOnly.ao,false);assert.equal(output.settings.heatOnly.depth,true)
  assert.equal(output.settings.heatOnly.changed,0)
  assert(output.middle.changed>0&&output.middle.changed<output.far.changed)

@@ -30,7 +30,7 @@ function resolveFilter(source){
 
 // A legacy material can emit a brighter or invalid fragment now that
 // the scene target no longer clamps to RGBA8. Bound the lens's HDR inputs
-// before arithmetic (including bloom accumulation and the ACES matrices).
+// before arithmetic (including bloom accumulation).
 const finiteHDR=`
   vec3 finiteHDR(vec3 c){
     return clamp(mix(c,vec3(0.),isnan(c)),vec3(0.),vec3(64.));
@@ -99,17 +99,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:`#if defined(OPT_IN_ACES) && !defined(TONE_MAPPING)
-      #include <tonemapping_pars_fragment>
-      #endif
-      #ifdef HDR_RESOLVE
+    fragmentShader:`#ifdef HDR_RESOLVE
       ${finiteHDR}
       #endif
       ${lensOpticsGLSL}
-      #ifdef PC_FILM
+      #ifdef HDR_RESOLVE
       ${neutralHighlightGLSL}
       #endif
-      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered, colorSaturation; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       /void main\(\s*\)/,
       `
       #ifdef PC_AO
@@ -267,7 +264,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         vec3 spread=.155*(textureLod(bloom,lightUV+p,0.).rgb+textureLod(bloom,lightUV-p,0.).rgb+
           textureLod(bloom,lightUV+q,0.).rgb+textureLod(bloom,lightUV-q,0.).rgb);
         vec3 hot=core*.38+spread;
-        #ifdef PC_FILM
+        #ifdef HDR_RESOLVE
         // Film halation around bright *neutral* emitters: warm the skirt,
         // never the lamp itself or the authored blue/pink neon. Reuses all
         // five existing bloom samples, without a second blur or target.
@@ -288,7 +285,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       // Atmospheric fill, never an opaque white frame. This resolve is
       // already on the critical path and adds no extra framebuffer.
       if(squall.y>.001){
-        #ifdef PC_FILM
+        #ifdef HDR_RESOLVE
         // The LDR fill must not subtract energy from HDR lamp pixels.
         // Otherwise bright reflections can turn black during a flash.
         image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*max(vec3(0.),1.-image.rgb)*squall.y;
@@ -296,16 +293,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
         image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*(1.-image.rgb)*squall.y;
         #endif
       }
-      #ifdef OPT_IN_ACES
-      image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
-      #elif defined(PC_FILM)
+      #ifdef HDR_RESOLVE
       image.rgb=preservePalette(image.rgb);
-      #endif
-      #ifdef PC_FILM
-      if(abs(colorSaturation-1.)>.001){
-        float luminance=dot(image.rgb,vec3(.2126,.7152,.0722));
-        image.rgb=max(vec3(0.),mix(vec3(luminance),image.rgb,colorSaturation));
-      }
       #endif
       gl_FragColor=sRGBTransferOETF(image);`
     ),
@@ -321,27 +310,21 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
   material.uniforms.amount={value:0}
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
-  material.uniforms.toneMappingExposure={value:1}
   const lensFlags=new T.Vector2(),sensor=new T.Vector3(1,1,1)
   material.uniforms.lensFlags={value:lensFlags}
   material.uniforms.sensor={value:sensor}
-  let aces=false
   function syncOpticalProgram(){
     const d=material.defines,optical=!!(lensFlags.x||lensFlags.y)
-    if(!!d.LENS_OPTICS===optical&&!!d.OPT_IN_ACES===aces)return
+    if(!!d.LENS_OPTICS===optical)return
     if(optical)d.LENS_OPTICS=1
     else delete d.LENS_OPTICS
-    if(aces)d.OPT_IN_ACES=1
-    else delete d.OPT_IN_ACES
     material.needsUpdate=true
   }
   function setOptics(options={}){
-    if(typeof options.aces==='boolean')aces=options.aces
     if(typeof options.fisheye==='boolean')lensFlags.x=+options.fisheye
     if(typeof options.aberration==='boolean')lensFlags.y=+options.aberration
     syncOpticalProgram()
   }
-  material.uniforms.colorSaturation={value:1}
   const heatSpan=[new T.Vector4(),new T.Vector4()],heatProfile=[new T.Vector4(),new T.Vector4()],heatGuard=new T.Vector4()
   const heatDepth=[new T.Vector4(),new T.Vector4()],heatProjection=new T.Vector2(),heatDepthLive={value:0}
   const clearHeat=()=>{heatProfile[0].z=heatProfile[1].z=0;heatDepthLive.value=0}
@@ -473,7 +456,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     clearHeat()
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
     const limit=Math.min(requested,renderer.capabilities.maxSamples)
-    // On iOS PC use a single-sample, normalized scene target with filmic
+    // On iOS PC use a single-sample, normalized scene target with stock colour
     // resolve and LDR bloom, until float multisampling is qualified there.
     const format=pc&&!mobileSafePc?(pcFormat??=highRangeFormat()):null
     const type=format?.hdr?T.HalfFloatType:T.UnsignedByteType
@@ -500,11 +483,9 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       lighting.needsUpdate=true
     }
     material.uniforms.filtered.value=aa==='none'?0:1
-    if(typeof controls?.filmic==='boolean')aces=controls.filmic
     syncOpticalProgram()
     const diagonal=Math.hypot(w,h)||1
     sensor.set(w/diagonal,h/diagonal,Math.max(.9,Math.min(2.4,.0012*diagonal)))
-    material.uniforms.colorSaturation.value=Number.isFinite(controls?.saturation)?Math.max(0,Math.min(1.25,controls.saturation/100)):1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h){smokeDepth.release();target.setSize(w,h)}
     else if(changeFormat||target.samples!==samples||changeDepth)target.dispose()
@@ -521,7 +502,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     target.texture.type=type
     target.samples=samples
     const glow=pc?controls?.bloom!==false:quality==='ultra'||quality==='high'
-    material.uniforms.amount.value=glow?(pc?.28:.175):0
+    material.uniforms.amount.value=glow?(format?.hdr ? .28 : .175):0
     bloom.setSize(glow?Math.ceil(w/5):1,glow?Math.ceil(h/5):1)
     const masked=glow&&w>=64&&h>=64
     material.uniforms.masked.value=+masked

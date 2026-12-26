@@ -24,7 +24,7 @@ try{
  page.on('pageerror',e=>errs.push(e.message));page.on('response',r=>{if(r.status()>=400)errs.push('HTTP '+r.status()+' '+r.url())})
  await page.goto('http://127.0.0.1:'+server.address().port+'/')
  const result=await page.evaluate(async ()=>{
-   const [T,{TileWriter,facadeMaterial},{setPcCitySurface},{surface},{pcFacadeReliefGLSL}]=await Promise.all([
+   const [T,{TileWriter,facadeMaterial},{setPcCitySurface,pcCityAsphaltGLSL},{surface},{pcFacadeReliefGLSL}]=await Promise.all([
      import('three'),import('/src/city/blocks-view.js'),import('/src/city/pc-surface.js'),import('/src/surface.js'),import('/src/city/pc-facade-relief.js')])
    const binary=await WebAssembly.compileStreaming(fetch('/public/road.wasm')),road=surface(new T.Scene(),new WebAssembly.Instance(binary).exports),u=road.u
    const U=value=>({value}),vec=(...a)=>U(new T.Vector3(...a))
@@ -77,6 +77,14 @@ try{
    const neutral=mapWith([[0,128],[1,128],[2,128],[3,255]])
    const normalsOff=mapWith([[0,128],[1,128]]),roughOff=mapWith([[2,128]]),aoOff=mapWith([[3,255]])
    u.pcAsphalt.value=map
+   // The actual menu controls must independently affect actual wall pixels.
+   const bySwitch={}
+   for(const name of ['pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx']){
+     u[name].value=0;bySwitch[name]=delta(full,render(),mask);u[name].value=1
+   }
+   for(const name of ['pcNormalMap','pcRoughnessMap','pcMaterialAO'])u[name].value=0
+   const detailOff=delta(compact,render(),mask)
+   for(const name of ['pcNormalMap','pcRoughnessMap','pcMaterialAO'])u[name].value=1
    // Rotate the packed scene and camera together: the view of its walls
    // is preserved, but the world lamp incidence and mapped axes differ.
    pose(Math.PI*.5);u.pcFacadeDetail.value=0;const sideBase=render()
@@ -86,9 +94,9 @@ try{
    // Isolate invalid derivatives under the real helper. The constant
    // shader colour must survive exactly, with no division by zero/sample.
    const fixture=new T.Scene(),fixtureMat=new T.ShaderMaterial({
-     uniforms:{pcAsphalt:U(textures[0]),mode:U(0)},side:T.DoubleSide,
+     uniforms:{pcAsphalt:U(textures[0]),rough:U(u.rough.value),pcNormalMap:U(1),pcRoughnessMap:U(1),pcMaterialAO:U(1),pcParallaxFx:U(1),mode:U(0)},side:T.DoubleSide,
      vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-     fragmentShader:'uniform sampler2D pcAsphalt; uniform float mode;\n'+pcFacadeReliefGLSL+`
+     fragmentShader:'uniform sampler2D rough; uniform float mode;\n'+pcCityAsphaltGLSL+pcFacadeReliefGLSL+`
        void main(){
          vec3 base=vec3(.31,.44,.58),world=vec3(0.,0.,2.);
          vec3 p=mode>.5?pcFacadeRelief(base,world,vec3(1.,0.,0.),vec3(1.,0.,0.),0.,8.,0.):base;
@@ -99,12 +107,14 @@ try{
    function renderFixture(mode){
      fixtureMat.uniforms.mode.value=mode;r.render(fixture,cam);const p=new Uint8Array(4);r.readRenderTargetPixels(screen,3,3,1,1,p);return [...p]
    }
-   const result={relief:delta(compact,full,mask),stockRollback:delta(stock,restored),neutral:delta(compact,neutral,mask),
+   const result={bySwitch,detailOff,relief:delta(compact,full,mask),stockRollback:delta(stock,restored),neutral:delta(compact,neutral,mask),
      normals:delta(full,normalsOff,mask),roughness:delta(full,roughOff,mask),ao:delta(full,aoOff,mask),side:delta(sideBase,sideRelief),far:delta(farBase,farRelief),
      safe,degenerate,draws:[stock.draw,full.draw],tris:[stock.tris,full.tris],error:r.getContext().getError()}
    textures.forEach(t=>t.dispose());geometry.dispose();material.dispose();fixtureMat.dispose();fixture.children[0].geometry.dispose();screen.dispose();r.dispose();return result
  })
  console.log(JSON.stringify({result,errs}));assert.deepEqual(errs,[])
+ for(const row of Object.values(result.bySwitch))assert(row.changed>50&&row.excluded===0)
+ assert.equal(result.detailOff.changed,0)
  assert(result.relief.changed>100&&result.relief.excluded===0)
  assert.equal(result.stockRollback.changed,0)
  // Neutral map also changes the rig's unrelated kind11 deck detail,
