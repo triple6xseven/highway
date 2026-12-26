@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {makeTouge} from '../touge-scenery.js'
-import {tougeCourse,tougeLength} from '../touge-track.js'
+import {tougeCourse,tougeLength,mountainSampler} from '../touge-track.js'
 import {skies} from '../touge-sky.js'
 import {climbs,ridgeOf,crest,end,mountain} from './climbs.js'
-import {roadData,prepareRoadData,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
+import {ridgeAnchor,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
 import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
@@ -76,7 +76,7 @@ export function makeRidge(scene,u,facade,inner){
   let writer,framesAway=0,residentGate,preparing
   function section(s,t,index){return sectionSteps(s,t,false,index).next().value}
   function* sectionSteps(s,t,sliced,index){
-    const g=climbs[index],path=roadData(g)
+    const g=climbs[index],path=ridgeAnchor(g)
     writer??=new TileWriter()
     if(t===tougeLength)paintMouth(writer,g,true)
     yield* deckSteps(writer,g,crest-t,s?crest-s:end,sliced)
@@ -168,7 +168,7 @@ export function makeRidge(scene,u,facade,inner){
     const job=preparing
     if(now<job.at||job.ready&&range<=job.range)return
     job.range=range
-    if(residentGate&&residentGate!==gate&&draw.trim())return
+    if(residentGate&&residentGate!==gate&&draw.trim(gate.index))return
     // CPU assembly and GPU upload never share an optional preview frame.
     if(job.uploadNext){upload(job.uploadNext);job.uploadNext=null;return}
     // A portal jumps straight to the summit instead of taking the long
@@ -176,7 +176,7 @@ export function makeRidge(scene,u,facade,inner){
     const deadline=now+(chooser?2.6:urgent?2.35:1.2)
     for(let i=0,steps=urgent?24:chooser?18:10;i<steps&&performance.now()<deadline;i++){
       if(!job.roadReady){
-        job.roadSteps??=prepareRoadData(gate)
+        job.roadSteps??=mountainSampler(gate.index).prepare()
         if(!job.roadSteps.next().done)continue
         job.roadReady=true
         job.roadSteps=null
@@ -231,7 +231,7 @@ export function makeRidge(scene,u,facade,inner){
     }
     // A real valley frame never waits for optional work to complete.
     // The existing writer can finish its partial section if it's visible.
-    const path=roadData(gate)
+    const path=ridgeAnchor(gate)
     cancelPreview(gate)
     const [fog,accent,sky]=skies[gate.index]
     scene.fog.color.setHex(fog)

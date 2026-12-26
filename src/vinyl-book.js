@@ -1,4 +1,4 @@
-import {canvasSheet,cleanLayer} from './vinyl.js'
+import {canvasSheet,paintSheet,cleanLayer} from './vinyl.js'
 
 // The settings record only carries the current revision. Editing hundreds
 // of layers never makes ordinary settings saves or LAN poses more expensive.
@@ -73,37 +73,49 @@ export function saveDesign(variant,layers,canvas){
 export const maxPrintBytes=65537
 const vectorLimit=96
 const sides=[512,256,128]
-function flatten(canvas){
-  let image=canvas
-  for(const [index,n] of sides.entries()){
-    if(n!==image.width){
-      const smaller=document.createElement('canvas')
-      smaller.width=smaller.height=n
-      smaller.getContext('2d').drawImage(image,0,0,n,n)
-      image=smaller
-    }
-    const p=image.getContext('2d').getImageData(0,0,n,n).data
-    let bytes='',last=-1,count=0
-    const emit=()=>{bytes+=String.fromCharCode(count-1,last>>8,last&255)}
-    for(let i=0;i<p.length;i+=4){
-      const word=p[i+3]<8?0:(p[i]&240)<<8|(p[i+1]&240)<<4|p[i+2]&240|Math.max(1,p[i+3]>>4)
-      if(word!==last||count===256){
-        if(count)emit()
-        if(bytes.length>49152)break
-        count=0
-        last=word
+// Send the same quantized, sometimes progressively downsampled artwork.
+// The garage's live atlas is borrowed; scratch canvas backing stores belong
+// to this encoder and must not survive it (including failed readbacks).
+function flatten(layers,borrowed){
+  let image=borrowed||canvasSheet()
+  try{
+    if(!borrowed)paintSheet(image,layers)
+    for(const [index,n] of sides.entries()){
+      if(n!==image.width){
+        const previous=image
+        image=document.createElement('canvas')
+        try{
+          image.width=image.height=n
+          image.getContext('2d').drawImage(previous,0,0,n,n)
+        }finally{
+          if(previous!==borrowed)previous.width=previous.height=0
+        }
       }
-      count++
+      const p=image.getContext('2d').getImageData(0,0,n,n).data
+      let bytes='',last=-1,count=0
+      const emit=()=>{bytes+=String.fromCharCode(count-1,last>>8,last&255)}
+      for(let i=0;i<p.length;i+=4){
+        const word=p[i+3]<8?0:(p[i]&240)<<8|(p[i+1]&240)<<4|p[i+2]&240|Math.max(1,p[i+3]>>4)
+        if(word!==last||count===256){
+          if(count)emit()
+          if(bytes.length>49152)break
+          count=0
+          last=word
+        }
+        count++
+      }
+      if(count)emit()
+      if(bytes.length<=49152)return index+btoa(bytes)
     }
-    if(count)emit()
-    if(bytes.length<=49152)return index+btoa(bytes)
+    return ''
+  }finally{
+    if(image!==borrowed)image.width=image.height=0
   }
-  return ''
 }
 
 export function printWire(layers,canvas){
   if(!layers.length)return ''
-  if(layers.length>vectorLimit)return flatten(canvas||canvasSheet(layers))
+  if(layers.length>vectorLimit)return flatten(layers,canvas)
   return JSON.stringify(layers)
 }
 function runs(text,render){

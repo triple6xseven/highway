@@ -99,11 +99,17 @@ export function readTape(buffer,kind,index,leader,layout){
 export function readLocalPassTape(buffer,kind,index,leader){
   return readGhostTape(buffer,kind,index,leader,true)
 }
-function readGhostTape(buffer,kind,index,leader,local,worldLayout){
-  if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>ghostMax||!leader)return null
-  const n=(buffer.byteLength-ghostHeader)/poseSize
-  if(!Number.isInteger(n)||n<2)return null
-  const v=new DataView(buffer),mountain=isMountainBoard(kind)
+// Only the practice-pack loader lends immutable storage for a session. Keep
+// all offsets (including the reader's interpolation/cut checks) clip-relative.
+export function readPracticeSlot(pack,start,end,kind,index,leader,local){
+  return readGhostTape(pack,kind,index,leader,local,undefined,start,end)
+}
+function readGhostTape(buffer,kind,index,leader,local,worldLayout,start=0,end=buffer?.byteLength){
+  if(!(buffer instanceof ArrayBuffer)||!leader||!Number.isInteger(start)||!Number.isInteger(end)||
+    start<0||end>buffer.byteLength)return null
+  const length=end-start,n=(length-ghostHeader)/poseSize
+  if(length>ghostMax||!Number.isInteger(n)||n<2)return null
+  const v=new DataView(buffer,start,length),mountain=isMountainBoard(kind)
   const variant=v.getUint8(6),duration=v.getUint32(8),step=v.getUint16(16)
   const points=v.getUint32(12),weather=forecasts[v.getUint8(18)]
   const scoped=worldLayout!==undefined,mark=v.getUint8(24)

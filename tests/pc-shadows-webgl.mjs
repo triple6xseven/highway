@@ -48,7 +48,16 @@ try{
   const draw=()=>{renderer.setRenderTarget(target);renderer.render(scene,camera);const pix=new Uint8Array(512*512*4);renderer.readRenderTargetPixels(target,0,0,512,512,pix);let fractional=0,black=0;for(let i=0;i<pix.length;i+=4){if(pix[i]>112&&pix[i]<255)fractional++;if(pix[i]===112)black++}return {near:sample(-.5,-3),far:sample(-.5,-27),instanced:sample(2.5,-8),lit:sample(-4,-8),fractional,black}}
   const before=draw(),beforeMemory=renderer.info.memory.textures
   renderer.setRenderTarget(null);renderer.info.autoReset=false;renderer.info.reset()
+  const gl=renderer.getContext(),formats=[]
+  const renderDepth=renderer.render.bind(renderer)
+  renderer.render=(s,v)=>{
+    const map=renderer.getRenderTarget()
+    if(map?.depthTexture&&map.width===512)formats.push(['RED','GREEN','BLUE','ALPHA'].map(key=>
+      gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl['FRAMEBUFFER_ATTACHMENT_'+key+'_SIZE'])))
+    return renderDepth(s,v)
+  }
   const on=shadow.draw(true,camera,[root],sun),depthCounters={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles},enabled=draw()
+  renderer.render=renderDepth
   renderer.setRenderTarget(target);near.visible=false;far.material=new T.MeshBasicMaterial({transparent:true,opacity:.8});instance.visible=false
   const rejected=shadow.draw(true,camera,[root],sun),hidden=draw(),sameTarget=renderer.getRenderTarget()===target
   near.visible=true;far.material=mat;instance.visible=true
@@ -73,10 +82,10 @@ try{
     viewport:renderer.getCurrentViewport(new T.Vector4()).toArray(),autoClear:renderer.autoClear}
   renderer.autoClear=true;renderer.setViewport(0,0,512,512);renderer.setRenderTarget(null)
   renderer.info.reset();shadow.draw(false,camera,[root],sun);const offCalls=renderer.info.render.calls;const after=draw(),afterMemory=renderer.info.memory.textures
-  return {before,on,enabled,rejected,hidden,parentHidden,faded,sameTarget,moved,replaced,exception,after,beforeMemory,afterMemory,depthCounters,offCalls}
+  return {formats,before,on,enabled,rejected,hidden,parentHidden,faded,sameTarget,moved,replaced,exception,after,beforeMemory,afterMemory,depthCounters,offCalls}
  })
  console.log(JSON.stringify({result,errors},null,2))
- assert.deepEqual(errors,[])
+ assert.deepEqual(errors,[]);assert.deepEqual(result.formats,[[8,0,0,0],[8,0,0,0]])
  assert.equal(result.before.near,255);assert.equal(result.before.far,255);assert.equal(result.before.instanced,255)
  assert.equal(result.on,true);assert(result.enabled.near<160);assert(result.enabled.far<185);assert(result.enabled.instanced<160)
  assert.equal(result.enabled.lit,255);assert(result.enabled.fractional>50)

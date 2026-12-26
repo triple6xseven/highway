@@ -27,7 +27,7 @@ import {orbitalOrientation} from './physics/orbital-contact.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import {orbitalFarCamera} from './touge-orbital-distance.js'
-import {SceneryRoot} from './scenery-root.js'
+import {RoadScene,SceneryRoot} from './scenery-root.js'
 import { surface,applyMusicScene } from './surface.js'
 import {prepareAsphalt} from './asphalt.js'
 import { coastline } from './coast.js'
@@ -145,7 +145,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
 }
 function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime,grain}){
-  const scene=new T.Scene()
+  const scene=new RoadScene()
+  // These three container transforms are permanently identity. A per-frame
+  // local composition would invalidate every static child in the render tree.
+  scene.matrixAutoUpdate=false
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   const devRig=createDevCameraRig()
   let devCamera='off',devCameraActive=false
@@ -204,6 +207,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   const cityView=scenery(),lifeView=scenery(),abbeyView=scenery()
   const original=new SceneryRoot(),mountains=new SceneryRoot()
+  original.matrixAutoUpdate=mountains.matrixAutoUpdate=false
   scene.add(original,mountains)
   let touge,plaza
   const centre=new T.Vector3(),eye=new T.Vector3()

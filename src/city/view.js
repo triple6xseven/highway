@@ -68,6 +68,7 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
 }
 export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows,pcEnvironment){
   const {scene,sky,ground,markers,facade}=shell
+  gl.canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())ground.releaseGPU()},{signal})
   const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
   const devRig=createDevCameraRig()
   let devCameraActive=false

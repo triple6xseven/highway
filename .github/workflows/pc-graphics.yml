@@ -31,6 +31,12 @@ jobs:
           node tests/lens-optics-render.mjs
           node tests/title-optics-live.mjs
         timeout-minutes: 9
+      - name: Preserve independent graphics selections across two live tabs
+        run: node tests/graphics-preference-tabs-live.mjs
+        timeout-minutes: 3
+      - name: Packed terrain survives actual context loss and restore
+        run: node tests/city-terrain-offset-restore.mjs
+        timeout-minutes: 2
       - name: Original synth stations and shared audio graph
         run: node tests/synth-stations-live.mjs
         timeout-minutes: 4
@@ -56,8 +62,13 @@ jobs:
         run: node tests/pc-environment-pass-live.mjs
         timeout-minutes: 5
       - name: Scene depth ambient occlusion witness
-        run: node tests/pc-screen-ao-render.mjs
-        timeout-minutes: 3
+        run: |
+          node tests/pc-screen-ao-render.mjs
+          node tests/pc-screen-ao-coverage.mjs
+        timeout-minutes: 4
+      - name: Single-mip FXAA edge-search reference
+        run: node tests/lens-fxaa-search.mjs
+        timeout-minutes: 2
       - name: Full desktop PC City integration
         run: node tests/pc-full-city.mjs
         timeout-minutes: 5
@@ -121,3 +132,11 @@ jobs:
         run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=4 --width=544 --height=252 --dpr=1 --quality=ultra --fps=60 --pc=true --build="${GITHUB_SHA:0:10}"
         timeout-minutes: 3
       - run: node scripts/offline.mjs --check
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: release-manifest-pc-graphics
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7

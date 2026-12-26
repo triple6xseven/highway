@@ -20,6 +20,9 @@ try{
     const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true})
     renderer.setClearColor(0,0)
     const gl=renderer.getContext(),scope=makeSmokeDepth(renderer),rows=[]
+    let checks=0
+    const status=gl.checkFramebufferStatus.bind(gl)
+    gl.checkFramebufferStatus=(...args)=>{checks++;return status(...args)}
     const scene=new T.Scene()
     // Actual player smoke owner and remote ghost owner: both must join
     // the same copy without duplicating attachments or a scene pass.
@@ -69,9 +72,9 @@ try{
         values.push({z,old,now})
       }
       remote.visible=true
-      const before=scope.report().copies
+      const warmChecks=checks,before=scope.report().copies
       const both=read(true)
-      const copiesForBoth=scope.report().copies-before
+      const queriesForBoth=checks-warmChecks,copiesForBoth=scope.report().copies-before
       const live=[local.material.uniforms.smokeDepthLive.value,remote.material.uniforms.smokeDepthLive.value]
       const fallback=read(false)
       const cleared=[local.material.uniforms.smokeDepthLive.value,remote.material.uniforms.smokeDepthLive.value]
@@ -86,6 +89,13 @@ try{
       oversized.dispose()
       scope.release()
       const released=scope.report()
+      // A refused private FBO is freed immediately and never retried every
+      // frame. The source scene, late transparent mesh and target stay valid.
+      const probe=gl.checkFramebufferStatus
+      let failedChecks=0
+      gl.checkFramebufferStatus=(...args)=>{failedChecks++;return gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT}
+      let failed,failedAgain,failedReport
+      try{failed=read(true);failedAgain=read(true);failedReport=scope.report()}finally{gl.checkFramebufferStatus=probe;scope.release()}
       target.dispose()
       // Real lens path owns exactly the same scope, leaves no persistent
       // binding after resolve, and skips all copies on compact/phone tiers.
@@ -101,7 +111,7 @@ try{
       compact.resize(w,h,'ultra','fxaa',true,true)
       compact.draw(scene,camera)
       const phone=compact.smokeDepthReport();compact.releaseGPU()
-      rows.push({w,h,start,idle,idleReport,values,both,copiesForBoth,live,fallback,cleared,scissored,scissorCopies,capped,released,lensReport,disabled,phone,error:gl.getError()})
+      rows.push({w,h,start,idle,idleReport,values,both,queriesForBoth,copiesForBoth,live,fallback,cleared,scissored,scissorCopies,capped,released,failedChecks,failed,failedAgain,failedReport,lensReport,disabled,phone,error:gl.getError()})
       local.visible=remote.visible=false
     }
     density.dispose();scope.release()
@@ -119,8 +129,10 @@ try{
     assert(Math.abs(behind.now.score-behind.old.score)<=2)
     assert(row.values.every(v=>v.old.latePixels>0&&v.now.latePixels===v.old.latePixels))
     assert.equal(row.start.allocatedPixels,0);assert.equal(row.idleReport.allocatedPixels,0)
-    assert.equal(row.copiesForBoth,1);assert.deepEqual(row.live,[1,1]);assert.deepEqual(row.cleared,[0,0])
+    assert.equal(row.queriesForBoth,0);assert.equal(row.copiesForBoth,1);assert.deepEqual(row.live,[1,1]);assert.deepEqual(row.cleared,[0,0])
     assert.equal(row.scissorCopies,0);assert.deepEqual(row.scissored,row.fallback);assert.equal(row.capped.allocatedPixels,0)
+    assert.equal(row.failedChecks,1);assert.deepEqual(row.failed,row.fallback);assert.deepEqual(row.failedAgain,row.fallback)
+    assert.equal(row.failedReport.allocatedPixels,0)
     assert.equal(row.released.allocatedPixels,0);assert.equal(row.lensReport.copies,1)
     assert.equal(row.disabled.allocatedPixels,0);assert.equal(row.disabled.copies,1)
     assert.equal(row.phone.allocatedPixels,0);assert.equal(row.phone.copies,0);assert.equal(row.error,0)

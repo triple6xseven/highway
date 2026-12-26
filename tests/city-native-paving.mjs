@@ -47,7 +47,11 @@ try{
           if(!shared){
             const baseline=m.clone(),marker=m.clone()
             baseline.uniforms=marker.uniforms=m.uniforms
-            baseline.vertexShader=old.vertex;baseline.fragmentShader=old.fragment
+            // This archived shader accepts the old translation matrix. Feed it
+            // the same transform from the current two-component tile format.
+            baseline.vertexShader='attribute vec2 tileOrigin;\n'+old.vertex.replace('void main(){',
+              'void main(){ mat4 instanceMatrix=mat4(1.); instanceMatrix[3].xz=tileOrigin;')
+            baseline.fragmentShader=old.fragment
             marker.fragmentShader=m.fragmentShader.replace('gl_FragColor=sRGBTransferEOTF(vec4(veil(fogCity(color,dist),dist,v),1.));',
               'gl_FragColor=hasDistrictFinish==0?vec4(1.,0.,1.,1.):sRGBTransferEOTF(vec4(veil(fogCity(color,dist),dist,v),1.));')
             if(marker.fragmentShader===m.fragmentShader)throw Error('Missing ground marker')

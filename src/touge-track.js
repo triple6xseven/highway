@@ -268,9 +268,8 @@ function makeSampler(index){
     out.nx=-side*normal;out.ny=normal;out.nz=-grade*normal
     return out
   }
-  let table
-  function* prepare(sliced=true){
-    if(table)return
+  let table,warming
+  function* integrate(sliced){
     const x=new Float64Array(samples+1),z=new Float64Array(samples+1)
     // Integration visits midpoints strictly in order inside the first lap.
     // Walk the authored spans once instead of looking up each bearing as
@@ -295,9 +294,20 @@ function makeSampler(index){
         if(sliced&&!(i%192))yield
       }
     }
-    // A canceled task cannot publish half a lap; a synchronous request
-    // may already have published this same route while we were yielded.
-    table??={x,z}
+    table={x,z}
+  }
+  function* prepare(sliced=true){
+    if(table)return
+    if(!sliced&&!warming){integrate(false).next();return}
+    // A second viewport or synchronous sample can take over the same
+    // unfinished centreline without allocating/replaying the first rows.
+    const job=warming??={steps:integrate(true),views:0}
+    job.views++
+    try{
+      while(!table&&!job.steps.next().done){if(sliced)yield}
+    }finally{
+      if(--job.views===0){job.steps.return();warming=null}
+    }
   }
   function point(s,x,out){
     if(!table)prepare(false).next()

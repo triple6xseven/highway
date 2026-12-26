@@ -126,6 +126,8 @@ function slot(u,camera,id,crests,crestSlot,at){
   function park(){
     smoke.retire()
     stopJet()
+    // The label may reuse its DOM and shell, not the parked recording.
+    tape=null
     crests?.hide(crestSlot)
     api.anchor=null
     if(car){
