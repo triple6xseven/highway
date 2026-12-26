@@ -20,37 +20,52 @@ export function installStreams({saved,radio,save,sync,notify}){
   // a zero Music fader still take priority on the next launch.
   const preset=radioPreset(saved)
   saved.music=true
-  // The title screen is a second set of controls, not a second player. The
-  // native picker also gives phone users direct access to every station.
-  const menuRadio=document.createElement('div')
+  // The title launcher opens the very same receiver used by the drive HUD.
+  // It owns neither another station list nor a second audio source.
+  const menuRadio=document.createElement('button')
   menuRadio.id='menuRadio'
-  menuRadio.setAttribute('role','group')
-  menuRadio.setAttribute('aria-label','Main menu radio')
-  menuRadio.innerHTML=`<button id="menuRadioPrev" type="button" aria-label="Previous radio station"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
-    <label><small>Afterglow FM <span></span></small><b role="status"></b><select id="menuRadioStation" aria-label="Radio station"></select></label>
-    <button id="menuRadioNext" type="button" aria-label="Next radio station"><svg aria-hidden="true"><use href="#i-next"/></svg></button>`
-  document.getElementById('grid')?.append(menuRadio)
-  const menuSelect=menuRadio.querySelector('select'),menuName=menuRadio.querySelector('b'),menuStatus=menuRadio.querySelector('small span')
-  menuSelect.add(new Option('Local soundtrack',''))
-  const groups=new Map()
-  for(const [id,station] of Object.entries(stations)){
-    const label=station.localTrack?(station.collection||'Originals')+' · Offline':'Live radio'
-    let group=groups.get(label)
-    if(!group){
-      group=document.createElement('optgroup')
-      group.label=label
-      groups.set(label,group)
-      menuSelect.append(group)
-    }
-    group.append(new Option(station.label,id))
-  }
-  menuRadio.firstElementChild.onclick=()=>step(-1)
-  menuRadio.lastElementChild.onclick=()=>step(1)
-  menuSelect.onchange=()=>select(menuSelect.value)
+  menuRadio.type='button'
+  menuRadio.setAttribute('aria-label','Open radio player')
+  menuRadio.setAttribute('aria-controls','radioPicker')
+  menuRadio.setAttribute('aria-expanded','false')
+  menuRadio.innerHTML=`<i class="fmBrandMark" aria-hidden="true"></i><span class="menuRadioCompact" aria-hidden="true">FM</span><span class="menuRadioCopy"><small>Radio <span></span></small><b role="status"></b></span><svg aria-hidden="true"><use href="#i-next"/></svg>`
+  const menuHeader=document.querySelector('#freeRides header')
+  const menu=document.getElementById('menu'),menuGrid=document.getElementById('grid')
+  if(menuHeader)menuHeader.insertBefore(menuRadio,document.getElementById('rideType'))
+  else menuGrid?.append(menuRadio)
+  const menuName=menuRadio.querySelector('b'),menuStatus=menuRadio.querySelector('small span')
   const panel=document.getElementById('stations')
   const gesture=document.getElementById('radioGesture')
   const picker=document.getElementById('radioPicker')
   const popupClick=guardRadioPopup(picker)
+  const pickerHome=picker.parentNode,pickerNext=picker.nextSibling
+  const pickerOverlay=document.createElement('div')
+  pickerOverlay.id='menuRadioOverlay'
+  pickerOverlay.hidden=true
+  menu?.append(pickerOverlay)
+  const menuTop=menu?.querySelector(':scope > header')
+  let menuPicker=false,menuInert=[]
+  function openTitleReceiver(){
+    if(!menu)return false
+    menuPicker=true
+    menuInert=[menuGrid,menuTop].filter(Boolean).map(el=>[el,el.inert])
+    for(const [el] of menuInert)el.inert=true
+    pickerOverlay.append(picker)
+    pickerOverlay.hidden=false
+    picker.setAttribute('role','dialog')
+    picker.setAttribute('aria-modal','true')
+    return true
+  }
+  function restoreDriveReceiver(){
+    if(!menuPicker)return
+    menuPicker=false
+    pickerOverlay.hidden=true
+    pickerHome.insertBefore(picker,pickerNext?.parentNode===pickerHome?pickerNext:null)
+    picker.removeAttribute('role')
+    picker.removeAttribute('aria-modal')
+    for(const [el,previous] of menuInert)el.inert=previous
+    menuInert=[]
+  }
   const rideStations=document.getElementById('rideStations')
   const switchHint=document.getElementById('radioGestureSetting')
   const badgeToggle=document.getElementById('radioStationName')
@@ -146,7 +161,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(phase==='menu'){
       // Show the actual tuned preset even when its audio falls back to Classic.
       const name=stations[id]?.label||(saved.track==='classic'?'Classic':'Afterglow')
-      if(menuSelect.value!==id)menuSelect.value=id
+      menuRadio.dataset.station=id
       if(menuName.textContent!==name){
         menuName.textContent=name
         menuRadio.style.setProperty('--station-tone',stations[id]?.tone||'#ffc786')
@@ -370,6 +385,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   window.addEventListener('offline',()=>sync())
   function update(nextPhase){
     if(nextPhase==='menu'&&phase!=='menu')failed=''
+    if(phase!==nextPhase)setPicker(false)
     phase=nextPhase
     if(!canReact())meter.release()
     const id=saved.station,enabled=musicOn()
@@ -408,10 +424,8 @@ export function installStreams({saved,radio,save,sync,notify}){
       }
     }
     gesture.hidden=saved.hideRadioGesture===true
-    if(phase!=='drive'||gesture.hidden){
-      interruptSwipe()
-      setPicker(false)
-    }
+    if(phase!=='drive')interruptSwipe()
+    if(phase!=='menu'&&(phase!=='drive'||gesture.hidden))setPicker(false)
     else if(!picker.hidden)renderReceiver()
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     refreshBadge()
@@ -440,25 +454,46 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(phase!=='menu'||musicOn())radio.unlock()
     if(phase==='drive')showStation(navigator.onLine===false&&!localTrack(id)?'':id)
   }
+  const closeButton=picker.querySelector('[aria-label="Close radio stations"]')||picker.querySelector('button')
   function setPicker(open){
+    if(open&&phase==='menu'&&!menuPicker&&!openTitleReceiver())return
     if(!open)popupClick.clear()
     picker.hidden=!open
+    if(!open)restoreDriveReceiver()
     if(open){
       renderReceiver()
       const playing=rideStations.querySelector('[aria-pressed=true]')
       if(playing)rideStations.scrollTop=playing.offsetTop-rideStations.clientHeight*.3
     }
-    gesture.setAttribute('aria-expanded',String(open))
+    gesture.setAttribute('aria-expanded',String(open&&!menuPicker))
+    menuRadio.setAttribute('aria-expanded',String(open&&menuPicker))
   }
   function closePicker(){
+    const opener=menuPicker?menuRadio:gesture
     setPicker(false)
-    gesture.focus({preventScroll:true})
+    opener.focus({preventScroll:true})
   }
-  ;(picker.querySelector('[aria-label="Close radio stations"]')||picker.querySelector('button')).onclick=closePicker
+  menuRadio.onclick=()=>{
+    if(phase!=='menu')return
+    setPicker(true)
+    if(menuPicker)closeButton.focus({preventScroll:true})
+  }
+  pickerOverlay.onclick=e=>{if(e.target===pickerOverlay)closePicker()}
+  closeButton.onclick=closePicker
   window.addEventListener('keydown',e=>{
-    if(e.code!=='Escape'||picker.hidden)return
-    e.stopImmediatePropagation()
-    closePicker()
+    if(picker.hidden)return
+    if(e.code==='Escape'){
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      closePicker()
+    }else if(menuPicker&&e.code==='Tab'){
+      const controls=[...picker.querySelectorAll('button:not(:disabled),input:not(:disabled)')].filter(el=>el.getClientRects().length)
+      const first=controls[0],last=controls.at(-1),active=document.activeElement
+      if(first&&(e.shiftKey&&(active===first||!picker.contains(active))||!e.shiftKey&&(active===last||!picker.contains(active)))){
+        e.preventDefault()
+        ;(e.shiftKey?last:first).focus({preventScroll:true})
+      }
+    }
   },true)
   for(const [track,label] of [['classic','Classic'],['afterglow','Afterglow']]){
     const button=document.createElement('button')
@@ -610,7 +645,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     // Only restoration of the actual cached page can undo pagehide.
     if(leaving)unloaded=true
     blurred=blur
-    if(unloaded||blur||document.hidden){meter.release();interruptSwipe();hideCard()}
+    if(unloaded||blur||document.hidden){meter.release();interruptSwipe();hideCard();if(menuPicker)setPicker(false)}
     if(!unloaded&&(!document.hidden&&!blurred||allowedInBackground())){
       update(nextPhase)
       return
@@ -620,6 +655,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     stop()
   }
   function close(){
+    setPicker(false)
     unloaded=true
     meter.release()
     hideCard()

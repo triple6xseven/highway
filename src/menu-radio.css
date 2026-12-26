@@ -1,26 +1,37 @@
-/* One compact title-screen tuner. Keep the wide driving preview unobstructed. */
-#menuRadio{
-  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:stretch;
-  width:100%;margin-top:7px;min-height:44px;background:#120d29ed;
-  border:1px solid #bdabed73;border-radius:12px 4px;box-shadow:0 3px 12px #10071f47;
-  color:#fff;--station-tone:var(--mint)
+/* Fit the launcher between the Free Roam label and network controls.
+   On the tightest phones the same 44px target becomes an emblem only. */
+#freeRides header{gap:6px}
+#freeRides header>div:first-child{flex:none}
+#menu #menuRadio{
+  container:menu-radio / inline-size;
+  flex:1 1 124px;min-width:44px;max-width:158px;min-height:44px;
+  justify-content:center;gap:7px;padding:4px 8px;overflow:hidden;
+  color:#fff;background:linear-gradient(128deg,#36244df2,#130e2ce8 65%);
+  border:1px solid #efb4ff80;border-radius:12px 4px 12px 4px;
+  box-shadow:inset 0 1px #fff2,0 3px 12px #10071f55;
+  --station-tone:var(--mint);text-shadow:none
 }
-#menu #menuRadio button{min-width:0;min-height:44px;padding:0;border:0;border-radius:inherit;color:var(--station-tone);background:transparent}
-#menu #menuRadio button:hover{background:#ffffff17}
-#menu #menuRadio button:focus-visible,#menuRadio label:focus-within{outline:2px solid #fff;outline-offset:-3px}
-#menuRadio button svg{width:18px!important;height:18px!important}
-#menuRadioPrev svg{transform:rotate(180deg)}
-#menuRadio label{display:grid;align-content:center;position:relative;min-width:0;padding:3px 3px 3px 9px;border-inline:1px solid #9985bd45}
-#menuRadio small,#menuRadio b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
-#menuRadio small{color:var(--station-tone);font-size:9px;letter-spacing:.09em}
-#menuRadio small span{color:#d8cee7;font-size:8px;letter-spacing:.04em}
+#menu #menuRadio:hover,#menu #menuRadio:focus-visible{border-color:var(--station-tone);box-shadow:0 0 12px #d4589859}
+#menuRadio .fmBrandMark{width:24px;height:24px;border:1px solid #ffa8e566}
+#menuRadio .menuRadioCompact{display:none;font-size:12px;font-style:italic;color:#ffc9ee;letter-spacing:.03em}
+#menuRadio .menuRadioCopy{min-width:0;flex:1;text-align:left;overflow:hidden}
+#menuRadio small,#menuRadio b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#menuRadio small{color:var(--station-tone);font-size:9px;letter-spacing:.08em}
+#menuRadio small span{color:#d8cee7;font-size:8px;letter-spacing:.01em}
 #menuRadio small span::before{content:'· ';color:var(--station-tone)}
-#menuRadio b{font-size:14px}
-#menuRadio select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-@media(min-aspect-ratio:3/2){
-  #menuRadio{position:absolute;left:calc(100% + 10px);bottom:0;margin:0;width:clamp(170px,20vw,245px)}
-  #menu:has(#buildStatus:not([hidden])) #menuRadio{bottom:59px}
+#menuRadio b{font-size:12px}
+#menuRadio>svg{width:12px!important;height:12px!important;color:var(--station-tone)}
+@container menu-radio (max-width:89px){
+  #menuRadio .menuRadioCopy{display:none}
+  #menuRadio .menuRadioCompact{display:block}
+  #menuRadio>svg{display:none}
 }
+@container menu-radio (max-width:49px){#menuRadio .menuRadioCompact{display:none}}
+/* The same receiver is temporarily hosted here, never cloned. */
+#menuRadioOverlay{position:absolute;inset:0;z-index:20;background:#09051880;touch-action:pan-y}
+#menu #radioPicker{z-index:1}
+#menu #radioPicker,#menu #radioPicker *{touch-action:pan-y}
+#menu #radioPicker #rideMusicVolume input{touch-action:none}
 
 #menu #menuVhs{display:grid;align-content:center;justify-items:center;min-width:44px;min-height:44px;padding:4px 8px;gap:1px;color:#c6e7ea;background:#211536dc;border:1px solid #bca3d890;border-radius:10px;font:700 12px/1 'Space Grotesk',sans-serif;letter-spacing:.08em}
 #menu #menuVhs small{font-size:8px;letter-spacing:.06em;color:#e3cce4}

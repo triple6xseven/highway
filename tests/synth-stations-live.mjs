@@ -35,7 +35,7 @@ try{
     if(u.origin!==origin){blocked.push(u.href);return r.abort()}
     if(u.pathname!=='/synth-stations-fixture')return r.continue()
     return r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><title>Local original stations</title>
-      <div id="grid"></div><button id="nightCircuit" aria-pressed="false"></button><button id="rememberRadio"></button><div id="stations"></div>
+      <main id="menu"><div id="grid"></div></main><button id="nightCircuit" aria-pressed="false"></button><button id="rememberRadio"></button><div id="stations"></div>
       <button id="radioGesture"><span class="fmSlide">Radio</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
       <section id="radioPicker" hidden><header><button aria-label="Close radio stations">Close</button><button id="rideNightCircuit"></button></header>
       <div id="radioIdentity"><span></span><b></b><small></small></div><button id="prevFM"></button><button id="toggleFM"></button><button id="nextFM"></button><div id="rideStations"></div></section>
@@ -137,7 +137,8 @@ try{
   const live=[]
   for(const [i,id] of ids.entries()){
     await p.evaluate(online=>window.synthFixture.enterMenu(online),i%2===1)
-    await p.locator('#menuRadioStation').selectOption(id)
+    await p.locator('#menuRadio').click()
+    await p.locator(`#rideStations [data-id="${id}"]`).click()
     assert.equal(await p.locator(`#stations [data-id="${id}"]`).getAttribute('aria-pressed'),'true')
     assert.equal(await p.locator(`#rideStations [data-id="${id}"]`).getAttribute('data-local-track'),id)
     assert.match(await p.locator('#radioStatus').textContent(),/Original · Offline ready/)
