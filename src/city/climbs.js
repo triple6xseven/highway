@@ -1,5 +1,6 @@
 import {tougeCourse,tougeHalfWidth} from '../touge-track.js'
 import {cityMountainRoutes,routeFromPose,tougeLength,cityMountainThreshold} from '../mountain-contract.js'
+import {ridgeTopology} from './ridge-surface.js'
 
 // The centre of each slip road is halfway between north/south streets.
 // dir is the sign of world Z while climbing. No branch covers an avenue.
@@ -19,11 +20,14 @@ const mouths={
   ridge11:[60,255,1,7,0xff9aba,'Tape Beach · South turn between the runway and the bandstand'],
   ridge12:[-900,225,-1,3,0xffdba5,'Asterion · Take the north turn from the west end of the temple avenue'],
   ridge13:[900,465,-1,8,0xff9167,'Orrery Court · North of the eastern observatory road'],
+  ridge14:[60,225,-1,4,0x9fe5ff,'Helios Plaza · North turn from the eastern avenue, east of the blue ring'],
   ridge16:[420,-855,-1,2,0x73fff0,'Signal East · Take the north turn from the next street east of the equalizer monument']
 }
 export const climbs=Object.freeze(cityMountainRoutes.map(route=>{
   const [x,z,dir,zone,ink,clue]=mouths[route.id]
-  return Object.freeze({...route,x,z,dir,zone,ink,clue,roadWidth:route.index<11?tougeHalfWidth:tougeCourse(1,route.index).halfWidth})
+  const course=tougeCourse(1,route.index),topology=ridgeTopology(course)
+  if(topology==='branch')throw Error('Divided route needs a native corridor contract: '+route.id)
+  return Object.freeze({...route,x,z,dir,zone,ink,clue,roadWidth:route.index<11?tougeHalfWidth:course.halfWidth})
 }))
 export const approach=128,crest=approach+tougeLength,end=crest+38
 // Stay on the main lane to climb. The small left arch leads into the

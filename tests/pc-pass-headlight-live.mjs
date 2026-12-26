@@ -99,7 +99,7 @@ try{
     assert.equal(row.disabledPower,0);assert.equal(row.disabledReceivers,0)
     for(const v of row.variants){
       assert.deepEqual(v.errors,[0,0,0]);assert.deepEqual(v.costs[0],v.costs[1],v.id)
-      if(v.id==='standalone-14'||v.id==='highway-submerged'){assert.equal(v.power,0);assert(v.strong<=v.jitter+10);continue}
+      if(v.id==='standalone-14'||v.id==='connected-14'||v.id==='highway-submerged'){assert.equal(v.power,0);assert(v.strong<=v.jitter+10);continue}
       assert(v.power>0,v.id);assert(v.roads>0,v.id);assert(v.strong>300&&v.strong>v.jitter*5,v.id+' visible '+JSON.stringify(v))
       if(v.id!=='highway')assert(v.receivers>0,v.id)
       if(v.id==='connected-16'||v.id==='standalone-16')assert(v.bassReceivers>0,v.id+' retains its authored reactive shader')

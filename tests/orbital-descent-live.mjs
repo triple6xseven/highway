@@ -18,7 +18,7 @@ assert(!(portrait&&wide))
 assert.equal(mountainRoutes.length,17)
 assert.equal(mountainRoutes[15].id,'ridge15')
 const target=mountainRoutes[14], routeName='Orbital Descent'
-assert.deepEqual([target.index,target.id,target.name,target.shared,target.pose],[14,'ridge14',routeName,false,null])
+assert.deepEqual([target.index,target.id,target.name,target.shared,target.pose,target.replay],[14,'ridge14',routeName,false,16,19])
 const viewport=portrait?{width:414,height:896}:wide?{width:896,height:414}:{width:667,height:375}
 const scale=(portrait||wide)?2:1, quality=(wide||portrait)?'ultra':'eco'
 const division='standard'

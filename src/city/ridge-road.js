@@ -1,4 +1,5 @@
 import {railReach} from '../physics/collision.js'
+import {applyBankedRidgeSurface,clearBankedRidgeSurface} from './ridge-surface.js'
 import {mountainSampler,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {block,half,size} from './grid.js'
@@ -159,8 +160,41 @@ function surfaceSample(g,a,d,out){
   out.width=sideAt(d,g)
   return out
 }
-export function ridgePoint(g,d,offset=0,out={}){
+// The access road and summit apron are still the City profile. Only the
+// authored ribbon has banked contact; all legacy flat paths stay byte-identical.
+function bankContact(g,d,side,out){
+  const sampler=mountainSampler(g.index)
+  if(!sampler.banked||d<approach||d>crest){
+    if(out.banked===true){
+      clearBankedRidgeSurface(out)
+      out.gx=out.fx*out.grade
+      out.gz=out.fz*out.grade
+    }
+    return false
+  }
+  applyBankedRidgeSurface(sampler,ridgeAnchor(g).Y,crest-d,side,g.dir,out)
+  return true
+}
+// Return the centreline x/z and the contact channels at this side. Render
+// strips reuse one centre sample for all their corners and cast/rail faces.
+export function ridgeSurface(g,d,offset=0,out={}){
   sampleRoad(g,d,out)
+  bankContact(g,d,offset,out)
+  return out
+}
+// For an immutable received/recorded pose, sample without advancing its
+// station or modifying the input. The supplied scratch belongs to caller.
+export function ridgeSurfaceAtPose(p,out={}){
+  const g=ridgeOf(p)
+  if(!g)return
+  sampleRoad(g,p.climb,out)
+  const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
+  out.side=dz*out.fx-dx*out.fz
+  bankContact(g,p.climb,out.side,out)
+  return out
+}
+export function ridgePoint(g,d,offset=0,out={}){
+  ridgeSurface(g,d,offset,out)
   out.x=wrap(out.x-offset*out.fz)
   out.z=wrap(out.z+offset*out.fx)
   out.azimuth=Math.atan2(out.fx,-out.fz)
@@ -173,8 +207,9 @@ export function validLocation(p){
   if(!g||!Number.isInteger(p.ridge)||!Number.isFinite(p.climb)||p.climb<0||p.climb>end)return false
   sampleRoad(g,p.climb,detail)
   const dx=wrap(p.x-detail.x),dz=wrap(p.z-detail.z)
-  return Math.abs(dx*detail.fx+dz*detail.fz)<3.1&&Math.abs(dz*detail.fx-dx*detail.fz)<detail.width+.55&&
-    p.altitude>=detail.y-1&&p.altitude<=detail.y+65
+  const along=dx*detail.fx+dz*detail.fz,side=dz*detail.fx-dx*detail.fz
+  bankContact(g,p.climb,side,detail)
+  return Math.abs(along)<3.1&&Math.abs(side)<detail.width+.55&&p.altitude>=detail.y-1&&p.altitude<=detail.y+65
 }
 export function stopOnRoad(leader,others){
   if(!validLocation(leader))return
@@ -212,8 +247,10 @@ export function roadFloor(p,out){
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz
-  out.gx=out.fx*out.grade
-  out.gz=out.fz*out.grade
+  if(!bankContact(g,d,out.side,out)){
+    out.gx=out.fx*out.grade
+    out.gz=out.fz*out.grade
+  }
   out.structure=out.ramp=null
   if(d<24){
     const c=1-d/24

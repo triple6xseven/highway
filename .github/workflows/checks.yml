@@ -69,3 +69,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/city-bassline-radio-live.mjs
         timeout-minutes: 5
+  native-orbital:
+    name: Native Orbital camera and distance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/city-orbital-dev-camera-live.mjs
+        timeout-minutes: 3
+      - run: node tests/city-orbital-distance-live.mjs
+        timeout-minutes: 5

@@ -105,6 +105,10 @@ try{
   assert(traffic.some(t=>t.path==='/records-v1/ridgeUp2/clear/standard/10/layout2'&&t.status===200))
   assert.equal(await viewer.locator('#descentBoard ol').getByText('Fixture Driver',{exact:true}).count(),0)
   await viewer.evaluate(()=>openBoard(14,true))
-  assert.equal(await viewer.locator('#descentBoard').isVisible(),false)
+  assert.equal(await viewer.locator('#descentBoard').isVisible(),true)
+  await viewer.locator('#descentBoard [data-dir="1"]').click()
+  await viewer.waitForFunction(()=>!document.querySelector('#descentBoard ol').textContent.includes('Checking'))
+  assert(traffic.some(t=>t.path==='/records-v1/ridgeDown2/clear/standard/14/layout2'&&t.status===200))
+  assert.equal(await viewer.locator('#descentBoard ol').getByText('Fixture Driver',{exact:true}).count(),0,'native City board cannot read the standalone winning row')
   console.log('Global: a physically completed unpaired Orbital run is ranked, Watch #1 follows the actual winner, and the City board and Local PB remain separate.')
 }finally{await browser?.close();await server.close()}

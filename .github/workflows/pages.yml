@@ -170,7 +170,7 @@ jobs:
       matrix:
         include:
           - mode: city
-            expected_routes: 15
+            expected_routes: 16
           - mode: standalone
             expected_routes: 17
     steps:
@@ -292,7 +292,7 @@ jobs:
           set -euo pipefail
           baseline=release-manifests/release-manifest-build/sw.js
           test -s "$baseline"
-          for job in browser-city landscape-city landscape-standalone mobile-map pc-graphics interface-layout; do
+          for job in browser-city landscape-city landscape-standalone mobile-map pc-graphics-controls pc-graphics-surfaces pc-graphics-lighting interface-layout; do
             other="release-manifests/release-manifest-$job/sw.js"
             test -s "$other"
             cmp "$baseline" "$other"

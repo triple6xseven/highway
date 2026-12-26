@@ -27,7 +27,8 @@ export const mountainRoutes=Object.freeze([
   [11,'ridge11','Sunline FM',12,15,2],
   [12,'ridge12','Lantern Rest',13,16,2],
   [13,'ridge13','Black Sun',14,17,2],
-  [14,'ridge14','Orbital Descent',null,null,2,1],
+  // Pose 15 / film 18 are reserved for the preceding Bassline integration.
+  [14,'ridge14','Orbital Descent',16,19,2,1],
   [15,'ridge15','Eclipse Cathedral',null,null,3,2],
   [16,'ridge16','Bassline Highway',15,18,2]
 ].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({

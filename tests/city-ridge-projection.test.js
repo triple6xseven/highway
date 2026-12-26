@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {clamp,elevation,wrap} from '../src/city/atlas.js'
 import {approach,climbs,crest,end} from '../src/city/climbs.js'
+import {mountainSampler} from '../src/touge-track.js'
 import {ridgePoint,roadFloor,sampleRoad} from '../src/city/ridge-road.js'
 
 // Whole-surface reference: project three times as before, then keep the
@@ -31,10 +32,12 @@ function reference(g,p,out){
   return out
 }
 
-test('horizontal projection preserves complete surface samples at every connected pass and seam',()=>{
+test('horizontal projection preserves complete surface samples on legacy flat passes and seams',()=>{
   const stations=[0,1.9999,2,16,23.999999,24,24.000001,approach-1,approach,crest-1,crest,crest+12,end-1,end,
     ...Array.from({length:300},(_,i)=>(i+.57)*end/300)]
-  for(const g of climbs){
+  // Banked contact has independent analytic surface qualification; retain
+  // the exact legacy projection oracle on every flat route.
+  for(const g of climbs.filter(g=>!mountainSampler(g.index).banked)){
     const a={},b={}
     for(const d of stations)for(const lateral of [-8,0,8]){
       const target=ridgePoint(g,d,lateral)

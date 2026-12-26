@@ -203,10 +203,10 @@ test('Downhill uses a separate owner and returning restores City parking, not st
 
 test('City standalone descents use regular Solo course identities and restore the exact outbound park',t=>{
   const f=fixture(t),{ui}=f
-  assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun','Eclipse Cathedral','Bassline Highway'])
+  assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun','Orbital Descent','Eclipse Cathedral','Bassline Highway'])
   for(const route of cityStandaloneDescents){
-    assert.equal(route.pose,route.index===16?15:route.index<=13?route.index+1:null)
-    assert.equal(route.replay,route.index===16?18:route.index<=13?route.index+4:null)
+    assert.equal(route.pose,route.index===16?15:route.index===14?16:route.index<=13?route.index+1:null)
+    assert.equal(route.replay,route.index===16?18:route.index===14?19:route.index<=13?route.index+4:null)
     assert.equal(passes[route.index][0],route.name)
     f.clickCity()
     const city=ui.race
@@ -241,12 +241,13 @@ test('shared, split, active-event and stale route requests never replace the Cit
     const previous=ride[key]
     ride[key]=value
     assert(!ui.enterStandaloneDescent(11))
+    assert(!ui.enterStandaloneDescent(14))
     ride[key]=previous
   }
   ui.pair={}
   assert(!ui.enterStandaloneDescent(11))
   ui.pair=null
-  for(const index of [0,10,14,17,-1,'11',undefined])assert(!ui.enterStandaloneDescent(index))
+  for(const index of [0,10,17,-1,'11',undefined])assert(!ui.enterStandaloneDescent(index))
   ui.document.hidden=true
   assert(!ui.enterStandaloneDescent(12))
   ui.document.hidden=false

@@ -76,7 +76,11 @@ const vertex=`
   varying vec3 vBand;
   varying float vAlong;
   void main(){
-    float cycle=floor(dot(orbitalEye-orbitalAnchor,orbitalLap)/dot(orbitalLap,orbitalLap)+.5);
+    #ifdef ORBITAL_FINITE
+      float cycle=0.;
+    #else
+      float cycle=floor(dot(orbitalEye-orbitalAnchor,orbitalLap)/dot(orbitalLap,orbitalLap)+.5);
+    #endif
     vec4 view=modelViewMatrix*vec4(position+cycle*orbitalLap,1.);
     vEye=view.xyz;
     vBand=orbitalProfile;
@@ -104,8 +108,16 @@ const fragment=coverageGLSL+`
     // Deliberately use the inverse of the normal road's radial / along
     // coverage at this pixel. The small overlap includes the tilted fascia;
     // a road around a tight bend can be close, but outside the rolling strip.
-    if(vAlong>-31.8 && !dissolve(abs(vAlong),358.02,442.) &&
-      !dissolve(depth,.82*valleyRange,valleyRange))discard;
+    #ifdef ORBITAL_FINITE
+      // Native City has a finite ribbon, not a periodic rolling strip.
+      // Its kind-11 asphalt coverage is .76 * .88 of reach through .88;
+      // opaque fascia and walls retain their full City reach.
+      float endRange=vBand.z<.5?.88*valleyRange:valleyRange;
+      if(!dissolve(depth,.76*endRange,endRange))discard;
+    #else
+      if(vAlong>-31.8 && !dissolve(abs(vAlong),358.02,442.) &&
+        !dissolve(depth,.82*valleyRange,valleyRange))discard;
+    #endif
     if(dissolve(depth,${outerStart}.0,${outerEnd}.0))discard;
     float at=vBand.x;
     float wide=abs(vBand.y-.5);
@@ -133,7 +145,7 @@ const fragment=coverageGLSL+`
   }
 `
 
-export function makeOrbitalDistance(parent,valleyRange){
+export function makeOrbitalDistance(parent,valleyRange,loop=true){
   const uniforms={valleyRange,orbitalEye:{value:new Vector3()},orbitalLap:{value:new Vector3()},
     orbitalStation:{value:0},orbitalSign:{value:1}}
   let mesh=null
@@ -146,7 +158,7 @@ export function makeOrbitalDistance(parent,valleyRange){
   }
   return {update(sampler,course,station,behind,translation,observer,lap){
     if(!mesh){
-      const material=new ShaderMaterial({uniforms,side:DoubleSide,vertexShader:vertex,fragmentShader:fragment})
+      const material=new ShaderMaterial({uniforms,defines:loop?{}:{ORBITAL_FINITE:1},side:DoubleSide,vertexShader:vertex,fragmentShader:fragment})
       mesh=new Mesh(buildOrbitalViaduct(sampler,course.halfWidth),material)
       mesh.name='Orbital Descent · distant viaduct'
       mesh.frustumCulled=mesh.matrixAutoUpdate=false

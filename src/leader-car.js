@@ -196,13 +196,15 @@ function slot(u,camera,id,crests,crestSlot,at,projectOptics,compactOptics){
       car.userData.coverage.set(0,alpha)
       car.position.set(p.x+wrap(live.x-p.x),live.altitude,p.z+wrap(live.z-p.z))
       car.userData.drive(live.rack.angle??live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
+      const bank=live.banked?live.bank||0:0
       if(live.tumbleRoll||live.tumblePitch){
         // Moving City pass rivals come from ridgePoint, with its tangent,
         // slope and clearance ABOVE this deck (never altitude above sea).
         const grade=live.grade||0
-        chassisPose(car,live,car.position.x,live.altitude,car.position.z,live.airPitch,-live.azimuth,0,
-          live.airPitch,live.airY,undefined,live.tumbleRoll,live.tumblePitch,(live.fx||0)*grade,(live.fz||0)*grade)
-      }else car.rotation.set(live.airPitch,-live.azimuth,0,'YXZ')
+        chassisPose(car,live,car.position.x,live.altitude,car.position.z,live.airPitch,-live.azimuth,bank,
+          live.airPitch,live.airY,undefined,live.tumbleRoll,live.tumblePitch,
+          live.banked?live.gx:(live.fx||0)*grade,live.banked?live.gz:(live.fz||0)*grade)
+      }else car.rotation.set(live.airPitch,-live.azimuth,bank,'YXZ')
     }
     car.userData.shadow.visible=false
     if(overlap&&other?.anchor){

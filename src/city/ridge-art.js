@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {climbs,approach,crest,end,sideAt,returnGate,mouthGuardWidth,mouthGuardHeight} from './climbs.js'
-import {mouthHeight,sampleRoad} from './ridge-road.js'
+import {mouthHeight,ridgeSurface} from './ridge-road.js'
 
 // A separate material range keeps route 09 distinct from the glowing
 // tunnel cap (32) and the Asterion facade (33).
+// Sign IDs use the standalone route index even when native routes are sparse.
 export const passSignKind=40, passSignRows=Math.max(...climbs.map(g=>g.index))+1
 // All entrance plates share a small atlas. A number, silhouette and
 // accent colour identify the pass from either an avenue or the route sheet.
@@ -38,7 +39,8 @@ export function passSigns(){
 const steel=0x332a4b,rose=0xff579a,cyan=0x56e9ff
 function point(g,d,out={}){
   out.d=d
-  if(d>=approach)return sampleRoad(g,d,out)
+  if(d>=approach)return ridgeSurface(g,d,0,out)
+  out.banked=false
   out.x=g.x
   out.z=g.z+g.dir*d
   out.y=mouthHeight(g,d)
@@ -49,7 +51,7 @@ function point(g,d,out={}){
 }
 function at(g,q,w,h,out=[0,0,0]){
   const x=q.x-w*q.fz,z=q.z+w*q.fx
-  const y=q.d<24?mouthHeight(g,q.d,x):q.y
+  const y=q.d<24?mouthHeight(g,q.d,x):q.banked?q.y+w*q.crossSlope:q.y
   out[0]=x;out[1]=y+h;out[2]=z
   return out
 }
@@ -128,7 +130,10 @@ export function* deckSteps(m,g,from,to,sliced=true){
       if(!hi){
         if(d<90)band(x+mouthGuardWidth*side,-.51,x+mouthGuardWidth*side,mouthGuardHeight,steel,4,X+mouthGuardWidth*side,X+mouthGuardWidth*side)
         if(d>=98&&d%8===0){
-          m.box(a.x-x*a.fz,a.y+.82,a.z+x*a.fx,.18,.24,.18,0xffc18c,2)
+          if(a.banked){
+            const [sx,y,z]=at(g,a,x,.82,A)
+            m.box(sx,y,z,.18,.24,.18,0xffc18c,2)
+          }else m.box(a.x-x*a.fz,a.y+.82,a.z+x*a.fx,.18,.24,.18,0xffc18c,2)
         }
         continue
       }

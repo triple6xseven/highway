@@ -5,7 +5,9 @@ import {routeFromPose} from '../mountain-contract.js'
 import {rideValid} from './test-rides.js'
 import {StreetDuel} from './sprint.js'
 import {CityContact} from './contact.js'
-import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
+import {validLocation,stopOnRoad,sampleRoad,ridgeSurfaceAtPose} from './ridge-road.js'
+import {ridgeBank} from './ridge-surface.js'
+import {mountainSampler} from '../touge-track.js'
 import {ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
@@ -18,11 +20,12 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=39 // Native Bassline turnoff and extended mountain topology.
+const cityWorldRevision=40 // Native banked Orbital after the reserved Bassline City revision.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
+const bankContact={}
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // Millimetres and milliradians. Keep quantization symmetrical so
 // forwarding a pose never needs another conversion or copies extra keys.
@@ -54,11 +57,18 @@ export function readPose(words){
      !bounded(data.pitch,-.8,.8)||Math.abs(data.roll)>(testRide?1.06:.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
   if(!testRide&&length>size){
-    const ridge=words[size],mm=words[size+1]
-    if(!routeFromPose(ridge)||!Number.isSafeInteger(mm))return null
+    const ridge=words[size],mm=words[size+1],route=routeFromPose(ridge)
+    if(!route||!Number.isSafeInteger(mm))return null
     data.ridge=ridge
     data.climb=mm/1000
     if(!validLocation(data))return null
+    // Grounded bank orientation is derived from the agreed route and pose,
+    // not a new untrusted angle on the wire. Airborne peers retain the
+    // limited City attitude codec; do not claim exact independent roll.
+    if(mountainSampler(route.index).banked){
+      const contact=ridgeSurfaceAtPose(data,bankContact)
+      if(contact?.banked){data.banked=true;data.bank=ridgeBank(contact,data.azimuth)}
+    }
   }
   return data
 }
@@ -139,7 +149,8 @@ export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21
   if(b.prototype){
     o.bank=angle(o.bank+mix*angle(b.bank-o.bank))
     if(b.prototype>1)o.altitude+=mix*clamp(t*b.airV,-4,4)
-  }else o.bank=0
+  }else if(b.banked)o.bank=angle((o.bank||0)+mix*angle(b.bank-(o.bank||0)))
+  else o.bank=0
   o.adrenaline=b.adrenaline
   o.ridge=b.ridge
   o.climb=b.climb

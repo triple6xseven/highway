@@ -23,7 +23,8 @@ function reference(entry,player,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21)){
   if(b.prototype){
     a.bank=angle(a.bank+mix*angle(b.bank-a.bank))
     if(b.prototype>1)a.altitude+=mix*clamp(t*b.airV,-4,4)
-  }else a.bank=0
+  }else if(b.banked)a.bank=angle((a.bank||0)+mix*angle(b.bank-(a.bank||0)))
+  else a.bank=0
   a.adrenaline=b.adrenaline;a.ridge=b.ridge;a.climb=b.climb
   a.v=Math.hypot(a.mx,a.mz);a.yaw=a.azimuth;a.s+=a.v*dt
   entry.remoteDistance=a.s

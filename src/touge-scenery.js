@@ -1109,7 +1109,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const reflectionFrame={key:valley,route:initial,yaw:0,matrix:valley.matrix,sources:[]}
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene,u)
-  const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
+  let orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
   const meterLayer=makeBasslineMeters(scene,u),kinetic=makeBasslineKinetic(scene,u),soundfield=makeBasslineSoundfield(scene,u)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
@@ -1400,7 +1400,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     materials?.update?.(station,eye,lap)
     // Test the same section bounds on both mountain modes. Move the
     // frustum into the valley frame once, including a reversed lap.
-    if(active===14)orbital?.update(sampler,course,station,behind,valley.matrix,eye,lap)
+    if(active===14){
+      orbital??=makeOrbitalDistance(scene,u.valleyRange,false)
+      orbital.update(sampler,course,station,behind,valley.matrix,eye,lap)
+    }
     else far?.update(active,sampler,valley.matrix,eye,lap)
     if(active===16){
       meterLayer.update(sampler,course.halfWidth,valley.matrix,eye,lap)

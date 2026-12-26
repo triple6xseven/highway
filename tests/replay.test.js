@@ -79,19 +79,20 @@ test('Replay shares each practice mountain and direction without routing uphill 
   assert.deepEqual(parseRide('#ride/downhill'),{id:'downhill',spot:undefined})
 })
 
-test('The retired Gauntlet landing link becomes the ordinary Orbital Descent picker, never a City or timed link',()=>{
+test('The retired Gauntlet landing link becomes the ordinary Orbital Descent picker, while the new native route has its own City link',()=>{
   const normal={id:'downhill',mountain:{index:14,name:'Orbital Descent',direction:1}}
   assert.deepEqual(parseRide('#ride/downhill/ridge14/downhill'),normal)
   assert.deepEqual(parseRide('#ride/downhill/ridge14/uphill'),{...normal,mountain:{...normal.mountain,direction:-1}})
   assert.deepEqual(parseRide('#ride/downhill/orbital-gauntlet'),normal)
+  assert.deepEqual(parseRide('#ride/city/ridge14'),{id:'city',spot:'ridge14'})
   for(const hash of ['#ride/downhill/orbital-gauntlet/uphill','#ride/downhill/orbital-gauntlet/downhill',
-    '#ride/city/orbital-gauntlet','#ride/trial/orbital-gauntlet','#ride/city/ridge14','#ride/trial/ridge14']){
+    '#ride/city/orbital-gauntlet','#ride/trial/orbital-gauntlet','#ride/trial/ridge14']){
     assert.equal(parseRide(hash),null,hash)
   }
 })
 
 test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
-  for(const hash of ['#ride/city/ridge14','#ride/city/ridge15','#ride/city/ridge17','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
+  for(const hash of ['#ride/city/ridge15','#ride/city/ridge17','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
     '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court',
     '#ride/downhill/ridge99/uphill','#ride/downhill/ridge9','#ride/downhill/ridge9/steep',
     '#ride/downhill/ridge9/uphill/extra','#ride/city/slalom/uphill','#ride/trial/ridge9/uphill']){

@@ -4,6 +4,7 @@ import {twoPedals} from '../physics/burnout.js'
 import {rampRoll} from '../physics/air-chassis.js'
 import {hasDrive3Rules,continuousSupport} from '../physics/version.js'
 import {enterRoad,roadFloor,railContact,validLocation,portalExit,passGrid,summitSpeed} from './ridge-road.js'
+import {ridgeBank,ridgePitch,clearBankedRidgeSurface} from './ridge-surface.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
@@ -53,6 +54,7 @@ function roofRunup(game){
 // end of a flight step for swept contact on the way down.
 export function floorAt(x,z,altitude,out={},shelters){
   const ground=elevation(x,z)
+  clearBankedRidgeSurface(out)
   out.y=ground
   out.structure=null
   out.ramp=null
@@ -122,7 +124,10 @@ function groundLoad(p,r,ground){
   if(p.airborne||v<4||ground.structure&&!ground.ramp)return
   if(p.ridge){
     const speed=p.mx*ground.fx+p.mz*ground.fz
-    r.normalAccel=ground.vertical*speed*speed/(1+ground.grade**2)**1.5
+    if(ground.banked){
+      const side=-p.mx*ground.fz+p.mz*ground.fx
+      r.normalAccel=(ground.vertical*speed*speed+2*ground.twist*speed*side)*ground.ny**3
+    }else r.normalAccel=ground.vertical*speed*speed/(1+ground.grade**2)**1.5
     const limit=gravity+.00029*speed*speed
     if(r.normalAccel<-limit&&v>14)r.launch=limit
     return
@@ -256,7 +261,8 @@ function flight(game,dt,prior,next){
       p.mz-=next.gz*impulse
       const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
       const loss=touchdown(p,shock,p.airPitch-grade,setup,continuousSupport(game.surface.version))
-      p.rollRate+=clamp((p.bank-Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)))*shock*.38,-.55,.55)
+      const contactBank=next.banked?ridgeBank(next,p.azimuth):Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth))
+      p.rollRate+=clamp((p.bank-contactBank)*shock*.38,-.55,.55)
       p.mx*=1-loss
       p.mz*=1-loss
     }
@@ -266,7 +272,8 @@ function flight(game,dt,prior,next){
     p.airV=0
     const sn=Math.sin(p.azimuth),cs=Math.cos(p.azimuth)
     p.grade+=(Math.atan(next.gx*sn-next.gz*cs)-p.grade)*followGrade(dt)
-    p.bank+=(Math.atan(next.gx*cs+next.gz*sn)-p.bank)*followBank(dt)
+    const contactBank=next.banked?ridgeBank(next,p.azimuth):Math.atan(next.gx*cs+next.gz*sn)
+    p.bank+=(contactBank-p.bank)*followBank(dt)
     p.airPitch+=(p.grade-p.airPitch)*followPitch(dt)
   }
   p.strut=p.dynamics.deflection
@@ -414,9 +421,10 @@ export class City {
     this.wheels.clear()
     this.settle=false
     this.district=ridgeOf(p)?.zone??mapDistrict(x,z)
+    const grade=ground.banked?ridgePitch(ground,a):0,bank=ground.banked?ridgeBank(ground,a):0
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
-      airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
+      airY:0,airV:0,downforce:0,airPitch:grade,grade,bank,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
       loose:0,strut:0,strutRate:0,kerbLift:0,roadPulse:0,roadKick:0,roadSide:0,roadSound:false,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
       impactSpeed:0,scrape:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0
