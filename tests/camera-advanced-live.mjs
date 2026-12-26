@@ -120,7 +120,7 @@ try{
     await click('#pause')
   }
   assert.equal(filmPoses.size,shots.length)
-  await click('#developerMenu button');await click('#resume');await actual('road-skimmer');await click('#pause')
+  await click('#developerMenu .filmerLab button');await click('#resume');await actual('road-skimmer');await click('#pause')
   await film.selectOption(shots[0]);await click('#resume');await actual(shots[0]);await click('#switchView');await actual('chase')
   await click('#pause');await advanced();await select('road-skimmer');await click('#helpTab');await film.selectOption(shots[0])
   await click('#home');await p.reload();await ready()
@@ -134,7 +134,7 @@ try{
   for(let i=0;i<10;i++)await click('#helpTab')
   await film.selectOption('lab-curb-tripod');await click('#resume');await actual('lab-curb-tripod')
   assert.equal((await save()).view,'cockpit','filming a City run must not migrate the cabin preference')
-  await click('#pause');await click('#developerMenu button');await click('#resume');await actual('cockpit')
+  await click('#pause');await click('#developerMenu .filmerLab button');await click('#resume');await actual('cockpit')
   assert.deepEqual(errors,[])
   console.log(`Camera: ${all.length} selectable; ${mounts.length} distinct rendered mounts; real touch drag, ordered cycle and reload verified. Six session-only filming rigs, restore, Advanced pause, Help x10 and City verified.`)
 }finally{
