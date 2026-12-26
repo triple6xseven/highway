@@ -25,7 +25,7 @@ test('street travel is safe, only actual drive uncovers the landmark and old sav
     getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)
   }
   const book=new Exploration().load(storage,[]),g=new City(84,1,'sport')
-  assert.equal(book.routes,14)
+  assert.equal(book.routes,17)
   assert.equal(cityDescentBlock(g,basslineGate.name),'')
   assert.equal(districtName(basslineGate.x,basslineGate.z),'Signal East')
   const before=g.warps

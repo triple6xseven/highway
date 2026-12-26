@@ -56,7 +56,7 @@ test('City commits one final projection with the exact legacy view and culling p
     oldCount+=oldUpdates()
     newCount+=newUpdates()
   }
-  assert.equal(total,264)
+  assert.equal(total,climbs.length*24)
   assert.equal(newCount,total)
-  assert.equal(oldCount,total*2+132)
+  assert.equal(oldCount,total*2+climbs.length*12)
 })

@@ -127,6 +127,7 @@ jobs:
         timeout-minutes: 3
       - run: node tests/city-relic-upgrade.mjs
       - run: node tests/new-city-pass-discovery.mjs
+      - run: node tests/city-extension-drive-in.mjs
       - run: node tests/ride-diagnostics.mjs --stages
       - run: node tests/menu-journey.mjs
       - run: node tests/driver-camera-live.mjs

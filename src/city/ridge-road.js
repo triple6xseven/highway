@@ -109,9 +109,9 @@ function* buildRoadData(g,sliced){
 }
 
 export function sampleRoad(g,d,out){
-  return surfaceSample(roadData(g).data,d,out)
+  return surfaceSample(g,roadData(g).data,d,out)
 }
-function surfaceSample(a,d,out){
+function surfaceSample(g,a,d,out){
   const f=clamp(d,0,end)/spacing,i=Math.min(Math.floor(f),end/spacing-1),t=f-i
   const j=i*stride,k=j+stride
   out.x=a[j]+(a[k]-a[j])*t
@@ -121,7 +121,7 @@ function surfaceSample(a,d,out){
   out.fz=a[j+4]+(a[k+4]-a[j+4])*t
   out.grade=a[j+5]+(a[k+5]-a[j+5])*t
   out.vertical=a[j+6]+(a[k+6]-a[j+6])*t
-  out.width=sideAt(d)
+  out.width=sideAt(d,g)
   return out
 }
 export function ridgePoint(g,d,offset=0,out={}){
@@ -173,7 +173,7 @@ export function roadFloor(p,out){
     if(Math.abs(forward)<.002)break
   }
   p.climb=d
-  surfaceSample(data,d,out)
+  surfaceSample(g,data,d,out)
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz

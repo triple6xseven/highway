@@ -17,16 +17,16 @@ function store(entries=[]){
   const values=new Map(entries)
   return {values,getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}
 }
-test('the 12th Passes row is discovered by a real unranked City drive and keeps legacy saved IDs',()=>{
+test('the Orbital landmark is discovered by a real unranked City drive and keeps legacy saved IDs',()=>{
   const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
   const book=new Exploration().load(progress,[])
-  assert.equal(book.routes,14)
-  assert.equal(climbs.length,11)
+  assert.equal(book.routes,17)
+  assert.equal(climbs.length,14)
   assert.equal(passes[orbitalDescentIndex]?.[0],orbitGate.name)
   const route=mountainRoute(orbitalDescentIndex)
   assert.equal(route.id,'ridge14')
   assert.ok(isLocalPass(route.index))
-  assert.deepEqual([route.pose,route.replay,routeFromPose(route.index)],[null,null,undefined])
+  assert.deepEqual([route.pose,route.replay,routeFromPose(route.index)?.id],[null,null,'ridge13'])
   assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10','The old replay slot still belongs to Vesper')
   assert.equal(eventById[orbitGate.id],undefined,'Not a rank/warp activity')
   assert.deepEqual([...book.passes],['canyon','ridge5'])

@@ -15,7 +15,7 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
   const legacy=['Midnight Touge','Saffron Ridge','Foxfire Steps','Pearl Viaduct','Violet Fang','Cloud Orchard','Ember Circuit','Last Aurora']
   const next=['Saltglass Causeway','Kestrel Shelf','Vesper Relay']
   assert.deepEqual(passes.map(([name])=>name),[...legacy,...next,'Sunline FM','Lantern Rest','Black Sun','Orbital Descent','Eclipse Cathedral','Bassline Highway'])
-  assert.deepEqual(climbs.map(g=>g.name),[...legacy,...next])
+  assert.deepEqual(climbs.slice(0,11).map(g=>g.name),[...legacy,...next])
   assert.equal(skies.length,passes.length)
   assert(passes.slice(0,8).every(([,k])=>k.length===25))
   assert.deepEqual(passes.slice(8,11).map(([,k])=>k.length),[16,26,23])
@@ -24,7 +24,7 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
   const prior=passIndex
   const peak=[],sectors=new Set()
   try{
-    for(let i=sharedPassCount;i<climbs.length;i++){
+    for(let i=sharedPassCount;i<11;i++){
       selectPass(i)
       const down=tougeCourse(1),up=tougeCourse(-1)
       assert(isLocalPass(i))

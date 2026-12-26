@@ -9,6 +9,8 @@ import {passTable,validFinish} from '../src/pass-standings.js'
 import {unpackLines,unpackExtraLines,extraPaceDirectory} from '../src/pass-ghosts.js'
 
 const target=new URL('../src/reflex-official-results-data.js',import.meta.url)
+// These are frozen recording packs, not the list of roads that can now be driven.
+const recordedCityCount=11
 const packs=[
   {file:'solo-paces.hwg',city:false,extra:false},
   {file:'paces.hwg',city:true,extra:false},
@@ -25,7 +27,7 @@ export function compileReflexOfficialResults(load=file=>readFileSync(new URL('..
     const extraDir=extra?extraPaceDirectory(bytes):null
     if(extra)assert.ok(extraDir,file+' directory')
     const routes=extra?mountainRoutes.slice(sharedPassCount,sharedPassCount+extraDir.count):mountainRoutes.slice(0,sharedPassCount)
-    const covered=routes.filter(route=>!city||route.pose!==null).length
+    const covered=routes.filter(route=>!city||route.index<recordedCityCount).length
     expected+=4*covered
     for(const direction of [1,-1])totals[passTable(direction,city)]+=covered
     const slots=4*routes.length
@@ -33,7 +35,7 @@ export function compileReflexOfficialResults(load=file=>readFileSync(new URL('..
     assert.equal(directory.getUint32(0),base,file+' start')
     assert.equal(directory.getUint32(4*slots),bytes.byteLength,file+' size')
     for(const [i,route] of routes.entries()){
-      const absent=city&&route.pose===null
+      const absent=city&&route.index>=recordedCityCount
       for(let j=0;j<4;j++){
         const a=directory.getUint32(4*(4*i+j)),b=directory.getUint32(4*(4*i+j+1))
         assert.ok(a>=base&&b<=bytes.byteLength&&(absent?a===b:b-a>=64),file+' slot '+(4*i+j))

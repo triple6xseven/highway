@@ -20,7 +20,7 @@ test('Prism P fascia is painted once and registers the same box after the origin
   const box=painted.filter(([x,y,z])=>x===400&&y===7&&z===220)
   assert.deepEqual(box,[[400,7,220,6,6,.45,0x211432]])
   const solid=tile.solids.find(b=>b.kind==='sceneProp'&&b.x===400&&b.z===220)
-  assert.ok(solid&&solid.serial>obstacles.findLast(b=>b.kind==='portal').serial)
+  assert.ok(solid&&solid.serial>obstacles.findLast(b=>b.kind==='portal'&&!b.extensionMouth).serial)
   assert.deepEqual([solid.x,solid.y,solid.z,solid.w,solid.h,solid.d],box[0].slice(0,6))
 })
 

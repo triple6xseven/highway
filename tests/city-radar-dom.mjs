@@ -139,7 +139,7 @@ try{
   assert.deepEqual(exactGoal,{classChecks:1,textReads:0,textWrites:1,transforms:0,behind:true,text:'0 m',transform:'translateX(0%)',hidden:false})
   assert.deepEqual(exactGoalOpposite,{classChecks:1,textReads:0,textWrites:0,transforms:0,behind:false,text:'0 m',transform:'translateX(0%)',hidden:false})
   assert.equal(compared.reopened,true)
-  assert.equal(compared.ridges.length,11)
+  assert.equal(compared.ridges.length,14)
   for(const {live,stale} of compared.ridges){
     assert.deepEqual(live,{parent:true,markers:[true,false,false,false]})
     assert.deepEqual(stale,{parent:false,markers:[false,false,false,false]})

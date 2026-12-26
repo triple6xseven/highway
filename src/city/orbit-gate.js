@@ -6,7 +6,7 @@ export {orbitalDescentIndex} from './descent-entry.js'
 // The City landmark points to the local standalone course, never a City
 // mountain pose, network/replay slot, or ranked activity ID.
 export const orbitGate=Object.freeze({
-  id:'orbital-descent',name:'Orbital Descent',number:'12',zone:4,
+  id:'orbital-descent',name:'Orbital Descent',number:'15',zone:4,
   x:-120,z:174,radius:13,ink:0x9fe5ff,markerX:-142,
   location:'Helios Plaza · West road',
   approach:'Drive past the blue ring on the road west of the Orbital Radar.'

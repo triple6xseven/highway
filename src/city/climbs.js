@@ -1,4 +1,4 @@
-import {tougeHalfWidth} from '../touge-track.js'
+import {tougeCourse,tougeHalfWidth} from '../touge-track.js'
 import {cityMountainRoutes,routeFromPose,tougeLength} from '../mountain-contract.js'
 
 // The centre of each slip road is halfway between north/south streets.
@@ -15,11 +15,14 @@ const mouths={
   ridge7:[780,-615,-1,2,0x94efff,'South of the winter lights'],
   ridge8:[-60,495,1,7,0xffc9a7,'Tape Beach · West of the sunset runway, look south'],
   ridge9:[-420,-495,-1,0,0xed9f91,'Orchid Maze · Look north, just east of the moon garden'],
-  ridge10:[1020,735,1,8,0xf5bd7f,'Orrery Court · Look south on the easternmost road']
+  ridge10:[1020,735,1,8,0xf5bd7f,'Orrery Court · Look south on the easternmost road'],
+  ridge11:[60,255,1,7,0xff9aba,'Tape Beach · South turn between the runway and the bandstand'],
+  ridge12:[-900,225,-1,3,0xffdba5,'Asterion · Take the north turn from the west end of the temple avenue'],
+  ridge13:[900,465,-1,8,0xff9167,'Orrery Court · North of the eastern observatory road']
 }
 export const climbs=Object.freeze(cityMountainRoutes.map(route=>{
   const [x,z,dir,zone,ink,clue]=mouths[route.id]
-  return Object.freeze({...route,x,z,dir,zone,ink,clue})
+  return Object.freeze({...route,x,z,dir,zone,ink,clue,roadWidth:route.index<11?tougeHalfWidth:tougeCourse(1,route.index).halfWidth})
 }))
 export const approach=128,crest=approach+tougeLength,end=crest+38
 // Stay on the main lane to climb. The small left arch leads into the
@@ -35,11 +38,16 @@ export function mapPoint(p){
   const gate=ridgeOf(p)
   return gate?{x:gate.x,z:gate.z+45*gate.dir}:p
 }
-export function sideAt(s){
+const blend=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+export function sideAt(s,g){
+  // Identical street lens and summit bay for every route. Blend to the
+  // authored driving ribbon before the start line, including the reverse.
+  const authored=g?.roadWidth??width
+  const delta=authored!==width?(authored-width)*blend((s-88)/40)*blend((crest-s)/47):0
   if(s<mouthFlareEnd)return width+mouthFlareSlope*(mouthFlareEnd-s)
-  if(s<crest-47)return width
+  if(s<crest-47)return width+delta
   const t=Math.min(1,(s-crest+47)/52)
-  return width+16*t*t*(3-2*t)
+  return width+16*t*t*(3-2*t)+delta
 }
 export function gateTile(x,z){
   for(const g of climbs)if(x===g.x&&z===g.z+45*g.dir)return g

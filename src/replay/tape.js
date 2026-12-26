@@ -87,13 +87,18 @@ function paintCar(dst,i,p,ref){
   // Style (2 bits), route (4) and centimetres (18) fit the exact integer
   // range of one float. Keep the four-driver tape below two MiB.
   const style=p.adrenaline?2:p.dynamics?1:0
-  dst[i++]=style+4*replayRouteCode(p.ridge,p.prototype)+(p.ridge?64*Math.round(p.climb*100):0)
+  const route=replayRouteCode(p.ridge,p.prototype),extended=route>=15
+  const word=style+4*(extended?route-15:route)+(p.ridge?64*Math.round(p.climb*100):0)
+  // Negative words give new City roads their own 16 exact slots. Existing
+  // positive samples, hangar codes, centimetres and ring size are unchanged.
+  dst[i++]=extended?-1-word:word
   for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
 }
 function readCar(data,a,b,t,car,city,sameDriver=false){
-  const meta=a+carFields.length+1,word=data[meta],next=data[b+carFields.length+1]
-  if(!sameDriver&&data[a]!==data[b]||city&&((word^next)&60)||Math.abs(data[a+1]-data[b+1])>32)t=0
-  const route=(word>>2)&15
+  const meta=a+carFields.length+1,raw=data[meta],nextRaw=data[b+carFields.length+1]
+  const word=raw<0?-1-raw:raw,next=nextRaw<0?-1-nextRaw:nextRaw
+  if(!sameDriver&&data[a]!==data[b]||city&&((raw<0)!==(nextRaw<0)||((word^next)&60))||Math.abs(data[a+1]-data[b+1])>32)t=0
+  const route=((word>>2)&15)+(raw<0?15:0)
   car.prototype=prototypeFromReplay(route)
   car.ridge=poseFromReplay(route)
   car.climb=car.ridge?mix(word>>6,next>>6,t)*.01:0
@@ -116,7 +121,8 @@ function readCar(data,a,b,t,car,city,sameDriver=false){
       default: car[name]=mix(u,v,t)
     }
   }
-  const style=data[a++]&3
+  const style=word&3
+  a++
   car.adrenaline=style===2
   if(style){
     b++

@@ -2,10 +2,10 @@ import {mountainRoutes} from '../mountain-contract.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
 // Orbital already has its own physical City ring and Passes entry. The
-// others are real standalone courses. Never add a pretend City pose/pin.
+// Solo is an alternate launcher for these courses, including connected roads.
 export const orbitalDescentIndex=14
 export const cityStandaloneDescents=Object.freeze(mountainRoutes.filter(route=>
-  route.pose===null&&!route.shared&&route.index!==orbitalDescentIndex))
+  route.index>=11&&route.index!==orbitalDescentIndex))
 export const cityStandaloneDescent=index=>cityStandaloneDescents.find(route=>route.index===index)
 
 export function cityDescentBlock(game,name,paired=false){

@@ -24,7 +24,7 @@ test('street travel is safe, only actual drive uncovers the landmark and old sav
     getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)
   }
   const book=new Exploration().load(storage,[]),g=new City(84,1,'sport')
-  assert.equal(book.routes,14)
+  assert.equal(book.routes,17)
   assert.equal(cathedralEntryBlock(g),'')
   assert.equal(districtName(cathedralGate.x,cathedralGate.z),'Night Basilica')
   const before=g.warps

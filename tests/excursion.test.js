@@ -227,13 +227,13 @@ test('The secret return bay is one-way, leaves the turnaround open and never cre
 })
 
 
-test('all eleven signs, clues, replay links and physical entries share stable identities',async()=>{
+test('all connected signs, clues, replay links and physical entries share stable identities',async()=>{
   const {passes}=await import('../src/touge-track.js')
   const {gateTile}=await import('../src/city/climbs.js')
   const {trailAt}=await import('../src/city/trails.js')
   const {linkToRide,parseRide}=await import('../src/replay/route.js')
   const {passSignRows,passSignKind}=await import('../src/city/ridge-art.js')
-  assert.equal(climbs.length,11)
+  assert.equal(climbs.length,14)
   assert(climbs.length<passes.length)
   assert.equal(passSignRows,climbs.length)
   assert.equal(new Set(climbs.map(g=>g.id)).size,climbs.length)
@@ -257,8 +257,8 @@ test('old 8/8 discoveries survive real entries into all new roads and sequential
   for(const [i,g] of climbs.slice(8).entries()){
     const exp=readers[i],game=new City(1)
     assert.equal(exp.passes.size,8)
-    assert.equal(exp.routes,14)
-    assert.equal(climbs.length,11)
+    assert.equal(exp.routes,17)
+    assert.equal(climbs.length,14)
     game.travel(g.id)
     assert.equal(exp.visit(game),undefined)
     let found

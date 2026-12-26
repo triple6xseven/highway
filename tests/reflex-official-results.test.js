@@ -29,7 +29,7 @@ test('104 genuine authored runs map to their fastest and highest-drift exact phy
     const file=city?(route.shared?'paces.hwg':'city-extra-paces.hwg'):(route.shared?'solo-paces.hwg':'solo-extra-paces.hwg')
     if(!buffers.has(file))buffers.set(file,Uint8Array.from(load(file)).buffer)
     const clips=(route.shared?unpackLines:unpackExtraLines)(buffers.get(file),index,direction,city)
-    if(index>=15){
+    if(index>=15||city&&index>=11){
       assert.equal(clips,null)
       for(const metric of ['time','drift'])assert.equal(official(table,index,metric),null)
       continue

@@ -7,7 +7,8 @@ export const sharedPassCount=8
 // Index is used by scores, packs, standalone rooms and diagnostics. City ID
 // is used by discoveries/checkpoints and City action links; pose is the City
 // wire marker (0 means street). Replay's 4-bit slot already used 9–11 for
-// hangar rides before the last 3 City connections, so those use 12–14.
+// hangar rides before poses 9–11 used slots 12–14. Later roads use the signed
+// extension in the replay tape, without changing old samples.
 export const mountainRoutes=Object.freeze([
   [0,'canyon','Midnight Touge',1,1],
   [1,'ridge1','Saffron Ridge',2,2],
@@ -20,10 +21,10 @@ export const mountainRoutes=Object.freeze([
   [8,'ridge8','Saltglass Causeway',9,12,2,1],
   [9,'ridge9','Kestrel Shelf',10,13,2,1],
   [10,'ridge10','Vesper Relay',11,14,2,1],
-  // Standalone routes use the course index, not City pose/replay codes.
-  [11,'ridge11','Sunline FM',null,null,2],
-  [12,'ridge12','Lantern Rest',null,null,2],
-  [13,'ridge13','Black Sun',null,null,2],
+  // Keep old standalone indices/boards; new City/replay slots are append-only.
+  [11,'ridge11','Sunline FM',12,15,2],
+  [12,'ridge12','Lantern Rest',13,16,2],
+  [13,'ridge13','Black Sun',14,17,2],
   [14,'ridge14','Orbital Descent',null,null,2,1],
   [15,'ridge15','Eclipse Cathedral',null,null,3,2],
   [16,'ridge16','Bassline Highway',null,null,2]

@@ -18,8 +18,8 @@ const index=13, down=tougeCourse(1,index), up=tougeCourse(-1,index)
 test('Black Sun is a distinct, continuous 2.4 km solo caldera with a reversible ten-metre ribbon',()=>{
   const route=mountainRoute(index)
   assert.deepEqual([route.id,route.name,route.layout,route.pose,route.replay,route.shared],
-    ['ridge13','Black Sun',blackSunDesign.revision,null,null,false])
-  assert(!cityMountainRoutes.includes(route))
+    ['ridge13','Black Sun',blackSunDesign.revision,14,17,false])
+  assert(cityMountainRoutes.includes(route))
   assert.match(tougeKey('attack',1,index),/pass13\.layout2\.attack\.1$/)
   assert.equal(down.length,2400)
   assert.equal(down.halfWidth,5.3)

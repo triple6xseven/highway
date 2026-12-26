@@ -44,7 +44,7 @@ function point(g,d,out={}){
   out.y=mouthHeight(g,d)
   out.fx=0
   out.fz=g.dir
-  out.width=sideAt(d)
+  out.width=sideAt(d,g)
   return out
 }
 function at(g,q,w,h,out=[0,0,0]){

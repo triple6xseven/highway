@@ -42,7 +42,7 @@ try{
   assert.deepEqual([left.x,left.z],[360,0])
   await tap('cityStop')
   await tap('passView')
-  assert.equal(await el('passList').locator('button').count(),14,'The City list retains original rows and includes the new landmark')
+  assert.equal(await el('passList').locator('button').count(),17,'The City list retains original rows and includes the new landmark')
   await tap('soloDescentScope')
   assert.equal(await el('passPins').isHidden(),true,'Solo-only tracks have no synthetic City pins')
   assert.deepEqual(await el('soloDescentList').locator('button').allTextContents(),cityStandaloneDescents.map(route=>route.name))

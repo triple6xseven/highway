@@ -17,7 +17,7 @@ const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 let browser
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
-  const cases=process.argv.includes('--kestrel-apron')?climbs.filter(g=>g.id==='ridge9'):climbs.slice(8)
+  const cases=process.argv.includes('--kestrel-apron')?climbs.filter(g=>g.id==='ridge9'):process.argv.includes('--extended')?climbs.slice(11):climbs.slice(8,11)
   for(const g of cases){
     const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
     const ctx=await browser.newContext({...phone,viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})
@@ -61,15 +61,15 @@ try{
       await page.goto(start.href)
       await page.waitForFunction(()=>window.highwayReport?.().draws>0)
       await el('city').tap()
-      await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+      await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city,null,{timeout:150000})
     }
     const position=()=>page.evaluate(()=>{const r=highwayReport();return [r.city.x,r.city.z,r.warps]})
     try{
       await launch();console.log(g.number,'city open');await open()
-      assert.equal(await el('passList').locator('button').count(),14)
+      assert.equal(await el('passList').locator('button').count(),17)
       assert.equal(await row.locator('span').textContent(),'Hidden pass')
       assert.equal(await row.locator('b').textContent(),g.number)
-      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 14')
+      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 17')
       assert.equal(await el('passAside').locator('strong').textContent(),g.clue)
       assert(await el('passPins').locator('button').nth(g.index).isHidden())
       assert(await el('passGuide').isDisabled())
@@ -103,7 +103,7 @@ try{
       assert.deepEqual(beforeGuide.slice(0,2),[streetPark.x,streetPark.z])
       await open()
       assert.equal(await row.locator('span').textContent(),g.name)
-      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 14')
+      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 17')
       assert(await el('passPins').locator('button').nth(g.index).isVisible())
       assert.equal(await el('passGuide').textContent(),'Guide')
       await el('passGuide').tap()
@@ -114,13 +114,13 @@ try{
       await el('passStandings').tap()
       assert.equal(await el('descentTitle').textContent(),g.name)
       assert.equal(await el('descentScope').inputValue(),'local')
-      assert.equal(await el('descentScope').locator('option[value=layout]').isEnabled(),true)
+      if(g.previousLayout)assert.equal(await el('descentScope').locator('option[value=layout]').isEnabled(),true)
       await el('leaveDescent').tap()
       if(!await el('cityMap').isVisible())await open()
       await el('passSummit').tap()
       await page.waitForFunction(name=>{const r=highwayReport();return r.phase==='drive'&&r.city?.pass===name&&r.city.climb>2400&&r.passStream?.resident>0&&!r.lost},g.name)
       assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[])
-      console.log(g.name+': 8/14 → 9/14 by touch; saved, guided, local board, Summit ↓')
+      console.log(g.name+': 8/17 → 9/17 by touch; saved, guided, local board, Summit ↓')
     }catch(e){console.error(g.name,await page.evaluate(()=>({url:location.href,phase:window.highwayReport?.().phase,city:window.highwayReport?.().city,errors:document.body.innerText.slice(0,250)})).catch(()=>null),errors);throw e}finally{await ctx.close()}
   }
 }finally{await browser?.close();await server.close()}

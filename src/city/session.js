@@ -241,7 +241,7 @@ export class CityMatch {
       if(!validLocation(dest)||dest.climb<8||dest.climb>end-5)return false
       const q=sampleRoad(ridgeOf(dest),dest.climb,{})
       const side=wrap(dest.z-q.z)*q.fx-wrap(dest.x-q.x)*q.fz
-      if(Math.abs(dest.altitude-q.y)>.4||Math.abs(side)>sideAt(dest.climb)-2.4)return false
+      if(Math.abs(dest.altitude-q.y)>.4||Math.abs(side)>sideAt(dest.climb,ridgeOf(dest))-2.4)return false
     }else{
       const floor=floorAt(dest.x,dest.z,dest.altitude,{})
       if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||rampBlocksStop(dest.x,dest.z,floor.y)||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false

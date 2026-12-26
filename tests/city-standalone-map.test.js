@@ -16,7 +16,7 @@ assert(first>=0&&last>first,'Find production City pass controls')
 const setup=runInNewContext(`(city)=>{
   const panel={open:true},nodes=new Map(),launched=[],closed=[]
   const localGate={id:'ridge2',pose:3,index:2,number:'03',name:'Foxfire Steps',ink:0xffffff}
-  const passEntries=[localGate,orbitGate,cathedralGate,basslineGate],exploration={passes:new Set([localGate.id]),routes:14},book={found:new Set()}
+  const passEntries=[localGate,orbitGate,cathedralGate,basslineGate],exploration={passes:new Set([localGate.id]),routes:17},book={found:new Set()}
   let chosen=null,soloPage=false,soloChosen=cityStandaloneDescents[0],passPage=true,passCount=0,guide=''
   const node=()=>({children:[],dataset:{},style:{setProperty(){}},attrs:{},classList:{toggle(){}},
     setAttribute(k,v){this.attrs[k]=v},append(n){this.children.push(n)},
@@ -65,7 +65,7 @@ test('the real City Passes scope exposes standalone starts without touching nati
   scope.onclick()
   assert.equal(get('passPins').hidden,false)
   assert.equal(get('passGuide').hidden,false)
-  assert.equal(header.nextElementSibling.textContent,'1 / 14')
+  assert.equal(header.nextElementSibling.textContent,'1 / 17')
   scope.onclick()
   assert.equal(header.textContent,'Black Sun','Changing scopes remembers the previously chosen standalone track')
   get('passSummit').onclick()

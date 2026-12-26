@@ -122,14 +122,16 @@ for(const side of [-1,1])for(let i=0;i<8;i++){
 sanctumWalls(add)
 // The entrance has solid exterior retaining walls. On the deck the car
 // follows its own continuous rail profile, independent of the city below.
-for(const g of climbs){
+function addMouth(g){
+  const mark=item=>add(g.index<11?item:{...item,extensionMouth:true})
   const y=elevation(g.x,g.z)-1
   for(const k of [-1,1]){
-    for(const rail of mouthRailSolids(g,k))add(rail)
-    for(let d=18;d<90;d+=18)add({x:g.x+k*7,z:g.z+g.dir*(d+9),y,w:1.26,d:18,h:7.6+d*.092,kind:'portal'})
+    for(const rail of mouthRailSolids(g,k))mark(rail)
+    for(let d=18;d<90;d+=18)mark({x:g.x+k*7,z:g.z+g.dir*(d+9),y,w:1.26,d:18,h:7.6+d*.092,kind:'portal'})
   }
-  add({x:g.x,z:g.z+g.dir*89,y,w:14,d:2,h:16,kind:'portal'})
+  mark({x:g.x,z:g.z+g.dir*89,y,w:14,d:2,h:16,kind:'portal'})
 }
+for(const g of climbs)if(g.index<11)addMouth(g)
 // Appended independently of seeded blocks: keep their ordering and IDs.
 for(const solid of civicSolids)add({...solid})
 for(const solid of tapeBandstandSolids)add({...solid})
@@ -164,6 +166,8 @@ for(const lock of reefLocks)for(const pier of lock.piers)
 const stationTile=chunks[chunkIndex(900,-1020)]
 const station=stationTile.windStation=windStationAt(stationTile)
 if(station)for(const part of [station.slab,...station.posts,station.instrument])add({...part})
+// Append the later tunnel walls after the persisted obstacle table.
+for(const g of climbs)if(g.index>=11)addMouth(g)
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
@@ -176,7 +180,7 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
       }
       continue
     }
-    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost||b.vistaSupport||b.districtFixture))continue // Keep the original movable prop IDs.
+    if(propPlacement&&(b.extensionMouth||b.marketCounter||b.meetGate||b.heliosPost||b.vistaSupport||b.districtFixture))continue // Keep the original movable prop IDs.
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
       continue

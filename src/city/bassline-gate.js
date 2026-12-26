@@ -6,7 +6,7 @@ import {isSoloNitroPractice} from '../nitro-practice.js'
 export const basslineDescentIndex=16
 export const basslineGate=Object.freeze({
   id:'bassline-highway',index:basslineDescentIndex,name:'Bassline Highway',
-  number:'14',zone:2,x:360,z:-780,radius:13,ink:0x73fff0,markerX:382,travel:'beam',
+  number:'17',zone:2,x:360,z:-780,radius:13,ink:0x73fff0,markerX:382,travel:'beam',
   location:'Signal East · West avenue',
   approach:'Stay on the west avenue and drive past the neon equalizer monument.',
   guideTitle:'Mark the neon equalizer monument on the west avenue'

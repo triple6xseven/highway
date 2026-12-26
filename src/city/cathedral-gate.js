@@ -7,7 +7,7 @@ import {cityDescentBlock} from './descent-entry.js'
 export const cathedralDescentIndex=15
 export const cathedralGate=Object.freeze({
   id:'eclipse-cathedral',index:cathedralDescentIndex,name:'Eclipse Cathedral',
-  number:'13',zone:8,x:600,z:660,radius:13,ink:0xe9b789,markerX:578,travel:'seals',
+  number:'16',zone:8,x:600,z:660,radius:13,ink:0xe9b789,markerX:578,travel:'seals',
   location:'Night Basilica · East avenue',
   approach:'Stay on the east avenue and drive past the golden eclipse monument.'
 })
