@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {createServer} from 'vite'
+import {climbs} from '../src/city/climbs.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const modules=fileURLToPath(new URL('../',import.meta.resolve('vite/package.json')))
@@ -38,7 +39,8 @@ try{
   await page.waitForFunction(()=>window.highwayReport?.().draws>0)
   await page.locator('#city').tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
-  const compared=await page.evaluate(()=>{
+  const ridgeIds=climbs.map(route=>route.pose)
+  const compared=await page.evaluate(ridgeIds=>{
     const {race:g,update}=radarFixture(),p=g.player
     const saved={x:p.x,z:p.z,azimuth:p.azimuth,ridge:p.ridge,climb:p.climb},
       prior={time:g.time,lookBack:g.lookBack,daily:g.daily,localRiders:g.localRiders}
@@ -105,8 +107,8 @@ try{
       const exactGoalOpposite=batch(1,.1)
       const ridges=[]
       hiddenReads=focusCalls=0
-      for(let ridge=1;ridge<=11;ridge++){
-        const pair=ridge%11+1
+      for(const [i,ridge] of ridgeIds.entries()){
+        const pair=ridgeIds[(i+1)%ridgeIds.length]
         g.localRiders=[ridge,pair].map((r,i)=>({previous:{},lastReceived:performance.now(),
           gap:70+i,friend:{nick:'Test '+i},remote:{x:40+i,z:-50,ridge:r,climb:210}}))
         Object.assign(p,{ridge,climb:210})
@@ -115,7 +117,7 @@ try{
         g.localRiders[0].lastReceived=performance.now()-1800
         batch(1)
         const stale={parent:!radar.hidden,markers:shown()}
-        ridges.push({live,stale})
+        ridges.push({ridge,live,stale})
       }
       return {coast,turn,behind,lookBack,resumed,exactGoal,exactGoalOpposite,reopened,ridges,streetReads,ridgeReads:hiddenReads,focusCalls}
     }finally{
@@ -128,7 +130,7 @@ try{
       Object.assign(g,prior)
       update()
     }
-  })
+  },ridgeIds)
   console.log(JSON.stringify(compared))
   const {coast,turn,behind,lookBack,resumed,exactGoal,exactGoalOpposite}=compared
   assert.deepEqual(coast,{classChecks:0,textReads:0,textWrites:0,transforms:0,behind:false,text:'100 m',transform:'translateX(0%)',hidden:false})
@@ -139,7 +141,7 @@ try{
   assert.deepEqual(exactGoal,{classChecks:1,textReads:0,textWrites:1,transforms:0,behind:true,text:'0 m',transform:'translateX(0%)',hidden:false})
   assert.deepEqual(exactGoalOpposite,{classChecks:1,textReads:0,textWrites:0,transforms:0,behind:false,text:'0 m',transform:'translateX(0%)',hidden:false})
   assert.equal(compared.reopened,true)
-  assert.equal(compared.ridges.length,14)
+  assert.deepEqual(compared.ridges.map(row=>row.ridge),ridgeIds)
   for(const {live,stale} of compared.ridges){
     assert.deepEqual(live,{parent:true,markers:[true,false,false,false]})
     assert.deepEqual(stale,{parent:false,markers:[false,false,false,false]})
