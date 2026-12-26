@@ -1,5 +1,7 @@
 // Order is also the controller/keyboard tuning order. Retain the 23 existing
-// live station IDs and provider endpoints, without adding streams.
+// live station IDs and provider endpoints. The three curated CC0 playlists
+// come last and never derive a provider URL.
+import {curatedPlaylists} from './curated-radio.js'
 const flux=(label,genre,tone,slug)=>({label,genre,tone,provider:'FluxFM',
   url:'https://channels.fluxfm.de/'+slug+'/externalembedflxhp/stream.mp3'})
 export const radioStations={
@@ -30,7 +32,8 @@ export const radioStations={
   'flux-techno':flux('Techno Underground','Underground techno','#f3ab7e','techno-underground'),
   'flux-beach-house':flux('Berlin Beach House','Deep house','#76f0d7','berlin-beach-house'),
   'flux-electronic-chillout':flux('Electronic Chillout','Ambient electronica','#93d4ff','electronic-chillout'),
-  'flux-chillout':flux('Chillout Radio','Downtempo','#b7ed9f','chillout-radio')
+  'flux-chillout':flux('Chillout Radio','Downtempo','#b7ed9f','chillout-radio'),
+  ...curatedPlaylists
 }
 // Never derive a network URL for a removed or unrecognized station ID.
-export const stationURL=id=>Object.hasOwn(radioStations,id)?radioStations[id].url||'https://stream.nightride.fm/'+id+'.mp3':null
+export const stationURL=id=>Object.hasOwn(radioStations,id)&&!radioStations[id].tracks?radioStations[id].url||'https://stream.nightride.fm/'+id+'.mp3':null

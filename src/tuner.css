@@ -37,6 +37,7 @@
 #radioIdentity>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #radioIdentity span{font-size:10px;font-weight:700;letter-spacing:1.55px;color:var(--fm);text-transform:uppercase}
 #radioIdentity b{font-size:clamp(19px,4.7vh,26px);font-weight:700;letter-spacing:-.6px}
+#radioIdentity[data-playlist] small{white-space:normal;overflow-wrap:anywhere;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #radioIdentity small{color:#d8c6e7;font-size:12px;text-transform:none;letter-spacing:0;margin:0}
 #receiver .tuner{display:grid;grid-template-columns:40px 1fr 40px;gap:5px}
 :is(#hud,#menu) #receiver .tuner button{height:40px;padding:0;border-radius:10px;border:1px solid #aa84d840;font-size:24px;color:#fff;background:#f4c9ff0b}
@@ -58,7 +59,7 @@
 #rideStations b,#rideStations small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
 #rideStations b{font-size:14px;font-weight:600}
 #rideStations small{color:#b4a8cc;font-size:11px;font-weight:500;letter-spacing:.1px;margin:1px 0 0;text-transform:none}
-#rideStations button[data-id^="flux-"] b{
+#rideStations button:is([data-id^="flux-"],[data-playlist]) b{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   white-space:normal
 }
@@ -113,6 +114,8 @@
 
 #radioStationName,#rememberRadio,#nightCircuit{width:100%;margin-top:7px}
 #options #stations button[hidden]{display:none}
+#options #stations button[data-playlist]{flex-direction:column;gap:1px}
+#options #stations button[data-playlist]::before{content:'CC0 playlist';font-size:9px;line-height:1;color:var(--tone)}
 #radioStationName[aria-pressed=true],#rememberRadio[aria-pressed=true],#nightCircuit[aria-pressed=true]{color:var(--mint);border-color:#6bfbe699}
 #rideStations em{border-bottom:0;padding:0}
 #rideStations em svg,.fmLabel i svg{

@@ -12,7 +12,9 @@ import {radioStations as stations,stationURL} from './radio-stations.js'
 const ids=['',...Object.keys(stations)]
 const offlineStation=(id,failed)=>!!id&&(failed===id||navigator.onLine===false)
 const provider=id=>stations[id]?.provider||'Nightride FM'
-const stationName=id=>id==='plaza'?stations[id].label:provider(id)+' · '+stations[id].label
+const playlistFor=id=>stations[id]?.tracks
+const stationName=id=>id==='plaza'||playlistFor(id)?stations[id].label:provider(id)+' · '+stations[id].label
+const trackName=track=>track.artist+' · '+track.title
 
 export function installStreams({saved,radio,save,sync,notify}){
   // A station toggle only silences this visit. Explicit master mute and
@@ -132,7 +134,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   const identity=document.getElementById('radioIdentity')
   const toggleButton=document.getElementById('toggleFM')
-  let trackLabel='',trackStation='',trackAt=0
+  let trackLabel='',trackStation='',trackAt=0,playlistTrack=null
   let lastBadge=''
   function refreshBadge(){
     // A missing preference opts in to the station readout on every HUD.
@@ -155,7 +157,8 @@ export function installStreams({saved,radio,save,sync,notify}){
       badge.querySelector('strong').textContent=stations[source]?.label??(source==='classic'?'Classic':'Afterglow')
       badge.style.setProperty('--tone',tone)
     }
-    const label=!musicOn()?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
+    const label=!musicOn()?'MUTED':offline?'OFFLINE':!id?'LOCAL':
+      current===id&&streamLive?(playlistFor(id)?'PLAYLIST':'ON AIR'):'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
     if(phase==='menu'){
       // Show the actual tuned preset even when its audio falls back to Classic.
@@ -181,21 +184,44 @@ export function installStreams({saved,radio,save,sync,notify}){
     card.lastElementChild.textContent=label
     if(!picker.hidden)renderReceiver()
   }
+  // The now-playing value comes only from the active transport. In the
+  // iOS path the worker sends the cue at its audible clock position.
+  function showPlaylistTrack(id,index,token){
+    if(token!==serial||current!==id||saved.station!==id||!musicOn())return
+    const track=playlistFor(id)?.[index]
+    if(!track||playlistTrack===track)return
+    playlistTrack=track
+    // A track boundary is not a beat: reset the shared post-fader analyser.
+    meter.release()
+    if(streamLive)playlistStatus(id)
+    if(!card.hidden)card.lastElementChild.textContent=trackName(track)
+    if(!picker.hidden)renderReceiver()
+  }
+  function playlistStatus(id){
+    status.textContent=stationName(id)+' · '+(playlistTrack?trackName(playlistTrack):'Playlist')+' · CC0'
+  }
   function renderReceiver(){
     const id=saved.station,playing=musicOn()
-    const offline=offlineStation(id,failed)
+    const offline=offlineStation(id,failed),playlist=playlistFor(id)
     const active=!!id&&!offline
     const name=active?stations[id].label:offline||saved.track==='classic'?'Classic':'Afterglow'
+    const announced=active&&playlist&&current===id&&playlistTrack
     picker.style.setProperty('--fm',active?stations[id].tone:'#ffc786')
+    identity.toggleAttribute('data-playlist',!!(active&&playlist))
     identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
+      playlist?current===id&&streamLive?'PLAYLIST · CC0':'PLAYLIST · TUNING':
       status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
     identity.children[1].textContent=name
-    identity.lastElementChild.textContent=active?
+    const line=identity.lastElementChild
+    line.textContent=active?playlist?(announced?trackName(announced):stations[id].genre+' · CC0'):
       (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
+    if(announced)line.title=trackName(announced)+' · Free Music Archive · CC0 1.0'
+    else line.removeAttribute('title')
     toggleButton.textContent=saved.music&&!saved.muted?'Mute music':'Play music'
   }
   function stop(){
     streamLive=false
+    playlistTrack=null
     meter.release()
     if(!current)return
     clearTimeout(timer)
@@ -240,11 +266,11 @@ export function installStreams({saved,radio,save,sync,notify}){
   function showStation(id){
     hideCard()
     card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
-    card.lastElementChild.textContent=id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
+    card.lastElementChild.textContent=playlistFor(id)?(current===id&&playlistTrack?trackName(playlistTrack):'CC0 playlist · '+stations[id].genre):id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
-    if(!musicOn()||document.hidden||blurred||unloaded)return
+    if(!musicOn()||document.hidden||blurred||unloaded||playlistFor(id))return
     if(id==='plaza'){
       const request=new AbortController()
       metadata={close:()=>request.abort()}
@@ -276,7 +302,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     streamLive=false
     keepPlaying=true
     current=id
-    const token=++serial
+    const token=++serial,playlist=playlistFor(id)
+    playlistTrack=null
     if(!ios)radio.unlock(true)
     if(!gain&&radio.ctx){
       gain=radio.ctx.createGain()
@@ -301,17 +328,20 @@ export function installStreams({saved,radio,save,sync,notify}){
       clearTimeout(timer)
       status.textContent=stations[id].label+' · Connecting…'
       refreshBadge()
+      if(!picker.hidden)renderReceiver()
       timer=setTimeout(fail,12000)
     }
     const playing=()=>{
       if(token!==serial)return
       streamLive=true
       clearTimeout(timer)
-      status.textContent=stationName(id)+' · LIVE'
+      if(playlist)playlistStatus(id)
+      else status.textContent=stationName(id)+' · LIVE'
       refreshBadge()
       if(!picker.hidden)renderReceiver()
     }
-    const url=stationURL(id)
+    const url=playlist?playlist.map(track=>track.url):stationURL(id)
+    if(!url)return fail()
     if(ios){
       if(!gain)return fail()
       pcm=new AbortController()
@@ -340,27 +370,52 @@ export function installStreams({saved,radio,save,sync,notify}){
         if(!heard)ready()
         clearTimeout(timer)
         timer=setTimeout(fail,12000)
-      },streamStats).catch(fail)
+      },streamStats,playlist?(index,source)=>{
+        if(playlist[index]?.url===source)showPlaylistTrack(id,index,token)
+      }:undefined).catch(fail)
       return
     }
-    audio.onplaying=playing
-    audio.onerror=audio.onended=fail
-    audio.onwaiting=waiting
-    audio.src=url
-    function playElement(){
-      // Re-arm the same watchdog and error handling on a gesture retry.
-      // Only a browser autoplay denial should wait for another gesture.
-      waiting()
-      audio.play().catch(e=>{
-        if(token!==serial)return
-        if(e.name!=='NotAllowedError')return fail()
-        clearTimeout(timer)
-        retryAudio=playElement
-        status.textContent='Tap to start radio'
-        refreshBadge()
-      })
+    // Desktop EOF advances only the chosen finite archive. Existing live
+    // broadcasts still treat EOF as failure. Reuse the same element, source
+    // node and gain; attempt numbers reject late promises from old files.
+    let attempt=0
+    function open(index=0){
+      if(token!==serial||current!==id||!musicOn())return
+      const slot=++attempt
+      const valid=()=>token===serial&&slot===attempt&&current===id&&musicOn()
+      retryAudio=null
+      playlistTrack=null
+      audio.onplaying=()=>{
+        if(!valid())return
+        if(playlist)showPlaylistTrack(id,index,token)
+        playing()
+      }
+      audio.onerror=()=>{if(valid())fail()}
+      audio.onended=()=>{
+        if(!valid())return
+        if(!playlist)return fail()
+        if(audio.ended)open((index+1)%playlist.length)
+      }
+      audio.onwaiting=()=>{if(valid())waiting()}
+      audio.src=playlist?playlist[index].url:url
+      function playElement(){
+        if(!valid())return
+        // Re-arm the same watchdog and error handling on a gesture retry.
+        // Only a browser autoplay denial should wait for another gesture.
+        waiting()
+        audio.play().catch(e=>{
+          if(!valid())return
+          if(e.name!=='NotAllowedError')return fail()
+          clearTimeout(timer)
+          retryAudio=playElement
+          status.textContent='Tap to start radio'
+          refreshBadge()
+          if(!picker.hidden)renderReceiver()
+        })
+      }
+      playElement()
     }
-    playElement()
+    open()
   }
   function resumed(){
     if(unloaded||context?.state!=='running'||document.hidden||blurred)return
@@ -505,9 +560,14 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     rideStations.append(button)
   }
-  for(const [id,{label,tone}] of Object.entries(stations)){
+  for(const [id,{label,tone,tracks}] of Object.entries(stations)){
     const button=document.createElement('button')
     button.dataset.id=id
+    if(tracks){
+      button.dataset.playlist=''
+      button.setAttribute('aria-label',label+' · CC0 playlist')
+      button.title=label+' · '+tracks.length+' tracks from Free Music Archive'
+    }
     button.style.setProperty('--tone',tone)
     button.textContent=label
     button.onclick=()=>select(id)
@@ -527,7 +587,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     choice.replaceChildren()
     const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
     n.innerHTML=stationArt(choice.dataset.id||choice.dataset.track)
-    style.textContent=station?.genre??'Local soundtrack'
+    style.textContent=station?.tracks?'CC0 playlist':station?.genre??'Local soundtrack'
     name.textContent=label
     choice.style.setProperty('--tone',station?.tone||'#ffc786')
     choice.append(n,name,style)

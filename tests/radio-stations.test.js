@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {radioStations,stationURL} from '../src/radio-stations.js'
+import {curatedPlaylists} from '../src/curated-radio.js'
 import {radioPreset} from '../src/radio-preset.js'
 import {stationArt} from '../src/station-art.js'
 import {loadPreferences,preferenceKey,writePreferences} from '../src/preferences.js'
@@ -11,8 +12,31 @@ const live=['chillsynth','plaza','chillhop','nightride','datawave','spacesynth',
   'flux-beach-house','flux-electronic-chillout','flux-chillout']
 const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon',
   'lunar-drive','afterhours-bay','drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
-test('exactly the previous 23 live station IDs remain in their original order',()=>{
-  assert.deepEqual(Object.keys(radioStations),live)
+test('the 23 live stations are unchanged; three distinct CC0 playlists follow them',()=>{
+  const playlists=['sunset-session','midnight-city','club-drift']
+  assert.deepEqual(Object.keys(radioStations),[...live,...playlists])
+  assert.deepEqual(Object.keys(curatedPlaylists),playlists)
+  const urls=new Set()
+  for(const [i,id] of playlists.entries()){
+    const playlist=radioStations[id]
+    assert.equal(playlist,curatedPlaylists[id])
+    assert.equal(stationURL(id),null,'Never invent a live endpoint for a finite playlist')
+    assert.equal(playlist.tracks.length,[4,4,3][i])
+    for(const track of playlist.tracks){
+      assert.ok(track.title&&track.artist)
+      assert.equal(track.license,'CC0-1.0')
+      assert.equal(new URL(track.source).hostname,'freemusicarchive.org')
+      assert.equal(new URL(track.url).hostname,'files.freemusicarchive.org')
+      assert.match(track.url,/^https:\/\/.+\.mp3$/)
+      assert.ok(!urls.has(track.url),'The three playlists use disjoint tracks')
+      urls.add(track.url)
+    }
+    const saved={radioPreset:id},p=radioPreset(saved)
+    p.orbital(true)
+    assert.equal(saved.station,id)
+    assert.equal(p.remembering(),true)
+  }
+  assert.equal(urls.size,11)
   for(const id of live){
     assert.equal(radioStations[id].localTrack,undefined)
     assert.match(stationURL(id),/^https:\/\//)
@@ -23,7 +47,7 @@ test('exactly the previous 23 live station IDs remain in their original order',(
     assert.equal(Object.hasOwn(radioStations,id),false)
     assert.equal(stationURL(id),null,'No invented provider URL for unknown or retired channel')
   }
-  assert.equal(new Set([...live,'classic','afterglow'].map(stationArt)).size,25)
+  assert.equal(new Set([...live,...playlists,'classic','afterglow'].map(stationArt)).size,28)
 })
 test('every retired remembered station is durably migrated without changing the user sound gates',()=>{
   for(const id of retired){

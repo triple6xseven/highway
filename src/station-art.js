@@ -23,6 +23,9 @@ const marks={
   'flux-beach-house':'M2 17c3-4 5-4 8-2s6 2 12-1M2 21c3-4 5-4 8-2s6 2 12-1M6 10a6 6 0 0 1 12 0',
   'flux-electronic-chillout':'M3 17h4l3-7 4 7h7M3 21h18M15 5h6m-3-3v6M3 5h3',
   'flux-chillout':'M18 16A8 8 0 0 1 8 6a8 8 0 1 0 10 10ZM17 4v5m-2.5-2.5h5M21 11v2',
+  'sunset-session':'M2 14h20M4 13a8 8 0 0 1 16 0M6 17h12m-9 4h6M8 10h8m-4-7V1',
+  'midnight-city':'M2 21h20M3 19V9h5v10m2 0V4h5v15m2 0v-7h4v7M12 7h1m-1 4h1m-1 4h1M5 12h1m13 3h1',
+  'club-drift':'M3 18h3V6H3zm5 3h3V3H8zm5-5h3V8h-3zm5 4h3V4h-3z',
   classic:'M3 5h18v14H3zM8 14l-2 5m10-5 2 5m-10-5h8M7 9h2m6 0h2',
   afterglow:'M3 21L12 3l9 18-9-6zM4 3l16 2'
 }

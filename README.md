@@ -485,8 +485,10 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 ### Radio and built-in soundtracks
 
-The radio offers the existing 23 live stations, and the original **Classic**
-and **Afterglow** soundtracks still play fully offline. A remembered station
+The radio offers the existing 23 live stations, three curated **CC0 playlists**
+([track credits and source links](docs/RADIO-CREDITS.md)), and the original **Classic**
+and **Afterglow** soundtracks still play fully offline. The curated playlists
+stream artist recordings in a fixed order and repeat; they are not live broadcasts. A remembered station
 that was retired is migrated to Chillsynth, with the user's mute, volume
 and station-memory choice preserved.
 

@@ -43,6 +43,13 @@ jobs:
       - name: Original synth stations and shared audio graph
         run: node tests/synth-stations-live.mjs
         timeout-minutes: 4
+      - name: Finite CC0 playlist and real receiver lifecycle
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          node tests/radio-finite-playlist-wasm.mjs
+          node tests/radio-finite-playlist-live.mjs
+          node tests/radio-curated-ui.mjs
+        timeout-minutes: 5
       - name: Real City frame restoration with PC on/off
         run: node tests/pc-city-render.mjs
         timeout-minutes: 3

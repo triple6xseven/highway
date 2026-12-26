@@ -16,7 +16,8 @@ import {radioStations,stationURL} from '../src/radio-stations.js'
 const ids=['classic','afterglow']
 const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon',
   'lunar-drive','afterhours-bay','drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
-assert.equal(Object.keys(radioStations).length,23)
+assert.equal(Object.keys(radioStations).filter(id=>!radioStations[id].tracks).length,23)
+assert.equal(Object.keys(radioStations).filter(id=>radioStations[id].tracks).length,3)
 for(const id of retired){
   assert.equal(Object.hasOwn(radioStations,id),false)
   assert.equal(stationURL(id),null)
@@ -138,8 +139,8 @@ try{
       stats:()=>({plays,workers,metadata}),close:()=>streams.close()}
   },ids)
   assert.deepEqual(await p.evaluate(()=>[window.synthFixture.saved.radioPreset,window.synthFixture.saved.station]),['chillsynth','chillsynth'])
-  assert.equal(await p.locator('#stations [data-id]').count(),23)
-  assert.equal(await p.locator('#rideStations [data-id]').count(),23)
+  assert.equal(await p.locator('#stations [data-id]:not([data-playlist])').count(),23)
+  assert.equal(await p.locator('#rideStations [data-id]:not([data-playlist])').count(),23)
   assert.equal(await p.locator('#rideStations [data-local-track]').count(),0)
   const live=[]
   for(const [i,id] of ids.entries()){

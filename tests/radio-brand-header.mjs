@@ -71,7 +71,7 @@ try{
       })
       assert(header.sameSun&&header.mark.every(v=>v>=20)&&header.fits&&header.noOverlap&&header.buttons.every(x=>x.hit),JSON.stringify({label,header}))
       assert.deepEqual(await page.locator('#rideStations [data-id]').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),
-        Object.keys(radioStations),label+' must offer all 23 live stations in the real HUD')
+        Object.keys(radioStations),label+' must offer all 23 live stations and 3 playlists in the real HUD')
       assert.equal(await page.locator('#rideStations [data-local-track]').count(),0)
       assert.equal(await page.locator('#rideStations [data-track]').count(),2)
       if(photos)await page.locator('#radioPicker').screenshot({path:join(photos,label+'-all.png')})

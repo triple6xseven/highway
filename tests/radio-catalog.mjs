@@ -12,9 +12,10 @@ const ids=Object.keys(radioStations)
 const added=ids.filter(id=>id.startsWith('flux-'))
 const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon','lunar-drive','afterhours-bay',
   'drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
-assert.deepEqual(ids,[...legacy,...added])
-assert.equal(ids.length,23)
-assert.equal(new Set([...ids,'classic','afterglow'].map(stationArt)).size,25)
+const playlists=['sunset-session','midnight-city','club-drift']
+assert.deepEqual(ids,[...legacy,...added,...playlists])
+assert.equal(ids.length,26)
+assert.equal(new Set([...ids,'classic','afterglow'].map(stationArt)).size,28)
 for(const id of retired){assert.equal(stationURL(id),null);assert.equal(radioStations[id],undefined)}
 assert.deepEqual(ids.slice(0,legacy.length),legacy)
 assert.equal(added.length,10)
@@ -438,7 +439,7 @@ try{
   })
   assert.equal(persisted,'chillsynth')
   await ctx.close()
-  console.log('Radio catalog: 23 live stations and two preserved built-in soundtracks; retired IDs and memory migration, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, abandoned primary recovery with secondary/mouse/pen preservation, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 23 live stations, three CC0 playlists and two preserved built-in soundtracks; retired IDs and memory migration, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, abandoned primary recovery with secondary/mouse/pen preservation, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})
