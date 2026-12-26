@@ -69,3 +69,22 @@ test('rewind seeks select pose from remaining time; hide, replay, clear and disp
   assert.equal(mats.size,2);assert.equal(maps.size,3);assert.equal(dead,5)
   assert.equal(scene.children.length,1)
 })
+
+
+test('optional menu preparation reuses only the local sprite and never starts a recovery event',()=>{
+  const scene=new Scene(),car=new Group(),fx=createRecoveryCrests({capacity:2})
+  scene.add(car)
+  const local=fx.prepareLocal(),map=local.material.map
+  assert(local.isSprite);assert.equal(local.parent,null)
+  assert.equal(scene.children.length,1);assert.equal(fx.prepareLocal(),local)
+  assert.equal(fx.labelHeight(0,1.3),1.3)
+  fx.clear();assert.equal(local.parent,null);assert.equal(fx.prepareLocal(),local)
+  assert.equal(fx.draw(scene,0,car,.9),true)
+  assert.equal(scene.children[1],local);assert.equal(local.material.map.source,map.source)
+  assert(fx.draw(scene,1,car,.5));assert.notEqual(scene.children[2],local)
+  let disposed=0;map.addEventListener('dispose',()=>disposed++)
+  fx.dispose();assert.equal(disposed,1);assert.equal(fx.prepareLocal(),null)
+  assert.equal(scene.children.length,1)
+  const empty=createRecoveryCrests({capacity:0})
+  assert.equal(empty.prepareLocal(),null);empty.dispose()
+})

@@ -733,16 +733,18 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
   // Rotate a second frustum about the eye. A slide can point the camera
   // across a junction well before the velocity follows it. A sudden view
   // switch should not be extrapolated as a turn.
-  function predict(frustum,eye,p,speed,dt,reset,lead){
+  function predict(frustum,eye,p,speed,dt,reset,canLead){
     const dir=frustum.planes[5].normal
     const cross=prevX*dir.z-prevZ*dir.x
     if(reset||!dt||Math.abs(cross)>.35||prevX*dir.x+prevZ*dir.z<.5)turn=0
     else turn=T.MathUtils.damp(turn,cross/dt,16,dt)
     prevX=dir.x
     prevZ=dir.z
-    if(!lead)return
     const spin=Math.abs(turn)>.115?turn:0
-    const ahead=Math.min(1.25,145/speed,.55/(Math.abs(spin)+.001))
+    // A turning camera can reveal a new street even at walking speed or
+    // while stationary. No extra work on a parked, unchanged view.
+    if(!canLead||!(speed>12||spin!==0))return false
+    const ahead=Math.min(1.25,145/Math.max(1,speed),.55/(Math.abs(spin)+.001))
     const cs=Math.cos(spin*ahead),sn=Math.sin(spin*ahead)
     nextEye.set(eye.x+p.mx*ahead,eye.y,eye.z+p.mz*ahead)
     for(let i=0;i<6;i++){
@@ -750,6 +752,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       out.normal.set(cs*n.x-sn*n.z,n.y,sn*n.x+cs*n.z)
       out.constant=plane.distanceToPoint(eye)-out.normal.dot(nextEye)
     }
+    return true
   }
   function draw(p,eco,frustum,eye,busy,dt,reset,g,reduced){
     awaySince=null
@@ -759,10 +762,11 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     for(const mesh of visible)mesh.visible=false
     visible.length=0
     const now=performance.now(),speed=Math.hypot(p.mx,p.mz)
-    const lead=!busy&&speed>12&&now>=nextWarm
-    predict(frustum,eye,p,speed,dt,reset,lead)
+    const lead=predict(frustum,eye,p,speed,dt,reset,!busy&&now>=nextWarm)
     let candidate=null,best=Infinity,cold=false
-    for(const i of nearby(p,u.reach.value+margin+(speed>12?145:0))){
+    // Future translation is bounded by the actual prediction horizon;
+    // a camera-only turn needs no additional radial scan.
+    for(const i of nearby(p,u.reach.value+margin+(lead?Math.min(145,speed*1.25):0))){
       const c=chunks[i],mesh=list[i]
       const sphere=mesh.geometry.boundingSphere
       const data=mesh.userData

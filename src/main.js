@@ -1421,7 +1421,7 @@ function warmCityFrom(id,from,launch){
   b.disabled=true
   localRidePreparation.start({
     valid:()=>phase===from&&!lost&&!document.hidden&&cityAssetsAvailable(),
-    warm:()=>world.warmCity(8),
+    warm:()=>world.warmCity(8,null,0,true),
     waiting:()=>{
       if(!status||!status.hidden)return
       b.setAttribute('aria-busy','true')
@@ -1446,7 +1446,7 @@ click('city',()=>{
   card.disabled=true
   localRidePreparation.start({
     valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode&&cityAssetsAvailable(),
-    warm:()=>world.warmCity(8,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null)&&(!pair||pair.warm(7)),
+    warm:()=>world.warmCity(8,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null,0,true)&&(!pair||pair.warm(7)),
     waiting:()=>{caption.textContent='Preparing streets…'},
     settled:()=>{caption.textContent=label;card.disabled=false},
     launch:()=>quickDrive(-5)

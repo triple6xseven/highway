@@ -3,6 +3,7 @@ import {headlightSurfaceUniforms,updateHeadlightSurface,roadHeadlightPower} from
 import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
 import {replayInk} from './replay/print.js'
 import {createRecoveryCrests} from './recovery-crest.js'
+import {createRecoveryWarm} from './recovery-warm.js'
 import {damageFlicker} from './visual-grace.js'
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
 import {chassisPose} from './tumble-presentation.js'
@@ -581,6 +582,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     owns:program=>renderer.info.programs.includes(program)
   }
   const effectWarm=createEffectShaderWarm(warmEffectOptions),rainWarm=createEffectShaderWarm(warmEffectOptions)
+  const recoveryWarm=createRecoveryWarm({
+    prepare:()=>crests.prepareLocal(),uploadTexture:map=>renderer.initTexture(map),
+    uploadGeometry:geometry=>lens.uploadGeometry(geometry),
+    link:(sprite,destination)=>lens.linkEffect(sprite,camera,destination,true),
+    owns:program=>renderer.info.programs.includes(program),lost:()=>gl.isContextLost()
+  })
   const cityScene=cityScenePreparation({
     assets:cityVisuals,
     *build(visuals,sliced,shellReady){
@@ -610,7 +617,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   })
   releaseCityPc=()=>cityScene.render?.releasePc?.()
   releaseCityMotion=()=>cityScene.render?.releaseMotion?.()
-  function warmCity(ms=3,park=null,ride=0){
+  function warmCity(ms=3,park=null,ride=0,prepareRecovery=false){
     if(surfaceSuspended||lifetime.signal.aborted)return false
     const deadline=performance.now()+ms
     const ready=cityScene.warm(deadline)
@@ -620,6 +627,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(ride&&!cityScene.linkedThisSlice&&cityScene.state==='ready'&&performance.now()<deadline)cityView3D?.warmHangar(ride)
       return false
     }
+    // Only the explicit City launch calls this flag. No speculative GPU
+    // calls from presence, the moving car or an ordinary menu preview.
+    if(prepareRecovery&&cityView3D?.warmEffects&&!cityView3D.warmEffects((_,destination)=>recoveryWarm.step(destination,deadline)))return false
     if(!park?.ridge)return true
     if(performance.now()>=deadline)return false
     selectScenery(cityView3D)
@@ -1247,6 +1257,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(gl.isContextLost())cityScene.render?.loseHangarGPU()
   },{signal})
   canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
+  canvas.addEventListener('webglcontextlost',recoveryWarm.reset,{signal})
   canvas.addEventListener('webglcontextlost',()=>{
     rainWarm.reset()
     if(gl.isContextLost())rain.releaseGPU()
@@ -1308,7 +1319,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         groundShadow.material.dispose()
       }finally{releaseRenderer(renderer)}
     },
-    restoreGPU(){seatCamera.resetGPU();effectWarm.reset();rainWarm.reset();cityScene.restore()},
+    restoreGPU(){seatCamera.resetGPU();effectWarm.reset();rainWarm.reset();recoveryWarm.reset();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
     warmCockpit(view,theme,redline){
       if(surfaceSuspended||signal.aborted)return false

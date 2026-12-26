@@ -18,13 +18,7 @@ export function createRecoveryCrests({capacity=6}={}){
     maps=[atlas,atlas.clone(),atlas.clone()]
     for(let i=0;i<maps.length;i++){maps[i].offset.x=i/crestPoses;maps[i].needsUpdate=true}
   }
-  function hide(slot){slots[slot]?.removeFromParent()}
-  function clear(){for(let i=0;i<slots.length;i++)hide(i)}
-  function draw(scene,slot,anchor,remaining,reduced=false){
-    if(closed||!Number.isInteger(slot)||slot<0||slot>=capacity)return false
-    if(!scene||!anchor||anchor.visible===false||!(remaining>0&&remaining<=RECOVERY_CREST_SECONDS)){
-      hide(slot);return false
-    }
+  function ensure(slot){
     if(!maps)textureFrames()
     let crest=slots[slot]
     if(!crest){
@@ -33,6 +27,20 @@ export function createRecoveryCrests({capacity=6}={}){
       crest.name='Recovery angel'
       crest.renderOrder=3 // after glass and translucent echo body, still hidden by opaque scenery
     }
+    return crest
+  }
+  // Optional preparation by an existing, renderer-owned idle menu. The
+  // exact local sprite and shared atlas are reused on the first recovery.
+  // Do not add a scene child, advance an event, warm peers or touch GL here.
+  function prepareLocal(){return closed||!slots.length?null:ensure(0)}
+  function hide(slot){slots[slot]?.removeFromParent()}
+  function clear(){for(let i=0;i<slots.length;i++)hide(i)}
+  function draw(scene,slot,anchor,remaining,reduced=false){
+    if(closed||!Number.isInteger(slot)||slot<0||slot>=capacity)return false
+    if(!scene||!anchor||anchor.visible===false||!(remaining>0&&remaining<=RECOVERY_CREST_SECONDS)){
+      hide(slot);return false
+    }
+    const crest=ensure(slot)
     if(crest.parent!==scene)scene.add(crest)
     const phase=1-remaining/RECOVERY_CREST_SECONDS
     const frame=reduced?1:phase<.12?0:phase<.25?2:phase<.7?1:2
@@ -61,5 +69,5 @@ export function createRecoveryCrests({capacity=6}={}){
     maps=null;slots.length=0
   }
   function labelHeight(slot,fallback){return slots[slot]?.parent?slots[slot].userData.labelHeight:fallback}
-  return {draw,hide,clear,dispose,labelHeight}
+  return {draw,prepareLocal,hide,clear,dispose,labelHeight}
 }

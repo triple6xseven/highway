@@ -28,7 +28,7 @@ function setup(){
 test('ready City invokes the original quick drive in the input task',()=>{
   const f=setup()
   f.click('city')
-  assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark],['quick',-5]])
+  assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark,0,true],['quick',-5]])
   assert.equal(f.buttons.city.disabled,false)
   assert.equal(f.frames.length,0)
 })
@@ -41,12 +41,12 @@ test('warmup yields only between slices, preserves the split budget, and settles
   assert.equal(f.caption.textContent,'Preparing streets…')
   f.ui.prepared=true
   f.frames.shift()()
-  assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark],['warm',8,f.ui.saved.cityPark],['split',7]])
+  assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark,0,true],['warm',8,f.ui.saved.cityPark,0,true],['split',7]])
   f.ui.splitPrepared=true
   const completion=f.frames.shift()
   completion()
   completion()
-  assert.deepEqual(f.trace.slice(-3),[['warm',8,f.ui.saved.cityPark],['split',7],['quick',-5]])
+  assert.deepEqual(f.trace.slice(-3),[['warm',8,f.ui.saved.cityPark,0,true],['split',7],['quick',-5]])
   assert.equal(f.caption.textContent,'Chertogi Goroda')
   assert.equal(f.buttons.city.disabled,false)
   assert.equal(f.frames.length,0)
@@ -60,7 +60,7 @@ test('stale network, phase, visibility and context loss restore the UI without l
     f.click('city')
     cancel(f.ui)
     f.frames.shift()()
-    assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark]])
+    assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark,0,true]])
     assert.equal(f.buttons.city.disabled,false)
     assert.equal(f.caption.textContent,'Chertogi Goroda')
     assert.equal(f.frames.length,0)
@@ -77,7 +77,7 @@ test('Nitro practice and Last Light retain their own phase guards, payloads and 
     assert.equal(f.buttons[button].disabled,true)
     f.ui.phase='menu'
     f.frames.shift()()
-    assert.deepEqual(f.trace,['unlock',['warm',8]])
+    assert.deepEqual(f.trace,['unlock',['warm',8,null,0,true]])
     assert.equal(f.buttons[button].disabled,false)
     f.ui.phase=phase
     f.ui.prepared=true
@@ -86,7 +86,7 @@ test('Nitro practice and Last Light retain their own phase guards, payloads and 
     f.click(button)
     const expected=phase==='settings'?[['city',null,null,null,f.ui.soloNitroBoost]]:
       [['city'],['spot','orbital'],['arena',true,false]]
-    assert.deepEqual(f.trace.slice(2),['unlock',['warm',8],...expected])
+    assert.deepEqual(f.trace.slice(2),['unlock',['warm',8,null,0,true],...expected])
     assert.equal(f.buttons[button].disabled,false)
     assert.equal(f.frames.length,0)
   }
@@ -128,7 +128,7 @@ test('Last Light shows an owned loading message until ready and restores it on d
   assert.equal(f.attrs.has('aria-busy'),false)
   assert.equal(f.lightStatus.hidden,true)
   assert.equal(f.subtitle.hidden,false)
-  assert.deepEqual(f.trace,['unlock',['warm',8]])
+  assert.deepEqual(f.trace,['unlock',['warm',8,null,0,true]])
   f.ui.phase='events'
   f.ui.prepared=true
   f.click('lightSolo')
