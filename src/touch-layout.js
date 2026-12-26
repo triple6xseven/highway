@@ -600,7 +600,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     drag=null
     if(move){
       move.node.classList.remove('moving','overlap')
-      if(hud.hasPointerCapture(move.id))hud.releasePointerCapture(move.id)
+      try{if(hud.hasPointerCapture(move.id))hud.releasePointerCapture(move.id)}catch{}
     }
     warning.hidden=true
   }
@@ -768,8 +768,20 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     }
     clearActionTap()
   },true)
-  window.addEventListener('blur',clearActionTap)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearActionTap()})
+  function abandonEditorDrag(){
+    if(!drag)return
+    clearDrag()
+    hideLines()
+    if(document.hidden)reflow()
+    else apply()
+  }
+  window.addEventListener('blur',()=>{clearActionTap();abandonEditorDrag()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearActionTap();abandonEditorDrag()}})
+  window.addEventListener('pointerdown',e=>{
+    // A new primary touch cannot coexist with an earlier touch drag. A
+    // missed terminal event must not permanently block every toolbar action.
+    if(drag?.type==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)abandonEditorDrag()
+  },true)
 
   function beginMove(node){
     const box=node.getBoundingClientRect()
@@ -796,14 +808,14 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     select(node)
     const frame=beginMove(node),{box,area,limit:r}=frame
     if(!visibleRect(box))return
-    drag={...frame,node,id:e.pointerId,x:e.clientX-box.left-box.width/2,y:e.clientY-box.top-box.height/2}
+    drag={...frame,node,id:e.pointerId,type:e.pointerType,x:e.clientX-box.left-box.width/2,y:e.clientY-box.top-box.height/2}
     node.classList.add('moving')
     const stops=drag.stops=[[[area.x+area.w/2,0],[r.left,-1],[r.right,1]],[[area.y+area.h/2,0],[r.top,-1],[r.bottom,1]]]
     for(const rect of rects(reserved(node))){
       stops[0].push([rect.left+rect.width/2,0],[rect.left,-1],[rect.right,1])
       stops[1].push([rect.top+rect.height/2,0],[rect.top,-1],[rect.bottom,1])
     }
-    hud.setPointerCapture(e.pointerId)
+    try{hud.setPointerCapture(e.pointerId)}catch{}
   },true)
   hud.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
@@ -822,6 +834,11 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     hideLines()
     apply()
   })
+  // A capture failure can send the terminal event to another element.
+  // Never commit a position just because that contact later ended elsewhere.
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+    if(drag?.id===e.pointerId&&(!e.target?.nodeType||!hud.contains(e.target)))abandonEditorDrag()
+  },true)
   hud.addEventListener('click',e=>{if(draft)e.stopImmediatePropagation()},true)
 
   // A stick can travel through occupied space without sticking to a snap line.
