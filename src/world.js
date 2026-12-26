@@ -166,7 +166,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   u.pcFacadeDetail={value:0}
   u.pcDynamicReflection={value:0}
   u.pcFleetMotion={value:0}
-  for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx','pcCarFinish','pcFresnel','pcMetalFlakes','pcFoliage','pcSunFx','pcWaterFx','pcRipplesFx','pcCausticsFx','pcPlanarFx','pcFogFx','pcRaysFx','pcLampFx','pcDirectFx','pcSmokeFx','pcHeatFx','pcMotionFx','playerShadow'])u[key]={value:0}
+  for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx','pcCarFinish','pcFresnel','pcMetalFlakes','pcFoliage','pcSunFx','pcWaterFx','pcRipplesFx','pcCausticsFx','pcPlanarFx','pcFogFx','pcAerialFx','pcRaysFx','pcLampFx','pcDirectFx','pcSmokeFx','pcHeatFx','pcMotionFx','playerShadow'])u[key]={value:0}
   localLightUniforms(u)
   let experimentalReport={}
   const pcShadows=makePcShadows(renderer)
@@ -409,6 +409,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.pcPlanarFx.value=+(pc.heavy&&e.water&&e.planarReflection&&!plan.simple)
     u.pcWaterFx.value=+(!!(u.pcRipplesFx.value||u.pcCausticsFx.value||u.pcPlanarFx.value))
     u.pcFogFx.value=+(pc.heavy&&e.fog)
+    u.pcAerialFx.value=+(pc.heavy&&e.fog&&e.aerialDepth)
     u.pcRaysFx.value=+(pc.heavy&&e.fog&&e.godRays)
     u.pcLampFx.value=+(pc.heavy&&e.fog&&e.lampScattering)
     u.pcDirectFx.value=+(pc.heavy&&e.directLighting)
@@ -418,7 +419,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.pcMotionFx.value=+(pc.heavy&&e.motionBlur)
     u.playerShadow.value=+e.playerShadow
     experimentalReport={surfaceMaps:!!u.pcSurfaceDetail.value,normalMap:!!u.pcNormalMap.value,roughnessMap:!!u.pcRoughnessMap.value,materialAO:!!u.pcMaterialAO.value,parallax:!!u.pcParallaxFx.value,carFinish:!!u.pcCarFinish.value,fresnel:!!u.pcFresnel.value,metalFlakes:!!u.pcMetalFlakes.value,foliage:!!u.pcFoliage.value,
-      sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,
+      sunShadows:!!u.pcSunFx.value,water:!!u.pcWaterFx.value,ripples:!!u.pcRipplesFx.value,caustics:!!u.pcCausticsFx.value,planarReflection:!!u.pcPlanarFx.value,fog:!!u.pcFogFx.value,aerialDepth:!!u.pcAerialFx.value,godRays:!!u.pcRaysFx.value,lampScattering:!!u.pcLampFx.value,directLighting:!!u.pcDirectFx.value,
       volumetricSmoke:!!u.pcSmokeFx.value,heatHaze:!!u.pcHeatFx.value,motionBlur:!!u.pcMotionFx.value,
       playerShadow:!!u.playerShadow.value,ssao:pc.ambientOcclusion,facadeDetail:pc.facadeRelief,
       dynamicReflections:pc.dynamicCarReflection,bloom:pc.active&&e.bloom,fisheye:e.fisheye,aberration:e.aberration}
@@ -1122,7 +1123,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(showFlight||supportExterior||sprung)effects.attach(hero,rev||p)
       staging?.menu?.(scene)
       crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
-      pcAir.update(scene,!!u.pcFogFx.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value,null,match?.localAway?null:hero,s)
+      // Standalone routes with an authored solar axis use that axis.
+      // The Highway disk is camera-framed: use its actual optical direction,
+      // not the unrelated stationary shadow direction.
+      const aerial=!!u.pcAerialFx.value
+      const light=aerial&&u.pcRaysFx.value&&shadowStrength>0?
+        (course?shadowSun:sky.sunDirection()):null
+      const weatherFog=Math.max(u.storm.value.z,.48*u.storm.value.x)
+      pcAir.update(scene,!!u.pcFogFx.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value,
+        light,match?.localAway?null:hero,s,null,+aerial,weatherFog,Math.min(1,shadowStrength/.42),!!course)
       pcMotionTaps=0
       const pcMotionEnabled=!!u.pcMotionFx.value&&!menu&&!reduced&&!studio&&!race.cinematic&&!race.ghost&&!race.worldReplay
       if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at,{capacity:phone?3:6})

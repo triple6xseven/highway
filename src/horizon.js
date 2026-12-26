@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {attachPcSea} from './pc-sea.js'
+import {pcCloudCanopyGLSL} from './pc-cloud-canopy.js'
 import {waveGrid,makeSeaGeometry,prepareSeaWindow} from './sea-window.js'
 
 const vars=`
@@ -26,11 +27,18 @@ function backdrop(depth){
 // The sky shell, mountains, solar sphere and wave mesh have separate depth.
 // Clouds advect independently of the camera and the water ripples below it.
 export function makeHorizon(scene,u){
+  u.pcAerialFx??={value:0}
+  u.storm??={value:new T.Vector4()}
+  const pcVisualSun={value:new T.Vector3()},pcCloudTravel={value:0}
+  u.pcVisualSun=pcVisualSun;u.pcCloudTravel=pcCloudTravel
   const sky=new T.Mesh(new T.SphereGeometry(490,36,24),new T.ShaderMaterial({
     // The dome is drawn last. Its curved depth used to cut circular holes
     // through the two flat ranges and the sun as the menu camera panned.
     uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:backdrop('1.0'),
-    fragmentShader:vars+`
+    fragmentShader:vars+pcCloudCanopyGLSL+`
+    uniform vec3 pcVisualSun;
+    uniform vec4 storm;
+    uniform float pcCloudTravel;
     varying vec3 vWorld;
     void main(){
       vec2 uv=gl_FragCoord.xy/resolution;
@@ -64,6 +72,7 @@ export function makeHorizon(scene,u){
         }
         col+=smoothstep(.81,.985,stars)*smoothstep(.12,.32,y)*vec3(.77,.74,1.);
         col=mix(col,col*vec3(.81,.69,1.14)+vec3(.04,.015,.11),dusk*.56);
+        if(magic<.1)col=pcCloudCanopy(col,ray,pcVisualSun,clock,pcCloudTravel,dusk,max(storm.z,.55*storm.x));
         if(submerged==0.){
           gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
           return;
@@ -223,7 +232,7 @@ export function makeHorizon(scene,u){
     scene.add(ridge)
   }
   scene.add(sky,sun,sea)
-  const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3()
+  const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3(),visualSun=pcVisualSun.value
   function update(camera,s,allowPcSea=true){
     trimSea(camera,u.direction.value,u.wide.value)
     updatePcSea(allowPcSea&&(u.pcWaterFx?!!u.pcWaterFx.value:!!(u.pcHeavyEffects??u.pcEffects)?.value&&u.fullMirror?.value!==0))
@@ -242,11 +251,15 @@ export function makeHorizon(scene,u){
       .addScaledVector(up,k*u.scale.value*(moon?.086:.046+.24*u.submerged.value))
     sun.scale.setScalar(size*(moon?1:1-.46*u.submerged.value))
     sun.visible=moon||u.submerged.value<.998
+    pcCloudTravel.value=s
+    if(moon||!sun.visible)visualSun.set(0,0,0)
+    else visualSun.copy(sun.position).sub(camera.position).normalize()
     for(let i=0;i<ranges.length;i++){
       ranges[i].position.x=sun.position.x*.81+Math.sin(s*.00091+i)*32
       ranges[i].position.z=(-290+i*47)*u.direction.value
     }
   }
+  update.sunDirection=()=>visualSun
   update.releasePc=()=>updatePcSea(false)
   return update
 }

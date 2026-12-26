@@ -1,3 +1,4 @@
+import {pcCloudCanopyGLSL} from './pc-cloud-canopy.js'
 import * as T from 'three'
 import {passIndex} from './touge-track.js'
 import {sunlineSkyGLSL} from './touge-sunline-sky.js'
@@ -23,6 +24,22 @@ export const skies=[
   lanternPalette,blackSunPalette,orbitalSkyPalette,cathedralSkyPalette,basslineSkyPalette
 ]
 
+// Selected terrestrial skies retain their authored panorama. Rotate the
+// local ray and solar axis through the same actual pass heading as fog.
+const passCloudGLSL=pcCloudCanopyGLSL+`
+  uniform vec2 pcCloudHeading;
+  uniform float pcCloudTravel;
+  uniform vec4 pcCloudWeather;
+  vec3 cloudWorld(vec3 r){
+    return vec3(pcCloudHeading.x*r.x+pcCloudHeading.y*r.z,r.y,
+      pcCloudHeading.x*r.z-pcCloudHeading.y*r.x);
+  }
+  vec3 passCloud(vec3 base,vec3 r,vec3 axis,float clock,float night){
+    return pcCloudCanopy(base,cloudWorld(r),cloudWorld(axis),clock,pcCloudTravel,night,
+      max(pcCloudWeather.z,.55*pcCloudWeather.x));
+  }
+`
+
 // Scene-linear multipliers for the existing painted range vertices.
 // The far ridge catches the jade haze; the closest stays ink violet.
 const foxRidges=[[.56,1.42,.88],[.67,1.13,.77],[.94,.76,.82]]
@@ -36,6 +53,7 @@ const lateSkyFragment=`
   uniform float clock,route;
   uniform vec3 low,high;
   varying vec3 ray;
+  ${passCloudGLSL}
   float hash(vec2 p){
     vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
     a+=dot(a,a.yzx+33.33);
@@ -69,6 +87,7 @@ const lateSkyFragment=`
       sky+=vec3(.67,.81,1.)*(.94*crescent+.12*exp(-6.*moon)+step(.925,h)*dotStar*.72);
     }
     sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
+    if(route==8.)sky=passCloud(sky,r,normalize(vec3(-.55,.09,-.835)),clock,.12);
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
   }
 `
@@ -84,11 +103,13 @@ const standaloneHash=`
 // These standalone worlds use their own analytic horizon. They don't
 // inherit the mountain silhouettes, twilight haze, or moon from City passes.
 const standaloneSkyFragment=`
-  uniform float route;
+  uniform sampler2D rough;
+  uniform float clock,route;
   uniform vec3 low,high;
   varying vec3 ray;
   ${sunlineSkyGLSL}
   ${standaloneHash}
+  ${passCloudGLSL}
   vec3 lanternRestSky(vec3 r){
     float angle=atan(r.x,-r.z);
     float y=r.y;
@@ -127,6 +148,7 @@ const standaloneSkyFragment=`
   void main(){
     vec3 r=normalize(ray);
     vec3 sky=route==11.?sunlineSky(r,low,high):lanternRestSky(r);
+    sky=passCloud(sky,r,route==11.?sunlineSunAxis():vec3(0.),clock,route==11.?.23:1.);
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
   }
 `
@@ -262,9 +284,11 @@ function ridgeData(){
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
 export function passSky(parent,u) {
+  u.pcAerialFx??={value:0}
+  const pcCloudHeading={value:new T.Vector2(1,0)},pcCloudTravel={value:0}
   const horizon=new T.Color(),night=new T.Color()
   const sky=new T.Mesh(skySphere(),new T.ShaderMaterial({
-    uniforms:{rough:u.rough,clock:u.clock,route:{value:0},low:{value:horizon},high:{value:night}},side:T.BackSide,depthWrite:false,
+    uniforms:{rough:u.rough,clock:u.clock,route:{value:0},low:{value:horizon},high:{value:night},pcAerialFx:u.pcAerialFx,pcCloudHeading,pcCloudTravel,pcCloudWeather:u.storm??{value:new T.Vector4()}},side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -278,6 +302,7 @@ export function passSky(parent,u) {
       uniform float clock,route;
       uniform vec3 low,high;
       varying vec3 ray;
+      ${passCloudGLSL}
       float hash(vec2 p){
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
         a+=dot(a,a.yzx+33.33);
@@ -326,7 +351,7 @@ export function passSky(parent,u) {
       void main(){
         vec3 r=normalize(ray);
         if(route==3.){
-          gl_FragColor=sRGBTransferEOTF(vec4(pearl(r),1.));
+          gl_FragColor=sRGBTransferEOTF(vec4(passCloud(pearl(r),r,normalize(vec3(.48,.16,-1.)),clock,.15),1.));
           return;
         }
         float y=max(.0,r.y);
@@ -578,6 +603,7 @@ export function passSky(parent,u) {
       nearBand((head+rotation-arc)*N/(Math.PI*2))||nearBand(arc*N/Math.PI)))arc=exactArc(view,head)
     sky.position.copy(camera.position)
     sky.rotation.y=heading
+    pcCloudHeading.value.set(Math.cos(heading),Math.sin(heading));pcCloudTravel.value=s
     // All ray corners inside this less-than-half-circle wedge implies
     // all interior rays are there too (positive combinations of corners).
     // SphereGeometry's longitude runs opposite to the authored skyline.

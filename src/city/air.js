@@ -7,6 +7,7 @@ import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 import {BiomeAir} from './biome-air.js'
 import {lyraShrines} from './site-solids.js'
+import {pcCloudCanopyGLSL} from '../pc-cloud-canopy.js'
 
 const dome=ocean+`
   uniform float clock,submerged,magic;
@@ -15,6 +16,7 @@ const dome=ocean+`
   uniform vec4 storm,squall;
   uniform sampler2D rough;
   varying vec3 v;
+  ${pcCloudCanopyGLSL}
   const float hazeFloor=-.075;
   float noise(vec2 p){return texture2D(rough,p).b;}
   float star(vec2 uv){
@@ -64,6 +66,7 @@ const dome=ocean+`
     }
     vec3 axis=normalize(vec3(-.171,.19,-1.));
     float r=length(ray-axis);
+    if(deep<.05&&abyss<.05)col=pcCloudCanopy(col,ray,axis,clock,0.,smoothstep(.45,.95,twilight),max(storm.z,.55*storm.x));
     // The dry halo is identically zero at full submersion; the cyan
     // eclipse below is independent. Outside the disk only its halo is lit.
     if(deep<1.){
@@ -150,6 +153,7 @@ const localSky=biomes.map(b=>b.palette.map(rgb))
 const pocketSky=cityPockets.map(b=>b.palette.map(rgb))
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
+  u.pcAerialFx??={value:0}
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
     twilight:{value:0},horizonRange:{value:780},reach:{value:380},marker:{value:new T.Vector3()},stunt:{value:0}})
   // Share the live local palette and the already painted gems of the

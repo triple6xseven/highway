@@ -108,3 +108,17 @@ test('bounded city street light inputs are copied and invalidated on scene chang
   assert(actual.every(v=>v.w===0))
   air.dispose()
 })
+
+test('aerial depth uses distinct weather and optical sun parameters; legacy calls reset them',()=>{
+  const a=new Scene(),air=makePcAtmosphere({mobileSafe:true})
+  const sun=new Vector3(.1,.2,-1).normalize()
+  air.update(a,true,0,0,sun,null,30,null,1,.6,.35,false)
+  const {geometry,material}=a.children[0]
+  assert.deepEqual(material.uniforms.aerial.value.toArray(),[1,.6,.35,0])
+  assert.deepEqual(material.uniforms.sunlight.value.toArray(),sun.toArray())
+  air.update(a,true,0,0,null,null)
+  assert.deepEqual(material.uniforms.aerial.value.toArray(),[0,0,1,1])
+  assert.equal(material.uniforms.sunlight.value.length(),0)
+  assert.equal(a.children[0].geometry,geometry)
+  air.dispose()
+})

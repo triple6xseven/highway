@@ -85,6 +85,9 @@ jobs:
           node tests/pc-heat-render.mjs
           node tests/pc-heat-depth-render.mjs
         timeout-minutes: 5
+      - name: Layered aerial depth and cloud canopy across real scenes
+        run: node tests/pc-aerial-depth-live.mjs
+        timeout-minutes: 5
       - name: Shared local direct material BRDF and actual City witness
         run: |
           node tests/pc-local-light-render.mjs

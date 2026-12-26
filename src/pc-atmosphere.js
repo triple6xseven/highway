@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {pcShadowGLSL} from './pc-shadows.js'
+import {pcCloudFieldGLSL} from './pc-cloud-canopy.js'
 
 // Six depth-tested samples of participating air (three on mobile-safe), back to front in
 // one transparent draw. The perspective grid evaluates scattering at vertices,
@@ -36,8 +37,10 @@ function slices(bounds){
 
 const vertexShader=shadowed=>`
   ${shadowed?pcShadowGLSL:''}
+  ${pcCloudFieldGLSL}
   attribute float thickness;
   uniform float seconds,dry,localAir,travel;
+  uniform vec4 aerial; // enhanced depth, weather, optical sun power, real shadow axis
   // Rigid WORLD -> presented chassis. The headlight pair is evaluated in
   // metres and follows yaw/grade/bank, including first-person and jumps.
   uniform mat4 worldToCar;
@@ -97,6 +100,28 @@ const vertexShader=shadowed=>`
         scattering+=vec3(1.,.34,.095)*(7.*pool*pool*warmBeacon.w);
       }
     }
+    if(aerial.x>.5){
+      // A low-frequency tensor in world space, not in screen space.
+      // Two height-separated strata: the inverse layer hugs the valley
+      // and the higher broken shelf leaves clear intervals between them.
+      vec2 q=(world.xz-vec2(0.,travel))*.030;
+      float wind=seconds*.032;
+      float contour=sin(q.x*.87+q.y*.37+wind)+.55*sin(q.y*.91-q.x*.28-wind*.72);
+      float stockHeight=2.2*sin(q.x*.68+q.y*.46)+1.2*sin(q.y*1.3-wind);
+      float low=exp(-abs(delta.y+3.-stockHeight)*.115);
+      float upper=exp(-abs(delta.y-13.-4.4*contour)*.105);
+      float drift=smoothstep(-.76,1.08,contour);
+      float distant=smoothstep(19.,66.,position.z);
+      float bank=distant*(.22+.78*drift)*low;
+      float shelf=distant*(1.-drift)*upper;
+      float moisture=1.+1.45*aerial.y;
+      density+=dry*moisture*(.00085*distant+.0046*bank+.0022*shelf);
+      // Scatter the authored local atmospheric spectrum, with a neutral
+      // component to preserve rather than globally boost scene saturation.
+      float luminance=dot(bankTint,vec3(.2126,.7152,.0722));
+      vec3 airTint=mix(vec3(luminance),bankTint,.72);
+      scattering=mix(scattering,airTint,clamp(distant*.56+.38*bank+.23*shelf,0.,.94));
+    }
     // Actual street bulbs scatter warm light into a soft downward cone.
     // No fullscreen lighting pass, billboard quad, or shadow-map sample.
     // Each slab evaluates at vertices; the existing opaque depth rejects
@@ -133,17 +158,30 @@ const vertexShader=shadowed=>`
       vec2 cloud=(world.xz-world.y*sunlight.xz/sunlight.y)*.048;
       cloud+=vec2(.047,-.032)*seconds;
       float aperture=.55*sin(cloud.x+.46*cloud.y)+.3*cos(.71*cloud.y)+.15*sin(1.71*cloud.x-.89*cloud.y);
+      if(aerial.x>.5){
+        // The same cloud openings that are visible in the sky now control
+        // the direct-light path through the existing camera depth slabs.
+        aperture=pcCloudClearance(world,sunlight,seconds,travel);
+      }
       float facing=max(0.,dot(normalize(delta),sunlight));
-      float shafts=smoothstep(.04,.67,aperture)*(.18+.82*facing*facing);
+      float shafts=(aerial.x>.5?smoothstep(.46,.93,aperture):smoothstep(.04,.67,aperture))*(.18+.82*facing*facing);
       ${shadowed?`
       // pcShadow is a ground-shading multiplier: its 0.56 extinction
       // coefficient leaves artistic fill at full occlusion. Recover
       // incident visibility for the direct scattering term; ambient and
       // the integrated extinction remain independent of shadow.
-      if(shafts>.002)
+      if(shafts>.002&&aerial.w>.5)
         shafts*=clamp(1.-(1.-pcShadow(world))/(.56*max(pcShadowStrength,1.e-4)),0.,1.);
       `:''}
-      scattering+=vec3(1.25,.67,.29)*shafts;
+      if(aerial.x>.5){
+        // An anisotropic lobe makes the authored sunlight read as
+        // directional volumes without tracking the display or painting a
+        // glow over the player. Keep diffuse cloud clearance less bright.
+        float lobe=pow(facing,9.);
+        float slit=smoothstep(.35,.78,aperture)*(1.-smoothstep(.88,1.0,aperture));
+        scattering+=aerial.z*(vec3(.98,.66,.42)*shafts*(.47+.90*lobe)
+          +vec3(.72,.49,.30)*slit*(.06+.40*lobe));
+      }else scattering+=vec3(1.25,.67,.29)*shafts;
     }
     medium=vec4(scattering*alpha,alpha);
   }`
@@ -178,13 +216,13 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     mesh.material.dispose()
     mesh=undefined
   }
-  function update(scene,enabled,seconds,submersion=0,sun=null,car=null,travel=0,streetLights=null){
+  function update(scene,enabled,seconds,submersion=0,sun=null,car=null,travel=0,streetLights=null,depthStyle=0,weatherFog=0,sunPower=1,shadowAxis=true){
     if(!enabled){disable();return}
     const dry=1-T.MathUtils.clamp(submersion,0,1)
     if(dry<.001){if(mesh)mesh.visible=false;return}
     if(!mesh){
       const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()},
-        localAir:{value:0},travel:{value:0},worldToCar:{value:new T.Matrix4()},bankTint:{value:new T.Color()},warmBeacon:{value:new T.Vector4()},streetLights:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},...shadowUniforms}
+        localAir:{value:0},travel:{value:0},aerial:{value:new T.Vector4(0,0,1,1)},worldToCar:{value:new T.Matrix4()},bankTint:{value:new T.Color()},warmBeacon:{value:new T.Vector4()},streetLights:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},...shadowUniforms}
       const material=new T.ShaderMaterial({uniforms,vertexShader:vertexShader(!!shadowUniforms),fragmentShader,
         transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:false,toneMapped:false})
       mesh=new T.Mesh(slices(mobileSafe?mobileBounds:fullBounds),material)
@@ -199,14 +237,13 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     const u=mesh.material.uniforms
     u.seconds.value=seconds;u.dry.value=dry
     u.localAir.value=car?1:0;u.travel.value=travel
+    u.aerial.value.set(depthStyle,T.MathUtils.clamp(weatherFog,0,1),T.MathUtils.clamp(sunPower,0,1),+shadowAxis)
     for(let i=0;i<3;i++){
       const target=u.streetLights.value[i],light=streetLights?.[i]
       if(light&&light.w>0)target.copy(light)
       else target.w=0
     }
-    if(car){
-      car.updateWorldMatrix(true,false)
-      u.worldToCar.value.copy(car.matrixWorld).invert()
+    if(car||depthStyle>.5){
       // Take the colour from the authored horizon (City publishes its
       // dynamically blended sRGB triplet rather than scene.fog.color).
       const haze=scene.userData.pcAirHaze
@@ -217,6 +254,10 @@ export function makePcAtmosphere({mobileSafe=false}={}){
       // not the brightness of airborne droplets illuminated by the skyline.
       const tint=u.bankTint.value
       tint.multiplyScalar(.63/(.055+Math.max(tint.r,tint.g,tint.b))).addScalar(.09)
+    }
+    if(car){
+      car.updateWorldMatrix(true,false)
+      u.worldToCar.value.copy(car.matrixWorld).invert()
       const beacon=u.warmBeacon.value
       beacon.w=0
       scene.userData.pcAirBeacon?.(car.position,beacon)

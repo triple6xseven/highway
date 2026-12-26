@@ -542,7 +542,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible&&u.pcLampFx?.value?props.airLights:null)
+        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible&&u.pcLampFx?.value?props.airLights:null,+(u.pcAerialFx?.value??0),Math.max(u.storm.value.z,.48*u.storm.value.x),Math.min(1,shadowStrength/.52),true)
         pcMotionTaps=0
         const motionEnabled=!!u.pcFullEffects?.value&&!!(u.pcMotionFx?.value??1)&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
