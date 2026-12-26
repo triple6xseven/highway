@@ -292,7 +292,7 @@ jobs:
           set -euo pipefail
           baseline=release-manifests/release-manifest-build/sw.js
           test -s "$baseline"
-          for job in browser-city landscape-city landscape-standalone mobile-map pc-graphics; do
+          for job in browser-city landscape-city landscape-standalone mobile-map pc-graphics interface-layout; do
             other="release-manifests/release-manifest-$job/sw.js"
             test -s "$other"
             cmp "$baseline" "$other"

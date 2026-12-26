@@ -416,6 +416,8 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 ### Rearranging the HUD
 
+**Settings → View → Interface & text size** has a 80–110% slider in 5-point increments, with 100% as the original size. The percentage updates as you drag and the layout and saved preference update on release. The world renderer and individual HUD positions are unchanged.
+
 **Settings → Controls → Arrange desktop HUD** works on desktop and while a controller is connected. Drag an item with the mouse, use Tab and the arrow keys, or select with the D-pad and move with the left stick. Save with Enter or the confirm button. Esc or Back cancels. Use **Arrange touch controls** to edit pedals and steering without unplugging the controller. Desktop and touch layouts are independent and have separate portrait and landscape saves. The cockpit wheel starts centered unless the profile already specifies a side.
 
 **Settings → Sound → Station name & icon on HUD** expands the station shortcut with its own artwork, name and playback state. It starts expanded on the desktop HUD and compact on touch screens. Tap it to pick music, or swipe to tune. The adjacent FM button mutes or resumes music.
@@ -428,7 +430,7 @@ In **Garage → Body**, tap **Stock** to fit the factory front, skirts, arches, 
 
 In **Garage → Vinyl**, preview 24 editable looks in **Sunset**, **Grid**, **Midnight** and **Arcade**. Press **Esc**, the controller back button or **‹** to cancel a layer edit and return to the same library. Press **×** from the library to leave without saving. Choose a look, or build your own design with **+ Sticker** and **+ Text**. Drag on the grid to place a layer and drag the car to inspect it. Use **Both** for matching sides with readable lettering. Choose **Left**, **Right**, **Top**, **Nose** or **Tail** for an individual panel. Tap the percentage readout for fine placement. Use ‹ and › to select a layer, then ↑ and ↓ to change its order.
 
-**Apply** saves this car's layers on your device. The top × cancels the draft. Picking a look replaces the draft. Each car has its own design, limited by available browser storage. Drivers in LAN and Global see it on your car, so keep private details out of lettering. For a very complex design, peers receive a compressed copy while the original stays editable.
+**Apply** saves this car's layers on your device. On touch devices, the text entry stays at a readable size regardless of interface scale. The editing panel adapts to a smaller visible keyboard area, and native pinch-to-zoom out remains available outside the placement canvas. The top × cancels the draft. Picking a look replaces the draft. Each car has its own design, limited by available browser storage. Drivers in LAN and Global see it on your car, so keep private details out of lettering. For a very complex design, peers receive a compressed copy while the original stays editable.
 
 ![Night Rally on a Kaido in Vinyl Studio](docs/vinyl.png)
 

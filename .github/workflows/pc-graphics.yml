@@ -150,3 +150,33 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
+
+  interface-layout:
+    name: Interface and touch text checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Responsive menus and sticker text focus
+        run: |
+          node tests/vinyl-focus-zoom.mjs
+          node tests/interface-size-live.mjs
+          node tests/interface-size-hud-envelopes.mjs
+          node tests/summit-picker-layout.mjs
+        timeout-minutes: 7
+      - run: node scripts/offline.mjs --check
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: release-manifest-interface-layout
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
