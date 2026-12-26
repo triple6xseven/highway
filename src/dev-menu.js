@@ -1,42 +1,55 @@
-import {DEV_CAMERAS} from './dev-cameras.js'
+// Use the original help nodes: their IDs are also used by keyboard rebinding,
+// the live objective, frame timing export and the explicit upload workflow.
+function disclosure(id,label){
+  const details=document.createElement('details'),summary=document.createElement('summary')
+  details.id=id;summary.textContent=label;details.append(summary)
+  return details
+}
 
-// The lab is a session-only, local presentation tool. It never writes a
-// gameplay profile, a replay format, a control or an online action.
-export function installDeveloperMenu({build,onSelect}){
-  const help=document.getElementById('helpTab'),page=document.getElementById('helpPage')
+function arrangeHelp(build){
+  const get=id=>document.getElementById(id)
+  const page=get('helpPage'),goal=get('objective').closest('section'),guide=get('guide'),controls=guide.closest('section')
   const buildLine=document.createElement('p')
   buildLine.id='loadedBuild';buildLine.textContent='Loaded build · '+build
-  page.prepend(buildLine)
-  const panel=document.createElement('section')
+  goal.append(buildLine)
+
+  const reference=disclosure('helpReference','Driving reference')
+  while(guide.nextElementSibling)reference.append(guide.nextElementSibling)
+  // The separate garage note is also part of the full driving reference.
+  const garage=controls.nextElementSibling
+  if(garage?.tagName==='SECTION'&&!garage.id)reference.append(garage)
+  controls.append(reference)
+  page.prepend(goal,controls)
+
+  const policy=get('serverRidePolicy'),action=get('serverRecord')
+  const privacy=disclosure('ridePrivacy','Privacy & GPU checks')
+  policy.before(privacy);privacy.append(policy)
+  // When there is something to stop or send, show the full policy without
+  // requiring disclosure. Preserve idle disclosure state when the log clears.
+  function syncPolicy(){
+    const active=action.dataset.stage!=='idle'
+    if(active===privacy.hidden)return
+    if(active)privacy.after(policy)
+    else privacy.append(policy)
+    privacy.hidden=active
+  }
+  new MutationObserver(syncPolicy).observe(action,{attributes:true,attributeFilter:['data-stage']})
+  syncPolicy()
+  return get('rideLogPanel')
+}
+
+export function installDeveloperMenu({build}){
+  const help=document.getElementById('helpTab'),shortLog=arrangeHelp(build)
+  const panel=document.createElement('section'),title=document.createElement('small')
   panel.id='developerMenu';panel.hidden=true;panel.setAttribute('aria-labelledby','developerTitle')
-  panel.innerHTML='<small id="developerTitle">Developer menu</small><p>Camera Lab · experiments for this session. Select a camera, then return to your ride. The normal Camera button exits the lab. Mirror, cockpit, replays and split-screen use their standard cameras.</p><div id="devCameraOptions" role="group" aria-label="Experimental cameras"></div><p id="devCameraDescription" role="status"></p>'
-  const options=panel.querySelector('#devCameraOptions'),description=panel.querySelector('#devCameraDescription')
-  const list=[{id:'off',label:'Original camera',description:'Use the original driving camera.'},...DEV_CAMERAS]
-  let current='off',unlocked=false,taps=0
-  for(const item of list){
-    const button=document.createElement('button')
-    button.type='button';button.dataset.devCamera=item.id;button.textContent=item.label
-    button.addEventListener('click',()=>select(item.id))
-    options.append(button)
-  }
-  function refresh(){
-    for(const button of options.children)button.setAttribute('aria-pressed',String(button.dataset.devCamera===current))
-    description.textContent=list.find(item=>item.id===current)?.description??''
-  }
-  function select(id){
-    if(!list.some(item=>item.id===id)||current===id)return
-    current=id;refresh();onSelect(id)
-  }
-  refresh()
-  const shortLog=document.getElementById('rideLogPanel')
+  title.id='developerTitle';title.textContent='Developer menu';panel.append(title)
   shortLog.after(panel)
-  // Unlocking does not arm a recording or send data. The existing full
-  // recorder remains accessible; unfold the extra short log alongside Lab.
+  let taps=0
+  // This session-only unlock never starts a recording and never uploads data.
   help.addEventListener('click',()=>{
-    if(unlocked)return
-    if(++taps===10){unlocked=true;panel.hidden=false;shortLog.open=true;panel.scrollIntoView({block:'nearest'})}
+    if(!panel.hidden||++taps!==10)return
+    panel.hidden=false;shortLog.open=true;panel.scrollIntoView({block:'nearest'})
   })
   for(const tab of document.getElementById('optionTabs').children)
-    if(tab!==help)tab.addEventListener('click',()=>{if(!unlocked)taps=0})
-  return {selection:()=>current,disable:()=>select('off')}
+    if(tab!==help)tab.addEventListener('click',()=>{taps=0})
 }

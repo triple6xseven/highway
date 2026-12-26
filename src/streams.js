@@ -1,4 +1,5 @@
 import './tuner.css'
+import './menu-radio.css'
 import {guardRadioPopup} from './radio-popup-click.js'
 import {RadioSwipe} from './radio-swipe.js'
 import {stationArt} from './station-art.js'
@@ -19,6 +20,21 @@ export function installStreams({saved,radio,save,sync,notify}){
   // a zero Music fader still take priority on the next launch.
   const preset=radioPreset(saved)
   saved.music=true
+  // The title screen is a second set of controls, not a second player. The
+  // native picker also gives phone users direct access to every station.
+  const menuRadio=document.createElement('div')
+  menuRadio.id='menuRadio'
+  menuRadio.setAttribute('role','group')
+  menuRadio.setAttribute('aria-label','Main menu radio')
+  menuRadio.innerHTML=`<button id="menuRadioPrev" type="button" aria-label="Previous radio station"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    <label><small>Afterglow FM <span></span></small><b role="status"></b><select id="menuRadioStation" aria-label="Radio station"></select></label>
+    <button id="menuRadioNext" type="button" aria-label="Next radio station"><svg aria-hidden="true"><use href="#i-next"/></svg></button>`
+  document.getElementById('grid')?.append(menuRadio)
+  const menuSelect=menuRadio.querySelector('select'),menuName=menuRadio.querySelector('b'),menuStatus=menuRadio.querySelector('small span')
+  for(const id of ids)menuSelect.add(new Option(stations[id]?.label||'Local soundtrack',id))
+  menuRadio.firstElementChild.onclick=()=>step(-1)
+  menuRadio.lastElementChild.onclick=()=>step(1)
+  menuSelect.onchange=()=>select(menuSelect.value)
   const panel=document.getElementById('stations')
   const gesture=document.getElementById('radioGesture')
   const picker=document.getElementById('radioPicker')
@@ -115,6 +131,16 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     const label=!musicOn()?'MUTED':offline?'OFFLINE':!id||localTrack(id)?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
+    if(phase==='menu'){
+      // Show the actual tuned preset even when its audio falls back to Classic.
+      const name=stations[id]?.label||(saved.track==='classic'?'Classic':'Afterglow')
+      if(menuSelect.value!==id)menuSelect.value=id
+      if(menuName.textContent!==name){
+        menuName.textContent=name
+        menuRadio.style.setProperty('--station-tone',stations[id]?.tone||'#ffc786')
+      }
+      if(menuStatus.textContent!==label)menuStatus.textContent=label
+    }
   }
   badgeToggle.onclick=()=>{
     saved.stationLabel=badgeToggle.getAttribute('aria-pressed')!=='true'
@@ -391,11 +417,15 @@ export function installStreams({saved,radio,save,sync,notify}){
     preview=true
     failed=''
     preset.choose(id)
-    saved.music=true
-    saved.muted=false
+    // Tuning on the title screen is not a request to undo master mute or
+    // restart disabled music. Explicit playback controls still own those.
+    if(phase!=='menu'){
+      saved.music=true
+      saved.muted=false
+    }
     save()
     sync()
-    radio.unlock()
+    if(phase!=='menu'||musicOn())radio.unlock()
     if(phase==='drive')showStation(navigator.onLine===false&&!localTrack(id)?'':id)
   }
   function setPicker(open){

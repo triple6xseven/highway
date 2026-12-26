@@ -117,6 +117,8 @@ import {installInterfaceSize} from './interface-size.js'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 import {installDeveloperMenu} from './dev-menu.js'
+import {installAdvancedCamera} from './camera-advanced.js'
+import {normalizeCameraOrder,nextCamera,cameraLabel,isAdvancedCamera} from './camera-presets.js'
 import './dev-menu.css'
 
 installViewport()
@@ -130,6 +132,11 @@ const saved=loadPreferences(preferencesStorage,{
   touchOnly:coarse&&!matchMedia('(any-pointer:fine)').matches,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches
 })
+saved.cameraOrder=normalizeCameraOrder(saved.cameraOrder)
+saved.advancedCamera=isAdvancedCamera(saved.advancedCamera)?saved.advancedCamera:'off'
+if(saved.advancedCamera!=='off')saved.view='chase'
+const activeCamera=()=>isAdvancedCamera(saved.advancedCamera)?saved.advancedCamera:drivingView(saved.view)
+let cameraEditor=null
 installInterfaceSize(saved,save,el('interfaceScale'),document.documentElement)
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
@@ -472,12 +479,8 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
-const devMenu=installDeveloperMenu({build:__RIDE_BUILD__,onSelect(id){
-  if(id!=='off'&&saved.view!=='chase')camera('chase',true)
-  world?.setDevCamera(id)
-  dirtyFrame=true
-  sync()
-}})
+installDeveloperMenu({build:__RIDE_BUILD__})
+cameraEditor=installAdvancedCamera({saved,save,onCamera:camera,onOrder:()=>{}})
 const {spot:linkedSpot,mountain:linkedMountain}=markRide()
 function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
@@ -649,6 +652,7 @@ const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
   saved,save,layoutEditor:touchLayout,ride:()=>race,rev:rev.gamepad,
   garage:()=>phase==='garage',changeCar:offset=>workshop.change(offset),
+  menuRadio:()=>phase==='menu'&&!lobbyProfile.visible&&!meet.studio,
   driving:()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!replay.active,
   connected(on){
     gamepadActive=on
@@ -877,7 +881,9 @@ function sync(){
   el('arcade').dataset.world=saved.abyss==='crown'?'moon':saved.abyss?'neon':'isles'
   cameraControls()
   el('sensitivity').value=saved.sensitivity
-  for(const button of el('camera').children)button.setAttribute('aria-pressed',String(button.dataset.value===saved.view))
+  for(const button of el('camera').children)button.setAttribute('aria-pressed',String(button.dataset.value===activeCamera()))
+  el('switchView').title=cameraLabel(activeCamera())
+  cameraEditor?.refresh(activeCamera())
   const audible=!saved.muted&&(saved.music||saved.effects)
   el('sound').querySelector('use').setAttribute('href',audible?'#i-sound':'#i-muted')
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
@@ -1661,13 +1667,20 @@ function finish(){
     }
   }
 }
-function camera(selection,keepDev=false){
-  if(!keepDev)devMenu.disable()
+function setCameraSelection(id){
+  // The actual advanced rig is still the tested world camera. Chase is
+  // its conventional fallback in cockpit, replay and shared view modes.
+  saved.advancedCamera=isAdvancedCamera(id)?id:'off'
+  saved.view=saved.advancedCamera==='off'?drivingView(id):'chase'
+  world?.setDevCamera(saved.advancedCamera)
+  dirtyFrame=true
+}
+function camera(selection){
+  const valid=typeof selection==='string'&&(Object.hasOwn(rideCameras,selection)||isAdvancedCamera(selection))
+  const id=valid?selection:nextCamera(activeCamera(),saved.cameraOrder)
   input.changeView()
   setRear(false)
-  const views=Object.keys(rideCameras)
-  saved.view=typeof selection==='string'&&views.includes(selection)?selection:views[(views.indexOf(saved.view)+1)%views.length]
-  el('switchView').title=rideCameras[saved.view]
+  setCameraSelection(id)
   save()
   sync()
 }
@@ -1779,7 +1792,7 @@ click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 click('turnPass',()=>turnPass())
 for(const button of el('camera').children)button.onclick=()=>{
-  if(button.dataset.value!==saved.view||devMenu.selection()!=='off')camera(button.dataset.value)
+  if(button.dataset.value!==activeCamera())camera(button.dataset.value)
 }
 click('switchView',camera)
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
@@ -1813,13 +1826,13 @@ for(const button of el('handlingMode').children)button.onclick=()=>{
 }
 for(const button of el('wheelSide').children)button.onclick=()=>{
   saved.wheelSide=button.dataset.value
-  if(!inCabin(saved.view))saved.view='cockpit'
+  if(!inCabin(saved.view))setCameraSelection('cockpit')
   save()
   sync()
 }
 for(const button of el('dashboard').children)button.onclick=()=>{
   saved.dashboard=button.dataset.value
-  saved.view='cockpit'
+  setCameraSelection('cockpit')
   save()
   sync()
 }
@@ -1840,7 +1853,7 @@ for(const button of el('track').children)button.onclick=()=>{
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
 function selectControl(mode){
   input.clear()
-  if(mode==='wheel'&&!inCabin(saved.view))saved.view='cockpit'
+  if(mode==='wheel'&&!inCabin(saved.view))setCameraSelection('cockpit')
   if(mode!=='motion')saved.keepThumb=mode==='thumb'
   if(mode!=='motion'){saved.control=mode;save()}
   input.motion(mode==='motion')
@@ -1917,7 +1930,14 @@ window.addEventListener('keydown',e=>{
     else if(phase==='garage')leaveGarage()
     return
   }
-  if(e.target.matches('input,textarea,select,[contenteditable]'))return
+  if(e.target.matches?.('input,textarea,select,[contenteditable]'))return
+  if(phase==='menu'&&!e.defaultPrevented&&!lobbyProfile.visible&&!document.querySelector('dialog[open]')&&!el('menu').inert&&(e.target===document.body||e.target===document.documentElement||el('menu').contains(e.target))){
+    const action=keyActions[code]
+    if(action===1||action===15){
+      if(e.code==='Space'&&e.target.closest?.('button,a,[role=button]'))return
+      e.preventDefault();driveAction(action);return
+    }
+  }
   if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(playing()&&!lobbyProfile.visible&&!replay.active&&code){
     e.preventDefault()
@@ -1933,7 +1953,7 @@ window.addEventListener('keydown',e=>{
     const index=keyActions[code]
     if(index!==undefined)driveAction(index)
   }
-  if(e.code==='KeyC'&&phase==='menu')camera()
+  if(code==='KeyC'&&phase==='menu')camera()
   if(e.code==='Enter'&&document.activeElement===document.body&&phase==='results')race.trial?trial():race.match?toRoom():begin()
 })
 window.addEventListener('blur',()=>{
@@ -2616,7 +2636,7 @@ async function start(){
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
-  world.setDevCamera(devMenu.selection())
+  world.setDevCamera(saved.advancedCamera)
   const recovery=graphicsRecovery(el('graphicsRecovery'),el('resume'),()=>location.reload())
   el('canvas').addEventListener('webglcontextlost',event=>{
     if(graphicsPage.closed)return
@@ -2656,10 +2676,11 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
+  window.highwayReport=()=>({...highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
     view:visibleView(),motion,lost,replay,saved,room,clock,flow,control:control(),underwater:underwater(),
     courseName:race.course?passes[passIndex][0]:null,meeting:!!meet.studio,standings,cityMap,arcade:arcade(),
-    assisted,look:input.look,drift:drift(),rewind,transportStats,streams})
+    assisted,look:input.look,drift:drift(),rewind,transportStats,streams}),
+    cameraSelection:activeCamera(),cameraOrder:[...saved.cameraOrder]})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(buildStatus.setRegistration).catch(()=>notify('Offline save unavailable'))
   }

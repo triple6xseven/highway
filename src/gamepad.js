@@ -69,7 +69,7 @@ function mountBindings(host,{keys,rawKeys,saved,save,labels,standard,hints}){
   }
 }
 
-export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
+export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride,menuRadio=()=>false}){
   const keys=padBindings(saved),rawKeys=rawLayout(saved)
   // Keep the live mapping independent of the settings panel. Raw pads and
   // remapped buttons must already work on the first frame of a drive.
@@ -246,8 +246,13 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       for(const i of [1,3,4,5,8,9,10,12,13,14,15])if(pressed(keys[i]))action(i)
     }else{
       const current=document.activeElement
-      const horizontal=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed)
-      const vertical=Number(!!pad.buttons[13]?.pressed)-Number(!!pad.buttons[12]?.pressed)
+      const stationFocus=menuRadio()&&!!current.closest?.('#menuRadio')
+      const stationPrevious=stationFocus&&pressed(keys[1])&&keys[1]!==0&&keys[1]!==1&&keys[1]!==9
+      const stationNext=stationFocus&&pressed(keys[15])&&keys[15]!==0&&keys[15]!==1&&keys[15]!==9
+      if(stationPrevious||stationNext)action(stationPrevious?1:15)
+      const heldNav=i=>!!pad.buttons[i]?.pressed&&!(stationFocus&&(i===keys[1]||i===keys[15]))
+      const horizontal=Number(heldNav(15))-Number(heldNav(14))
+      const vertical=Number(heldNav(13))-Number(heldNav(12))
       const sx=pad.axes[0]||0,sy=pad.axes[1]||0
       const x=horizontal||(!vertical&&Math.abs(sx)>.57&&Math.abs(sx)>=Math.abs(sy)?Math.sign(sx):0)
       const y=x?0:vertical||(Math.abs(sy)>.57?Math.sign(sy):0)

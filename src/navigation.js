@@ -54,18 +54,43 @@ export function navigation(saved,save,presence){
   const fitMixer=()=>{get('mixBoard').open=wideSound.matches}
   fitMixer()
   wideSound.addEventListener('change',fitMixer)
-  const tabs=[...get('optionTabs').children]
-  function select(index){
+  const tabs=[...get('optionTabs').children],body=get('optionBody')
+  // Only game settings reach the save file. A pause bookmark belongs to
+  // this running game, independently of Settings on the title screen.
+  const pauseView={tab:0,offsets:[]}
+  let view=null,pending=null
+  function leaveTab(){
+    // A rapid second transition may arrive before the first one was shown.
+    if(view&&!pending)view.offsets[view.tab]=Math.max(0,body.scrollTop)
+    pending=null
+  }
+  function showTab(index){
+    view.tab=index
     tabs.forEach((tab,i)=>{
       const show=i===index
       tab.setAttribute('aria-selected',String(show))
       tab.tabIndex=show?0:-1
       get(tab.getAttribute('aria-controls')).hidden=!show
     })
-    get('optionBody').scrollTop=0
+    // screenChange reveals the dialog and synchronises its contents after
+    // this call. Restore on the actual scroll container before the next paint.
+    const restore=()=>{
+      if(pending!==restore)return
+      body.scrollTop=view.offsets[index]??0
+      pending=null
+    }
+    pending=restore
+    queueMicrotask(restore)
+  }
+  function select(index){
+    if(!view||view.tab===index)return
+    leaveTab()
+    showTab(index)
   }
   tabs.forEach((tab,i)=>{
-    tab.onclick=()=>select(i)
+    // Capture the departing position before device-specific tab handlers
+    // change the shared scroller (e.g. choosing the gamepad controls).
+    tab.addEventListener('click',()=>select(i),{capture:true})
     tab.onkeydown=e=>{
       const dest={Home:0,End:tabs.length-1,ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length}
       if(!Object.hasOwn(dest,e.key))return
@@ -76,7 +101,9 @@ export function navigation(saved,save,presence){
   })
   return phase=>{
     if(phase==='menu')refresh()
-    if(phase==='pause'||phase==='settings')select(0)
+    leaveTab()
+    view=phase==='pause'?pauseView:phase==='settings'?{tab:0,offsets:[]}:null
+    if(view)showTab(view.tab)
     get('worldChoice').hidden=phase!=='settings'
     get('eventPanel').hidden=phase!=='events'
     if(phase==='events')get('eventPanel').scrollTop=0

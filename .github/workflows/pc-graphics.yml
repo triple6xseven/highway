@@ -23,11 +23,13 @@ jobs:
       - name: PC toggle, restore and landscape touch/desktop
         run: node tests/pc-graphics-live.mjs
         timeout-minutes: 4
-      - name: Developer Camera Lab and lens controls
+      - name: Advanced cameras, pause, radio and lens controls
         run: |
-          node tests/dev-camera-menu-live.mjs
+          node tests/camera-advanced-live.mjs
+          node tests/pause-navigation-live.mjs
+          node tests/menu-radio.mjs
           node tests/lens-optics-render.mjs
-        timeout-minutes: 5
+        timeout-minutes: 9
       - name: Real City frame restoration with PC on/off
         run: node tests/pc-city-render.mjs
         timeout-minutes: 3

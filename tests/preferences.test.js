@@ -224,3 +224,16 @@ test('two HUD editors merge independent visibility choices without rewriting lay
   assert.deepEqual(p.read().hudVisibility,{autoDrive:true,driveHorn:false})
   assert.deepEqual(p.read().hudLayouts,layouts)
 })
+
+test('camera cycle edits and a camera selection rebase independently across tabs',()=>{
+  const p=profile({view:'close',advancedCamera:'off',cameraOrder:['chase','close']})
+  const first=p.load(),second=p.load()
+  first.view='chase';first.advancedCamera='road-skimmer';p.write(first)
+  second.cameraOrder=['close','chase','road-skimmer'];p.write(second)
+  assert.equal(p.read().view,'chase')
+  assert.equal(p.read().advancedCamera,'road-skimmer')
+  assert.deepEqual(p.read().cameraOrder,second.cameraOrder)
+  second.view='driver';second.advancedCamera='off';p.write(second)
+  assert.equal(p.read().view,'driver')
+  assert.equal(p.read().advancedCamera,'off')
+})

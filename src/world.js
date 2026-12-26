@@ -150,6 +150,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let devCamera='off',devCameraActive=false
   function setDevCamera(id){
     devCamera=DEV_CAMERAS.some(camera=>camera.id===id)?id:'off'
+    devCameraActive=false
     devRig.reset()
     cityScene.render?.resetDevCamera?.()
     dirty=true

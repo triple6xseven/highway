@@ -112,6 +112,12 @@ function rebase(current,before,after){
     // the first write, rather than orphaning its friends and duo history.
     else if(key!=='driverId'||validId(previous)||!validId(into.driverId))change(into,key,value)
   })
+  // The advanced mount and its conventional fallback are one camera
+  // selection. Independent edits must not combine half of two camera IDs.
+  if(!same(before.view,after.view)||!same(before.advancedCamera,after.advancedCamera)){
+    change(next,'view',own(after,'view'))
+    change(next,'advancedCamera',own(after,'advancedCamera'))
+  }
   // These two flags model one choice, not independent boolean switches.
   if(!same(before.adrenaline,after.adrenaline)||!same(before.cityDownhill,after.cityDownhill)){
     change(next,'adrenaline',own(after,'adrenaline'))

@@ -1,0 +1,64 @@
+#advancedCameras{
+  grid-column:1/-1;min-width:0;margin:6px 0 12px;border:1px solid #aa93db56;
+  border-radius:14px;background:#120d29;overflow-anchor:none;
+}
+#advancedCameras summary{
+  display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;
+  padding:0 12px;font-weight:700;list-style:none;color:#f5edff;
+}
+#advancedCameras summary::-webkit-details-marker{display:none}
+#advancedCameras summary::before{content:'›';font-size:20px;line-height:1;color:var(--mint)}
+#advancedCameras[open]>summary::before{transform:rotate(90deg)}
+#advancedCameras .camera-count{font-size:11px;font-weight:600;color:#d0c0eb;margin-left:auto}
+#advancedCameras .camera-editor{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
+  border-top:1px solid #aa93db36;padding:12px;
+}
+#advancedCameras .camera-library,#advancedCameras .camera-editor-order{min-width:0}
+#advancedCameras h3,#advancedCameras h4{margin:0;color:#f3eafd}
+#advancedCameras h3{font-size:15px;line-height:1.3}
+#advancedCameras h4{margin:12px 0 6px;color:#cebfdd;font-size:12px;font-weight:600}
+#options #advancedCameras p{font-size:12px;line-height:1.35;margin:5px 0 8px}
+#options #advancedCameras .camera-current{color:var(--mint)}
+#advancedCameras .camera-bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:4px}
+#advancedCameras .camera-cell{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:2px;min-width:0}
+#options #advancedCameras button{
+  margin:0;padding:3px 7px;height:auto;min-height:38px;min-width:0;width:auto;
+  color:#e7dff5;background:#211b38;border:1px solid #a48bc341;box-shadow:none;
+  font:inherit;font-weight:600;font-size:12px;line-height:1.18;letter-spacing:normal;
+}
+#options #advancedCameras button[data-camera-select]{text-align:left}
+#options #advancedCameras button[aria-pressed=true]{color:var(--mint);border-color:#84e7cf91;background:#183331}
+#options #advancedCameras button[data-camera-toggle],#options #advancedCameras button[data-camera-move]{font-size:17px}
+#options #advancedCameras button:disabled{opacity:.42}
+#advancedCameras .camera-order-heading{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#options #advancedCameras [data-camera-reset]{flex:0 0 auto;padding-inline:9px}
+#cameraCycle{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#cameraCycle li{
+  position:relative;display:grid;min-width:0;align-items:center;gap:3px;
+  grid-template-columns:36px 2ch minmax(0,1fr) 36px 36px;
+  background:#211b3380;border-radius:8px;
+}
+#cameraCycle .camera-number{font-variant-numeric:tabular-nums;font-size:11px;color:#bbadcb}
+#cameraCycle .camera-name{font-size:13px;font-weight:600;line-height:1.2}
+#cameraCycle .camera-grip{
+  display:grid;place-items:center;align-self:stretch;min-height:38px;color:#b9a8d1;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:19px;
+}
+#cameraCycle li.moving .camera-grip{cursor:grabbing;color:var(--mint)}
+#cameraCycle [data-drop-edge]::after{content:'';position:absolute;left:2px;right:2px;height:2px;border-radius:2px;background:var(--mint);pointer-events:none}
+#cameraCycle [data-drop-edge=before]::after{top:-1px}
+#cameraCycle [data-drop-edge=after]::after{bottom:-1px}
+#advancedCameras .camera-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:680px){
+  #cameraPage>section:has(#camera){order:-2}
+  #cameraPage>#advancedCameras{order:-1}
+  #advancedCameras .camera-editor{grid-template-columns:minmax(0,1fr);gap:18px}
+  /* Put the editable preset first; choosing all 18 mounts needn't bury it. */
+  #advancedCameras .camera-editor-order{order:-1}
+}
+@media(pointer:coarse){
+  #options #advancedCameras button,#cameraCycle .camera-grip{min-height:44px}
+  #cameraCycle li{grid-template-columns:44px 2ch minmax(0,1fr) 44px 44px}
+  #advancedCameras .camera-cell{grid-template-columns:minmax(0,1fr) 44px}
+}

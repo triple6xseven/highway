@@ -1,0 +1,24 @@
+/* All the controls below belong to the stock Help tab, not a second recorder. */
+#options #helpPage{gap:10px 18px;padding-block:6px;align-items:start}
+#helpPage>section>small:first-child{margin:0 0 4px;color:var(--mint)}
+#helpPage :is(#objective,#guide){margin:0;line-height:1.4}
+#helpPage #loadedBuild{margin:6px 0 0;font:11px/1.35 ui-monospace,monospace;color:#c6acd7;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#helpPage :is(#helpReference,#ridePrivacy) summary{cursor:pointer;padding:9px 0;color:#a6e9e5;font:700 12px/1.4 'Space Grotesk',sans-serif;min-height:36px}
+#helpPage summary:focus-visible{outline:2px solid white;outline-offset:-2px;border-radius:4px}
+#helpPage #helpReference[open] p{max-width:62ch;margin:5px 0 9px}
+#helpPage #helpReference section small{margin:10px 0 3px}
+#options #helpPage #serverRide{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:5px 10px 6px;background:#17203875;border:1px solid #6f9fa64a;border-radius:10px}
+#helpPage #serverRide #serverRideTitle{grid-column:1;margin:0;display:block}
+#helpPage #serverRideSize{display:inline-block}
+#options #helpPage #serverRecord{grid-column:2;width:fit-content;max-width:100%;min-height:44px;height:auto;justify-self:end;padding:4px 10px;gap:6px;line-height:1.25;color:#a5fff0;background:#183338e8;border:1px solid #71cebd7a;border-radius:9px;box-shadow:none;text-transform:none;letter-spacing:0}
+#options #helpPage #serverRecord[data-stage=recording]{background:#4b233b;color:#ffe1ed;border-color:#f59cbe}
+#options #helpPage #serverRecord[data-stage=ready]{background:#83f5de;color:#142c35;border-color:#bafff5}
+#helpPage #serverRecord svg{width:16px;height:16px}
+#helpPage #serverRide :is(#ridePrivacy,#serverRidePolicy,#serverRideDetail,#serverDiscard){grid-column:1/-1}
+#options #helpPage #serverRide .rideSecondary{width:fit-content;justify-self:start}
+#options #helpPage #rideLogPanel{padding:0 10px;border-radius:10px}
+#options #helpPage #rideLogPanel[open]{padding-bottom:8px}
+@media (min-width:681px){
+  #options #helpPage #serverRide,#options #helpPage #rideLogPanel{grid-column:auto}
+}
+@media(pointer:coarse){#helpPage :is(#helpReference,#ridePrivacy) summary{min-height:44px;align-content:center}}
