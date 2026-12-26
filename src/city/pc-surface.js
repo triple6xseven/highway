@@ -48,7 +48,9 @@ export const pcCityAsphaltGLSL=`
     return uv;
   }
   vec3 cityAsphalt(vec3 col,vec2 uv,vec3 dpX,vec3 dpY,vec2 duX,vec2 duY,vec3 pos,float dist,float wet){
-    if(dist>62.)return col;
+    // The blend is exactly zero on bright emitters and beyond the
+    // authored range. No relief texture or tangent work can affect them.
+    if(dist>=62.||max(col.r,max(col.g,col.b))>=.85)return col;
     float det=duX.x*duY.y-duX.y*duY.x;
     if(abs(det)<1.e-12)return col;
     vec3 t=normalize((dpX*duY.y-dpY*duX.y)*sign(det));
@@ -58,13 +60,14 @@ export const pcCityAsphaltGLSL=`
     vec3 view=(cameraPosition-pos)/max(dist,.001);
     float footprint=max(length(duX),length(duY))*128.;
     float close=(1.-smoothstep(8.,24.,dist))*(1.-smoothstep(.75,2.,footprint));
-    if(pcParallaxFx>.5&&close>.001){
+    bool maps=pcNormalMap>.5||pcRoughnessMap>.5||pcMaterialAO>.5;
+    if(maps&&pcParallaxFx>.5&&close>.001){
       // Six height intersections, bounded at grazing angles. The UV
       // displacement never changes the lane, road edge or tyre contact.
       vec2 stepUV=vec2(dot(view,t),dot(view,b))*(.16/8./6.)/max(dot(view,n),.24);
       uv=cityParallax(uv,stepUV*close);
     }
-    vec4 mat=textureGrad(pcAsphalt,uv,duX,duY);
+    vec4 mat=maps?textureGrad(pcAsphalt,uv,duX,duY):vec4(.5,.5,.65,1.);
     vec2 xy=mat.rg*2.-1.;
     vec3 normal=pcNormalMap>.5?normalize(t*xy.x+b*xy.y+n*sqrt(max(.001,1.-dot(xy,xy)))):n;
     vec3 light=normalize(vec3(-.44,.39,-.81)),h=normalize(view+light);
