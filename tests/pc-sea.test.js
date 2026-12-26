@@ -32,3 +32,38 @@ test('switching off or losing sea geometry returns the exact stock material and 
     set(false);assert.equal(released,3);assert.equal(sea.material,base);assert.equal(sea.onBeforeRender,oldBefore)
   }
 })
+
+test('independent water effects own only their requested texture or capture target',()=>{
+  const scene=new Scene(),u={pcRipplesFx:{value:1},pcCausticsFx:{value:0},pcPlanarFx:{value:0}}
+  makeHorizon(scene,u)
+  const sea=scene.children.find(x=>x.material.vertexShader.includes('p.z-=204.'))
+  const base=sea.material,set=attachPcSea(sea,u)
+  set(true)
+  const pc=sea.material,uniforms=pc.uniforms
+  assert.ok(uniforms.pcRipples.value)
+  assert.equal(uniforms.pcReflection.value,null)
+  const first=uniforms.pcRipples.value
+  let ripplesDisposed=0,capturesDisposed=0
+  first.addEventListener('dispose',()=>ripplesDisposed++)
+  u.pcCausticsFx.value=1;u.pcRipplesFx.value=0;set(true)
+  assert.equal(uniforms.pcRipples.value,first,'both ripple controls share one owner')
+  u.pcPlanarFx.value=1;set(true)
+  const target=uniforms.pcReflection.value.renderTarget
+  target.addEventListener('dispose',()=>capturesDisposed++)
+  assert.equal(uniforms.pcRipples.value,first)
+  u.pcCausticsFx.value=0;set(true)
+  assert.equal(uniforms.pcRipples.value,null)
+  assert.equal(ripplesDisposed,1)
+  assert.equal(uniforms.pcReflection.value.renderTarget,target)
+  u.pcRipplesFx.value=1;u.pcPlanarFx.value=0;set(true)
+  assert.equal(sea.material,pc,'mode changes must not rebuild the shader')
+  assert.equal(uniforms.pcReflection.value,null)
+  assert.equal(uniforms.pcMirrorReady.value,0)
+  assert.equal(capturesDisposed,1)
+  const second=uniforms.pcRipples.value
+  assert.notEqual(second,first)
+  let final=0;second.addEventListener('dispose',()=>final++)
+  set(false);set(false)
+  assert.equal(final,1)
+  assert.equal(sea.material,base)
+})

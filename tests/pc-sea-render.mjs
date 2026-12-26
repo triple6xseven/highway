@@ -33,8 +33,57 @@ try{
     const red=mirror();marker.material.color.setHex(0x0000ff);draw();const held=diff(red,mirror());u.clock.value+=.13;draw();const blue=mirror()
     let redBlue=0;for(let i=0;i<red.length;i+=4)if(red[i]>200&&red[i+2]<10&&blue[i]<10&&blue[i+2]>200)redBlue++
     marker.material.color.setHex(0xff0000);u.clock.value-=.13;set(false);const restored=diff(ref,draw())
-    const out={unchanged,changed,held,redBlue,restored,restoredMaterial:base===sea.material,cap:[first.width,first.height,first.samples],baselineTextures,mem,release:renderer.info.memory.textures,error:renderer.getContext().getError()}
+    const out={unchanged,changed,held,redBlue,restored,restoredMaterial:base===sea.material,cap:[first.width,first.height,first.samples],baselineTextures,mem,release:renderer.info.memory.textures}
+    // Exercise individual switches through the actual horizon. No shader
+    // replacement or abandoned target during a partial mode change.
+    u.pcWaterFx={value:1};u.pcRipplesFx={value:1};u.pcCausticsFx={value:0};u.pcPlanarFx={value:0}
+    draw()
+    const active=sea.material,uniforms=active.uniforms
+    const rippleOnly=renderer.info.memory.textures
+    const rippleAbsentMirror=uniforms.pcReflection.value===null
+    u.pcPlanarFx.value=1;draw()
+    const both=renderer.info.memory.textures,second=uniforms.pcReflection.value.renderTarget
+    const priorRipple=uniforms.pcRipples.value
+    let rippleReleased=0,mirrorReleased=0
+    priorRipple.addEventListener('dispose',()=>rippleReleased++)
+    second.addEventListener('dispose',()=>mirrorReleased++)
+    u.pcRipplesFx.value=0;draw()
+    const mirrorOnly=renderer.info.memory.textures
+    const mirrorAbsentRipple=uniforms.pcRipples.value===null
+    const texBefore=new Uint8Array(second.width*second.height*4)
+    renderer.readRenderTargetPixels(second,0,0,second.width,second.height,texBefore)
+    // The same PerspectiveCamera object was teleported while the capture
+    // clock is inside its 125 ms budget. Keep the existing capture and
+    // invalidate its use, rather than sampling a stale view or adding a pass.
+    camera.position.x+=24
+    u.clock.value+=.02
+    draw()
+    const invalidated=uniforms.pcMirrorReady.value===0
+    const texAfter=new Uint8Array(texBefore.length)
+    renderer.readRenderTargetPixels(second,0,0,second.width,second.height,texAfter)
+    const captureHeld=diff(texBefore,texAfter)===0
+    u.clock.value+=.13;draw()
+    const recaptured=uniforms.pcMirrorReady.value===1
+    // A view change is distinguishable from ordinary motion even though
+    // Three reuses the camera instance.
+    camera.setViewOffset(w,h,Math.round(w*.4),-12,w,h)
+    u.clock.value+=.02;draw()
+    const projectionInvalidated=uniforms.pcMirrorReady.value===0
+    u.pcPlanarFx.value=0;u.pcRipplesFx.value=1;draw()
+    const afterMirror=renderer.info.memory.textures
+    const sameMaterial=sea.material===active
+    u.pcWaterFx.value=0;draw()
+    Object.assign(out,{rippleOnly,both,mirrorOnly,afterMirror,rippleAbsentMirror,mirrorAbsentRipple,rippleReleased,mirrorReleased,
+      invalidated,captureHeld,recaptured,projectionInvalidated,sameMaterial,finalTextures:renderer.info.memory.textures,error:renderer.getContext().getError()})
     dst.dispose();renderer.dispose();return out
   })
   console.log(result,errs);assert.deepEqual(errs,[]);assert.equal(result.unchanged,0);assert(result.changed>200);assert.equal(result.held,0);assert(result.redBlue>20);assert.equal(result.restored,0);assert.equal(result.restoredMaterial,true);assert.equal(result.release,result.baselineTextures);assert.equal(result.error,0);assert.deepEqual(result.cap,[256,144,0])
+  assert.equal(result.rippleOnly,result.baselineTextures+1)
+  assert.equal(result.both,result.baselineTextures+2)
+  assert.equal(result.mirrorOnly,result.baselineTextures+1)
+  assert.equal(result.afterMirror,result.baselineTextures+1)
+  assert.equal(result.finalTextures,result.baselineTextures)
+  for(const name of ['rippleAbsentMirror','mirrorAbsentRipple','invalidated','captureHeld','recaptured','projectionInvalidated','sameMaterial'])assert.equal(result[name],true,name)
+  assert.equal(result.rippleReleased,1)
+  assert.equal(result.mirrorReleased,1)
 }finally{await browser?.close();await server.close()}
