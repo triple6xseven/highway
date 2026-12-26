@@ -50,6 +50,7 @@ try{
       // user-visible defect. Keep its contact shadow, not a directional map.
       await page.waitForFunction(()=>highwayReport().pcShadowReady===false&&highwayReport().pcSunShadowStrength===0)
       await page.waitForFunction(mobile=>highwayReport().pcAmbientOcclusion===!mobile,mobile)
+      if(mobile)assert.equal(await page.evaluate(()=>highwayReport().pcDynamicReflection.faceDraws),0)
       // Let the actual scene submit twice, without claiming physical phone FPS.
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
       await click('pause');await click('viewTab');await click('pcPreset');await wait(false)

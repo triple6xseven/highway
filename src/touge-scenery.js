@@ -1103,6 +1103,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   // standalone path where the complete frame showed no repeatable win.
   const cull=extension?drawPassWindow:drawWindow
   const valley=new PassGroup(),skyRoot=new T.Group()
+  const reflectionFrame={key:valley,route:initial,yaw:0,matrix:valley.matrix,sources:[]}
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene,u)
   const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
@@ -1340,6 +1341,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     }
   }
   function release(next){
+    reflectionFrame.sources.length=0
     discard()
     far?.release(next)
     orbital?.release()
@@ -1526,6 +1528,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   }
   update.discard=discard
   update.trim=()=>{
+    reflectionFrame.sources.length=0
     discard()
     for(let k=0;k<count;k++){
       const part=chunks[k]
@@ -1545,6 +1548,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     return false
   }
   update.parkGPU=()=>{
+    reflectionFrame.sources.length=0
     // Dispose GPU copies without dropping section geometry, release-time
     // counters or the authored CPU pose windows.
     for(const chunk of valley.children){
@@ -1555,6 +1559,29 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     far?.parkGPU()
     orbital?.parkGPU()
     meterLayer.parkGPU();kinetic.parkGPU();soundfield.parkGPU()
+  }
+  // Only the actual submitted, static opaque body of a resident route
+  // section may enter the reflection snapshot. Animated Eclipse/Bassline
+  // material variants and separately owned deck/lamp/sky layers stay out.
+  update.reflectionFrame=()=>{
+    const sources=reflectionFrame.sources
+    sources.length=0
+    reflectionFrame.route=active
+    reflectionFrame.yaw=valley.rotation.y
+    for(const chunk of chunks){
+      const body=chunk?.children[0]
+      if(!chunk?.visible||!body?.visible||!(body.geometry.drawRange.count>0))continue
+      const material=body.material
+      if(material!==near&&material!==solid)continue
+      // Do not pull matrixWorld on descendants before Three's scene
+      // traversal. Static PassGroup children can otherwise clear a parent
+      // invalidation without inheriting its updated world transform.
+      const source=chunk.userData.reflectionSource??={mesh:body,reach:0,window:chunk.userData.window,matrix:new T.Matrix4()}
+      source.reach=Math.max(0,u.valleyRange.value*.72-.1)
+      source.matrix.multiplyMatrices(valley.matrix,chunk.matrix).multiply(body.matrix)
+      sources.push(source)
+    }
+    return reflectionFrame
   }
   update.release=release
   update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost();kinetic.lost();soundfield.lost()}

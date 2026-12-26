@@ -5,6 +5,7 @@ export const lacquerGLSL = `
 #ifdef PC_ENVIRONMENT
 uniform samplerCube pcEnvironmentMap;
 uniform float pcEnvironmentReady,pcEnvironmentMaxMip;
+uniform vec2 pcEnvironmentRotation;
 
 // A linear cube render target, in world directions. Empty texels retain
 // analytic sky; occupancy alpha and premultiplied scene radiance remain
@@ -12,6 +13,7 @@ uniform float pcEnvironmentReady,pcEnvironmentMaxMip;
 vec3 pcClearcoatRadiance(vec3 reflectedSky,vec3 nrm,vec3 toEye,float gloss){
   if(pcEnvironmentReady<.5)return reflectedSky;
   vec3 direction=reflect(-toEye,nrm);
+  direction.xz=mat2(pcEnvironmentRotation.x,-pcEnvironmentRotation.y,pcEnvironmentRotation.y,pcEnvironmentRotation.x)*direction.xz;
   float roughness=mix(.42,.14,clamp(gloss,0.,1.));
   float lod=clamp(pcEnvironmentMaxMip,0.,8.)*roughness;
   vec4 sampleAt=textureLod(pcEnvironmentMap,direction,lod);

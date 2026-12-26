@@ -254,6 +254,7 @@ export function makeRidge(scene,u,facade,inner){
     draw(camera,tougeCourse(1,gate.index),crest-p.climb,anchor,viewProjection)
     return true
   }
+  render.reflectionFrame=()=>root.visible?draw.reflectionFrame():null
   render.finish=finish
   render.pausePreview=()=>{finish();cancelPreview()}
   render.resume=(park,range)=>{

@@ -2436,7 +2436,8 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
             Object.assign(material.uniforms,{
               pcEnvironmentMap:sky.pcEnvironmentMap,
               pcEnvironmentReady:sky.pcEnvironmentReady,
-              pcEnvironmentMaxMip:sky.pcEnvironmentMaxMip??{value:0}
+              pcEnvironmentMaxMip:sky.pcEnvironmentMaxMip??{value:0},
+              pcEnvironmentRotation:sky.pcEnvironmentRotation??{value:new THREE.Vector2(1,0)}
             })
             environmentLacquer=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms,true)
           }

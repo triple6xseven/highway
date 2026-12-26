@@ -39,9 +39,9 @@ try{
       return directions
     }
     const pcEffects={value:0},pcFullEffects={value:1},pcEnvironmentReady={value:0}
-    const pcEnvironmentMap={value:cube.texture},pcEnvironmentMaxMip={value:6}
+    const pcEnvironmentMap={value:cube.texture},pcEnvironmentMaxMip={value:6},pcEnvironmentRotation={value:new T.Vector2(1,0)}
     const scene=new T.Scene();scene.background=new T.Color(0x17141c);scene.fog=new T.Fog(0x17141c,40,120)
-    const car=makeCar(0x5555aa,'hero',31,{closeCarDetail:true,pcEffects,pcFullEffects,pcEnvironmentMap,pcEnvironmentReady,pcEnvironmentMaxMip},true)
+    const car=makeCar(0x5555aa,'hero',31,{closeCarDetail:true,pcEffects,pcFullEffects,pcEnvironmentMap,pcEnvironmentReady,pcEnvironmentMaxMip,pcEnvironmentRotation},true)
     scene.add(car)
     const body=car.children[0].children[0],tyres=car.children.find(o=>o.isInstancedMesh)
     car.userData.shadow.visible=false
@@ -74,6 +74,9 @@ try{
       capture(false);pcEnvironmentReady.value=1;const actual=draw(),live=body.material
       capture(true);const swapped=draw()
       const directional=compare(actual,swapped)
+      capture(false);pcEnvironmentRotation.value.set(-1,0);const rotated=draw()
+      pcEnvironmentRotation.value.set(1,0)
+      const rebase=compare(swapped,rotated)
       // Label actual painted fragments by their computed world reflection
       // direction rather than guessing it from the camera side. Roof and
       // bumper normals can send the reflected ray to the opposite wall.
@@ -102,7 +105,7 @@ try{
       body.visible=false;const wheelLive=draw()
       pcEnvironmentReady.value=0;const wheelStock=draw()
       body.visible=true;pcEffects.value=0;const stockBack=draw()
-      reports.push({sign,actual:compare(analytic,actual),directional,east,west,newlyWhite,
+      reports.push({sign,actual:compare(analytic,actual),directional,east,west,newlyWhite,rebase,
         stale:compare(analytic,fallback),midframe:compare(analytic,invalidatedMidframe),
         empty:compare(analytic,empty),wheel:compare(wheelLive,wheelStock),repeat:compare(actual,current),
         off:compare(normal,stockBack),draws:[analytic.draws,actual.draws],tris:[analytic.tris,actual.tris],
@@ -117,6 +120,7 @@ try{
   assert.deepEqual(result.directions,[[255,0,0,255],[0,0,255,255]])
   for(const entry of result.reports){
     assert(entry.actual.gt2>100);assert(entry.directional.gt2>100)
+    assert(entry.rebase.gt2<entry.directional.gt2*.05,'Rotated original cube must agree with the swapped field')
     assert(entry.east.pixels>20&&entry.west.pixels>20)
     assert(entry.east.redBlue>0&&entry.west.redBlue<0,'Cube world directions inverted')
     assert.equal(entry.newlyWhite,0,'Unexpected clipped white reflection')

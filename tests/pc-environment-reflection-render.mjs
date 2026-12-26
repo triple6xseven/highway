@@ -72,8 +72,35 @@ try{
     const crowded=[];for(let i=0;i<16;i++){const m=new T.Mesh(new T.BoxGeometry(1,1,1,20,20,20),new T.MeshBasicMaterial({color:0xffffff}));m.position.set(3+i*.25,0,-3);world.add(m);crowded.push(m)}
     const pressure=draw(3,{sources:crowded,epoch:3}),pressureFace=probe.report().faceDraws
     const sourceBufferAlive=gl.isBuffer(buffer);probe.dispose();gl.deleteBuffer(buffer)
+    // A moving road frame is not a stationary hero: preserve direction
+    // through a 90 degree rebase, then invalidate a 20m station jump.
+    const rebase=new T.Group();world.add(rebase)
+    const passBody=new T.Mesh(new T.BoxGeometry(2,2,2),new T.MeshBasicMaterial({vertexColors:true}))
+    const colors=new Float32Array(passBody.geometry.attributes.position.count*3)
+    for(let i=0;i<colors.length;i+=3)colors[i]=1
+    passBody.geometry.setAttribute('color',new T.BufferAttribute(colors,3));passBody.position.x=5;rebase.add(passBody)
+    const frame={key:rebase,route:8,yaw:0,matrix:rebase.matrix}
+    const untouched=passBody.matrixWorld.clone()
+    passBody.updateMatrix()
+    const passMatrix=new T.Matrix4().multiplyMatrices(rebase.matrix,passBody.matrix)
+    const passOptions={sources:[],passSources:[{mesh:passBody,reach:100,matrix:passMatrix}],frame,epoch:4}
+    for(let i=0;i<6;i++)draw(4+i*.04,passOptions)
+    const stableCube=probe.uniforms.pcEnvironmentMap.value,stable=sample(stableCube,[1,0,0]),passStats=probe.report()
+    rebase.rotation.y=Math.PI/2;rebase.updateMatrix();frame.yaw=rebase.rotation.y;passMatrix.multiplyMatrices(rebase.matrix,passBody.matrix)
+    draw(4.23,passOptions)
+    const rotation=probe.uniforms.pcEnvironmentRotation.value.toArray()
+    const corrected=new T.Vector3(0,0,-1).applyAxisAngle(new T.Vector3(0,1,0),Math.atan2(rotation[1],rotation[0]))
+    const rotated=sample(stableCube,corrected.toArray()),wrong=sample(stableCube,[0,0,-1])
+    const rotationReady=probe.uniforms.pcEnvironmentMap.value===stableCube
+    rebase.position.x=20;rebase.updateMatrix();passMatrix.multiplyMatrices(rebase.matrix,passBody.matrix)
+    draw(4.24,passOptions)
+    const moved=probe.report(),movedReady=probe.uniforms.pcEnvironmentReady.value
+    // A changed route or provider must never publish an old capture.
+    frame.route=9;draw(4.28,{...passOptions,passSources:[]})
+    const routeReady=probe.uniforms.pcEnvironmentReady.value,matrixUntouched=passBody.matrixWorld.equals(untouched)
+    probe.dispose()
     const after=r.info.memory.textures,off=probe.report(),sourceVisible=[...sources,cityMesh].every(x=>x.visible)
-    return {orientation,empty,mip,updated,firstStats,secondStats,cadence,lastCubeUntouched,different:second!==first,state,frames,city,stale,staleReady,emptyResult,emptyReady,emptyMap,failed,afterFailure,pressure,pressureFace,before,after,off,sourceVisible,sourceBufferAlive,sourceDisposed,callbacks,B,glError:gl.getError()}
+    return {orientation,empty,mip,updated,firstStats,secondStats,cadence,lastCubeUntouched,different:second!==first,state,frames,city,stale,staleReady,emptyResult,emptyReady,emptyMap,failed,afterFailure,pressure,pressureFace,before,after,off,sourceVisible,sourceBufferAlive,sourceDisposed,callbacks,stable,passStats,rotation,rotated,wrong,rotationReady,moved,movedReady,routeReady,matrixUntouched,B,glError:gl.getError()}
   })
   console.log(JSON.stringify(result),errors);assert.deepEqual(errors,[])
   const strong=(v,i)=>v[i]>100&&v[3]===255,weak=(v,i)=>v[i]<30
@@ -86,4 +113,8 @@ try{
   assert.equal(result.staleReady,0);assert.equal(result.emptyReady,0);assert(result.emptyMap&&!result.emptyResult.ok);assert.equal(result.failed.failures,1);assert.equal(result.afterFailure.faceDraws,0)
   assert.equal(result.pressureFace,1);assert(result.pressure.snapshotTriangles>0&&result.pressure.snapshotTriangles<=result.B.triangles&&result.pressure.sourceTriangles<=result.B.sourceTriangles&&result.pressure.snapshotSources<=result.B.sources);assert(result.sourceVisible&&result.sourceBufferAlive);assert.equal(result.sourceDisposed,0);assert.equal(result.off.ready,false);assert.equal(result.glError,0)
   assert(result.after<=result.before+2)
+  assert(strong(result.stable,0)&&strong(result.rotated,0));assert.equal(result.wrong[3],0)
+  assert.equal(result.passStats.passSources,1);assert(result.rotationReady)
+  assert(Math.abs(result.rotation[0])<1e-8&&Math.abs(result.rotation[1]+1)<1e-8)
+  assert.equal(result.movedReady,0);assert.equal(result.routeReady,0);assert(result.matrixUntouched)
 }finally{await browser?.close();await server.close()}

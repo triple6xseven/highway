@@ -522,7 +522,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
             }
           }
         }else releaseMotion()
-        const reflectionEnabled=pcEnvironment&&!!u.pcDynamicReflection?.value&&town.visible&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.abyss.value<.05
+        const canReflect=pcEnvironment&&!!u.pcDynamicReflection?.value&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.abyss.value<.05
+        const passFrame=canReflect&&!town.visible?ridge.reflectionFrame():null
+        const reflectionEnabled=canReflect&&(town.visible||!!passFrame?.sources.length)
         if(!reflectionEnabled)releaseReflection();else pcReflectActive=true
         const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&shadowStrength>0&&u.shadowRange.value>38
           ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],shadowSun,
@@ -530,7 +532,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
         const prepass=reflectionEnabled?()=>{
           shadowPrepass?.()
-          pcEnvironment.draw(true,scene,camera,hero,{sources:[...blocks.shadowCasters(),...palms.shadowCasters()],time:g.time,epoch:g.warps})
+          pcEnvironment.draw(true,scene,camera,hero,{sources:town.visible?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],
+            passSources:passFrame?.sources,frame:passFrame,time:g.time,epoch:g.warps})
         }:shadowPrepass
         if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))

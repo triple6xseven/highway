@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {packedWindowStride} from './draw-window.js'
 
 // A frozen, bounded geometry snapshot is rendered one cube face at a time.
 // This is an actual environment probe, not the live gameplay scene: the
@@ -6,7 +7,7 @@ import * as T from 'three'
 // simplified shading. The car, water, sky, decals, motion/shadow proxies and
 // original material callbacks never enter this private scene.
 export const pcReflectionBudget=Object.freeze({size:64,triangles:12000,facesPerFrame:1,sourceTriangles:48000,
-  candidateScan:384,sources:8,treeRows:256,trees:4,radius:72,faceInterval:1/30,cycleInterval:.55,staleDistance:15,staleTime:1.6})
+  candidateScan:384,passWindows:4096,sources:8,treeRows:256,trees:4,radius:72,faceInterval:1/30,cycleInterval:.55,staleDistance:15,staleTime:1.6})
 const B=pcReflectionBudget,structural=new Set([0,1,2,4,5,33])
 const linear=new Float32Array(256)
 for(let i=0;i<256;i++){const c=i/255;linear[i]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
@@ -37,8 +38,17 @@ function plain(mesh){
     m.type==='MeshBasicMaterial'&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')&&g?.attributes.position?.array&&g.attributes.position.count<=B.sourceTriangles*3&&
     !(g.morphAttributes.position?.length)&&(!m.vertexColors||g.attributes.color?.array)?g:null
 }
+function passGeometry(mesh,reach){
+  const m=mesh.material,g=mesh.geometry
+  // Only the owning pass renderer nominates ordinary static vertex-colored
+  // bodies; animated landmarks, music materials and the City deck are never
+  // nominated. The distance gate reproduces the opaque radial-fade interval.
+  return Number.isFinite(reach)&&reach>0&&!mesh.isInstancedMesh&&m.isMeshBasicMaterial&&m.vertexColors&&
+    !m.map&&!m.alphaMap&&!m.lightMap&&!m.aoMap&&!m.envMap&&g?.attributes.position?.array&&g.attributes.color?.array&&
+    g.index?.array&&!(g.morphAttributes.position?.length)?g:null
+}
 function geometryCount(g){const count=g.index?.count??g.attributes.position.count;return Math.floor(Math.max(0,Math.min(count-g.drawRange.start,g.drawRange.count))/3)}
-function emptyStats(){return {ready:false,faces:0,completed:0,faceDraws:0,snapshotTriangles:0,snapshotSources:0,treeInstances:0,sourceTriangles:0,candidates:0,failures:0,invalidations:0,size:B.size}}
+function emptyStats(){return {ready:false,faces:0,completed:0,faceDraws:0,snapshotTriangles:0,snapshotSources:0,passSources:0,passWindows:0,passBlocks:0,treeInstances:0,sourceTriangles:0,candidates:0,failures:0,invalidations:0,size:B.size}}
 
 function makeSnapshot(){
   const geometry=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(B.triangles*9),3).setUsage(T.DynamicDrawUsage),
@@ -53,16 +63,16 @@ function makeSnapshot(){
     }`})
   const scene=new T.Scene(),mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;scene.add(mesh)
   const box=new T.Box3(),localBox=new T.Box3(),sphere=new T.Sphere(),instance=new T.Matrix4(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),mainEye=new T.Vector3()
-  const candidates=[],trees=[],rows=[]
+  const candidates=[],trees=[],rows=[],passRanges=[],localAnchor=new T.Vector3(),inverse=new T.Matrix4()
   let used=0
   function getBox(g,out){return g.boundingBox?out.copy(g.boundingBox):out.setFromBufferAttribute(g.attributes.position)}
-  function copy(g,matrix,anchor,eye,stats,kind,mat,reach,limit){
+  function copy(g,matrix,anchor,eye,stats,kind,mat,reach,limit,range=null){
     const p=g.attributes.position,index=g.index,tint=g.attributes.tint,color=g.attributes.color
-    if(!p.array||p.itemSize!==3||p.count>B.sourceTriangles*3)return false
-    const count=kind==='tile'?Math.floor(index.count/3):geometryCount(g)
+    if(!p.array||p.itemSize!==3||kind!=='pass'&&p.count>B.sourceTriangles*3)return false
+    const count=range?range.count/3:kind==='tile'?Math.floor(index.count/3):geometryCount(g)
     if(count<=0||count>B.sourceTriangles-stats.sourceTriangles)return false
     stats.sourceTriangles+=count
-    const start=kind==='tile'?0:g.drawRange.start,finish=start+count*3,base=used
+    const start=range?range.start:kind==='tile'?0:g.drawRange.start,finish=start+count*3,base=used
     const inner=kind==='tile'&&mat.defines?.INSIDE_FACADE,fade=inner?Infinity:reach*.6688-.05
     for(let i=start;i<finish;i+=3){
       const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2
@@ -81,6 +91,7 @@ function makeSnapshot(){
       a.fromBufferAttribute(p,ia).applyMatrix4(matrix);b.fromBufferAttribute(p,ib).applyMatrix4(matrix);c.fromBufferAttribute(p,ic).applyMatrix4(matrix)
       if(!Number.isFinite(a.x+a.y+a.z+b.x+b.y+b.z+c.x+c.y+c.z))continue
       if(kind==='tile'&&!inner&&Math.max(a.distanceTo(eye),b.distanceTo(eye),c.distanceTo(eye))>=fade)continue
+      if(kind==='pass'&&Math.max(a.distanceToSquared(eye),b.distanceToSquared(eye),c.distanceToSquared(eye))>=reach*reach)continue
       box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c)
       if(box.distanceToPoint(anchor)>B.radius)continue
       // A budget is per source, not a random prefix of its triangle order.
@@ -99,30 +110,68 @@ function makeSnapshot(){
     }
     return used>base
   }
-  function build(sources,hero,excluded,view,anchor,stats){
-    used=0;candidates.length=trees.length=rows.length=0;stats.snapshotTriangles=stats.snapshotSources=stats.treeInstances=stats.sourceTriangles=stats.candidates=0
+  function passBlocks(g,matrix,anchor,window,stats){
+    passRanges.length=0
+    // Reuse the section's immutable spatial index rather than scanning a
+    // huge camera draw range. The mesh frame is rigid; the local radius
+    // equals the world radius. A whole nearby 64-triangle block is ranked
+    // before copying any geometry. No arbitrary partial giant section.
+    if(!window?.bounds||window.count!==g.index.count){
+      const count=geometryCount(g)*3
+      if(count>0)passRanges.push({start:g.drawRange.start,count,distance:0})
+      return passRanges
+    }
+    const b=window.bounds
+    if(b.length/6>B.passWindows-stats.passWindows)return passRanges
+    stats.passWindows+=b.length/6
+    localAnchor.copy(anchor).applyMatrix4(inverse.copy(matrix).invert())
+    for(let i=0;i<b.length;i+=6){
+      box.min.fromArray(b,i);box.max.fromArray(b,i+3)
+      const distance=box.distanceToPoint(localAnchor)
+      if(distance>B.radius)continue
+      const start=i/6*packedWindowStride,count=Math.min(packedWindowStride,window.count-start)
+      if(count>0)passRanges.push({start,count,distance})
+    }
+    passRanges.sort((a,b)=>a.distance-b.distance||a.start-b.start)
+    return passRanges
+  }
+  function build(sources,passSources,hero,excluded,view,anchor,stats){
+    used=0;candidates.length=trees.length=rows.length=0;stats.snapshotTriangles=stats.snapshotSources=stats.passSources=stats.passWindows=stats.passBlocks=stats.treeInstances=stats.sourceTriangles=stats.candidates=0
     mainEye.setFromMatrixPosition(view.matrixWorld)
     const skipSet=new Set(excluded||[]),seen=new Set()
-    for(const source of sources||[]){
+    const passReach=new Map(passSources.map(source=>[source.mesh,source]))
+    for(const source of [...sources,...passReach.keys()]){
       if(stats.candidates>=B.candidateScan)break
       if(!source||seen.has(source))continue
       seen.add(source);stats.candidates++
       if(!visible(source,hero,skipSet)||!opaque(source))continue
       if(cityTree(source)){trees.push(source);continue}
-      const cpu=cityTile(source),g=cpu||plain(source)
+      const cpu=cityTile(source),pass=passReach.get(source),reach=pass?.reach,
+        g=cpu||(pass?pass.matrix?.isMatrix4&&passGeometry(source,reach):plain(source))
       if(!g||!g.attributes.position||cpu&&!Number.isFinite(source.material.uniforms?.reach?.value))continue
       // City owns a frozen, nearest wrapped matrixWorld; plain providers
       // are explicit standard meshes and can safely update their own pose.
-      if(!cpu)source.updateWorldMatrix(true,false)
-      getBox(g,localBox);box.copy(localBox).applyMatrix4(source.matrixWorld)
+      if(!cpu&&!pass)source.updateWorldMatrix(true,false)
+      const matrix=pass?pass.matrix:source.matrixWorld
+      if(pass&&g.boundingSphere)g.boundingSphere.getBoundingBox(localBox);else getBox(g,localBox)
+      box.copy(localBox).applyMatrix4(matrix)
       const distance=box.distanceToPoint(anchor)
-      if(distance<=B.radius)candidates.push({source,g,cpu,distance})
+      if(distance<=B.radius)candidates.push({source,g,cpu,pass,reach,matrix,distance})
     }
     candidates.sort((a,b)=>a.distance-b.distance)
     const staticSources=trees.length?B.sources-1:B.sources
-    for(const {source,g,cpu} of candidates){
+    for(const {source,g,cpu,pass,reach,matrix} of candidates){
       if(stats.snapshotSources>=staticSources||used>=9000)break
-      if(copy(g,source.matrixWorld,anchor,mainEye,stats,cpu?'tile':'plain',source.material,source.material.uniforms?.reach?.value,9000))stats.snapshotSources++
+      if(pass&&!cpu){
+        let admitted=false
+        for(const range of passBlocks(g,matrix,anchor,pass.window,stats)){
+          if(used>=9000||range.count/3>B.sourceTriangles-stats.sourceTriangles)break
+          if(copy(g,matrix,anchor,mainEye,stats,'pass',source.material,reach,9000,range)){
+            stats.passBlocks++;admitted=true
+          }
+        }
+        if(admitted){stats.snapshotSources++;stats.passSources++}
+      }else if(copy(g,source.matrixWorld,anchor,mainEye,stats,cpu?'tile':'plain',source.material,source.material.uniforms?.reach?.value,9000))stats.snapshotSources++
     }
     let scanned=0
     for(const source of trees){
@@ -146,6 +195,8 @@ function makeSnapshot(){
       if(admitted)stats.snapshotSources++
     }
     stats.snapshotTriangles=used
+    // The frozen private buffer owns the result, not the live route meshes.
+    candidates.length=trees.length=rows.length=passRanges.length=0
     geometry.setDrawRange(0,used*3)
     if(used){for(const attr of [positions,colors]){attr.clearUpdateRanges();attr.addUpdateRange(0,used*9);attr.needsUpdate=true}}
     return used>0
@@ -154,13 +205,13 @@ function makeSnapshot(){
 }
 
 export function makePcEnvironmentReflection(renderer){
-  const uniforms={pcEnvironmentMap:{value:null},pcEnvironmentReady:{value:0},pcEnvironmentMaxMip:{value:Math.log2(B.size)}}
-  const anchor=new T.Vector3(),snapshotAnchor=new T.Vector3(),publishedAnchor=new T.Vector3(),viewport=new T.Vector4(),globalViewport=new T.Vector4(),scissor=new T.Vector4(),clearColor=new T.Color()
-  let targets,cube,snapshot,working=0,published=-1,face=0,nextStart=-Infinity,nextFace=-Infinity,lastTime=-Infinity,lastPublish=-Infinity,sceneId,epochId,active=false,stats=emptyStats()
-  function ready(){uniforms.pcEnvironmentReady.value=0;uniforms.pcEnvironmentMap.value=null;stats.ready=false}
+  const uniforms={pcEnvironmentMap:{value:null},pcEnvironmentReady:{value:0},pcEnvironmentMaxMip:{value:Math.log2(B.size)},pcEnvironmentRotation:{value:new T.Vector2(1,0)}}
+  const anchor=new T.Vector3(),motionAnchor=new T.Vector3(),snapshotAnchor=new T.Vector3(),publishedAnchor=new T.Vector3(),inverseFrame=new T.Matrix4(),viewport=new T.Vector4(),globalViewport=new T.Vector4(),scissor=new T.Vector4(),clearColor=new T.Color()
+  let targets,cube,snapshot,working=0,published=-1,face=0,nextStart=-Infinity,nextFace=-Infinity,lastTime=-Infinity,lastPublish=-Infinity,sceneId,epochId,frameId,routeId,snapshotYaw=0,publishedYaw=0,active=false,stats=emptyStats()
+  function ready(){uniforms.pcEnvironmentReady.value=0;uniforms.pcEnvironmentMap.value=null;uniforms.pcEnvironmentRotation.value.set(1,0);stats.ready=false}
   function resetCapture(){active=false;face=0;stats.faces=0;nextStart=nextFace=-Infinity;published=-1;lastPublish=-Infinity;ready()}
   function dispose(){
-    resetCapture();sceneId=epochId=undefined;lastTime=-Infinity
+    resetCapture();sceneId=epochId=frameId=routeId=undefined;lastTime=-Infinity
     if(targets)for(const t of targets)t.dispose()
     snapshot?.dispose();targets=cube=snapshot=undefined;working=0;stats=emptyStats()
   }
@@ -199,21 +250,34 @@ export function makePcEnvironmentReflection(renderer){
       if(renderer.getScissorTest()!==globalScissorTest)renderer.setScissorTest(globalScissorTest)
     }
   }
-  function draw(enabled,scene,view,hero,{sources=[],exclude=[],time,epoch}={}){
+  function draw(enabled,scene,view,hero,{sources=[],passSources=[],frame=null,exclude=[],time,epoch}={}){
     const now=Number.isFinite(time)?time:performance.now()/1000,gl=renderer.getContext()
     if(!enabled||!scene||!view||!hero?.visible||gl.isContextLost()){dispose();return false}
     hero.updateWorldMatrix(true,false);view.updateWorldMatrix(true,false)
     anchor.setFromMatrixPosition(hero.matrixWorld);anchor.y+=.75
-    if(!Number.isFinite(anchor.x+anchor.y+anchor.z)){resetCapture();return false}
-    if(sceneId!==scene||epochId!==epoch||now<lastTime){resetCapture();sceneId=scene;epochId=epoch;stats.invalidations++}
+    // Standalone passes rebase and rotate the entire valley every frame.
+    // Distance must be measured in the stable route frame, not the hero's
+    // nearly stationary render coordinates. Faces retain capture axes;
+    // only a direction rotation is needed at lookup after a curve.
+    const yaw=frame?.yaw??0,key=frame?.key,route=frame?.route
+    motionAnchor.copy(anchor)
+    if(frame){
+      if(!Number.isFinite(yaw)||!frame.matrix){resetCapture();return false}
+      motionAnchor.applyMatrix4(inverseFrame.copy(frame.matrix).invert())
+    }
+    if(!Number.isFinite(motionAnchor.x+motionAnchor.y+motionAnchor.z)){resetCapture();return false}
+    if(sceneId!==scene||epochId!==epoch||frameId!==key||routeId!==route||now<lastTime){
+      resetCapture();sceneId=scene;epochId=epoch;frameId=key;routeId=route;stats.invalidations++
+    }
     lastTime=now
-    if(stats.ready&&(now-lastPublish>B.staleTime||anchor.distanceTo(publishedAnchor)>B.staleDistance)){ready();stats.invalidations++}
-    if(active&&anchor.distanceTo(snapshotAnchor)>B.staleDistance){active=false;face=0;stats.faces=0;nextStart=-Infinity;stats.invalidations++}
-    if(!sources.length){resetCapture();stats.snapshotTriangles=stats.snapshotSources=stats.treeInstances=stats.sourceTriangles=stats.candidates=0;return false}
+    if(stats.ready&&(now-lastPublish>B.staleTime||motionAnchor.distanceTo(publishedAnchor)>B.staleDistance)){ready();stats.invalidations++}
+    if(active&&motionAnchor.distanceTo(snapshotAnchor)>B.staleDistance){active=false;face=0;stats.faces=0;nextStart=-Infinity;stats.invalidations++}
+    if(!sources.length&&!passSources.length){resetCapture();stats.snapshotTriangles=stats.snapshotSources=stats.passSources=stats.passWindows=stats.passBlocks=stats.treeInstances=stats.sourceTriangles=stats.candidates=0;return false}
+    if(stats.ready){const turn=publishedYaw-yaw;uniforms.pcEnvironmentRotation.value.set(Math.cos(turn),Math.sin(turn))}
     if(!active){
       if(now+1e-8<nextStart)return false
-      ensure();snapshotAnchor.copy(anchor);nextStart=now+B.cycleInterval
-      if(!snapshot.build(sources,hero,exclude,view,snapshotAnchor,stats)){
+      ensure();snapshotAnchor.copy(motionAnchor);snapshotYaw=yaw;nextStart=now+B.cycleInterval
+      if(!snapshot.build(sources,passSources,hero,exclude,view,anchor,stats)){
         face=0;stats.faces=0;published=-1;ready();return false
       }
       active=true;face=0;stats.faces=0;nextFace=now
@@ -223,11 +287,12 @@ export function makePcEnvironmentReflection(renderer){
     }
     if(now+1e-8<nextFace)return false
     try{renderFace()}catch{
-      const failed=stats.failures+1;dispose();stats.failures=failed;sceneId=scene;epochId=epoch;lastTime=now;nextStart=now+B.cycleInterval;return false
+      const failed=stats.failures+1;dispose();stats.failures=failed;sceneId=scene;epochId=epoch;frameId=key;routeId=route;lastTime=now;nextStart=now+B.cycleInterval;return false
     }
     stats.faceDraws++;face++;stats.faces=face;nextFace=now+B.faceInterval
     if(face===6){
-      active=false;published=working;lastPublish=now;publishedAnchor.copy(snapshotAnchor)
+      active=false;published=working;lastPublish=now;publishedAnchor.copy(snapshotAnchor);publishedYaw=snapshotYaw
+      const turn=publishedYaw-yaw;uniforms.pcEnvironmentRotation.value.set(Math.cos(turn),Math.sin(turn))
       uniforms.pcEnvironmentMap.value=targets[published].texture;uniforms.pcEnvironmentReady.value=1;stats.ready=true;stats.completed++
     }
     return true

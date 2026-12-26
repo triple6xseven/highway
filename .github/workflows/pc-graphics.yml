@@ -40,6 +40,9 @@ jobs:
           node tests/pc-car-environment-render.mjs
           node tests/pc-environment-city-live.mjs
         timeout-minutes: 5
+      - name: Actual standalone and connected downhill reflections
+        run: node tests/pc-environment-pass-live.mjs
+        timeout-minutes: 5
       - name: Scene depth ambient occlusion witness
         run: node tests/pc-screen-ao-render.mjs
         timeout-minutes: 3

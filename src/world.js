@@ -581,7 +581,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const retainedScenery=sceneryOwner()
   const selectScenery=retainedScenery.select
   const rampFoot=new T.Vector3(),rampLip=new T.Vector3()
-  let lastView='',lastRace
+  let lastView='',lastRace,pcPassReflectActive=false
   const startPos=new T.Vector3(),eclipseCameraBounds={}
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null){
@@ -603,7 +603,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!cityScene.prepare())return
       const cityView3D=cityScene.render
       selectScenery(cityView3D)
-      if(lastView!=='city'){effects.retire();for(const slot of slots){slot.jet?.retire();slot.smoke.retire()}}
+      if(lastView!=='city'){pcEnvironment.dispose();pcPassReflectActive=false;effects.retire();for(const slot of slots){slot.jet?.retire();slot.smoke.retire()}}
       lastView='city'
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
@@ -656,6 +656,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const changed=lastView!==nextView||warped||lastRace!==race
     if(fromSeat)seatCamera.update(p,dt,changed,reduced,look,rim?.side)
     const resetRack=lastRace!==race||warped||menu
+    if(resetRack&&pcPassReflectActive){pcEnvironment.dispose();pcPassReflectActive=false}
     rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
       launch=!race.cinematic&&!course&&!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
@@ -1072,11 +1073,20 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const shadowPrepass=!!u.pcHeavyEffects.value&&!menu&&!studio&&shadowStrength>0&&u.shadowRange.value>38
         ?()=>pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength):undefined
       if(!shadowPrepass&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
+      const passFrame=course&&u.pcDynamicReflection.value&&!menu&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05
+        ?touge?.reflectionFrame():null
+      const reflectionEnabled=!!passFrame?.sources.length
+      if(!reflectionEnabled&&pcPassReflectActive){pcEnvironment.dispose();pcPassReflectActive=false}
+      else if(reflectionEnabled)pcPassReflectActive=true
+      const prepass=reflectionEnabled?()=>{
+        shadowPrepass?.()
+        pcEnvironment.draw(true,scene,camera,hero,{passSources:passFrame.sources,frame:passFrame,time:race.time,epoch:race.warps})
+      }:shadowPrepass
       if(u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
         lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
-        fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined,shadowPrepass)
+        fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined,prepass)
     }finally{
       pcMotion?.end()
       if(deck){camera.position.set(cx,cy,cz);camera.updateMatrixWorld()}
