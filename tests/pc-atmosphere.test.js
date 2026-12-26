@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,Vector3} from 'three'
+import {Scene,Vector3,Vector4} from 'three'
 import {makePcAtmosphere} from '../src/pc-atmosphere.js'
 test('the atmospheric pass is opt-in, shared across scenes, and fully released when disabled',()=>{
   const a=new Scene(),b=new Scene(),air=makePcAtmosphere(),sun=new Vector3(-.171,.19,-1).normalize()
@@ -90,4 +90,21 @@ test('local headlight frame follows the actual banked chassis; the street beacon
   assert(new Vector3(.73,.68,-2).applyMatrix4(car.matrixWorld).applyMatrix4(u.worldToCar.value).distanceTo(new Vector3(.73,.68,-2))<1e-10)
   air.update(b,true,9);assert.equal(u.localAir.value,0);assert.equal(u.travel.value,0)
   air.update(b,false,10);assert.equal(b.children.length,0)
+})
+
+
+test('bounded city street light inputs are copied and invalidated on scene changes',()=>{
+  const a=new Scene(),b=new Scene(),air=makePcAtmosphere({mobileSafe:true})
+  const lights=[new Vector4(2,5,12,1),new Vector4(40,8,7,.6),new Vector4(0,0,0,0),new Vector4(9,9,9,1)]
+  air.update(a,true,0,0,null,null,0,lights)
+  const {geometry,material}=a.children[0]
+  assert.equal(geometry.index.count,3*32*16*6)
+  const actual=material.uniforms.streetLights.value
+  assert.deepEqual(actual.map(v=>v.toArray()),lights.slice(0,3).map(v=>v.toArray()))
+  lights[0].w=0
+  assert.equal(actual[0].w,1)
+  air.update(b,true,0)
+  assert.equal(a.children.length,0);assert.equal(b.children[0].geometry,geometry)
+  assert(actual.every(v=>v.w===0))
+  air.dispose()
 })

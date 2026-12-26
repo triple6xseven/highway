@@ -189,7 +189,13 @@ export function* makeStreetProps(scene,u,brush){
     }
     changedBulbs.flush()
   }
-  return (g,camera,frustum,eco,reduced)=>{
+  // The atmosphere reuses submitted, undamaged lamp locations from this
+  // pass. Three sorted slots, no secondary street scan or light geometry.
+  const airLights=[new T.Vector4(),new T.Vector4(),new T.Vector4()]
+  const airDistance=new Float64Array(airLights.length)
+  const draw=(g,camera,frustum,eco,reduced,airEnabled=false)=>{
+    for(const light of airLights)light.w=0
+    airDistance.fill(Infinity)
     const p=camera.position,time=g.time,damage=g.streets?.active
     updateLights(damage,time)
     trimGlows(p,u.reach.value)
@@ -245,6 +251,19 @@ export function* makeStreetProps(scene,u,brush){
         if(opacity<.001)continue
         if(broken)opacity*=1-T.MathUtils.smoothstep(age,1.74,2.65)
         else if(event)opacity*=T.MathUtils.smoothstep(age,regrow,regrow+.56)
+        if(airEnabled&&kind==='lamp'&&!broken&&d2<58*58){
+          // Lamp bulbs already use these exact coordinates. Fade before
+          // leaving the light's usable range, including at a toroidal seam.
+          const bx=p.x+x+sn*1.4,bz=p.z+z+cs*1.4
+          const strength=opacity*(1-T.MathUtils.smoothstep(d2,35*35,58*58))
+          let at=airDistance.length-1
+          if(strength>.001&&d2<airDistance[at]){
+            while(at>0&&d2<airDistance[at-1]){
+              airDistance[at]=airDistance[at-1];airLights[at].copy(airLights[at-1]);at--
+            }
+            airDistance[at]=d2;airLights[at].set(bx,o.y+4.8,bz,strength)
+          }
+        }
         const n=mesh.count++
         const matrixData=mesh.instanceMatrix.array
         const wx=Math.fround(p.x+x),wz=Math.fround(p.z+z)
@@ -274,4 +293,6 @@ export function* makeStreetProps(scene,u,brush){
       events.flush()
     }
   }
+  draw.airLights=airLights
+  return draw
 }

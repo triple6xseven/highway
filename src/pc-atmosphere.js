@@ -43,6 +43,7 @@ const vertexShader=shadowed=>`
   uniform mat4 worldToCar;
   uniform vec3 bankTint;
   uniform vec4 warmBeacon;
+  uniform vec4 streetLights[3];
   uniform vec3 sunlight;
   varying vec4 medium;
   void main(){
@@ -94,6 +95,33 @@ const vertexShader=shadowed=>`
         vec3 q=vec3(local.x*.105,(local.y+2.4)*.140,local.z*.105);
         float pool=max(0.,1.-dot(q,q));
         scattering+=vec3(1.,.34,.095)*(7.*pool*pool*warmBeacon.w);
+      }
+    }
+    // Actual street bulbs scatter warm light into a soft downward cone.
+    // No fullscreen lighting pass, billboard quad, or shadow-map sample.
+    // Each slab evaluates at vertices; the existing opaque depth rejects
+    // fog behind solid foreground objects. Ignore distant/inactive slots.
+    for(int i=0;i<3;i++){
+      vec4 lamp=streetLights[i];
+      if(lamp.w>.001){
+        vec3 rel=world-lamp.xyz;
+        float fall=-rel.y;
+        float radius=2.1+max(0.,fall)*1.45;
+        float radial=dot(rel.xz,rel.xz)/(radius*radius);
+        float beam=max(0.,1.-radial)*smoothstep(-2.,.65,fall)*
+          (1.-smoothstep(8.,16.,fall));
+        float distance2=dot(rel,rel);
+        float local=lamp.w*beam*beam/(1.+distance2*.014);
+        // Wide-angle scattering in suspended haze around the same bulb,
+        // important when compact depth samples straddle the narrow cone.
+        // Cut off smoothly in world metres; the sky is not globally tinted.
+        vec3 ray=normalize(delta),toLamp=lamp.xyz-cameraPosition;
+        float along=dot(toLamp,ray);
+        float lateral2=max(0.,dot(toLamp,toLamp)-along*along);
+        float gap=length(delta)-along;
+        float halo=step(0.,along)*(1.-smoothstep(2.*2.,10.*10.,lateral2))*
+          (1.-smoothstep(7.*7.,24.*24.,gap*gap));
+        scattering+=vec3(1.,.51,.19)*(8.5*local+.72*lamp.w*halo*halo);
       }
     }
     float alpha=1.-exp(-density*thickness*length(sight));
@@ -150,13 +178,13 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     mesh.material.dispose()
     mesh=undefined
   }
-  function update(scene,enabled,seconds,submersion=0,sun=null,car=null,travel=0){
+  function update(scene,enabled,seconds,submersion=0,sun=null,car=null,travel=0,streetLights=null){
     if(!enabled){disable();return}
     const dry=1-T.MathUtils.clamp(submersion,0,1)
     if(dry<.001){if(mesh)mesh.visible=false;return}
     if(!mesh){
       const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()},
-        localAir:{value:0},travel:{value:0},worldToCar:{value:new T.Matrix4()},bankTint:{value:new T.Color()},warmBeacon:{value:new T.Vector4()},...shadowUniforms}
+        localAir:{value:0},travel:{value:0},worldToCar:{value:new T.Matrix4()},bankTint:{value:new T.Color()},warmBeacon:{value:new T.Vector4()},streetLights:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},...shadowUniforms}
       const material=new T.ShaderMaterial({uniforms,vertexShader:vertexShader(!!shadowUniforms),fragmentShader,
         transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:false,toneMapped:false})
       mesh=new T.Mesh(slices(mobileSafe?mobileBounds:fullBounds),material)
@@ -171,6 +199,11 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     const u=mesh.material.uniforms
     u.seconds.value=seconds;u.dry.value=dry
     u.localAir.value=car?1:0;u.travel.value=travel
+    for(let i=0;i<3;i++){
+      const target=u.streetLights.value[i],light=streetLights?.[i]
+      if(light&&light.w>0)target.copy(light)
+      else target.w=0
+    }
     if(car){
       car.updateWorldMatrix(true,false)
       u.worldToCar.value.copy(car.matrixWorld).invert()

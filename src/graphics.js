@@ -18,14 +18,14 @@ const defaults={
 export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
-  fog:true,godRays:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
+  fog:true,godRays:true,lampScattering:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
   bloom:true,fisheye:false,aberration:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
   foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
   playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
-  fog:'Volumetric fog',godRays:'City god rays (requires fog)',volumetricSmoke:'Volumetric tyre smoke',
+  fog:'Volumetric fog',godRays:'City god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',volumetricSmoke:'Volumetric tyre smoke',
   heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',aberration:'Chromatic aberration'
 }
 export function normalizeExperimentalGraphics(source){
@@ -318,7 +318,7 @@ export function installGraphics(saved,device,apply){
   const experimentalGroups=[
     ['Materials',['surfaceMaps','normalMap','roughnessMap','materialAO','parallax','facadeDetail','carFinish','fresnel','metalFlakes','foliage']],
     ['Lighting and reflections',['ssao','sunShadows','playerShadow','water','ripples','caustics','planarReflection','dynamicReflections']],
-    ['Atmosphere and camera',['fog','godRays','volumetricSmoke','heatHaze','motionBlur','bloom']]
+    ['Atmosphere and camera',['fog','godRays','lampScattering','volumetricSmoke','heatHaze','motionBlur','bloom']]
   ]
   experimental.innerHTML=`<summary>Experimental Graphics</summary>
     <p>PC effect overrides. Player car shadow and lens distortion apply to every preset. Desktop passes remain limited on phones; choices are saved across presets.</p>

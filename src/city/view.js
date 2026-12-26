@@ -493,7 +493,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)
         palms(g,frustum,eco,reduced)
-        props(g,camera,frustum,eco,reduced)
+        props(g,camera,frustum,eco,reduced,!!u.pcLampFx?.value&&!eco&&u.submerged.value<.05)
         tide(g,camera.position,frustum,eco,reduced)
         boundary(p)
         ground(p,frustum,camera.position)
@@ -523,7 +523,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero)
+        pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible?props.airLights:null)
         pcMotionTaps=0
         const motionEnabled=!!u.pcFullEffects?.value&&!!(u.pcMotionFx?.value??1)&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
