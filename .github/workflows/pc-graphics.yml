@@ -199,6 +199,8 @@ jobs:
           node tests/interface-size-hud-envelopes.mjs
           node tests/summit-picker-layout.mjs
         timeout-minutes: 7
+      - run: node tests/city-pass-chooser.mjs
+        timeout-minutes: 3
       - run: node scripts/offline.mjs --check
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
