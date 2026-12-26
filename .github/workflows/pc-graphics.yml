@@ -104,6 +104,13 @@ jobs:
           node tests/pc-headlight-render.mjs
           node tests/pc-headlight-live.mjs
         timeout-minutes: 5
+      - name: Downhill headlight surface matrix and artifact regressions
+        run: |
+          node tests/pc-pass-headlight-live.mjs
+          node tests/pc-headlight-fog-render.mjs
+          node tests/touge-halo-edge-render.mjs
+          node tests/ios-wide-high-live.mjs
+        timeout-minutes: 8
       - name: Actual City lamp scattering on desktop and compact
         run: node tests/pc-street-light-live.mjs
         timeout-minutes: 5

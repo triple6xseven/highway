@@ -30,7 +30,8 @@ for(const [name,ride] of [['City',()=>new City(668,31,'sport')],['Highway',()=>{
 test('dry or healthy rides, portrait, other devices, manual quality, split and filming keep their normal limits',()=>{
   assert(wetRoadRelief(stock,ios,...stage,1,false));assert(!wetRoadRelief(stock,ios,...stage,0,false))
   assert(!wetRoadRelief(stock,ios,3,414,896,true,1,true));assert(!wetRoadRelief(stock,ios,3,896,414,false,1,true))
-  for(const [quality,g] of [['eco',{}],['high',{}],['ultra',{}],['auto',{target:'60'}],['auto',{adaptiveQuality:false}],['auto',{saver:true}],['auto',{resolution:85}]])
+  for(const [quality,g] of [['eco',{}],['high',{adaptiveQuality:false}],['ultra',{adaptiveQuality:false}],['auto',{target:'60'}],['auto',{adaptiveQuality:false}],['auto',{saver:true}],['auto',{resolution:85}]])
     assert(!wetRoadRelief(renderPlan(ios,quality,normalizeGraphics(g)),ios,...stage,1,true))
+  for(const quality of ['high','ultra'])assert(wetRoadRelief(renderPlan(ios,quality,normalizeGraphics({})),ios,...stage,1,true))
   assert(!wetRoadRelief(stock,detectDevice({userAgent:'Android'}),...stage,1,true))
 })

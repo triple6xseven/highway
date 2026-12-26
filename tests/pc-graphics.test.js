@@ -148,3 +148,15 @@ test('signed fisheye magnitude survives profiles and malformed saves',()=>{
   const saved={graphics:normalizeGraphics({experimental:{fisheye:true,fisheyeStrength:-12}}),quality:'auto',drawDistance:'auto'}
   for(const mode of ['pc','saver','high','auto']){selectProfile(saved,mode);assert.equal(saved.graphics.experimental.fisheyeStrength,-12)}
 })
+
+test('adaptive default high/ultra wide iOS caps initial pixel density but preserves explicit controls',()=>{
+  const phone=devices[1],desktop=devices[0],stage=[3,1194,552],g=normalizeGraphics({})
+  assert.equal(renderCeiling(renderPlan(phone,'ultra',g),'ultra',...stage),2)
+  assert.equal(renderCeiling(renderPlan(phone,'high',g),'high',...stage),2)
+  const prior=Math.min(3,Math.sqrt(4200000/(1194*552)))
+  assert.equal(renderCeiling(renderPlan(desktop,'ultra',g),'ultra',...stage),prior)
+  for(const custom of [{adaptiveQuality:false},{aa:'msaa'},{aa:'fxaa'},{target:'60'},{effects:'full'}])
+    assert.equal(renderCeiling(renderPlan(phone,'ultra',normalizeGraphics(custom)),'ultra',...stage),prior)
+  assert.equal(renderCeiling(renderPlan(phone,'ultra',g),'ultra',...stage,false),prior)
+  assert.equal(g.resolution,100);assert.equal(g.aa,'auto')
+})

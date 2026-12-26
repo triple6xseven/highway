@@ -48,8 +48,10 @@ const vertexShader=shadowed=>`
   uniform vec4 warmBeacon;
   uniform vec4 streetLights[3];
   uniform vec3 sunlight;
-  varying vec4 medium;
+  varying vec4 medium,beamSample;
+  varying float beamAlpha;
   void main(){
+    beamSample=vec4(0.);float beamWeight=1.;
     // Invert the actual off-centre projection (driver camera, view offset,
     // landscape and portrait). The slice's projected depth still tests against
     // scene geometry; the backdrop cannot haze the car through its depth.
@@ -82,15 +84,10 @@ const vertexShader=shadowed=>`
       // different widths. Suspended droplets reveal the beam. No billboard
       // edge, additive fullscreen wash, extra pass, or extra shadow taps.
       vec3 car=(worldToCar*vec4(world,1.)).xyz;
-      float reach=-car.z-2.0;
-      if(reach>0. && reach<43.){
-        float lane=abs(abs(car.x)-(.73+.026*reach))/(.49+.18*reach);
-        float height=(car.y-(.68-.012*reach))/(.37+.060*reach);
-        float section=max(0.,1.-lane*lane-height*height);
-        float strength=section*section*smoothstep(0.,2.2,reach)*
-          (1.-smoothstep(6.,43.,reach))*(.48+.85*mist);
-        scattering+=vec3(.78,.93,1.)*(9.*strength);
-      }
+      // Carry the continuous chassis coordinate to the fragment. The
+      // narrow bright beam must not be sampled only on the coarse 32x16
+      // grid, where a lit vertex becomes a floating polygon/grey square.
+      beamSample=vec4(car,mist);
       // The emissive shrine jewel is a real world position, not a halo
       // glued to the lens. Shape its light into a soft pool below the gem.
       if(warmBeacon.w>0.){
@@ -120,7 +117,8 @@ const vertexShader=shadowed=>`
       // component to preserve rather than globally boost scene saturation.
       float luminance=dot(bankTint,vec3(.2126,.7152,.0722));
       vec3 airTint=mix(vec3(luminance),bankTint,.72);
-      scattering=mix(scattering,airTint,clamp(distant*.56+.38*bank+.23*shelf,0.,.94));
+      float aerialMix=clamp(distant*.56+.38*bank+.23*shelf,0.,.94);
+      scattering=mix(scattering,airTint,aerialMix);beamWeight=1.-aerialMix;
     }
     // Actual street bulbs scatter warm light into a soft downward cone.
     // No fullscreen lighting pass, billboard quad, or shadow-map sample.
@@ -183,11 +181,30 @@ const vertexShader=shadowed=>`
           +vec3(.72,.49,.30)*slit*(.06+.40*lobe));
       }else scattering+=vec3(1.25,.67,.29)*shafts;
     }
-    medium=vec4(scattering*alpha,alpha);
+    medium=vec4(scattering*alpha,alpha);beamAlpha=alpha*beamWeight;
   }`
 const fragmentShader=`
-  varying vec4 medium;
-  void main(){gl_FragColor=medium;}`
+  uniform float localAir;
+  varying vec4 medium,beamSample;
+  varying float beamAlpha;
+  void main(){
+    vec3 rgb=medium.rgb;
+    // Keep broad fog and sunlight on the existing vertex grid. Only
+    // evaluate sharp headlight illumination inside its bounded fan.
+    float reach=-beamSample.z-2.;
+    if(localAir>.5&&reach>0.&&reach<43.){
+      vec2 delta=abs(vec2(abs(beamSample.x)-(.73+.026*reach),beamSample.y-(.68-.012*reach)));
+      vec2 bounds=vec2(.49+.18*reach,.37+.060*reach);
+      if(delta.x<bounds.x&&delta.y<bounds.y){
+        vec2 q=delta/bounds;
+        float section=max(0.,1.-dot(q,q));
+        float strength=section*section*smoothstep(0.,2.2,reach)*
+          (1.-smoothstep(6.,43.,reach))*(.48+.85*beamSample.w);
+        rgb+=vec3(.78,.93,1.)*(9.*strength*beamAlpha);
+      }
+    }
+    gl_FragColor=vec4(rgb,medium.a);
+  }`
 
 // The caller owns one controller per renderer, not one per route or frame.
 // No allocation, shader creation or draw occurs for never-enabled presets.

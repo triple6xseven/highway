@@ -766,7 +766,7 @@ test('stock landscape budget covers a wide high-density 1194×552 phone stage wi
       `${width}×${height} DPR ${dpr}, single view: ${singleView}`)
   }
   for(const [device,quality,overrides,singleView=true] of [
-    [ios,'ultra',{aa:'fxaa'}],[ios,'high',{}],[ios,'auto',{adaptiveQuality:false}],
+    [ios,'ultra',{aa:'fxaa'}],[ios,'high',{adaptiveQuality:false}],[ios,'auto',{adaptiveQuality:false}],
     [ios,'auto',{resolution:95}],[ios,'auto',{target:'60'}],[ios,'auto',{aa:'fxaa'}],
     [ios,'auto',{effects:'full'}],[ios,'auto',{reflections:'full'}],[ios,'auto',{shadows:'near'}],
     [ios,'auto',{saver:true}],[ios,'auto',{},false],[detectDevice(),'auto',{}]

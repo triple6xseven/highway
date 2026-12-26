@@ -21,3 +21,13 @@ test('headlight surfaces have their own preset-independent switch',()=>{
   for(const mode of ['pc','saver','high','auto']){selectProfile(saved,mode);assert.equal(saved.graphics.experimental.headlightSurfaces,false);assert.equal(saved.graphics.experimental.directLighting,true)}
   assert.equal(normalizeGraphics({}).experimental.headlightSurfaces,true)
 })
+
+test('road beams respond to authored sun not camera, and reject menu/orbital/submerged',async()=>{
+  const {roadHeadlightPower}=await import('../src/pc-headlight-surface.js')
+  const base={enabled:true,route:2,submerged:0,sun:0}
+  assert.equal(roadHeadlightPower(base),1)
+  assert(roadHeadlightPower({...base,sun:.46})>.27&&roadHeadlightPower({...base,sun:.46})<.29)
+  assert(roadHeadlightPower({...base,sun:.2})<1)
+  for(const off of [{enabled:false},{menu:true},{studio:true},{away:true},{prototype:1},{route:14},{submerged:.05}])
+    assert.equal(roadHeadlightPower({...base,...off}),0)
+})

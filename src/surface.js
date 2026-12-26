@@ -8,6 +8,7 @@ import { mountainRibbon } from './touge-track.js'
 import { driftRibbon } from './drift-track.js'
 import {asphalt,asphaltRelief} from './asphalt.js'
 import {pcShadowGLSL} from './pc-shadows.js'
+import {headlightSurfaceGLSL,headlightSurfaceUniforms} from './pc-headlight-surface.js'
 
 const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
@@ -258,7 +259,7 @@ ${reactive?`  }
     float luminous=.54+.28*musicEnergy.x+.20*musicEnergy.y;
     return skylight*clearcoat+neon*shoulder*streak*(.13+.34*wet+.25*fresnel)*luminous;
 `:``}  }
-${pc?pcRoadGLSL+pcShadowGLSL:''}  ${blackSunRoadGLSL}
+${pc?pcRoadGLSL+pcShadowGLSL+headlightSurfaceGLSL:''}  ${blackSunRoadGLSL}
   ${orbitalRoadGLSL}
   void main(){
     // The widened Cathedral has a 19m nominal lane pitch; keep each
@@ -310,7 +311,8 @@ ${reactive?`    else if(passPaint==6.)neon=mix(vec3(.075,.96,1.),vec3(1.,.12,.84
       if(flow>0.)neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
     }
     vec3 col;
-    if ((passPaint==5.||a>8.3999+7.6*wide-3.2*passRoad)&&h>.0001){
+${pc?`    float headWet=storm.y;
+`: ''}    if ((passPaint==5.||a>8.3999+7.6*wide-3.2*passRoad)&&h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
       float seam=repeatStripe(s,4.,.044,alongAA);
       if(passPaint==6.){
@@ -374,6 +376,8 @@ ${reactive?`        // Rounded metal catches the crest; a second segmented optic
       float wet=smoothstep(.22,.75,puddles.b*.57+puddles.g*.38+grain.g*.22-.08*grooves*grooves);
       float fleck=(grain.r-.5)*.8+(grit.r-.5)+(grain.g-.5);
       wet=mix(wet,1.,storm.y*.79);
+${pc?`      headWet=wet;
+`: ''}
       float lane=abs(a-3.8*clamp(floor(a/3.8+.5),1.,1.+2.*wide));
       if(passRoad>.5){
         float curb=clamp(smoothstep(4.44,4.52,a),0.,1.);
@@ -629,6 +633,12 @@ ${pc?`      if(pcSurfaceDetail>.5)col=pcShadeAsphalt(col,pcUv,dpX,dpY,duX,duY,ey
       }
     }
     gl_FragColor=sRGBTransferEOTF(vec4(mix(col,horizonColor,fog),1.));
+${pc?`    if(headlightSurfaceNear(local)){
+      vec3 N=normalize(cross(dpX,dpY)),V=normalize(cameraPosition-local);
+      N*=abs(N.y)>.2?(N.y<0.?-1.:1.):(dot(N,V)<0.?-1.:1.);
+      gl_FragColor.rgb+=headlightSurface(sRGBTransferEOTF(vec4(col,1.)).rgb,local,N,V,mix(.76,.27,headWet))*(1.-fog);
+    }
+`:''}
   }
 `}
 const roadShader=makeRoadShader(false),basslineRoadShader=makeRoadShader(true)
@@ -767,6 +777,7 @@ export function surface(scene,wasm,grain=asphalt()){
     if(next===pc)return
     if(next){
       u.pcAsphalt={value:asphaltRelief(grain)}
+      headlightSurfaceUniforms(u)
       for(const key of ['pcSurfaceDetail','pcNormalMap','pcRoughnessMap','pcMaterialAO','pcParallaxFx'])u[key]??={value:1}
       // Independent surface fixtures have no shadow owner; keep the
       // PC receiver inactive without allocating a render target.

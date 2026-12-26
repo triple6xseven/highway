@@ -62,3 +62,38 @@ export const headlightSurfaceGLSL=`
     return light;
   }
 `
+
+// Same beam power follows authored daylight and wet/dark conditions. The
+// sun-shadow toggle is not consulted: switching shadows off cannot turn the
+// headlights brighter. Orbital and submerged modes have separate lighting.
+export function roadHeadlightPower({enabled,menu,studio,away,prototype,route,submerged,sun}){
+  if(!enabled||menu||studio||away||prototype||route===14||submerged>=.05)return 0
+  const daylight=Number.isFinite(sun)?Math.max(0,Math.min(1,sun/.46)):0
+  return 1-.72*daylight
+}
+
+// Existing opaque pass batches are reused. The combined variant reuses the
+// shadow receiver's world-space varying and derivatives rather than adding
+// a second vertex transform; the headlight-only variant has no shadow taps.
+export function passHeadlightReceiver(material,u,shadow=false){
+  const before=material.onBeforeCompile,key=material.customProgramCacheKey()+'-pc-pass-headlight-v1'
+  material.customProgramCacheKey=()=>key
+  material.onBeforeCompile=function(shader,renderer){
+    before.call(this,shader,renderer)
+    Object.assign(shader.uniforms,headlightSurfaceUniforms(u))
+    const world=shadow?'pcPassWorld':'pcHeadlightWorld'
+    if(!shadow)shader.vertexShader='varying vec3 pcHeadlightWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',
+      'pcHeadlightWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
+    shader.fragmentShader=(shadow?'':'varying vec3 pcHeadlightWorld;\n')+headlightSurfaceGLSL+shader.fragmentShader
+    const code=`
+      ${shadow?'':'vec3 hdX=dFdx(pcHeadlightWorld),hdY=dFdy(pcHeadlightWorld);'}
+      if(headlightSurfaceNear(${world})){
+        vec3 N=normalize(cross(${shadow?'pcPassDX,pcPassDY':'hdX,hdY'})),V=normalize(cameraPosition-${world});
+        N*=dot(N,V)<0.?-1.:1.;
+        diffuseColor.rgb+=headlightSurface(diffuseColor.rgb,${world},N,V,.78);
+      }`
+    const hook=shadow?'diffuseColor.rgb*=pcSurfaceShadow(pcPassWorld,pcPassDX,pcPassDY);':'#include <color_fragment>'
+    shader.fragmentShader=shader.fragmentShader.replace(hook,hook+code)
+  }
+  return material
+}

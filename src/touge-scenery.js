@@ -3,6 +3,7 @@ import { passIndex,mountainSampler,tougeCourse,tougeLength } from './touge-track
 import { packedWindowSteps,packedWindowStride,groupBounds,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import {passShadowReceiver} from './pc-shadows.js'
+import {passHeadlightReceiver} from './pc-headlight-surface.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
 import { lookoutStyles,paintLookoutSteps } from './touge-lookouts.js'
@@ -52,7 +53,8 @@ const fragment=`
   varying vec3 hue;
   void main(){
     float d=distance(gl_PointCoord,vec2(.5));
-    float glow=exp(-d*10.)+.17*(1.-smoothstep(.0,.47,d));
+    // The exponential tail must reach zero before the square point primitive ends.
+    float glow=exp(-d*10.)*(1.-smoothstep(.45,.5,d))+.17*(1.-smoothstep(.0,.47,d));
     gl_FragColor=vec4(hue,glow);
   }
 `
@@ -1115,7 +1117,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
-  let emergenceMaterials,bassMaterials,shadowNear,shadowSolid
+  let emergenceMaterials,bassMaterials,shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
     const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-v5-ceramic-metal-architecture'
@@ -1587,7 +1589,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     }
     return reflectionFrame
   }
-  function releaseShadowMaterials(){shadowNear?.dispose();shadowSolid?.dispose();shadowNear=shadowSolid=null}
+  function releaseShadowMaterials(){
+    for(const material of [shadowNear,shadowSolid,headNear,headSolid,headShadowNear,headShadowSolid])material?.dispose()
+    shadowNear=shadowSolid=headNear=headSolid=headShadowNear=headShadowSolid=null
+  }
   // Called after the real shadow and reflection capture, so the providers
   // always inspect the original static material and no GPU source is leased.
   update.shadowReceivers=()=>{
@@ -1595,6 +1600,29 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     for(const {mesh} of reflectionFrame.sources){
       if(mesh.material===near)mesh.material=shadowNear??=passShadowReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u)
       else if(mesh.material===solid)mesh.material=shadowSolid??=passShadowReceiver(radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange),u)
+    }
+  }
+  const headlightCenter=new T.Vector3()
+  update.headlightReceivers=()=>{
+    const light=u.pcHeadlampFrame?.value
+    if(!light?.w)return
+    for(const chunk of chunks){
+      const body=chunk?.children[0]
+      if(!chunk?.visible||!body?.visible||!(body.geometry.drawRange.count>0))continue
+      // Skip entire far batches before installing another fragment program.
+      // Same conservative world transform as reflectionFrame, no scene
+      // traversal or matrixWorld invalidation. Sphere includes authored LODs.
+      const bounds=body.geometry.boundingSphere
+      if(bounds){
+        headlightCenter.copy(bounds.center).applyMatrix4(body.matrix).applyMatrix4(chunk.matrix).applyMatrix4(valley.matrix)
+        const radius=bounds.radius
+        if(Math.abs(headlightCenter.x-light.x)>55+radius||Math.abs(headlightCenter.z-light.z)>55+radius||Math.abs(headlightCenter.y-light.y)>8+radius)continue
+      }
+      // Special kinetic/emergence materials preserve their own lighting.
+      if(body.material===near)body.material=headNear??=passHeadlightReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u)
+      else if(body.material===solid)body.material=headSolid??=passHeadlightReceiver(radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange),u)
+      else if(body.material===shadowNear)body.material=headShadowNear??=passHeadlightReceiver(passShadowReceiver(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u),u,true)
+      else if(body.material===shadowSolid)body.material=headShadowSolid??=passHeadlightReceiver(passShadowReceiver(radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange),u),u,true)
     }
   }
   update.release=release

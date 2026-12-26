@@ -3,7 +3,7 @@ import {replayInk} from '../replay/print.js'
 import {liveTread,treadSmoke} from './tyre-cue.js'
 import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
 import {chassisPose} from '../tumble-presentation.js'
-import {updateHeadlightSurface} from '../pc-headlight-surface.js'
+import {updateHeadlightSurface,roadHeadlightPower} from '../pc-headlight-surface.js'
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
@@ -542,8 +542,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         jets.attach(hero,p)
       }
       try{
-        const headlight=u.pcHeadlightFx?.value&&town.visible&&!test&&!g.match?.localAway&&u.submerged.value<.05
-        updateHeadlightSurface(u,hero,headlight?1:0)
+        const headlight=town.visible?
+          (u.pcHeadlightFx?.value&&!test&&!g.match?.localAway&&u.submerged.value<.05?1:0):
+          roadHeadlightPower({enabled:u.pcHeadlightFx?.value,away:g.match?.localAway,prototype:test,
+            route:gate?.index,submerged:u.submerged.value,sun:shadowStrength})
+        updateHeadlightSurface(u,hero,headlight)
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
         pcAir?.update(scene,!!(u.pcFogFx??u.pcHeavyEffects)?.value,u.clock.value,u.submerged.value,(u.pcRaysFx?.value??1)&&shadowStrength>0?shadowSun:null,test||g.match?.localAway?null:hero,0,town.visible&&u.pcLampFx?.value?props.airLights:null,+(u.pcAerialFx?.value??0),Math.max(u.storm.value.z,.48*u.storm.value.x),Math.min(1,shadowStrength/.52),true)
         pcMotionTaps=0
@@ -568,13 +571,14 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         const reflectionEnabled=canReflect&&(town.visible||!!passFrame?.sources.length)
         if(!reflectionEnabled)releaseReflection();else pcReflectActive=true
         if(!castSun&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
-        const prepass=castSun||reflectionEnabled?()=>{
+        const prepass=castSun||reflectionEnabled||headlight>0&&!town.visible?()=>{
           if(castSun)pcShadows.draw(true,camera,[(u.playerShadow?.value??1)?hero:null,...riders.map(r=>r.model)],shadowSun,
             town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],shadowStrength,
             u.pcFullEffects?.value?passFrame:null)
           if(reflectionEnabled)pcEnvironment.draw(true,scene,camera,hero,{sources:town.visible?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],
             passSources:passFrame?.sources,frame:passFrame,time:g.time,epoch:g.warps})
           if(castSun&&passFrame&&u.pcFullEffects?.value)ridge.shadowReceivers()
+          if(headlight>0&&!town.visible)ridge.headlightReceivers()
         }:undefined
         if((u.pcHeatFx??u.pcHeavyEffects)?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))

@@ -26,7 +26,7 @@ const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
   foliage:'Leaf translucency / subsurface',ssao:'Screen ambient occlusion (desktop)',sunShadows:'Soft directional / cascaded shadows',
   playerShadow:'Player car shadow',water:'Ocean effects (master)',ripples:'Ripple simulation',caustics:'Water caustics',planarReflection:'Planar water reflection',dynamicReflections:'Dynamic car reflections (desktop)',
-  fog:'Volumetric fog',aerialDepth:'Layered aerial depth (requires fog)',godRays:'Daylight god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',directLighting:'City direct material lighting',headlightSurfaces:'City headlight surface lighting',volumetricSmoke:'Volumetric tyre smoke',
+  fog:'Volumetric fog',aerialDepth:'Layered aerial depth (requires fog)',godRays:'Daylight god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',directLighting:'City direct material lighting',headlightSurfaces:'Vehicle headlight surfaces',volumetricSmoke:'Volumetric tyre smoke',
   heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',aberration:'Chromatic aberration'
 }
 export function normalizeExperimentalGraphics(source){
@@ -69,7 +69,13 @@ export function renderPlan(device,quality,g){
   const pcTier=!pc?'off':device.ios||device.android?'compact':'full'
   const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
     g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
-  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcTier,experimental:g.experimental??experimentalGraphicsDefaults,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  // A high/ultra iPhone at an untouched Auto surface can start at 4.2M
+  // pixels *and* 4x MSAA. The adaptive switch authorizes a safer starting
+  // surface; explicit AA, resolution and target choices remain untouched.
+  const iosWideHighAuto=device.ios&&!pc&&!g.saver&&g.adaptiveQuality!==false&&
+    (quality==='high'||quality==='ultra')&&g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&
+    g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
+  return {target,eco,scale,cap,light,balanced,phoneAuto,iosWideHighAuto,pc,pcPhone,pcTier,experimental:g.experimental??experimentalGraphicsDefaults,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
@@ -101,11 +107,15 @@ export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
   return height<=540&&aspect>=1.55||height<=600&&aspect>=2&&dpr>=2
 }
 
+// Untouched Auto surface controls on a high-density iOS landscape view.
+export function adaptiveWideHighPhoneSurface(plan,dpr,width,height,singleView=true){
+  return !!plan.iosWideHighAuto&&dpr>=2&&singleView&&(height<=540&&width/height>=1.55||height<=600&&width/height>=2)
+}
+
 // A downpour on ordinary streets can exhaust the same last surface as a
-// mountain. This only makes the smaller buffer *eligible* for FrameBudget's
-// slow-window test, never a quality change merely because it started raining.
+// mountain. Eligibility alone never changes quality when rain starts.
 export function wetRoadRelief(plan,device,dpr,width,height,singleView,rain,active){
-  return device.ios&&stockWidePhoneSurface(plan,dpr,width,height,singleView)&&
+  return device.ios&&(stockWidePhoneSurface(plan,dpr,width,height,singleView)||adaptiveWideHighPhoneSurface(plan,dpr,width,height,singleView))&&
     (rain>=.2||active)
 }
 
@@ -119,7 +129,8 @@ export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   // float/MSAA surface. Keep the saved slider and explicit quality lock;
   // the adaptive PC starting budget is an independent ceiling.
   const scale=plan.pcPhone&&plan.adaptiveQuality?Math.min(plan.scale,2):
-    stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):plan.scale
+    stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):
+    adaptiveWideHighPhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,2):plan.scale
   const requested=Math.min(Math.max(quality==='ultra'||plan.pc?2:1.25,dpr),scale,pixels)*plan.resolution
   // Keep the existing adaptive scale (including its 110% headroom), but
   // do not reserve that headroom permanently when automatic relief is off.

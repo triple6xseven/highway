@@ -1,5 +1,5 @@
 import {localLightUniforms} from './pc-local-light.js'
-import {headlightSurfaceUniforms} from './pc-headlight-surface.js'
+import {headlightSurfaceUniforms,updateHeadlightSurface,roadHeadlightPower} from './pc-headlight-surface.js'
 import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
 import {replayInk} from './replay/print.js'
 import {createRecoveryCrests} from './recovery-crest.js'
@@ -59,7 +59,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,effectiveQuality,normalizeGraphics,pcEffectBudget,renderCeiling,renderPlan,stockWidePhoneSurface,wetRoadRelief} from './graphics.js'
+import {detectDevice,effectiveQuality,normalizeGraphics,pcEffectBudget,renderCeiling,renderPlan,stockWidePhoneSurface,adaptiveWideHighPhoneSurface,wetRoadRelief} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -437,7 +437,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!u.pcMotionFx.value)clearPcMotion()
     if(!u.pcSunFx.value||plan.shadows!=='auto')pcShadows.dispose()
     lens.setOptics({fisheye:e.fisheye,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,(pressure&&plan.aa!=='none'||adaptiveWideHighPhoneSurface(plan,devicePixelRatio,w,h,singleView))?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -535,7 +535,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       // Stock landscape City can also have one material step left at
       // level 4. Measure it before slowing presentation to 30 Hz.
       const phoneSurface=mountain&&(device.ios||device.android)&&!graphics.saver||
-        stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)||plan.pcPhone&&plan.adaptiveQuality
+        stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)||adaptiveWideHighPhoneSurface(plan,devicePixelRatio,w,h,singleView)||plan.pcPhone&&plan.adaptiveQuality
       if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate))size()
     }
   }
@@ -1170,6 +1170,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
           if(candidate.row>=0)pcMotionTaps+=pcMotion.observeInstanceRoad(3+i,candidate.mesh,candidate.row,candidate,candidate.owner,candidate.epoch)
         }
       }else if(!pcMotionEnabled)clearPcMotion()
+      const headlightPower=roadHeadlightPower({enabled:u.pcHeadlightFx.value,menu,studio,away:match?.localAway,
+        prototype:p.prototype,route:course?.index,submerged:u.submerged.value,sun:shadowStrength})
+      if(headlightPower>0)updateHeadlightSurface(u,hero,headlightPower)
       const castSun=!!u.pcSunFx.value&&!menu&&!studio&&shadowStrength>0&&u.shadowRange.value>38
       const canReflect=course&&u.pcDynamicReflection.value&&!menu&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05
       const passFrame=course&&(canReflect||castSun&&u.pcFullEffects.value)?touge?.reflectionFrame():null
@@ -1177,11 +1180,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!reflectionEnabled&&pcPassReflectActive){pcEnvironment.dispose();pcPassReflectActive=false}
       else if(reflectionEnabled)pcPassReflectActive=true
       if(!castSun&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
-      const prepass=castSun||reflectionEnabled?()=>{
+      const prepass=castSun||reflectionEnabled||headlightPower>0&&course?()=>{
         if(castSun)pcShadows.draw(true,camera,[u.playerShadow.value?hero:null,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength,
           u.pcFullEffects.value?passFrame:null)
         if(reflectionEnabled)pcEnvironment.draw(true,scene,camera,hero,{passSources:passFrame.sources,frame:passFrame,time:race.time,epoch:race.warps})
         if(castSun&&passFrame&&u.pcFullEffects.value)touge.shadowReceivers()
+        if(headlightPower>0&&course)touge?.headlightReceivers()
       }:undefined
       if(u.pcHeatFx.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
         lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
