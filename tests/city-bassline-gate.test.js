@@ -57,7 +57,7 @@ test('old landmark visits do not reveal a new native road; the legacy discovery 
   assert(book.passes.has('ridge16'))
   assert.equal(data.get('highway.city.bassline1'),'1')
   data.set('highway.city.explore1','canyon|ridge5')
-  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','eclipse-cathedral','ridge14','ridge16','ridge5'])
+  assert.deepEqual([...new Exploration().load(storage,[]).passes].sort(),['canyon','ridge14','ridge15','ridge16','ridge5'])
   for(const field of [{v:0},{airborne:true},{prototype:1},{ridge:1},{altitude:p.altitude+40}])
     assert.equal(passesBasslineGate({...g,player:{...p,...field}}),false)
 })

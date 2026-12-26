@@ -86,3 +86,22 @@ jobs:
         timeout-minutes: 3
       - run: node tests/city-orbital-distance-live.mjs
         timeout-minutes: 5
+  native-eclipse-and-collision-visibility:
+    name: Native Eclipse and visible collision geometry
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/city-cathedral-journey.mjs
+        timeout-minutes: 5
+      - run: node tests/basilica-spire-visibility-live.mjs
+        timeout-minutes: 3
+      - run: node tests/city-eclipse-dev-camera-live.mjs
+        timeout-minutes: 3

@@ -5,7 +5,9 @@ import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {elevation} from '../src/city/atlas.js'
-import {cathedralGate,cathedralArrival,cathedralDescentIndex} from '../src/city/cathedral-gate.js'
+import {cathedralGate,cathedralDescentIndex} from '../src/city/cathedral-gate.js'
+import {climbByIndex,entryGate,crest} from '../src/city/climbs.js'
+const gate=climbByIndex(cathedralDescentIndex),parkX=gate.x-entryGate.side*gate.dir,parkZ=gate.z-3*gate.dir
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -33,7 +35,7 @@ try{
       quickMode:'solo',quality:'eco',muted:true,control:'touch',handling:'sport',weather:'clear',view:'chase',cityChallenges:false,
       cityPark:park,graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',shadows:'off'},
       mountainPass:8,passDirection:-1,showLeader:false}))
-  },{x:360,z:0,altitude:elevation(360,0),azimuth:Math.PI,spot:'glass',ridge:0})
+  },{x:parkX,z:parkZ,altitude:elevation(parkX,parkZ),azimuth:gate.dir>0?Math.PI:0,spot:'glass',ridge:0})
   const p=await context.newPage(),errors=[]
   p.setDefaultTimeout(75000)
   p.on('pageerror',err=>errors.push(err.message))
@@ -43,8 +45,12 @@ try{
   const report=()=>p.evaluate(()=>highwayReport())
   const parking=()=>p.evaluate(()=>{const {x,z,spot,pass}=highwayReport().city;return {x,z,spot,pass}})
   const found=()=>p.evaluate(()=>localStorage.getItem('highway.city.cathedral1'))
-  const row=el('passList').locator('[data-pass="'+cathedralGate.id+'"]')
-  const open=async()=>{await tap('cityStop');await tap('passView');await row.tap()}
+  const row=el('passList').locator('[data-pass="'+gate.id+'"]')
+  const open=async()=>{
+    await tap('cityStop');await tap('passView')
+    if(await el('soloDescentScope').getAttribute('aria-pressed')==='true')await tap('soloDescentScope')
+    await row.tap()
+  }
   async function course(){
     await wait(({index,name})=>{
       const r=highwayReport()
@@ -74,54 +80,42 @@ try{
   await wait(()=>{const r=highwayReport();return r.phase==='drive'&&!!r.city})
   const initial=await parking()
   await open()
+  assert.equal(await row.locator('span').textContent(),'Hidden pass')
+  assert.equal(await el('passAside').locator('strong').textContent(),gate.clue)
+  assert(await el('passSummit').isHidden()&&await el('passOrbitTeleport').isHidden()&&await el('passStandings').isHidden())
+  // The separate, deliberately accessible Solo practice launcher must not
+  // count as physical native discovery or move the parked City car.
+  await tap('soloDescentScope')
+  await el('soloDescentList').getByRole('button',{name:cathedralGate.name,exact:true}).tap()
+  await tap('passSummit');const direct=await course()
+  assert.equal(await found(),null)
+  await back(initial)
+  console.log('Direct Solo and exact Return to City',direct.course.name,initial)
+  // Initial City parking is an ordinary street pose just before the actual
+  // native mouth. Hold the real pedal from the street, cross the entry rail
+  // and drive through the physical left lens. No map/Summit/teleport action.
+  const touch=await context.newCDPSession(p),rect=await el('gas').boundingBox()
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2,id:1}]})
+  try{await wait(top=>{const r=highwayReport();return localStorage.getItem('highway.city.cathedral1')==='1'&&r.phase==='drive'&&r.city?.pass==='Eclipse Cathedral'&&r.city.climb>top&&r.draws>0},crest)}
+  finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+  const approached=await report()
+  assert.equal(approached.hits,0)
+  assert.equal(approached.city.pass,cathedralGate.name)
+  assert.equal(approached.city.spot,gate.id)
+  await open()
   assert.equal(await row.locator('span').textContent(),cathedralGate.name)
-  assert.match(await el('passAside').locator('strong').textContent(),/Night Basilica.*East avenue/)
   assert(await el('passPins').getByRole('button',{name:cathedralGate.name,exact:true}).isVisible())
-  assert(await el('passSummit').isEnabled()&&await el('passOrbitTeleport').isEnabled()&&await el('passStandings').isHidden())
-  // All three actions must survive a narrow landscape phone.
+  assert(await el('passSummit').isEnabled()&&await el('passStandings').isEnabled()&&await el('passOrbitTeleport').isHidden())
   for(const [width,height] of [[568,320],[667,375]]){
     await p.setViewportSize({width,height})
-    const clipped=await p.evaluate(()=>['passSummit','passOrbitTeleport','passGuide'].filter(id=>{
+    const clipped=await p.evaluate(()=>['passSummit','passStandings','passGuide'].filter(id=>{
       const b=document.getElementById(id),r=b.getBoundingClientRect()
       return !b.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))
     }))
     assert.deepEqual(clipped,[],width+'px landscape tap targets')
   }
-  // Direct Start never warps to the portal and is not landmark discovery.
-  await tap('passSummit');const direct=await course()
-  assert.equal(await found(),null)
-  await back(initial)
-  console.log('Direct City start and exact Return to City',direct.course.name,initial)
-  await p.setViewportSize({width:896,height:414})
-  await open()
-  await tap('passOrbitTeleport')
-  await wait(({x,z})=>{
-    const r=highwayReport()
-    return r.phase==='drive'&&r.city&&!r.city.map&&r.city.x===x&&r.city.z===z&&r.physics.speed<.08
-  },cathedralArrival)
-  assert.equal(await found(),null)
-  const parked=await parking()
-  // Guide starts at the real monument. Physically approach without the
-  // map or any synthetic discovery write.
-  await open();await tap('passGuide')
-  await wait(()=>document.querySelector('#spotHint b').textContent.includes('Eclipse Cathedral'))
-  const touch=await context.newCDPSession(p),rect=await el('gas').boundingBox()
-  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2,id:1}]})
-  try{await wait(()=>localStorage.getItem('highway.city.cathedral1')==='1')}
-  finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
-  const approached=await report()
-  assert.equal(approached.hits,0)
-  assert(Math.abs(approached.city.z-cathedralGate.z)<20)
-  await open()
-  // Braking under the open map may settle the car a few metres farther.
-  // Measure the exact pose after it stops, not the discovery frame.
-  await wait(()=>highwayReport().physics.speed<.015)
-  const outbound=await parking()
-  await tap('passSummit');const portal=await course()
-  await back(outbound)
-  assert.equal(portal.course.name,cathedralGate.name)
   assert.equal(await found(),'1')
   assert.deepEqual(errors,[])
   assert.deepEqual(packets,[],'no Global scores or historical tape downloads in Solo')
-  console.log('Map teleport, real driving discovery, same route, exact round trip',parked,outbound)
+  console.log('Physical native left-lens ingress and unlocked controls',approached.city)
 }finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve))}

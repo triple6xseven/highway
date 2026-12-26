@@ -21,7 +21,7 @@ test('old Orbital receipts migrate, while actual native driving alone unlocks th
   const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
   const book=new Exploration().load(progress,[]),route=mountainRoute(orbitalDescentIndex),gate=climbByIndex(route.index)
   assert.equal(book.routes,17)
-  assert.equal(climbs.length,16)
+  assert.equal(climbs.length,17)
   assert.equal(passes[route.index]?.[0],orbitGate.name)
   assert.ok(isLocalPass(route.index))
   assert.deepEqual([route.id,route.pose,route.replay],['ridge14',16,19])

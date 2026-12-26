@@ -5,7 +5,8 @@ import {routeFromPose} from '../mountain-contract.js'
 import {rideValid} from './test-rides.js'
 import {StreetDuel} from './sprint.js'
 import {CityContact} from './contact.js'
-import {validLocation,stopOnRoad,sampleRoad,ridgeSurfaceAtPose} from './ridge-road.js'
+import {validLocation,stopOnRoad,sampleRoad,ridgeSurfaceAtPose,roadFloor} from './ridge-road.js'
+import {eclipseRidgePoseTolerance} from './eclipse-ridge-topology.js'
 import {ridgeBank} from './ridge-surface.js'
 import {mountainSampler} from '../touge-track.js'
 import {ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
@@ -20,12 +21,12 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=40 // Native banked Orbital after the reserved Bassline City revision.
+const cityWorldRevision=41 // Native divided Cathedral after Bassline and banked Orbital.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
-const bankContact={}
+const bankContact={},branchAnchor={},branchContact={},branchBounds={},branchPrior={}
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // Millimetres and milliradians. Keep quantization symmetrical so
 // forwarding a pose never needs another conversion or copies extra keys.
@@ -61,7 +62,7 @@ export function readPose(words){
     if(!route||!Number.isSafeInteger(mm))return null
     data.ridge=ridge
     data.climb=mm/1000
-    if(!validLocation(data))return null
+    if(!validLocation(data,eclipseRidgePoseTolerance))return null
     // Grounded bank orientation is derived from the agreed route and pose,
     // not a new untrusted angle on the wire. Airborne peers retain the
     // limited City attitude codec; do not claim exact independent roll.
@@ -154,6 +155,17 @@ export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21
   o.adrenaline=b.adrenaline
   o.ridge=b.ridge
   o.climb=b.climb
+  const gate=o.ridge&&ridgeOf(o)
+  if(gate?.branch){
+    const received=ridgeSurfaceAtPose(b,branchAnchor),projected=roadFloor(o,branchContact)
+    const lane=gate.branch.motionBounds(b.climb,received.side,o.climb,branchBounds)
+    if(lane){
+      // A render-only extrapolation is not an authoritative car pose.
+      // Follow the most recent validated corridor; don't draw through a void.
+      const target=clamp(projected.side,lane.min,lane.max),delta=(target-projected.side)/(projected.fx**2+projected.fz**2)
+      o.x=wrap(o.x-projected.fz*delta);o.z=wrap(o.z+projected.fx*delta)
+    }
+  }
   o.v=Math.hypot(o.mx,o.mz)
   o.yaw=o.azimuth
   o.s+=o.v*dt
@@ -252,7 +264,8 @@ export class CityMatch {
       if(!validLocation(dest)||dest.climb<8||dest.climb>end-5)return false
       const q=sampleRoad(ridgeOf(dest),dest.climb,{})
       const side=wrap(dest.z-q.z)*q.fx-wrap(dest.x-q.x)*q.fz
-      if(Math.abs(dest.altitude-q.y)>.4||Math.abs(side)>sideAt(dest.climb,ridgeOf(dest))-2.4)return false
+      const gate=ridgeOf(dest)
+      if(Math.abs(dest.altitude-q.y)>.4||(gate.branch?!gate.branch.contains(dest.climb,side,2.4):Math.abs(side)>sideAt(dest.climb,gate)-2.4))return false
     }else{
       const floor=floorAt(dest.x,dest.z,dest.altitude,{})
       if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||rampBlocksStop(dest.x,dest.z,floor.y)||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
@@ -317,6 +330,15 @@ export class CityMatch {
        !Number.isSafeInteger(m.warp)||!bounded(m.warp,0,1e8))return
     const car=readPose(m.car)
     if(!car)return
+    const gate=car.ridge&&ridgeOf(car),prior=link.previous?.car
+    if(gate?.branch&&prior?.ridge===car.ridge&&link.previous.warp===m.warp){
+      const from=ridgeSurfaceAtPose(prior,branchPrior),to=ridgeSurfaceAtPose(car,branchAnchor)
+      const old=gate.branch.bounds(prior.climb,from.side,branchBounds)
+      const next=gate.branch.bounds(car.climb,to.side,branchContact)
+      // Both endpoints in one divided span must belong to the same lane.
+      // A real shared plaza or an explicit recovery warp permits a change.
+      if(old.splitId>=0&&old.splitId===next.splitId&&old.lane!==next.lane)return
+    }
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
     if(!link.away)takeRecovery(link,m.halo,now,packet)
     const tread=!link.away&&readTread(m.tread,car)

@@ -74,7 +74,7 @@ try{
   await tap('pause');await phase('pause');await tap('home');await mapDrive();const returned=await report()
   assert.ok(Math.hypot(parked.city.x-returned.city.x,parked.city.z-returned.city.z)<3,'return to the actual City park')
   await shot('city-return')
-  // The separate city-cathedral-journey.mjs drives through the physical monument.
+  // The separate city-cathedral-journey.mjs drives through the native City entrance.
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[])
   const summary={start:sample(start),trustedGas:sample(moved),parked:sample(parked),fromCity:sample(fromCity),returned:sample(returned),errors,writes}
   console.log(JSON.stringify(summary))

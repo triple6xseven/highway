@@ -9,6 +9,9 @@ import {ridgePoint} from '../src/city/ridge-road.js'
 // by the fixed-field hot path. Exclude only the route/vehicle metadata.
 const meta=new Set(['adrenaline','ridge','climb','prototype','bank'])
 const fields=Object.keys(readPose(snapshot({}))).filter(k=>!meta.has(k))
+// The divided road intentionally constrains interpolation to its corridor;
+// native-eclipse-city.test.js exercises that separate policy.
+const legacyClimbs=climbs.filter(g=>!g.branch)
 function reference(entry,player,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21)){
   const a=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
   const t=clamp(age+(entry.lead||0),0,.145),step=age<.13?Math.min(dt,.065):0
@@ -40,7 +43,7 @@ function target(n){
     slip:n%2?-3.12:3.12,steer:s,pitch:s*.1,roll:c*.12,airPitch:s*.05,airY:Math.max(0,c),strut:c*.02,
     airV:30*s,brake:n%4/3,nitro:n%7/6,impact:n%11/10,afterglow:n%3/2,adrenaline:n%7===0,tumbleRoll:n%4===0?-3.11:n%3===0?3.12:0,tumblePitch:n%7===0?3.12:n%3===0?-3.11:0}
   const mode=Math.floor(n/15)%4
-  if(mode===1)Object.assign(p,ridgePoint(climbs[n%climbs.length],80+7*n))
+  if(mode===1)Object.assign(p,ridgePoint(legacyClimbs[n%legacyClimbs.length],80+7*n))
   if(mode>=2)Object.assign(p,{prototype:mode===2?1:3,bank:s*1.1})
   const pose=readPose(snapshot(p))
   assert.ok(pose)

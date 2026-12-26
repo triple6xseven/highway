@@ -110,6 +110,19 @@ export function gallery(){
   return finish()
 }
 
+// Keep the collidable spire's full-sized stone shaft and skyline on Eco.
+// Reuse the main belfry silhouette, but omit gallery glass, tiny buttresses
+// and corner pinnacles. The twelve spires own a single instanced batch.
+function leanSpire(){
+  const {column,pinnacle,finish}=abbeyKit.sculpture()
+  column(0,-7,0,6.3,21,6.3,rock,.77,8)
+  column(0,14,0,5.9,.8,5.9,slate,1,8)
+  column(0,14.8,0,5.25,.25,5.25,brass,1,8)
+  column(0,15.05,0,4.8,6.65,4.8,rock,1,8)
+  pinnacle(0,21.7,0,4.48,15.75)
+  return finish()
+}
+
 // The two directions are built from the same sculpture, so an entrance can
 // also be an exit. Only visible instances inside the horizon enter the batch.
 export function* makeKeep(scene,u,brush){
@@ -135,6 +148,8 @@ export function* makeKeep(scene,u,brush){
   models.gate=batch(gatehouse(),3)
   yield
   models.vault=batch(gallery(),8)
+  const ecoSpire=batch(leanSpire(),keep.filter(site=>site.model==='spire').length)
+  ecoSpire.geometry.computeBoundingBox()
   yield
   const candles=lights(scene,u)
   const glint=candles.glow
@@ -167,7 +182,9 @@ export function* makeKeep(scene,u,brush){
     // An inverted spire is very tall but only a few metres wide.
     // Test its rotated envelope instead of a sphere the size of a block.
     const extent=mesh.geometry.boundingBox.clone().applyMatrix4(m.matrix).expandByScalar(.04)
-    return {...site,mesh,basis:m.matrix.clone(),extent}
+    const ecoExtent=site.model==='spire'?
+      ecoSpire.geometry.boundingBox.clone().applyMatrix4(m.matrix).expandByScalar(.04):null
+    return {...site,mesh,basis:m.matrix.clone(),extent,ecoExtent}
   })
   const motes=makeMotes(scene,u)
   return (g,frustum,eco,reduced)=>{
@@ -189,16 +206,18 @@ export function* makeKeep(scene,u,brush){
     }
     uniforms.bellStrike.value=u.courtPulse.value=reduced?0:bell
     for(const site of sites){
-      const {x,z,scale,model,mesh,rise}=site
+      const {x,z,scale,model,rise}=site
+      const lean=eco&&model==='spire'
+      const mesh=lean?ecoSpire:site.mesh
       const a=wrap(x-p.x),b=wrap(z-p.z)
       const dist=Math.sqrt(a*a+b*b)
-      if(dist>radius||eco&&model==='spire')continue
+      if(dist>radius)continue
       const invert=model==='inverted'
       const height=invert?133+Math.sin(g.time*.47+z)*3:0
       const lower=reduced?0:smooth(77,Math.min(269,radius*.84),dist)
       const y=height+(invert?19:-33)*scale*rise*lower*lower
       m.position.set(p.x+a,y,p.z+b)
-      if(!frustum.intersectsBox(bounds.copy(site.extent).translate(m.position)))continue
+      if(!frustum.intersectsBox(bounds.copy(lean?site.ecoExtent:site.extent).translate(m.position)))continue
       const coverage=opacityAt(dist,radius)
       if(!coverage||mesh.count>=mesh.instanceMatrix.count)continue
       const row=mesh.count++,i=row*16+12,data=mesh.instanceMatrix.array
