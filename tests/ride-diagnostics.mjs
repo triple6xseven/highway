@@ -210,7 +210,8 @@ try{
   await message('Ready to send · iOS')
   assert.equal(bodies.length,0,'Recording and stopping must not upload')
   const firstGpu=await readGpu()
-  assert(firstGpu.fenceSync>0&&firstGpu.timerExtension>0,'An explicit extended recording requests supported GPU checks')
+  assert.deepEqual(firstGpu,{fenceSync:0,clientWaitSync:0,timerExtension:0,beginQuery:0},
+    'Ordinary extended recording must collect CPU evidence without touching GPU probes')
   assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
 
   async function timingCopy(){
@@ -297,7 +298,8 @@ try{
   assert(rows.every(row=>row.length===columns.length))
   assert(rows.every(row=>row[columns.indexOf('ping')]===null),
     'A solo recording must not report zero or substitute a room-server heartbeat as peer RTT')
-  assert(rows.some(row=>row[columns.indexOf('queueChecks')]>0),'Extended recording keeps observed GPU fence checks')
+  assert(rows.every(row=>row[columns.indexOf('queueChecks')]===0&&row[columns.indexOf('queueBusy')]===0&&row[columns.indexOf('gpu10')]===null),
+    'Ordinary capture must not imply GPU time or queue measurements')
   assert(rows.every(row=>row[columns.indexOf('gpu10')]===null||Number.isFinite(row[columns.indexOf('gpu10')])))
 
   assert(spikes.every(row=>row.length===spikeColumns.length))
@@ -319,6 +321,8 @@ try{
   assert.equal(await el('serverRecord').getAttribute('data-stage'),'idle')
 
   if(!hitches&&!stages&&!outsideUI){
+    if(!await el('serverGpuProbes').isVisible())await el('ridePrivacy').locator('summary').tap()
+    await el('serverGpuProbes').check()
     await tap('serverRecord')
     await message('GPU checks on')
     await tap('resume')
@@ -328,7 +332,9 @@ try{
     await tap('serverRecord')
     assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
     assert.equal(bodies.length,2,'A deep recording is still local until sent')
+    assert(!await el('serverGpuProbes').isChecked(),'Stop must retire the one-shot deep probe')
     const frozen=await readGpu()
+    console.log('GPU calls ordinary/deep:',JSON.stringify(firstGpu),JSON.stringify(frozen))
     await tap('serverDiscard')
     await tap('resume')
     const samples=await page.evaluate(()=>highwayReport().timingSamples)

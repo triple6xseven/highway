@@ -250,6 +250,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),action=get('serverRecord'),label=get('serverRecordLabel')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
+  const probe=get('serverGpuProbes')
   let platform,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null,detailStatus=null
   // The recorder is visible by default; neither capture nor upload persists
   // a consent flag or starts until its own explicit activation.
@@ -259,6 +260,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     action.setAttribute('aria-busy',String(!!request))
     label.textContent=request?'Sending…':live?'Stop recording':ready?'Send ride log':'Record extended log'
     action.disabled=!!request
+    probe.disabled=stage!=='idle'
     discard.hidden=!ready||!!request
     status.textContent=message
   }
@@ -322,6 +324,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
     showDetail({...live.timing.report(__RIDE_BUILD__),platform,gpuProbes:live.probeGpu,pcGraphics:live.graphicsDetail()})
     live=null
+    probe.checked=false
     measure(null)
     ready=data
     size.textContent=Math.ceil(data.length/1024)+' KiB'
@@ -330,6 +333,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   function reset(){
     request?.abort()
     request=live=ready=null
+    probe.checked=false
     clearDetail()
     measure(null)
     size.textContent=''
@@ -348,10 +352,11 @@ export function extendedLog(read,measure,session,DrawTimes){
     platform=rideDevice(navigator)
     const device=[deviceCode(platform),
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
-    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,true)
+    // GPU fences and timer queries can perturb the very frame gaps we are measuring.
+    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,probe.checked===true)
     measure(live.signal,live.timing)
     size.textContent='0 s'
-    update('Recording locally · GPU checks on when supported.')
+    update(live.probeGpu?'Recording locally · GPU checks on when supported.':'Recording locally · GPU checks off.')
   }
   discard.onclick=reset
   async function upload(){
@@ -380,6 +385,7 @@ export function extendedLog(read,measure,session,DrawTimes){
       update('Upload failed. Your recording is safe in this tab. Try again.')
     }finally{clearTimeout(timeout)}
   }
+  probe.checked=false
   addEventListener('pagehide',reset)
   update('Off · Nothing will be sent automatically.')
   return {

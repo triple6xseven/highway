@@ -415,7 +415,7 @@
               <span id="serverRecordLabel">Record extended log</span>
             </button>
             <p id="serverRideStatus" role="status">Off · Nothing will be sent automatically.</p>
-            <p id="serverRidePolicy">Includes GPU checks, which may affect FPS while recording. A log stays in this tab until you choose to send it. Uploads include performance, device class and in-game positions, not names or chat. The inbox keeps the latest five uploads.</p>
+            <p id="serverRidePolicy"><label><input id="serverGpuProbes" type="checkbox" autocomplete="off"> Probe GPU for this recording</label><br>Optional GPU checks may affect FPS. A log stays in this tab until you choose to send it. Uploads include performance, device class and in-game positions, not names or chat. The inbox keeps the latest five uploads.</p>
             <button type="button" id="serverDiscard" class="rideSecondary" hidden>Discard unsent log</button>
           </section>
           <details id="rideLogPanel">

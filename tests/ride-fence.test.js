@@ -38,6 +38,7 @@ test('the extended log samples a fence within the measured callback, never in no
   frame.hud(now,1,world,2,game)
   assert.equal(now,1000,'normal driving does not sample a fence')
   assert.equal(frame.wantsGpu,false)
+  node('serverGpuProbes').checked=true
   node('serverRecord').onclick()
   assert.equal(frame.wantsGpu,true)
   let report
@@ -96,6 +97,7 @@ test('A slow fence poll also disables future samples and is not reported as outs
     fenceSync(){submissions++;return {}},deleteSync(){},clientWaitSync(){polls++;now+=220;return 0}}
   const world={renderer:{getContext:()=>gl,info:{render:{calls:1,triangles:2}}},adaptationVersion:-1},game={city:false,player:{}}
   assert.equal(frame.wantsGpu,false)
+  node('serverGpuProbes').checked=true
   node('serverRecord').onclick()
   assert.equal(frame.wantsGpu,true)
   const timing=frame.timing

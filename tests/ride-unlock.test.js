@@ -62,7 +62,8 @@ test('One extended action is available without storage; a reload or page restore
   action.onclick()
   assert.equal(action.attributes['data-stage'],'recording')
   assert.equal(h.node('serverRecordLabel').textContent,'Stop recording')
-  assert.equal(first.current.probeGpu,true)
+  assert.equal(first.current.probeGpu,false,'ordinary extended recording must not touch the GPU driver')
+  assert.equal(h.node('serverGpuProbes').disabled,true)
   let prevented=0
   for(const key of ['Enter',' ','a']){
     h.keydown({key,repeat:true,preventDefault(){prevented++}})
@@ -74,6 +75,12 @@ test('One extended action is available without storage; a reload or page restore
   assert.equal(h.signals.at(-1),null)
   assert.equal(action.attributes['data-stage'],'idle')
   assert.equal(h.node('serverDiscard').hidden,true)
+  assert.equal(h.node('serverGpuProbes').disabled,false)
+  h.node('serverGpuProbes').checked=true
+  action.onclick()
+  assert.equal(first.current.probeGpu,true,'a separate one-shot opt-in enables the deep probes')
+  h.pagehide()
+  assert.equal(h.node('serverGpuProbes').checked,false,'a page restore cannot repeat the deep probe')
   const reopened=h.mount()
   assert.equal(h.node('serverRecord').attributes['data-stage'],'idle')
   assert.equal(reopened.current,null)
