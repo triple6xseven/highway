@@ -5,7 +5,7 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import inbox from '../diagnostics/worker.js'
 import {storage} from './ride-fixture.js'
-import {areas,columns,endpoint,limit,modes,spikeColumns,summaryColumns,version} from '../diagnostics/format.js'
+import {areas,telemetryColumns as columns,endpoint,limit,modes,telemetrySpikeColumns as spikeColumns,summaryColumns,telemetryVersion as version} from '../diagnostics/format.js'
 import {passes} from '../src/touge-track.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -287,7 +287,7 @@ try{
   assert.equal(bodies.length,2)
   assert.equal(bodies[0],bodies[1],'Retry must preserve the recording and its receipt')
   assert(!bodies[1].includes('PrivateNick'))
-  assert(!bodies[1].includes('outsideGameTasks'),'external UI diagnostics are clipboard-only')
+  assert(!bodies[1].includes('outsideGameTasks'),'wire contains no named or raw external UI payload')
   assert(bodies[1].length<limit)
   const [meta,rows,spikes]=bodies[1].split('\n').map(line=>JSON.parse(line))
   assert.equal(meta[0],version)
@@ -296,6 +296,10 @@ try{
   assert.equal(meta[3][summaryColumns.indexOf('installed')],1,'Identify the simulated Home Screen session')
   assert(meta[3][summaryColumns.indexOf('durationMs')]>1000)
   assert(rows.every(row=>row.length===columns.length))
+  const col=k=>columns.indexOf(k)
+  assert(rows.some(row=>row[col('layoutOrientation')]===1&&row[col('renderViewportW')]>row[col('renderViewportH')]),'real landscape layout and render viewport are recorded')
+  assert(rows.some(row=>row[col('timedDraws')]>0&&row[col('renderSubmitTotal10')]!==null),'bounded timing buckets are on the server wire')
+  assert(rows.some(row=>row[col('pointerDown')]>0),'opt-in pointer activity count is on the wire')
   assert(rows.every(row=>row[columns.indexOf('ping')]===null),
     'A solo recording must not report zero or substitute a room-server heartbeat as peer RTT')
   assert(rows.every(row=>row[columns.indexOf('queueChecks')]===0&&row[columns.indexOf('queueBusy')]===0&&row[columns.indexOf('gpu10')]===null),

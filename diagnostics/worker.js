@@ -1,6 +1,6 @@
 // A write-only inbox. Neither game clients nor anonymous GET requests
 // can retrieve a ride. Read through the account's authenticated D1 API.
-import {version,limit,maxWindows,maxSpikes,summaryColumns,columns,spikeColumns} from './format.js'
+import {rideSchema,limit,maxWindows,maxSpikes} from './format.js'
 
 const origin='https://triple6xseven.github.io'
 const headers={
@@ -32,12 +32,13 @@ function decode(raw){
   try{header=JSON.parse(meta)}catch{return}
   if(!Array.isArray(header)||header.length!==4)return
   const [v,id,build,summary]=header
-  if(v!==version||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||
+  const schema=rideSchema(v)
+  if(!schema||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||
     typeof build!=='string'||!/^(?:[a-f0-9]{7,12}|local)$/.test(build)||
-    !Array.isArray(summary)||summary.length!==summaryColumns.length||
+    !Array.isArray(summary)||summary.length!==schema.summaryColumns.length||
     !summary.every(n=>n===null||Number.isSafeInteger(n)&&n>=0&&n<=99999999999)||
-    !matrix(windows,columns.length,maxWindows)||!matrix(spikes,spikeColumns.length,maxSpikes))return
-  return {id,build,summary,windows,spikes}
+    !matrix(windows,schema.columns.length,maxWindows)||!matrix(spikes,schema.spikeColumns.length,maxSpikes))return
+  return {id,version:v,build,summary,windows,spikes}
 }
 
 export default {
@@ -50,7 +51,9 @@ export default {
     const length=Number(request.headers.get('Content-Length'))
     if(!Number.isInteger(length)||length<=0)return result(411)
     if(length>limit||request.headers.has('Content-Encoding'))return result(413)
-    const data=decode(await request.text())
+    const raw=await request.text()
+    if(raw.length>limit)return result(413)
+    const data=decode(raw)
     if(!data)return result(400)
     const db=env.RIDES
     try{
@@ -58,7 +61,7 @@ export default {
       // Never evict anything if storage rejects the new payload.
       const [, , found]=await db.batch([
         db.prepare('INSERT INTO rides(receipt,version,build,summary,windows,spikes) VALUES(?,?,?,?,?,?) ON CONFLICT(receipt) DO NOTHING')
-          .bind(data.id,version,data.build,JSON.stringify(data.summary),data.windows,data.spikes),
+          .bind(data.id,data.version,data.build,JSON.stringify(data.summary),data.windows,data.spikes),
         db.prepare('DELETE FROM rides WHERE seq IN (SELECT seq FROM rides ORDER BY seq DESC LIMIT -1 OFFSET 5)'),
         db.prepare('SELECT seq FROM rides WHERE receipt=?').bind(data.id)
       ])

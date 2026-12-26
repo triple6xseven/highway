@@ -32,3 +32,32 @@ export const spikeColumns=(
   'ms,gap10,sim10,submit10,hud10,late10,prevSim10,prevSubmit10,prevHud10,draws,triangles,passBuilt,'+
   'ghostCars,ghostMask,warps,level,target,mode,area,x,z,climb,kmh,yaw,window,work10,prevWork10,outsideFrame10,skips'
 ).split(',')
+
+// v8 remains readable and upload-compatible with cached installations.
+// v9 only appends fixed numeric fields: no identifiers or user text.
+export const telemetryVersion=9
+export const timingStages=Object.freeze([
+  'diagnosticsStart','inputAndAudio','simulation','simulationStatsAndPacing',
+  'adaptAndResize','cockpitPrep','gpuSetup','renderSubmit','drawStatsOverlay',
+  'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample',
+  'downhillSectionBuild','downhillSectionWarm'
+])
+export const layoutOrientations=['portrait','landscape','square']
+export const screenOrientations=['portrait-primary','portrait-secondary','landscape-primary','landscape-secondary']
+export const actualProfiles=['auto','eco','high','ultra','saver','pc']
+export const requestedAA=['auto','none','fxaa','msaa']
+export const effectiveAA=['none','fxaa','msaa+fxaa']
+export const pcTiers=['off','compact','full']
+export const inputModes=['touch','thumb','wheel','motion','gamepad']
+export const inputEvents=['pointerDown','pointerUp','pointerCancel','lostPointerCapture','focus','blur','visibility','visualResize']
+export const effectBits=['surfaceMaps','normalMap','roughnessMap','materialAO','parallax','carFinish','fresnel','metalFlakes','foliage','sunShadows','water','ripples','caustics','planarReflection','fog','aerialDepth','godRays','lampScattering','directLighting','headlightSurfaces','volumetricSmoke','heatHaze','motionBlur','playerShadow','ssao','facadeDetail','dynamicReflections','bloom','rideVhs']
+export const pcBits=['pcEffects','pcHeavyEffects','pcFullEffects','pcAmbientOcclusion','pcHeatHaze','pcHeatDepth','pcReflectionReady','pcIlluminatedSmoke','pcFacadeDetail','pcFleetMotion','pcShadowReady','titleTapeActive','rideTapeActive']
+export const telemetryColumns=[...columns,...'layoutOrientation,screenOrientation,renderViewportW,renderViewportH,visualViewportW,visualViewportH,visualScale100,dprNow100,adaptiveEnabled,actualProfile,requestedAA,effectiveAA,requestedScale100,pcTier,pcBits,effectBits,gpuProbes,cameraFov10,orientationChanges,resizeEvents,inputMode,heldInputs,touchContacts,dragActive,wheelActive,manualDrive,gasLock,playerThrottle100,playerBrake100,pointerDown,pointerUp,pointerCancel,lostPointerCapture,focus,blur,visibility,visualResize,timedDraws,timedSkips,timedOther,externalHudCount,externalHudTotal10,externalHudMax10,externalResizeCount,externalResizeTotal10,externalResizeMax10'.split(','),
+  ...timingStages.map(k=>k+'Total10'),...timingStages.map(k=>k+'Max10')]
+export const telemetrySpikeColumns=[...spikeColumns,'layoutOrientation','renderViewportW','renderViewportH','dprNow100','adaptiveEnabled','actualProfile','effectiveAA','pcBits',
+  ...['previous','skipped','current'].flatMap(prefix=>timingStages.map(k=>prefix+'_'+k+'10'))]
+export function rideSchema(v){
+  if(v===version)return {version,columns,summaryColumns,spikeColumns}
+  if(v===telemetryVersion)return {version:telemetryVersion,columns:telemetryColumns,summaryColumns,spikeColumns:telemetrySpikeColumns}
+  return null
+}
