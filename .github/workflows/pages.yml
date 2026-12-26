@@ -107,6 +107,13 @@ jobs:
         timeout-minutes: 1
       - run: node scripts/offline.mjs --check
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-build
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -143,6 +150,14 @@ jobs:
         timeout-minutes: 2
       - run: node tests/city-camera-rotation.mjs
         timeout-minutes: 2
+      - run: node scripts/offline.mjs --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-browser-city
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   # Wide view is a release gate in both entry modes, not an optional
   # smoke after publishing. Shards run beside the ordinary build gates.
@@ -197,6 +212,14 @@ jobs:
         run: |
           set -o pipefail
           node tests/wide-pass-relief.mjs --city-handoff | tee landscape-city-capped-handoff.jsonl
+      - run: node scripts/offline.mjs --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-landscape-${{ matrix.mode }}
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -235,18 +258,46 @@ jobs:
       # share this fixture; keep bounded headroom for software WebGL.
       - run: node tests/city-orbit-discovery.mjs --map
         timeout-minutes: 5
+      - run: node scripts/offline.mjs --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-mobile-map
+          path: dist/sw.js
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: [build, browser-city, landscape, mobile-map, pc-graphics]
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-manifest-*
+          path: release-manifests
+      # Each success receipt covers the worker and every file digest, and
+      # --check ensures the worker describes that job's actual built bytes.
+      # Do not publish a package that differs from one of the tested builds.
+      - name: Match every tested offline manifest to publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=release-manifests/release-manifest-build/sw.js
+          test -s "$baseline"
+          for job in browser-city landscape-city landscape-standalone mobile-map pc-graphics; do
+            other="release-manifests/release-manifest-$job/sw.js"
+            test -s "$other"
+            cmp "$baseline" "$other"
+          done
+          sha256sum "$baseline"
       - name: Deploy production
         id: deployment
         uses: actions/deploy-pages@v4

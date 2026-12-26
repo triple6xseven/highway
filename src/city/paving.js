@@ -78,6 +78,7 @@ export const environment=coverageGLSL+ocean+`
   float stripe(float a,float period,float width){return dashInk(a,period,width,.001+.51*fwidth(a));}
 `
 const vertex=terrain+trailVertex+`
+  attribute vec2 tileOrigin;
   varying vec3 v;
   varying float laneShift;
   flat varying int hasDistrictFinish;
@@ -89,7 +90,7 @@ const vertex=terrain+trailVertex+`
     // block/2 wide at every LOD; allow a metre beyond its half width for the
     // wrapped translation. An entire primitive takes the same material path.
     const float pad=${block/4+1}.;
-    vec2 center=instanceMatrix[3].xz;
+    vec2 center=tileOrigin;
     vec2 central=mod(center+${half}.,extent)-${half}.;
     // These three footprints (including pad) end before the map seam.
     vec2 court=central-${district}.;
@@ -97,7 +98,8 @@ const vertex=terrain+trailVertex+`
     hasDistrictFinish=int((abs(central.x)<73.+pad&&abs(central.y)<73.+pad)
       ||(abs(court.x)<218.+pad&&abs(court.y)<249.+pad)
       ||(abs(temple)<19.43+pad&&abs(central.y)<247.+pad));
-    vec4 p=instanceMatrix*vec4(position,1.);
+    vec4 p=vec4(position,1.);
+    p.xz+=tileOrigin;
     vec2 uv=fieldUV(p.xz);
     p.y=texture2D(heightField,uv).r;
     v=p.xyz;

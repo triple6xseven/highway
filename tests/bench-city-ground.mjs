@@ -36,18 +36,29 @@ function read(build,c){
   build.draw(c.p,c.frustum,c.eye)
   return build.scene.children
 }
+const field=m=>m.geometry.attributes.tileOrigin??m.instanceMatrix
+const count=m=>m.geometry.instanceCount??m.count
+const rows=(m)=>field(m).updateRanges.map(({start,count})=>[start/field(m).itemSize,count/field(m).itemSize])
+const coord=(field,n,axis)=>field.array[n*field.itemSize+(field.itemSize===2?axis:12+axis*2)]
 let visible=0
+const uploadBytes=[0,0],storageBytes=builds.map(b=>b.scene.children.reduce((sum,m)=>sum+field(m).array.byteLength,0))
 for(const c of cases){
   const [lhs,rhs]=builds.map(b=>read(b,c))
   for(const [i,a] of lhs.entries()){
-    const b=rhs[i],n=a.count
+    const b=rhs[i],n=count(a),aa=field(a),bb=field(b)
     assert.equal(a.visible,b.visible)
-    assert.equal(n,b.count)
-    assert.deepEqual(a.instanceMatrix.array.subarray(0,n*16),b.instanceMatrix.array.subarray(0,n*16))
-    assert.deepEqual(a.instanceMatrix.updateRanges,b.instanceMatrix.updateRanges)
-    assert.equal(a.instanceMatrix.version,b.instanceMatrix.version)
+    assert.equal(n,count(b))
+    for(let j=0;j<n;j++){
+      assert.equal(coord(aa,j,0),coord(bb,j,0))
+      assert.equal(coord(aa,j,1),coord(bb,j,1))
+    }
+    assert.deepEqual(rows(a),rows(b))
+    assert.equal(aa.version,bb.version)
     visible+=n
-    a.instanceMatrix.clearUpdateRanges();b.instanceMatrix.clearUpdateRanges()
+    for(const [k,f] of [aa,bb].entries()){
+      for(const range of f.updateRanges)uploadBytes[k]+=range.count*f.array.BYTES_PER_ELEMENT
+      f.clearUpdateRanges()
+    }
   }
 }
 assert(visible>5e4)
@@ -57,7 +68,7 @@ function measure(build){
   for(let r=0;r<4;r++){
     for(const c of selected){
       const meshes=read(build,c)
-      for(const m of meshes)m.instanceMatrix.clearUpdateRanges()
+      for(const m of meshes)field(m).clearUpdateRanges()
     }
   }
   const t=process.threadCpuUsage(started)
@@ -68,5 +79,5 @@ for(let r=-2;r<11;r++)for(const j of r%2===0?[0,1]:[1,0]){
   if(r>=0)times[j].push(ms)
 }
 const p=(a,q)=>+a.toSorted((a,b)=>a-b)[Math.ceil(a.length*q)-1].toFixed(3)
-console.log(JSON.stringify({parityPoses:cases.length,visibleInstances:visible,landscapeFramesPerSample:4*selected.length,
+console.log(JSON.stringify({parityPoses:cases.length,visibleInstances:visible,storageBytes,dirtySpanBytes:uploadBytes,landscapeFramesPerSample:4*selected.length,
   before:times[0],after:times[1],cpuMsP50:times.map(t=>p(t,.5)),cpuMsP95:times.map(t=>p(t,.95))}))

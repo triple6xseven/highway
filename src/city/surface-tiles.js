@@ -134,14 +134,22 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
   const capacities=[flat,cells.length-flat,simplified,simplified]
   // Separate fully opaque ground from the outer dissolve ring. Mobile
   // tile renderers can now skip hidden pavement under buildings and cars.
-  const levels=[...shapes,...shapes].map((geometry,i)=>{
-    const mesh=new T.InstancedMesh(geometry,i<4?inner:material,capacities[i%4])
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    mesh.rows=new ChangedRows(mesh.instanceMatrix)
+  // The terrain has only two instance degrees of freedom: world X/Z.
+  // Opaque/dissolve bins share the same immutable patch vertices/indices,
+  // but each owns its offsets and pending upload span.
+  const levels=[...shapes,...shapes].map((shape,i)=>{
+    const geometry=new T.InstancedBufferGeometry()
+    geometry.setAttribute('position',shape.attributes.position)
+    geometry.setIndex(shape.index)
+    const offsets=new T.InstancedBufferAttribute(new Float32Array(capacities[i%4]*2),2)
+    offsets.setUsage(T.DynamicDrawUsage)
+    geometry.setAttribute('tileOrigin',offsets)
+    geometry.instanceCount=0
+    const mesh=new T.Mesh(geometry,i<4?inner:material)
     mesh.frustumCulled=false
     mesh.renderOrder=i<4?1:2
     scene.add(mesh)
-    return mesh
+    return {mesh,geometry,offsets,rows:new ChangedRows(offsets)}
   })
   // The terrain search is a Cartesian square. Do shortest-image maths
   // once per column and row, not once per candidate tile. Keep the same
@@ -157,8 +165,8 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
       ids[j]=id;origins[j]=p+d;squared[j]=d*d
     }
   }
-  return (p,frustum,eye)=>{
-    for(const mesh of levels)mesh.count=0
+  function draw(p,frustum,eye){
+    for(const bin of levels)bin.geometry.instanceCount=0
     const reach=u.reach.value+radius*1.42
     const reach2=reach*reach,solid2=(u.reach.value*.79-.1)**2
     const pixels=u.resolution.value.y
@@ -209,19 +217,22 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
         const farX=Math.abs(x-eye.x)+radius,farZ=Math.abs(z-eye.z)+radius
         const farY=Math.max(Math.abs(region.low-eye.y),Math.abs(region.high-eye.y))
         if(farX*farX+farZ*farZ+farY*farY>=solid2)level+=4
-        const mesh=levels[level]
-        // The grid only translates. Keep the identity basis created by Three.
-        const a=mesh.instanceMatrix.array,row=mesh.count++,i=row*16+12
+        const bin=levels[level]
+        const row=bin.geometry.instanceCount++,i=row*2,a=bin.offsets.array
         const wx=Math.fround(x),wz=Math.fround(z)
-        if(a[i]===wx&&a[i+2]===wz)continue
+        if(a[i]===wx&&a[i+1]===wz)continue
         a[i]=wx
-        a[i+2]=wz
-        mesh.rows.mark(row)
+        a[i+1]=wz
+        bin.rows.mark(row)
       }
     }
-    for(const mesh of levels){
-      mesh.visible=mesh.count>0
-      mesh.rows.flush()
+    for(const bin of levels){
+      bin.mesh.visible=bin.geometry.instanceCount>0
+      bin.rows.flush()
     }
   }
+  // While GL is lost, detach Three's old geometry/VAO listeners before it
+  // replaces the renderer cache. Retain the CPU patches and tile origins.
+  draw.releaseGPU=()=>{for(const bin of levels)bin.geometry.dispose()}
+  return draw
 }

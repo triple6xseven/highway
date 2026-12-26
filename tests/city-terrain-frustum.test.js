@@ -15,12 +15,12 @@ test('City terrain row culling preserves wrapped draws, detail and boundary-touc
   function check(p){
     fast.draw(p,frustum,camera.position);ref.draw(p,original,camera.position)
     for(let i=0;i<8;i++){
-      const a=fast.tiles[i],b=ref.tiles[i];seen+=a.count
-      assert.equal(a.visible,b.visible);assert.equal(a.count,b.count)
-      assert.deepEqual(a.instanceMatrix.array.subarray(0,a.count*16),b.instanceMatrix.array.subarray(0,b.count*16))
-      assert.equal(a.instanceMatrix.version,b.instanceMatrix.version)
-      assert.deepEqual(a.instanceMatrix.updateRanges,b.instanceMatrix.updateRanges)
-      a.instanceMatrix.clearUpdateRanges();b.instanceMatrix.clearUpdateRanges()
+      const a=fast.tiles[i],b=ref.tiles[i];seen+=a.geometry.instanceCount
+      assert.equal(a.visible,b.visible);assert.equal(a.geometry.instanceCount,b.geometry.instanceCount)
+      assert.deepEqual(a.geometry.attributes.tileOrigin.array.subarray(0,a.geometry.instanceCount*2),b.geometry.attributes.tileOrigin.array.subarray(0,b.geometry.instanceCount*2))
+      assert.equal(a.geometry.attributes.tileOrigin.version,b.geometry.attributes.tileOrigin.version)
+      assert.deepEqual(a.geometry.attributes.tileOrigin.updateRanges,b.geometry.attributes.tileOrigin.updateRanges)
+      a.geometry.attributes.tileOrigin.clearUpdateRanges();b.geometry.attributes.tileOrigin.clearUpdateRanges()
     }
   }
   for(let i=0;i<384;i++){

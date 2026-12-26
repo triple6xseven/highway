@@ -8,6 +8,8 @@ import {createServer} from 'vite'
 
 // Actual World, shipped road.wasm, model and texture. Fixed camera, simulation
 // inputs, clocks and quality; no HUD/network/service worker or adaptive scaling.
+// Add --count-transforms on both captures to count native matrix walks and actual Matrix4.compose calls;
+// --expect-transform-savings on the second also requires identical image digests plus lower totals.
 // Add --wet-downhill to both captures for 16 wet City/standalone samples on Violet Fang and Vesper Relay.
 // Compare independent browser contexts, including a same-checkout A/A control.
 // node tests/architecture-frame-parity.mjs --root=. --out=base.json
@@ -39,7 +41,9 @@ try{
   await p.goto(origin+'/frame-parity')
   console.error('Loading production World on loopback')
   const wetPass=process.argv.includes('--wet-downhill')
-  const result=await p.evaluate(async wetPass=>{
+  const expectTransforms=process.argv.includes('--expect-transform-savings')
+  const countTransforms=expectTransforms||process.argv.includes('--count-transforms')
+  const result=await p.evaluate(async({wetPass,countTransforms})=>{
     let seed=42772
     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
     const [{makeWorld},{Race},{Arcade},{Drift},{tougeCourse,selectPass},{normalizeGraphics}]=await Promise.all([
@@ -52,6 +56,22 @@ try{
     const gpu=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
     const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4)
     let counts
+    // Test realm only. Wrap Three's pinned primitive, not an app root that
+    // can now skip the call entirely. The compose counter includes every
+    // Matrix4.compose during the sampled draw, including car/instance work.
+    if(countTransforms){
+      const renderer=w.renderer,render=renderer.render
+      renderer.render=function(scene,view){
+        let proto=Object.getPrototypeOf(scene)
+        while(proto&&!Object.hasOwn(proto,'updateWorldMatrix'))proto=Object.getPrototypeOf(proto)
+        if(!proto)throw Error('Missing Object3D transform method')
+        const visit=proto.updateMatrixWorld,matrix=Object.getPrototypeOf(scene.matrix),compose=matrix.compose
+        proto.updateMatrixWorld=function(force){if(counts)counts.transformVisits++;return visit.call(this,force)}
+        matrix.compose=function(p,q,s){if(counts)counts.matrixComposes++;return compose.call(this,p,q,s)}
+        renderer.render=render
+        return render.call(renderer,scene,view)
+      }
+    }
     for(const name of ['bufferData','bufferSubData']){
       const original=gl[name].bind(gl)
       gl[name]=function(...args){
@@ -66,7 +86,7 @@ try{
     }
     const race=new Race(547),arcade=new Arcade(982),drift=new Drift(37),pass=new Drift(19)
     const cases=[]
-    const init=()=>({bufferDataCalls:0,bufferDataBytes:0,bufferSubDataCalls:0,bufferSubDataBytes:0})
+    const init=()=>({bufferDataCalls:0,bufferDataBytes:0,bufferSubDataCalls:0,bufferSubDataBytes:0,...(countTransforms?{transformVisits:0,matrixComposes:0}:{})})
     async function run(label,g,config){
       const {menu=false,view='chase',s=0,moving=false,behind=false,world=false,rain=false,keepWeather=false,advance=null}=config
       if(rain)g.weather={rain:.7,wet:.9,fog:.25,dusk:.2,snow:0,flash:0,direction:.2,thunder:0}
@@ -135,7 +155,7 @@ try{
       await run('pass-uphill-rear',pass,{s:1260,moving:true,behind:true})
     }
     return {gpu,cases}
-  },wetPass)
+  },{wetPass,countTransforms})
   assert.deepEqual(errors,[])
   assert.equal(result.cases.length,16)
   for(const f of result.cases){
@@ -149,11 +169,21 @@ try{
   const savings=process.argv.includes('--expect-savings')
   assert(!savings||!wetPass,'Wet Downhill is a visual control, not an expected transfer saving')
   assert(!savings||opt('compare'),'--expect-savings needs --compare=base.json')
+  assert(!expectTransforms||opt('compare'),'--expect-transform-savings needs --compare=base.json')
   if(opt('compare')){
     const prior=JSON.parse(await readFile(opt('compare'),'utf8'))
     assert.equal(result.gpu,prior.gpu)
     const contract=({work,...frame})=>frame
     assert.deepEqual(result.cases.map(contract),prior.cases.map(contract),'Framebuffer or rendering contract differs')
+    if(expectTransforms){
+      for(const field of ['transformVisits','matrixComposes']){
+        const sum=doc=>doc.cases.reduce((count,row)=>count+row.work[field],0)
+        const before=sum(prior),after=sum(result)
+        assert(Number.isFinite(before)&&before>after,field+': expected a measured A/B saving')
+        assert(result.cases.every((row,i)=>row.work[field]<=prior.cases[i].work[field]),field+': per-frame regression')
+        console.log(field+': '+before+' -> '+after)
+      }
+    }
     if(savings){
       assert(result.cases.every((f,i)=>f.work.bufferSubDataBytes<=prior.cases[i].work.bufferSubDataBytes),'Subdata regression')
       for(const name of ['menu-parked-1','arcade-plaza-1','highway-sunset-forward-1']){

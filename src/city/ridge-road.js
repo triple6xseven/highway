@@ -62,20 +62,25 @@ export function* prepareRoadData(g,sliced=true){
     }
   }
 }
-function* buildRoadData(g,sliced){
-  const sampler=mountainSampler(g.index)
-  yield* sampler.prepare(sliced)
-  if(paths[g.index])return paths[g.index]
-  const origin=sampler.point(tougeLength,0,{})
+// A City summit or remote pose needs the two neighbouring samples, not all
+// 2.4 km of an unvisited road. Each page keeps exactly the original f32
+// rows. Full-table callers and sliced warmups fill the very same storage.
+const pageRows=40,rowCount=end/spacing+1,partial=[]
+function profile(g){
+  const sampler=mountainSampler(g.index),origin=sampler.point(tougeLength,0,{})
   const {base,slope}=mouth(g)
   const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
-  const data=new Float32Array((end/spacing+1)*stride)
-  // The straight approaches use the course's wrapped endpoint heading.
-  // Their height/grade is the local ramp function, not the mountain relief.
-  const gateAngle=sampler.heading(tougeLength),gateSin=Math.sin(gateAngle),gateCos=Math.cos(gateAngle)
-  const capGrade=-sampler.grade(0)
-  const q={}
-  for(let d=0,i=0;d<=end;d+=spacing,i+=stride){
+  const gateAngle=sampler.heading(tougeLength)
+  const anchor={X,Y,Z,base}
+  return {anchor,path:{data:new Float32Array(rowCount*stride),...anchor},sampler,slope,
+    gateSin:Math.sin(gateAngle),gateCos:Math.cos(gateAngle),capGrade:-sampler.grade(0),
+    ready:new Uint8Array(Math.ceil(rowCount/pageRows)),left:Math.ceil(rowCount/pageRows),q:{}}
+}
+function fillPage(g,state,page){
+  if(state.ready[page])return
+  const {sampler,slope,gateSin,gateCos,capGrade,q,path:{X,Y,Z,base,data}}=state
+  for(let row=page*pageRows,to=Math.min(row+pageRows,rowCount);row<to;row++){
+    const d=row*spacing,i=row*stride
     const s=crest-d
     let sn=gateSin,cs=gateCos,grade,k
     if(d<approach){
@@ -103,13 +108,43 @@ function* buildRoadData(g,sliced){
     data[i]=q.x;data[i+1]=q.y;data[i+2]=q.z
     data[i+3]=-g.dir*sn;data[i+4]=g.dir*cs
     data[i+5]=grade;data[i+6]=k
-    if(sliced&&!(d%80))yield
   }
-  return paths[g.index]??={data,X,Y,Z,base}
+  state.ready[page]=1
+  if(--state.left===0){
+    paths[g.index]=state.path
+    partial[g.index]=null
+  }
 }
-
+function* buildRoadData(g,sliced){
+  yield* mountainSampler(g.index).prepare(sliced)
+  if(paths[g.index])return paths[g.index]
+  // A requested drive may already own a partial table. A canceled preview
+  // otherwise only retains this local state until its generator is closed.
+  const state=partial[g.index]??profile(g)
+  for(let page=0;page<state.ready.length;page++){
+    fillPage(g,state,page)
+    if(sliced)yield
+  }
+  return state.path
+}
+export function ridgeAnchor(g){
+  return paths[g.index]??(warming.has(g.index)?roadData(g):(partial[g.index]??=profile(g)).anchor)
+}
+function dataAt(g,d){
+  if(paths[g.index])return paths[g.index].data
+  // Explicit whole-table clients already share a cooperative writer. An
+  // immediate read finishes that same job, preserving their takeover contract.
+  if(warming.has(g.index))return roadData(g).data
+  const state=partial[g.index]??=profile(g)
+  const row=Math.min(Math.floor(clamp(d,0,end)/spacing),rowCount-2)
+  if(!Number.isFinite(row))return state.path.data
+  const page=Math.floor(row/pageRows)
+  fillPage(g,state,page)
+  if(row+1===(page+1)*pageRows)fillPage(g,state,page+1)
+  return state.path.data
+}
 export function sampleRoad(g,d,out){
-  return surfaceSample(g,roadData(g).data,d,out)
+  return surfaceSample(g,paths[g.index]?.data??dataAt(g,d),d,out)
 }
 function surfaceSample(g,a,d,out){
   const f=clamp(d,0,end)/spacing,i=Math.min(Math.floor(f),end/spacing-1),t=f-i
@@ -162,18 +197,18 @@ function projectForward(a,d,x,z){
   return dx*fx+dz*fz
 }
 export function roadFloor(p,out){
-  const g=ridgeOf(p),data=roadData(g).data
+  const g=ridgeOf(p),full=paths[g.index]?.data
   // Follow the last projection, never search the whole loop. Another arm
   // of a hairpin cannot steal the tyres, including near the map seam.
   // Intermediate stations need only the centre and horizontal tangent.
   let d=p.climb
   for(let n=0;n<3;n++){
-    const forward=projectForward(data,d,p.x,p.z)
+    const forward=projectForward(full??dataAt(g,d),d,p.x,p.z)
     d=clamp(d+forward,0,end)
     if(Math.abs(forward)<.002)break
   }
   p.climb=d
-  surfaceSample(g,data,d,out)
+  surfaceSample(g,full??dataAt(g,d),d,out)
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz

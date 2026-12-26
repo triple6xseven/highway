@@ -96,6 +96,12 @@ function rebase(current,before,after){
       }else change(rows,group,entry)
     })
     else if(key==='tandem')editMap(into,key,value,previous,(rows,group,result)=>score(rows,group,result,'tandem'))
+    // Graphics options have distinct owners: changing an optical effect
+    // must not write back a stale resolution, FPS cap or PC selection.
+    else if(key==='graphics')editMap(into,key,value,previous,(row,option,setting,old)=>{
+      if(option==='experimental')editMap(row,option,setting,old)
+      else change(row,option,setting)
+    })
     else if(independentMaps.has(key))editMap(into,key,value,previous)
     else if(key==='garageSetups'){
       const book=mergeSetupBooks(into[key],previous,value)
@@ -113,6 +119,18 @@ function rebase(current,before,after){
     // the first write, rather than orphaning its friends and duo history.
     else if(key!=='driverId'||validId(previous)||!validId(into.driverId))change(into,key,value)
   })
+  if(!same(before.quality,after.quality)&&object(after.graphics)){
+    const graphics={__proto__:null,...next.graphics}
+    for(const key of ['target','aa','effects','reflections','shadows','resolution','saver','pc'])
+      change(graphics,key,own(after.graphics,key))
+    next.graphics=graphics
+  }else if(!same(own(before.graphics,'pc'),own(after.graphics,'pc'))&&object(after.graphics)){
+    // Selecting PC (or explicitly leaving it) also selects the non-saver
+    // surface. A separate Saver-only change still overlays the stored PC.
+    const graphics={__proto__:null,...next.graphics}
+    change(graphics,'saver',own(after.graphics,'saver'))
+    next.graphics=graphics
+  }
   // The advanced mount and its conventional fallback are one camera
   // selection. Independent edits must not combine half of two camera IDs.
   if(!same(before.view,after.view)||!same(before.advancedCamera,after.advancedCamera)){
