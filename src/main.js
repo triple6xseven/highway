@@ -118,6 +118,7 @@ import {installInterfaceSize} from './interface-size.js'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 import {installDeveloperMenu} from './dev-menu.js'
+import {installRemoteLab} from './remote-lab.js'
 import {titleTapeEnabled} from './title-tape.js'
 import {installAdvancedCamera} from './camera-advanced.js'
 import {normalizeCameraOrder,nextCamera,cameraLabel,isAdvancedCamera} from './camera-presets.js'
@@ -170,7 +171,7 @@ function notify(message,ms=2450){
   noticeTimer=setTimeout(()=>{el('notice').hidden=true},ms)
 }
 
-let world, phase='menu', race=new Race(), motion=false, lost=false, settleResults=null
+let world, phase='menu', race=new Race(), motion=false, lost=false, settleResults=null, remoteLab=null
 const phonePressure=new SoloPhonePressure()
 const graphicsStartup=new AbortController()
 function startRenderLoop(world){
@@ -973,6 +974,7 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next,keepSteering=false,holdPassGas=false){
+  if(next!=='settings')remoteLab?.close()
   settleResults=null
   phonePressure.reset()
   const previous=phase
@@ -2362,10 +2364,15 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   if(!saved.graphics.telemetry&&(timing?recordRide.wantsGpu:!recordRide.wantsGpu))stats.gpu.reset()
 },telemetryVersion)
 
+remoteLab=installRemoteLab({build:__RIDE_BUILD__,world:()=>world,settings:()=>saved.graphics,phone:!!(device.ios||device.android),
+  available:()=>phase==='settings'&&saved.quickMode==='solo'&&!!world&&!lost&&!document.hidden&&!pair?.active&&!split&&!race.match&&!race.openLAN&&!replay.active&&!recordRide.active,
+  repaint:()=>{dirtyFrame=true;last=0;idleTime=0}})
+
 const idleRainGeometry=()=>phase==='menu'&&saved.rainFX&&!localLaunch.busy&&!el('quickPicker').open&&!el('summits')?.open
 function animate(now){
   // A callback already queued before pagehide must not submit or sample.
   if(document.hidden||graphicsPage.hidden)return
+  if(remoteLab?.frame(now))return
   // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a
   // new clock or allocate a sample in the ordinary animation callback.
   const timing=recordRide.timing
