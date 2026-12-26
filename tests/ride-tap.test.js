@@ -14,6 +14,7 @@ function fixture(options){
   function emit(type,{target,...overrides}={}){
     const event=Object.assign(new Event(type,{cancelable:true}),{button:0,pointerId:51,pointerType:'touch',
       isPrimary:false,clientX:32,clientY:40,detail:1,...overrides})
+    if(type==='pointerdown')win.dispatchEvent(Object.assign(new Event(type),{pointerId:event.pointerId,pointerType:event.pointerType,isPrimary:event.isPrimary,button:event.button}))
     if(target)Object.defineProperty(event,'target',{value:target})
     button.dispatchEvent(event)
     return event
@@ -126,4 +127,17 @@ for(const type of ['pointerup','pointercancel','blur','pagehide','orientationcha
   emit('pointerdown',{pointerId:99})
   emit('pointerup',{pointerId:99})
   assert.equal(hits(),1,'A later valid touch still works')
+})
+
+test('a new sole touch cannot remain blocked by a lost prior terminal event',()=>{
+  const {win,emit,hits}=fixture({secondaryOnly:true})
+  emit('pointerdown')
+  // Only the browser knows the prior touch ended: none of its terminal
+  // events reached the adapter. A new sole touch begins another sequence.
+  win.dispatchEvent(Object.assign(new Event('pointerdown'),{pointerId:53,pointerType:'touch',isPrimary:true,button:0}))
+  emit('pointerdown',{pointerId:54,isPrimary:false})
+  emit('pointerup',{pointerId:54,isPrimary:false})
+  assert.equal(hits(),1,'a second finger must still be able to pause the game')
+  assert(emit('click',{pointerId:54}).defaultPrevented)
+  assert.equal(hits(),1)
 })

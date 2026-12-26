@@ -138,6 +138,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.hidden=true
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
+    // Implicit capture can move from a child to the HUD during pointerdown.
+    if(event==='lostpointercapture'&&e.target!==hud&&hud.hasPointerCapture?.(e.pointerId))return
     endGesture(e.pointerId,event==='pointerup'&&playing()?e:null)
   })
   const driveActions=['left','right','brake','gas','nitro','handbrake','burnout']
@@ -293,20 +295,32 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // different element. Release just that pointer and preserve held keys.
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
     release(e.pointerId,name==='pointerup')
-    if(!hud.contains?.(e.target))endGesture(e.pointerId,null)
+    // Finish here even if a HUD child later stops propagation. Otherwise
+    // we forget the touch ID but leave a floating stick/rim/look owner alive.
+    const inside=e.target===hud||e.target?.nodeType&&hud.contains?.(e.target)
+    endGesture(e.pointerId,name==='pointerup'&&playing()&&inside?e:null)
     touchContacts.delete(e.pointerId)
   },true)
-  function releaseTouches(e){
-    if(e.touches?.length)return
+  function releaseTouchOwners(completed){
     for(const contacts of [pausedPedals,restartingPedals]){
       if(contacts)for(const [id,contact] of contacts)if(contact.touch)contacts.delete(id)
     }
     for(const id of touchContacts){
-      release(id,e.type==='touchend')
+      release(id,completed)
       endGesture(id,null)
     }
     touchContacts.clear()
   }
+  function releaseTouches(e){
+    if(!e.touches?.length)releaseTouchOwners(e.type==='touchend')
+  }
+  window.addEventListener('pointerdown',e=>{
+    // The browser's primary touch starts a new touch sequence: no prior
+    // touch contact can still be active. A missed pointerup/touchend after
+    // an interruption must not block a new gesture or leave a stale pedal
+    // pressed. Keep independent mouse, pen, keys and legitimate multitouch.
+    if(e.pointerType==='touch'&&e.isPrimary===true)releaseTouchOwners(false)
+  },true)
   const stop=()=>{forgetPedals();clear()}
   window.addEventListener('touchend',releaseTouches,{passive:true})
   window.addEventListener('touchcancel',releaseTouches,{passive:true})

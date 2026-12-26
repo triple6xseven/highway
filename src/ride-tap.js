@@ -26,7 +26,7 @@ export function bindRideTap(button,activate,enabled=()=>true,{secondaryOnly=fals
       return
     }
     if(touch||!available()||!inside(e))return
-    touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+    touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,type:e.pointerType}
     prevent(e)
     e.stopPropagation()
     try{button.setPointerCapture(e.pointerId)}catch{}
@@ -64,6 +64,14 @@ export function bindRideTap(button,activate,enabled=()=>true,{secondaryOnly=fals
   },true)
   win?.addEventListener('pointercancel',e=>finish(e,false),true)
   const cancel=()=>{if(touch)finish({pointerId:touch.id},false)}
+  // A fresh primary touch is proof that the previous touch sequence ended
+  // even when a stalled tab missed its pointerup/cancel (no timeout guess).
+  win?.addEventListener('pointerdown',e=>{
+    if(touch?.type==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)cancel()
+  },true)
+  win?.addEventListener('touchcancel',e=>{
+    if(touch?.type==='touch'&&!e.touches?.length)cancel()
+  },{capture:true,passive:true})
   for(const name of ['blur','pagehide','orientationchange'])win?.addEventListener(name,cancel)
   doc?.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel()})
   button.addEventListener('click',e=>{

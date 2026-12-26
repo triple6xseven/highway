@@ -21,8 +21,9 @@ function controls(t,{mode='thumb',rim=false,tricks=false}={}){
   const driver={x:0,v:0,alive:true,gear:1,dynamics:{longitudinal:0,lateral:0}}
   const input=createInput(()=>playing,()=>{},()=>{},()=>driver,()=>mode,()=>false,()=>false,()=>'sport',
     {analog:{layout:2,anywherePad:true},lookReturn:false},wheel,null,()=>tricks)
-  function pointer(target,type,id,x,y,pointerType='touch'){
-    const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,clientX:x,clientY:y})
+  function pointer(target,type,id,x,y,pointerType='touch',isPrimary=false){
+    if(type==='pointerdown')win.dispatchEvent(Object.assign(new Event(type),{pointerId:id,button:0,pointerType,isPrimary,clientX:x,clientY:y}))
+    const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,isPrimary,clientX:x,clientY:y})
     if(target==='outside')win.dispatchEvent(e)
     else if(target==='hud')nodes.hud.dispatchEvent(e)
     else nodes[target]['on'+type](e)
@@ -296,4 +297,72 @@ test('burnout never arms from an at-speed press or survives invalid modes, hidde
   }
   allow(false);key('keydown','KeyE');allow(true)
   assert.equal(read().brake,0,'no pending input carried from an ineligible mode')
+})
+
+test('a fresh primary touch replaces a stale thumb contact without needing a tab switch',t=>{
+  const {input,pointer,read}=controls(t)
+  pointer('hud','pointerdown',70,130,300,'touch',true)
+  pointer('hud','pointermove',70,195,255)
+  assert(read().steer>0)
+  // Browser released the actual contact but its terminal events were lost.
+  pointer('hud','pointerdown',71,240,300,'touch',true)
+  pointer('hud','pointermove',71,165,255)
+  assert(read().steer<0,'a new thumb gesture must not remain blocked by old steering')
+  pointer('hud','pointerup',71,165,255)
+  assert(!input.manualDriveActive())
+})
+
+test('old touch brake is cancelled before a fresh primary accelerator; held mouse and keys survive',t=>{
+  const {input,pointer,key,read}=controls(t,{mode:'touch'})
+  key('keydown','ArrowLeft')
+  pointer('nitro','pointerdown',51,600,300,'mouse',true)
+  pointer('brake','pointerdown',61,650,300,'touch',true)
+  assert.equal(read().brake,1)
+  pointer('gas','pointerdown',62,700,300,'touch',true)
+  const state=read()
+  assert.equal(state.brake,0,'a missed touch release cannot permanently block gas')
+  assert.equal(state.throttle,1)
+  assert.equal(state.steer,-1)
+  assert(state.nitro)
+  pointer('gas','pointercancel',62,700,300)
+  pointer('nitro','pointerup',51,600,300,'mouse')
+  key('keyup','ArrowLeft')
+  assert(!input.manualDriveActive())
+})
+
+test('a stale touch release delivered on HUD in the window capture path does not need bubbling',t=>{
+  const {input,pointer,read,win}=controls(t)
+  pointer('hud','pointerdown',70,130,300,'touch',true)
+  pointer('hud','pointermove',70,195,255)
+  assert(read().steer>0)
+  // Another HUD listener prevents the terminal event from reaching our HUD listener.
+  const e=Object.assign(new Event('pointerup'),{pointerId:70,button:0,pointerType:'touch',clientX:195,clientY:255})
+  Object.defineProperty(e,'target',{value:document.getElementById('hud')})
+  win.dispatchEvent(e)
+  assert(!input.manualDriveActive())
+  pointer('hud','pointerdown',71,240,300,'touch',true)
+  pointer('hud','pointermove',71,165,255)
+  assert(read().steer<0)
+})
+
+test('a fresh secondary touch does not cancel an independent live primary pedal',t=>{
+  const {pointer,read}=controls(t,{mode:'touch'})
+  pointer('brake','pointerdown',80,630,300,'touch',true)
+  pointer('gas','pointerdown',81,700,300,'touch',false)
+  const state=read()
+  assert.equal(state.brake,1)
+  assert.equal(state.throttle,1)
+  pointer('brake','pointerup',80,630,300,'touch')
+  assert.equal(read().throttle,1)
+})
+
+test('a fresh primary contact retires a stale parked touch accelerator',t=>{
+  const {input,pointer,read,play}=controls(t,{mode:'touch'})
+  pointer('gas','pointerdown',80,700,300,'touch',true)
+  input.pauseHeldPedals()
+  play(false)
+  // New sole touch activates a paused Retry UI; the prior contact is gone.
+  pointer('outside','pointerdown',90,500,130,'touch',true)
+  input.withHeldPedalRestart(()=>{play(true);return true})
+  assert.equal(read().throttle,0)
 })
