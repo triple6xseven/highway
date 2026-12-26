@@ -28,7 +28,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,titleTapeEnabled,basslineRide,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={remoteLab:null,recordRide:record,titleTapeEnabled,basslineRide,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed,hidden:pageClosed||pageFrozen},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,
@@ -85,6 +85,12 @@ test('a filming preview borrows chase only on a live compatible seat',()=>{
   assert.deepEqual(cameraCase({},e=>{e.meet.studio=true}),['driver'])
 })
 
+test('an active device lab owns the callback without running the saved car, HUD or ride recorder',()=>{
+  let labCalls=0
+  const run=fixture({recording:true,beforeFrame(env){env.remoteLab={frame(){labCalls++;return true}}}})
+  assert.equal(labCalls,1);assert.deepEqual(run.events,[]);assert.equal(run.reads,0)
+  assert.equal(run.kind,undefined)
+})
 test('ordinary play has no detailed clock, no timer probe and no new work',()=>{
   const run=fixture()
   assert.equal(run.reads,4,'existing sim and render stopwatches only')

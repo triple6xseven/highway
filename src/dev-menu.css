@@ -16,3 +16,18 @@
 #developerMenu .filmerLab p{margin:0;font-size:.81rem;line-height:1.35;overflow-wrap:anywhere}
 #developerMenu .filmerLab button{width:auto;justify-self:end}
 @media(max-width:480px){#developerMenu .filmerLab{grid-template-columns:minmax(0,1fr)}#developerMenu .filmerLab button{justify-self:start}}
+
+#remoteLab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid #bb91d563}
+#remoteLab strong,#remoteLab p,#remoteLab textarea,#remoteLab input,#remoteLabActions{grid-column:1/-1}
+#remoteLab button,#remoteLab input,#remoteLab textarea,#remoteLab select{min-height:44px;width:100%;margin:0;box-sizing:border-box;font-size:16px}
+#remoteLab input,#remoteLab textarea{background:#171426;color:#eee;border:1px solid #987ca1;border-radius:8px;padding:8px}
+#remoteLab p{margin:0;font-size:.81rem;line-height:1.35}
+#remoteLabActions{display:grid;gap:7px}
+#remoteLabResult{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24em;overflow:auto;font-size:.78rem}
+#remoteLabOverlay{position:fixed;inset:0;z-index:10000;touch-action:none;pointer-events:auto}
+#remoteLabOverlay[hidden],#remoteLab [hidden]{display:none!important}
+#remoteLabOverlayBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid #c5a5df70;border-radius:12px;background:#141322e8;color:#fff;box-shadow:0 6px 24px #0005}
+#remoteLabOverlayTitle{color:#8cffd3;font-size:.8rem;letter-spacing:.07em}
+#remoteLabOverlayStatus{flex:1;font-size:.85rem}
+#remoteLabStop{min-height:44px;padding:8px 16px;color:#fff;background:#a53551;border:1px solid #ffd3df;border-radius:9px;font-weight:bold}
+@media(max-width:480px){#remoteLabOverlayBar{flex-wrap:wrap}#remoteLabOverlayStatus{min-width:40%}#remoteLabStop{margin-left:auto}}

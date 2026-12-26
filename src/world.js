@@ -1342,6 +1342,19 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       return true
     },
     cityCameraShake(active,downhill=false){shakeRoad=active;passLens=downhill},
+    beginDeviceLab(){
+      if(nextQuality)size()
+      const previous={...budget},mountain=mountainRide,driving=roadDriving,wet=wetRoadActive,previousCamera=devCamera
+      setDevCamera('off')
+      let restored=false
+      return ()=>{
+        if(restored||signal.aborted)return
+        restored=true
+        Object.assign(budget,previous);mountainRide=mountain;roadDriving=driving;wetRoadActive=wet
+        setDevCamera(previousCamera)
+        if(!surfaceSuspended&&!gl.isContextLost())size()
+      }
+    },
     measureRide(signal,timing=null){u.rideStats=signal;rideTiming=timing},
     get target(){return budget.capped?30:plan.target},
     get requestedTarget(){return plan.target},

@@ -40,6 +40,7 @@ const create=runInNewContext(`
   let warmed=false
   const saved={variant:0,quickMode:'solo'},device={},world={warmCity:()=>warmed},splitKeys={}
   const race={player:{}},document={hidden:false},models=[['Test car']]
+  let remoteLab=null
   let phase='menu',split=null,pair={pilot:{nick:'Local driver'},phase:idle,warm:()=>true}
   let lost=false,rewindKey=false,rewindTap=false,
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
