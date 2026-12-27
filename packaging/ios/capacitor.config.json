@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.triple6xseven.highway",
+  "appName": "Highway Afterglow",
+  "webDir": "www",
+  "backgroundColor": "#110c2d",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#110c2d"
+  }
+}

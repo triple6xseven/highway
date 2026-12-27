@@ -1,0 +1,112 @@
+name: Highway unsigned iPhone IPA
+on:
+  push:
+    branches: [dot/highway-ipa-20261228]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      GAME_REVISION: 2bb35b1ea71b80acae63d5effbf8e616adc08274
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Pin original source and build exact game
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$GAME_REVISION^{commit}")" = "$GAME_REVISION"
+          # The packaging branch may introduce only its wrapper and workflow.
+          git diff --name-only "$GAME_REVISION" HEAD | while IFS= read -r p; do
+            case "$p" in packaging/ios/*|.github/workflows/highway-ios.yml) ;; *) echo "Unexpected difference: $p"; exit 1;; esac
+          done
+          git worktree add --detach "$RUNNER_TEMP/highway-source" "$GAME_REVISION"
+          cd "$RUNNER_TEMP/highway-source"
+          test "$(git rev-parse HEAD)" = "$GAME_REVISION"
+          npm ci
+          GITHUB_SHA="$GAME_REVISION" npm run build
+          node scripts/offline.mjs --check
+          git diff --exit-code
+      - name: Generate the isolated application
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          npm ci --prefix packaging/ios
+          bash packaging/ios/prepare.sh "$RUNNER_TEMP/highway-source"
+      - name: Build unsigned physical iPhone app
+        working-directory: packaging/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/highway-device" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/highway-spm" \
+            CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            ARCHS=arm64 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+      - name: Verify the native bundle and package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/highway-device/Build/Products/Release-iphoneos/App.app"
+          PLIST="$APP/Info.plist"
+          test -f "$PLIST"
+          EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PLIST")"
+          test -f "$APP/$EXE"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = io.github.triple6xseven.highway
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$PLIST")" = 'Highway Afterglow'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST")" = 16.0
+          xcrun lipo "$APP/$EXE" -verify_arch arm64
+          test ! -f "$APP/embedded.mobileprovision"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/delivery"
+          python3 packaging/ios/verify_bundle.py "$RUNNER_TEMP/highway-source/dist" "$APP/public" "$RUNNER_TEMP/delivery/WEB-ASSETS.sha256"
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/Highway Afterglow.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/delivery/Highway-Afterglow-unsigned.ipa" Payload)
+          unzip -tq "$RUNNER_TEMP/delivery/Highway-Afterglow-unsigned.ipa"
+          (cd "$RUNNER_TEMP/delivery" && shasum -a 256 Highway-Afterglow-unsigned.ipa > SHA256SUMS)
+          printf '%s\n' "$GAME_REVISION" > "$RUNNER_TEMP/delivery/SOURCE-REVISION.txt"
+          cat "$RUNNER_TEMP/delivery/SHA256SUMS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Highway-Afterglow-unsigned-2bb35b1
+          path: ${{ runner.temp }}/delivery/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build and launch an iPhone Simulator smoke
+        working-directory: packaging/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/highway-simulator" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/highway-spm" \
+            CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=16.0 build
+          APP="$RUNNER_TEMP/highway-simulator/Build/Products/Debug-iphonesimulator/App.app"
+          mkdir -p "$RUNNER_TEMP/simulator-evidence"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for ds in devices.values() for d in ds if d.get("isAvailable") and d["name"].startswith("iPhone")) )')"
+          echo "Simulator ID: $DEVICE"
+          xcrun simctl boot "$DEVICE"
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" io.github.triple6xseven.highway
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/simulator-evidence/launch.png"
+          test -s "$RUNNER_TEMP/simulator-evidence/launch.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Highway-iPhone-Simulator-smoke
+          path: ${{ runner.temp }}/simulator-evidence/
+          if-no-files-found: warn
+          retention-days: 7
