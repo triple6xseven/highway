@@ -86,22 +86,43 @@ struct CityStockTerrainUniforms {
     // atmosphere sample (raw source Double: 0.017502776179873857). Not an
     // underwater/caustic/weather expansion and not a rounded-up limit.
     static let maximumClearHeliosChaseSubmerged=Float(bitPattern:0x3c8f61fb)
+    // The pinned original canonical four-tile palette has continuous
+    // upper < .1217: exact 3m source lattice < .089 plus outward rational
+    // coordinate derivative bounds .0051/m and .0058/m. The chosen Float32
+    // .122 admission is still strictly below the stock .15 caustic branch.
+    // This is a conservative envelope, NOT the observed source maximum.
+    static let maximumClearHeliosFourTileSubmerged:Float=0.122
     let vectors:[SIMD4<Float>]
-    init(_ values:[[Float]])throws {try self.init(values,clearHeliosChase:false)}
+    init(_ values:[[Float]])throws {try self.init(values,maximumSubmerged:0.01,requiresClear:false)}
     /// Explicit separately qualified source lane. The stage must already
     /// own the genuine current clear atmosphere and camera receipt; this
     /// constructor only checks the bounded stock material ABI. No clamping,
     /// new field, state or implicit widening of the legacy initializer.
-    static func clearHeliosChase(_ values:[[Float]])throws->Self {try .init(values,clearHeliosChase:true)}
-    private init(_ values:[[Float]],clearHeliosChase:Bool)throws {
+    static func clearHeliosChase(_ values:[[Float]])throws->Self {try .init(values,maximumSubmerged:maximumClearHeliosChaseSubmerged,requiresClear:true)}
+    /// Additional explicitly named qualification for the canonical four
+    /// tiles, genuine current clear fixed mobile Eco reduced-motion Chase.
+    /// The caller must own the live source pose/material capability; raw
+    /// ABI data is not itself authority. No wrapping foreign coordinates,
+    /// other quality, climate, water/abyss effects, or arbitrary widening.
+    static func clearHeliosFourTileChase(_ values:[[Float]],sourceX x:Double,sourceZ z:Double)throws->Self {
+        guard x.isFinite,z.isFinite,x>=(-120),x<120,z>=0,z<240 else{throw CityStockTerrainError.unsupported}
+        let admitted=try Self(values,maximumSubmerged:maximumClearHeliosFourTileSubmerged,requiresClear:true),w=admitted.vectors
+        guard w[0].w==0,(1...5).allSatisfy({w[$0].w==0}),w[4] == .zero,
+              w[7]==SIMD4<Float>(0.64,10.6,0,0),w[8] == .zero,
+              (0...1).contains(w[9].x),w[9].y==0,w[9].z==0,w[9].w==0,
+              w[13].x==Float(292+172*0.08),w[13].y==Float(660.04),
+              w[14]==SIMD4<Float>(0,0,0,38),w[15] == .zero else{throw CityStockTerrainError.unsupported}
+        return admitted
+    }
+    private init(_ values:[[Float]],maximumSubmerged:Float,requiresClear:Bool)throws {
         guard values.count==Self.vectorCount,values.allSatisfy({$0.count==4 && $0.allSatisfy{$0.isFinite}})else{throw CityStockTerrainError.uniform}
         let w=values.map{SIMD4<Float>($0)}
         guard w[0].x.magnitude<=10_000_000,w[0].z.magnitude<=10_000_000,w[0].y.magnitude<=100_000,
               (1...5).allSatisfy({i in (0..<3).allSatisfy{(0...1).contains(w[i][$0])}}),
               (0..<4).allSatisfy({(0...1).contains(w[10][$0])}),w[11] == .zero,
               (0...1_000_000).contains(w[12].x),(0...1_000_000).contains(w[12].y),
-              (0...(clearHeliosChase ? Self.maximumClearHeliosChaseSubmerged:0.01)).contains(w[12].z),w[12].w==0,
-              !clearHeliosChase || w[10] == .zero,
+              (0...maximumSubmerged).contains(w[12].z),w[12].w==0,
+              !requiresClear || w[10] == .zero,
               (1...2160).contains(w[13].x),(1...2160).contains(w[13].y),(0...1).contains(w[13].z),w[13].w==0,
               (0...1).contains(w[14].x),(0...100).contains(w[14].y),(0...1).contains(w[14].z),(0...2160).contains(w[14].w),
               (0...1).contains(w[15].x),(0...1).contains(w[15].y),w[15].z==0,w[15].w==0,
