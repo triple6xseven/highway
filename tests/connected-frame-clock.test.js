@@ -27,3 +27,18 @@ test('connected fixture delivers actual callbacks, fixes only maneuver deltas, a
   assert.ok(Math.abs(seen[9]-seen[8]-700)<1e-8,'subsequent measurement keeps actual >500ms gap')
   assert.throws(()=>host.connectedFrameClock.interrupt(),/fixed/)
 })
+
+
+test('bounded local-drive fixture may use 100ms timestamps without changing wall gaps outside the fixture',()=>{
+  const callbacks=[],seen=[]
+  const host={requestAnimationFrame(fn){callbacks.push(fn);return callbacks.length}}
+  installConnectedFrameClock(host)
+  const frame=now=>{host.requestAnimationFrame(t=>seen.push(t));callbacks.splice(0).forEach(fn=>fn(now))}
+  frame(100);frame(700)
+  host.connectedFrameClock.fixed(true,100)
+  frame(1400);frame(2100);frame(2800)
+  host.connectedFrameClock.fixed(false)
+  frame(3500)
+  assert.deepEqual(seen,[100,700,800,900,1000,1700])
+  for(const ms of [0,-1,101,600,Infinity,NaN])assert.throws(()=>host.connectedFrameClock.fixed(true,ms),/bounded/)
+})
