@@ -1,0 +1,58 @@
+{
+  "alias": "Highway-Afterglow-WKWebView-latest-unsigned.ipa",
+  "bundle_id": "io.github.triple6xseven.highway",
+  "bytes": 4265059,
+  "ci": "https://github.com/triple6xseven/highway/actions/runs/52239558870/attempts/1",
+  "game_sha": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "game_tree": "815ef06854eda7bf56ba400b804e19a02ec5a24c",
+  "minimum_ios": "16.0",
+  "physical_device_verified": false,
+  "previous_ipa_sha256": "064834d6d7f3ddf30cafa8fb1f05b28f686b6035da1f9a3adf8520033b51ebdf",
+  "previous_source_sha": "d64b2bb9a18bbbbaabd312b60bbf151cf4d92779",
+  "qualification": "locked-web-assets-arm64-device-bundle-and-real-landscape-simulator-diagnostic-journal",
+  "qualification_receipt": {
+    "bundle_audit_sha256": "8e6c990318fbeae95b8d178002fef6a63c018b35dbb8374abf7288817ae8f6eb",
+    "candidate": {
+      "artifacts": {
+        "device": {
+          "bytes": 4222609,
+          "id": 18027198573,
+          "name": "Highway-Afterglow-WKWebView-9c9b605-diagnostics-7f48138ee7d418471c6637b3b7ac42daf5f570fa-unsigned",
+          "sha256": "f2fd3b1c429489a0b6ea5ff9bcdce34907a43b03b62bd700d1c5bab83de84015"
+        },
+        "simulator": {
+          "bytes": 4104518,
+          "id": 18028940353,
+          "name": "Highway-iPhone-Simulator-smoke",
+          "sha256": "098f7e6f730812d18b747b520dbda9ef9eda1e60c681679d34aa925bc68f72ea"
+        }
+      },
+      "attempt": 1,
+      "job_id": 161545682215,
+      "run_id": 52239558870,
+      "source_ref": "refs/heads/dot/ios-wrapper-diagnostics-20261228",
+      "source_sha": "7f48138ee7d418471c6637b3b7ac42daf5f570fa",
+      "workflow_id": 470896241
+    },
+    "game_sha": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+    "game_tree": "815ef06854eda7bf56ba400b804e19a02ec5a24c",
+    "ipa_bytes": 4265059,
+    "ipa_sha256": "01730d4434c243097a82b559d98fad8f7beb7f6979fcaf828ca1c2a8526520d8",
+    "qualification": "locked-web-assets-arm64-device-bundle-and-real-landscape-simulator-diagnostic-journal",
+    "schema": 1,
+    "simulator": {
+      "journal_events": 69,
+      "journal_sha256": "20a91efc33d6f8e0a1a11e1a8e3b6ad70e2cba045796d045cab1a4a38a5f242b",
+      "landscape_sha256": "c6dc09d50aa3b6d27da1e54450493a555ec8b47f66103993effe594057fb3544",
+      "ready_samples": 62,
+      "web_asset_count": 62
+    },
+    "spm_sha": "569aa206ea1f05715ee02dadd70301c969b3fe38"
+  },
+  "schema": 1,
+  "sha256": "01730d4434c243097a82b559d98fad8f7beb7f6979fcaf828ca1c2a8526520d8",
+  "signed": false,
+  "source_ref": "refs/heads/dot/ios-wrapper-diagnostics-20261228",
+  "source_sha": "7f48138ee7d418471c6637b3b7ac42daf5f570fa",
+  "versioned_file": "Highway-Afterglow-WKWebView-9c9b605-diagnostics-7f48138ee7d418471c6637b3b7ac42daf5f570fa-unsigned.ipa"
+}
