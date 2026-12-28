@@ -319,7 +319,7 @@ private final class StageController: UIViewController {
             candidate.routeName=asset.route.name;candidate.vehicleName=asset.vehicle.name
             candidate.replayDuration=asset.frames.last?.t ?? 0;candidate.replayInitialSpeed=asset.frames.first?.speed ?? 0
             if generation.mode == .zxcSportPractice {
-                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true);candidate.binding=binding
+                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true);candidate.binding=binding
                 guard asset.vehicle.id==binding.vehicleID,asset.vehicle.name==binding.vehicleName else { throw StageSetupFailure.wrongPracticeAsset }
                 let controls=NativeArrowTouchSurface(frame:.zero);candidate.controls=controls
                 view.insertSubview(controls,aboveSubview:metal);pinToStage(controls)
