@@ -195,8 +195,8 @@ enum FrameChecks {
         let before = a.snapshot.ride
         let stop = a.frame(at: 3.0 / 120 + 1.00001, lease: l)
         try require(stop.disposition == .interrupted && stop.state.interruption == .longInterval &&
-                    stop.state.ride == before && stop.command == nil && stop.state.interruptions == 1 &&
-                    stop.state.fractionalTicks == 0 && a.frameLease == nil, "long interval catch-up")
+                    stop.discardedGapSeconds == nil && stop.state.ride == before && stop.command == nil && stop.state.interruptions == 1 &&
+                    stop.state.fractionalTicks == 0 && stop.state.discardedForegroundGaps == 0 && a.frameLease == nil, "long interval catch-up")
         try require(a.frame(at: .nan, lease: l).disposition == .ignored && a.snapshot == stop.state,
                     "stale invalid callback altered interruption")
         try require(a.resume(), "explicit interruption recovery")
@@ -204,6 +204,154 @@ enum FrameChecks {
         try require(fresh != l && a.frame(at: 50_000, lease: fresh).disposition == .baseline && a.snapshot.ride == before,
                     "fresh interruption baseline retained elapsed debt")
         try require(a.snapshot.interruptions == 1 && a.snapshot.interruption == nil, "interruption diagnostic")
+    }
+
+    static func foregroundGapPolicy() throws {
+        let c = try config()
+        let a = try GroundedRideFrameAdapter(vehicleID: 31, configuration: c,
+                                             foregroundGapPolicy: .discardForegroundInterval)
+        var direct = try GroundedCanyonRide(vehicleID: 31, configuration: c)
+        let route = try CanyonPassRoute(mode: c.drivetrainMode)
+        let originalLease = try lease(a)
+        func rejectPolicy(_ id: Int, _ cfg: GroundedPassConfiguration) throws {
+            do {
+                _ = try GroundedRideFrameAdapter(vehicleID: id, configuration: cfg,
+                                                  foregroundGapPolicy: .discardForegroundInterval)
+                throw Failure("foreground gap policy admitted outside ZXC Sport practice")
+            } catch GroundedFrameError.unsupportedGapPolicy { }
+        }
+        try rejectPolicy(1,c)
+        try rejectPolicy(31,config("pro"))
+        try rejectPolicy(31,config("noobies"))
+        try rejectPolicy(31,GroundedPassConfiguration(handling: "sport", ruleset: GroundedPassConfiguration.ruleset,
+                       scope: "standalone-pass", stock: true, practice: false, resolvedRailHistory: true))
+        try rejectPolicy(31,GroundedPassConfiguration(handling: "sport", ruleset: GroundedPassConfiguration.ruleset,
+                       scope: "standalone-pass", stock: true, resolvedRailHistory: false))
+
+        // The direct ride receives ONLY actual freshly scheduled command
+        // ticks. Compare the complete state and pose after each step; no
+        // catch-up/touch replay/reconstructed pose can satisfy this check.
+        func sample(_ timestamp: Double, _ l: GroundedFrameLease, _ raw: NativeArrowCommand,
+                    _ why: String, ticks: Int = 1) throws {
+            let f = a.frame(at: timestamp, lease: l)
+            try require(f.discardedGapSeconds == nil && f.command == raw && f.scheduledTicks == ticks &&
+                        f.attemptedTicks == ticks && f.committedTicks == ticks && f.disposition == .advanced,
+                        why + " actual fresh allocated/committed ticks")
+            let command = PassAssistCommand(steer: raw.steer, throttle: raw.throttle, brake: raw.brake,
+                                            handbrake: raw.handbrake, nitro: raw.nitro)
+            for _ in 0..<ticks {
+                let receipt = direct.step(command)
+                try require(receipt.disposition == .advanced, why + " direct admitted tick")
+            }
+            try projection(f.state,direct.snapshot,route,why)
+        }
+        func gap(_ timestamp: Double, after previous: Double, _ l: GroundedFrameLease, _ why: String) throws {
+            let before = a.snapshot, f = a.frame(at: timestamp, lease: l)
+            try require(timestamp - previous > 0.5 && f.disposition == .schedulerGap &&
+                        f.discardedGapSeconds == timestamp - previous && f.command == nil &&
+                        f.scheduledTicks == 0 && f.attemptedTicks == 0 && f.committedTicks == 0,
+                        why + " interval was not discarded without sampling")
+            try require(a.frameLease == l && f.state.phase == .driving && f.state.foreground && f.state.focused &&
+                        f.state.ride == before.ride && f.state.pose == before.pose && f.state.input == before.input &&
+                        f.state.interruption == nil && f.state.terminal == nil && f.state.fractionalTicks == 0 &&
+                        f.state.interruptions == before.interruptions + 1 &&
+                        f.state.discardedForegroundGaps == before.discardedForegroundGaps + 1 && !a.resume(),
+                        why + " changed explicit live owner, physics, touch ownership or clock count")
+            try projection(f.state,direct.snapshot,route,why)
+        }
+        let pedal = try touch(a,.gas,originalLease)
+        try require(a.frame(at: 0, lease: originalLease).disposition == .baseline, "gap setup baseline")
+        let fraction = a.frame(at: 1.0 / 240, lease: originalLease)
+        try require(fraction.disposition == .idle && fraction.state.fractionalTicks == 0.5 &&
+                    fraction.command == nil, "gap setup accumulated half tick without sample")
+        try gap(2,after:1.0/240,originalLease,"first foreground gap while held before launch")
+        let rebased = a.frame(at: 2, lease: originalLease)
+        let fractionalFresh = a.frame(at: 2 + 1.0/240, lease: originalLease)
+        try require(rebased.disposition == .idle && rebased.state.fractionalTicks == 0 && rebased.command == nil &&
+                    fractionalFresh.disposition == .idle && fractionalFresh.command == nil &&
+                    fractionalFresh.state.ride == direct.snapshot,
+                    "old fraction/time debt carried into the rebased frame")
+        try sample(2 + 1.0/120,originalLease,gas,"same authentic held pedal after rebase")
+        // A genuine release of an already sampled held pedal survives a
+        // missed scheduler interval; no old sampled Gas command is reused.
+        a.end(pedal,terminal:.ended,lease:originalLease)
+        try gap(12,after:2+1.0/120,originalLease,"prolonged foreground gap after actual release")
+        try sample(12+1.0/120,originalLease,.neutral,"fresh frame after real release")
+        // A real unsampled ordinary tap preserves its existing reducer
+        // semantics: pending until ONE fresh positive-tick command sample.
+        let tap = try touch(a,.gas,originalLease)
+        a.end(tap,terminal:.ended,lease:originalLease)
+        try gap(30,after:12+1.0/120,originalLease,"unsampled ordinary tap across foreground gap")
+        try sample(30+1.0/120,originalLease,gas,"genuine pending tap consumed once")
+        try sample(30+2.0/120,originalLease,.neutral,"no old tap or sampled command replay")
+        // A real ongoing swipe is not cancelled or synthesized by a mere
+        // scheduler gap on the same eligible foreground lease.
+        let lock = try touch(a,.gasLock,originalLease)
+        a.move(lock,to:.init(x:120,y:70),lease:originalLease)
+        try require(a.snapshot.input.gasLockArming && !a.snapshot.input.gasLocked,"provisional lock setup")
+        try gap(60,after:30+2.0/120,originalLease,"same physical provisional swipe ownership")
+        a.end(lock,terminal:.ended,at:.init(x:120,y:70),lease:originalLease)
+        try require(a.snapshot.input.gasLocked && !a.snapshot.input.gasLockArming,"real completion latches only after gap")
+        try sample(60+1.0/120,originalLease,gas,"intentional same-owner Gas Lock")
+        try require(a.begin(.gasLock,at:pad,lease:originalLease) == nil && !a.snapshot.input.gasLocked,
+                    "real unlock retained across scheduler policy")
+        let admittedEdge = 60+1.0/120+0.5
+        try sample(admittedEdge,originalLease,.neutral,"exact original half-second admitted bound",ticks:60)
+        try gap(1000,after:admittedEdge,originalLease,"very long finite foreground interval discarded, not compressed")
+
+        // Real coordinate invalidation and disabled lifecycle are still
+        // independent gates. A scheduler gap cannot activate a stale lease,
+        // restore a retired tap, or resume a suspended scene.
+        a.layoutChanged(coordinatesInvalidated:true,lease:originalLease)
+        let rotated = try lease(a), rotatedBefore = a.snapshot
+        try require(rotated != originalLease && a.frame(at:50000,lease:originalLease).disposition == .ignored &&
+                    a.snapshot == rotatedBefore,"stale epoch attempted foreground rebase")
+        try require(a.frame(at:0,lease:rotated).disposition == .baseline,"new coordinate epoch baseline")
+        a.backgrounded(); a.focusLost()
+        let paused = a.snapshot
+        try require(paused.phase == .paused && a.frameLease == nil &&
+                    a.frame(at:99999,lease:rotated).disposition == .ignored && a.snapshot == paused &&
+                    !a.resume(), "real background/focus cannot take foreground discard path")
+        a.foregrounded(); try require(!a.resume(), "independent focus gate under scheduler policy")
+        a.focusGained(); try require(a.snapshot.phase == .paused && a.frameLease == nil && a.resume(),"explicit resume after real lifecycle")
+        let resumed = try lease(a)
+        try require(a.frame(at:900,lease:resumed).disposition == .baseline,"resume clock does not catch up")
+        try gap(902,after:900,resumed,"new explicit foreground epoch may discard a missed scheduler interval")
+        let count = a.snapshot.interruptions, gapCount = a.snapshot.discardedForegroundGaps
+        let beforeBackward = a.snapshot.ride
+        let backward = a.frame(at:901,lease:resumed)
+        try require(backward.disposition == .interrupted && backward.discardedGapSeconds == nil &&
+                    backward.state.interruption == .reversedTimestamp && backward.state.ride == beforeBackward &&
+                    backward.state.interruptions == count + 1 && backward.state.discardedForegroundGaps == gapCount && a.frameLease == nil,
+                    "negative time cannot use foreground discard policy")
+        try require(a.resume(), "explicit invalid-time recovery")
+        let invalid = try lease(a)
+        let bad = a.frame(at:.nan,lease:invalid)
+        try require(bad.disposition == .interrupted && bad.discardedGapSeconds == nil &&
+                    bad.state.interruption == .invalidTimestamp && a.frameLease == nil && bad.state.ride == beforeBackward &&
+                    bad.state.interruptions == count + 2 && bad.state.discardedForegroundGaps == gapCount,
+                    "non-finite time cannot use foreground discard policy")
+        try a.reset()
+        try require(a.snapshot.phase == .paused && a.snapshot.interruptions == 0 &&
+                    a.snapshot.discardedForegroundGaps == 0 && a.frameLease == nil,
+                    "new practice must clear discarded interval diagnostics and stay paused")
+
+        // A genuine unsupported physical stop is not a missed scheduler
+        // interval and cannot be bypassed with a later valid timestamp.
+        let b = try GroundedRideFrameAdapter(vehicleID:31,configuration:c,foregroundGapPolicy:.discardForegroundInterval)
+        let terminalLease = try lease(b)
+        _ = try touch(b,.gas,terminalLease)
+        _ = b.frame(at:0,lease:terminalLease)
+        let launched = b.frame(at:1.0/120,lease:terminalLease)
+        try require(launched.committedTicks == 1,"terminal loaded launch setup")
+        _ = try touch(b,.brake,terminalLease)
+        let stop = b.frame(at:2.0/120,lease:terminalLease)
+        guard case .ride(let receipt)? = stop.state.terminal else { throw Failure("missing unsupported physical terminal") }
+        try require(stop.disposition == .terminal && receipt.disposition == .unsupportedComponent &&
+                    stop.state.ride == launched.state.ride && stop.discardedGapSeconds == nil && b.frameLease == nil,
+                    "physical terminal confused with scheduler gap")
+        try require(b.frame(at:1_000_000,lease:terminalLease).disposition == .ignored &&
+                    b.snapshot == stop.state && !b.resume(),"terminal lease resurrected by later forward timestamp")
     }
 
     static func lifecycle() throws {
@@ -414,9 +562,9 @@ enum FrameChecks {
                 try variedRide(id, handling)
             }
         }
-        try tapAndBounds(); try lifecycle(); try timestampRefusals()
+        try tapAndBounds(); try foregroundGapPolicy(); try lifecycle(); try timestampRefusals()
         let reverseKaido = try terminalReverse(1), reverseZxc = try terminalReverse(31)
         try terminalTakeoffAndLineLock()
-        print("PASS grounded frame owner: \(deterministic) exact cross-rate trajectories, six varied touch traces, bounded clock, stale-owner/reset/lifecycle guards, reverse stops \(reverseKaido)/\(reverseZxc), takeoff 321, unsupported two-pedal 2")
+        print("PASS grounded frame owner: \(deterministic) exact cross-rate trajectories, six varied touch traces, bounded clock, scoped foreground scheduler gap discard, stale-owner/reset/lifecycle guards, reverse stops \(reverseKaido)/\(reverseZxc), takeoff 321, unsupported two-pedal 2")
     }
 }

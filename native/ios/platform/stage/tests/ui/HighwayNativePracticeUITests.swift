@@ -241,16 +241,20 @@ final class HighwayNativePracticeUITests: XCTestCase {
         }
         let afterGas = try readTelemetry()
         try require((2...80).contains(afterGas.deciseconds) && afterGas.kmh >= 10, "Short grounded accelerator witness missing")
+        // Preserve the actual positive sample even if a later awaited mode
+        // fails; this needs no additional app/AX reads during driving.
+        print("NATIVE_PRACTICE_UI_GAS_HOLD \(afterGas)")
         // Exercise the real right-arrow while moving, with a short hold
         // to stay inside the grounded route. The HUD has no yaw or lateral
         // channel: this asserts input dispatch and continued committed
         // time/speed, not a fabricated numeric steering-angle witness.
         touches.steer.press(forDuration: 0.28)
-        try waitFor("Moving steer did not leave the live session advancing", timeout: 2) {
+        try waitFor("Moving steer did not leave the live session advancing after gas \(afterGas)", timeout: 2) {
             guard self.label(self.mode) == Self.driving, let t = Telemetry(self.label(self.telemetry)) else { return false }
             return t.deciseconds > afterGas.deciseconds && t.kmh > 0
         }
         let afterSteer = try readTelemetry()
+        print("NATIVE_PRACTICE_UI_MOVING_STEER \(afterSteer)")
         touches.pause.tap()
         try waitFor("Explicit Pause did not freeze the live session", timeout: 5) {
             self.label(self.mode) == Self.paused && self.hasReadyAction(self.play, "Resume offline practice")

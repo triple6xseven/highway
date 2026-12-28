@@ -149,6 +149,7 @@ private final class StageController: UIViewController {
     private var headingWidth:NSLayoutConstraint?
     private var lastDecisecond = -1,lastKmh = -1
     private let layoutLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"layout")
+    private let clockLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"practice-clock")
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
     private let ink=UIColor(red:0.98,green:0.95,blue:0.99,alpha:1)
@@ -512,8 +513,10 @@ private final class StageController: UIViewController {
         // reject stale epochs. Real renderer backpressure cannot swallow a
         // touch release or skip the physics/input owner clock.
         let frame=binding.frame(at:link.timestamp,lease:lease)
-        // Healthy committed/idle ticks already passed the binding's actual
-        // eligibility check. Only changed owner phase or ignored dispatch
+        logPracticeClockEvent(frame)
+        // Healthy committed/idle ticks and an already discarded foreground
+        // scheduler gap passed the binding's actual eligibility check. Only
+        // changed owner phase or ignored dispatch
         // requires a stage transition observation; no per-frame duplicate
         // UIKit layout measurements or HUD refresh churn.
         let effects:[NativeStageEffect]
@@ -526,6 +529,24 @@ private final class StageController: UIViewController {
             apply(effects);binding.refreshPresentation()
             updateTelemetry(seconds:frame.state.pose.t,speed:frame.state.pose.speed)
             requestFrozenFrame(current)
+        }
+    }
+    private func logPracticeClockEvent(_ frame:GroundedRideFrame) {
+        if frame.disposition == .schedulerGap,let gap=frame.discardedGapSeconds,
+           gap.isFinite,gap>GroundedRideFrameAdapter.maxDeltaSeconds {
+            // Actual discarded callback interval, NOT a measured GPU cost,
+            // FPS, or cause attribution. First four and then powers of two
+            // bound the logging even if a long-running device keeps lagging.
+            let count=frame.state.discardedForegroundGaps
+            if count > 0 && (count <= 4 || count.nonzeroBitCount == 1) {
+                let milliseconds=Int(gap*1000),ticks=frame.state.ride.history.ticks
+                clockLog.notice("NATIVE_RESTRICTED_PRACTICE_SCHEDULER_GAP discarded_ms=\(milliseconds, privacy: .public) count=\(count, privacy: .public) committed_ticks=\(ticks, privacy: .public)")
+            }
+        } else if frame.state.phase == .interrupted,let interruption=frame.state.interruption {
+            // A malformed/reversed clock still requires deliberate Resume.
+            // Distinguish that real interruption from recoverable lateness.
+            let reason=String(describing:interruption)
+            clockLog.error("NATIVE_RESTRICTED_PRACTICE_CLOCK_INTERRUPTED reason=\(reason, privacy: .public)")
         }
     }
     private func hudTick(_ run:NativeStageRun) {

@@ -23,9 +23,20 @@ enum GroundedFrameTerminal: Equatable {
 
 enum GroundedFrameDisposition: Equatable {
     case baseline, idle, waiting, advanced, ignored, interrupted, terminal
+    /// The explicitly admitted live foreground owner missed a scheduler
+    /// interval. It remains driving; zero physics ticks/input samples ran.
+    case schedulerGap
 }
 
-enum GroundedFrameError: Error, Equatable { case invalidPose, inactiveOwner }
+/// The default retains the original strict development interruption policy.
+/// Only the explicitly selected, restricted ZXC Sport offline practice
+/// owner may discard an actual finite forward foreground scheduler gap.
+/// This is not a new physics mode, background inference, or resume action.
+enum GroundedForwardGapPolicy: Equatable {
+    case interrupt, discardForegroundInterval
+}
+
+enum GroundedFrameError: Error, Equatable { case invalidPose, inactiveOwner, unsupportedGapPolicy }
 
 /// Ground-level renderer-independent projection of the last committed
 /// grounded physics state; X right at the start, Y up, forward -Z. World
@@ -72,6 +83,9 @@ struct GroundedRideFrameState: Equatable {
     let foreground, focused: Bool
     let interruption: GroundedFrameInterruption?
     let interruptions: Int
+    // Subset of TickClock discontinuities that the explicit foreground
+    // policy discarded without pausing. Retained for this same ride only.
+    let discardedForegroundGaps: Int
     let terminal: GroundedFrameTerminal?
     // Diagnostic only; not a pose interpolation input or a game timer.
     let fractionalTicks: Double
@@ -87,6 +101,9 @@ struct GroundedRideFrame: Equatable {
     let disposition: GroundedFrameDisposition
     let scheduledTicks, attemptedTicks, committedTicks: Int
     let command: NativeArrowCommand?
+    // Present only for an explicitly discarded finite foreground interval.
+    // Diagnostic seconds, not physics time or retroactive input credit.
+    let discardedGapSeconds: Double?
 }
 
 /// Development-only owner of one admitted stock, clear, standalone Canyon
@@ -98,6 +115,7 @@ final class GroundedRideFrameAdapter {
     static let maxDeltaSeconds = 0.5 // original TickClock admission limit
     static let maxMonotonicSeconds = 1_000_000_000.0
     private let configuration: GroundedPassConfiguration
+    private let foregroundGapPolicy: GroundedForwardGapPolicy
     private let route: CanyonPassRoute
     private var ride: GroundedCanyonRide
     private var input = LandscapeArrowInput()
@@ -107,6 +125,7 @@ final class GroundedRideFrameAdapter {
     private var pose: GroundedRidePose
     private var foreground = true, focused = true
     private var interruption: GroundedFrameInterruption?
+    private var discardedForegroundGaps = 0
     private var terminal: GroundedFrameTerminal?
     private(set) var frameLease: GroundedFrameLease?
 
@@ -119,16 +138,25 @@ final class GroundedRideFrameAdapter {
                            gasLockProgress: input.gasLockProgress, liveCount: input.liveCount),
               ride: ride.snapshot, foreground: foreground, focused: focused,
               interruption: interruption, interruptions: clock.interruptions,
-              terminal: terminal, fractionalTicks: clock.remainder)
+              discardedForegroundGaps: discardedForegroundGaps, terminal: terminal, fractionalTicks: clock.remainder)
     }
 
-    init(vehicleID: Int, configuration: GroundedPassConfiguration) throws {
+    init(vehicleID: Int, configuration: GroundedPassConfiguration,
+         foregroundGapPolicy: GroundedForwardGapPolicy = .interrupt) throws {
+        // Explicitly scope this opt-in to the qualified primary live route.
+        // Replay, other vehicle/handling experiments and all legacy default
+        // adapter call sites keep their existing interruption contract.
+        if foregroundGapPolicy == .discardForegroundInterval {
+            guard vehicleID == 31, configuration.handling == .sport,
+                  configuration.practice, configuration.resolvedRailHistory
+            else { throw GroundedFrameError.unsupportedGapPolicy }
+        }
         // Construct both against the same typed mode; do not silently
         // replace an invalid/unsupported requested configuration.
         let route = try CanyonPassRoute(mode: configuration.drivetrainMode)
         let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration)
         let pose = try GroundedRidePose(route: route, snapshot: ride.snapshot)
-        self.configuration = configuration; self.route = route
+        self.configuration = configuration; self.foregroundGapPolicy = foregroundGapPolicy; self.route = route
         self.ride = ride; self.pose = pose
         input.beginRide(); frameLease = GroundedFrameLease()
     }
@@ -210,7 +238,7 @@ final class GroundedRideFrameAdapter {
         let nextPose = try GroundedRidePose(route: route, snapshot: next.snapshot)
         let canDrive = foreground && focused && (phase == .driving || phase == .terminal)
         ride = next; pose = nextPose; terminal = nil; interruption = nil
-        discardFrameTime(); clock = TickClock()
+        discardFrameTime(); clock = TickClock(); discardedForegroundGaps = 0
         // Keep the SAME reducer instance so serial receipts from previous
         // rides cannot become valid again after the reset.
         input.beginRide()
@@ -225,9 +253,11 @@ final class GroundedRideFrameAdapter {
 
     private func result(_ disposition: GroundedFrameDisposition, scheduled: Int = 0,
                         attempted: Int = 0, committed: Int = 0,
-                        command: NativeArrowCommand? = nil) -> GroundedRideFrame {
+                        command: NativeArrowCommand? = nil,
+                        discardedGapSeconds: Double? = nil) -> GroundedRideFrame {
         .init(state: snapshot, disposition: disposition, scheduledTicks: scheduled,
-              attemptedTicks: attempted, committedTicks: committed, command: command)
+              attemptedTicks: attempted, committedTicks: committed, command: command,
+              discardedGapSeconds: discardedGapSeconds)
     }
 
     private func interrupt(_ reason: GroundedFrameInterruption) -> GroundedRideFrame {
@@ -248,8 +278,11 @@ final class GroundedRideFrameAdapter {
     /// dt. First frame of every lease establishes baseline only. A stale
     /// lease does NOTHING, even if its timestamp is invalid or far ahead.
     /// Exact TickClock admits at most 60 steps from a single valid interval.
-    /// An actual >0.5 s gap, backwards/non-finite timestamp interrupts and
-    /// discards all pending time. No compressed simulation or silent skip.
+    /// Backward/invalid timestamp always interrupts. The original default
+    /// also interrupts a >0.5 s gap. The restricted explicit foreground
+    /// policy discards just that missed forward interval and re-baselines
+    /// the same owner without sampling input or advancing physics. Actual
+    /// lifecycle loss still revokes the lease before this call can enter.
     func frame(at monotonicSeconds: Double, lease: GroundedFrameLease) -> GroundedRideFrame {
         guard accepts(lease) else { return result(.ignored) }
         guard monotonicSeconds.isFinite, monotonicSeconds >= 0,
@@ -262,6 +295,19 @@ final class GroundedRideFrameAdapter {
         let elapsed = monotonicSeconds - last
         let due = clock.add(elapsed)
         guard due >= 0 else {
+            if foregroundGapPolicy == .discardForegroundInterval,
+               elapsed.isFinite, elapsed > Self.maxDeltaSeconds {
+                // accepts(lease) has already proved same driving foreground
+                // and focused epoch. TickClock has already discarded its
+                // fractional credit and counted this discontinuity. Do not
+                // add it twice, replace the lease, pause the input owner,
+                // or infer a new user command. Actual held/released inputs
+                // continue through their genuine receipt lifecycle. The
+                // next valid frame sees only its new interval.
+                lastTimestamp = monotonicSeconds
+                discardedForegroundGaps += 1
+                return result(.schedulerGap, discardedGapSeconds: elapsed)
+            }
             return interrupt(elapsed < 0 ? .reversedTimestamp : .longInterval)
         }
         lastTimestamp = monotonicSeconds

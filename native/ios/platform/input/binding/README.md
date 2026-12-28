@@ -68,8 +68,16 @@ queued timestamps. A stale/foreign lease is refused by the actual owner;
 if the currently captured lease races an unavailable stage/scene/layout,
 eligibility is withdrawn before forwarding to the owner. No wall clock,
 frame interpolation, hidden physics batching, timer, direct command
-injection, input receipt queue, or automatic Resume. Use `snapshot`/frame
-state for read-only telemetry and `refreshPresentation()` outside of touch
+injection, input receipt queue, or automatic Resume. The one fixed bound
+practice owner explicitly selects `discardForegroundInterval`: a finite
+monotonic scheduler miss over 0.5 s, **while actual foreground, focus,
+layout and the same lease remain eligible**, discards that interval and
+fractional debt with a distinct `schedulerGap` frame receipt. It samples no
+input, commits no physics and creates no lease. Authentic held/release
+receipts retain their authority. Invalid/reversed timestamps still interrupt;
+a revoked background/focus/layout lease cannot enter this recovery path.
+Other raw frame-adapter callers retain the default strict gap policy.
+Use `snapshot`/frame state for read-only telemetry and `refreshPresentation()` outside of touch
 handler callbacks at bounded HUD/state refresh. In the actual stage, call
 that method after explicit pause/resume/reset or lifecycle transitions as
 well. The handler closure forwards only the **original** captured lease
@@ -89,10 +97,13 @@ layout model, and run independent composition tests:
 sh native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh --ios-sdk
 ```
 
-Five groups cover: refused startup/failed attachment and real HUD geometry
+Six groups cover: refused startup/failed attachment and real HUD geometry
 certification, six committed native physics ticks with exact direct
 restricted-lab state equality and pressure/steering/transfer/cancel/release
-commands, deliberate Gas Lock/explicit foreground+focus Resume/stale
+commands, explicit bound foreground scheduler-gap recovery (three exact
+direct commits, two discarded late intervals, held/released original
+receipts, no catch-up; negative invalid/reversed clocks and actual
+focus/background), deliberate Gas Lock/explicit foreground+focus Resume/stale
 leases, identical/moved/covered/recovered/changed coordinate geometry and
 fractional-clock retirement, fresh Reset/capture loss/detach/foreign lease
 and weak retired callback lifetime. The reference lab exists **only** in

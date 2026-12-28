@@ -1,7 +1,7 @@
 # Native grounded frame owner (development only)
 
-**Not wired to the app, scene, renderer, actual UIKit touch stream, scoring,
-replay, network or an IPA.** It composes the existing pinned current-stock
+**Core owner only, no automatic app/race activation, scoring, replay, network
+or release authority.** It composes the existing pinned current-stock
 `GroundedCanyonRide`, `TickClock`, exact `CanyonPassRoute` and the existing
 pure `LandscapeArrowInput` reducer. The underlying cumulative original-JS
 ride parity gate must qualify separately. No solver formula, component
@@ -9,11 +9,16 @@ state bound or oracle tolerance is changed.
 
 ## Ownership and boundary
 
-`GroundedRideFrameAdapter(vehicleID:configuration:)` owns exactly one
-native grounded clear Canyon standalone practice ride and one touch reducer.
-A supported `GroundedPassConfiguration` must explicitly allow the practice
-and resolved-rail scope, including current Sport/Pro/Noobies. There is no
-alternate mode substituted for an invalid configuration. Keep this final
+`GroundedRideFrameAdapter(vehicleID:configuration:foregroundGapPolicy:)`
+owns exactly one native grounded clear Canyon standalone practice ride and
+one touch reducer. A supported `GroundedPassConfiguration` must explicitly
+allow the practice and resolved-rail scope, including current
+Sport/Pro/Noobies. `foregroundGapPolicy` defaults to `.interrupt`, the
+original development contract; the separate `.discardForegroundInterval`
+policy is admitted only by an explicit construction of the restricted
+ZXC ID31 Sport offline practice with resolved rail history. Other vehicle,
+handling and default callers retain their previous interval behavior.
+There is no alternate mode substituted for an invalid configuration. Keep this final
 class on a single synchronous input/frame owner thread; it does not marshal
 callbacks, start a timer, acquire application/desktop control or mutate a
 rendering/physics object elsewhere. Scene/UI ownership must remain outside.
@@ -31,7 +36,8 @@ rendering/physics object elsewhere. Scene/UI ownership must remain outside.
 - `snapshot` is a read-only `GroundedRideFrameState`: phase, current exact
   world pose, input presentation (`gasLocked`, `gasLockArming`, progress,
   live owners and `manualDriveActive`), underlying mechanical ride snapshot,
-  interruption/terminal evidence and clock fraction. The renderer consumes
+  interruption/terminal evidence, clock fraction and the subset count of
+  explicitly discarded foreground scheduler intervals. The renderer consumes
   **pose only**. Never use physics snapshot/receipt as a result, score, or
   leaderboard proof. No score, event reward, telemetry or arbitrary state
   injection exists. Touch receipts are ephemeral, never logged/persisted.
@@ -42,10 +48,27 @@ rendering/physics object elsewhere. Scene/UI ownership must remain outside.
   to the existing exact `TickClock` (120 Hz, original 0...0.5 s interval
   bound). The caller must not provide wall dates, already-accumulated catch-up
   time or retag stale timestamps. At most 60 due fixed ticks per admitted
-  callback. The fraction accumulates across frames. No stopwatch or
-  protective-FPS threshold is introduced here; a >0.5 s, invalid or reversed
-  clock interval uses the existing accumulator's interruption contract,
-  discards all time/physical input, and reports `.interrupted` (no step).
+  callback. The fraction accumulates across frames. Invalid/nonfinite or
+  reversed time always uses the existing accumulator's interruption
+  contract, revoking the active lease, clearing physical input and
+  reporting `.interrupted` (no step). The default `.interrupt` policy
+  retains this exact behavior also for a finite forward interval >0.5 s.
+  The explicitly selected restricted ZXC Sport `.discardForegroundInterval`
+  policy treats such a missed scheduler interval differently: **only if
+  the exact same lease is still driving, foreground and focused**, the
+  existing TickClock rejects/counts the interval and discards its fractional
+  credit, then the adapter rebases its previous timestamp to this frame.
+  It reports `.schedulerGap` with exact `discardedGapSeconds`, zero allocated,
+  attempted or committed ticks, no sampled command, and increments the
+  `discardedForegroundGaps` subset of clock discontinuities. The same ride,
+  pose, physical touch reducer, active lease and `.driving` phase remain.
+  The next legitimate frame sees only its fresh elapsed interval. There
+  is no 60-tick clamp/catch-up, synthesized touch, replay of an old sampled
+  command, fake motion, or implicit Resume. A genuine held/released touch
+  or ordinary unsampled tap retains the existing receipt semantics. Actual
+  background, focus loss, coordinate invalidation, deliberate Pause and
+  terminal unsupported physics still revoke their leases normally and
+  cannot enter this foreground path.
 - For a due positive-tick frame, sample the reducer once and map its typed
   `NativeArrowCommand` fields directly to `PassAssistCommand`. Hold that
   exact immutable command for the currently allocated fixed-tick batch
@@ -96,7 +119,8 @@ explicit user intent, not work scheduled for a later callback.
   original same-drive hot Retry or Recover. It makes a complete new ride
   before replacing state; the reducer instance remains so touch receipt
   serials cannot repeat. All old input, latch, clock/interruption history
-  and leases are discarded. Paused/interrupted or ineligible owners remain
+  and leases are discarded, including the foreground-gap diagnostic count.
+  Paused/interrupted or ineligible owners remain
   paused until explicit eligible Resume. The separate same-drive physical
   held-Gas Retry and steering-only Recover carry contract is deferred;
   do not call this fresh reset as if it implemented those semantics.
@@ -133,8 +157,37 @@ terminal branch ticks, zero-tick buffered taps, original half-second bound,
 stop in the middle/first tick of multi-tick frames, stale cross-owner and
 same-owner callbacks, invalid/reversed timestamps, focus/background
 eligibility, same-ride intentional Gas Lock, coordinate invalidation,
-reset and terminal-owner retirement. It cannot certify native JS parity by
+reset and terminal-owner retirement. It independently tests the explicit
+ZXC-only policy (other vehicles/handling/unsupported configuration refuse),
+prolonged finite foreground gaps with a held physical pedal, actual release,
+one genuine pending tap, provisional lock swipe, no stale fractional debt,
+exact fresh direct-stock ticks, unchanged 0.5 s admission edge, stale old
+lease/real background and focus rejection, invalid/backward timestamp
+interruption, fresh reset count reset, and actual unsupported terminal
+refusal. It retains the old default-development long-gap interruption
+assertion. No source TickClock or physics threshold/step math changed. It cannot certify native JS parity by
 comparing a native solver to itself; `verify-ride.sh` and all prerequisite
 component gates remain mandatory. No tolerance changed. Swift/Xcode are
 unavailable in this Linux environment; these host checks still require an
 actual compatible Swift/macOS run. No physical iPhone test or FPS claim.
+
+## Observed simulator-interruption evidence
+
+At exact `d5395778053edca2a3402fa53a96adb94a2e6e8a`, UI job
+`161487449080` (run `52221249967`) passed the real held accelerator sample,
+then line249 reported `Practice interrupted · Resume`, 0:01.0 / 31 km/h,
+all seven drive controls disabled. This is the frame owner's actual clock
+interruption phase, not unsupported terminal physics or a captured touch
+failure. The previous UI failure did not emit which timestamp rejection
+occurred; a finite scheduler stall during simulator/AX work is a grounded
+hypothesis, not a measured interval. The restricted platform adapter must
+log the actual `.schedulerGap` seconds/count or true interruption reason.
+A read-only original source Sport simulation (22 initial steering ticks,
+72 full-gas ticks, 0/24/48/72/96/120 coasting ticks, then 34 right-only
+ticks) produced the genuine waiting grid, 29.99 km/h launch and normal
+continued 30.17–30.38 km/h driving without hits, reverse, flight or tumble
+in each sequence. That shows this intended short control recipe is not
+intrinsically outside grounded scope; it is not the actual simulator trace.
+The explicit owner scheduling policy changes no valid fixed-step physics,
+and no native device performance or iPhone stability claim follows from
+source simulation or these host tests.

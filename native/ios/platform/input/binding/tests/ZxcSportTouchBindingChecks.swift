@@ -37,11 +37,12 @@ enum ZxcSportTouchBindingChecks {
     }
     static func main() throws {
         try startupAndComposition()
+        try foregroundSchedulerGap()
         try staleLifecycle()
         try collisionAndCoordinates()
         try resetDetachAndFreshOwner()
         try failedAttachmentAndWeakOwner()
-        print("Restricted ZXC Sport touch binding: 5 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
+        print("Restricted ZXC Sport touch binding: 6 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
     }
 
     static func startupAndComposition() throws {
@@ -90,6 +91,83 @@ enum ZxcSportTouchBindingChecks {
         r.end(1,terminal:.ended,point:pad); r.finishPhysicalSequence(terminal:.ended)
         try next(.neutral,"real release outside buttons")
         try require(binding.snapshot.input.liveCount == 0 && binding.snapshot.pose.s > 0,"actual six committed ticks")
+        binding.leave()
+    }
+
+    // Real binding opt-in, not merely the raw frame adapter policy. A
+    // finite foreground scheduler gap is NOT a new touch/drive epoch. The
+    // original physical receipts still control the same owner, but no
+    // unsampled command or time from the discarded gap can be committed.
+    static func foregroundSchedulerGap() throws {
+        let (binding,h)=try make(); try makeReady(binding)
+        let active=try lease(binding); var r=Router(handlers:h)
+        let turned=NativeArrowCommand(steer:1,throttle:1,brake:0,handbrake:0,nitro:false)
+        var direct=try GroundedZxcSportLab()
+        func witness(_ frame:GroundedRideFrame,_ expected:NativeArrowCommand,_ why:String) throws {
+            let receipt=direct.step(PassAssistCommand(steer:expected.steer,throttle:expected.throttle,
+                brake:expected.brake,handbrake:expected.handbrake,nitro:expected.nitro))
+            try require(frame.disposition == .advanced && frame.discardedGapSeconds == nil && frame.command == expected &&
+                        frame.scheduledTicks == 1 && frame.attemptedTicks == 1 && frame.committedTicks == 1 &&
+                        receipt.disposition == .advanced && frame.state.ride == direct.snapshot,why)
+        }
+        try require(r.begin(1,control:.gas,point:pad) && r.begin(2,control:.right,point:pad),"two held physical contacts")
+        try require(binding.frame(at:0,lease:active).disposition == .baseline,"gap witness baseline")
+        try witness(binding.frame(at:1.0/120,lease:active),turned,"real held gas/right prior to delayed frame")
+        try require(binding.frame(at:1.0/80,lease:active).disposition == .idle && binding.snapshot.fractionalTicks > 0,"fractional debt witness")
+        func gap(at timestamp:Double,previous:Double,_ why:String) throws {
+            let before=binding.snapshot
+            let frame=binding.frame(at:timestamp,lease:active)
+            try require(frame.disposition == .schedulerGap && frame.discardedGapSeconds == timestamp-previous &&
+                        frame.scheduledTicks == 0 && frame.attemptedTicks == 0 && frame.committedTicks == 0 && frame.command == nil &&
+                        frame.state.phase == .driving && frame.state.interruption == nil && frame.state.terminal == nil &&
+                        frame.state.interruptions == before.interruptions+1 && frame.state.discardedForegroundGaps == before.discardedForegroundGaps+1 &&
+                        frame.state.fractionalTicks == 0 &&
+                        frame.state.ride == before.ride && frame.state.pose == before.pose && frame.state.input == before.input &&
+                        binding.frameLease == active && h.currentLease() == active,why)
+        }
+        try gap(at:1,previous:1.0/80,"foreground scheduler gap must NOT manufacture Pause/Resume or simulate debt")
+        // Same immutable captured receipts are valid after the actual gap.
+        // Release one owner and prove the other's still-real held input.
+        r.end(2,terminal:.ended,point:pad)
+        try require(binding.snapshot.input.liveCount == 1,"old right-arrow receipt could not release after gap")
+        try witness(binding.frame(at:1+1.0/120,lease:active),gas,"no stale steer or catch-up after foreground gap")
+        r.end(1,terminal:.ended,point:pad); r.finishPhysicalSequence(terminal:.ended)
+        try require(binding.snapshot.input.liveCount == 0,"old accelerator receipt could not release after gap")
+        try gap(at:10,previous:1+1.0/120,"a second foreground gap must not latch released throttle")
+        try witness(binding.frame(at:10+1.0/120,lease:active),.neutral,"released gas resurrected or old time simulated")
+        try require(binding.snapshot.ride.history.ticks == 3,"discarded intervals changed cumulative tick count")
+
+        // Genuine focus/background transitions still revoke the epoch and
+        // never accept an arbitrarily late callback as eligible recovery.
+        r.begin(3,control:.gas,point:pad); r.interrupt(.focusLost)
+        let loss=binding.snapshot
+        try require(loss.phase == .paused && binding.frameLease == nil && loss.input.liveCount == 0 &&
+                    binding.frame(at:500,lease:active).disposition == .ignored && binding.snapshot == loss && !binding.resume(),"foreground recovery bypassed actual capture/focus loss")
+        binding.focusGained()
+        try require(binding.frameLease == nil && binding.resume(),"focus regain auto-resumed or denied explicit action")
+        let fresh=try lease(binding)
+        try require(fresh != active && binding.frame(at:600,lease:fresh).disposition == .baseline &&
+                    binding.frame(at:600+1.0/120,lease:fresh).command == .neutral,"new physical epoch after genuine focus loss")
+        let invalid=binding.frame(at:.nan,lease:fresh)
+        try require(invalid.disposition == .interrupted && invalid.discardedGapSeconds == nil &&
+                    invalid.state.interruption == .invalidTimestamp && invalid.state.phase == .interrupted &&
+                    invalid.state.discardedForegroundGaps == 2 && binding.frameLease == nil,"invalid timestamp silently recovered")
+        try require(binding.resume(),"explicit Resume after invalid clock refused")
+        let newer=try lease(binding)
+        try require(newer != fresh && binding.frame(at:700,lease:newer).disposition == .baseline,"invalid clock epoch not retired")
+        let backwards=binding.frame(at:699,lease:newer)
+        try require(backwards.disposition == .interrupted && backwards.discardedGapSeconds == nil &&
+                    backwards.state.interruption == .reversedTimestamp && backwards.state.discardedForegroundGaps == 2 && binding.frameLease == nil,"reversed timestamp silently recovered")
+        try require(binding.resume(),"explicit Resume after reversed clock refused")
+        let background=try lease(binding)
+        _=binding.frame(at:800,lease:background); r.begin(4,control:.gas,point:pad)
+        r.interrupt(.backgrounded)
+        let stopped=binding.snapshot
+        try require(stopped.phase == .paused && stopped.input.liveCount == 0 && !stopped.foreground &&
+                    binding.frame(at:2_000,lease:background).disposition == .ignored && binding.snapshot == stopped &&
+                    binding.frameLease == nil && !binding.resume(),"literal background interval revived stale frame or gas")
+        binding.foregrounded(); binding.focusGained()
+        try require(binding.frameLease == nil && binding.snapshot.phase == .paused,"foreground gain auto-resumed")
         binding.leave()
     }
 

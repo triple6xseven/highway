@@ -33,8 +33,13 @@ final class ZxcSportTouchBinding {
 
     init() throws {
         let configuration = try GroundedZxcSportLab.configuration()
+        // Only this fixed foreground practice owner opts into discarding
+        // a missed scheduler interval. The adapter default remains strict.
+        // Every dispatch still passes the actual platform/layout/lease gate;
+        // this is not Resume, and cannot restore a revoked input epoch.
         let candidate = try GroundedRideFrameAdapter(vehicleID:GroundedZxcSportLab.vehicleID,
-                                                       configuration:configuration)
+                                                       configuration:configuration,
+                                                       foregroundGapPolicy:.discardForegroundInterval)
         let fixedID=GroundedZxcSportLab.vehicleID
         guard StockPassData.profiles.indices.contains(fixedID),
               candidate.vehicleID == fixedID,
