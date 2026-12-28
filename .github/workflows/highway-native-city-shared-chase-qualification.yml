@@ -1,0 +1,71 @@
+name: Highway shared City Chase iPhoneOS SDK qualification
+on:
+  push:
+    branches: [agent-x/ios-city-shared-chase-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-shared-chase-qualification-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 2496f9661c7c56f55758dc0bce6d19c279640a5b
+  REVIEWED_TREE: 7e98aa24298a1f457197344b6356407f98fd7588
+  NATIVE_TREE: c66663487d45996b3193bc0e73c65ec08f0947a3
+  WORKFLOW_FILE: .github/workflows/highway-native-city-shared-chase-qualification.yml
+  GATE: native/ios/city-lab/frame/composite-metal/tests/verify-shared-chase.sh
+  GATE_SHA256: 14058e153860600093a0a5286c855fcd8603802ce8bfcec3ef532804f0e2668c
+jobs:
+  actual-iphoneos-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-shared-chase-20261228'
+    # Genuine Intel Apple host cross-compiles ARM64 iPhoneOS Swift + MSL.
+    # It does not execute GPU readback, an iPhone binary or the application.
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          # No original JS/Node generation in the SDK branch; no public
+          # game art/audio assets or full history are needed for this gate.
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+      - name: Confirm exact reviewed single-workflow child and genuine iPhoneOS cross compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test ! -e public
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          swiftc --version
+          test -d "$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos --show-sdk-version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          printf 'CITY_SHARED_CHASE_REVIEWED_SOURCE source=%s tree=%s qualification=%s\n' "$REVIEWED_SOURCE" "$REVIEWED_TREE" "$GITHUB_SHA"
+      - name: Actual unchanged shared Chase iPhoneOS ARM64 Swift and three MSL shader compilation gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GATE" --ios-sdk 2>&1 | tee "$RUNNER_TEMP/city-shared-chase-ios.log"
+          grep -F 'CITY_SHARED_CHASE_IOS_SDK_PASS actual Apple compilation, no GPU/app claim' "$RUNNER_TEMP/city-shared-chase-ios.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: highway-city-shared-chase-ios-sdk-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-shared-chase-ios.log
+          if-no-files-found: warn
+          retention-days: 7
