@@ -27,6 +27,7 @@ struct GroundedRideHistory: Codable, Equatable {
 struct GroundedRideSnapshot: Codable, Equatable {
     let ground: GroundedPassState
     let history: GroundedRideHistory
+    var crest: CanyonCrestState? = nil
 }
 
 /// Original passCrest predicate evaluated after the vehicle step, before
@@ -72,18 +73,19 @@ struct GroundedRideReceipt: Codable, Equatable {
 struct GroundedCanyonRide {
     let vehicleID: Int
     private let allowsPracticeBacking: Bool
+    private let allowsPracticeFlight: Bool
     private let route: CanyonPassRoute
     private let rail: CanyonRailContact
     private var session: GroundedPassSession
     private var history = GroundedRideHistory()
     private(set) var stopReceipt: GroundedRideReceipt?
-    var snapshot: GroundedRideSnapshot { .init(ground: session.state, history: history) }
+    var snapshot: GroundedRideSnapshot { .init(ground: session.state, history: history, crest: session.crest) }
     var vehicleName: String { session.vehicleName }
 
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
          event: String = "practice", forecast: String = "clear", online: Bool = false,
-         allowsPracticeBacking: Bool = false) throws {
-        guard !allowsPracticeBacking || (vehicleID == 31 && configuration.handling == .sport
+         allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false) throws {
+        guard !(allowsPracticeBacking || allowsPracticeFlight) || (vehicleID == 31 && configuration.handling == .sport
               && configuration.assistMode.speedAssist == 1 && configuration.assistMode.lockAssist == 1
               && configuration.assistMode.counterAssist == 1),
               configuration.practice, configuration.resolvedRailHistory,
@@ -92,10 +94,11 @@ struct GroundedCanyonRide {
               GroundedPassConfiguration.sourceRevision == CanyonRailContact.sourceRevision
         else { throw GroundedRideError.unsupportedMode }
         self.allowsPracticeBacking = allowsPracticeBacking
+        self.allowsPracticeFlight = allowsPracticeFlight
         self.vehicleID = vehicleID
         route = try CanyonPassRoute(mode: configuration.drivetrainMode)
         rail = try CanyonRailContact(vehicleID: vehicleID, mode: configuration.drivetrainMode)
-        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration)
+        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration, allowsPracticeFlight: allowsPracticeFlight)
         guard session.vehicleName == rail.vehicleName else { throw GroundedRideError.unsupportedMode }
     }
 
@@ -105,11 +108,11 @@ struct GroundedCanyonRide {
     /// Original scoring/judge fields are outside this adapter, and neither
     /// rail force nor any physical state depends on the chain. newHit is
     /// an observable chain-reset request, not a drift score or judge state.
-    private func project(_ ground: GroundedPassState, _ outer: GroundedRideHistory) -> PassRailState {
+    private func project(_ ground: GroundedPassState, _ outer: GroundedRideHistory, airborne: Bool = false) -> PassRailState {
         let p = ground.motion, q = ground.suspension, d = ground.scrub
         return .init(body: .init(s: p.s, x: p.x, v: p.v, vx: p.vx, yaw: p.yaw, heading: p.heading, slip: p.slip,
                      rollRate: q.rollRate, pitchRate: q.pitchRate, impact: outer.impact, impactSpeed: outer.impactSpeed,
-                     railGap: outer.railGap, airborne: false, prototype: false,
+                     railGap: outer.railGap, airborne: airborne, prototype: false,
                      bodyContact: q.tumbleRoll != 0 || q.bankRate != 0, tumbleRoll: q.tumbleRoll, tumblePitch: q.tumblePitch),
                      dynamics: .init(yawRate: p.yawRate, longitudinal: p.longitudinal, lateral: p.lateral,
                                      frontFlex: d.frontFlex, rearFlex: d.rearFlex),
@@ -150,8 +153,9 @@ struct GroundedCanyonRide {
             outer.time += dt
             // Drift.step fades hit cooldown / impact before invoking the
             // actual pre-motion vehicle physics. Weather is clear grip=1.
-            var clock = project(next.state, outer)
-            try rail.advanceImpactClock(state: &clock, dt: dt)
+            let airborne = next.crest?.airborne ?? false
+            var clock = project(next.state, outer, airborne: airborne)
+            try rail.advanceImpactClock(state: &clock, dt: dt, allowsUprightAirborne: allowsPracticeFlight)
             outer.cooldown = clock.cooldown; outer.impact = clock.body.impact
 
             let before = next.state.motion
@@ -159,7 +163,7 @@ struct GroundedCanyonRide {
             departure = roadContext
             // driveCourse's exact hold/decay is independent of the forward
             // wheel solver; the witness records speed BEFORE a start-line clip.
-            let backing = before.v < 0.25 && command.brake > 0.55 && command.throttle == 0 && command.handbrake == 0
+            let backing = before.v < 0.25 && !airborne && command.brake > 0.55 && command.throttle == 0 && command.handbrake == 0
             outer.reverseHold = backing ? outer.reverseHold + dt : 0
             let target = outer.reverseHold > 0.38 ? 5 * command.brake : 0
             let last = outer.reverseSpeed
@@ -182,32 +186,34 @@ struct GroundedCanyonRide {
                 // never lie to the grounded recovery/controlledRecovery gate.
                 let road = GroundedPassRoad(curvature: roadContext.curvature, slope: roadContext.grade,
                                            vertical: roadContext.vertical, grip: 1, crossSlope: roadContext.crossSlope,
-                                           impact: outer.impact, railGap: outer.railGap)
+                                           impact: outer.impact, railGap: outer.railGap, airborne: airborne)
                 _ = try next.step(command: command, road: road, dt: dt)
                 // Current source passCrest() predicate uses post-motion v and
-                // previous derivative/load state. Any takeoff, even one whose
-                // source would land in the same tick, is outside this scope.
+                // departure derivative/load state. Only the explicit upright
+                // practice slice may lift; real rigid roll is still refused.
                 let speed = next.state.motion.v, support = next.state.suspension.support
-                let wouldLift = speed > 19 && roadContext.vertical * speed * speed < -1.08 * PassSuspension.gravity && support < 0.3
+                let wouldLift = !airborne && speed > 19 && roadContext.vertical * speed * speed < -1.08 * PassSuspension.gravity && support < 0.3
                 let lifting = GroundedRideTakeoffWitness(speed: speed, departureVertical: roadContext.vertical,
                                                           support: support, wouldLiftOff: wouldLift)
                 takeoff = lifting
-                if wouldLift {
+                if wouldLift && (!allowsPracticeFlight || next.state.suspension.rollRate != 0) {
                     let stopped = receipt(.unsupportedTakeoff, attempted: attempted, departure: departure,
                                           reverse: reverse, takeoff: takeoff)
                     stopReceipt = stopped; return stopped
                 }
+                if allowsPracticeFlight {
+                    try next.advancePracticeCrest(route: route)
+                }
             }
             let candidate = next.state
-            // In the admitted branch passCrest only decays airPitch=0;
-            // no airborne/tumble/landing history may enter inner session.
-            // Drift.step recomputes curvature AFTER motion, then resolves
+            // Drift.step recomputes curvature AFTER motion and crest,
+            // then resolves
             // its guardrail with the prior lateral position.
             let newCurvature = try route.curvature(at: candidate.motion.s)
             let railInput = PassRailInput(fromX: before.x, curvature: newCurvature)
             preRail = GroundedRideRailWitness(motion: candidate.motion, rollRate: candidate.suspension.rollRate,
                                               pitchRate: candidate.suspension.pitchRate, input: railInput)
-            var railState = project(candidate, outer)
+            var railState = project(candidate, outer, airborne: next.crest?.airborne ?? false)
             let resolution = try next.resolveGroundedRail(rail, state: &railState, input: railInput)
             outer.cooldown = railState.cooldown; outer.impactPeak = railState.impactPeak
             outer.impact = railState.body.impact; outer.impactSpeed = railState.body.impactSpeed
