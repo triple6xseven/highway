@@ -7,6 +7,8 @@ on:
       - 'dot/ios-core-*'
     paths:
       - 'native/ios/core/**'
+      - 'native/ios/network/crypto/**'
+      - 'native/ios/platform/diagnostics/**'
       - '.github/workflows/highway-native-core.yml'
 
 permissions:
@@ -29,5 +31,24 @@ jobs:
         run: sh native/ios/core/physics/tests/verify-physics.sh
       - name: Typed garage tuning parity
         run: sh native/ios/core/tuning/tests/verify-tuning.sh
+      - name: Steering, pedal and nitro assists parity
+        run: sh native/ios/core/physics/assists/tests/verify-assists.sh
+      - name: Original relay encryption offline parity
+        run: bash native/ios/network/crypto/tests/verify-crypto.sh
+      - name: Bounded opt-in frame diagnostics
+        run: |
+          swiftc -swift-version 5 -parse-as-library native/ios/platform/diagnostics/NativeFrameDiagnostics.swift native/ios/platform/diagnostics/NativeDeviceReadings.swift native/ios/platform/diagnostics/tests/DiagnosticsChecks.swift -o "$RUNNER_TEMP/diagnostics-checks"
+          "$RUNNER_TEMP/diagnostics-checks"
+      - name: Exact tire and axle contact parity
+        run: sh native/ios/core/physics/tires/tests/verify-tires.sh
+      - name: Suspension and free-body contact parity
+        run: sh native/ios/core/physics/suspension/tests/verify-suspension.sh
+      - name: Original chassis motion suffix parity
+        run: sh native/ios/core/physics/integration/tests/verify-motion.sh
+      - name: Exact analytic Canyon road parity
+        run: sh native/ios/core/physics/route/tests/verify-route.sh
+      - name: Joint portable physics source type check (no app activation)
+        run: |
+          find native/ios/core/physics native/ios/core/tuning -name '*.swift' -not -path '*/tests/*' -print0 | xargs -0 swiftc -swift-version 5 -parse-as-library -typecheck
       - name: Ensure experimental modules are not linked to the native replay
         run: python3 native/ios/tools/generate_project.py --check
