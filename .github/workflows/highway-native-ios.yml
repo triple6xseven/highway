@@ -1,0 +1,57 @@
+name: Highway native iOS lab
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-native-*'
+    paths:
+      - 'native/ios/**'
+      - '.github/workflows/highway-native-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: highway-native-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-build:
+    name: Native arm64 build and simulator frame
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Reference data and portable contracts
+        run: native/ios/tools/check_reference.sh
+      - name: Generate project deterministically and compile device IPA
+        run: native/ios/tools/build_native.sh "$RUNNER_TEMP/highway-native-device"
+      - name: Retain unsigned native device artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-lab-device-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/highway-native-device/Highway-Native-Lab-unsigned.ipa
+            ${{ runner.temp }}/highway-native-device/SHA256.txt
+            ${{ runner.temp }}/highway-native-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Actual MetalKit simulator frame
+        run: native/ios/tools/simulator_smoke.sh "$RUNNER_TEMP/highway-native-smoke"
+      - name: Simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-lab-simulator-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/highway-native-smoke/native-simulator.png
+            ${{ runner.temp }}/highway-native-smoke/frame-receipt.txt
+            ${{ runner.temp }}/highway-native-smoke/launch.txt
+          if-no-files-found: warn
+          retention-days: 7

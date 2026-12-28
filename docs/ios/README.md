@@ -7,7 +7,7 @@ working browser release.
 | --- | --- | --- |
 | Web / PWA | Existing production | `main`, `src/`, `bridge/`, GitHub Pages |
 | Bundled iOS (Capacitor / WKWebView) | Physical owner reports first IPA launches; online, typography and landscape work pending | [Packaging branch](https://github.com/triple6xseven/highway/tree/dot/highway-ipa-20261228/packaging/ios), pinned web source |
-| Native iOS research | Planned, no renderer or game executable yet | [native/ios](../../native/ios/README.md), separate experimental build |
+| Native iOS research | First recorded-pose MetalKit prototype under construction; macOS and physical-device validation pending | [native/ios](../../native/ios/README.md), separate experimental build |
 
 The first IPA contains web source `2bb35b1ea71b80acae63d5effbf8e616adc08274`,
 wrapped by `70a6e96d2721ba3260edbbb11438ce9dd820987c`. Do not infer native

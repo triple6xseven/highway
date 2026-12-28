@@ -10,7 +10,7 @@ before editing or publishing.
 | First native wrapper | `70a6e96d2721ba3260edbbb11438ce9dd820987c` | Unsigned arm64 IPA built from baseline, physical owner reported launch on PC compact profile. Current app is WebKit, not native Metal. |
 | Render / lens | [PR #42](https://github.com/triple6xseven/highway/pull/42), `6d0a47581b24603bb9e65c09d6cac8504182b433` | Lossless distant skyline culling, rotation buffer lifetime, Wide default. CI pending at this checkpoint. Exact PR status must be refreshed. |
 | Native online / layout | In progress | Current app uses local `capacitor://localhost`; existing relay client and server origin policy are Pages-only. Preserve existing local save origin. Verify native origin, rejection of other origins, old web client, actual server release. UI typography and horizontal layout validated independently before integration. |
-| Native Metal prototype | Not started | Create first isolated executable only after scope; no claim that engine, vehicle, network or world migration is already implemented. |
+| Native Metal prototype | Source-authorized, isolated branch under construction | Reference route and actual Kaido assets generated, deterministic 45-second pose playback, native shell, offline network contract. MetalKit and Xcode build still require CI; no live driving or multiplayer claim. |
 
 ## Working rules
 

@@ -1,0 +1,230 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		15ED998E66D640A4E98DEC75 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = "dwarf"; };
+			name = "Debug";
+		};
+		23F44AA466BD62366D13806A = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/SliceAsset.swift";
+			path = "core/SliceAsset.swift";
+			sourceTree = "<group>";
+		};
+		244210E48437B6556980A702 = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 1600; };
+			buildConfigurationList = ECF05C77C52063C1AFBCF77D;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = C69913C7EE4DFDD011BE172F;
+			productRefGroup = B9E7F2871A3402983868AFC8;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (C1E9827DB735CA9BAA54A540,);
+		};
+		27BED08CDE9688FD8918B640 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			name = "platform/Info.plist";
+			path = "platform/Info.plist";
+			sourceTree = "<group>";
+		};
+		2EE9D43BDCA8E77EABF1AAA3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "network/RelayProtocol.swift";
+			path = "network/RelayProtocol.swift";
+			sourceTree = "<group>";
+		};
+		2EF9ECCD715FED9D8FF379BE = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype"; PRODUCT_NAME = "HighwayNative"; INFOPLIST_FILE = "platform/Info.plist"; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = "1"; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; };
+			name = "Release";
+		};
+		37AC70D81DF33A3C4A57344E = {
+			isa = PBXBuildFile;
+			fileRef = C999FF44321C97F5A9E0846E;
+		};
+		4A5C2E82BED70D45F8500C86 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/NativeShaders.metal";
+			path = "renderer/NativeShaders.metal";
+			sourceTree = "<group>";
+		};
+		4A807E8A027297B0B93701FB = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B8EB4DC6EE71CC2FBFD201B8, 2EF9ECCD715FED9D8FF379BE,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A98583E9C8346B1C3F441F3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/assets/Kaido.json";
+			path = "renderer/assets/Kaido.json";
+			sourceTree = "<group>";
+		};
+		4E97B18A5837090319A22CDF = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/NativeRenderer.swift";
+			path = "renderer/NativeRenderer.swift";
+			sourceTree = "<group>";
+		};
+		5C2473E515024614E403B8B9 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (37AC70D81DF33A3C4A57344E, 6C8B20F62ED36471BA1A954A,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6126E8921D7F41079D06C87F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/MetalGeometry.swift";
+			path = "renderer/MetalGeometry.swift";
+			sourceTree = "<group>";
+		};
+		6301BCEDCECB2ADA130C6126 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/Playback.swift";
+			path = "core/Playback.swift";
+			sourceTree = "<group>";
+		};
+		681C948D238C526E9E3424E0 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = "HighwayNative.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		6C8B20F62ED36471BA1A954A = {
+			isa = PBXBuildFile;
+			fileRef = 4A98583E9C8346B1C3F441F3;
+		};
+		7003834C6EF076CA7C1E4DEA = {
+			isa = PBXBuildFile;
+			fileRef = BCAE72FDDB06D958EEC4BEE1;
+		};
+		833FB865CFEB6490AC345CBB = {
+			isa = PBXBuildFile;
+			fileRef = 6301BCEDCECB2ADA130C6126;
+		};
+		8E73A41637F40595F64879AA = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; };
+			name = "Release";
+		};
+		8E8E3B48319754B298F39600 = {
+			isa = PBXBuildFile;
+			fileRef = 23F44AA466BD62366D13806A;
+		};
+		900C520359EDB55FE78AA8B2 = {
+			isa = PBXBuildFile;
+			fileRef = 4E97B18A5837090319A22CDF;
+		};
+		91173C4C7CA796D3C1842465 = {
+			isa = PBXBuildFile;
+			fileRef = 2EE9D43BDCA8E77EABF1AAA3;
+		};
+		951DDECB505D289B8BC956E6 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A125C763F289251E9F8B5A92 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/NativeRendererMath.swift";
+			path = "renderer/NativeRendererMath.swift";
+			sourceTree = "<group>";
+		};
+		B8EB4DC6EE71CC2FBFD201B8 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype"; PRODUCT_NAME = "HighwayNative"; INFOPLIST_FILE = "platform/Info.plist"; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = "1"; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; };
+			name = "Debug";
+		};
+		B9E7F2871A3402983868AFC8 = {
+			isa = PBXGroup;
+			children = (681C948D238C526E9E3424E0,);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		BCAE72FDDB06D958EEC4BEE1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/HighwayNativeApp.swift";
+			path = "platform/HighwayNativeApp.swift";
+			sourceTree = "<group>";
+		};
+		C1E9827DB735CA9BAA54A540 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A807E8A027297B0B93701FB;
+			buildPhases = (D626F04DF571B9BB2451CBFE, 951DDECB505D289B8BC956E6, 5C2473E515024614E403B8B9,);
+			buildRules = ();
+			dependencies = ();
+			name = "HighwayNative";
+			productName = "HighwayNative";
+			productReference = 681C948D238C526E9E3424E0;
+			productType = "com.apple.product-type.application";
+		};
+		C58DED08C72E2D1B7E6EF638 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/PlaybackGate.swift";
+			path = "platform/PlaybackGate.swift";
+			sourceTree = "<group>";
+		};
+		C69913C7EE4DFDD011BE172F = {
+			isa = PBXGroup;
+			children = (6301BCEDCECB2ADA130C6126, 23F44AA466BD62366D13806A, 2EE9D43BDCA8E77EABF1AAA3, BCAE72FDDB06D958EEC4BEE1, C58DED08C72E2D1B7E6EF638, 6126E8921D7F41079D06C87F, 4E97B18A5837090319A22CDF, A125C763F289251E9F8B5A92, 4A5C2E82BED70D45F8500C86, C999FF44321C97F5A9E0846E, 4A98583E9C8346B1C3F441F3, 27BED08CDE9688FD8918B640, B9E7F2871A3402983868AFC8,);
+			sourceTree = "<group>";
+		};
+		C999FF44321C97F5A9E0846E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "core/Fixtures/Slice.json";
+			path = "core/Fixtures/Slice.json";
+			sourceTree = "<group>";
+		};
+		CA46A7B85B118005640D17D2 = {
+			isa = PBXBuildFile;
+			fileRef = 6126E8921D7F41079D06C87F;
+		};
+		D24401C4C6EBFF2FDC19EE61 = {
+			isa = PBXBuildFile;
+			fileRef = 4A5C2E82BED70D45F8500C86;
+		};
+		D2CDDE90C59A1CCAC2590D74 = {
+			isa = PBXBuildFile;
+			fileRef = C58DED08C72E2D1B7E6EF638;
+		};
+		D626F04DF571B9BB2451CBFE = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (833FB865CFEB6490AC345CBB, 8E8E3B48319754B298F39600, 91173C4C7CA796D3C1842465, 7003834C6EF076CA7C1E4DEA, D2CDDE90C59A1CCAC2590D74, CA46A7B85B118005640D17D2, 900C520359EDB55FE78AA8B2, F47B74A21E1091A8F027BE95, D24401C4C6EBFF2FDC19EE61,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ECF05C77C52063C1AFBCF77D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (15ED998E66D640A4E98DEC75, 8E73A41637F40595F64879AA,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F47B74A21E1091A8F027BE95 = {
+			isa = PBXBuildFile;
+			fileRef = A125C763F289251E9F8B5A92;
+		};
+	};
+	rootObject = 244210E48437B6556980A702;
+}
