@@ -11,7 +11,7 @@ private struct Floor:Decodable{
     }
 }
 private struct Patch:Decodable{let words:[UInt32],ready:Bool,quiet:Double,time:Double?}
-private struct Source:Decodable{let airborne:Bool,airY,airV:Double,hits,streetHits,ridge,traffic:Int}
+private struct Source:Decodable{let airborne:Bool,airY,airV:Double,hits,streetHits,ridge,traffic:Int;let trafficDestroyed,trafficScored:Int?}
 private struct StreetHit:Decodable{let id,seq:Int,at:Double,sound:String,vx,vz:Double;let negativeZeroX,negativeZeroZ:Bool}
 private struct StreetHistory:Decodable{let active,queue:[StreetHit],total,revision:Int,audio:StreetHit?,until:Double,time:Double?}
 private struct Expected:Decodable{
@@ -23,7 +23,9 @@ private struct Row:Decodable{let command:PassAssistCommand,expected:Expected;let
 private struct Blocked:Decodable{let tick:Int,command:PassAssistCommand,reason:String,site:Int?,sourceAirborne:Bool,sourceRidge,sourceStreetHits,wallCandidates:Int,burn:Double;let wallIDs:[Int]?,sourceBankRate,sourceEndRate:Double?}
 private struct Trace:Decodable{let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?}
 private struct Probe:Decodable{let x,z,altitude,v,azimuth:Double,id:Int?}
-private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String]}
+private struct WestProbe:Decodable{let x,z,altitude,curb:Double;let floor:Floor}
+private struct TrafficBoundary:Decodable{let tick,destroyed,reward,trafficArray,roadPulse:Int,roadSound:Bool,x,z,roadKick:Double}
+private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String];let westProbes:[WestProbe]?;let trafficBoundary:TrafficBoundary?}
 private struct ErrorCounts{
     var pose=0.0,ground=0.0,controls=0.0,tyres=0.0,forces=0.0,wall=0.0,comparisons=0,exact=0,streetEvents=0,streetZeroWords=0
     mutating func numbers(_ got:[Double],_ want:[Double],_ label:String,stage:WritableKeyPath<ErrorCounts,Double>)throws{
@@ -37,7 +39,7 @@ private struct ErrorCounts{
         let a=got.pose,b=want.pose,p=a.body,q=b.body
         try require(got.ticks==want.ticks,aLabel(label,"ticks"))
         try require(a.time==b.time && got.patch.time==want.patch.time,aLabel(label,"original cumulative clock"))
-        try require(a.gear==b.gear && a.reverse==b.reverse && a.recovering==b.recovering && p.airborne==q.airborne && p.roadPulse==q.roadPulse && p.roadSound==q.roadSound,label+" discrete pose/road pulse")
+        try require(a.gear==b.gear && a.reverse==b.reverse && a.recovering==b.recovering && p.airborne==q.airborne && p.roadPulse==q.roadPulse && p.roadSound==q.roadSound,label+" discrete pose/road pulse got gear/reverse/recovering/air/pulse/sound \(a.gear)/\(a.reverse)/\(a.recovering)/\(p.airborne)/\(p.roadPulse)/\(p.roadSound), want \(b.gear)/\(b.reverse)/\(b.recovering)/\(q.airborne)/\(q.roadPulse)/\(q.roadSound), got patch \(got.patch.patchMemory.words)/\(got.patch.patchMemory.quiet), expected \(want.patch.words)/\(want.patch.quiet)")
         try require(!want.source.airborne && want.source.airY==0 && want.source.airV==0 && (tower || want.source.hits==0) && (localStreet || want.source.streetHits==0) && want.source.ridge==0 && want.source.traffic==0,label+" source outside admitted ground lane")
         try numbers([p.x,p.z,p.altitude,p.mx,p.mz,p.v,p.vx,p.azimuth,p.loose,p.kerbLift,p.heaveRate,p.deflection,p.strut,p.strutRate,p.pitchRate,p.rollRate,p.roadKick,p.roadSide,
                      a.s,a.heading,a.yaw,a.slip,a.grade,a.bank,a.airPitch,a.landAt,a.rearWheel,a.frontWheel,a.longitudinal,a.lateral,a.yawRate,a.backTimer,a.tumbleRoll,a.tumblePitch,a.bankRate,a.endRate],
@@ -89,9 +91,11 @@ private struct ErrorCounts{
     @MainActor static func main(){do{try checks()}catch{print("FAIL: \(error)");exit(1)}}
     @MainActor static func checks()throws{
         let a=CommandLine.arguments
-        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])))
+        let west=a.count>3 && a[3]=="--west"
+        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:west ? .qualifiedWest:.legacyFour)
         let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])))
         try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"original source identity")
+        if west{try westChecks(archive:archive,oracle:oracle,data:Data(contentsOf:URL(fileURLWithPath:a[1])),legacyData:Data(contentsOf:URL(fileURLWithPath:a[4])));return}
         if a.count>3 && a[3]=="--tower"{try towerChecks(archive:archive,oracle:oracle);return}
         if a.count>3 && a[3]=="--street"{try streetChecks(archive:archive,oracle:oracle);return}
         var errors=ErrorCounts(),count=0,refused=0,seams=0,reverse=0,shifts=0,curb=0,pulses=0,graded=0,stationary=0,rearms=0
@@ -354,6 +358,139 @@ private struct ErrorCounts{
         print("\(errors.comparisons) original source comparisons, \(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres/suspension \(errors.tyres), forces \(errors.forces), wall history \(errors.wall); source Float32 patch words/cooldown/time exact")
         print("Auth selected floor/one-time patch commit, foreign/stale witness, real corrected tile eviction/retry and no-wall default passed")
         print("Host full tick CPU p50 \(percentile(times,0.5)) ms, p95 \(percentile(times,0.95)) ms n=\(times.count); contact tick p50 \(percentile(wallTimes,0.5)) ms p95 \(percentile(wallTimes,0.95)) ms n=\(wallTimes.count); one bounded height payload \(4*CityTileGrid.tileBytes) bytes, no phone FPS")
+    }
+
+    @MainActor private static func westChecks(archive:CityTileArchive,oracle:Oracle,data:Data,legacyData:Data)throws{
+        let east=CityTileGrid.scopeIDs,west=[169,170,187,188],reference=PassReferenceTrig.node24LinuxX64
+        let legacy=try CityTileArchive(data:legacyData)
+        try require(archive.scope == .qualifiedWest&&archive.tileIDs==[169,170,171,187,188,189]&&archive.staticCount==45&&archive.streetCount==236&&archive.archiveHeightBytes==40344,"exact expanded physical archive")
+        do{_=try CityTileArchive(data:data);throw Fail("schema2 auto activated") }catch CityTileError.unsupportedSource{}
+        do{_=try CityTileArchive(data:legacyData,scope:.qualifiedWest);throw Fail("legacy authenticated as west") }catch CityTileError.unsupportedSource{}
+        var altered=data
+        // Same size, structurally valid but different source coordinate:
+        // never allow an edited physical collider to mint authority.
+        guard let r=altered.range(of:Data("-154.4972200295888".utf8))else{throw Fail("real west tower source record missing")}
+        altered[r.lowerBound+1]=UInt8(ascii:"2")
+        do{_=try CityTileArchive(data:altered,scope:.qualifiedWest);throw Fail("altered west payload admitted") }catch CityTileError.unsupportedSource{}
+        // Change just one interior Float32 low bit without changing the
+        // geometry ranges, edge words, ownership or record order.
+        let sourceWire=try JSONSerialization.jsonObject(with:data) as! [String:Any],originalHeight=((sourceWire["tiles"] as! [[String:Any]])[0]["heights"] as! String)
+        var raw=Data(base64Encoded:originalHeight)!;raw[(20*41+20)*4] ^= 1
+        var heightAltered=data;let location=heightAltered.range(of:Data(originalHeight.utf8))!;heightAltered.replaceSubrange(location,with:raw.base64EncodedString().utf8)
+        try require(heightAltered.count==data.count,"source-lock mutation size")
+        do{_=try CityTileArchive(data:heightAltered,scope:.qualifiedWest);throw Fail("finite interior height tamper accepted") }catch CityTileError.unsupportedSource{}
+        var whitespace=data;whitespace[whitespace.count-1]=32
+        do{_=try CityTileArchive(data:whitespace,scope:.qualifiedWest);throw Fail("unlocked same-size west bytes admitted") }catch CityTileError.unsupportedSource{}
+        do{_=try CityVehicleSession(archive:legacy,start:.westNorthCross,referenceTrig:reference);throw Fail("legacy starts enabled west") }catch CityTileError.unsupportedSource{}
+        do{_=try CityVehicleSession(archive:archive);throw Fail("unqualified platform reference activated west") }catch CityTileError.unsupportedSource{}
+        // A separate cache integrity test, not a second runtime physics owner.
+        let cache=try CityTileCache(archive:archive,capacity:4),token=cache.begin(),foreign=try CityTileCache(archive:archive,capacity:4),other=foreign.begin()
+        let a=try cache.admit(east,lease:token)!,f=try foreign.admit(east,lease:other)!
+        try require(cache.accepts(a) && !cache.accepts(f),"matched revision foreign owner")
+        do{_=try a.streetDistance(x:-121,z:119);throw Fail("old window queried missing west") }catch CityTileError.unavailableTile{}
+        let b=try cache.admit(west,lease:token)!
+        try require(cache.accepts(b) && !cache.accepts(a)&&b.revision==a.revision+1,"old revision remained authoritative")
+        try require(b.residentHeightBytes==26896&&cache.metrics.decoded==6&&cache.metrics.reused==2&&cache.metrics.retired==2&&cache.metrics.peakTransientHeightBytes==40344,"bounded real west replacement")
+        // Legacy standalone street query remains four-only; a current
+        // authenticated west window alone can invoke the same grid rule.
+        do{_=try CityTileGrid.streetDistance(-121,119);throw Fail("standalone legacy scope widened") }catch CityTileError.unavailableTile{}
+        try require(try b.streetDistance(x:-121,z:119)==1,"actual west street distance")
+        for ids in [[169,169],[169,170,171,187,188],[151],[172],[153],[205],[7],[179],[-1],[]]{
+            let metrics=cache.metrics
+            do{_=try cache.admit(ids,lease:token);throw Fail("unsafe west admission \(ids)") }catch CityTileError.invalidWindow{}
+            try require(cache.accepts(b)&&cache.metrics==metrics,"rejected west window mutated cache")
+        }
+        try require(try cache.admit([-1],lease:other)==nil&&cache.accepts(b),"foreign invalid request accessed live cache")
+        let c=try cache.admit(east,lease:token)!,d=try cache.admit(west,lease:token)!
+        try require(!cache.accepts(c)&&cache.accepts(d)&&cache.metrics.decoded==10&&cache.metrics.reused==6&&cache.metrics.retired==6,"evicted source heights re-entered incorrectly")
+        try require(try d.baseHeight(x:-121,z:119)==b.baseHeight(x:-121,z:119),"re-entered terrain different")
+        try require(cache.retire(token)&&cache.residentHeightBytes==0&&(!cache.accepts(d)),"retired lease active")
+        try require(try cache.admit([-1],lease:token)==nil,"retired invalid request examined")
+        // Direct actual source floor and curb probes on each new tile.
+        let floorOwner=try CityContactOwner(archive:archive,capacity:4),floorLease=floorOwner.begin(),support=try CityVehicleSupportOwner(archive:archive,capacity:4),supportLease=support.begin()
+        _=try floorOwner.admit(west,lease:floorLease);_=try support.admit(west,lease:supportLease)
+        var roof=0,curbSamples=0
+        guard let probes=oracle.westProbes else{throw Fail("actual physical floor/curb source witnesses missing")}
+        for (i,p) in probes.enumerated(){
+            let floor=try floorOwner.floor(x:p.x,z:p.z,altitude:p.altitude,lease:floorLease),h=try support.curbHeight(x:p.x,z:p.z,lease:supportLease)
+            try require(floor==p.floor.support&&h==p.curb,"actual new tile floor/curb \(i): \(floor) != \(p.floor.support), curb \(h)/\(p.curb)")
+            if floor.kind != .terrain{roof+=1};if h>0{curbSamples+=1}
+        }
+        try require(probes.count==6091&&roof>0&&curbSamples>0,"missing west roof/curb witnesses")
+        _=floorOwner.retire(floorLease);_=support.retire(supportLease)
+        // Genuine independent raw-tape replay. The admission decision uses
+        // native current position ONLY, never a JS future or expected pose.
+        guard let trafficBoundary=oracle.trafficBoundary else{throw Fail("missing excluded actual traffic boundary")}
+        try require(trafficBoundary.tick==285&&trafficBoundary.destroyed==1&&trafficBoundary.trafficArray==0&&trafficBoundary.reward==0&&trafficBoundary.roadPulse==2 && !trafficBoundary.roadSound,"original unported traffic counterexample")
+        var errors=ErrorCounts(),count=0,knocks=0,projections=0,impacts=0,reverses=0,curb=0,seams=0,changes=0,missing=0,blocked=0,corrected=0
+        var visited=Set<Int>(),wallIDs=Set<Int>(),times=[Double](),admissionTimes=[Double]()
+        for trace in oracle.traces{
+            let startsWest=trace.start == .westNorthTower||trace.start == .westSouthTower
+            let initial=startsWest ? west:east
+            let session=try CityVehicleSession(archive:archive,start:trace.start,tiles:initial,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps)
+            let retry=try CityVehicleSession(archive:archive,start:trace.start,tiles:initial,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps)
+            let lease=session.lease,rl=retry.lease
+            try errors.compare(session.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true)
+            var tile=try CityTileGrid.owner(session.snapshot.pose.body.x,session.snapshot.pose.body.z),traceChanges=0
+            for (i,row) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1),old=session.snapshot,priorRetry=retry.snapshot
+                let x=old.pose.body.x,wanted=x < -105 ? west:x > -95 ? east:session.tileIDs
+                if session.tileIDs != wanted{
+                    let t=DispatchTime.now().uptimeNanoseconds
+                    _=try session.admit(wanted,lease:lease)
+                    admissionTimes.append(Double(DispatchTime.now().uptimeNanoseconds-t)/1e6);traceChanges+=1;changes+=1
+                    try require(session.snapshot==old&&session.wheelHistory(lease:lease)==old.patch&&session.streetHistory(lease:lease)==old.streetHistory,label+" admission changed physics/patch/ledger")
+                }
+                // The retry owner deliberately delays west admission until
+                // it hits a real missing lookahead/center/wheel sample.
+                if wanted==east&&retry.tileIDs != east{
+                    _=try retry.admit(east,lease:rl)
+                    try require(retry.snapshot==priorRetry,label+" east eviction changed state")
+                }
+                let time=DispatchTime.now().uptimeNanoseconds
+                let result:CitySessionSnapshot
+                do{result=try session.step(row.command,lease:lease)}catch{throw Fail(label+" planned native admission rejected: \(error)")}
+                times.append(Double(DispatchTime.now().uptimeNanoseconds-time)/1e6)
+                let other:CitySessionSnapshot
+                do{other=try retry.step(row.command,lease:rl)}catch CityTileError.unavailableTile{
+                    try require(retry.snapshot==priorRetry&&retry.wheelHistory(lease:rl)==priorRetry.patch&&retry.streetHistory(lease:rl)==priorRetry.streetHistory,label+" missing admission partially advanced state")
+                    for ids in [[169,170,171,187,188],[205],[153],[7]]{
+                        do{_=try retry.admit(ids,lease:rl);throw Fail(label+" admitted unsupported/cap escape") }catch CityTileError.invalidWindow{}
+                    }
+                    do{_=try retry.admit(west,lease:lease);throw Fail(label+" foreign session admission") }catch CitySessionError.unavailableOwner{}
+                    try require(retry.snapshot==priorRetry&&retry.wheelHistory(lease:rl)==priorRetry.patch&&retry.streetHistory(lease:rl)==priorRetry.streetHistory,label+" invalid admission altered physics/patch/ledger")
+                    _=try retry.admit(wanted,lease:rl);other=try retry.step(row.command,lease:rl);missing+=1
+                }
+                try require(other==result&&retry.wheelHistory(lease:rl)==result.patch&&retry.streetHistory(lease:rl)==result.streetHistory,label+" planned vs missed/evicted retry differs")
+                try require(row.expected.source.trafficDestroyed==0&&row.expected.source.trafficScored==0,label+" source traffic effects outside scope")
+                try errors.compare(result,row.expected,label,tower:true,localStreet:true);count+=1
+                try require(session.wheelHistory(lease:lease)==result.patch&&session.streetHistory(lease:lease)==result.streetHistory,label+" actual patch/ledger authority")
+                try require(session.residentHeightBytes==26896&&retry.residentHeightBytes==26896,label+" one capped decoded payload")
+                try require(result.streetEffects.map(\.id)==row.streetIDs&&row.wallIDs==(result.wallStrike.map{[$0.serial]} ?? []),label+" source ordered wall/street events")
+                knocks+=result.streetEffects.count
+                if let hit=result.wallStrike{projections+=1;wallIDs.insert(hit.serial)}
+                if result.wallHistory.gameHits>old.wallHistory.gameHits{impacts+=1}
+                if row.different==true{try require(result.ground != row.resampled!.support&&result.patch.selectedGround==result.ground,label+" selected pre-wall ground retained");corrected+=1}
+                if result.pose.reverse{reverses+=1};if result.pose.body.kerbLift>0{curb+=1}
+                let next=try CityTileGrid.owner(result.pose.body.x,result.pose.body.z);visited.insert(next)
+                if next != tile{seams+=1;tile=next}
+                if i%200==100{try session.pause(lease:lease);do{_=try session.step(row.command,lease:lease);throw Fail(label+" paused owner advanced") }catch CitySessionError.paused{};try require(session.snapshot==result,label+" pause altered state");try session.resume(lease:lease)}
+            }
+            if let stop=trace.blocked{
+                let frozen=session.snapshot
+                for _ in 0..<2{do{_=try session.step(stop.command,lease:lease);throw Fail("unsupported actual source branch advanced") }catch CityControlsError.unsupportedLineLock{try require(stop.reason=="lineLock"&&stop.burn>0,"actual line lock witness")};try require(session.snapshot==frozen&&session.wheelHistory(lease:lease)==frozen.patch&&session.streetHistory(lease:lease)==frozen.streetHistory,"unsupported branch partial commit")};blocked+=1
+            }
+            if trace.name.contains("cross") || trace.name.contains("curb-contacts"){try require(traceChanges==2&&session.tileIDs==east,"out and back evict/reenter exact source route \(trace.name) /\(traceChanges)")}
+            let frozen=session.snapshot
+            _=try session.retire(lease:lease);_=try retry.retire(lease:rl)
+            try require(session.residentHeightBytes==0&&retry.residentHeightBytes==0&&session.snapshot==frozen,"retired pose/active cache")
+            do{_=try session.admit(west,lease:lease);throw Fail("retired owner reactivated") }catch CitySessionError.unavailableOwner{}
+        }
+        try require(count==4840&&knocks==5&&projections==75&&impacts==2&&wallIDs==Set([427,473])&&Set([169,170,187,188]).isSubset(of:visited)&&seams>=6&&reverses>500&&curb>1000&&changes==6&&missing==3&&blocked==1&&corrected>0,"missing actual source west witnesses \(count) \(knocks) \(projections) \(impacts) \(wallIDs) \(visited) \(seams) \(reverses) \(curb) \(changes) \(missing) \(blocked) \(corrected)")
+        times.sort();admissionTimes.sort();func percentile(_ a:[Double],_ f:Double)->Double{a[Int(Double(a.count-1)*f)]}
+        print("\(count) original raw City west ticks; \(seams) physical seam crossings, \(changes) live window replacements, \(missing) actual missing-tile rollback/retry, \(knocks) local contacts, \(projections) wall projections, \(impacts) impacts, \(corrected) retained selected floor differences, \(reverses) reverse, \(curb) curb; \(probes.count) source floor/curb samples exactly matched (\(roof) solid, \(curbSamples) nonzero curb)")
+        print("\(errors.comparisons) original source physical comparisons, \(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres \(errors.tyres), force \(errors.forces), wall \(errors.wall); \(errors.streetEvents) exact ordered street events, \(errors.streetZeroWords) signed zero words, patch/clock exact")
+        print("Host tick CPU p50/p95 \(percentile(times,0.5))/\(percentile(times,0.95)) ms n=\(times.count); admission p50/p95 \(percentile(admissionTimes,0.5))/\(percentile(admissionTimes,0.95)) ms n=\(admissionTimes.count), decoded height payload 26896 B, overlapping replacement peak 40344 B, no physical iPhone claim")
     }
 
     @MainActor private static func streetChecks(archive:CityTileArchive,oracle:Oracle)throws{

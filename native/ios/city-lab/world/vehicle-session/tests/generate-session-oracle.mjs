@@ -10,14 +10,14 @@ const root=fileURLToPath(new URL('../../../../../../',import.meta.url))
 const pin='9c9b6057e748332cb172de3b7a96a4158debb9c6',tree='b6ee798ba74c022ec92094864d083bbe56fb7cd1'
 const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim()
 assert.equal(git('rev-parse',pin+':src'),tree)
-const output=process.argv[2],towerMode=process.argv[3]==='--tower',streetMode=process.argv[3]==='--street';assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
+const output=process.argv[2],towerMode=process.argv[3]==='--tower',westMode=process.argv[3]==='--west',streetMode=process.argv[3]==='--street'||westMode;assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
 const work=await mkdtemp(join(tmpdir(),'native-city-session-pin-'))
 const paths=git('ls-tree','-r','--name-only',pin,'--','src').split('\n').filter(p=>/\.(js|json)$/.test(p))
 const load=name=>import(pathToFileURL(join(work,'src',name+'.js')).href)
 try{
  const archive=join(work,'src.tar');git('archive','-o',archive,pin,...paths);execFileSync('tar',['-xf',archive,'-C',work]);await writeFile(join(work,'package.json'),'{"type":"module"}')
  const [drive,blocks,conditions,burnout,walls,streetPlan,footprints,atlas]=await Promise.all(['city/drive','city/blocks','conditions','physics/burnout','city/walls','city/street-plan','city/street-footprints','city/atlas'].map(load))
- const dt=1/120,ids=[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
+ const dt=1/120,ids=westMode?[169,170,171,187,188,189]:[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
  function city(start){const g=new drive.City(668,31,'sport');conditions.setWeather(g,'clear');if(start)assert(g.travel('orbital',0,start));return g}
  const config=city(),setup=config.setup
  assert(setup.name==='ZXC mobile'&&setup.splitDrift&&!setup.driftPack&&setup.driveFront===0&&setup.turbo===0)
@@ -52,7 +52,7 @@ try{
      forces:ticks?forces(d,Math.cos(d.wheelAngle),Math.sin(d.wheelAngle)):null,wallHistory:wallHistory(g),
      ...(streetMode?{streetHistory:localHistory(g,ticks)}:{}),
      patch:{words:Array.from(new Uint32Array(g.wheels.patches.buffer)),ready:!!g.wheels.ready,quiet:g.wheels.quiet,time:ticks?g.time:null},
-     source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length}}
+     source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length,...(westMode?{trafficDestroyed:g.trafficFlow.destroyed,trafficScored:g.trafficFlow.serial}:{})}}
  }
  const starts={orbital:null,eastSeam:{x:-.5,z:116,azimuth:Math.PI/2},curbApproach:{x:8,z:61,azimuth:Math.PI/2},gradedCurb:{x:-110,z:29,azimuth:1.3},
    streetBoundary:{x:-108,z:32,azimuth:.7},wallBoundary:{x:-100,z:210,azimuth:.8},ridgeBoundary:{x:60,z:224,azimuth:0},crestWitness:{x:-100,z:20,azimuth:Math.PI/4},
@@ -63,7 +63,9 @@ try{
    streetPalm:{x:-74,z:22,azimuth:0},streetSignal:{x:16.42,z:112.68,azimuth:0},streetTable:{x:13.5,z:100,azimuth:0},
    streetRailing:{x:-86.23050416018813,z:110.9,azimuth:0},streetFountain:{x:-60,z:185,azimuth:0},
    streetWallBoard:{x:-103.54159052308648,z:215.2807544239331,azimuth:.39630345729829264},
-   streetWallLamp:{x:-108.01392756786197,z:210.46129950811155,azimuth:1.029524546001184},streetMulti:{x:-44.880400601634754,z:106.46069466259331,azimuth:-Math.PI/2}}
+   streetWallLamp:{x:-108.01392756786197,z:210.46129950811155,azimuth:1.029524546001184},streetMulti:{x:-44.880400601634754,z:106.46069466259331,azimuth:-Math.PI/2},
+   westNorthCross:{x:-85,z:120,azimuth:-Math.PI/2},westSouthCross:{x:-85,z:132,azimuth:-Math.PI/2},westCrossroads:{x:-85,z:120.5,azimuth:-Math.PI/2},
+   westNorthTower:{x:-132.90557278110646,z:31.63562221173197,azimuth:-Math.PI/2},westSouthTower:{x:-134.08119738311507,z:151.56196394236758,azimuth:-Math.PI/2}}
  function fresh(name){const g=city(starts[name]);if(name==='crestWitness'||name==='wallTip'){const p=g.player,speed=name==='crestWitness'?136:90;p.v=speed;p.mx=speed*Math.sin(p.azimuth);p.mz=-speed*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=speed}return g}
  const traces=[]
  function trace(name,start,n,recipe,expect=null){const g=fresh(start),initial=snapshot(g,0),rows=[];let blocked=null
@@ -115,6 +117,7 @@ try{
        pre=after=local=null;g.step(dt,raw);twin.step(dt,raw)
        const row=snapshot(g,i+1);assert.deepEqual(row,snapshot(twin,i+1),`${name}/${i+1} observation changed source`)
        const q=g.player
+       if(westMode){assert.equal(g.trafficFlow.destroyed,0,`${name}/${i+1} actual timetable/parked traffic impact outside scope`);assert.equal(g.trafficFlow.serial,0,`${name}/${i+1} actual traffic pass reward outside scope`);assert.equal(twin.trafficFlow.destroyed,0);assert.equal(twin.trafficFlow.serial,0)}
        let reason=burn>0?'lineLock':q.ridge?'ridge':q.airborne?'flight':null,contact={ids:[],candidates:0,reason:null}
        if(!reason){assert(pre&&after);contact=sourceContacts(twin,pre,oldY,after);reason=contact.reason??(!streetMode&&g.streets.total>0?'street':null)}
        if(reason){blocked={tick:i+1,command:raw,reason,site:g.streets.audio?.id??null,sourceAirborne:q.airborne,sourceRidge:q.ridge,sourceStreetHits:g.streets.total,wallCandidates:contact.candidates,burn,wallIDs:contact.ids,sourceBankRate:q.dynamics.bankRate,sourceEndRate:q.dynamics.endRate};break}
@@ -127,7 +130,40 @@ try{
      assert.equal(blocked?.reason??null,expect,`${name}: ${JSON.stringify(blocked)}`)
      traces.push({name,start,initial,rows,blocked})
    }
-   if(streetMode){
+   if(westMode){
+     const route=duration=>n=>({throttle:n<duration?.55:0,brake:n>=duration?.85:0})
+     towerTrace('west-north-cross','westNorthCross',1361,route(300))
+     towerTrace('west-south-curb-contacts','westSouthCross',1596,route(345))
+     towerTrace('west-four-way-crossroads','westCrossroads',1362,route(300))
+     towerTrace('west-tower427-impact','westNorthTower',260,()=>({throttle:.65}))
+     towerTrace('west-tower473-impact','westSouthTower',260,()=>({throttle:.65}))
+     towerTrace('west-archive-line-lock-refusal','orbital',2,()=>({throttle:1,brake:1}),'lineLock')
+     const [curbs,climbs,trails]=await Promise.all(['city/curbs','city/climbs','city/trails'].map(load))
+     for(const id of [169,187]){
+       const t=blocks.chunks[id];assert.equal(curbs.paved(t.x,t.z),true);assert.equal(climbs.gateTile(t.x,t.z),undefined);assert.equal(trails.trailAt(t.x,t.z),null)
+       // Actual new west block centres and sampled interiors are neither
+       // hairpin, dirt trail, pool, ridge gate, nor ramp.
+       for(let i=0;i<120;i+=3)for(let j=0;j<120;j+=3){const x=t.x-60+i,z=t.z-60+j;assert.equal(trails.trailAt(x,z),null);assert.equal(atlas.street(x,z),Math.min(Math.abs(x-120*Math.round(x/120)),Math.abs(z-120*Math.round(z/120))))}
+     }
+     const probes=[]
+     for(const id of [169,187]){const t=blocks.chunks[id]
+       for(let i=2;i<119;i+=3)for(let j=2;j<119;j+=3){const x=t.x-60+i,z=t.z-60+j,base=atlas.elevation(x,z)
+         for(const altitude of [base,100])probes.push({x,z,altitude,floor:support(drive.floorAt(x,z,altitude)),curb:curbs.curbHeight(x,z)})
+       }
+       for(const tower of t.solids){const x=tower.x,z=tower.z,altitude=tower.top;probes.push({x,z,altitude,floor:support(drive.floorAt(x,z,altitude)),curb:curbs.curbHeight(x,z)})}
+     }
+     const all=traces.flatMap(t=>t.rows),knocks=all.reduce((n,r)=>n+r.streetIDs.length,0),wallsFound=[...new Set(all.flatMap(r=>r.wallIDs))]
+     for(const t of traces.slice(0,3)){const tiles=t.rows.map(r=>blocks.chunkIndex(r.expected.pose.body.x,r.expected.pose.body.z));assert(tiles.includes(t.start==='westSouthCross'?187:169));assert([170,188].includes(tiles.at(-1)),t.name+' returns old tile '+tiles.at(-1));if(t.start==='westCrossroads')assert([169,170,187,188].every(id=>tiles.includes(id)),t.name+' crosses all four actual tiles');assert(t.rows.some(r=>r.expected.pose.reverse))}
+     assert(wallsFound.includes(427)&&wallsFound.includes(473));assert(knocks>=5)
+     // Preserve the actual discovered excluded counterexample. An empty
+     // game.traffic array is NOT a witness of no TrafficPasses effects.
+     const excluded=city({x:-85,z:105,azimuth:-Math.PI/2});let trafficBoundary=null
+     for(let i=0;i<345;i++){excluded.step(dt,command(route(345)(i)));if(excluded.trafficFlow.destroyed){trafficBoundary={tick:i+1,destroyed:excluded.trafficFlow.destroyed,reward:excluded.trafficFlow.serial,trafficArray:excluded.traffic.length,roadPulse:excluded.player.roadPulse,roadSound:excluded.player.roadSound,x:excluded.player.x,z:excluded.player.z,roadKick:excluded.player.roadKick};break}}
+     assert.equal(trafficBoundary.tick,285);assert.equal(trafficBoundary.destroyed,1);assert.equal(trafficBoundary.trafficArray,0);assert.equal(trafficBoundary.roadSound,false)
+     console.log('CITY_UNPORTED_TRAFFIC_BOUNDARY',JSON.stringify(trafficBoundary))
+     await writeFile(output,JSON.stringify({sourceRevision:pin,sourceTree:tree,traces,probes:[],contactKinds:[],westProbes:probes,trafficBoundary}))
+     console.log(`${all.length} actual source west feedback ticks, ${knocks} real street knocks, wall IDs ${wallsFound}, ${all.filter(r=>r.wallIDs.length).length} wall projections, ${probes.length} actual floor/curb samples`)
+   }else if(streetMode){
      // Actual raw throttle, brake, stationary handbrake, then reverse;
      // the source site lifetime elapses at the real fixed-step clock.
      const expire=n=>n<90?{throttle:.65}:n<120?{brake:.95}:n<2110?{handbrake:1}:{brake:.7}
