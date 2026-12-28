@@ -141,12 +141,12 @@ if(abs(p.x-720.f)<110.f&&abs(p.y-(720.f))<195.f){
   float edgeInk(float d,float w,float aa){
     return 1.f-smoothstep(w-aa,w+aa,abs(d));
   }
-  float line(float d,float w){return edgeInk(d,w,.001f+.62f*fwidth(d));}
+  float line(float d,float w,float dw){return edgeInk(d,w,.001f+.62f*dw);}
   float dashInk(float a,float period,float width,float aa){
     float c=abs(cityMod(a+.5f*period,period)-.5f*period);
     return (1.f-smoothstep(width-aa,width+aa,c))*min(1.f,width*2.f/aa);
   }
-  float stripe(float a,float period,float width){return dashInk(a,period,width,.001f+.51f*fwidth(a));}
+  float stripe(float a,float period,float width,float dw){return dashInk(a,period,width,.001f+.51f*dw);}
 
 
   float3 rearLight(float2 surfacePoint, float fleck, float wet, float brake, float lift,constant CityStockTerrainUniforms& srcUniform){
@@ -252,13 +252,92 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
     float2 farUV=coord/float2(30.f,240.f);
     float pools=srcUniform.effects.x>.5f?rough.sample(terrainMipSampler,farUV+float2(.035f*n.g,0.f)).g:.23f+.24f*n.b;
     float3 color=float3(0.f);
+    // Evaluate the EXACT original fragment operands on joined quad lanes
+    // before any spatially varying court/seal/curb/road/marking branch.
+    // Derivatives under divergent flow have undefined MSL results.
+    float row=floor((a-10.87f)*1.5f);
+    float u=s+row*.742f;
+    float arc=0.f;
+    float dy=0.f;
+    float x=0.f;
+    float z=0.f;
+    float2 block=float2(0.f);
+    float chain=0.f;
+    float mid=0.f;
+    float orb=0.f;
+    float fold=0.f;
+    float petal=0.f;
+    if(hasDistrictFinish!=0){
+      arc=atan2(coord.y,coord.x);
+      dy=abs(focus-44.f);
+      x=cathedral.x+.18f*fleck+.16f*wet;
+      z=cathedral.y+.48f*fleck;
+      block=float2(x+2.f*floor(z/2.f),z);
+      chain=abs(1.f-abs(path-8.98f)-abs(cityMod(cathedral.y+1.6f,3.2f)-1.6f));
+      mid=abs(cityMod(cathedral.y+16.f,32.f)-16.f);
+      orb=length(float2(path,mid));
+      fold=abs(atan2(path,mid+.001f));
+      petal=2.62f+.51f*cos(12.f*fold);
+    }
+    // Original court texture UV includes the actual prior rough sample.
+    float2 courtRippleUV=float2(x/24.f,z/94.f)+.047f*n.rg;
+    float2 courtRippleDX=dfdx(courtRippleUV),courtRippleDY=dfdy(courtRippleUV);
+    float quadWidth0=fwidth(p.x+p.y);
+    float quadWidth1=fwidth(p.x);
+    float quadWidth2=fwidth(p.y);
+    float quadWidth3=fwidth(a-10.87f);
+    float quadWidth4=fwidth(u);
+    float quadWidth5=fwidth(a-10.89f);
+    float quadWidth6=fwidth(u+.018f);
+    float quadWidth7=fwidth(a-11.02f);
+    float quadWidth8=fwidth(s-4.f);
+    float quadWidth9=fwidth(s);
+    float quadWidth10=fwidth(a-11.55f);
+    float quadWidth11=fwidth(s+8.f);
+    float quadWidth12=fwidth(a+.21f);
+    float quadWidth13=fwidth(abs(a-9.78f));
+    float quadWidth14=fwidth(s-1.4f);
+    float quadWidth15=fwidth(a-9.95f);
+    float quadWidth16=fwidth(a-10.7f);
+    float quadWidth17=fwidth(dy-2.f);
+    float quadWidth18=fwidth(dy-1.6f);
+    float quadWidth19=fwidth(dy-2.7f);
+    float quadWidth20=fwidth(arc*44.f);
+    float quadWidth21=fwidth(focus-70.f);
+    float quadWidth22=fwidth(focus-21.f);
+    float quadWidth23=fwidth(focus-21.7f);
+    float quadWidth24=fwidth(abs(greek.x)-17.f);
+    float quadWidth25=fwidth(abs(radius-108.f)-6.f);
+    float quadWidth26=fwidth(block.x);
+    float quadWidth27=fwidth(block.y);
+    float quadWidth28=fwidth(path-9.47f);
+    float quadWidth29=fwidth(path-9.06f);
+    float quadWidth30=fwidth(path-8.67f);
+    float quadWidth31=fwidth(chain);
+    float quadWidth32=fwidth(orb-petal);
+    float quadWidth33=fwidth(orb-3.54f);
+    float quadWidth34=fwidth(orb-3.65f);
+    float quadWidth35=fwidth(orb-1.24f);
+    float quadWidth36=fwidth(path);
+    float quadWidth37=fwidth(radius-45.f);
+    float quadWidth38=fwidth(radius-42.f);
+    float quadWidth39=fwidth(radius-73.f);
+    float quadWidth40=fwidth(radius-44.f);
+    // Source road-marking footprints were inside the outer court branch.
+    float da=fwidth(a);
+    float ds=.001f+.51f*fwidth(s);
+    float aa=.001f+.62f*da;
+    float repeatAA=.001f+.51f*da;
+    float across=lane.x<lane.y?p.x:p.y;
+    float acrossAA=.001f+.51f*fwidth(across);
+    float crossAA=.001f+.62f*fwidth(max(lane.x,lane.y));
     if(court<1.f){
       float seal=max(yard,road);
       float3 stone=float3(0.f);
       if(seal<1.f){
         stone=srcUniform.groundTint.xyz*(.27f+.29f*n.g+.21f*wet+.21f*fleck);
-        stone+=srcUniform.accent.xyz*.083f*stripe(p.x+p.y,4.f,.025f);
-        float grid=max(stripe(p.x,4.f,.031f),stripe(p.y,4.f,.031f));
+        stone+=srcUniform.accent.xyz*.083f*stripe(p.x+p.y,4.f,.025f,quadWidth0);
+        float grid=max(stripe(p.x,4.f,.031f,quadWidth1),stripe(p.y,4.f,.031f,quadWidth2));
         stone*=1.f-.48f*grid;
         float coast=(1.f-smoothstep(143.f,233.f,abs(local.x)))*(1.f-smoothstep(143.f,233.f,abs(abs(local.y)-area)));
         float woods=(1.f-smoothstep(151.f,236.f,abs(local.x+area)))*(1.f-smoothstep(147.f,230.f,abs(abs(local.y)-area)));
@@ -278,17 +357,15 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
         if(a>10.42f&&a<22.f&&dist<110.f){
           // Alternating offset paving stones, bevels and slotted srcUniform.storm drains.
           float path=(1.f-max(coast,woods))*(1.f-smoothstep(15.f,22.f,a))*(1.f-smoothstep(55.f,110.f,dist));
-          float row=floor((a-10.87f)*1.5f);
-          float u=s+row*.742f;
-          float seam=max(stripe(a-10.87f,.66667f,.014f),stripe(u,1.484f,.012f));
-          float rim=max(stripe(a-10.89f,.66667f,.016f),stripe(u+.018f,1.484f,.011f));
+          float seam=max(stripe(a-10.87f,.66667f,.014f,quadWidth3),stripe(u,1.484f,.012f,quadWidth4));
+          float rim=max(stripe(a-10.89f,.66667f,.016f,quadWidth5),stripe(u+.018f,1.484f,.011f,quadWidth6));
           float3 slab=srcUniform.groundTint.xyz*(.57f+.24f*fleck)+.16f*srcUniform.haze.xyz+.041f*glow;
           slab*=.95f+.054f*sin(row*132.f+floor(u/1.484f)*13.f);
           slab+=.13f*rim;
           slab*=1.f-.74f*seam;
-          float gutter=line(a-11.02f,.16f)*stripe(s-4.f,12.f,.67f);
-          slab=mix(slab,float3(.039f,.042f,.082f)+.24f*stripe(s,.091f,.014f),gutter);
-          slab+=line(a-11.55f,.064f)*stripe(s,3.f,.5f)*float3(.85f,.51f,.19f);
+          float gutter=line(a-11.02f,.16f,quadWidth7)*stripe(s-4.f,12.f,.67f,quadWidth8);
+          slab=mix(slab,float3(.039f,.042f,.082f)+.24f*stripe(s,.091f,.014f,quadWidth9),gutter);
+          slab+=line(a-11.55f,.064f,quadWidth10)*stripe(s,3.f,.5f,quadWidth9)*float3(.85f,.51f,.19f);
           stone=mix(stone,slab,path);
         }
       }
@@ -356,12 +433,12 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
         }
         // A sequence of repaired joints and a recessed gutter break up the
         // regular asphalt tiles. Use signed metres so it stays stable at speed.
-        float repair=stripe(s+8.f,29.f,1.4f)*stripe(a+.21f,2.61f,.51f);
-        float seams=line(abs(a-9.78f),.092f);
+        float repair=stripe(s+8.f,29.f,1.4f,quadWidth11)*stripe(a+.21f,2.61f,.51f,quadWidth12);
+        float seams=line(abs(a-9.78f),.092f,quadWidth13);
         asphalt*=1.f-suburb*(.13f*repair+.32f*seams);
-        asphalt+=suburb*stripe(s-1.4f,6.6f,.38f)*line(a-9.95f,.13f)*float3(.39f,.28f,.23f);
+        asphalt+=suburb*stripe(s-1.4f,6.6f,.38f,quadWidth14)*line(a-9.95f,.13f,quadWidth15)*float3(.39f,.28f,.23f);
       }
-      stone*=1.f-suburb*.22f*line(a-10.7f,.76f);
+      stone*=1.f-suburb*.22f*line(a-10.7f,.76f,quadWidth16);
       color=mix(stone,asphalt,seal);
       color*=1.f-.56f*ink.r;
       color+=(float3(1.f,.017f,.38f)*ink.g+float3(.024f,.63f,.94f)*ink.b)*(.18f+.43f*pools+.15f*fleck);
@@ -402,15 +479,6 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
         }
         color=mix(color,path,verge*smoothstep(10.f,15.f,a));
       }
-      // Compute footprints before branching. The broad pixel footprint
-      // at a grazing angle may still srcUniform.atmosphere.x a stripe outside the road.
-      float da=fwidth(a);
-      float ds=.001f+.51f*fwidth(s);
-      float aa=.001f+.62f*da;
-      float repeatAA=.001f+.51f*da;
-      float across=lane.x<lane.y?p.x:p.y;
-      float acrossAA=.001f+.51f*fwidth(across);
-      float crossAA=.001f+.62f*fwidth(max(lane.x,lane.y));
       if(markings>0.f){
         float guide=1.f;
         if(lane.y<lane.x&&local.x>360.00f&&local.x<720.00f)
@@ -438,15 +506,13 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
           color+=float3(.59f,.62f,.65f)*edgeInk(crossDist,1.62f,crossAA)*dashInk(across,1.3f,.34f,acrossAA)*road*(1.f-yard);
       }
       if(plaza>0.f){
-        float arc=atan2(coord.y,coord.x);
-        float dy=abs(focus-44.f);
-        color+=srcUniform.accent.xyz*plaza*(.48f*line(dy-2.f,.114f)+.5f*line(dy-1.6f,.062f)+
-          .72f*line(dy-2.7f,.34f)*stripe(arc*44.f,1.7f,.09f)+.53f*line(focus-70.f,.19f));
-        color+=float3(1.f,.29f,.49f)*plaza*(line(focus-21.f,.224f)+.63f*line(focus-21.7f,.082f));
+        color+=srcUniform.accent.xyz*plaza*(.48f*line(dy-2.f,.114f,quadWidth17)+.5f*line(dy-1.6f,.062f,quadWidth18)+
+          .72f*line(dy-2.7f,.34f,quadWidth19)*stripe(arc*44.f,1.7f,.09f,quadWidth20)+.53f*line(focus-70.f,.19f,quadWidth21));
+        color+=float3(1.f,.29f,.49f)*plaza*(line(focus-21.f,.224f,quadWidth22)+.63f*line(focus-21.7f,.082f,quadWidth23));
       }
       if(hasDistrictFinish!=0){
-        color+=float3(1.f,.67f,.31f)*line(abs(greek.x)-17.f,.19f)*track;
-        color+=srcUniform.accent.xyz*line(abs(radius-108.f)-6.f,.18f)*orbit;
+        color+=float3(1.f,.67f,.31f)*line(abs(greek.x)-17.f,.19f,quadWidth24)*track;
+        color+=srcUniform.accent.xyz*line(abs(radius-108.f)-6.f,.18f,quadWidth25)*orbit;
       }
     }
     // The Drowned Court has a mirror-wet night procession inlaid with
@@ -455,11 +521,8 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
     if(court>.0f){
       float hall=1.f-smoothstep(10.f,12.f,path);
       float nave=max(1.f-smoothstep(99.f,138.f,radius),hall);
-      float x=cathedral.x+.18f*fleck+.16f*wet;
-      float z=cathedral.y+.48f*fleck;
-      float2 block=float2(x+2.f*floor(z/2.f),z);
-      float seam=max(stripe(block.x,4.f,.026f),stripe(block.y,2.f,.026f));
-      float ripple=rough.sample(terrainMipSampler,float2(x/24.f,z/94.f)+.047f*n.rg).b;
+      float seam=max(stripe(block.x,4.f,.026f,quadWidth26),stripe(block.y,2.f,.026f,quadWidth27));
+      float ripple=rough.sample(terrainMipSampler,courtRippleUV,gradient2d(courtRippleDX,courtRippleDY)).b;
       float3 pavement=float3(.044f,.018f,.112f)+.033f*fleck+float3(.045f,.018f,.09f)*glow;
       pavement+=float3(.025f,.076f,.139f)*ripple;
       pavement*=(1.f-.44f*seam);
@@ -470,17 +533,12 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
       pavement+=float3(.03f,.54f,.88f)*exp(-abs(bands-5.8f)*.89f)*gleam*.58f;
       pavement+=float3(.82f,.36f,.19f)*exp(-abs(x)*.94f)*(.12f+.37f*glow)*shine;
       pavement+=float3(.31f,.28f,.54f)*pow(max(0.f,2.f*pools-1.f),3.f)*.52f;
-      float trim=line(path-9.47f,.098f)+.48f*line(path-9.06f,.044f)+.67f*line(path-8.67f,.031f);
-      float chain=abs(1.f-abs(path-8.98f)-abs(cityMod(cathedral.y+1.6f,3.2f)-1.6f));
+      float trim=line(path-9.47f,.098f,quadWidth28)+.48f*line(path-9.06f,.044f,quadWidth29)+.67f*line(path-8.67f,.031f,quadWidth30);
       float3 gold=float3(1.f,.59f,.182f);
       float3 cool=float3(.31f,.89f,1.f);
-      pavement+=gold*(trim+.68f*line(chain,.074f))*.87f;
-      float mid=abs(cityMod(cathedral.y+16.f,32.f)-16.f);
-      float orb=length(float2(path,mid));
-      float fold=abs(atan2(path,mid+.001f));
-      float petal=2.62f+.51f*cos(12.f*fold);
-      float emblem=line(orb-petal,.052f)+line(orb-3.54f,.02f)+line(orb-3.65f,.057f)+.58f*line(orb-1.24f,.037f);
-      emblem+=line(path,.058f)*smoothstep(3.66f,4.2f,orb)*.88f;
+      pavement+=gold*(trim+.68f*line(chain,.074f,quadWidth31))*.87f;
+      float emblem=line(orb-petal,.052f,quadWidth32)+line(orb-3.54f,.02f,quadWidth33)+line(orb-3.65f,.057f,quadWidth34)+.58f*line(orb-1.24f,.037f,quadWidth35);
+      emblem+=line(path,.058f,quadWidth36)*smoothstep(3.66f,4.2f,orb)*.88f;
       pavement+=mix(gold,cool,.46f+.38f*cos(.11f*srcUniform.time.x-z*.11f))*emblem*(.55f+1.8f*srcUniform.effects.z);
       float echo=exp(-abs(cityMod(z+8.f-srcUniform.time.x*4.f,16.f)-8.f)*2.f);
       pavement+=float3(.46f,.22f,.71f)*echo*(.23f+srcUniform.effects.z)*glow;
@@ -493,8 +551,8 @@ fragment float4 cityTerrainStockFragment(CityTerrainVarying stageIn [[stage_in]]
         *smoothstep(13.f,20.f,path)*(1.f-smoothstep(101.f,108.f,path));
       float causeway=max((1.f-smoothstep(11.f,14.f,a))*(1.f-gallery),nave);
       color=mix(color,mix(moat,pavement,causeway)*(1.f-.47f*ink.r),court);
-      color+=court*cool*(.56f*line(radius-45.f,.113f)+.33f*line(radius-42.f,.061f)+.74f*line(radius-73.f,.181f));
-      color+=court*gold*line(radius-44.f,.06f);
+      color+=court*cool*(.56f*line(radius-45.f,.113f,quadWidth37)+.33f*line(radius-42.f,.061f,quadWidth38)+.74f*line(radius-73.f,.181f,quadWidth39));
+      color+=court*gold*line(radius-44.f,.06f,quadWidth40);
     }
     // Warm lamps use the remaining channel of the existing shadow atlas.
     color+=float3(1.f,.55f,.144f)*lighting.a*(.175f+.4f*pools+.16f*wet+.25f*shine)*(1.f+.33f*srcUniform.storm.y);

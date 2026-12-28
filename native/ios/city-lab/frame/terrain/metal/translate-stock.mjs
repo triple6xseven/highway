@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFile,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
+import {lowerStockQuadDerivatives} from './quad-derivatives.mjs'
+import {testStockQuadControl} from './tests/stock-quad-control.mjs'
 const base=new URL('../fixtures/',import.meta.url),out=new URL('./CityStockTerrain.metal',import.meta.url)
 const vb=await readFile(new URL('TerrainVertex.glsl',base)),fb=await readFile(new URL('TerrainFragment.glsl',base))
 const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -127,8 +129,11 @@ kernel void cityTerrainMaterialProbe(device const CityMaterialProbe* probes [[bu
     result[id].d=citySRGBToLinear(float4(fogged,1.0f));
 }
 `;
-const result=header.replace(/srcUniform\.(\w+)\.xyz\.([xyz])/g,'srcUniform.$1.$2').split('\n').map(l=>l.trimEnd()).join('\n')
+const legacyResult=header.replace(/srcUniform\.(\w+)\.xyz\.([xyz])/g,'srcUniform.$1.$2').split('\n').map(l=>l.trimEnd()).join('\n')
+const quad=lowerStockQuadDerivatives(legacyResult),result=quad.shader
+const proof=testStockQuadControl(legacyResult,result)
 assert(!/\b(?:vec[234]|texture2D|gl_FragColor|varying|uniform)\b/.test(result.split('\n').filter(l=>!l.trim().startsWith('//')).join('\n')),'untranslated GLSL')
 if(process.argv[2]==='--write')await writeFile(out,result)
 else {assert.equal(process.argv[2],'--check');assert.equal(await readFile(out,'utf8'),result)}
-console.log('CITY_STOCK_SOURCE_TRANSLATION',JSON.stringify({vertex:sha(vb),fragment:sha(fb),metalSHA256:sha(Buffer.from(result)),bytes:Buffer.byteLength(result),mode:'stock-opaque'}))
+console.log('CITY_STOCK_QUAD_CONTROL_PASS',JSON.stringify(proof))
+console.log('CITY_STOCK_SOURCE_TRANSLATION',JSON.stringify({vertex:sha(vb),fragment:sha(fb),metalSHA256:sha(Buffer.from(result)),bytes:Buffer.byteLength(result),mode:'stock-opaque',quadAA:quad.calls,quadOperands:quad.operands.length,quadDistrictInputs:quad.districtInputs}))
