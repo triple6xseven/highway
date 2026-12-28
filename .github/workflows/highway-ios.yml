@@ -1,7 +1,7 @@
-name: Highway unsigned iPhone IPA
+name: Highway bundled iOS diagnostics candidate
 on:
   push:
-    branches: [dot/highway-ipa-smoke-safe-area-20261228]
+    branches: [dot/ios-wrapper-diagnostics-20261228]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       GAME_TREE: 815ef06854eda7bf56ba400b804e19a02ec5a24c
       CAPACITOR_SPM_REVISION: 569aa206ea1f05715ee02dadd70301c969b3fe38
       CAPACITOR_SPM_MANIFEST_SHA256: 506e7a75cf00d2700f509845a09de7c1b0e0ffc02e8b4315a8be9e1a5692cab5
-      IPA_NAME: Highway-Afterglow-WKWebView-9c9b605-fullscreen-r2-unsigned.ipa
+      IPA_NAME: Highway-Afterglow-WKWebView-9c9b605-diagnostics-${{ github.sha }}-unsigned.ipa
     steps:
       - uses: actions/checkout@v6
         with:
@@ -59,6 +59,7 @@ jobs:
           python3 -m unittest discover -s packaging/ios -p 'test_*.py'
           npm ci --prefix packaging/ios
           bash packaging/ios/prepare.sh "$RUNNER_TEMP/highway-source"
+          bash packaging/ios/test_wrapper_diagnostics.sh
       - name: Build unsigned physical iPhone app
         working-directory: packaging/ios
         shell: bash
@@ -85,6 +86,8 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = io.github.triple6xseven.highway
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$PLIST")" = 'Highway Afterglow'
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST")" = 16.0
+          test "$(/usr/libexec/PlistBuddy -c 'Print :HighwayWrapperRevision' "$PLIST")" = "$GITHUB_SHA"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :HighwayGameRevision' "$PLIST")" = "$GAME_REVISION"
           xcrun lipo "$APP/$EXE" -verify_arch arm64
           test ! -f "$APP/embedded.mobileprovision"
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/delivery"
@@ -92,7 +95,8 @@ jobs:
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/Highway Afterglow.app"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/delivery/$IPA_NAME" Payload)
           unzip -tq "$RUNNER_TEMP/delivery/$IPA_NAME"
-          python3 packaging/ios/verify_ipa.py "$RUNNER_TEMP/highway-source/dist" "$RUNNER_TEMP/delivery/$IPA_NAME" "$RUNNER_TEMP/delivery/BUNDLE-AUDIT.json"
+          python3 packaging/ios/verify_ipa.py "$RUNNER_TEMP/highway-source/dist" "$RUNNER_TEMP/delivery/$IPA_NAME" "$RUNNER_TEMP/delivery/BUNDLE-AUDIT.json" \
+            --game-revision "$GAME_REVISION" --wrapper-revision "$GITHUB_SHA"
           (cd "$RUNNER_TEMP/delivery" && shasum -a 256 "$IPA_NAME" > SHA256SUMS)
           printf '%s\n' "$GAME_REVISION" > "$RUNNER_TEMP/delivery/SOURCE-REVISION.txt"
           printf '%s\n' "$GAME_TREE" > "$RUNNER_TEMP/delivery/SOURCE-TREE.txt"
@@ -101,7 +105,7 @@ jobs:
           cat "$RUNNER_TEMP/delivery/SHA256SUMS"
       - uses: actions/upload-artifact@v4
         with:
-          name: Highway-Afterglow-WKWebView-9c9b605-fullscreen-r2-unsigned
+          name: Highway-Afterglow-WKWebView-9c9b605-diagnostics-${{ github.sha }}-unsigned
           path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 7
@@ -153,6 +157,26 @@ jobs:
           # A slow screenshot may finish after the bounded readiness window.
           # Never reclassify a timed-out/failed smoke as success silently.
           test "$state" = ready
+          # Independently admit one real WKWebView ready/menu sample, with
+          # exact provenance and strict privacy allowlist; never synthesize it.
+          DIAG="$CONTAINER/Library/Application Support/HighwayWrapperDiagnostics/current.json"
+          deadline=$((SECONDS + 30))
+          qualified=false
+          while (( SECONDS < deadline )); do
+            # A recorder can replace current.json between verify and copy.
+            # Snapshot outside uploaded evidence, validate those exact bytes,
+            # and retain only the verified snapshot (never rejected raw data).
+            SNAPSHOT="$RUNNER_TEMP/wrapper-diagnostics-snapshot.json"
+            if test -s "$DIAG" && cp "$DIAG" "$SNAPSHOT" && \
+               python3 verify_wrapper_diagnostics.py "$SNAPSHOT" "$GAME_REVISION" "$GITHUB_SHA"; then
+              mv "$SNAPSHOT" "$EVIDENCE/wrapper-diagnostics.json"
+              qualified=true
+              break
+            fi
+            rm -f "$SNAPSHOT"
+            sleep 2
+          done
+          test "$qualified" = true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
