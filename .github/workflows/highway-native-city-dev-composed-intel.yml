@@ -1,0 +1,167 @@
+name: Highway City Dev composed physical resources and actual Apple SDK cross-build
+on:
+  push:
+    branches: [agent-x/ios-city-dev-composed-x26-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-dev-composed-intel-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '3765a507765953b0f8cd7efcaf3d6a22aa35d7a1'
+  REVIEWED_TREE: 'e4abdfab5769f712edafe38893791247683e4bef'
+  NATIVE_TREE: '32dcdd969aa11221b9cd024eee9f2fa4aa1b5961'
+  WORKFLOW_FILE: .github/workflows/highway-native-city-dev-composed-intel.yml
+  PRODUCER_SOURCE: 11a30ad0df598f514f76ef9c88a600dd213f9d55
+  PRODUCER_TREE: 2cfdbf396e9d5b730fba67c77c122867ed0bc11f
+  ADVANCED_OWNER_TREE: b8e7eb053a67ed9aa4498382dd00087d69a08eed
+  LAB: native/ios/city-lab/dev-app
+  ADVANCED: native/ios/city-lab/package/advanced-v1
+  GATE_SHA256: 'b57302d31cfb47ae034611b8bdea5615ea1599bc1639c883ea5d28a0a40895c0'
+jobs:
+  canonical-physical:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-dev-composed-x26-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.PRODUCER_SOURCE }}
+          path: _city_producer
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal composed source and generate two canonical physical assets from separate exact owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+          test "$(sha256sum "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          (
+            cd _city_producer
+            test "$(git rev-parse HEAD)" = "$PRODUCER_SOURCE"
+            test "$(git rev-parse HEAD^{tree})" = "$PRODUCER_TREE"
+            test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+            test "$(node --version)" = v24.24.0
+            npm ci --ignore-scripts --no-audit --no-fund
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" prepare "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            git diff --exit-code
+          )
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-dev-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/CityPracticeAdvancedAssetsV1
+          if-no-files-found: error
+          retention-days: 7
+  actual-apple-sdk:
+    needs: canonical-physical
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: city-dev-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: native/ios/city-lab/dev-app/Generated/CityPracticeAdvancedAssetsV1
+      - name: Require exact composed source, actual Intel Apple SDK and both separate resource seals
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+          test "$(shasum -a 256 "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          test "$(node --version)" = v24.24.0
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          python3 native/ios/city-lab/package/prepare_city_assets.py prepare "$LAB/Generated/CityPracticeAssets"
+          python3 "$LAB/tests/verify-target.py" --assets "$LAB/Generated/CityPracticeAssets" --advanced-assets "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          bash "$LAB/tests/verify-hud.sh"
+          bash "$LAB/tests/verify-evidence.sh"
+          python3 "$LAB/tests/verify-presentation-sdk-contract.py"
+          git diff --exit-code
+      - name: Actual separate native City iPhoneOS product (unsigned, not a release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphoneos 2>&1 | tee "$RUNNER_TEMP/city-dev-iphoneos.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphoneos; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-iphoneos.log"
+      - name: Actual separate native City Simulator product
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphonesimulator 2>&1 | tee "$RUNNER_TEMP/city-dev-simulator.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphonesimulator; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-simulator.log"
+      - name: Compile real City XCUITest bundle (no simulator boot)
+        shell: bash
+        run: |
+          set -euo pipefail
+          derived="$RUNNER_TEMP/city-dev-ui-build"
+          xcodebuild -project "$LAB/HighwayCityDev.xcodeproj" -scheme HighwayCityDevUITests -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
+            CODE_SIGNING_ALLOWED=NO build-for-testing 2>&1 | tee "$RUNNER_TEMP/city-dev-ui-build.log"
+          xctest=$(find "$derived/Build/Products" -type d -name HighwayCityDevUITests.xctest -print -quit)
+          test -n "$xctest"
+          test -f "$xctest/HighwayCityDevUITests"
+          file "$xctest/HighwayCityDevUITests" | grep 'Mach-O'
+          echo 'CITY_DEV_COMPOSED_XCTEST_COMPILED not executed; no runtime or IPA claim'
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-dev-composed-intel-logs-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-dev-iphoneos.log
+            ${{ runner.temp }}/city-dev-simulator.log
+            ${{ runner.temp }}/city-dev-ui-build.log
+          if-no-files-found: warn
+          retention-days: 7
