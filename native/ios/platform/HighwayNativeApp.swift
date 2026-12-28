@@ -159,6 +159,13 @@ private final class StageController: UIViewController {
     private var practiceDiagnostics:NativePracticeDiagnostics?,diagnosticToken:UUID?
     private var diagnosticThermalObserver:NSObjectProtocol?
     private var diagnosticExporting=false
+    private var diagnosticExportID:UUID?
+    private weak var diagnosticOriginatingAlert:UIAlertController?
+    private var diagnosticShareController:UIActivityViewController?
+    private var diagnosticPresentationCompleted=false,diagnosticShareConfirmed=false
+    private var diagnosticExportFailure:String?
+    private static let diagnosticShareWitness="Local share sheet opened"
+    private let diagnosticExportLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"diagnostic-export")
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
     private let ink=UIColor(red:0.98,green:0.95,blue:0.99,alpha:1)
@@ -822,8 +829,18 @@ private final class StageController: UIViewController {
         configure(diagnosticsButton,title:"Logs",primary:false)
         diagnosticsButton.accessibilityValue="Diagnostics off"
     }
+    /// SwiftUI embeds this controller as a representable child. UIKit can
+    /// forward full-screen presentations to its window root; use that same
+    /// actual presenter for BOTH the originating alert and the activity UI.
+    private var diagnosticsPresenter:UIViewController? {
+        guard let window=viewIfLoaded?.window,let root=window.rootViewController,
+              root.viewIfLoaded?.window === window else { return nil }
+        return root
+    }
     @objc private func showDiagnostics() {
-        guard !closing,diagnosticsButton.isEnabled,presentedViewController==nil else { return }
+        guard !closing,!diagnosticExporting,diagnosticsButton.isEnabled,
+              let host=diagnosticsPresenter,host.presentedViewController==nil,
+              host.transitionCoordinator==nil else { return }
         synchronizeLifecycle()
         // The user's explicit Logs action pauses actual drawing. Never
         // resume implicitly after dismissing the menu or share sheet.
@@ -833,63 +850,158 @@ private final class StageController: UIViewController {
         default:break
         }
         let running=practiceDiagnostics != nil
-        let sheet=UIAlertController(title:"Native diagnostics",message:running ?
-            "Recording local practice diagnostics. No network upload." :
-            "Off by default. Start a local capture, or export the last saved checkpoints.",preferredStyle:.actionSheet)
+        let summary=running ? "Recording local practice diagnostics. No network upload." :
+            "Off by default. Start a local capture, or export the last saved checkpoints."
+        let sheet=UIAlertController(title:"Native diagnostics",message:diagnosticExportFailure.map { $0 + "\n\n" + summary } ?? summary,
+                                    preferredStyle:.actionSheet)
         sheet.addAction(UIAlertAction(title:running ? "Stop diagnostics":"Start diagnostics",style:.default) { [weak self] _ in
+            self?.diagnosticExportFailure=nil
             if running { self?.finishDiagnostics() } else { self?.beginDiagnostics() }
         })
-        sheet.addAction(UIAlertAction(title:"Export local logs",style:.default) { [weak self] _ in
-            self?.exportDiagnostics()
+        sheet.addAction(UIAlertAction(title:"Export local logs",style:.default) { [weak self,weak sheet] _ in
+            self?.exportDiagnostics(after:sheet)
         })
         sheet.addAction(UIAlertAction(title:"Cancel",style:.cancel))
         sheet.popoverPresentationController?.sourceView=diagnosticsButton
         sheet.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
-        present(sheet,animated:true)
+        host.present(sheet,animated:true)
     }
-    private func exportDiagnostics() {
-        guard !diagnosticExporting,let store=Self.diagnosticStore else { return }
-        diagnosticExporting=true;checkpointDiagnostics(force:true)
+    private func exportDiagnostics(after alert:UIAlertController?) {
+        guard !closing,!diagnosticExporting,let store=Self.diagnosticStore else { return }
+        let token=UUID(),deadline=CACurrentMediaTime()+20
+        diagnosticExportID=token;diagnosticExporting=true;diagnosticOriginatingAlert=alert
+        diagnosticShareController=nil;diagnosticPresentationCompleted=false;diagnosticShareConfirmed=false;diagnosticExportFailure=nil
+        diagnosticsButton.accessibilityValue="Preparing local diagnostics export"
+        checkpointDiagnostics(force:true)
         // Fixed private temporary file, replaced only on explicit export;
-        // no path or identifier is serialized in the report.
+        // no path or identifier is serialized in the report. Stale callbacks
+        // never delete a later request's file.
         let file=FileManager.default.temporaryDirectory.appendingPathComponent("Highway-Native-Logs.json")
+        DispatchQueue.main.asyncAfter(deadline:.now()+20) { [weak self] in
+            guard let self,self.diagnosticExportID==token,!self.diagnosticShareConfirmed else { return }
+            self.finishDiagnosticExportFailure(token,"Could not open sharing. Local diagnostics can be exported again.")
+        }
         store.export(to:file) { [weak self] success in
             Task { @MainActor [weak self] in
-                guard let self else { if success { try? FileManager.default.removeItem(at:file) };return }
-                self.presentDiagnosticExport(file,success:success)
+                guard let self,self.diagnosticExportID==token else { return }
+                guard success,let values=try? file.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]),
+                      values.isRegularFile==true,let bytes=values.fileSize,bytes>0,bytes<=2*NativePracticeLogStore.maxReportBytes+1024 else {
+                    self.finishDiagnosticExportFailure(token,"No saved local logs. Start and stop diagnostics, then export again.");return
+                }
+                self.diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_EXPORT_FILE_READY bytes=\(bytes,privacy:.public)")
+                self.presentDiagnosticExport(file,token:token,deadline:deadline,attempt:0,bytes:bytes)
             }
         }
     }
-    private func presentDiagnosticExport(_ file:URL,success:Bool,attempt:Int=0) {
-        // A slow simulator/device can finish the local file before the
-        // originating UIAlert has finished dismissing. Wait only for that
-        // bounded explicit presentation transition, not for rendering.
-        if !closing,presentedViewController is UIAlertController,attempt<20 {
+    private func finishDiagnosticExportFailure(_ token:UUID,_ message:String) {
+        guard diagnosticExportID==token,!diagnosticShareConfirmed else { return }
+        // Keep the genuine private archive/checkpoints. Never silently delete
+        // a prepared file or dismiss an unrelated controller; Export can retry.
+        diagnosticShareController?.completionWithItemsHandler=nil
+        diagnosticShareController=nil;diagnosticExportID=nil;diagnosticExporting=false
+        diagnosticPresentationCompleted=false;diagnosticOriginatingAlert=nil
+        diagnosticExportFailure=message
+        configure(diagnosticsButton,title:"Logs !",primary:false)
+        diagnosticsButton.accessibilityValue=message
+        diagnosticExportLog.error("NATIVE_DIAGNOSTIC_EXPORT_PRESENTATION_FAILED")
+        if !closing,let host=diagnosticsPresenter,host.presentedViewController==nil,
+           host.transitionCoordinator==nil,viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive {
+            let notice=UIAlertController(title:"Local diagnostics",message:message,preferredStyle:.alert)
+            notice.addAction(UIAlertAction(title:"OK",style:.default))
+            host.present(notice,animated:true)
+        }
+    }
+    private func presentDiagnosticExport(_ file:URL,token:UUID,deadline:Double,attempt:Int,bytes:Int) {
+        guard diagnosticExportID==token else { return }
+        let host=diagnosticsPresenter,window=viewIfLoaded?.window,scene=window?.windowScene
+        let current=host?.presentedViewController
+        let modal:NativePracticeShareGate.Modal=current==nil ? .none:
+            current===diagnosticOriginatingAlert ? .originatingAlert:.unrelated
+        let transition=host?.transitionCoordinator != nil || host?.isBeingPresented==true ||
+            host?.isBeingDismissed==true || diagnosticOriginatingAlert?.isBeingDismissed==true ||
+            diagnosticOriginatingAlert?.transitionCoordinator != nil
+        switch NativePracticeShareGate.admit(now:CACurrentMediaTime(),deadline:deadline,closing:closing,
+            attached:host != nil && window != nil && scene != nil,
+            foreground:UIApplication.shared.applicationState == .active && scene?.activationState == .foregroundActive,
+            transitioning:transition,modal:modal) {
+        case .fail:
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not open sharing; try Export again.");return
+        case .wait:
             DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self] in
-                guard let self else { if success { try? FileManager.default.removeItem(at:file) };return }
-                self.presentDiagnosticExport(file,success:success,attempt:attempt+1)
+                self?.presentDiagnosticExport(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes)
             }
             return
+        case .present: break
         }
-        guard !closing,presentedViewController==nil else {
-            if success { try? FileManager.default.removeItem(at:file) }
-            diagnosticExporting=false;return
-        }
-        guard success else {
-            diagnosticExporting=false
-            let alert=UIAlertController(title:"No saved diagnostics",message:"Start and stop a local capture, then export again.",
-                                        preferredStyle:.alert)
-            alert.addAction(UIAlertAction(title:"OK",style:.default));present(alert,animated:true);return
+        guard let host,let scene else {
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not open sharing; try Export again.");return
         }
         let share=UIActivityViewController(activityItems:[file],applicationActivities:nil)
-        share.view.accessibilityIdentifier="native.diagnostics.share"
         share.popoverPresentationController?.sourceView=diagnosticsButton
         share.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
-        share.completionWithItemsHandler={ [weak self] _,_,_,_ in
-            try? FileManager.default.removeItem(at:file)
-            Task { @MainActor [weak self] in self?.diagnosticExporting=false }
+        diagnosticShareController=share;diagnosticPresentationCompleted=false;diagnosticOriginatingAlert=nil
+        share.completionWithItemsHandler={ [weak self,weak share] _,_,_,_ in
+            Task { @MainActor [weak self,weak share] in
+                guard let self,self.diagnosticExportID==token,let share,self.diagnosticShareController===share else { return }
+                if self.diagnosticShareConfirmed {
+                    try? FileManager.default.removeItem(at:file)
+                    self.diagnosticShareController=nil;self.diagnosticExportID=nil;self.diagnosticExporting=false
+                    self.diagnosticPresentationCompleted=false
+                    self.diagnosticExportFailure=nil
+                    self.configure(self.diagnosticsButton,title:self.practiceDiagnostics==nil ? "Logs":"Logs •",primary:false)
+                    // This is a persistent witness of the user's real most
+                    // recent modal, not a file-preparation or attempt flag.
+                    self.diagnosticsButton.accessibilityValue=Self.diagnosticShareWitness
+                } else {
+                    self.finishDiagnosticExportFailure(token,"Local logs saved. Sharing closed before presentation; try Export again.")
+                }
+            }
         }
-        present(share,animated:true)
+        host.present(share,animated:true) { [weak self,weak share] in
+            guard let self,let share,self.diagnosticExportID==token,self.diagnosticShareController===share else { return }
+            self.diagnosticPresentationCompleted=true
+        }
+        observeDiagnosticShare(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes,
+                               host:host,scene:scene,share:share,began:CACurrentMediaTime())
+    }
+    private func observeDiagnosticShare(_ file:URL,token:UUID,deadline:Double,attempt:Int,bytes:Int,
+                                        host:UIViewController,scene:UIWindowScene,share:UIActivityViewController,began:Double) {
+        guard diagnosticExportID==token,diagnosticShareController===share,!diagnosticShareConfirmed else { return }
+        let surface=share.presentationController?.presentedView ?? share.viewIfLoaded
+        let identity=host.presentedViewController===share && share.presentingViewController===host
+        let attached=surface?.window?.windowScene===scene && scene.activationState == .foregroundActive
+        let shown=(surface?.bounds.width ?? 0)>0 && (surface?.bounds.height ?? 0)>0 && surface?.isHidden==false && (surface?.alpha ?? 0)>0
+        let stable = !share.isBeingPresented && !share.isBeingDismissed
+        if NativePracticeShareGate.confirmed(completed:diagnosticPresentationCompleted,identity:identity,
+                                            attached:attached,visible:shown,stable:stable) {
+            diagnosticShareConfirmed=true
+            // Mark only the actual attached system presentation, including its
+            // enclosing presentation view (remote iOS share AX trees vary).
+            share.viewIfLoaded?.accessibilityIdentifier="native.diagnostics.share"
+            surface?.accessibilityIdentifier="native.diagnostics.share"
+            diagnosticsButton.accessibilityValue=Self.diagnosticShareWitness
+            diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_EXPORT_PRESENTED bytes=\(bytes,privacy:.public)")
+            return
+        }
+        let now=CACurrentMediaTime()
+        guard !closing,now<deadline else {
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not confirm sharing; try Export again.");return
+        }
+        // A dropped UIKit presentation can have no controller and never call
+        // its completion. Retry only after it is definitively unattached and
+        // the actual presenter is idle; never stack two activity controllers.
+        if now-began>=1.5,attempt<2,!diagnosticPresentationCompleted,
+           host.presentedViewController==nil,share.presentingViewController==nil,
+           !share.isBeingPresented,host.transitionCoordinator==nil {
+            share.completionWithItemsHandler=nil;diagnosticShareController=nil
+            presentDiagnosticExport(file,token:token,deadline:deadline,attempt:attempt+1,bytes:bytes)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self,weak host,weak scene,weak share] in
+            guard let self,let host,let scene,let share else { return }
+            self.observeDiagnosticShare(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes,
+                                        host:host,scene:scene,share:share,began:began)
+        }
     }
 
     private var chrome:[UIView] { [heading,badge,metrics,actions,issue,modeSelector,diagnosticsButton] }
