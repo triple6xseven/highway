@@ -1,0 +1,29 @@
+name: Highway authored scene simulator render
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-authored-simulator-20261228'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify unchanged generated project
+        run: python3 native/ios/tools/generate_project.py --check
+      - name: Actual MetalKit completed frame and HUD layout
+        run: native/ios/tools/simulator_smoke.sh "$RUNNER_TEMP/highway-native-smoke"
+      - name: Simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-authored-simulator-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/highway-native-smoke/native-simulator.png
+            ${{ runner.temp }}/highway-native-smoke/frame-receipt.txt
+            ${{ runner.temp }}/highway-native-smoke/launch.txt
+          if-no-files-found: warn
+          retention-days: 7
