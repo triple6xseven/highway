@@ -48,7 +48,7 @@ for name,(a,b,c) in mutants.items():
  (d/'CityVehicleSupport.swift').write_text(apply(support,c))
 PY
 for name in untouched incorrect-default-seed early-speed-acquire early-distance-acquire incorrect-street-seed trust-stored-point equal-cost-overwrite lose-signed-zero incorrect-solid-margin fake-flat-recovery-floor skip-missing-competitive early-checkpoint-publication stale-window-receipt stale-tick-receipt pause-resurrected-receipt; do
-  swiftc -O -j 4 -swift-version 5 -parse-as-library "$tmp/$name/CityCheckpoint.swift" "$world/vehicle-green-start/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
+  swiftc -O -j 4 -swift-version 5 -parse-as-library "$world/vehicle-recover-transition/CityRecoverTransition.swift" "$tmp/$name/CityCheckpoint.swift" "$world/vehicle-green-start/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
     "$world/vehicle-street-response/CityStreetResponse.swift" "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
     "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$tmp/$name/CityVehicleSupport.swift" \
     "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift" \
