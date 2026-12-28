@@ -32,13 +32,15 @@ private struct Trace:Decodable {let name:String,start:CitySessionStart,initial:E
 private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Trace]}
 private struct VehicleOracle:Decodable {
     struct Corner:Decodable {let wheel:Int,point,expected:[Double]}
+    struct View:Decodable {let eye,projection:[Float]}
     struct Sample:Decodable {
         let tick:Int,dt:Double,reset:Bool,frontSpin,rearSpin,rack,braking,direction,bearing,base:Double
-        let matrices:[[Double]],corners:[Corner]
+        let matrices:[[Double]],corners:[Corner],views:[View]
     }
     struct Trace:Decodable {let name:String,start:CitySessionStart,commands:[PassAssistCommand],samples:[Sample]}
     struct Coverage:Decodable {let total,cornerCount,neutralCorners,negativeSpin,distinctSpins,curb,seams:Int}
     let pin,tree,artPin:String,parts:[[Int]],opticalCount:Int,traces:[Trace],coverage:Coverage
+    let shaderSHA256:String,views,bufferBytes:Int,optics:[[Int]]
 }
 @main struct CityStageChecks {
     @MainActor static func main()throws {
@@ -56,6 +58,8 @@ private struct VehicleOracle:Decodable {
         let stock=try JSONDecoder().decode(StockTerrainFixture.self,from:bytes(URL(fileURLWithPath:a[7])))
         let towerOracle=try JSONDecoder().decode(Oracle.self,from:bytes(URL(fileURLWithPath:a[9])))
         let vehicleOracle=try JSONDecoder().decode(VehicleOracle.self,from:bytes(URL(fileURLWithPath:a[10])))
+        try check(vehicleOracle.views==1804 && vehicleOracle.bufferBytes==1415328 && vehicleOracle.optics==[[1,0,567,0,2736],[2,567,336,2736,1656]] &&
+                  vehicleOracle.shaderSHA256=="067de9093b9f774a296d8b3549dd804fe7b3bfc6dcb8e19a1a3c143b85aeb659","actual independent source draw oracle")
         try check(oracle.sourceRevision==CityTileGrid.sourceRevision && oracle.sourceTree==CityTileGrid.sourceTree && oracle.traces.count==13,"original x13 source tape pin")
         try check(towerOracle.sourceRevision==CityTileGrid.sourceRevision && towerOracle.sourceTree==CityTileGrid.sourceTree &&
                   towerOracle.traces.count==15,"original x15 tower source tape pin")
@@ -107,10 +111,13 @@ private struct VehicleOracle:Decodable {
         }
         func noVehicle(_ stage:CityPracticeStage,_ frame:CityStageVehicleFrame,_ label:String)throws {
             var called=false
-            let got:Bool?
+            var got:Bool?
             do{got=try stage.withAcceptedVehicleComposite(frame,sourceUniform:wet,width:1,height:1){_,_,_,_ in called=true;return true}}
             catch{throw Failure(label+": stale vehicle frame inspected materials or replay")}
             try check(got==nil && !called,label)
+            do{got=try stage.withAcceptedVehicleDraw(frame,sourceUniform:wet,width:1,height:1){_,_ in called=true;return true}}
+            catch{throw Failure(label+": stale stage draw inspected view or materials")}
+            try check(got==nil && !called,label+": stale stage draw rejected")
         }
         func rejectPose(_ label:String,_ expected:CityVehiclePoseError,_ body:()throws->Void)throws {
             do{try body()}catch let e as CityVehiclePoseError where e==expected{return}
@@ -118,6 +125,33 @@ private struct VehicleOracle:Decodable {
         }
         var vehicleSamples=0,vehicleMatrices=0,vehicleScalars=0,vehicleCorners=0,repeatedSamples=0
         var maxVehicleMatrix=0.0,maxVehicleScalar=0.0,maxVehicleCorner=0.0
+        var drawPlans=0,drawMatrices=0,drawViewMax:Float=0
+        func checkDraw(_ stage:CityPracticeStage,_ frame:CityStageVehicleFrame,_ ref:VehicleOracle.Sample)throws {
+            let before=stage.readout
+            let valid=try stage.withAcceptedVehicleDraw(frame,sourceUniform:dry,width:512,height:512){scene,draw in
+                try check(draw.snapshot==before.snapshot && scene.pose.tick==UInt64(draw.snapshot.ticks) &&
+                          draw.resource == .stock && draw.resource.bufferBytes==1415328 && draw.uniformBytes==1056 &&
+                          scene.meshPayloadBytes==145696 && scene.terrain.entries.count==16 && scene.physicalPalmIDs.count==12,
+                          "stage actual scene/car owner receipts same committed source snapshot")
+                try check(draw.opaque.map{[$0.indices.lowerBound,$0.indices.count]}==vehicleOracle.parts &&
+                          draw.opaque.map(\.offsetBytes)==[0,183792,194640,205488,216336] && draw.optical.indices==0..<4392 &&
+                          draw.optical.model==draw.opaque[0].model,"actual distinct source draw ranges and same sprung optics")
+                let m=(draw.opaque+[draw.optical]).map(\.model),want=[ref.matrices[1],ref.matrices[2],ref.matrices[3],ref.matrices[4],ref.matrices[5],ref.matrices[1]]
+                for (a,b) in zip(m,want) {
+                    for (g,w) in zip(a.columns,b){try check(abs(g-w)<2e-8,"stage actual source draw matrix")};drawMatrices+=1
+                }
+                let view=draw.view,reference=ref.views[0],source=scene.terrain.uniform.vectors[0]
+                try check(view.reference == .sectorOverhead && view.projection==scene.projection &&
+                          view.eye==SIMD3(source.x,source.y,source.z) && [view.eye.x,view.eye.y,view.eye.z]==reference.eye &&
+                          draw.eyeBrake.w==Float(ref.braking),"stage requires same actual fixed-sector scene and source car view")
+                for (g,w) in zip(view.projection.flatMap{[$0.x,$0.y,$0.z,$0.w]},reference.projection){
+                    drawViewMax=max(drawViewMax,abs(g-w));try check(abs(g-w)<=max(2e-6,abs(w)*2e-7),"stage original fixed-sector source projection")
+                }
+                return true
+            }
+            try check(valid==true && stage.readout==before,"stage actual plan read never mutates physics")
+            drawPlans+=1
+        }
         func sourceVehicleCompare(_ actual:CityVehiclePoseFrame,_ ref:VehicleOracle.Sample,_ label:String)throws {
             let got=[actual.frontSpin,actual.rearSpin,actual.rack.angle,actual.braking,actual.direction,actual.sceneBearing,actual.verticalBase]
             let want=[ref.frontSpin,ref.rearSpin,ref.rack,ref.braking,ref.direction,ref.bearing,ref.base]
@@ -443,6 +477,7 @@ private struct VehicleOracle:Decodable {
                 try withVehicle(stage,sample){actual in
                     try sourceVehicleCompare(actual,ref,trace.name+"/tick\(ref.tick)/sample\(vehicleSamples)")
                 }
+                try checkDraw(stage,sample,ref)
                 // A repeated accepted read is not a new presentation sample.
                 try withVehicle(stage,sample){_ in}
                 prior=sample;vehicleSamples+=1
@@ -455,6 +490,8 @@ private struct VehicleOracle:Decodable {
                   vehicleMatrices==vehicleSamples*6 && vehicleScalars==vehicleSamples*7 &&
                   vehicleCorners==vehicleOracle.coverage.cornerCount && vehicleCorners==2376 && repeatedSamples>0,
                   "all real source no-wall vehicle samples, corners and same-tick redraws")
+        try check(drawPlans==902 && drawMatrices==5412,"true source combined draw coverage")
+        print("CITY_STAGE_VEHICLE_DRAW_PASS plans=\(drawPlans) actualPartMatrices=\(drawMatrices) maxOriginalSectorClipAbs=\(drawViewMax) geometryBytes=1561024 vehicleUniformBytes=1056; actual Apple GPU not executed by host")
         print("CITY_STAGE_VEHICLE_SOURCE_PASS ticks=\(poseTicks) samples=\(vehicleSamples) sameTick=\(repeatedSamples) matrixCount=\(vehicleMatrices) scalarCount=\(vehicleScalars) indexedCorners=\(vehicleCorners) maxMatrixAbs=\(maxVehicleMatrix) maxScalarAbs=\(maxVehicleScalar) maxCornerMetres=\(maxVehicleCorner)")
 
         // Explicit presentation lease/epoch controls (same tick across
@@ -512,6 +549,19 @@ private struct VehicleOracle:Decodable {
             return true
         }
         try check(reentrant==true && carStage.readout==beforeRead,"combined pose handoff remains read-only")
+        let drawReentrant=try carStage.withAcceptedVehicleDraw(restored,sourceUniform:dry,width:512,height:512){_,_ in
+            try check(carStage.sampleVehiclePose(resumedScene,displaySeconds:0)==nil &&
+                      carStage.advance(seconds:dt,run:vRun2)==nil && !carStage.input(gas,run:vRun2) && !carStage.pause(run:vRun2),"reentrant stage draw cannot mutate or resample")
+            try check(carStage.withAcceptedVehicleDraw(restored,sourceUniform:dry,width:512,height:512){_,_ in true}==nil,"nested actual draw admission refused")
+            try refuse("reentrant stage draw restart"){try carStage.restart()}
+            try refuse("reentrant stage draw retire"){try carStage.retire()}
+            return true
+        }
+        try check(drawReentrant==true && carStage.readout==beforeRead,"draw transaction's synchronous enclosing stage guard")
+        try refuse("wet live vehicle draw"){_=try carStage.withAcceptedVehicleDraw(restored,sourceUniform:wet,width:512,height:512){_,_ in true}}
+        for (w,h) in [(0,512),(127,127),(1025,1025),(512,256)]{
+            try refuse("invalid fixed-sector vehicle draw"){_=try carStage.withAcceptedVehicleDraw(restored,sourceUniform:dry,width:w,height:h){_,_ in true}}
+        }
         try check(carStage.pause(run:vRun2),"pause before explicit vehicle restart")
         try carStage.restart()
         try noVehicle(carStage,restored,"explicit restart retires old model lease")
