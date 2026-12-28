@@ -20,7 +20,7 @@ jobs:
       - run: node native/ios/renderer/scenery/full/export-canyon-full.mjs --check
       - run: node --test native/ios/renderer/scenery/full/canyon-full.test.mjs
   ribbon:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
