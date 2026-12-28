@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
 mode=${1:---host};case "$mode" in --host|--negative-controls|--ios-sdk) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
-sourceFiles=("$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
+sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
  "$world/vehicle-session/CityVehicleSession.swift" "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift"
  "$physics/assists/PassAssists.swift" "$physics/assists/PassAssistData.generated.swift" "$physics/PassDrivetrain.swift" "$physics/StockPassData.generated.swift" "$physics/TickClock.swift"
@@ -26,16 +26,22 @@ if [[ "$mode" == --ios-sdk ]]; then
     echo 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution'
     exit 0
 fi
+# Only this canonical host has qualified the x15 tower numerical parity.
+# Apple mode above remains actual SDK typecheck, NOT tower physics admission.
+[[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 && "$(node -p 'process.version')" == v24.24.0 ]]
 # Reuse untouched, full original JS source tapes and real terrain material.
 # JS is exclusively an independent build/test oracle, never app runtime.
 node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/session.json"
+node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/tower.json" --tower
 node "$frame/tests/palm-source-witness.mjs" --check
 node "$terrain/tests/source-terrain.mjs" --check "$tmp/terrain.json"
 node "$stock/tests/stock-source-oracle.mjs" "$tmp/textures" "$tmp/stock.json"
 mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/city/foliage/palm.native.bin"
-# Exact unchanged x13 entry point on this same composition and source trace.
+# Actual x15 entry point on this same composition, both independent
+# original no-wall x13 and explicit canonical tower source tapes.
 "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$world/vehicle-session/tests/CityVehicleSessionChecks.swift" -o "$tmp/session-checks"
 "$tmp/session-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/session.json"
+"$tmp/session-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/tower.json" --tower
 compile() {
     "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
       -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
@@ -43,7 +49,7 @@ compile() {
       "${sourceFiles[@]}" "${visualFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageChecks.swift" -o "$1"
 }
 run() {
-    "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures"
+    "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures" "$tmp/tower.json"
 }
 compile "$tmp/checks" "$stage/CityPracticeStage.swift"
 run "$tmp/checks"
@@ -66,6 +72,8 @@ if [[ "$mode" == --negative-controls ]];then
     mutate noGap 's/seconds<=Self.maxCallbackGap/seconds<=0.5/;s/(0...Self.maxTicksPerCallback).contains(due)/(0...60).contains(due)/' 'long callback must freeze without catch-up'
     mutate noSourceDigest 's/try digest(bytes)==sha/true/' 'unexpected admission same-length changed original placement'
     mutate wrongHeading 's/heading:b.azimuth)/heading:b.azimuth+0.01)/g' 'actual frame must use committed body pose'
+    mutate droppedTowerPolicy 's/referenceTrig:trig,wallPolicy:wallPolicy/referenceTrig:trig,wallPolicy:.refuseBroadPhase/g' 'tower stage actual full state'
+    mutate wrongWallPose '/let pose=CityFramePose(tick:UInt64/s/x:b.x,y:/x:b.x+(current.snapshot.wallStrike == nil ? 0 : 0.01),y:/' 'same-tick wall frame carries corrected native pose/curb/selected floor'
 fi
 # New lab does not activate any package/app/source target.
 root=$(CDPATH= cd -- "$stage/../../../.." && pwd)
