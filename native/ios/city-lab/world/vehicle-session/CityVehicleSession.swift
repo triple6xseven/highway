@@ -13,6 +13,7 @@ enum CitySessionStart:String,Decodable,CaseIterable {
     case trafficWestTruck,trafficWestReverse,trafficOncomingPass,trafficSameDirectionPass,trafficParked,trafficCombined
     case signalNorth,signalAcross
     case checkpointTie,checkpointTieMirror,checkpointStreetEdge,checkpointUnsafeStop,checkpointEastOutside
+    case recoverArmedAcross,recoverTower
     fileprivate func pose(_ archive:CityTileArchive)->(x:Double,z:Double,a:Double,speed:Double){
         switch self{
         case .orbital:return (archive.spawn.x,archive.spawn.z,archive.spawn.heading,0)
@@ -63,6 +64,9 @@ enum CitySessionStart:String,Decodable,CaseIterable {
         case .checkpointStreetEdge:return (8,138,0,0)
         case .checkpointUnsafeStop:return (-52,7,0,0)
         case .checkpointEastOutside:return (108,30,0,0)
+        // Actual source travel witness starts, never arbitrary restores.
+        case .recoverArmedAcross:return (96,120,-Double.pi/2,0)
+        case .recoverTower:return (-7.5,156.3236531522125,-Double.pi/2,0)
         }
     }
 }
@@ -79,8 +83,11 @@ enum CitySessionTrafficPolicy {case legacyOmitted,qualifiedLocal(CityTrafficRegi
 /// Explicit fresh local standing-launch reward, independent of legacy defaults.
 enum CitySessionGreenStartPolicy:Equatable {case legacyOmitted,qualifiedLocalStock}
 enum CitySessionCheckpointPolicy:Equatable {case legacyOmitted,qualifiedLocalStock}
-/// A read-only recovery suggestion from one exact committed session state.
-/// No method consumes it to warp, change physics or submit game score.
+/// A distinct developer-only capability. X23 qualified read-only points
+/// are not application authority until this separate source lane is chosen.
+enum CitySessionRecoverPolicy:Equatable {case readOnly,qualifiedLocalStock}
+/// Original safe point receipt from one exact committed session state.
+/// Only the separately opted-in local Recover owner may consume it once.
 struct CityRecoveryReceipt:Equatable {
     let selection:CityRecoverySelection
     fileprivate let lease:CityTileLease
@@ -105,16 +112,17 @@ struct CitySessionSnapshot:Equatable {
     let streetEffects:[CityStreetEffect]
     let trafficHistory:CityTrafficHistory?
     let closePasses:Int
+    let recoveryWarp:Int?
     let greenStartHistory:CityGreenStartHistory?
     let checkpointHistory:CityCheckpointHistory?
     init(ticks:Int,pose:CityMotionPose,ground:CityFloorSupport,controls:CityControlsState,tyres:CityTyreState,
          ax:Double,ay:Double,forces:PassTireForces?,patch:CityWheelSupportSnapshot,wallHistory:CityWallHistory = .fresh,wallStrike:CityWallStrike?=nil,
          streetHistory:CityStreetHistory = .init(),streetEffects:[CityStreetEffect]=[],
-         trafficHistory:CityTrafficHistory?=nil,closePasses:Int=0,checkpointHistory:CityCheckpointHistory?=nil,greenStartHistory:CityGreenStartHistory?=nil){
+         trafficHistory:CityTrafficHistory?=nil,closePasses:Int=0,recoveryWarp:Int?=nil,checkpointHistory:CityCheckpointHistory?=nil,greenStartHistory:CityGreenStartHistory?=nil){
         self.ticks=ticks;self.pose=pose;self.ground=ground;self.controls=controls;self.tyres=tyres
         self.ax=ax;self.ay=ay;self.forces=forces;self.patch=patch;self.wallHistory=wallHistory;self.wallStrike=wallStrike
         self.streetHistory=streetHistory;self.streetEffects=streetEffects
-        self.trafficHistory=trafficHistory;self.closePasses=closePasses;self.greenStartHistory=greenStartHistory;self.checkpointHistory=checkpointHistory
+        self.trafficHistory=trafficHistory;self.closePasses=closePasses;self.recoveryWarp=recoveryWarp;self.greenStartHistory=greenStartHistory;self.checkpointHistory=checkpointHistory
     }
 }
 
@@ -194,8 +202,9 @@ final class CityVehicleSession {
     private let wall:CityGroundedWallResponseKernel?
     private let streetKernel:CityStreetResponseKernel?
     private let trafficKernel:CityTrafficResponseKernel?
-    private let greenStartKernel:CityGreenStartKernel?
+    private var greenStartKernel:CityGreenStartKernel?
     private let checkpointKernel:CityCheckpointKernel?
+    private let recoverPolicy:CitySessionRecoverPolicy
     private var recoveryEpoch:UUID?
     let lease:CityTileLease
     private var window:CityTileWindow?
@@ -208,7 +217,7 @@ final class CityVehicleSession {
     init(archive:CityTileArchive,start:CitySessionStart = .orbital,tiles:[Int]=CityTileGrid.scopeIDs,capacity:Int=4,
          scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform,
          wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,streetPolicy:CitySessionStreetPolicy = .refuseContacts,
-         trafficPolicy:CitySessionTrafficPolicy = .legacyOmitted,greenStartPolicy:CitySessionGreenStartPolicy = .legacyOmitted,checkpointPolicy:CitySessionCheckpointPolicy = .legacyOmitted)throws{
+         trafficPolicy:CitySessionTrafficPolicy = .legacyOmitted,greenStartPolicy:CitySessionGreenStartPolicy = .legacyOmitted,checkpointPolicy:CitySessionCheckpointPolicy = .legacyOmitted,recoverPolicy:CitySessionRecoverPolicy = .readOnly)throws{
         // New developer starts exist only under the fixed six-tile archive
         // and the canonical reference profile. Legacy starts remain exact.
         switch start {
@@ -220,6 +229,8 @@ final class CityVehicleSession {
             guard greenStartPolicy == .qualifiedLocalStock else{throw CityGreenStartError.unsupportedScope}
         case .checkpointTie,.checkpointTieMirror,.checkpointStreetEdge,.checkpointUnsafeStop,.checkpointEastOutside:
             guard checkpointPolicy == .qualifiedLocalStock else{throw CityCheckpointError.unsupportedScope}
+        case .recoverArmedAcross,.recoverTower:
+            guard recoverPolicy == .qualifiedLocalStock else{throw CityRecoverError.disabled}
         default:break
         }
         if archive.scope == .qualifiedWest,referenceTrig != .node24LinuxX64 {throw CityTileError.unsupportedSource}
@@ -231,7 +242,7 @@ final class CityVehicleSession {
         case .refuseBroadPhase:wall=nil
         case .qualifiedTowerFaces:
             guard referenceTrig == .node24LinuxX64 else{throw CityWallError.unsupportedScope}
-            wall=try CityGroundedWallResponseKernel(archive:archive,scope:scope,referenceTrig:referenceTrig)
+            wall=try CityGroundedWallResponseKernel(archive:archive,scope:scope,referenceTrig:referenceTrig,allowsRecoverProtection:recoverPolicy == .qualifiedLocalStock)
         }
         switch streetPolicy{
         case .refuseContacts:streetKernel=nil
@@ -256,6 +267,10 @@ final class CityVehicleSession {
             checkpointKernel=try CityCheckpointKernel(archive:archive,scope:scope,referenceTrig:referenceTrig)
             recoveryEpoch=UUID()
         }
+        if recoverPolicy == .qualifiedLocalStock{
+            guard checkpointKernel != nil,streetKernel != nil,greenStartKernel != nil,trafficKernel != nil,wall != nil else{throw CityRecoverError.disabled}
+        }
+        self.recoverPolicy=recoverPolicy
         let explicitTravel=start != .orbital
         let token=bridge.begin();lease=token
         guard let admitted=try bridge.admit(tiles,lease:token)else{throw CitySessionError.unavailableOwner}
@@ -270,7 +285,7 @@ final class CityVehicleSession {
         let initial=CityMotionPose(body:body,time:0,s:0,heading:a,yaw:a,slip:0,grade:0,bank:0,airPitch:0,landAt:-12,gear:1,recovering:false,
             rearWheel:speed,frontWheel:speed,longitudinal:speed,lateral:0,yawRate:0,reverse:false,backTimer:0,tumbleRoll:0,tumblePitch:0,bankRate:0,endRate:0)
         var tyre=CityTyreState();tyre.tyres.front.wheel=speed;tyre.tyres.rear.wheel=speed
-        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token),wallHistory:.fresh,wallStrike:nil,trafficHistory:trafficKernel == nil ? nil:CityTrafficHistory(),checkpointHistory:checkpoint,greenStartHistory:greenStartKernel == nil ? nil:CityGreenStartHistory())
+        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token),wallHistory:.fresh,wallStrike:nil,trafficHistory:trafficKernel == nil ? nil:CityTrafficHistory(),recoveryWarp:recoverPolicy == .qualifiedLocalStock ? greenStartKernel?.sourceWarp:nil,checkpointHistory:checkpoint,greenStartHistory:greenStartKernel == nil ? nil:CityGreenStartHistory())
     }
     private func live(_ token:CityTileLease)throws{
         guard active && token==lease else{throw CitySessionError.unavailableOwner}
@@ -318,6 +333,30 @@ final class CityVehicleSession {
     func acceptsRecovery(_ receipt:CityRecoveryReceipt,lease token:CityTileLease)->Bool{
         active && !paused && token==lease && receipt.lease==lease && receipt.epoch==recoveryEpoch &&
         receipt.windowRevision==window?.revision && receipt.ticks==snapshot.ticks && receipt.clock==snapshot.pose.time
+    }
+    /// Same actual active lease, current source safety receipt only. All
+    /// values and physical reset are prepared while old state is intact.
+    /// Only the one support commit may write; then publish one reset
+    /// snapshot and revoke the consumed receipt. No new simulation.
+    @discardableResult func recover(_ receipt:CityRecoveryReceipt,lease token:CityTileLease)throws->CitySessionSnapshot{
+        try live(token);guard !paused else{throw CitySessionError.paused}
+        guard recoverPolicy == .qualifiedLocalStock,let kernel=checkpointKernel,let green=greenStartKernel,
+              let current=window,let before=snapshot.checkpointHistory else{throw CityRecoverError.disabled}
+        guard acceptsRecovery(receipt,lease:token) else{throw CityRecoverError.staleReceipt}
+        let old=snapshot,point=receipt.selection.point
+        let target=CityRecoveryPoint(x:CityTileGrid.wrap(point.x),z:CityTileGrid.wrap(point.z),azimuth:point.azimuth,s:point.s)
+        let prepared:CityWheelRecoveryPreparation
+        do{prepared=try bridge.prepareRecovery(x:target.x,z:target.z,clock:old.pose.time,lease:token)}
+        catch CityTileError.unavailableTile{throw CityRecoverError.missingTerrain}
+        catch CityVehicleSupportError.unsupportedScope{throw CityRecoverError.unsupportedTarget}
+        let checkpoint=try kernel.afterRecover(target,ground:prepared.ground,station:old.pose.s,history:before,clock:old.pose.time,window:current)
+        let nextGreen=try green.advancingRecoveryWarp()
+        let next=try CityRecoverTransition.candidate(old,target:target,prepared:prepared,checkpoint:checkpoint,warp:nextGreen.sourceWarp)
+        let epoch=UUID()
+        _=try bridge.commitRecovery(prepared,lease:token)
+        // Nothing may throw beyond the actual source clear/bind commit.
+        greenStartKernel=nextGreen;recoveryEpoch=epoch; snapshot=next
+        return next
     }
     func pause(lease token:CityTileLease)throws{
         try live(token)
@@ -445,7 +484,7 @@ final class CityVehicleSession {
             ax:force.forces.ax,ay:force.forces.ay,forces:force.forces,patch:.init(patchMemory:w.memory,time:prepared.time,selectedGround:wall != nil ? settled.ground:nil),
             wallHistory:wallNow,wallStrike:response?.strike,
             streetHistory:local?.history ?? old.streetHistory,streetEffects:local?.effects ?? [],
-            trafficHistory:traffic?.history,closePasses:closePasses,checkpointHistory:checkpoint,greenStartHistory:green)
+            trafficHistory:traffic?.history,closePasses:closePasses,recoveryWarp:old.recoveryWarp,checkpointHistory:checkpoint,greenStartHistory:green)
         // The only write to patch history. No operation that may throw or
         // refuse remains after this success; all other effects are values.
         _=try bridge.commitGrounded(candidate)
