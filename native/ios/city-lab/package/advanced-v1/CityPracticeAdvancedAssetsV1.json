@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "kind": "highway-city-practice-advanced-physical-resources",
+  "rootName": "CityPracticeAdvancedAssetsV1",
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "canonicalProducer": "v24.24.0 linux x64 13.6.233.17-node.66",
+  "payloadBytes": 194584,
+  "physicalArchiveScope": "qualifiedWest",
+  "physicalTileIDs": [169, 170, 171, 187, 188, 189],
+  "legacyVisualWorld": {
+    "source": "native/ios/city-lab/world/fixtures/HeliosOrbitalTiles.json",
+    "existingBundlePath": "CityPracticeAssets/world/HeliosOrbitalTiles.json",
+    "bytes": 86421,
+    "sha256": "4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0",
+    "tileIDs": [170, 171, 188, 189]
+  },
+  "files": [
+    {
+      "path": "terrain-west.json",
+      "bytes": 129503,
+      "sha256": "f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8"
+    },
+    {
+      "path": "traffic-registry.json",
+      "bytes": 65081,
+      "sha256": "913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5"
+    }
+  ],
+  "generatorInputs": [
+    {
+      "path": "native/ios/city-lab/world/west-qualification/tests/export-west-archive.mjs",
+      "sha256": "82d7a584fa0ef3207b319117d4d89a06b36f5ec8c9b9e426b5d47c41be5baf9f"
+    },
+    {
+      "path": "native/ios/city-lab/world/streaming-qualification/tests/export-streaming-oracle.mjs",
+      "sha256": "2e157d164348fc2570c590031a60f9b45ffe0a7f2601372d970b8a1a8ed4d66e"
+    },
+    {
+      "path": "native/ios/city-lab/world/streaming-qualification/source-lock.json",
+      "sha256": "09306d6f0dfd286de66756559b503e6acddc953cd5b9c0c0d6223ca8e2e668b6"
+    },
+    {
+      "path": "native/ios/city-lab/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs",
+      "sha256": "8f6bb9c7724af3eccc80ecb65db128df9ac35086fbafd864aafa063bb3ed8ab8"
+    },
+    {
+      "path": "native/ios/city-lab/world/platform-qualification/canonical-sha256.txt",
+      "sha256": "19399328bc7b040fb8c1d648e991387644669ddedda8a16aefa8813ba94528c1"
+    }
+  ]
+}
