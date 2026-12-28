@@ -1,0 +1,21 @@
+name: Highway native V8 angle bit equivalence (not solver activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-pinned-angle-math-20261228'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Pinned original V8 angles and exact Swift bit oracle
+        run: sh native/ios/core/physics/math/tests/verify-angles.sh
+      - name: Experimental module is not linked into current replay app
+        run: python3 native/ios/tools/generate_project.py --check
