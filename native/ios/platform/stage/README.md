@@ -98,8 +98,10 @@ foreign run receipts. The controller must not wait on a GPU synchronously.
    foreground. Gain is eligibility only, never Resume. If a real observer
    capture loss revokes the binding's internal focus while coarse app/scene
    flags stay equal, use `revalidatePracticeFocus(g, actual: newlyObservedLifecycle)`
-   for the exact paused/interrupted resource after actual stage focus is
-   reacquired. This emits only actual eligibility evidence, not Resume;
+   for the exact paused/interrupted/terminal resource after actual stage
+   focus is reacquired. Terminal refresh restores eligibility for explicit
+   Restart only; it cannot clear the terminal reason or permit Resume.
+   This emits only actual eligibility evidence, not Resume;
    don't manufacture evidence from a cached `true` flag. No artificial
    protective pause based on FPS, hitches or temperature is introduced.
 2. Controller performs actual `binding.updateLayout(...)` and supplies

@@ -289,10 +289,14 @@ final class NativeStageModeCoordinator {
     // internal focus while coarse application/scene booleans stay equal.
     // The controller can supply freshly observed actual stage focus for
     // this same prepared resource (not infer it from stale cached state).
-    // This restores only binding eligibility; it never creates a run.
+    // This restores only binding eligibility (including explicit terminal
+    // Restart); it never creates a run or removes a terminal reason.
     func revalidatePracticeFocus(_ g:NativeStageResource,actual:NativeStageLifecycle)->[NativeStageEffect] {
         guard isReady(g),g.mode == .zxcSportPractice,actual == lifecycle,actual.practiceFocused,
-              layoutCertified,pending==nil,canResumePractice else { return [] }
+              layoutCertified,pending==nil else { return [] }
+        // A terminal owner may reacquire actual eligibility for explicit
+        // Restart only. Its terminal state and denied Resume stay intact.
+        guard practice != .running else { return [] }
         return [.practiceLifecycle(g,foreground:true,focused:true)]
     }
     private func invalidatePracticeIntent() {

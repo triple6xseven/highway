@@ -173,6 +173,7 @@ enum NativeStageCoordinatorChecks {
         let c=newPractice(),g=try readyPractice(c),r=try resume(c)
         let terminal=NativeStagePracticeObservation(phase:.terminal(.unsupportedTakeoff),layoutCertified:true,hasFrameLease:false)
         try require(c.practiceFrameObserved(r,terminal)==[.drawing(g,nil)] && c.presentation.status == .practiceTerminal(.unsupportedTakeoff) && c.userResume().isEmpty && c.currentMode == .zxcSportPractice,"unsupported stop auto resume/fallback")
+        try require(c.revalidatePracticeFocus(g,actual:foreground)==[.practiceLifecycle(g,foreground:true,focused:true)] && c.presentation.status == .practiceTerminal(.unsupportedTakeoff) && c.activeRun==nil && c.userResume().isEmpty,"terminal actual focus refresh became Resume or removed reason")
         let resetEffects=c.userRestart(),reset=try operation(resetEffects,kind:.restartPractice)
         try require(resetEffects==[.resetPractice(reset,preserveRunning:false)],"terminal restart preserved running")
         try require(c.practiceReset(reset,result:NativeStagePracticeResetResult(resetSucceeded:true,atFreshGrid:true,freshDrivingLease:false,observation:paused)).isEmpty && c.presentation.status == .practicePaused && c.activeRun==nil,"terminal fresh paused restart auto-resumed")
