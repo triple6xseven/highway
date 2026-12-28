@@ -1,0 +1,59 @@
+name: Highway integrated native physics and equipped wheels (qualification only)
+on:
+  push:
+    branches: [agent-x/ios-native-rolled-integrated-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-integrated-native-qualification
+  cancel-in-progress: false
+jobs:
+  apple:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Confirm exact integrated source and install pinned dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm ci --ignore-scripts
+          xcodebuild -version
+          swiftc --version
+      - name: Confirm actual Apple Metal compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk macosx metal --version || ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual Apple strict reference, equipped mesh, steering, Metal and SDK qualification
+        run: bash native/ios/tools/verify_integrated_practice.sh --apple-host
+      - name: Compile nonactivated arm64 device candidate including compiled AppIcon, license and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/tools/build_restricted_practice.sh "$RUNNER_TEMP/combined-device"
+          git diff --exit-code
+          cd "$RUNNER_TEMP/combined-device"
+          test "$(cat source-revision.txt)" = "$GITHUB_SHA"
+          shasum -a 256 -c SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-combined-qualification-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/combined-device/Highway-Native-Practice-unsigned.ipa
+            ${{ runner.temp }}/combined-device/SHA256.txt
+            ${{ runner.temp }}/combined-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7
