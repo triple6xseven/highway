@@ -1,0 +1,66 @@
+name: Highway City original terrain and Palm composite (qualification only)
+on:
+  push:
+    branches: [agent-x/ios-city-composite-metal-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-composite-metal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  actual-composite:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-composite-metal-20261228'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Confirm exact reviewed scene source and genuine Metal toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for pin in 9c9b6057e748332cb172de3b7a96a4158debb9c6 2bb35b1ea71b80acae63d5effbf8e616adc08274; do
+            git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+            git cat-file -e "$pin^{commit}"
+          done
+          test "$(git rev-parse HEAD:src)" = "$(git rev-parse 2bb35b1ea71b80acae63d5effbf8e616adc08274:src)"
+          npm ci --ignore-scripts
+          node --version
+          swiftc --version
+          xcodebuild -version
+          if ! xcrun --sdk macosx metal --version || ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual iPhoneOS SDK typecheck and both original shader compiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/city-lab/frame/composite-metal/tests/verify-city-composite.sh --ios-sdk 2>&1 | tee "$RUNNER_TEMP/city-composite-ios.log"
+          grep -F 'CITY_COMPOSITE_IOS_SDK_PASS' "$RUNNER_TEMP/city-composite-ios.log"
+      - name: Actual macOS Metal composite depth and rendered readback (no fallback)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/city-lab/frame/composite-metal/tests/verify-city-composite.sh --metal 2>&1 | tee "$RUNNER_TEMP/city-composite-metal.log"
+          grep -F 'CITY_ACTUAL_COMPOSITE_METAL_PASS' "$RUNNER_TEMP/city-composite-metal.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: highway-city-composite-metal-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-composite-ios.log
+            ${{ runner.temp }}/city-composite-metal.log
+          if-no-files-found: warn
+          retention-days: 7
