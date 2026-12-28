@@ -68,10 +68,41 @@ struct NativeBodyLook: Equatable, Codable {
         guard !result.isEmpty, result.count <= maxNameScalars else { return nil }
         return String(result)
     }
+    // ECMAScript uses the Unicode default full lowercase mapping. Swift's
+    // default lowercase on this host does not apply the contextual final
+    // sigma rule to a word. Final_Sigma is the non-locale conditional rule:
+    // a cased scalar precedes capital sigma (ignoring case-ignorables), and
+    // no cased scalar follows it (also ignoring case-ignorables).
+    static func sourceLowercase(_ value: String) -> String {
+        let scalars = Array(value.unicodeScalars)
+        var result = ""
+        for (i, scalar) in scalars.enumerated() {
+            if scalar.value == 0x03a3 {
+                var preceding = false, following = false
+                var j = i
+                while j > 0 {
+                    j -= 1
+                    let p = scalars[j].properties
+                    if p.isCaseIgnorable { continue }
+                    preceding = p.isCased; break
+                }
+                j = i + 1
+                while j < scalars.count {
+                    let p = scalars[j].properties
+                    if !p.isCaseIgnorable { following = p.isCased; break }
+                    j += 1
+                }
+                result += preceding && !following ? "ς" : "σ"
+            } else {
+                result += String(scalar).lowercased()
+            }
+        }
+        return result
+    }
     fileprivate var nameKey: Data {
-        // Exact byte comparison after NFKC + locale-independent lowercase,
+        // Exact byte comparison after NFKC + Unicode default lowercase,
         // not Swift's canonical-equivalent String equality for this key.
-        Data(name.precomposedStringWithCompatibilityMapping.lowercased().utf8)
+        Data(Self.sourceLowercase(name.precomposedStringWithCompatibilityMapping).utf8)
     }
 }
 

@@ -27,7 +27,8 @@ private func number(_ item: Any?) throws -> Int {
             // Compare exact canonical JSON byte representation, not a second
             // normalization of the expected result (would hide name errors).
             let decoded = try JSONSerialization.jsonObject(with: actual.exportedJSON())
-            try require(try json(decoded) == json(c["result"] ?? NSNull()), "legacy/Unicode import \(i)")
+            let actualBytes = try json(decoded), expectedBytes = try json(c["result"] ?? NSNull())
+            try require(actualBytes == expectedBytes, "legacy/Unicode import \(i): actual=\(String(decoding: actualBytes, as: UTF8.self)) expected=\(String(decoding: expectedBytes, as: UTF8.self))")
             let reloaded = try NativeBodyLookBook.importedJSON(actual.exportedJSON())
             try require(actual == reloaded, "normalized roundtrip \(i)")
         }

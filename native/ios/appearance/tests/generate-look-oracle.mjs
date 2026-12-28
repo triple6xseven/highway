@@ -13,7 +13,8 @@ const names=['  Кабрио   тест 🌌  ',' cafe\u0301  壱  ','ＣＡＦ�
 const normalInputs=[null,[],{},17,{0:[stock,sig,custom]}, {0:[{...stock,id:'1'},null,{...stock,kit:'0'},{...stock,tint:'x'},stock,{...sig,name:stock.name},sig],1:Array(24).fill(null).concat(custom),33:[custom]},
  {0:[{...stock,kit:null},{...sig,kit:true},{...custom,kit:0x1001},stock]}, {0:[row(4,'CAFÉ 壱',1),row(5,'ＣＡＦÉ 壱',2),row(6,'Cafe\u0301 壱',3)], '01':[sig],32:[custom]},
  {1:Array.from({length:8},(_,i)=>row(i+1))}, {2:Array(23).fill(null).concat(stock,sig)},
- {0:['Σ','σ','ς','ΟΣ','ος','οσ'].map((name,i)=>row(i+1,name,0))}, {0:['İ','i\u0307','I','i','Straße','STRASSE'].map((name,i)=>row(i+1,name,0))}]
+ {0:['Σ','σ','ς','ΟΣ','ος','οσ'].map((name,i)=>row(i+1,name,0))}, {0:['İ','i\u0307','I','i','Straße','STRASSE'].map((name,i)=>row(i+1,name,0))},
+ {0:['ΑΣ\u0301','ας\u0301','ασ\u0301','ΑΣ\u0301Β','ασ\u0301β','ας\u0301β'].map((name,i)=>row(i+1,name,0))}]
 for(const n of names)normalInputs.push({0:[row(7,n,0)]})
 const normalization=normalInputs.map(input=>({input,result:normalizedBodyLooks(input)}))
 const mergeInputs=[
