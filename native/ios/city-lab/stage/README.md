@@ -27,8 +27,14 @@ The next stage-only composition starts at reviewed remote wall/seal stage
 `6167c3adc5a2587ce3f793d1a168568dc61cc7b2`, restores only the five new
 separately reviewed vehicle-pose owner paths from
 `b7427c556d0ce703f26f96a9a24209382e096d2b` (vehicle-pose subtree
-`d07ea56967a475ca1c22a654fc904ae8389c7340`). No changes to the existing
-`NativeRendererMath.swift`, physical or visual owner code are copied.
+`d07ea56967a475ca1c22a654fc904ae8389c7340`). The native source at remote
+`0e528bfd6d65342f36ddedb84172b92fd0092a71` (tree
+`661c6c1794ba8c4e57552836449893f2606e1d98`) is identical to that reviewed
+pose stage. This draw-stage composition restores only the seven new
+vehicle-draw owner paths from remote
+`18ce5033216a6fd09890d58b4c6ebb2307061b5f` (subtree
+`a43e84e5ba9ddff6e54670993e81f72eaf601d90`). No changes to existing
+`NativeRendererMath.swift`, physical or other visual owner code are copied.
 
 The stage owns **only** files in this directory. The native session,
 controls, tyres, suspension, motion, contact, original assets, visual replay,
@@ -94,8 +100,11 @@ GPU memory and total process RAM are not included in this number.
   with the same explicit wall policy and reset hit/patch history.
   No arbitrary reset/checkpoint position, migration, online/guest handling,
   alternate car/preset, Adrenaline, ridge or loose terrain is implied.
-* Retired stages refuse input, callbacks, frames and resume. Native
-  renderer completion/drain still belongs to the future actual app, which owns one timer per current run;
+* Retired stages refuse input, callbacks, frames and resume. The private
+  fixed-sector offscreen draw adapter now separates command submission from
+  actual completion and bounds in-flight work to one command. The future
+  actual app still owns a timer per current run, ordered presentation,
+  attachment lifetime, view lifecycle and drain across stage replacement;
   synchronous render admission is not a GPU fence.
 
 ## Visual handoff
@@ -121,20 +130,18 @@ framing** with all 12 authored Palm rows (or explicit all-culled control).
 This does not estimate projected size or implement an interactive City
 camera. The material admission accepts the existing clear reference
 uniform, rejects wet/storm input on the clear physics lane, and does not
-claim a live atmosphere/time owner. No fake water, buildings, car rendering,
-lighting or whole City quality claim. The conditional standalone Metal
-adapter allocates/encodes only the exact current stage/replay plan through
-the existing original Metal compositor. It accepts a texture-folder URL,
-not a memberwise texture struct; the actual pinned five source texture
-byte buffers must pass the existing SHA-256 loader inside stage admission
-before allocating any Metal owner. The sealed texture owner additionally
-validates complete ordered descriptors and actual byte lengths against
-the pinned pack once, without per-frame hashing; callers cannot mint a
-new certificate from arbitrary buffers. It never exposes an escapable
-replay/plan owner. A synchronous consumer cannot reenter step, input,
-pause, restart or retire. Actual command-buffer completion, attachment
-lifetime, scheduling, touch binding, rotation/focus and drain remain the
-app integrator's job.
+claim a live atmosphere/time owner. No fake water, buildings, car proxy,
+lighting or whole City quality claim. The conditional actual GPU adapter
+now uses one private stock terrain/Palm pair and original ZXC car owner
+through the new combined gate described below. It accepts a texture-folder
+URL, not a memberwise texture struct; the actual pinned five source texture
+byte buffers pass the existing SHA-256 loader inside stage admission before
+allocating a Metal owner. The sealed texture owner additionally validates
+complete ordered descriptors and actual byte lengths against the pinned
+pack once, without per-frame hashing. No escapable replay/plan or renderer
+owner. A synchronous consumer cannot reenter step, input, pause, restart or
+retire. View/attachment lifecycle, scheduling, touch binding, rotation/focus
+and drawable presentation remain the future app integrator's job.
 
 
 ## Explicit reduced-motion vehicle sample (no app draw)
@@ -190,8 +197,66 @@ are those independently verified in the pose owner (body 0..<45,948,
 front wheel ranges 45,948..<48,660..<51,372, distinct rear ranges
 51,372..<54,084..<56,796, optics 0..<4,392). The existing renderer's
 contiguous neutral rear path is **not** authorized to fake two moving
-rear wheels. An actual separate car renderer, all camera parameters,
-GPU draws/completion and production activation remain pending.
+rear wheels. The separately authored native draw owner now supplies those
+exact four ranges; the stage has a single fixed-sector command path below.
+All interactive camera parameters and production activation remain pending.
+
+## One stage-owned fixed-sector actual Metal pass (not shipping)
+
+`withAcceptedVehicleDraw` is a synchronous immutable inspection gate: stage
+epoch/replay first, exact **real current pose generation** second, then both
+original owner plans. It admits only the fixed `sectorOverhead` view and
+requires exact equality of the actual scene and car clip matrix, viewport,
+terrain eye and Palm eye. The car's 5 opaque ranges and contiguous optical
+range use its independently checked actual model matrices. The read-only
+receipt grants no later command or owner authority. The outer stage guard
+spans each sequential owner operation; the actual pose reader is closed
+before another call into that owner, avoiding nested acquisition or a
+synthetic parallel pose authority.
+
+`installVehicleMetal` creates one private `NativeCityCompositeMetal` and
+one actual `NativeCityVehicleDraw` only after a currently admitted combined
+frame. It requires the caller's trusted existing shader libraries on the
+same device and the actual sealed terrain textures plus original ZXC
+base/sidecar. The old unused stage scene-only GPU factory/encode API is
+removed, so callers cannot independently construct another GPU owner from
+this stage. A second install while this pose owner is alive is refused.
+The retained actual stock resources contain 145,696 bytes of terrain/Palm
+geometry plus 1,415,328 bytes of ZXC geometry (four real car buffers, no
+second car), **1,561,024 bytes logical geometry total** and 5,430,080 bytes
+base terrain textures. These are resource payload counts, not full GPU
+allocation residency or process RAM; mipmaps, pipelines, attachment and
+command overhead are separate. No per-frame geometry/texture allocation,
+resource load/hash or upload occurs; the existing owner API still assembles
+small immutable CPU plans/uniforms per admission and each accepted frame
+requires a command buffer/encoder. No claim of allocation-free Swift or
+measured device FPS.
+
+`submitVehicleMetal` accepts only the caller's actual attachment descriptor,
+not an encoder, mutable renderer, raw command or scene callback. The stage
+owns its uncommitted command. The existing actual vehicle draw owner
+validates single-sample sRGB/depth32 attachments, opens **one** encoder and
+runs only the stage's private approved terrain/Palm callback in that exact
+encoder, fixed view and depth attachment; all opaque scene draws precede
+the original car opaque and original premultiplied optical draw. No extra
+clear, second pass or independent physics. The view and exact source scene/
+car receipts are validated, then the real current pose and stage epoch are
+rechecked before the stage commits synchronously. A throw or stale
+invalidation discards the private uncommitted command, even if it already
+contains scenery; the caller can never commit that partial work. Completion
+reports only immutable submission UUID, tick and actual Metal completed
+status, with no simulation or pose feedback. The stage never presents a
+drawable. A new accepted frame while one command is in flight is refused
+as `gpuBusy`, rather than building up hidden GPU backlog.
+
+Pause, same-tick redraw and resume reuse the installed pair without changing
+geometry. Explicit Restart releases its old pose-owned pair; an old
+in-flight command may finish on the actual original timeline, but a fresh
+pair cannot allocate until that command drains. Retirement refuses all
+new work. Old/foreign/stale/tower/refused/normal-motion scopes cannot draw
+or allocate. Actual accepted paused draws have zero presentation dt.
+No Apple GPU, full City camera, live landmark rendering, physical phone,
+app activation or release result is inferred from host proof.
 
 ## Test entrypoints
 
@@ -199,7 +264,9 @@ GPU draws/completion and production activation remain pending.
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --host
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --pose-negative-controls
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --draw-negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --ios-sdk
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --metal
 ```
 
 With the repository's existing Node 24.24/V8 source oracle dependencies
@@ -256,11 +323,31 @@ compiles independent dropped display-time, lost visual-history, stale
 same-tick pose-generation, unsupported normal-motion and tower vehicle
 admission mutations; none can be counted as a valid source sample.
 
+The new actual draw host test independently runs the existing untouched
+source draw oracle against this composition, then verifies each 902 exact
+stage source draw plans (5,412 original part matrices, original exact
+index ranges and independent fixed-sector view), including same-tick
+invalidations and no nested lifecycle or source-material admission. Its
+new compiled negative controls route the vehicle to the wrong real
+reference view and bypass pre-material pose-generation admission; both
+must fail their corresponding stage assertions.
+
 The optional Apple SDK mode compiles the actual stage plus its explicit
 Metal adapter and all actual native source dependency files, including
-the x15 wall kernel, sealed terrain owner, actual vehicle pose owner
-and existing `NativeRendererMath.swift` rack dependency. The ordinary Apple path
-remains no-wall; this typecheck never qualifies tower response outside
+the x15 wall kernel, sealed terrain owner, actual vehicle pose/draw owners,
+existing `NativeRendererMath.swift` rack dependency and original material
+resource/Metal ABI. It separately compiles the three existing actual
+terrain, Palm and car shader sources for iPhoneOS. The distinct `--metal`
+mode requires a real Apple Metal device and runs the normal `.platform`
+no-wall stage, actual GPU color/depth readback, repeat same-owner draw,
+scene-only negative control against the exact same installed owners,
+forced real pose invalidation after actual scenery encoding (unchanged
+both old target bytes, no completion), bad attachment, 90 actual native
+steps, deterministic one-in-flight queue block and fresh explicit restart.
+These controls compile only in the special test build. There is no CPU GPU
+substitute. The real `--ios-sdk` and `--metal` gates cannot be executed
+on Linux; actual Apple qualification is separately required. The ordinary Apple path
+remains no-wall; these tests never qualify tower response outside
 its canonical Linux host cohort. It is not a simulator test or a real
 device/graphics throughput measurement. It does not activate
 an Xcode target, package a release, or infer device readiness. The next

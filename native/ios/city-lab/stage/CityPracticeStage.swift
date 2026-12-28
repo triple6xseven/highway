@@ -18,6 +18,7 @@ enum CityStagePhase:Equatable {
 }
 enum CityStageError:Error,Equatable {
     case unsupportedScope,invalidResource,unavailableOwner,invalidTransition,unsupportedRecovery
+    case incompatibleDrawView,gpuBusy,staleSubmission,metalAlreadyInstalled
 }
 struct CityStageRun:Equatable {fileprivate let token:UUID}
 struct CityStageReadout:Equatable {
@@ -80,6 +81,21 @@ struct CityStageAssets {
     private var clock=TickClock()
     private var raw=CityPracticeStage.neutral
     private var acceptingFrame=false
+    #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+    // Exactly one privately installed scene/car pair and one in-flight
+    // command. Never expose a mutable renderer or an uncommitted command.
+    private struct VehicleMetalOwners {
+        let identity:UUID
+        let queue:MTLCommandQueue
+        let scene:NativeCityCompositeMetal
+        let vehicle:NativeCityVehicleDraw
+    }
+    private var vehicleMetal:VehicleMetalOwners?
+    private var pendingMetal:MTLCommandBuffer?
+    #if HIGHWAY_CITY_STAGE_METAL_TEST
+    private var invalidateAfterSceneForTest=false
+    #endif
+    #endif
 
     // Exact bytes of reviewed original source fixtures, not a mutable
     // manifest's self-asserted source. The existing native pack owner then
@@ -260,6 +276,12 @@ struct CityStageAssets {
         try vehiclePose?.retire()
         _=try session.retire(lease:session.lease)
         session=fresh;vehiclePose=freshPose;clearEpoch();phase = .paused(.initial)
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+        // The new real pose binding cannot reuse an old binding's draw
+        // owner. Retain the old pending command until completion; no new
+        // owner can allocate while the old GPU submission is in flight.
+        vehicleMetal=nil
+        #endif
     }
     func retire()throws {
         guard !acceptingFrame,phase != .retired else{throw CityStageError.invalidTransition}
@@ -267,6 +289,11 @@ struct CityStageAssets {
         // A stage always invalidates its opaque epoch before retirement.
         // Our private binding cannot be encoding under the stage guard.
         let oldPose=vehiclePose;vehiclePose=nil
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+        // A retired stage can never install again. The committed command
+        // and its resource lifetime belong to Metal, not a closed stage.
+        vehicleMetal=nil;pendingMetal=nil
+        #endif
         try oldPose?.retire()
         let visualRetired=binding.worldCache.retire(visualLease)
         _=try session.retire(lease:session.lease)
@@ -332,6 +359,44 @@ struct CityStageAssets {
         }
         return result ?? nil
     }
+    /// The stage guard stays active across BOTH sequential owner admissions.
+    /// A pose binding's synchronous reader may not be nested inside a second
+    /// read from that owner. Close its initial read before constructing or
+    /// calling the actual Metal draw owner, but keep the private stage epoch
+    /// guarded through scene validation, encoding and submission.
+    private func withBoundVehicleScene<T>(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+        _ body:(CityVisualReplay,CityVisualReplayPlan,CityCompositePreparedFrame,CityTerrainPack,CityVehiclePoseBinding)throws->T)throws->T? {
+        let result:T??=try withBound(frame.stageFrame){replay,plan in
+            guard frame.stageFrame.reducedMotion,wallPolicy == .refuseBroadPhase,let owner=vehiclePose else{return nil}
+            switch phase {case .running,.paused:break;default:return nil}
+            guard try owner.withAccepted(frame.model,{$0.snapshot==frame.readout.snapshot})==true else{return nil}
+            try validateClear(sourceUniform)
+            return try CityCompositeAdmission.withAccepted(replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height){prepared,_,ground in
+                try body(replay,plan,prepared,ground,owner)
+            }
+        }
+        return result ?? nil
+    }
+    private static func checkView(_ scene:CityCompositePreparedFrame,_ view:CityVehicleDrawView)throws {
+        let eye=scene.terrain.uniform.vectors[0],palmEye=scene.palmMaterial.eyeReach
+        guard view.reference == .sectorOverhead,view.width==scene.width,view.height==scene.height,
+              view.projection==scene.projection,view.eye==SIMD3(eye.x,eye.y,eye.z),
+              view.eye==SIMD3(palmEye.x,palmEye.y,palmEye.z) else{throw CityStageError.incompatibleDrawView}
+    }
+    /// Actual fixed-sector independent draw receipt before GPU allocation.
+    /// This is a read of the owner's real immutable source draw plan, never
+    /// an authority that could be reused to encode a later command.
+    func withAcceptedVehicleDraw<T>(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+                                    _ body:(CityCompositePreparedFrame,CityVehicleDrawPlan)throws->T)throws->T? {
+        let result:T??=try withBoundVehicleScene(frame,sourceUniform:sourceUniform,width:width,height:height){_,_,scene,_,owner in
+            try CityVehicleDrawAdmission.withAccepted(binding:owner,frame:frame.model,reference:.sectorOverhead,width:width,height:height){draw in
+                try Self.checkView(scene,draw.view)
+                guard draw.snapshot==frame.readout.snapshot else{throw CityStageError.staleSubmission}
+                return try body(scene,draw)
+            }
+        }
+        return result ?? nil
+    }
     private func validateClear(_ uniform:CityStockTerrainUniforms)throws {
         // This is the existing fixed reference overhead view, not a live
         // weather/camera owner. Reject wet/storm input on the clear lane.
@@ -386,24 +451,110 @@ struct CityStageAssets {
     }
     #endif
     #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
-    // Standalone Apple SDK adapter. The app integrator still owns the
-    // attachment set, actual encoder/command-buffer completion and drain.
-    func makeMetal(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,device:MTLDevice,queue:MTLCommandQueue,
-                   groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,textureFolder:URL)throws->NativeCityCompositeMetal? {
-        let result:NativeCityCompositeMetal??=try withTextureAdmission(frame,sourceUniform:sourceUniform,width:width,height:height,
-            load:{try CityStockTerrainTextures.load($0,folder:textureFolder)}){replay,plan,textures in
-            return try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
-                                                textures:textures,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)
-        }
-        return result ?? nil
+    struct MetalSubmission {
+        let id,ownerID:UUID
+        let tick:Int
+        let scene:NativeCityCompositeMetal.Receipt
+        let vehicle:NativeCityVehicleDraw.Receipt
+        var geometryBytes:Int {scene.geometryBytes+vehicle.actualBufferBytes}
+        var constants:Int {scene.constants+vehicle.uniformBytes}
     }
-    func encodeMetal(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,owner:NativeCityCompositeMetal,
-                     encoder:MTLRenderCommandEncoder)throws->NativeCityCompositeMetal.Receipt? {
-        let result:NativeCityCompositeMetal.Receipt??=try withBound(frame){replay,plan in
-            try validateClear(sourceUniform)
-            return try owner.encode(encoder,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)
+    struct MetalCompletion:Sendable {let id:UUID;let tick:Int;let completed:Bool}
+
+    private func requireNoPendingMetal()throws {
+        if let pending=pendingMetal {
+            switch pending.status {
+            case .completed,.error:pendingMetal=nil
+            default:throw CityStageError.gpuBusy
+            }
         }
-        return result ?? nil
     }
+    /// One actual private pair per pose owner. No Canyon/replay car owner,
+    /// free-standing scene owner, or caller-created texture certificate.
+    /// Ordinary redraw/pause/tick changes never reallocate GPU resources.
+    func installVehicleMetal(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+        device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
+        textureFolder:URL,baseURL:URL,sidecarURL:URL)throws->UUID? {
+        try withBoundVehicleScene(frame,sourceUniform:sourceUniform,width:width,height:height){replay,plan,scene,ground,owner in
+            guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
+            try requireNoPendingMetal()
+            guard queue.device === device,groundLibrary.device === device,palmLibrary.device === device,vehicleLibrary.device === device,
+                  device.supportsTextureSampleCount(1) else{throw CityVehicleDrawError.invalidPass}
+            guard try CityVehicleDrawAdmission.withAccepted(binding:owner,frame:frame.model,reference:.sectorOverhead,width:width,height:height,{draw in
+                try Self.checkView(scene,draw.view);return draw.snapshot==frame.readout.snapshot
+            })==true else{throw CityStageError.staleSubmission}
+            let textures=try CityStockTerrainTextures.load(ground,folder:textureFolder)
+            _=try textures.verifiedFields(for:ground)
+            guard let car=try NativeCityVehicleDraw(device:device,library:vehicleLibrary,baseURL:baseURL,sidecarURL:sidecarURL,binding:owner,frame:frame.model),
+                  let scenery=try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
+                    textures:textures,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height) else{throw CityStageError.staleSubmission}
+            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car)
+            vehicleMetal=installed;return installed.identity
+        }
+    }
+    /// A single frame transaction. The car owner opens exactly one valid
+    /// color/depth pass and invokes only our private approved scene callback
+    /// in that same encoder/view. Its optical draw follows all opaque draws.
+    /// Commit only after BOTH owner receipts and current epoch are rechecked.
+    /// The caller can never enqueue/present any partial or stale command.
+    /// Completion is immutable evidence about this submitted frame only.
+    func submitVehicleMetal(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+        descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (MetalCompletion)->Void)throws->MetalSubmission? {
+        try withBoundVehicleScene(frame,sourceUniform:sourceUniform,width:width,height:height){replay,plan,scene,_,owner in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            guard let command=installed.queue.makeCommandBuffer()else{throw CityVehicleDrawError.gpu}
+            var scenery:NativeCityCompositeMetal.Receipt?
+            guard let car=try installed.vehicle.encode(command:command,descriptor:descriptor,frame:frame.model,reference:.sectorOverhead,width:width,height:height,sceneOpaque:{encoder,view in
+                try Self.checkView(scene,view)
+                guard scenery==nil else{throw CityStageError.incompatibleDrawView}
+                scenery=try installed.scene.encode(encoder,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)
+                guard scenery != nil else{throw CityStageError.staleSubmission}
+                #if HIGHWAY_CITY_STAGE_METAL_TEST
+                if self.invalidateAfterSceneForTest {self.invalidateAfterSceneForTest=false;try owner.invalidateFrame()}
+                #endif
+            }),let scenery else{throw CityStageError.staleSubmission}
+            // No callback can obtain the command, and no await/lifecycle
+            // change can intervene between this final check and commit.
+            // An error above or failed check discards the private uncommitted
+            // Metal command, including any previously encoded scenery.
+            guard frame.stageFrame.epoch==epoch,frame.readout==readout,
+                  try owner.withAccepted(frame.model,{$0.snapshot==frame.readout.snapshot})==true,
+                  scenery.identity==scene.resource,scenery.physicalPalmIDs==scene.physicalPalmIDs,
+                  car.tick==frame.readout.snapshot.ticks,car.reference == .sectorOverhead,
+                  car.resource == .stock,car.actualBufferBytes==CityVehicleDrawResource.stock.bufferBytes,
+                  car.opaqueRanges==[CityVehiclePoseAsset.bodyIndices,CityVehiclePoseAsset.frontLeft,CityVehiclePoseAsset.frontRight,
+                     CityVehiclePoseAsset.rearLeft,CityVehiclePoseAsset.rearRight],car.opticalRange==CityVehiclePoseAsset.opticalIndices,
+                  car.opaqueDraws==5,car.opticalDraws==1,car.uniformBytes==1056,
+                  command.status == .notEnqueued else{throw CityStageError.staleSubmission}
+            let receipt=MetalSubmission(id:UUID(),ownerID:installed.identity,tick:car.tick,scene:scenery,vehicle:car)
+            let id=receipt.id,tick=receipt.tick
+            command.addCompletedHandler{buffer in completion(.init(id:id,tick:tick,completed:buffer.status == .completed))}
+            pendingMetal=command;command.commit();return receipt
+        }
+    }
+    #if HIGHWAY_CITY_STAGE_METAL_TEST
+    // Actual offscreen test-only controls. Never available to an app, not an
+    // alternate car/material/scenery owner. Force the real pose generation
+    // invalidation after already-encoded scenery to exercise abandonment.
+    func invalidateNextMetalSceneForTest(){invalidateAfterSceneForTest=true}
+    /// The actual same installed terrain/Palm owners alone, for independent
+    /// color/depth difference readback on the same target and same frame.
+    func sceneryOnlyForMetalTest(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+        descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (Bool)->Void)throws->Bool? {
+        try withBoundVehicleScene(frame,sourceUniform:sourceUniform,width:width,height:height){replay,plan,_,_,_ in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            guard let command=installed.queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+            let scene:NativeCityCompositeMetal.Receipt?
+            do{scene=try installed.scene.encode(encoder,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)}
+            catch{encoder.endEncoding();throw error}
+            encoder.endEncoding()
+            guard scene != nil else{throw CityStageError.staleSubmission}
+            command.addCompletedHandler{completion($0.status == .completed)}
+            pendingMetal=command;command.commit();return true
+        }
+    }
+    #endif
     #endif
 }
