@@ -12,8 +12,12 @@ immutable control/reference; there is no silent fallback to it if ZXC
 fails. Both recordings are from source
 `2bb35b1ea71b80acae63d5effbf8e616adc08274`. These are recorded unranked
 partial drives, not full native interactive vehicle physics.
-Static albedo and geometry transfer do not imply shader, scenery or
-image parity; see the asset receipts.
+The authored-scene candidate uses the original bounded Canyon sections,
+ridge layers and ZXC material/optical groups. It removes the preview
+roadside strips only for ZXC; Kaido remains the old comparison scene.
+The original wet/PC/post shader stack, halos, dynamic reflections and
+animated braking are not yet represented. A compiled scene still does
+not prove complete image parity or physical-device performance.
 
 A separate [drivetrain/TickClock parity candidate](core/physics/README.md)
 ports the original stock pass subsystem across all 33 vehicles with
