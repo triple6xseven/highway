@@ -2,6 +2,14 @@
 
 [**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md) · [Roadmap](docs/ROADMAP.md) · [iOS engineering](docs/ios/README.md)
 
+
+## iOS IPA downloads · unsigned device builds
+
+- [**Highway Afterglow — bundled iOS app (.ipa)**](https://raw.githubusercontent.com/triple6xseven/highway/ae6b958c7d65100bc47b3e66aee73d37672c3f6d/downloads/ios/Highway-Afterglow-WKWebView-2bb35b1-unsigned.ipa) — existing complete game wrapped in Capacitor/WKWebView, web source `2bb35b1`. Physical iPhone launch confirmed by owner; independent of GitHub Pages updates.
+- [**Highway Native Lab — ZXC Mobile (.ipa)**](https://raw.githubusercontent.com/triple6xseven/highway/ae6b958c7d65100bc47b3e66aee73d37672c3f6d/downloads/ios/Highway-Native-Lab-ZXC-ad3e15b-unsigned.ipa) — separate Swift/Metal iOS-only test app, source `ad3e15b`. Native arm64 device build and host checks passed; recorded reference ride, not the full interactive game. [Native source](https://github.com/triple6xseven/highway/tree/dot/ios-native-zxc-primary-20261228/native/ios) · [Device CI](https://github.com/triple6xseven/highway/actions/runs/52203036332).
+
+[Download index and SHA-256 checksums](https://github.com/triple6xseven/highway/tree/ios-downloads/downloads/ios) · [iOS engineering plan](docs/ios/README.md). Sign the unsigned IPAs with your own authorized setup (e.g. Sideloadly). Both target iOS 16+ and have different bundle IDs; the native lab does not replace the bundled game.
+
 Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
 
 ![Emerald instruments in the sunset cockpit](docs/emerald.webp)
