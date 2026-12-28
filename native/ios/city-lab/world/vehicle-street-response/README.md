@@ -1,11 +1,11 @@
 # Local native City street-prop response (host component)
 
-**Actual original post-wheel physics and local break-event ledger, not
-an activated City session, renderer, destructible scene or online mode.**
-The x13 default and x15 tower candidate both refuse the actual original
-street-prop boundary. This independently qualifies the next source stage
-before a separate future session transaction. Existing session, support,
-wall, rendering, app, appearance and project files are unchanged.
+**Actual original post-wheel physics and local break-event ledger.**
+The x16 component independently qualifies the source stage. X17 now has
+an explicit host-lab `CityVehicleSession` policy for it; the default and
+x15 tower-only policy still refuse the original street-prop boundary.
+No production app, renderer, destructible scene, remote events or online
+mode has been activated.
 
 ## Exact source and scope
 
@@ -101,9 +101,9 @@ hand-written physics oracle. Actual `City.step` seams are additionally
 observed on a twin and verified against an unobserved, unchanged City
 running the same raw commands. The native component receives genuine
 post-wheel input witnesses; **native event history is independently
-fed back** throughout each trace. This is not yet a full independently
-integrated native driving trajectory (the surrounding native session
-still explicitly refuses street props).
+fed back** throughout each trace. The x16 seam gate itself is not a full independently integrated driving
+trajectory; the separate x17 full feedback gate below is the next
+qualification.
 
 Actual optimized Swift6.1.3 Linux x64 and Node24.24/V8 source results:
 
@@ -162,18 +162,128 @@ same unchanged source oracle (no weakened gates):
 All three generated project checks remain unchanged; the unmodified x15
 wall-session gate independently reran green (3,484 actual raw-only
 feedback ticks, 367,155 comparisons, eight boundaries including the
-still-disabled street stage). Only new host-lab paths are written.
+still-disabled street stage). Only new host-lab paths were written by x16.
 
-## Next integration boundary (not activated here)
+## X17: one committed native City session (host-lab opt-in only)
 
-Use the x15 one-owner post-wheel candidate and current admitted window,
-not the standalone street owner. Preserve selected floor, actual patch
-words, source wall history and pre-wall odometer, source pre-street
-`heading/yaw/slip`, drivetrain wheel/flex and longitudinal/lateral memory.
-The original street stage mutates only the returned world body,
-`dynamics.yawRate`, actual sprung heave/roll/pitch and local street ledger;
-copy the genuine updated heaveRate into next suspension while retaining
-the existing body strutRate. Perform all validation/refusal before any
-wheel, wall, street or session commit. Independently qualify actual raw
-lamp/palm/signal/fountain sequences, repeated/expiry/multi-prop and
-admission/pause/retry; do not activate unqualified street/online effects.
+The `CityVehicleSession` default continues to refuse both wall and street
+contacts. `wallPolicy: .qualifiedTowerFaces` is the separate existing x15
+candidate; `streetPolicy: .qualifiedLocalProps` is an additional independent
+permission available only with explicit named `.node24LinuxX64`. Turning
+one on does not enable the other. The actual session uses the x16 pure
+kernel on its existing authenticated post-wall/post-wheel body and shared
+admitted `CityTileWindow`; it does not instantiate the standalone street
+owner or another cache or clock.
+
+The original pre-wall selected floor/grade/bank/air pitch, actual wheel
+patch words, hit history, odometer and pre-street heading/yaw/slip,
+drivetrain wheel/flex, longitudinal/lateral memory and strutRate remain
+as the source. Apply only the street's genuine world velocity/v/vx,
+yawRate, heave, pitch/roll rate and roadPulse changes. Feed the committed
+post-street rates to the next independent native suspension step; do not
+synchronize the old source strutRate. The local hit history/effects and
+complete pose are pure candidate values until the one atomic wheel/selected
+floor commit succeeds. No operation that may refuse follows that commit.
+Pause preserves the previous clock and active contact lifetime, missing
+admission can retry the identical tick, retirement releases the one active
+cache/lease and cannot authorize new local effects (last immutable snapshot
+may remain a historical value). No source history or intermediate state is
+fed into the native session.
+
+```
+bash native/ios/city-lab/world/vehicle-street-response/tests/verify-city-street-session.sh
+# equivalent: verify-city-vehicle-session.sh --street
+```
+
+This separate gate runs ordinary original City.step on unobserved JS and
+an independently checked observed twin. The actual native fixed-120Hz
+owner receives **only raw commands** after matching fresh initialization.
+The observations classify original wall contact sequence, true post-wheel
+street attempts/successes, selected vs corrected floor, exact event ledger
+and the genuine source physical channels. The same strict existing numeric
+bound and exact source patch and event words remain active.
+
+Actual raw source discriminators:
+
+- At source lamp6033 tick24, the actual curb-contact body loses velocity;
+  its later native suspension/drive continues from committed hit state.
+- Real palm6559 ticks **85/2208**, table45 **62/2207**, fountain9993
+  **35/2207**: raw gas, brake, stationary handbrake, then actual reverse
+  crosses the same physical site after the original `16.58s` expiry.
+  Existing collision lifetime suppresses repeated contacts before that;
+  the original half-second cleanup removes expired active site IDs while
+  retaining sticky local audio. No synthetic source clock jump.
+- Real simultaneous original bench3102 then bin3103 at tick22 from
+  the explicit source travel start near their actual footprints, leaving
+  `1.5734099027053428 m/s` after both. No first-contact-only shortcut.
+- Real tower474 projection + physical curb + street board3529 tick26,
+  and tower474 + curb + street lamp6100 tick111 in a different actual
+  source trajectory, with authentic selected pre-wall ground different
+  from the corrected world pose. Replay the latter followed by actual
+  positive line-lock on tick112 to prove the unsupported next tick does
+  not alter its already committed wall hit and local hit history, selected
+  floor or wheel patch.
+
+Actual optimized Swift6.1.3 Linux x64 and canonical Node24.24/V8 source:
+
+- **8,662** complete independent raw-command-only native feedback ticks;
+  **16** source knocks (four heavy, one ordered simultaneous multi-hit),
+  **1,277** actual live-site suppressions, **3** actual expired re-hits,
+  three local cleanup ticks, **285** actual tower projections/four counted
+  wall impacts, **285** selected-vs-corrected source floor discrepancies.
+  **Three** executed wall+curb+street ticks covering the two distinct
+  source trajectories above (one replay before the deliberate refusal),
+  11 actual curb+street ticks. Source original body, force, gear, wall,
+  local event and next-tick suspension feedback all retained.
+- **886,175** original source physical comparisons, **885,176** exact.
+  Maximum pose `2.7755575615628914e-17`, ground `0`, controls
+  `1.734723475976807e-18`, tyres/suspension `2.7755575615628914e-17`,
+  forces `2.2737367544323206e-13`, wall history `0`. **26,510** exact
+  ordered street event comparisons, **26,219** exact source signed-zero
+  event words. Source Float32 wheel patch words/cooldown and source
+  cumulative clock exact. No loosened tolerance.
+- Eight actual unsupported source branches each refused twice without
+  partial body, wall, floor, patch or street history effect; one is the
+  actual nonempty combined wall/curb/street state followed by line-lock.
+  Actual corrected tile eviction/readmission/retry, pause/retirement,
+  foreign lease and invalid dt/command all retain exact history. The
+  independent street-only policy also ran the actual first 25 lamp trace
+  source ticks (2,400 comparisons); tower-only and default still refuse
+  its old street boundary and street-only still refuses wall broad-phase.
+- Host-only full tick CPU p50 `.004237 ms`, p95 `.010095 ms` n=8662;
+  actual street contact tick p50 `.008223 ms`, p95 `.010876 ms` n=15.
+  One bounded decoded terrain height payload 26,896 bytes, released at
+  retirement. One bounded local active ledger (128) and event queue (4);
+  no whole-process memory, GPU or physical handset FPS claim.
+- Existing x13 default (2,437 ticks, 235,031 comparisons, original five
+  refusals), x15 tower (3,484 ticks, 367,155 comparisons, eight refusals),
+  and x16 standalone (270,020/270,020 physical exact plus 30,892 exact
+  event comparisons) all independently reran green. All three original
+  generated project definitions remain unchanged. The new source file
+  must be included explicitly by any future isolated Apple host gate;
+  no source profile is automatically selected by OS.
+
+Eight independently compiled optimized x17 integration mutants fail the
+unchanged actual raw-source gate:
+
+- omit source street world-body attenuation: lamp6033 tick24, physical
+  world velocity error `0.04971627623198582 m/s`;
+- omit post-street yaw rate: same actual tick, error
+  `0.0016919618741880957 rad/s`;
+- drop post-street heave from next suspension: actual palm6559 tick85,
+  error `0.14531224861270142 m/s`;
+- erroneously synchronize the intentionally stale strutRate: same actual
+  palm tick, source distinct rate error `0.14531224861270142`;
+- reset active local history: actual next lamp tick25 breaks/attenuates
+  the still-live original prop again, velocity error `0.05001544346905784`;
+- consume pre-wheel instead of post-wheel velocity: actual lamp24 error
+  `0.00022150904683604367 m/s`, despite otherwise authentic wall output;
+- commit the wheel patch before the independent default street refusal:
+  actual old lamp6033 boundary changes committed patch history;
+- implicitly enable tower policy when only street props were selected:
+  actual independent street-only first tick changes the old no-wall
+  selected-ground authority.
+
+X17 is still host-lab physics only: no general street/online activation,
+scene breakage, visual log, challenge gates, renderer, Apple SDK/Metal,
+physical iPhone or production app/release claim.
