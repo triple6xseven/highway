@@ -40,14 +40,19 @@ struct CityWallReceipt:Equatable {
 final class CityGroundedWallResponseKernel {
     private let archive:CityTileArchive
     private let trig:PassReferenceTrig
+    private let protectionLimit:Double
     var referenceProfile:PassReferenceTrig{trig}
     private let setup=PassSuspensionData.profiles[31]
     private let inertia=PassSessionData.profiles[31].inertia
     private static let radius=0.135,length=2.38-radius,width=1.14-radius,g=9.81,dt=1.0/120.0
-    init(archive:CityTileArchive,scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform)throws{
+    init(archive:CityTileArchive,scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform,allowsRecoverProtection:Bool=false)throws{
         guard scope == .stockZxcSportClear,setup.name=="ZXC mobile",setup.mass==1345,inertia==1980,
               PassSuspensionData.ruleset==CityVehicleSupportReference.ruleset,PassSessionData.ruleset==CityVehicleSupportReference.ruleset else{throw CityWallError.unsupportedScope}
         self.archive=archive;trig=referenceTrig
+        // Original counted wall hit grants .42s. ONLY the explicitly
+        // qualified local Recover owner can legitimately supply the UI
+        // recoverCity grant of 2s; old wall defaults retain their bound.
+        protectionLimit=allowsRecoverProtection ? 2:0.42
     }
     private func range(_ x:Double,_ r:ClosedRange<Double>)->Bool{x.isFinite&&r.contains(x)}
     private func clamp(_ x:Double,_ lo:Double,_ hi:Double)->Double{min(hi,max(lo,x))}
@@ -59,7 +64,7 @@ final class CityGroundedWallResponseKernel {
     // Copyright 2019 V8 project authors; core/physics/math/V8-LICENSE.txt.
     private func norm(_ a:Double,_ b:Double)->Double{let m=max(abs(a),abs(b));if m==0{return 0};let x=abs(a)/m,y=abs(b)/m;return sqrt(x*x+y*y)*m}
     private func valid(_ h:CityWallHistory)->Bool{
-        (0...1_000_000_000).contains(h.hits)&&(0...1_000_000_000).contains(h.gameHits)&&range(h.invulnerable,0...0.42)&&range(h.impact,0...1)&&range(h.impactSpeed,0...1000)&&range(h.scrape,0...0.08)&&range(h.bump,-1...10_000_000) &&
+        (0...1_000_000_000).contains(h.hits)&&(0...1_000_000_000).contains(h.gameHits)&&range(h.invulnerable,0...protectionLimit)&&range(h.impact,0...1)&&range(h.impactSpeed,0...1000)&&range(h.scrape,0...0.08)&&range(h.bump,-1...10_000_000) &&
         (h.hitArm.map{range($0,-2.25...2.25)} ?? true)&&(h.hitSide.map{[-1.0,0,1].contains($0)} ?? true)
     }
     private func valid(_ p:CityWallState)->Bool{
