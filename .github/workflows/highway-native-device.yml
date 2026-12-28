@@ -1,0 +1,43 @@
+name: Highway authored native scene device candidate
+
+# Device qualification can complete independently of simulator provisioning.
+# Source is identical to the native ZXC branch, and all host gates still run.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-authored-device-20261228'
+    paths:
+      - '.github/workflows/highway-native-device.yml'
+      - 'native/ios/**'
+permissions:
+  contents: read
+concurrency:
+  group: highway-native-device-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device:
+    name: Qualified unsigned arm64 lab candidate
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Reference data and portable Swift contracts
+        run: native/ios/tools/check_reference.sh
+      - name: Compile and verify separate native ZXC device IPA
+        run: native/ios/tools/build_native.sh "$RUNNER_TEMP/highway-native-device"
+      - name: Retain unsigned native device artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-lab-device-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/highway-native-device/Highway-Native-Lab-unsigned.ipa
+            ${{ runner.temp }}/highway-native-device/SHA256.txt
+            ${{ runner.temp }}/highway-native-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7
