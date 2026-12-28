@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "ruleset": "3.1.1.1.2.1.2-air2-zxc2-tune2-drive3-end2-support2-sport2-contact2-body2-crest2-pivot2-taxi2-rejoin2-catch3",
+  "sourceBlobs": {
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7"
+  },
+  "route": {
+    "id": "canyon",
+    "name": "Midnight Touge",
+    "index": 0,
+    "layout": 1,
+    "direction": 1,
+    "courseVersion": 4,
+    "length": 2400,
+    "halfWidth": 6.4
+  },
+  "knots": 25,
+  "crests": 5,
+  "tableStep": 0.5,
+  "tableRows": 4801,
+  "tableBytes": 76816,
+  "tableSHA256": "d7c7848e9a098e948e29c542ad96064017c66354919731c17e22928562613d8c",
+  "generatedSwiftSHA256": "3a08075048084a31d30d1faf3855b662faabb3b5dc08b7e500b4d4b6f334f038"
+}

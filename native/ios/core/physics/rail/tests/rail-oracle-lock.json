@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "ruleset": "3.1.1.1.2.1.2-air2-zxc2-tune2-drive3-end2-support2-sport2-contact2-body2-crest2-pivot2-taxi2-rejoin2-catch3",
+  "sourceBlobs": {
+    "src/physics/collision.js": "4073554e2094f161618966ff1cabd22eaa8ceed0",
+    "src/drift.js": "328af9f3c0f2c8b6e46f7f55901b1618373333d4",
+    "src/physics/profiles.js": "0f04c140a5aa25a31145f4296625cb160c83525d",
+    "src/physics/session.js": "d91051dbfd8a0ad225e8228b6081f95524597629",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281"
+  },
+  "route": {
+    "index": 0,
+    "layout": 1,
+    "direction": 1,
+    "courseVersion": 4,
+    "halfWidth": 6.4
+  },
+  "sharedRoundedFootprint": {
+    "radius": 0.36,
+    "width": 0.9,
+    "length": 2.17
+  },
+  "clockSpanSHA256": "08aaed0b1510b8100517a236fd37d1338de339364f689fe57f1c4e0e1cc387bb",
+  "stockProfileSHA256": "9334552e53d3a3d73c978ee676c280e9a7960de7daffc6e8c7bb24a95ec843e5"
+}

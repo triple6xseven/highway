@@ -30,7 +30,9 @@ def source_paths():
             # Full periodic scene and live camera candidates are host-tested
             # independently until the interactive target is qualified. Do not
             # silently link them into the existing recorded-replay product.
-            if rel.parts[:3] == ("renderer", "scenery", "full") or rel.parts[:2] == ("renderer", "live"):
+            if rel.parts[:3] == ("renderer", "scenery", "full") or rel.parts[:2] in (
+                ("renderer", "live"), ("core", "tuning"), ("platform", "input")
+            ):
                 continue
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
                 p.lower() in ("tests", "fixtures", "assets", "tools", "physics") for p in rel.parts

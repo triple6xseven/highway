@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "ruleset": "3.1.1.1.2.1.2-air2-zxc2-tune2-drive3-end2-support2-sport2-contact2-body2-crest2-pivot2-taxi2-rejoin2-catch3",
+  "sourceHashes": {
+    "src/physics/assists.js": "f011e5267449a87167e199761864c60934cbcbefa7438d26af4c81b76a8526a9",
+    "src/physics/damping.js": "5205b9785524e77cff73ad9befe1fd197daaf1facd4307f739d35c08eb0a19d4",
+    "src/physics/version.js": "a7820a617859a453adf410ca44a05aaa27c0fe9c79c02c773ee6b9f4ba3d11a2",
+    "src/physics/session.js": "b9a990209bfcea4df7181abb7f95554f24ff82379e1ae97e1cb3299ad6565c0a",
+    "src/physics/profiles.js": "6fa56b36b0a4fface6f469557068ac8f19d9500afe4c7e6c4f95c0b9dd715d26",
+    "src/physics/upgrade-parts.js": "4b6ec136044f495f5e651d629fbd8850016b550fcf394f1a1d605c9635041078",
+    "src/collection.js": "011bd620306702a26e44b75217e03821df80d86bb6b5b66acd1aa6daa2554538"
+  },
+  "stockProfileSHA256": "380517786c05db3432414dbfc46e5181226c93d4deaf9a906fa42b7f8797faf3"
+}

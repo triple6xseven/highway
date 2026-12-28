@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceHashes": {
+    "src/input.js": "be23efc4de16aabf61f2a1fa8a7a7f24ffea4bcb4149561f1a1f64e0dade8661",
+    "src/gas-lock.js": "1db33210ce776df227daed6cbf585cee355221ec3b79296a5c84360a24930c7c",
+    "src/main.js": "b9ae17d494d30ca304cb8dd650e875b8e21cbdb6e916f1116cc9f0aa4903b288",
+    "src/touch-layout.js": "9cddc3d932fe7d69feb0fa99aa21da80e39a09232d052f077b9f38a1142fefd8",
+    "src/analog.js": "28ec9754d82182052a570700c8474c95c61b81d3bb3641fa841ff3d662af4d2a",
+    "src/preferences.js": "c12418012bcc97777825f5d410ec7eade8078eba0abcf447a0ac33ee214baea5",
+    "src/hud-layout-registry.js": "3121db5fda30faf16f221a8042aac08f77cced662fa0170c8152a972ba68ca89",
+    "src/hud-layout-scale.js": "1151248e94fd099c205c241cc10652eb3441a03f778b47dbcf9dfe4359906686",
+    "src/pass-restart-input.js": "9d955db27adfd0deb78c0f49207efbeb33d238e66a0282a2b33a171fd543ce25",
+    "src/free-look.js": "8e036dc9b69594d9307c3ae907348b321be1db6d5ceae90aef6914ab605af837",
+    "src/pad-controls.js": "83ba45ca213db45dea0d99e96ca9e8a4789e79d6f06428d781f9e180bc9ef87f",
+    "src/gamepad.js": "0fdd05338af024701ac7924471b67650892be6545d59e08754cb7d2ee1ada32f",
+    "src/browser-gamepads.js": "4e0ca4b81edd5384b8d3f7617b1e10c8a42c8b659c81612e8283329f42ed8c4d",
+    "src/cockpit-prompts.js": "4ebfe02dee7c962955bd6d780b860adecb6d6d1b83c2ab4a5d050fb6c0c75020",
+    "src/pad-feedback.js": "b684b06ec3b3e42058515ebe74e90cf11a543c846a3e372a668452dc32ded8d4",
+    "src/burnout-control.js": "7f65c888f00ca86a6c179c6bc4c09178bf056a5ccb68cd5c19e7fb11c169e127",
+    "src/physics/version.js": "a7820a617859a453adf410ca44a05aaa27c0fe9c79c02c773ee6b9f4ba3d11a2",
+    "src/physics/profiles.js": "6fa56b36b0a4fface6f469557068ac8f19d9500afe4c7e6c4f95c0b9dd715d26",
+    "src/physics/upgrade-parts.js": "4b6ec136044f495f5e651d629fbd8850016b550fcf394f1a1d605c9635041078",
+    "src/collection.js": "011bd620306702a26e44b75217e03821df80d86bb6b5b66acd1aa6daa2554538"
+  },
+  "layoutDataSHA256": "ac3c0116b82967e8206c17dd1a4b5a85d6f739b7957e7c8daa1c6d6385b59352",
+  "modernGasLockSourceSHA256": "95c5540e8dc516d60cd38dcb9710aa483297c55c8813085ab9b1bedfcb1b73a8"
+}
