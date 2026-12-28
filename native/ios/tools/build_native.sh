@@ -18,6 +18,8 @@ test -f "$app/Slice.json"
 test -f "$app/Kaido.json"
 cmp "$root/core/Fixtures/Slice.json" "$app/Slice.json"
 cmp "$root/renderer/assets/Kaido.json" "$app/Kaido.json"
+cmp "$root/core/Fixtures/ZxcSlice.json" "$app/ZxcSlice.json"
+cmp "$root/renderer/assets/ZxcMobile.json" "$app/ZxcMobile.json"
 # Validate the actual executable before calling it a device app.
 test "$(lipo -archs "$app/HighwayNative")" = arm64
 /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx io.github.triple6xseven.highway.nativeprototype
@@ -29,7 +31,7 @@ import plistlib, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names = set(z.namelist())
     root = "Payload/HighwayNative.app/"
-    for name in ("HighwayNative", "Info.plist", "default.metallib", "Slice.json", "Kaido.json"):
+    for name in ("HighwayNative", "Info.plist", "default.metallib", "Slice.json", "Kaido.json", "ZxcSlice.json", "ZxcMobile.json"):
         assert root + name in names, name
     assert not any(n.endswith(".html") or "capacitor" in n.lower() for n in names)
     p = plistlib.loads(z.read(root + "Info.plist"))

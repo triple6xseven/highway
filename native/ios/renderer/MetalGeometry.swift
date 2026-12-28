@@ -18,14 +18,14 @@ struct NativeVertex {
 }
 
 enum NativeRendererError: LocalizedError {
-    case unavailable(String), invalidRoute, invalidVehicle, missingVehicle, allocation(String)
+    case unavailable(String), invalidRoute, invalidVehicle, missingVehicle(String), allocation(String)
 
     var errorDescription: String? {
         switch self {
         case .unavailable(let description): return "Metal unavailable: \(description)"
         case .invalidRoute: return "The reference route geometry is invalid."
-        case .invalidVehicle: return "The Kaido reference mesh is invalid or incompatible."
-        case .missingVehicle: return "Kaido.json is missing from this native prototype."
+        case .invalidVehicle: return "The native vehicle reference is invalid or incompatible."
+        case .missingVehicle(let name): return "\(name).json is missing from this native prototype."
         case .allocation(let label): return "Metal could not allocate \(label)."
         }
     }
@@ -227,7 +227,71 @@ struct NativeRoadProfile {
     }
 }
 
-private struct KaidoMeshAsset: Decodable {
+// Only these two explicitly exported source registry IDs are supported.
+// A decoded identifier can never turn into a path, proxy or fallback car.
+enum NativeVehicleResource: Int, CaseIterable {
+    case kaido = 1
+    case zxcMobile = 31
+
+    static let sourceRevision = "2bb35b1ea71b80acae63d5effbf8e616adc08274"
+    var filename: String {
+        switch self {
+        case .kaido: return "Kaido"
+        case .zxcMobile: return "ZxcMobile"
+        }
+    }
+
+    static func reference(for asset: SliceAsset) throws -> NativeVehicleResource {
+        guard asset.sourceRevision == sourceRevision,
+              asset.route.id == "canyon", asset.route.direction == 1, asset.route.layout == 1,
+              let resource = Self(rawValue: asset.vehicle.id) else {
+            throw NativeRendererError.invalidVehicle
+        }
+        return resource
+    }
+}
+
+struct NativeVehiclePresentation {
+    let min: SIMD3<Float>
+    let max: SIMD3<Float>
+    // Centre in shader space (right, forward), then inverse scale relative
+    // to the original Kaido shadow. No mesh/physics ground offset is introduced.
+    let shadow: SIMD4<Float>
+    let shadowReach: Float
+
+    init(mesh: NativeMeshData, resource: NativeVehicleResource) throws {
+        var low = SIMD3<Float>(repeating: .infinity), high = SIMD3<Float>(repeating: -.infinity)
+        for vertex in mesh.vertices {
+            let p = vertex.xyz
+            low = SIMD3(Swift.min(low.x,p.x), Swift.min(low.y,p.y), Swift.min(low.z,p.z))
+            high = SIMD3(Swift.max(high.x,p.x), Swift.max(high.y,p.y), Swift.max(high.z,p.z))
+        }
+        let size = high-low
+        guard size.x >= 0.1, size.y >= 0.1, size.z >= 0.1,
+              size.x.isFinite, size.y.isFinite, size.z.isFinite else {
+            throw NativeRendererError.invalidVehicle
+        }
+        min = low; max = high
+        if resource == .kaido {
+            // Preserve the exact original Kaido contact cue.
+            shadow = SIMD4(0, 0, 1, 1)
+            shadowReach = 3.2
+        } else {
+            // Exact exported Kaido width = 2.228m, length = 4.593m. Map the
+            // same artistic footprint to the selected model's measured AABB.
+            let center = (low+high)*0.5
+            shadow = SIMD4(center.x, -center.z, 2.228/size.x, 4.593/size.z)
+            shadowReach = 3.2*Swift.max(size.x/2.228, size.z/4.593) + simd_length(SIMD2(center.x,center.z))
+        }
+    }
+}
+
+struct NativeLoadedVehicle {
+    let mesh: NativeMesh
+    let presentation: NativeVehiclePresentation
+}
+
+private struct NativeVehicleMeshAsset: Decodable {
     let schemaVersion: Int
     let sourceRevision: String
     let vehicleId: Int
@@ -235,20 +299,24 @@ private struct KaidoMeshAsset: Decodable {
     let indices: [UInt32]
 }
 
-func loadKaidoMesh(device: MTLDevice, revision: String, vehicleID: Int) throws -> NativeMesh {
-    guard let url = Bundle.main.url(forResource: "Kaido", withExtension: "json") else {
-        throw NativeRendererError.missingVehicle
+func loadVehicleMesh(device: MTLDevice, revision: String, resource: NativeVehicleResource) throws -> NativeLoadedVehicle {
+    guard let url = Bundle.main.url(forResource: resource.filename, withExtension: "json") else {
+        throw NativeRendererError.missingVehicle(resource.filename)
     }
     guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
           size > 0, size <= 8_000_000 else { throw NativeRendererError.invalidVehicle }
     let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
-    let mesh = try decodeKaidoMesh(bytes, revision: revision, vehicleID: vehicleID)
-    return try NativeMesh(device: device, label: "Kaido reference exterior", data: mesh)
+    let data = try decodeVehicleMesh(bytes, revision: revision, vehicleID: resource.rawValue)
+    let presentation = try NativeVehiclePresentation(mesh: data, resource: resource)
+    let mesh = try NativeMesh(device: device, label: "\(resource.filename) reference exterior", data: data)
+    return NativeLoadedVehicle(mesh: mesh, presentation: presentation)
 }
 
-func decodeKaidoMesh(_ bytes: Data, revision: String, vehicleID: Int) throws -> NativeMeshData {
-    guard !bytes.isEmpty, bytes.count <= 8_000_000 else { throw NativeRendererError.invalidVehicle }
-    let asset = try JSONDecoder().decode(KaidoMeshAsset.self, from: bytes)
+func decodeVehicleMesh(_ bytes: Data, revision: String, vehicleID: Int) throws -> NativeMeshData {
+    guard revision == NativeVehicleResource.sourceRevision,
+          NativeVehicleResource(rawValue: vehicleID) != nil,
+          !bytes.isEmpty, bytes.count <= 8_000_000 else { throw NativeRendererError.invalidVehicle }
+    let asset = try JSONDecoder().decode(NativeVehicleMeshAsset.self, from: bytes)
     guard asset.schemaVersion == 1, asset.sourceRevision == revision, asset.vehicleId == vehicleID,
           !asset.vertices.isEmpty, asset.vertices.count <= 200_000,
           !asset.indices.isEmpty, asset.indices.count <= 600_000, asset.indices.count % 3 == 0,

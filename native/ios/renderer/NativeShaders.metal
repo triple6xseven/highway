@@ -16,6 +16,7 @@ struct SceneUniforms {
     float4 sun;
     float4 carCenter;
     float4 carAxes;
+    float4 carShadow;
 };
 
 struct SkyUniforms {
@@ -135,8 +136,8 @@ fragment half4 nativeSceneFragment(SceneOutput in [[stage_in]],
     // A compact contact shade follows the recorded body on the road.
     // This is a preview-only soft footprint, not a migrated shadow map.
     float2 offset = in.world.xz-u.carCenter.xz;
-    if (kind > 0.5 && kind < 2.5 && max(abs(offset.x),abs(offset.y)) < 3.2) {
-        float2 local = float2(dot(offset,u.carAxes.xy),dot(offset,u.carAxes.zw));
+    if (kind > 0.5 && kind < 2.5 && max(abs(offset.x),abs(offset.y)) < u.carCenter.w) {
+        float2 local = (float2(dot(offset,u.carAxes.xy),dot(offset,u.carAxes.zw))-u.carShadow.xy)*u.carShadow.zw;
         float shade = (1.0-smoothstep(0.52,1.26,abs(local.x))) *
                       (1.0-smoothstep(1.70,2.52,abs(local.y))) *
                       (1.0-smoothstep(0.12,0.65,abs(in.world.y-u.carCenter.y)));

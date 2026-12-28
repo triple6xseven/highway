@@ -8,7 +8,10 @@ node native/ios/core/Fixtures/export-slice.mjs --check
 node --test native/ios/core/Fixtures/export-slice.test.mjs
 node native/ios/renderer/assets/export-kaido.mjs --check
 node --test native/ios/renderer/assets/kaido.test.mjs
-sh native/ios/core/tests/verify-core.sh native/ios/core/Fixtures/Slice.json
+node native/ios/renderer/assets/export-zxc-mobile.mjs --check
+node --test native/ios/renderer/assets/zxc-mobile.test.mjs
+sh native/ios/core/tests/verify-core.sh native/ios/core/Fixtures/Slice.json native/ios/core/Fixtures/ZxcSlice.json
+sh native/ios/core/physics/tests/verify-physics.sh
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 swiftc -swift-version 5 -parse-as-library native/ios/network/RelayProtocol.swift native/ios/network/tests/RelayContractTest.swift -o "$tmp/relay-contract"
@@ -16,4 +19,4 @@ swiftc -swift-version 5 -parse-as-library native/ios/network/RelayProtocol.swift
 swiftc -swift-version 5 -parse-as-library native/ios/platform/PlaybackGate.swift native/ios/platform/tests/PlaybackGateTests.swift -o "$tmp/platform-gate"
 "$tmp/platform-gate"
 swiftc -swift-version 5 -parse-as-library native/ios/core/SliceAsset.swift native/ios/renderer/NativeRendererMath.swift native/ios/renderer/MetalGeometry.swift native/ios/renderer/tests/RendererChecks.swift -o "$tmp/renderer-checks"
-"$tmp/renderer-checks" native/ios/core/Fixtures/Slice.json native/ios/renderer/assets/Kaido.json
+"$tmp/renderer-checks" native/ios/core/Fixtures/Slice.json native/ios/renderer/assets/Kaido.json native/ios/core/Fixtures/ZxcSlice.json native/ios/renderer/assets/ZxcMobile.json

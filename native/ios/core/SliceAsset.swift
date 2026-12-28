@@ -46,11 +46,28 @@ struct SliceAsset: Decodable {
         }
     }
 
-    static func load() throws -> SliceAsset {
-        guard let url = Bundle.main.url(forResource: "Slice", withExtension: "json") else {
-            throw SliceError.invalid("Bundled Slice.json is missing.")
+    // ZXC mobile is the owner's primary native vehicle. Kaido remains the
+    // immutable control fixture; do not silently substitute it on failure.
+    static let primaryVehicleID = 31
+
+    static func resourceName(for vehicleID: Int) -> String? {
+        switch vehicleID {
+        case 1: return "Slice"
+        case 31: return "ZxcSlice"
+        default: return nil
         }
-        return try load(from: url)
+    }
+
+    static func load(vehicleID: Int = primaryVehicleID) throws -> SliceAsset {
+        guard let name = resourceName(for: vehicleID),
+              let url = Bundle.main.url(forResource: name, withExtension: "json") else {
+            throw SliceError.invalid("The selected bundled reference is missing.")
+        }
+        let asset = try load(from: url)
+        guard asset.vehicle.id == vehicleID else {
+            throw SliceError.invalid("Bundled reference vehicle identity mismatch.")
+        }
+        return asset
     }
 
     /// The file-size checks bound allocations for a malformed build artifact.

@@ -11,6 +11,10 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 export const sourceRevision='2bb35b1ea71b80acae63d5effbf8e616adc08274'
 const sourceTree='bdbde5d7dbbece7035d350a02891de8e59e17daf'
 const driverBlob='9cf43266c40ae663d7b4e65364af0e3a212a182d'
+const profileBlob='0f04c140a5aa25a31145f4296625cb160c83525d'
+const originalSelection='const variant=extra&&index===sharedPassCount&&!slide?3:1'
+const zxcSelection='const variant=index===0&&direction===1&&!slide?31:extra&&index===sharedPassCount&&!slide?3:1'
+const fixtureFileNames=new Map([[1,['Slice.json','provenance.json']],[31,['ZxcSlice.json','zxc-provenance.json']]])
 const here=fileURLToPath(new URL('.',import.meta.url))
 const root=resolve(here,'../../../..')
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -24,6 +28,7 @@ export async function withOracle(run){
   try{git('cat-file','-e',rev+'^{commit}')}catch{rev='HEAD'}
   assert.equal(git('rev-parse',rev+':src'),sourceTree,'Missing pinned web sources; fetch '+sourceRevision)
   assert.equal(git('rev-parse',rev+':scripts/downhill-reference.mjs'),driverBlob)
+  assert.equal(git('rev-parse',rev+':src/physics/profiles.js'),profileBlob)
   const dir=await mkdtemp(join(tmpdir(),'highway-slice-oracle-'))
   try{
     const archive=join(dir,'oracle.tar')
@@ -34,12 +39,24 @@ export async function withOracle(run){
     const [{Drift},{setWeather},{stepSeconds,ruleset},{startPass,activatePass,passCommand,stepPass},
       {mountainSampler,tougeCourse},{mountainRoute},{profiles}]=await Promise.all(
       ['drift.js','conditions.js','physics/version.js','touge-run.js','touge-track.js','mountain-contract.js','physics/profiles.js'].map(module))
-    const runReference=()=>import(pathToFileURL(join(dir,'scripts/downhill-reference.mjs')).href)
+    const runReference=async (vehicleId=1)=>{
+      assert(fixtureFileNames.has(vehicleId),'Unsupported reference vehicle')
+      let file=join(dir,'scripts/downhill-reference.mjs')
+      if(vehicleId===31){
+        // Independent source-based test: change ONLY the model choice for the
+        // selected practice run, retaining the pinned original input logic.
+        const source=await readFile(file,'utf8')
+        assert.equal(source.split(originalSelection).length,2,'Unexpected source driver selection')
+        file=join(dir,'scripts/downhill-reference-zxc-audit.mjs')
+        await writeFile(file,source.replace(originalSelection,zxcSelection))
+      }
+      return import(pathToFileURL(file).href)
+    }
     return await run({runReference,Drift,setWeather,stepSeconds,ruleset,startPass,activatePass,passCommand,stepPass,mountainSampler,tougeCourse,mountainRoute,profiles})
   }finally{await rm(dir,{recursive:true,force:true})}
 }
 
-const index=0,direction=1,vehicleId=1,seed=668
+const index=0,direction=1,seed=668
 const routeStepMetres=2,seconds=45,sampleHz=30
 // Fixed rounding makes fixtures text-reviewable and bounds each authored
 // position to 0.0000005 m per axis. The simulation always uses full doubles.
@@ -70,7 +87,8 @@ export function serialize(slice){
     JSON.stringify(route).slice(0,-1)+',"samples":[\n'+list(samples)+'\n]},\n"vehicle":'+
     JSON.stringify(slice.vehicle)+',\n"frames":[\n'+list(slice.frames)+'\n]}\n'
 }
-export function generate(o){
+export function generate(o,vehicleId=1){
+  assert(fixtureFileNames.has(vehicleId),'Unsupported reference vehicle')
   const {Drift,setWeather,stepSeconds,ruleset,startPass,activatePass,passCommand,stepPass,mountainSampler,tougeCourse,mountainRoute,profiles}=o
   assert.equal(stepSeconds,1/120)
   const sampler=mountainSampler(index),course=tougeCourse(direction,index)
@@ -84,6 +102,8 @@ export function generate(o){
   }
   const game=new Drift(seed,vehicleId),p=game.player
   assert(startPass(game,'practice',direction,{index,preset:'sport'}))
+  assert.equal(p.variant,vehicleId)
+  assert.deepEqual(game.setup,profiles[vehicleId],'Expected complete stock profile with no tune')
   setWeather(game,'clear')
   const frames=[],steps=seconds/stepSeconds,stepsPerSample=1/stepSeconds/sampleHz
   let maxLateral=0,maxAirY=0,lastS=-Infinity
@@ -110,24 +130,32 @@ export function generate(o){
   const slice={schemaVersion:1,sourceRevision,route,vehicle:car,frames}
   const bytes=serialize(slice)
   const provenance={schemaVersion:1,sourceRevision,sourceTree,referenceDriverBlob:driverBlob,
-    fixture:'Slice.json',sha256:sha256(bytes),bytes:Buffer.byteLength(bytes),
+    fixture:fixtureFileNames.get(vehicleId)[0],sha256:sha256(bytes),bytes:Buffer.byteLength(bytes),
     mode:'standalone-downhill-reference-playback',ruleset,weather:'clear',preset:'sport',seed,vehicleId,index,direction,
     physicsHz:1/stepSeconds,physicsTicks:steps,sampleHz,durationSeconds:seconds,routeStepMetres,routeSamples:route.samples.length,
     poseFrames:frames.length,lastStationMetres:frames.at(-1).s,peakSpeedMetresPerSecond:Math.max(...frames.map(x=>x.speed)),
     maxAbsLateralMetres:number(maxLateral),maxAirHeightMetres:number(maxAirY),railContacts:game.hits,
     kernel:'Existing startPass/Drift.step/stepPass; driver adapted from downhill-reference time line',
     purpose:'Offline, unranked, partial drive. Native player interpolates recorded poses; it does not re-simulate input.'}
+  if(vehicleId===31){
+    provenance.stockProfileBlob=profileBlob
+    provenance.inputDifferences='Only registry vehicle ID 31 instead of 1; unchanged stock time-line controller coefficients and Sport practice options. Each tick recomputes commands from the selected car state, not a transplanted Kaido input tape.'
+    provenance.independentReferenceAudit={originalSelection,zxcSelection}
+  }
   return {slice,bytes,provenance}
 }
 export const provenanceText=data=>JSON.stringify(data,null,2)+'\n'
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   assert(['--write','--check'].includes(process.argv[2])&&process.argv.length===3,'Use --check or --write')
-  const {bytes,provenance}=await withOracle(generate)
-  for(const [name,text] of [['Slice.json',bytes],['provenance.json',provenanceText(provenance)]]){
-    const path=join(here,name)
-    if(process.argv[2]==='--write')await writeFile(path,text)
-    else assert.equal(sha256(await readFile(path)),sha256(text),name+' is stale; inspect source and regenerate explicitly')
+  const variants=await withOracle(o=>Array.from(fixtureFileNames.keys(),vehicleId=>generate(o,vehicleId)))
+  for(const {bytes,provenance} of variants){
+    const [fixture,meta]=fixtureFileNames.get(provenance.vehicleId)
+    for(const [name,text] of [[fixture,bytes],[meta,provenanceText(provenance)]]){
+      const path=join(here,name)
+      if(process.argv[2]==='--write')await writeFile(path,text)
+      else assert.equal(sha256(await readFile(path)),sha256(text),name+' is stale; inspect source and regenerate explicitly')
+    }
+    console.log(JSON.stringify(provenance))
   }
-  console.log(JSON.stringify(provenance))
 }

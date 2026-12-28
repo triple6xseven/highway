@@ -137,15 +137,21 @@ enum CoreChecks {
             _ = try SliceAsset.load(from: URL(string: "https://example.invalid/Slice.json")!)
         }
 
-        if CommandLine.arguments.count > 1 {
-            let file = URL(fileURLWithPath: CommandLine.arguments[1])
-            let real = try SliceAsset.load(from: file)
+        try require(SliceAsset.primaryVehicleID == 31 &&
+                    SliceAsset.resourceName(for: 31) == "ZxcSlice" &&
+                    SliceAsset.resourceName(for: 1) == "Slice" &&
+                    SliceAsset.resourceName(for: 0) == nil,
+                    "ZXC must be primary with explicit Kaido control mapping")
+        let expected = [(1, "Kaido"), (31, "ZXC mobile")]
+        for (index, path) in CommandLine.arguments.dropFirst().enumerated() {
+            try require(index < expected.count, "unexpected reference input")
+            let real = try SliceAsset.load(from: URL(fileURLWithPath: path))
             try require(real.sourceRevision == source && real.route.id == "canyon" &&
-                        real.route.index == 0 && real.vehicle.id == 1 && real.vehicle.name == "Kaido",
-                        "wrong source/identity for first qualified reference slice")
+                        real.route.index == 0 && real.vehicle.id == expected[index].0 &&
+                        real.vehicle.name == expected[index].1, "wrong reference source/identity")
             try require(real.route.samples.count == 1_201 && real.route.length == 2_400,
                         "incomplete authored Midnight Touge")
-            try require(Playback(asset: real).duration >= 30, "short reference replay")
+            try require(Playback(asset: real).duration == 45, "incorrect reference replay duration")
             print("Validated real resource:", real.route.name, real.vehicle.name,
                   real.route.samples.count, "stations,", real.frames.count, "frames")
         }

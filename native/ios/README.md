@@ -5,13 +5,21 @@ Web/PWA or Capacitor IPA. It uses Swift, UIKit/SwiftUI and MetalKit; no
 WKWebView or browser game loop is part of the target.
 
 The source-referenced scene is Midnight Touge (Canyon, route 0, 2.4 km):
-1,201 sampled road stations, actual stock Kaido exterior (13,734 vertices,
-11,476 triangles), and 1,351 poses captured from 5,400 original Sport
-physics ticks over 45 seconds. The route and vehicle come from source
-`2bb35b1ea71b80acae63d5effbf8e616adc08274`. This is a recorded
-unranked partial drive, not full native interactive vehicle physics.
+1,201 sampled road stations, actual stock **ZXC mobile (ID 31)** as the
+primary native vehicle, and 1,351 poses captured from 5,400 original Sport
+physics ticks over 45 seconds. The original Kaido ID 1 fixture remains an
+immutable control/reference; there is no silent fallback to it if ZXC
+fails. Both recordings are from source
+`2bb35b1ea71b80acae63d5effbf8e616adc08274`. These are recorded unranked
+partial drives, not full native interactive vehicle physics.
 Static albedo and geometry transfer do not imply shader, scenery or
 image parity; see the asset receipts.
+
+A separate [drivetrain/TickClock parity candidate](core/physics/README.md)
+ports the original stock pass subsystem across all 33 vehicles with
+20,790 reference step witnesses, but is host-tested only and is not
+linked into the replay application. Complete tyre forces, suspension,
+vehicle integrator and road/contact rules remain subsequent gates.
 
 - [Core](core/Fixtures/README.md): bounded asset reader and reference playback.
 - [Renderer](renderer/README.md): Metal rendering and resource ownership;

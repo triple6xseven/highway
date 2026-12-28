@@ -16,11 +16,11 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
 xcrun simctl install "$udid" "$out/sim/HighwayNative.app"
 xcrun simctl launch --terminate-running-process "$udid" io.github.triple6xseven.highway.nativeprototype | tee "$out/launch.txt"
-marker='subsystem == "io.github.triple6xseven.highway.nativeprototype" AND eventMessage CONTAINS "NATIVE_SLICE_FRAME_READY"'
+marker='subsystem == "io.github.triple6xseven.highway.nativeprototype" AND eventMessage CONTAINS "NATIVE_SLICE_FRAME_READY vehicle=31"'
 ok=0
 for attempt in $(seq 1 30); do
   xcrun simctl spawn "$udid" log show --style compact --last 3m --predicate "$marker" > "$out/frame-receipt.txt" 2>/dev/null || true
-  if grep -Fq 'NATIVE_SLICE_FRAME_READY' "$out/frame-receipt.txt"; then ok=1; break; fi
+  if grep -Fq 'NATIVE_SLICE_FRAME_READY vehicle=31' "$out/frame-receipt.txt"; then ok=1; break; fi
   sleep 2
 done
 xcrun simctl io "$udid" screenshot "$out/native-simulator.png"

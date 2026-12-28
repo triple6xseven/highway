@@ -11,6 +11,7 @@ private struct NativeSceneUniforms {
     var sun: SIMD4<Float>
     var carCenter: SIMD4<Float>
     var carAxes: SIMD4<Float>
+    var carShadow: SIMD4<Float>
 }
 
 private struct NativeSkyUniforms {
@@ -28,7 +29,10 @@ private final class NativeRenderCompletion: @unchecked Sendable {
     private let lock = NSLock()
     private var ready = false
     private var warned = false
+    private let vehicleID: Int
     private let log = Logger(subsystem: "io.github.triple6xseven.highway.nativeprototype", category: "render")
+
+    init(vehicleID: Int) { self.vehicleID = vehicleID }
 
     func tryAcquire() -> Bool { slots.wait(timeout: .now()) == .success }
     func abandon() { slots.signal() }
@@ -40,7 +44,7 @@ private final class NativeRenderCompletion: @unchecked Sendable {
         if command.status == .completed {
             if !ready {
                 ready = true
-                log.notice("NATIVE_SLICE_FRAME_READY")
+                log.notice("NATIVE_SLICE_FRAME_READY vehicle=\(vehicleID, privacy: .public)")
             }
         } else if !warned {
             warned = true
@@ -61,17 +65,18 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
     private let roadProfile: NativeRoadProfile
     private let road: NativeMesh
     private let car: NativeMesh
+    private let carShadow: SIMD4<Float>
+    private let carShadowReach: Float
     private let playback: Playback
     private let sunlight: SIMD3<Float>
-    private let completion = NativeRenderCompletion()
+    private let completion: NativeRenderCompletion
     private var clock = NativeReplayClock()
     private var lastTelemetry: CFTimeInterval = -.infinity
     var onTelemetry: ((Double, Double) -> Void)?
 
     init(view: MTKView, asset: SliceAsset) throws {
-        guard asset.sourceRevision == "2bb35b1ea71b80acae63d5effbf8e616adc08274",
-              asset.route.id == "canyon", asset.route.direction == 1, asset.route.layout == 1,
-              asset.vehicle.id == 1 else { throw NativeRendererError.invalidVehicle }
+        let resource = try NativeVehicleResource.reference(for: asset)
+        completion = NativeRenderCompletion(vehicleID: resource.rawValue)
         guard let device = view.device ?? MTLCreateSystemDefaultDevice(),
               let commandQueue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary() else {
@@ -107,7 +112,7 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
             return try device.makeRenderPipelineState(descriptor: descriptor)
         }
         skyPipeline = try makePipeline(vertex: "nativeSkyVertex", fragment: "nativeSkyFragment", label: "Sky")
-        scenePipeline = try makePipeline(vertex: "nativeSceneVertex", fragment: "nativeSceneFragment", label: "Road and Kaido")
+        scenePipeline = try makePipeline(vertex: "nativeSceneVertex", fragment: "nativeSceneFragment", label: "Road and reference vehicle")
         let skyDescriptor = MTLDepthStencilDescriptor()
         skyDescriptor.depthCompareFunction = .always
         skyDescriptor.isDepthWriteEnabled = false
@@ -124,7 +129,10 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
         road = try NativeMesh(device: device, label: "Sampled canyon road", data: profile.buildMesh())
         // Both immutable assets come from the same existing web revision.
         // Do not silently substitute a generic vehicle if the resource is missing.
-        car = try loadKaidoMesh(device: device, revision: asset.sourceRevision, vehicleID: asset.vehicle.id)
+        let body = try loadVehicleMesh(device: device, revision: asset.sourceRevision, resource: resource)
+        car = body.mesh
+        carShadow = body.presentation.shadow
+        carShadowReach = body.presentation.shadowReach
         playback = Playback(asset: asset)
         let azimuth = profile.stations[0].heading - 0.28
         sunlight = NativeRendererMath.unit(SIMD3(sin(azimuth), 0.20, -cos(azimuth)), fallback: SIMD3(0, 0, -1))
@@ -179,11 +187,12 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
                                     lens: SIMD4(camera.halfTan.x, camera.halfTan.y, 0, 0))
         var scene = NativeSceneUniforms(viewProjection: camera.viewProjection, model: matrix_identity_float4x4,
                                         eye: NativeRendererMath.vector4(camera.eye, 1), sun: sun,
-                                        carCenter: NativeRendererMath.vector4(position, 1),
+                                        carCenter: NativeRendererMath.vector4(position, carShadowReach),
                                         carAxes: SIMD4(cos(Float(frame.yaw)), sin(Float(frame.yaw)),
-                                                       sin(Float(frame.yaw)), -cos(Float(frame.yaw))))
+                                                       sin(Float(frame.yaw)), -cos(Float(frame.yaw))),
+                                        carShadow: carShadow)
         command.label = "Native replay frame"
-        encoder.label = "Sky, canyon ribbon, Kaido"
+        encoder.label = "Sky, canyon ribbon, reference vehicle"
         encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.none)
         encoder.setRenderPipelineState(skyPipeline)

@@ -28,13 +28,14 @@ def source_paths():
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
-                p.lower() in ("tests", "fixtures", "assets", "tools") for p in rel.parts
+                p.lower() in ("tests", "fixtures", "assets", "tools", "physics") for p in rel.parts
             ):
                 result.append(rel.as_posix())
     return sorted(result)
 
 def resource_paths():
-    required = ("core/Fixtures/Slice.json", "renderer/assets/Kaido.json")
+    required = ("core/Fixtures/Slice.json", "core/Fixtures/ZxcSlice.json",
+                "renderer/assets/Kaido.json", "renderer/assets/ZxcMobile.json")
     for path in required:
         if not (ROOT / path).is_file():
             raise SystemExit("Required reference resource missing: " + path)
