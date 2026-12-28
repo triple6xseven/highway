@@ -43,9 +43,26 @@ rendering/physics object elsewhere. Scene/UI ownership must remain outside.
   bound). The caller must not provide wall dates, already-accumulated catch-up
   time or retag stale timestamps. At most 60 due fixed ticks per admitted
   callback. The fraction accumulates across frames. No stopwatch or
-  protective-FPS threshold is introduced here; a >0.5 s, invalid or reversed
-  clock interval uses the existing accumulator's interruption contract,
-  discards all time/physical input, and reports `.interrupted` (no step).
+  protective-FPS threshold is introduced here. The default `.interrupt`
+  policy retains the original >0.5 s/invalid/reversed interruption contract:
+  discard time/physical input and report `.interrupted` (no step).
+- Following the independently staged foreground policy at `3ff52b7`, the
+  explicit restricted ZXC Sport offline Practice stage with the original
+  default assist strengths can select
+  `.discardForegroundInterval`. A finite forward interval >0.5 s is
+  discarded **only** on the same eligible driving/foreground/focused
+  lease after timestamp validation. `TickClock` still clears the fraction
+  and counts one discontinuity; the owner rebases the last timestamp with
+  zero samples/allocated/attempted/committed ticks, unchanged pose/history
+  and unchanged actual touch receipts or intentional Gas Lock. The next
+  valid interval is fresh. This follows the offline practice dropped-time
+  intent of the Web's `mayDropDriveTime`, but is not byte-identical
+  scheduling: the Web can admit one fresh step at that callback; this
+  native callback admits none. Invalid/reversed/out-of-bound timestamps,
+  actual background/focus/layout loss and stale or terminal epochs remain
+  fail-closed. No auto-resume, no timed/online or records authority.
+  `.schedulerGap`, discarded seconds and the same-ride gap count are
+  diagnostics, not GPU/FPS measurements. New explicit Reset clears the count.
 - For a due positive-tick frame, sample the reducer once and map its typed
   `NativeArrowCommand` fields directly to `PassAssistCommand`. Hold that
   exact immutable command for the currently allocated fixed-tick batch
