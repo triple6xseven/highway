@@ -49,7 +49,7 @@ for name,edits in mutants.items():
  (out/(name+'.swift')).write_text(code)
 PY
 for name in untouched drop-post-pass-fuel discard-post-traffic-body wrong-new-center-as-prior omit-outer-combo-reset discard-traffic-history early-wheel-commit wrong-stage-clock unqualified-traffic-start wrong-street-before-traffic early-traffic-publication; do
-  swiftc -O -swift-version 5 -parse-as-library "$world/vehicle-checkpoint/CityCheckpoint.swift" "$world/vehicle-green-start/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
+  swiftc -O -swift-version 5 -parse-as-library "$world/vehicle-recover-transition/CityRecoverTransition.swift" "$world/vehicle-checkpoint/CityCheckpoint.swift" "$world/vehicle-green-start/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
     "$world/vehicle-street-response/CityStreetResponse.swift" "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
     "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
     "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift" \
