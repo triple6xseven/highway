@@ -56,7 +56,8 @@ def resource_paths(practice=False):
                 "renderer/assets/materials/ZxcMobile.materials.json",
                 "renderer/scenery/CanyonScenery.json", "renderer/scenery/CanyonScenery.bin")
     if practice:
-        required += ("renderer/scenery/full/CanyonFullScenery.json",
+        required += ("core/physics/math/V8-LICENSE.txt",
+                     "renderer/scenery/full/CanyonFullScenery.json",
                      "renderer/scenery/full/CanyonFullScenery.bin")
     for path in required:
         if not (ROOT / path).is_file():
@@ -96,7 +97,7 @@ def render(practice=False, ui_tests=False):
     for path in sources + resources + ["platform/Info.plist"]:
         ext = Path(path).suffix
         typ = {".swift": "sourcecode.swift", ".metal": "sourcecode.metal",
-               ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml"}[ext]
+               ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml", ".txt": "text"}[ext]
         file_id = add("file:" + path, isa="PBXFileReference",
                       lastKnownFileType=typ, name=q(path), path=q(path), sourceTree=q("<group>"))
         file_ids.append(file_id)
