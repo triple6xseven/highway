@@ -11,7 +11,7 @@ trap 'rm -f "$tmp/oracle.json" "$tmp/contact-checks"; rmdir "$tmp"' EXIT
 node "$here/generate-contact-oracle.mjs" "$tmp/oracle.json"
 swiftc -O -D HIGHWAY_CONTACT_SUPPORT_HOST_ONLY -swift-version 5 -parse-as-library \
     "$renderer/NativeRendererMath.swift" \
-    "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+    "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
     "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
     "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
     "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
