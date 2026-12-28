@@ -64,7 +64,7 @@ private final class TelemetrySlot {
 // HIGHWAY_RESTRICTED_PRACTICE. This branch is linked only by the explicit
 // restricted native lab build after its source/scene/input gates qualify.
 @MainActor
-private final class StageController: UIViewController {
+private final class StageController: UIViewController, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
     // Opaque process-wide permit: SwiftUI may recreate a controller while
     // its old renderer is still draining. No controller is retained here.
     // Release only after actual matching terminal/drain/resource evidence.
@@ -161,10 +161,11 @@ private final class StageController: UIViewController {
     private var diagnosticExporting=false
     private var diagnosticExportID:UUID?
     private weak var diagnosticOriginatingAlert:UIAlertController?
-    private var diagnosticShareController:UIActivityViewController?
-    private var diagnosticPresentationCompleted=false,diagnosticShareConfirmed=false
+    private var diagnosticFilesPicker:UIDocumentPickerViewController?
+    private var diagnosticPresentationCompleted=false,diagnosticPickerObserved=false
+    private var diagnosticFileReady:URL?
     private var diagnosticExportFailure:String?
-    private static let diagnosticShareWitness="Local share sheet opened"
+    private var diagnosticFilesOutcomeCount=0
     private let diagnosticExportLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"diagnostic-export")
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
@@ -830,9 +831,9 @@ private final class StageController: UIViewController {
         configure(diagnosticsButton,title:"Logs",primary:false)
         diagnosticsButton.accessibilityValue="Diagnostics off"
     }
-    /// SwiftUI embeds this controller as a representable child. UIKit can
-    /// forward full-screen presentations to its window root; use that same
-    /// actual presenter for BOTH the originating alert and the activity UI.
+    /// SwiftUI embeds this controller as a representable child. Direct both
+    /// the originating Logs action sheet and Files chooser through the same
+    /// attached window-root UIKit presenter.
     private var diagnosticsPresenter:UIViewController? {
         guard let window=viewIfLoaded?.window,let root=window.rootViewController,
               root.viewIfLoaded?.window === window else { return nil }
@@ -844,7 +845,7 @@ private final class StageController: UIViewController {
               host.transitionCoordinator==nil else { return }
         synchronizeLifecycle()
         // The user's explicit Logs action pauses actual drawing. Never
-        // resume implicitly after dismissing the menu or share sheet.
+        // resume implicitly after dismissing the menu or Files chooser.
         switch coordinator.presentation.status {
         case .practiceRunning,.recordedPlaying,.recordedWaiting:
             apply(coordinator.userPause());if let current=slot { requestFrozenFrame(current) }
@@ -852,7 +853,7 @@ private final class StageController: UIViewController {
         }
         let running=practiceDiagnostics != nil
         let summary=running ? "Recording local practice diagnostics. No network upload." :
-            "Off by default. Start a local capture, or export the last saved checkpoints."
+            "Off by default. Start a local capture, or export the last saved checkpoints to Files."
         let sheet=UIAlertController(title:"Native diagnostics",message:diagnosticExportFailure.map { $0 + "\n\n" + summary } ?? summary,
                                     preferredStyle:.actionSheet)
         sheet.addAction(UIAlertAction(title:running ? "Stop diagnostics":"Start diagnostics",style:.default) { [weak self] _ in
@@ -871,19 +872,19 @@ private final class StageController: UIViewController {
         guard !closing,!diagnosticExporting,let store=Self.diagnosticStore else { return }
         let token=UUID(),deadline=CACurrentMediaTime()+20
         diagnosticExportID=token;diagnosticExporting=true;diagnosticOriginatingAlert=alert
-        diagnosticShareController=nil;diagnosticPresentationCompleted=false;diagnosticShareConfirmed=false;diagnosticExportFailure=nil
+        diagnosticFilesPicker=nil;diagnosticPresentationCompleted=false;diagnosticPickerObserved=false
+        diagnosticFileReady=nil;diagnosticExportFailure=nil
         diagnosticsButton.accessibilityValue="Preparing local diagnostics export"
         checkpointDiagnostics(force:true)
-        // Each explicit export owns a distinct private directory and the
-        // same displayed JSON filename. An old controller or UIKit activity
-        // can retain its original URL without ever touching a later export.
+        // Distinct private directory for this actual typed JSON archive;
+        // same visible filename, no private identifier inside the file.
         let exportFile=NativePracticeExportFile(root:FileManager.default.temporaryDirectory,owner:token)
         let file=exportFile.file
         do { try FileManager.default.createDirectory(at:exportFile.directory,withIntermediateDirectories:false) }
-        catch { finishDiagnosticExportFailure(token,"Could not prepare local sharing. Try Export again.");return }
+        catch { finishDiagnosticExportFailure(token,"Could not prepare local export. Try Export again.");return }
         DispatchQueue.main.asyncAfter(deadline:.now()+20) { [weak self] in
-            guard let self,self.ownsDiagnosticExport(token),!self.diagnosticShareConfirmed else { return }
-            self.finishDiagnosticExportFailure(token,"Could not open sharing. Local diagnostics can be exported again.")
+            guard let self,self.ownsDiagnosticExport(token),!self.diagnosticPickerObserved else { return }
+            self.finishDiagnosticExportFailure(token,"Could not open Files. Local diagnostics can be exported again.")
         }
         store.export(to:file) { [weak self] success in
             Task { @MainActor [weak self] in
@@ -892,8 +893,9 @@ private final class StageController: UIViewController {
                       values.isRegularFile==true,let bytes=values.fileSize,bytes>0,bytes<=2*NativePracticeLogStore.maxReportBytes+1024 else {
                     self.finishDiagnosticExportFailure(token,"No saved local logs. Start and stop diagnostics, then export again.");return
                 }
+                self.diagnosticFileReady=file
                 self.diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_EXPORT_FILE_READY bytes=\(bytes,privacy:.public)")
-                self.presentDiagnosticExport(file,token:token,deadline:deadline,attempt:0,bytes:bytes)
+                self.presentDiagnosticFiles(file,token:token,deadline:deadline,bytes:bytes)
             }
         }
     }
@@ -901,33 +903,30 @@ private final class StageController: UIViewController {
         NativePracticeShareGate.owns(token,current:diagnosticExportID,closing:closing)
     }
     private func invalidateDiagnosticExport() {
-        // Controller teardown retires only this request's observer. The real
-        // sheet may still be owned by UIKit; do not dismiss it or remove its
-        // private JSON while the user/system could still be reading it.
-        diagnosticShareController?.completionWithItemsHandler=nil
-        diagnosticShareController=nil;diagnosticExportID=nil;diagnosticExporting=false
-        diagnosticOriginatingAlert=nil;diagnosticPresentationCompleted=false;diagnosticShareConfirmed=false
+        // Retire this controller's callbacks without dismissing UIKit's
+        // chooser or deleting bytes that the system could still be reading.
+        diagnosticFilesPicker?.delegate=nil
+        diagnosticFilesPicker?.presentationController?.delegate=nil
+        diagnosticFilesPicker=nil;diagnosticFileReady=nil;diagnosticExportID=nil;diagnosticExporting=false
+        diagnosticOriginatingAlert=nil;diagnosticPresentationCompleted=false;diagnosticPickerObserved=false
     }
     private func finishDiagnosticExportFailure(_ token:UUID,_ message:String) {
-        guard ownsDiagnosticExport(token),!diagnosticShareConfirmed else { return }
-        // Keep the genuine private archive/checkpoints. Never silently delete
-        // a prepared file or dismiss an unrelated controller; Export can retry.
-        diagnosticShareController?.completionWithItemsHandler=nil
-        diagnosticShareController=nil;diagnosticExportID=nil;diagnosticExporting=false
-        diagnosticPresentationCompleted=false;diagnosticOriginatingAlert=nil
+        guard ownsDiagnosticExport(token) else { return }
+        invalidateDiagnosticExport()
+        // Durable checkpoints and any already prepared private copy remain;
+        // a rejected UI request is not a successful save.
         diagnosticExportFailure=message
         configure(diagnosticsButton,title:"Logs !",primary:false)
         diagnosticsButton.accessibilityValue=message
-        diagnosticExportLog.error("NATIVE_DIAGNOSTIC_EXPORT_PRESENTATION_FAILED")
+        diagnosticExportLog.error("NATIVE_DIAGNOSTIC_FILES_EXPORT_FAILED")
         if !closing,let host=diagnosticsPresenter,host.presentedViewController==nil,
            host.transitionCoordinator==nil,viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive {
             let notice=UIAlertController(title:"Local diagnostics",message:message,preferredStyle:.alert)
-            notice.addAction(UIAlertAction(title:"OK",style:.default))
-            host.present(notice,animated:true)
+            notice.addAction(UIAlertAction(title:"OK",style:.default));host.present(notice,animated:true)
         }
     }
-    private func presentDiagnosticExport(_ file:URL,token:UUID,deadline:Double,attempt:Int,bytes:Int) {
-        guard ownsDiagnosticExport(token) else { return }
+    private func presentDiagnosticFiles(_ file:URL,token:UUID,deadline:Double,bytes:Int) {
+        guard ownsDiagnosticExport(token),diagnosticFileReady==file,diagnosticFilesPicker==nil else { return }
         let host=diagnosticsPresenter,window=viewIfLoaded?.window,scene=window?.windowScene
         let current=host?.presentedViewController
         let modal:NativePracticeShareGate.Modal=current==nil ? .none:
@@ -940,92 +939,109 @@ private final class StageController: UIViewController {
             foreground:UIApplication.shared.applicationState == .active && scene?.activationState == .foregroundActive,
             transitioning:transition,modal:modal) {
         case .fail:
-            finishDiagnosticExportFailure(token,"Local logs saved. Could not open sharing; try Export again.");return
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not open Files; try Export again.");return
         case .wait:
             DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self] in
-                self?.presentDiagnosticExport(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes)
+                self?.presentDiagnosticFiles(file,token:token,deadline:deadline,bytes:bytes)
             }
             return
         case .present: break
         }
         guard let host,let scene else {
-            finishDiagnosticExportFailure(token,"Local logs saved. Could not open sharing; try Export again.");return
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not open Files; try Export again.");return
         }
-        let share=UIActivityViewController(activityItems:[file],applicationActivities:nil)
-        share.popoverPresentationController?.sourceView=diagnosticsButton
-        share.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
-        diagnosticShareController=share;diagnosticPresentationCompleted=false;diagnosticOriginatingAlert=nil
-        share.completionWithItemsHandler={ [weak self,weak share] _,_,_,_ in
-            Task { @MainActor [weak self,weak share] in
-                guard let self,self.ownsDiagnosticExport(token),let share,self.diagnosticShareController===share else { return }
-                if self.diagnosticShareConfirmed {
-                    let ownedFile=NativePracticeExportFile(root:FileManager.default.temporaryDirectory,owner:token)
-                    // Never remove a differently owned URL, even if a stale
-                    // completion reaches main after controller recreation.
-                    if ownedFile.file==file,let cleanup=ownedFile.cleanupDirectory(current:self.diagnosticExportID,closing:self.closing,confirmed:self.diagnosticShareConfirmed) {
-                        try? FileManager.default.removeItem(at:cleanup)
-                    }
-                    self.diagnosticShareController=nil;self.diagnosticExportID=nil;self.diagnosticExporting=false
-                    self.diagnosticPresentationCompleted=false
-                    self.diagnosticExportFailure=nil
-                    self.configure(self.diagnosticsButton,title:self.practiceDiagnostics==nil ? "Logs":"Logs •",primary:false)
-                    // This is a persistent witness of the user's real most
-                    // recent modal, not a file-preparation or attempt flag.
-                    self.diagnosticsButton.accessibilityValue=Self.diagnosticShareWitness
-                } else {
-                    self.finishDiagnosticExportFailure(token,"Local logs saved. Sharing closed before presentation; try Export again.")
-                }
-            }
-        }
-        host.present(share,animated:true) { [weak self,weak share] in
-            guard let self,let share,self.ownsDiagnosticExport(token),self.diagnosticShareController===share else { return }
+        // The supported system Files exporter receives the already-written
+        // actual JSON URL as a COPY. The user chooses where (or cancels).
+        // Never attach an Activity sheet or attempt a destination ourselves.
+        let picker=UIDocumentPickerViewController(forExporting:[file],asCopy:true)
+        picker.delegate=self
+        picker.modalPresentationStyle = .formSheet
+        diagnosticFilesPicker=picker;diagnosticPresentationCompleted=false;diagnosticOriginatingAlert=nil
+        host.present(picker,animated:true) { [weak self,weak picker] in
+            guard let self,let picker,self.ownsDiagnosticExport(token),self.diagnosticFilesPicker===picker else { return }
             self.diagnosticPresentationCompleted=true
         }
-        observeDiagnosticShare(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes,
-                               host:host,scene:scene,share:share,began:CACurrentMediaTime())
+        picker.presentationController?.delegate=self
+        observeDiagnosticFiles(token:token,deadline:deadline,bytes:bytes,host:host,scene:scene,picker:picker)
     }
-    private func observeDiagnosticShare(_ file:URL,token:UUID,deadline:Double,attempt:Int,bytes:Int,
-                                        host:UIViewController,scene:UIWindowScene,share:UIActivityViewController,began:Double) {
-        guard ownsDiagnosticExport(token),diagnosticShareController===share,!diagnosticShareConfirmed else { return }
+    private func observeDiagnosticFiles(token:UUID,deadline:Double,bytes:Int,host:UIViewController,scene:UIWindowScene,picker:UIDocumentPickerViewController) {
+        guard ownsDiagnosticExport(token),diagnosticFilesPicker===picker,!diagnosticPickerObserved else { return }
         let hostOwned=scene.windows.contains { $0.rootViewController===host && $0.windowScene===scene }
-        guard hostOwned else {
-            finishDiagnosticExportFailure(token,"Local logs saved. Sharing presenter closed; try Export again.");return
-        }
-        let surface=share.presentationController?.presentedView ?? share.viewIfLoaded
-        let identity=host.presentedViewController===share && share.presentingViewController===host
-        let attached=surface?.window?.windowScene===scene && scene.activationState == .foregroundActive
-        let shown=(surface?.bounds.width ?? 0)>0 && (surface?.bounds.height ?? 0)>0 && surface?.isHidden==false && (surface?.alpha ?? 0)>0
-        let stable = !share.isBeingPresented && !share.isBeingDismissed
-        if NativePracticeShareGate.confirmed(ownerCurrent:ownsDiagnosticExport(token),hostOwned:hostOwned,
-                                            completed:diagnosticPresentationCompleted,identity:identity,
-                                            attached:attached,visible:shown,stable:stable) {
-            diagnosticShareConfirmed=true
-            // Mark only the actual attached system presentation, including its
-            // enclosing presentation view (remote iOS share AX trees vary).
-            share.viewIfLoaded?.accessibilityIdentifier="native.diagnostics.share"
-            surface?.accessibilityIdentifier="native.diagnostics.share"
-            diagnosticsButton.accessibilityValue=Self.diagnosticShareWitness
-            diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_EXPORT_PRESENTED bytes=\(bytes,privacy:.public)")
+        guard hostOwned else {finishDiagnosticExportFailure(token,"Local logs saved. Files presenter closed; try Export again.");return}
+        // The real system document picker can be remote and the native
+        // application scene can resign active. UIKit modal ownership plus
+        // actual transition completion/attachment observes presentation;
+        // this is NOT a saved/cancelled outcome. Only its delegate reports it.
+        let relationship=host.presentedViewController===picker || picker.presentingViewController?.presentedViewController===picker
+        let surface=picker.presentationController?.presentedView ?? picker.viewIfLoaded
+        let attached=surface?.window != nil
+        let stable = !picker.isBeingPresented && !picker.isBeingDismissed
+        if NativePracticeShareGate.pickerObserved(ownerCurrent:ownsDiagnosticExport(token),hostOwned:hostOwned,relationship:relationship,
+                                                   completed:diagnosticPresentationCompleted,attached:attached,stable:stable) {
+            diagnosticPickerObserved=true
+            picker.viewIfLoaded?.accessibilityIdentifier="native.diagnostics.files-picker"
+            surface?.accessibilityIdentifier="native.diagnostics.files-picker"
+            diagnosticsButton.accessibilityValue="Choose where to save local JSON in Files"
+            diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_FILES_PICKER_PRESENTED bytes=\(bytes,privacy:.public)")
             return
         }
-        let now=CACurrentMediaTime()
-        guard !closing,now<deadline else {
-            finishDiagnosticExportFailure(token,"Local logs saved. Could not confirm sharing; try Export again.");return
+        if CACurrentMediaTime()>=deadline {
+            diagnosticExportLog.error("NATIVE_DIAGNOSTIC_FILES_PRESENTATION_STATE relation=\(relationship,privacy:.public) completed=\(self.diagnosticPresentationCompleted,privacy:.public) attached=\(attached,privacy:.public) stable=\(stable,privacy:.public)")
+            finishDiagnosticExportFailure(token,"Local logs saved. Could not open Files; try Export again.");return
         }
-        // A dropped UIKit presentation can have no controller and never call
-        // its completion. Retry only after it is definitively unattached and
-        // the actual presenter is idle; never stack two activity controllers.
-        if now-began>=1.5,attempt<2,!diagnosticPresentationCompleted,
-           host.presentedViewController==nil,share.presentingViewController==nil,
-           !share.isBeingPresented,host.transitionCoordinator==nil {
-            share.completionWithItemsHandler=nil;diagnosticShareController=nil
-            presentDiagnosticExport(file,token:token,deadline:deadline,attempt:attempt+1,bytes:bytes)
-            return
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self,weak host,weak scene,weak picker] in
+            guard let self,let host,let scene,let picker else { return }
+            self.observeDiagnosticFiles(token:token,deadline:deadline,bytes:bytes,host:host,scene:scene,picker:picker)
         }
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self,weak host,weak scene,weak share] in
-            guard let self,let host,let scene,let share else { return }
-            self.observeDiagnosticShare(file,token:token,deadline:deadline,attempt:attempt,bytes:bytes,
-                                        host:host,scene:scene,share:share,began:began)
+    }
+    // Direct system callbacks are the only successful outcome witnesses.
+    // A user cancellation is proved by UIDocumentPickerDelegate, not by an
+    // attempted presentation, accessibility text, timeout or test shortcut.
+    func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) {
+        finishDiagnosticFiles(controller,cancelled:true,destinationCount:0)
+    }
+    func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
+        // Never inspect or serialize the user's chosen destination URL.
+        finishDiagnosticFiles(controller,cancelled:false,destinationCount:urls.count)
+    }
+    private func finishDiagnosticFiles(_ controller:UIDocumentPickerViewController,cancelled:Bool,destinationCount:Int) {
+        guard let token=diagnosticExportID,let file=diagnosticFileReady,
+              let outcome=NativePracticeShareGate.filesOutcome(ownerCurrent:ownsDiagnosticExport(token),
+                  pickerIdentity:diagnosticFilesPicker===controller,cancelled:cancelled,destinationCount:destinationCount) else { return }
+        guard outcome != .invalidSelection else {
+            finishDiagnosticExportFailure(token,"Local logs saved. Files did not report a destination; try Export again.");return
+        }
+        // Exact system callback proves the real chooser was used. Record a
+        // distinct bounded ordinal for each explicit Save or Cancel so a
+        // stale result cannot masquerade as a second successful export.
+        diagnosticFilesOutcomeCount+=1
+        let owned=NativePracticeExportFile(root:FileManager.default.temporaryDirectory,owner:token)
+        if owned.file==file,let cleanup=owned.cleanupDirectory(current:diagnosticExportID,closing:closing,confirmed:true) {
+            try? FileManager.default.removeItem(at:cleanup)
+        }
+        invalidateDiagnosticExport();diagnosticExportFailure=nil
+        configure(diagnosticsButton,title:practiceDiagnostics==nil ? "Logs":"Logs •",primary:false)
+        switch outcome {
+        case .cancelled:
+            diagnosticsButton.accessibilityValue="Files export cancelled (\(diagnosticFilesOutcomeCount))"
+            diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_FILES_PICKER_CANCELLED")
+        case .saved:
+            diagnosticsButton.accessibilityValue="Local JSON saved to Files (\(diagnosticFilesOutcomeCount))"
+            diagnosticExportLog.notice("NATIVE_DIAGNOSTIC_FILES_PICKER_SAVED")
+        case .invalidSelection:break
+        }
+    }
+    func presentationControllerDidDismiss(_ presentationController:UIPresentationController) {
+        // Interactive dismissal without a document-picker delegate result is
+        // NOT a Save or confirmed Cancel. Retain the real local archive and
+        // give a retry message; a late delegate cannot delete a newer file.
+        guard let picker=diagnosticFilesPicker,presentationController.presentedViewController===picker,
+              let token=diagnosticExportID,ownsDiagnosticExport(token) else { return }
+        // UIKit can deliver the adaptive dismissal before its picker delegate
+        // on the next main turn. Give that authoritative callback precedence.
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.5) { [weak self,weak picker] in
+            guard let self,let picker,self.ownsDiagnosticExport(token),self.diagnosticFilesPicker===picker else { return }
+            self.finishDiagnosticExportFailure(token,"Files closed without a save result. Local logs retained; try Export again.")
         }
     }
 
