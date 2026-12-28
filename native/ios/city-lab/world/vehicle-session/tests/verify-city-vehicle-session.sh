@@ -6,12 +6,13 @@ world="$here/../.."
 physics="$world/../../core/physics"
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/oracle.json" "$tmp/checks"; rmdir "$tmp"' EXIT
-node "$here/generate-session-oracle.mjs" "$tmp/oracle.json"
-swiftc -O -swift-version 5 -parse-as-library "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
+node "$here/generate-session-oracle.mjs" "$tmp/oracle.json" "$@"
+swiftc -O -swift-version 5 -parse-as-library "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
+  "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
   "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift" \
   "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift" \
   "$physics/assists/PassAssists.swift" "$physics/assists/PassAssistData.generated.swift" "$physics/PassDrivetrain.swift" "$physics/StockPassData.generated.swift" "$physics/TickClock.swift" \
   "$physics/tires/PassTires.swift" "$physics/tires/StockPassTireData.generated.swift" "$physics/suspension/PassSuspension.swift" "$physics/suspension/PassSuspensionData.generated.swift" \
   "$physics/session/GroundedPassSession.swift" "$physics/session/PassSessionData.generated.swift" "$physics/route/CanyonPassRoute.swift" "$physics/route/CanyonRouteData.generated.swift" \
   "$physics/rail/CanyonRailContact.swift" "$physics/rail/StockRailData.generated.swift" "$here/../CityVehicleSession.swift" "$here/CityVehicleSessionChecks.swift" -o "$tmp/checks"
-"$tmp/checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/oracle.json"
+"$tmp/checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/oracle.json" "$@"
