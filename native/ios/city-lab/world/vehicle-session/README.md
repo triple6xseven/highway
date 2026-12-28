@@ -40,7 +40,13 @@ part of the attempted tick. An explicit separate host-lab
 qualification](../vehicle-wall-response/README.md); it admits only the
 authenticated single upright non-tipping tower-face cohort and preserves
 original selected pre-wall ground across corrected wheel patch/next motion.
-No production activation or default policy change. The
+The independent `.qualifiedLocalProps` street policy is described in the
+[street-response qualification](../vehicle-street-response/README.md).
+It enables only the bounded local post-wheel source prop stage in this
+host lab; tower-face response must still be explicitly authorized by its
+separate policy. Both experimental policies require explicit named
+`.node24LinuxX64` source math. No production activation or default policy
+change. The
 remaining actual City modes, collisions, traffic, street destruction,
 recovery, events, scoring, rendering, app UI and Apple hardware are
 explicitly outside this qualification.
@@ -71,7 +77,7 @@ wheel speeds/flex/scrub and exact four curb patch words/time. Its fixed
    height-adjusted support query exposes a different floor than the
    original selected next floor. Apply real curb velocity/suspension/pulse
    effects to the candidate, no duplicate curb lift.
-5. In source order, run the exact original *read-only* `StreetState` range,
+5. In the unchanged default policy, run the exact original *read-only* `StreetState` range,
    altitude, speed and footprint test on the **post-wheel candidate**.
    Use the authenticated actual source contact IDs and their sealed
    footprint geometry, including swept finite fence, table/stools,
@@ -79,6 +85,12 @@ wheel speeds/flex/scrub and exact four curb patch words/time. Its fixed
    bare local source lane. Reject on the first actual possible contact,
    rather than invent a breakable response or ignore an obstacle. No
    mutable StreetState, knock log, traffic, score or cosmetic collision.
+   The separately opted-in local street candidate instead runs the exact
+   original pure street kernel on the same admitted window and genuine
+   post-wheel body. Source velocity and yaw/pitch/roll/heave rates and
+   local hit history are returned as values; pre-street wheel/drivetrain
+   memory, ground selection, patch words and stale strutRate are retained.
+   No secondary wall/street/cache owner and no renderer effect.
 6. Build and validate the full next native value. Only now commit the
    proposed x9 wheel patch exactly once, then publish the full snapshot.
    No later operation that can fail or mutate an unrelated owner remains.
