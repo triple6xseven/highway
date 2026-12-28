@@ -71,6 +71,7 @@ struct GroundedRideReceipt: Codable, Equatable {
 /// No UI/runtime activation, no partial tick across unsupported dynamics.
 struct GroundedCanyonRide {
     let vehicleID: Int
+    private let allowsPracticeBacking: Bool
     private let route: CanyonPassRoute
     private let rail: CanyonRailContact
     private var session: GroundedPassSession
@@ -80,12 +81,17 @@ struct GroundedCanyonRide {
     var vehicleName: String { session.vehicleName }
 
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
-         event: String = "practice", forecast: String = "clear", online: Bool = false) throws {
-        guard configuration.practice, configuration.resolvedRailHistory,
+         event: String = "practice", forecast: String = "clear", online: Bool = false,
+         allowsPracticeBacking: Bool = false) throws {
+        guard !allowsPracticeBacking || (vehicleID == 31 && configuration.handling == .sport
+              && configuration.assistMode.speedAssist == 1 && configuration.assistMode.lockAssist == 1
+              && configuration.assistMode.counterAssist == 1),
+              configuration.practice, configuration.resolvedRailHistory,
               event == "practice", forecast == "clear", !online,
               GroundedPassConfiguration.sourceRevision == CanyonPassRoute.sourceRevision,
               GroundedPassConfiguration.sourceRevision == CanyonRailContact.sourceRevision
         else { throw GroundedRideError.unsupportedMode }
+        self.allowsPracticeBacking = allowsPracticeBacking
         self.vehicleID = vehicleID
         route = try CanyonPassRoute(mode: configuration.drivetrainMode)
         rail = try CanyonRailContact(vehicleID: vehicleID, mode: configuration.drivetrainMode)
@@ -151,8 +157,8 @@ struct GroundedCanyonRide {
             let before = next.state.motion
             let roadContext = try route.context(at: before.s)
             departure = roadContext
-            // driveCourse's exact low-speed reverse hold gate. If a signed
-            // reverse bicycle motion would be invoked we cannot commit it.
+            // driveCourse's exact hold/decay is independent of the forward
+            // wheel solver; the witness records speed BEFORE a start-line clip.
             let backing = before.v < 0.25 && command.brake > 0.55 && command.throttle == 0 && command.handbrake == 0
             outer.reverseHold = backing ? outer.reverseHold + dt : 0
             let target = outer.reverseHold > 0.38 ? 5 * command.brake : 0
@@ -163,30 +169,36 @@ struct GroundedCanyonRide {
             let reversing = GroundedRideReverseWitness(hold: outer.reverseHold, speed: outer.reverseSpeed,
                                                         station: before.s, wouldReverse: wouldReverse)
             reverse = reversing
-            if wouldReverse {
+            if wouldReverse && !allowsPracticeBacking {
                 let stopped = receipt(.unsupportedReverse, attempted: attempted, departure: departure, reverse: reverse)
                 stopReceipt = stopped; return stopped
             }
-            // Pass the actual previous resolved rail gap and decayed impact;
-            // never lie to the grounded recovery/controlledRecovery gate.
-            let road = GroundedPassRoad(curvature: roadContext.curvature, slope: roadContext.grade,
-                                       vertical: roadContext.vertical, grip: 1, crossSlope: roadContext.crossSlope,
-                                       impact: outer.impact, railGap: outer.railGap)
-            _ = try next.step(command: command, road: road, dt: dt)
-            let candidate = next.state
-            // Current source passCrest() predicate uses post-motion v and
-            // previous derivative/load state. Any takeoff, even one whose
-            // source would land in the same tick, is outside this scope.
-            let speed = candidate.motion.v, support = candidate.suspension.support
-            let wouldLift = speed > 19 && roadContext.vertical * speed * speed < -1.08 * PassSuspension.gravity && support < 0.3
-            let lifting = GroundedRideTakeoffWitness(speed: speed, departureVertical: roadContext.vertical,
-                                                      support: support, wouldLiftOff: wouldLift)
-            takeoff = lifting
-            if wouldLift {
-                let stopped = receipt(.unsupportedTakeoff, attempted: attempted, departure: departure,
-                                      reverse: reverse, takeoff: takeoff)
-                stopReceipt = stopped; return stopped
+            if wouldReverse {
+                try next.stepPracticeBacking(speed: outer.reverseSpeed, steer: command.steer,
+                                             curvature: roadContext.curvature)
+                if next.state.motion.s == 0 { outer.reverseSpeed = 0 }
+            } else {
+                // Pass the actual previous resolved rail gap and decayed impact;
+                // never lie to the grounded recovery/controlledRecovery gate.
+                let road = GroundedPassRoad(curvature: roadContext.curvature, slope: roadContext.grade,
+                                           vertical: roadContext.vertical, grip: 1, crossSlope: roadContext.crossSlope,
+                                           impact: outer.impact, railGap: outer.railGap)
+                _ = try next.step(command: command, road: road, dt: dt)
+                // Current source passCrest() predicate uses post-motion v and
+                // previous derivative/load state. Any takeoff, even one whose
+                // source would land in the same tick, is outside this scope.
+                let speed = next.state.motion.v, support = next.state.suspension.support
+                let wouldLift = speed > 19 && roadContext.vertical * speed * speed < -1.08 * PassSuspension.gravity && support < 0.3
+                let lifting = GroundedRideTakeoffWitness(speed: speed, departureVertical: roadContext.vertical,
+                                                          support: support, wouldLiftOff: wouldLift)
+                takeoff = lifting
+                if wouldLift {
+                    let stopped = receipt(.unsupportedTakeoff, attempted: attempted, departure: departure,
+                                          reverse: reverse, takeoff: takeoff)
+                    stopReceipt = stopped; return stopped
+                }
             }
+            let candidate = next.state
             // In the admitted branch passCrest only decays airPitch=0;
             // no airborne/tumble/landing history may enter inner session.
             // Drift.step recomputes curvature AFTER motion, then resolves
