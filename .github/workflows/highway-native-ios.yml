@@ -19,7 +19,8 @@ concurrency:
 jobs:
   native-build:
     name: Native arm64 build and simulator frame
-    runs-on: macos-15
+    # Use the current hosted runner pool; the macOS 15 ZXC run was cancelled before it started.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
