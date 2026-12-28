@@ -132,10 +132,10 @@ streaming owner, collision solver, game mode, physics or stage is introduced.
 # When using a sparse checkout, HIGHWAY_NODE_MODULES may provide the
 # matching already-installed Three dependency. HIGHWAY_X15_REPO optionally
 # points to the exact known local x15 checkout for the separate Git join.
-native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh
-native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh --negative-controls
+bash native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh
+bash native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh --negative-controls
 # Optional actual Apple SDK compiler only (no facade Metal execution):
-native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh --ios-sdk
+bash native/ios/city-lab/frame/tower-pack/tests/verify-tower-pack.sh --ios-sdk
 ```
 
 Source `--check` regenerates every exact original buffer and shader receipt.
