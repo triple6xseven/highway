@@ -763,7 +763,7 @@
 			"alwaysOutOfDate" = 1;
 			"buildActionMask" = 2147483647;
 			"files" = ();
-			"inputPaths" = ("$(SRCROOT)/../package/prepare_city_assets.py", "$(SRCROOT)/../package/CityPracticeAssets.json", "$(SRCROOT)/Generated/CityPracticeAssets");
+			"inputPaths" = ("$(SRCROOT)/../package/prepare_city_assets.py", "$(SRCROOT)/../package/CityPracticeAssets.json", "$(SRCROOT)/Generated/CityPracticeAssets", "$(SRCROOT)/Generated/CityPracticeAssets/city", "$(SRCROOT)/Generated/CityPracticeAssets/city/foliage", "$(SRCROOT)/Generated/CityPracticeAssets/terrain", "$(SRCROOT)/Generated/CityPracticeAssets/textures", "$(SRCROOT)/Generated/CityPracticeAssets/world", "$(SRCROOT)/Generated/CityPracticeAssets/city/foliage/palm-catalog.v1.json", "$(SRCROOT)/Generated/CityPracticeAssets/city/foliage/palm.native.bin", "$(SRCROOT)/Generated/CityPracticeAssets/terrain/TerrainFragment.glsl", "$(SRCROOT)/Generated/CityPracticeAssets/terrain/TerrainIndices.bin", "$(SRCROOT)/Generated/CityPracticeAssets/terrain/TerrainManifest.json", "$(SRCROOT)/Generated/CityPracticeAssets/terrain/TerrainVertex.glsl", "$(SRCROOT)/Generated/CityPracticeAssets/terrain/TerrainVertices.bin", "$(SRCROOT)/Generated/CityPracticeAssets/textures/bendField.bin", "$(SRCROOT)/Generated/CityPracticeAssets/textures/cityInk.bin", "$(SRCROOT)/Generated/CityPracticeAssets/textures/gardens.bin", "$(SRCROOT)/Generated/CityPracticeAssets/textures/rough.bin", "$(SRCROOT)/Generated/CityPracticeAssets/textures/tideMap.bin", "$(SRCROOT)/Generated/CityPracticeAssets/world/HeliosOrbitalTiles.json", "$(SRCROOT)/Generated/CityPracticeAssets/world/PalmPlacements.json");
 			"name" = "Verify exact CityPracticeAssets";
 			"outputPaths" = ();
 			"runOnlyForDeploymentPostprocessing" = 0;
