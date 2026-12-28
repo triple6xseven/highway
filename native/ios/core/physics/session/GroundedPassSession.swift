@@ -178,12 +178,14 @@ struct GroundedPassSession {
     private(set) var state: GroundedPassState
     private(set) var crest: CanyonCrestState?
     private let allowsPracticePureRoll: Bool
+    private let referenceTrig: PassReferenceTrig
     private var pendingCrest: (from: Double, road: GroundedPassRoad)?
     var vehicleName: String { setup.name }
 
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
          initial: GroundedPassState? = nil, allowsPracticeFlight: Bool = false,
-         allowsPracticePureRoll: Bool = false) throws {
+         allowsPracticePureRoll: Bool = false, referenceTrig: PassReferenceTrig = .platform) throws {
+        guard referenceTrig == .platform || allowsPracticePureRoll else { throw GroundedPassError.unsupportedMode }
         guard !allowsPracticePureRoll || allowsPracticeFlight else { throw GroundedPassError.unsupportedMode }
         guard !allowsPracticeFlight || (initial == nil && vehicleID == 31 && configuration.handling == .sport &&
               configuration.practice && configuration.resolvedRailHistory && configuration.assistMode.speedAssist == 1 &&
@@ -193,9 +195,9 @@ struct GroundedPassSession {
         let profile = PassSessionData.profiles[vehicleID]
         let controls = try PassAssists(vehicleID: vehicleID, mode: configuration.assistMode)
         let drive = try PassDrivetrain(vehicleID: vehicleID, mode: configuration.drivetrainMode)
-        let tires = try PassTires(vehicleID: vehicleID, mode: configuration.drivetrainMode)
+        let tires = try PassTires(vehicleID: vehicleID, mode: configuration.drivetrainMode, referenceTrig: referenceTrig)
         let suspension = try PassSuspension(vehicleID: vehicleID, mode: configuration.drivetrainMode)
-        let translator = try PassMotion(vehicleID: vehicleID, mode: configuration.motionMode)
+        let translator = try PassMotion(vehicleID: vehicleID, mode: configuration.motionMode, referenceTrig: referenceTrig)
         guard [controls.vehicleName,drive.vehicleName,tires.vehicleName,suspension.vehicleName,
                translator.vehicleName].allSatisfy({ $0 == profile.name })
         else { throw GroundedPassError.invalidState }
@@ -207,6 +209,7 @@ struct GroundedPassSession {
         tire = tires; springs = suspension; motion = translator; state = start
         crest = allowsPracticeFlight ? CanyonCrestState() : nil
         self.allowsPracticePureRoll = allowsPracticePureRoll
+        self.referenceTrig = referenceTrig
         try validateIdentityAndGround(state)
     }
 
@@ -335,14 +338,14 @@ struct GroundedPassSession {
             guard !flight.airborne, allowsPracticePureRoll || next.suspension.rollRate == 0 else { throw GroundedPassError.unsupportedContact }
             flight.airborne = true
             flight.airV = next.motion.v * departure.grade + min(0.37, max(0, next.suspension.heaveRate))
-            try springs.liftOff(state: &next.suspension, grade: atan(departure.grade))
+            try springs.liftOff(state: &next.suspension, grade: referenceTrig.atan(departure.grade))
         }
         if flight.airborne {
             let grade = try route.grade(at: next.motion.s)
             flight.airY += try route.height(at: from) - route.height(at: next.motion.s) + (flight.airV - 0.5 * gravity * dt) * dt
             flight.airV -= gravity * dt
             try springs.airborneRotation(state: &next.suspension,
-                input: .init(speed: next.motion.v, airV: flight.airV, grade: atan(grade)), dt: dt)
+                input: .init(speed: next.motion.v, airV: flight.airV, grade: referenceTrig.atan(grade)), dt: dt)
             try validateIdentityAndGround(next)
             let closing = grade * next.motion.v - flight.airV
             let touches = allowsPracticePureRoll
@@ -385,7 +388,7 @@ struct GroundedPassSession {
         // that local candidate; failure midway leaves the session untouched.
         var next = state
         let p = next.motion
-        let cs = cos(p.yaw), sn = sin(p.yaw)
+        let cs = referenceTrig.cos(p.yaw), sn = referenceTrig.sin(p.yaw)
         let u = p.v * cs + p.vx * sn
         let w = p.vx * cs - p.v * sn
         let synced = abs(u - p.longitudinal) > 3
