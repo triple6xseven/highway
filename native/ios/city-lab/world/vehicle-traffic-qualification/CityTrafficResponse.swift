@@ -22,6 +22,12 @@ struct CityTrafficHistory:Equatable {
     fileprivate(set) var parkedUntil=[Double](repeating:0,count:63)
     fileprivate(set) var cache=CityTrafficWindowState()
     init(){}
+    /// Original outer City.step (not TrafficPasses.update) clears only
+    /// combo when the counted wall-hit counter changes after a prior tick.
+    /// Reward, until, serial and all NPC history remain source-stale.
+    func resettingComboAfterWallHit()->CityTrafficHistory{
+        var next=self;next.combo=0;return next
+    }
 }
 struct CityTrafficReceipt:Equatable {
     let body:CityTrafficVehicleBody
