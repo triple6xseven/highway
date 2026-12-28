@@ -1,0 +1,37 @@
+name: Highway native visual source parity
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-visual-*'
+    paths:
+      - 'native/ios/renderer/**'
+      - '.github/workflows/highway-native-visual.yml'
+permissions:
+  contents: read
+concurrency:
+  group: highway-native-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-source-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Original car geometry and material attributes
+        run: |
+          node native/ios/renderer/assets/export-kaido.mjs --check
+          node native/ios/renderer/assets/export-zxc-mobile.mjs --check
+          node native/ios/renderer/assets/materials/export-zxc-materials.mjs --check
+          node --test native/ios/renderer/assets/kaido.test.mjs native/ios/renderer/assets/zxc-mobile.test.mjs native/ios/renderer/assets/materials/zxc-materials.test.mjs
+      - name: Exact authored Canyon scenery and visibility bounds
+        run: |
+          node native/ios/renderer/scenery/export-canyon.mjs --check
+          node --test native/ios/renderer/scenery/canyon-scenery.test.mjs
+      - name: Inactive assets remain outside the compiled native replay
+        run: python3 native/ios/tools/generate_project.py --check
