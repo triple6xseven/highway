@@ -123,8 +123,8 @@ struct NativeReplayClock {
 // Pure CPU component, also compiled in a Linux Swift host gate without
 // Metal/simd APIs. Source contactLift's unnormalised tangent-plane normal
 // and CG pivot are retained; support is calculated for the actual native
-// equipped geometry (static neutral wheels, rendered shell and optics),
-// NOT the browser's dynamic rack/continuous wheel outline or physics hull.
+// equipped geometry (neutral or separately steered wheels, rendered shell and optics),
+// NOT the browser's continuous wheel outline, visual phase or physics hull.
 enum NativeContactSupportError: Error, Equatable {
     case incompatibleGeometry, invalidPose
 }
@@ -133,6 +133,47 @@ struct NativeContactAxes: Equatable {
     // Native car-local +X right, +Y up, +Z backward. The existing camera
     // uses -back as forward; visual contact never changes camera axes.
     let right, up, back: SIMD3<Double>
+}
+
+/// Exact stock ZXC reduced-motion source rack: the committed wheelAngle,
+/// not raw steer or a second cosmetic input/integrator. The source meshes
+/// were baked at the neutral per-wheel center and mirrored scale. Applying
+/// the local yaw around that center rotates positions AND their authored
+/// normals once, without undoing/refactoring the baked mirror.
+struct ZxcNativeWheelTransform: Equatable {
+    let axes: NativeContactAxes
+    let translation: SIMD3<Double>
+
+    static func steering(yaw: Double, center: SIMD3<Double>) -> Self {
+        let c=cos(yaw),s=sin(yaw)
+        let r=SIMD3(c,0,-s),u=SIMD3<Double>(0,1,0),b=SIMD3(s,0,c)
+        return .init(axes:.init(right:r,up:u,back:b),
+                     translation:center-r*center.x-u*center.y-b*center.z)
+    }
+}
+
+struct ZxcNativeWheelRack: Equatable {
+    static let sourceLock = 0.8552113334772214
+    static let verticesPerWheel = 1_115
+    static let indicesPerWheel = 2_712
+    let angle: Double
+    let left, right: ZxcNativeWheelTransform
+
+    init(angle: Double) throws {
+        guard angle.isFinite, abs(angle)<=Self.sourceLock+1e-12 else {
+            throw NativeContactSupportError.invalidPose
+        }
+        self.angle=angle
+        let turn=tan(angle)
+        // makeCar(...,31,...).userData.drive(rack,0,brake,roll,pitch,0):
+        // signs [-1,1], front x +/- .849, y=.339, z=-1.38, independent
+        // inside/outside Ackermann yaw. Original rear local matrix stays
+        // neutral. No spin phase is available in the immutable ride state.
+        func front(_ x:Double)->ZxcNativeWheelTransform {
+            .steering(yaw:-atan2(turn,1-turn*x/2.76),center:SIMD3(x,0.339,-1.38))
+        }
+        left=front(-0.849);right=front(0.849)
+    }
 }
 
 struct NativeContactExtremum: Equatable {
@@ -150,20 +191,55 @@ struct ZxcNativeContactSupport {
     static let opticsCount = 903
     static let wheelCount = 4_460
     static let cgHeight = 0.445 // pinned stock ZXC, checked at live binding
-    private let sprung, unsprung: NativeContactMap
+    private let sprung: NativeContactMap
+    private enum WheelMaps {
+        case neutral(NativeContactMap)
+        case steered(left:NativeContactMap,right:NativeContactMap,rear:NativeContactMap)
+    }
+    private let wheelMaps: WheelMaps
+    let steeredWheels: Bool
 
-    init(body: [SIMD3<Float>], optics: [SIMD3<Float>], wheels: [SIMD3<Float>]) throws {
+    init(body: [SIMD3<Float>], optics: [SIMD3<Float>], wheels: [SIMD3<Float>], steeredWheels: Bool = false) throws {
         guard body.count == Self.bodyCount, optics.count == Self.opticsCount,
               wheels.count == Self.wheelCount else { throw NativeContactSupportError.incompatibleGeometry }
         sprung = try NativeContactMap(body + optics)
-        unsprung = try NativeContactMap(wheels)
+        self.steeredWheels=steeredWheels
+        if steeredWheels {
+            let n=ZxcNativeWheelRack.verticesPerWheel
+            guard wheels.count==4*n else { throw NativeContactSupportError.incompatibleGeometry }
+            wheelMaps = try .steered(left:NativeContactMap(Array(wheels[0..<n])),
+                right:NativeContactMap(Array(wheels[n..<(2*n)])),rear:NativeContactMap(Array(wheels[(2*n)...])))
+        } else {
+            wheelMaps = try .neutral(NativeContactMap(wheels))
+        }
     }
 
     /// Separate exact support minima are needed because the spring's local
     /// matrix applies to body AND optical geometry, not to the four wheels.
-    func extrema(sprungNormal: SIMD3<Double>, wheelNormal: SIMD3<Double>) throws -> (body:NativeContactExtremum,wheels:NativeContactExtremum) {
-        guard contactNormal(sprungNormal), contactNormal(wheelNormal) else { throw NativeContactSupportError.invalidPose }
-        return (sprung.minimum(sprungNormal),unsprung.minimum(wheelNormal))
+    func extrema(sprungNormal: SIMD3<Double>, wheelNormal n: SIMD3<Double>,
+                 rack: ZxcNativeWheelRack? = nil) throws -> (body:NativeContactExtremum,wheels:NativeContactExtremum) {
+        guard contactNormal(sprungNormal),contactNormal(n),steeredWheels == (rack != nil) else {
+            throw NativeContactSupportError.invalidPose
+        }
+        let wheelResult:NativeContactExtremum
+        switch wheelMaps {
+        case .neutral(let map):
+            wheelResult=map.minimum(n)
+        case .steered(let left,let right,let rear):
+            guard let rack else { throw NativeContactSupportError.invalidPose }
+            // n·(R p+t) == (R^T n)·p+n·t. Query exact immutable
+            // mesh support in its original neutral coordinate system.
+            // Never scan/rewrite/allocate dynamic vertex arrays.
+            func rotated(_ map:NativeContactMap,_ t:ZxcNativeWheelTransform)->NativeContactExtremum {
+                let local=SIMD3(contactDot(n,t.axes.right),contactDot(n,t.axes.up),contactDot(n,t.axes.back))
+                let m=map.minimum(local)
+                return .init(value:m.value+contactDot(n,t.translation),verticesVisited:m.verticesVisited,occupiedCells:m.occupiedCells)
+            }
+            let a=rotated(left,rack.left),b=rotated(right,rack.right),c=rear.minimum(n)
+            wheelResult = .init(value:min(a.value,b.value,c.value),verticesVisited:a.verticesVisited+b.verticesVisited+c.verticesVisited,
+                                occupiedCells:a.occupiedCells+b.occupiedCells+c.occupiedCells)
+        }
+        return (sprung.minimum(sprungNormal),wheelResult)
     }
 
     struct Projection: Equatable {
@@ -184,7 +260,7 @@ struct ZxcNativeContactSupport {
     /// extension after roll settles, not a claim of browser visual parity.
     func project(axes: NativeContactAxes, rigidRoll a: Double, springPitch: Double,
                  springRoll: Double, travel: Double, airY: Double,
-                 gx: Double, gz: Double) throws -> Projection {
+                 gx: Double, gz: Double, rack: ZxcNativeWheelRack? = nil) throws -> Projection {
         guard a.isFinite,springPitch.isFinite,springRoll.isFinite,travel.isFinite,airY.isFinite,gx.isFinite,gz.isFinite,
               (-Double.pi...Double.pi).contains(a),
               abs(springPitch)<=100, abs(springRoll)<=100, (-0.131...0.081).contains(travel),
@@ -200,13 +276,13 @@ struct ZxcNativeContactSupport {
         let normal = SIMD3<Double>(-gx,1,-gz)
         let rootNormal = SIMD3(contactDot(normal,rolled.right),contactDot(normal,rolled.up),contactDot(normal,rolled.back))
         // Exact native sprung hierarchy Rx(pitch)*Rz(roll), neutral baked
-        // shell pivot .347 and travel. No wheel/rack rotation or spring
-        // transform is applied twice to the unsprung vertices.
+        // shell pivot .347 and travel. The actual separately steered wheel
+        // geometry remains outside the spring transform.
         let cp=cos(springPitch), sp=sin(springPitch), cr=cos(springRoll), sr=sin(springRoll)
         let right=SIMD3<Double>(cr,cp*sr,sp*sr), up=SIMD3<Double>(-sr,cp*cr,sp*cr), back=SIMD3<Double>(0,-sp,cp)
         let translation=SIMD3<Double>(0,0.347+travel,0)-up*0.347
         let shellNormal=SIMD3(contactDot(rootNormal,right),contactDot(rootNormal,up),contactDot(rootNormal,back))
-        let support=try extrema(sprungNormal:shellNormal,wheelNormal:rootNormal)
+        let support=try extrema(sprungNormal:shellNormal,wheelNormal:rootNormal,rack:rack)
         let bodyBottom=support.body.value+contactDot(rootNormal,translation), wheelBottom=support.wheels.value
         let bottom=min(bodyBottom,wheelBottom)
         let planeShift=gx*delta.x+gz*delta.z
