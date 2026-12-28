@@ -81,6 +81,15 @@ view/material IDs, tick, immutable committed pose, terminal outcome and
 positive real presentedTime. Missing completion/presentation at any ordinal
 fails even if later frames succeed. An unsupported simulator's absent
 presentation time is unavailable/fail, never a fake timestamp or skip.
+The Simulator SDK used by the product build does not expose
+`CAMetalDrawable.addPresentedHandler`. `CityStageDrawablePresentation.observationAvailableOnCurrentBuild`
+is explicitly false there; the actual `command.present(drawable)` and
+GPU terminal/drain sequence still run, but no shown receipt is emitted.
+Device and macOS builds retain the actual drawable observer and positive
+`presentedTime` check. The strict UI gate above is unchanged; SDK/command
+completion alone is not a displayed frame. The portable SDK-shape source
+contract can be checked with `python3 "$lab/tests/verify-presentation-sdk-contract.py"`
+(no Apple SDK or GPU execution in this host test).
 
 The test compares exact matching neutral ticks across fresh process A,
 stock Restart (replacement GPU owner on the retained layer), and fresh
