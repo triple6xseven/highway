@@ -1,7 +1,7 @@
 name: Highway native City stage iPhoneOS SDK (qualification only)
 on:
   push:
-    branches: [agent-x/ios-city-stage-wall-seal-20261228]
+    branches: [agent-x/ios-city-stage-pose-20261228]
 permissions:
   contents: read
 concurrency:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apple-sdk:
-    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-wall-seal-20261228'
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-pose-20261228'
     runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
