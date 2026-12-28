@@ -7,7 +7,8 @@ if [[ $# != 2 ]]; then echo "Usage: $0 iPhone-Simulator-UDID new-absolute.xcresu
 [[ "$2" = /*.xcresult && ! -e "$2" ]]
 d=$(cd "$(dirname "$0")/.." && pwd)
 xcrun --sdk iphonesimulator --show-sdk-version
-python3 "$d/tests/verify-target.py" --assets "$d/Generated/CityPracticeAssets"
+python3 "$d/tests/verify-target.py" --assets "$d/Generated/CityPracticeAssets" \
+  --advanced-assets "$d/Generated/CityPracticeAdvancedAssetsV1"
 derived=$(mktemp -d)
 trap 'rm -rf "$derived"' EXIT
 xcodebuild -project "$d/HighwayCityDev.xcodeproj" -scheme HighwayCityDevUITests -configuration Debug \

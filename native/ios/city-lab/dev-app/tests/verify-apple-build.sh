@@ -12,7 +12,8 @@ d=$(cd "$(dirname "$0")/.." && pwd)
 sdk=$1
 xcrun --sdk "$sdk" --show-sdk-version
 xcrun --sdk "$sdk" --find metal >/dev/null
-python3 "$d/tests/verify-target.py" --assets "$d/Generated/CityPracticeAssets"
+python3 "$d/tests/verify-target.py" --assets "$d/Generated/CityPracticeAssets" \
+  --advanced-assets "$d/Generated/CityPracticeAdvancedAssetsV1"
 derived=$(mktemp -d)
 trap 'rm -rf "$derived"' EXIT
 xcodebuild -project "$d/HighwayCityDev.xcodeproj" -scheme HighwayCityDev -configuration Debug \
