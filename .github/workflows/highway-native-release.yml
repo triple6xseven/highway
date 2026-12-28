@@ -100,8 +100,13 @@ jobs:
     name: Native device and actual ARM64 Simulator qualification
     needs: identity
     # One genuine ARM64 reservation, not two competing for the runner pool.
-    # The device and simulator stages remain mandatory and fail closed together.
-    runs-on: macos-26
+    # The previous macos-26 job was cancelled before it acquired a runner.
+    # Use the distinct free standard macos-15 ARM64 image, not a larger runner.
+    # Its documented Xcode 26.3 ships the actual iOS 26.2 SDK/runtime;
+    # the image's default Xcode 16.4 is not this qualification toolchain.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 65
     outputs:
       sha256: ${{ steps.qualified.outputs.sha256 }}
@@ -113,12 +118,30 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - name: Confirm genuine Apple ARM64 runner before native qualification
+      - name: Confirm genuine macOS 15 ARM64 and exact Xcode 26.3 SDKs
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -s)" = Darwin
           test "$(uname -m)" = arm64
+          [[ "$(sw_vers -productVersion)" == 15.* ]]
+          test "$DEVELOPER_DIR" = /Applications/Xcode_26.3.app/Contents/Developer
+          test -x "$DEVELOPER_DIR/usr/bin/xcodebuild"
+          xcode_version="$(xcodebuild -version)"
+          printf '%s\n' "$xcode_version"
+          test "$xcode_version" = $'Xcode 26.3\nBuild version 17C529'
+          for sdk in macosx iphoneos iphonesimulator; do
+            test -d "$(xcrun --sdk "$sdk" --show-sdk-path)"
+            test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 26.2
+            printf 'Native qualification SDK %s: 26.2\n' "$sdk"
+          done
+          # The stage host gates call swiftc directly. Bind them to this
+          # verified Xcode compiler too, not the image's default toolchain.
+          swift="$(xcrun --sdk macosx --find swiftc)"
+          test "$swift" = "$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+          test -x "$swift"
+          "$swift" --version
+          printf '%s\n' "$(dirname "$swift")" >> "$GITHUB_PATH"
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -213,7 +236,8 @@ jobs:
           test "$(uname -m)" = arm64
           simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
           test -d "$simulator_sdk"
-          xcrun --sdk iphonesimulator --show-sdk-version
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 26.2
+          test "$(xcrun --sdk iphonesimulator --find swiftc)" = "$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
           test -x "$(xcrun --sdk iphonesimulator --find swiftc)"
           xcrun --sdk iphonesimulator swiftc --version
           python3 native/ios/tools/generate_project.py --check
@@ -248,6 +272,7 @@ jobs:
           SHUTDOWN_SECONDS = 20
           SIGNAL_GRACE_SECONDS = 3
           MAX_ATTEMPTS = 3
+          REQUIRED_RUNTIME = (26, 2, 0)
           UDID = re.compile(r"[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}")
           IOS = re.compile(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+)(?:-(\d+))?(?:-(\d+))?")
 
@@ -302,7 +327,9 @@ jobs:
                   if not match:
                       continue
                   version = tuple(int(v or 0) for v in match.groups())
-                  if version < (16, 0, 0):
+                  # The macos-15 image also has older iOS simulators.
+                  # A prebooted older device cannot substitute for iOS 26.2.
+                  if version != REQUIRED_RUNTIME:
                       continue
                   for entry in entries:
                       if entry.get("isAvailable") is not True or not entry.get("name", "").startswith("iPhone"):
@@ -333,8 +360,8 @@ jobs:
                   available = devices()
                   candidates = [(udid, item) for udid, item in available.items()
                                 if udid not in tried and item[2] in ("Booted", "Shutdown")]
-                  need(candidates, "No distinct eligible actual iPhone Simulator remains")
-                  # Already booted first, then latest supported iOS runtime,
+                  need(candidates, "No distinct eligible actual iOS 26.2 iPhone Simulator remains")
+                  # Already booted first within the pinned iOS 26.2 runtime,
                   # deterministic model/UDID ordering. Never retry a stuck UDID.
                   udid, item = min(candidates, key=lambda x:
                       (x[1][2] != "Booted", tuple(-v for v in x[1][0]), x[1][1].casefold(), x[0]))
