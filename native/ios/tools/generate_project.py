@@ -13,6 +13,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "HighwayNative.xcodeproj" / "project.pbxproj"
 PRACTICE_OUT = ROOT / "HighwayNativePractice.xcodeproj" / "project.pbxproj"
+PRACTICE_UI_OUT = ROOT / "HighwayNativePracticeUITest.xcodeproj" / "project.pbxproj"
+PRACTICE_UI_SOURCE = "platform/stage/tests/ui/HighwayNativePracticeUITests.swift"
+PRACTICE_UI_TARGET = "HighwayNativePracticeUITests"
 
 def ident(label):
     return hashlib.sha256(label.encode("utf-8")).hexdigest()[:24].upper()
@@ -60,7 +63,11 @@ def resource_paths(practice=False):
             raise SystemExit("Required reference resource missing: " + path)
     return list(required)
 
-def render(practice=False):
+def render(practice=False, ui_tests=False):
+    if ui_tests and not practice:
+        raise SystemExit("UI tests require --restricted-practice")
+    if ui_tests and not (ROOT / PRACTICE_UI_SOURCE).is_file():
+        raise SystemExit("Missing actual UI test source: " + PRACTICE_UI_SOURCE)
     sources, resources = source_paths(practice), resource_paths(practice)
     if not any(path.endswith("HighwayNativeApp.swift") for path in sources):
         raise SystemExit("Missing native app entry point")
@@ -99,7 +106,16 @@ def render(practice=False):
 
     product = add("app-product", isa="PBXFileReference", explicitFileType="wrapper.application",
                   includeInIndex="0", path=q("HighwayNative.app"), sourceTree=q("BUILT_PRODUCTS_DIR"))
-    products = add("products-group", isa="PBXGroup", children=arr([product]), name=q("Products"), sourceTree=q("<group>"))
+    product_refs = [product]
+    if ui_tests:
+        ui_file = add("practice-ui-file", isa="PBXFileReference",
+                      lastKnownFileType="sourcecode.swift", path=q(PRACTICE_UI_SOURCE), sourceTree=q("<group>"))
+        file_ids.append(ui_file)
+        ui_source = add("practice-ui-build", isa="PBXBuildFile", fileRef=ui_file)
+        ui_product = add("practice-ui-product", isa="PBXFileReference", explicitFileType="wrapper.cfbundle",
+                         includeInIndex="0", path=q(PRACTICE_UI_TARGET + ".xctest"), sourceTree=q("BUILT_PRODUCTS_DIR"))
+        product_refs.append(ui_product)
+    products = add("products-group", isa="PBXGroup", children=arr(product_refs), name=q("Products"), sourceTree=q("<group>"))
     group = add("root-group", isa="PBXGroup", children=arr(file_ids + [products]), sourceTree=q("<group>"))
     phases = [
         add("sources-phase", isa="PBXSourcesBuildPhase", buildActionMask="2147483647",
@@ -141,21 +157,84 @@ def render(practice=False):
                  buildPhases=arr(phases), buildRules=arr([]), dependencies=arr([]),
                  name=q("HighwayNative"), productName=q("HighwayNative"), productReference=product,
                  productType=q("com.apple.product-type.application"))
-    project = add("project", isa="PBXProject", attributes=mapping({"LastUpgradeCheck":"1600"}),
+    targets = [target]
+    attrs = {"LastUpgradeCheck":"1600"}
+    if ui_tests:
+        ui_phases = [
+            add("practice-ui-sources", isa="PBXSourcesBuildPhase", buildActionMask="2147483647",
+                files=arr([ui_source]), runOnlyForDeploymentPostprocessing="0"),
+            add("practice-ui-frameworks", isa="PBXFrameworksBuildPhase", buildActionMask="2147483647",
+                files=arr([]), runOnlyForDeploymentPostprocessing="0"),
+            add("practice-ui-resources", isa="PBXResourcesBuildPhase", buildActionMask="2147483647",
+                files=arr([]), runOnlyForDeploymentPostprocessing="0")
+        ]
+        ui_config = []
+        for config in ("Debug", "Release"):
+            settings = dict(
+                PRODUCT_BUNDLE_IDENTIFIER=q("io.github.triple6xseven.highway.nativeprototype.UITests"),
+                PRODUCT_NAME=q(PRACTICE_UI_TARGET), GENERATE_INFOPLIST_FILE="YES",
+                TEST_TARGET_NAME=q("HighwayNative"), TARGETED_DEVICE_FAMILY=q("1"),
+                CODE_SIGN_STYLE="Manual", CODE_SIGNING_REQUIRED="NO",
+                SWIFT_VERSION="5.0", SWIFT_OPTIMIZATION_LEVEL=q("-Onone"),
+                LD_RUNPATH_SEARCH_PATHS=q("$(inherited) @executable_path/Frameworks @loader_path/Frameworks"),
+            )
+            ui_config.append(add("practice-ui-config:" + config, isa="XCBuildConfiguration",
+                                 buildSettings=mapping(settings), name=q(config)))
+        ui_list = add("practice-ui-configs", isa="XCConfigurationList", buildConfigurations=arr(ui_config),
+                      defaultConfigurationIsVisible="0", defaultConfigurationName="Debug")
+        proxy = add("practice-ui-proxy", isa="PBXContainerItemProxy", containerPortal=ref("project"),
+                    proxyType="1", remoteGlobalIDString=target, remoteInfo=q("HighwayNative"))
+        dependency = add("practice-ui-dependency", isa="PBXTargetDependency", target=target, targetProxy=proxy)
+        ui_target = add("practice-ui-target", isa="PBXNativeTarget", buildConfigurationList=ui_list,
+                        buildPhases=arr(ui_phases), buildRules=arr([]), dependencies=arr([dependency]),
+                        name=q(PRACTICE_UI_TARGET), productName=q(PRACTICE_UI_TARGET),
+                        productReference=ui_product, productType=q("com.apple.product-type.bundle.ui-testing"))
+        targets.append(ui_target)
+        attrs["TargetAttributes"] = mapping({ui_target: mapping({"TestTargetID": target})})
+    project = add("project", isa="PBXProject", attributes=mapping(attrs),
                   buildConfigurationList=root_list, compatibilityVersion=q("Xcode 14.0"),
                   developmentRegion="en", hasScannedForEncodings="0",
                   knownRegions=arr(["en", "Base"]), mainGroup=group, productRefGroup=products,
-                  projectDirPath=q(""), projectRoot=q(""), targets=arr([target]))
+                  projectDirPath=q(""), projectRoot=q(""), targets=arr(targets))
     return "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tclasses = {};\n\tobjectVersion = 56;\n\tobjects = {\n" + "\n".join(objects[k] for k in sorted(objects)) + "\n\t};\n\trootObject = " + project + ";\n}\n"
 
+def practice_ui_scheme():
+    project = "container:HighwayNativePracticeUITest.xcodeproj"
+    app = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{ref("app-target")}" BuildableName="HighwayNative.app" BlueprintName="HighwayNative" ReferencedContainer="{project}"/>'
+    tests = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{ref("practice-ui-target")}" BuildableName="{PRACTICE_UI_TARGET}.xctest" BlueprintName="{PRACTICE_UI_TARGET}" ReferencedContainer="{project}"/>'
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="1600" version="1.7">
+  <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">{app}</BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">{tests}</BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+    <MacroExpansion>{app}</MacroExpansion>
+    <Testables><TestableReference skipped="NO" parallelizable="NO">{tests}</TestableReference></Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioningEnabled="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0">{app}</BuildableProductRunnable>
+  </LaunchAction>
+</Scheme>
+"""
+
 if __name__ == "__main__":
-    practice = "--restricted-practice" in sys.argv
-    out = PRACTICE_OUT if practice else OUT
-    text = render(practice)
+    ui_tests = "--practice-ui-tests" in sys.argv
+    practice = "--restricted-practice" in sys.argv or ui_tests
+    out = PRACTICE_UI_OUT if ui_tests else (PRACTICE_OUT if practice else OUT)
+    text = render(practice, ui_tests)
+    scheme = out.parent / "xcshareddata" / "xcschemes" / "HighwayNativePracticeUITest.xcscheme"
     if "--check" in sys.argv:
         if not out.exists() or out.read_text() != text:
             raise SystemExit("Xcode project differs; run tools/generate_project.py with the same mode")
+        if ui_tests and (not scheme.exists() or scheme.read_text() != practice_ui_scheme()):
+            raise SystemExit("Practice UI test scheme differs")
     else:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text)
-    print(f"{len(source_paths(practice))} native sources, {len(resource_paths(practice))} reference resources")
+        if ui_tests:
+            scheme.parent.mkdir(parents=True, exist_ok=True)
+            scheme.write_text(practice_ui_scheme())
+    print(f"{len(source_paths(practice))} native sources, {len(resource_paths(practice))} reference resources" + (" + 1 UI test source" if ui_tests else ""))

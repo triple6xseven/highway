@@ -1,0 +1,821 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		01DA09A03D90FC11651DEBD5 = {
+			isa = PBXBuildFile;
+			fileRef = 1B99150B62D97CE3C1D60782;
+		};
+		025990FA49D1D247382970E4 = {
+			isa = PBXBuildFile;
+			fileRef = F344C9390D217C6339DEF9BF;
+		};
+		02C32F5F73814C7A8E73C7E5 = {
+			isa = PBXBuildFile;
+			fileRef = 7F603239EF4A694F773E71DA;
+		};
+		04F3B39C1208EFBBA503C426 = {
+			isa = PBXBuildFile;
+			fileRef = 9C47DAA43FA428DFABB8E0D6;
+		};
+		0532550978B7E3BBFFF4F763 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/scenery/CanyonScenery.metal";
+			path = "renderer/scenery/CanyonScenery.metal";
+			sourceTree = "<group>";
+		};
+		057E2858629C9EA4A83269B6 = {
+			isa = PBXBuildFile;
+			fileRef = 76F7D8C2F8F442A14D9E9398;
+		};
+		07C62F823DF6C4FB77527D62 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/integration/PassMotionData.generated.swift";
+			path = "core/physics/integration/PassMotionData.generated.swift";
+			sourceTree = "<group>";
+		};
+		08345A733BAA4F09EBCA0E8C = {
+			isa = PBXBuildFile;
+			fileRef = 3BF78EF49D3985A05EF375EB;
+		};
+		0B95041796799ECC3326D44F = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "core/Fixtures/ZxcSlice.json";
+			path = "core/Fixtures/ZxcSlice.json";
+			sourceTree = "<group>";
+		};
+		0EF022B5C59BAA0D541E8C31 = {
+			isa = PBXBuildFile;
+			fileRef = 4361B79B98F34BC0D8DAC2A1;
+		};
+		15ED998E66D640A4E98DEC75 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = "dwarf"; };
+			name = "Debug";
+		};
+		17345E98B7841A1684A50039 = {
+			isa = PBXBuildFile;
+			fileRef = A574A1A853CFE8F568182B45;
+		};
+		19EE50C6AB85DA97F683C656 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "platform/stage/tests/ui/HighwayNativePracticeUITests.swift";
+			sourceTree = "<group>";
+		};
+		1B99150B62D97CE3C1D60782 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/session/GroundedPassSession.swift";
+			path = "core/physics/session/GroundedPassSession.swift";
+			sourceTree = "<group>";
+		};
+		1C137E0E56561C92C590D38F = {
+			isa = PBXTargetDependency;
+			target = C1E9827DB735CA9BAA54A540;
+			targetProxy = 3C8A4A9CAC558B934E61C775;
+		};
+		1CBF004F935375777959D598 = {
+			isa = PBXBuildFile;
+			fileRef = BB93BAC4C4DD0E30183B46B5;
+		};
+		1D1E5C2F5F9515BC7483007C = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/assists/PassAssists.swift";
+			path = "core/physics/assists/PassAssists.swift";
+			sourceTree = "<group>";
+		};
+		23F44AA466BD62366D13806A = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/SliceAsset.swift";
+			path = "core/SliceAsset.swift";
+			sourceTree = "<group>";
+		};
+		244210E48437B6556980A702 = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 1600; TargetAttributes = { BE4B941D9F9D19D86A966321 = { TestTargetID = C1E9827DB735CA9BAA54A540; }; }; };
+			buildConfigurationList = ECF05C77C52063C1AFBCF77D;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = C69913C7EE4DFDD011BE172F;
+			productRefGroup = B9E7F2871A3402983868AFC8;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (C1E9827DB735CA9BAA54A540, BE4B941D9F9D19D86A966321,);
+		};
+		24E38C1DCAC74E8C1038F7F7 = {
+			isa = PBXBuildFile;
+			fileRef = 2E43D1B7321585B9F311CF9A;
+		};
+		27BED08CDE9688FD8918B640 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			name = "platform/Info.plist";
+			path = "platform/Info.plist";
+			sourceTree = "<group>";
+		};
+		2AB2E0664EE5C086FD56DE65 = {
+			isa = PBXBuildFile;
+			fileRef = BAE52916B5683ACC71AB6308;
+		};
+		2E43D1B7321585B9F311CF9A = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/assets/ZxcMobile.json";
+			path = "renderer/assets/ZxcMobile.json";
+			sourceTree = "<group>";
+		};
+		2EE9D43BDCA8E77EABF1AAA3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "network/RelayProtocol.swift";
+			path = "network/RelayProtocol.swift";
+			sourceTree = "<group>";
+		};
+		2EF9ECCD715FED9D8FF379BE = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype"; PRODUCT_NAME = "HighwayNative"; INFOPLIST_FILE = "platform/Info.plist"; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = "1"; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HIGHWAY_RESTRICTED_PRACTICE"; };
+			name = "Release";
+		};
+		3209EE4AAB872C7DFA286A30 = {
+			isa = PBXBuildFile;
+			fileRef = 4E6AA85C6C5BDDC7312C7DDA;
+		};
+		3477E80BD0BE0D03993FBEC5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/tires/StockPassTireData.generated.swift";
+			path = "core/physics/tires/StockPassTireData.generated.swift";
+			sourceTree = "<group>";
+		};
+		37AC70D81DF33A3C4A57344E = {
+			isa = PBXBuildFile;
+			fileRef = C999FF44321C97F5A9E0846E;
+		};
+		391D6E29A36AD7C001A81C1E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FC01CEAE33532571A7B40061,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3BF78EF49D3985A05EF375EB = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/full/CanyonFullRibbon.swift";
+			path = "renderer/scenery/full/CanyonFullRibbon.swift";
+			sourceTree = "<group>";
+		};
+		3C8A4A9CAC558B934E61C775 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 244210E48437B6556980A702;
+			proxyType = 1;
+			remoteGlobalIDString = C1E9827DB735CA9BAA54A540;
+			remoteInfo = "HighwayNative";
+		};
+		3DF232A98A7C6CC13C2F11B6 = {
+			isa = PBXBuildFile;
+			fileRef = 55E053A502C060461AB60269;
+		};
+		409D8B3393BB16B8826A5741 = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			name = "renderer/scenery/CanyonScenery.bin";
+			path = "renderer/scenery/CanyonScenery.bin";
+			sourceTree = "<group>";
+		};
+		432D9B33622BE9BDF52F97C1 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = "HighwayNativePracticeUITests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		4361B79B98F34BC0D8DAC2A1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/route/CanyonRouteData.generated.swift";
+			path = "core/physics/route/CanyonRouteData.generated.swift";
+			sourceTree = "<group>";
+		};
+		4362F26D4B128B59122B6A4B = {
+			isa = PBXBuildFile;
+			fileRef = CBD3499BEA121A87A8ADAEF2;
+		};
+		45A4594AD9E99DA245357DC8 = {
+			isa = PBXBuildFile;
+			fileRef = 88194D7FE9DA5E45F6EB3C71;
+		};
+		47C1AC8E209B401C32A8CB2C = {
+			isa = PBXBuildFile;
+			fileRef = A8FE9A05ADFB6A88EF4A4AAA;
+		};
+		4A5C2E82BED70D45F8500C86 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/NativeShaders.metal";
+			path = "renderer/NativeShaders.metal";
+			sourceTree = "<group>";
+		};
+		4A807E8A027297B0B93701FB = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B8EB4DC6EE71CC2FBFD201B8, 2EF9ECCD715FED9D8FF379BE,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A9582A1BC11E71779718BEE = {
+			isa = PBXBuildFile;
+			fileRef = 9778F843B2D675BF87649AF1;
+		};
+		4A98583E9C8346B1C3F441F3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/assets/Kaido.json";
+			path = "renderer/assets/Kaido.json";
+			sourceTree = "<group>";
+		};
+		4B1722C33528772C1BF1B4F7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/LandscapeArrowInput.swift";
+			path = "platform/input/LandscapeArrowInput.swift";
+			sourceTree = "<group>";
+		};
+		4CF5F5D1BCF473478A86EECC = {
+			isa = PBXBuildFile;
+			fileRef = 3477E80BD0BE0D03993FBEC5;
+		};
+		4E6AA85C6C5BDDC7312C7DDA = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/surface/ArrowTouchDispatch.swift";
+			path = "platform/input/surface/ArrowTouchDispatch.swift";
+			sourceTree = "<group>";
+		};
+		4E97B18A5837090319A22CDF = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/NativeRenderer.swift";
+			path = "renderer/NativeRenderer.swift";
+			sourceTree = "<group>";
+		};
+		51119ADDD46D3B76174244F1 = {
+			isa = PBXBuildFile;
+			fileRef = 4B1722C33528772C1BF1B4F7;
+		};
+		54926C467F6148A1F2006973 = {
+			isa = PBXBuildFile;
+			fileRef = E010D017B3D0FA1629BC2A55;
+		};
+		55E053A502C060461AB60269 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/TickClock.swift";
+			path = "core/physics/TickClock.swift";
+			sourceTree = "<group>";
+		};
+		56BC8C40B36C6897DD52F878 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/rail/CanyonRailContact.swift";
+			path = "core/physics/rail/CanyonRailContact.swift";
+			sourceTree = "<group>";
+		};
+		573DB0E819201D49C9A20481 = {
+			isa = PBXBuildFile;
+			fileRef = 6242E619ACC31C355F692F27;
+		};
+		59B1EAC58CC418DF56073176 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/tires/PassTires.swift";
+			path = "core/physics/tires/PassTires.swift";
+			sourceTree = "<group>";
+		};
+		5A9B8B2B99ADFC449413E481 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C2473E515024614E403B8B9 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (37AC70D81DF33A3C4A57344E, 7875C15D1B7C0A6B85EF8A70, 6C8B20F62ED36471BA1A954A, 24E38C1DCAC74E8C1038F7F7, D97E399766FA5A9FF8555D0F, C4A42D078A3C589EBFC7D7AA, ED310A1B5A2BAE6E0ADC6975, 54926C467F6148A1F2006973, 04F3B39C1208EFBBA503C426,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DDB954910A4683B33F9441F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/materials/ZxcMaterialMetal.swift";
+			path = "renderer/materials/ZxcMaterialMetal.swift";
+			sourceTree = "<group>";
+		};
+		6126E8921D7F41079D06C87F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/MetalGeometry.swift";
+			path = "renderer/MetalGeometry.swift";
+			sourceTree = "<group>";
+		};
+		6242E619ACC31C355F692F27 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/materials/ZxcMaterialShaders.metal";
+			path = "renderer/materials/ZxcMaterialShaders.metal";
+			sourceTree = "<group>";
+		};
+		6301BCEDCECB2ADA130C6126 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/Playback.swift";
+			path = "core/Playback.swift";
+			sourceTree = "<group>";
+		};
+		68019135907A222FFFCEBBB4 = {
+			isa = PBXBuildFile;
+			fileRef = FF99621CB40BC962C04201E0;
+		};
+		681C948D238C526E9E3424E0 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = "HighwayNative.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		6C8B20F62ED36471BA1A954A = {
+			isa = PBXBuildFile;
+			fileRef = 4A98583E9C8346B1C3F441F3;
+		};
+		6DE48D71D314A86BAF0F6E4D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/CanyonSceneryData.swift";
+			path = "renderer/scenery/CanyonSceneryData.swift";
+			sourceTree = "<group>";
+		};
+		7003834C6EF076CA7C1E4DEA = {
+			isa = PBXBuildFile;
+			fileRef = BCAE72FDDB06D958EEC4BEE1;
+		};
+		751F770A9039CC5482B63CB5 = {
+			isa = PBXBuildFile;
+			fileRef = F3BACB59C111EEFCBB9BB2C7;
+		};
+		75F770B735CECF88DBFFC17E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/scenery/CanyonScenery.json";
+			path = "renderer/scenery/CanyonScenery.json";
+			sourceTree = "<group>";
+		};
+		762FD9194006BF7D86FC4D5E = {
+			isa = PBXBuildFile;
+			fileRef = 56BC8C40B36C6897DD52F878;
+		};
+		76F7D8C2F8F442A14D9E9398 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/session/PassSessionData.generated.swift";
+			path = "core/physics/session/PassSessionData.generated.swift";
+			sourceTree = "<group>";
+		};
+		7875C15D1B7C0A6B85EF8A70 = {
+			isa = PBXBuildFile;
+			fileRef = 0B95041796799ECC3326D44F;
+		};
+		7A33F65FA279F90784DA43D9 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/integration/PassMotion.swift";
+			path = "core/physics/integration/PassMotion.swift";
+			sourceTree = "<group>";
+		};
+		7E20A87AC4C9F27F4ADE8EDE = {
+			isa = PBXBuildFile;
+			fileRef = D242084239074409DB8E519B;
+		};
+		7F603239EF4A694F773E71DA = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/full/CanyonFullSceneryMetal.swift";
+			path = "renderer/scenery/full/CanyonFullSceneryMetal.swift";
+			sourceTree = "<group>";
+		};
+		818871D0B0DEBCE9E68685B7 = {
+			isa = PBXBuildFile;
+			fileRef = AD0EFB5287ED890AD4031BED;
+		};
+		81AA08E5548E7380A4D6123C = {
+			isa = PBXBuildFile;
+			fileRef = ED63C9F363FC73F0AFBCD9DC;
+		};
+		833FB865CFEB6490AC345CBB = {
+			isa = PBXBuildFile;
+			fileRef = 6301BCEDCECB2ADA130C6126;
+		};
+		8534F6F4A8315416FFF04A34 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/PassDrivetrain.swift";
+			path = "core/physics/PassDrivetrain.swift";
+			sourceTree = "<group>";
+		};
+		85DA2D15949A4A5E8E3F2BE3 = {
+			isa = PBXBuildFile;
+			fileRef = F4C7A48E811CB331B9CA8700;
+		};
+		88194D7FE9DA5E45F6EB3C71 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/surface/NativeArrowTouchSurface.swift";
+			path = "platform/input/surface/NativeArrowTouchSurface.swift";
+			sourceTree = "<group>";
+		};
+		8D6AD6759F149C3F1C2E2F86 = {
+			isa = PBXBuildFile;
+			fileRef = DDCF5E0D3E0AEC68F7EEB469;
+		};
+		8E73A41637F40595F64879AA = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; };
+			name = "Release";
+		};
+		8E8E3B48319754B298F39600 = {
+			isa = PBXBuildFile;
+			fileRef = 23F44AA466BD62366D13806A;
+		};
+		900C520359EDB55FE78AA8B2 = {
+			isa = PBXBuildFile;
+			fileRef = 4E97B18A5837090319A22CDF;
+		};
+		91173C4C7CA796D3C1842465 = {
+			isa = PBXBuildFile;
+			fileRef = 2EE9D43BDCA8E77EABF1AAA3;
+		};
+		94C32509B578FD63058AF370 = {
+			isa = PBXBuildFile;
+			fileRef = C97944858210FBE8DBA58FE1;
+		};
+		951DDECB505D289B8BC956E6 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9778F843B2D675BF87649AF1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/full/CanyonFullSceneryData.swift";
+			path = "renderer/scenery/full/CanyonFullSceneryData.swift";
+			sourceTree = "<group>";
+		};
+		9C47DAA43FA428DFABB8E0D6 = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			name = "renderer/scenery/full/CanyonFullScenery.bin";
+			path = "renderer/scenery/full/CanyonFullScenery.bin";
+			sourceTree = "<group>";
+		};
+		9C86F329C5384DC07B3B82E5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/frame/GroundedRideFrameAdapter.swift";
+			path = "core/physics/frame/GroundedRideFrameAdapter.swift";
+			sourceTree = "<group>";
+		};
+		9D69D7A06629F366D68E6848 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9D750B02884D28328A7A52A0 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/surface/ArrowSurfaceLayout.swift";
+			path = "platform/input/surface/ArrowSurfaceLayout.swift";
+			sourceTree = "<group>";
+		};
+		A125C763F289251E9F8B5A92 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/NativeRendererMath.swift";
+			path = "renderer/NativeRendererMath.swift";
+			sourceTree = "<group>";
+		};
+		A4A8E2EE5E693C25F3B7B89B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/StockPassData.generated.swift";
+			path = "core/physics/StockPassData.generated.swift";
+			sourceTree = "<group>";
+		};
+		A509E602D6181784D870F4F1 = {
+			isa = PBXBuildFile;
+			fileRef = 9C86F329C5384DC07B3B82E5;
+		};
+		A574A1A853CFE8F568182B45 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/LandscapeArrowData.generated.swift";
+			path = "platform/input/LandscapeArrowData.generated.swift";
+			sourceTree = "<group>";
+		};
+		A7B57EA8447E66DCF1517ED9 = {
+			isa = PBXBuildFile;
+			fileRef = F85976782EC3414170CDB9BC;
+		};
+		A8FE9A05ADFB6A88EF4A4AAA = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/CanyonScenery.swift";
+			path = "renderer/scenery/CanyonScenery.swift";
+			sourceTree = "<group>";
+		};
+		AD0EFB5287ED890AD4031BED = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/assists/PassAssistData.generated.swift";
+			path = "core/physics/assists/PassAssistData.generated.swift";
+			sourceTree = "<group>";
+		};
+		AD2DCDD5CC421FA168663534 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (DAD7A400A156087BD4269E59, B5CE7DC497E70AA9BFAFBB4D,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B396055A29657E8A04CC9549 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/assets/materials/ZxcMobile.materials.json";
+			path = "renderer/assets/materials/ZxcMobile.materials.json";
+			sourceTree = "<group>";
+		};
+		B4D436D95D61CEA854365FC7 = {
+			isa = PBXBuildFile;
+			fileRef = 6DE48D71D314A86BAF0F6E4D;
+		};
+		B5CE7DC497E70AA9BFAFBB4D = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype.UITests"; PRODUCT_NAME = "HighwayNativePracticeUITests"; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = "HighwayNative"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"; };
+			name = "Release";
+		};
+		B8EB4DC6EE71CC2FBFD201B8 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype"; PRODUCT_NAME = "HighwayNative"; INFOPLIST_FILE = "platform/Info.plist"; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = "1"; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HIGHWAY_RESTRICTED_PRACTICE"; };
+			name = "Debug";
+		};
+		B9E7F2871A3402983868AFC8 = {
+			isa = PBXGroup;
+			children = (681C948D238C526E9E3424E0, 432D9B33622BE9BDF52F97C1,);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		BAE52916B5683ACC71AB6308 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/ride/GroundedZxcSportLab.swift";
+			path = "core/physics/ride/GroundedZxcSportLab.swift";
+			sourceTree = "<group>";
+		};
+		BB93BAC4C4DD0E30183B46B5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/live/vehicle/ZxcLiveVehicleMetal.swift";
+			path = "renderer/live/vehicle/ZxcLiveVehicleMetal.swift";
+			sourceTree = "<group>";
+		};
+		BBB8978657CE434652F20312 = {
+			isa = PBXBuildFile;
+			fileRef = 5DDB954910A4683B33F9441F;
+		};
+		BCAE72FDDB06D958EEC4BEE1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/HighwayNativeApp.swift";
+			path = "platform/HighwayNativeApp.swift";
+			sourceTree = "<group>";
+		};
+		BE4B941D9F9D19D86A966321 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD2DCDD5CC421FA168663534;
+			buildPhases = (391D6E29A36AD7C001A81C1E, 9D69D7A06629F366D68E6848, 5A9B8B2B99ADFC449413E481,);
+			buildRules = ();
+			dependencies = (1C137E0E56561C92C590D38F,);
+			name = "HighwayNativePracticeUITests";
+			productName = "HighwayNativePracticeUITests";
+			productReference = 432D9B33622BE9BDF52F97C1;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C1E9827DB735CA9BAA54A540 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A807E8A027297B0B93701FB;
+			buildPhases = (D626F04DF571B9BB2451CBFE, 951DDECB505D289B8BC956E6, 5C2473E515024614E403B8B9,);
+			buildRules = ();
+			dependencies = ();
+			name = "HighwayNative";
+			productName = "HighwayNative";
+			productReference = 681C948D238C526E9E3424E0;
+			productType = "com.apple.product-type.application";
+		};
+		C29AA1C48DDD31D06729F573 = {
+			isa = PBXBuildFile;
+			fileRef = 07C62F823DF6C4FB77527D62;
+		};
+		C4A42D078A3C589EBFC7D7AA = {
+			isa = PBXBuildFile;
+			fileRef = 75F770B735CECF88DBFFC17E;
+		};
+		C58DED08C72E2D1B7E6EF638 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/PlaybackGate.swift";
+			path = "platform/PlaybackGate.swift";
+			sourceTree = "<group>";
+		};
+		C69913C7EE4DFDD011BE172F = {
+			isa = PBXGroup;
+			children = (6301BCEDCECB2ADA130C6126, 23F44AA466BD62366D13806A, 8534F6F4A8315416FFF04A34, A4A8E2EE5E693C25F3B7B89B, 55E053A502C060461AB60269, AD0EFB5287ED890AD4031BED, 1D1E5C2F5F9515BC7483007C, 9C86F329C5384DC07B3B82E5, 7A33F65FA279F90784DA43D9, 07C62F823DF6C4FB77527D62, 56BC8C40B36C6897DD52F878, F3BACB59C111EEFCBB9BB2C7, CBD3499BEA121A87A8ADAEF2, BAE52916B5683ACC71AB6308, FF99621CB40BC962C04201E0, 4361B79B98F34BC0D8DAC2A1, 1B99150B62D97CE3C1D60782, 76F7D8C2F8F442A14D9E9398, DDCF5E0D3E0AEC68F7EEB469, F344C9390D217C6339DEF9BF, 59B1EAC58CC418DF56073176, 3477E80BD0BE0D03993FBEC5, 2EE9D43BDCA8E77EABF1AAA3, BCAE72FDDB06D958EEC4BEE1, C58DED08C72E2D1B7E6EF638, A574A1A853CFE8F568182B45, 4B1722C33528772C1BF1B4F7, F4C7A48E811CB331B9CA8700, 9D750B02884D28328A7A52A0, 4E6AA85C6C5BDDC7312C7DDA, 88194D7FE9DA5E45F6EB3C71, F0EEDBC73250B8E4117CEE42, 6126E8921D7F41079D06C87F, 4E97B18A5837090319A22CDF, A125C763F289251E9F8B5A92, 4A5C2E82BED70D45F8500C86, D242084239074409DB8E519B, C97944858210FBE8DBA58FE1, ED63C9F363FC73F0AFBCD9DC, BB93BAC4C4DD0E30183B46B5, 5DDB954910A4683B33F9441F, F85976782EC3414170CDB9BC, 6242E619ACC31C355F692F27, 0532550978B7E3BBFFF4F763, A8FE9A05ADFB6A88EF4A4AAA, 6DE48D71D314A86BAF0F6E4D, 3BF78EF49D3985A05EF375EB, 9778F843B2D675BF87649AF1, 7F603239EF4A694F773E71DA, C999FF44321C97F5A9E0846E, 0B95041796799ECC3326D44F, 4A98583E9C8346B1C3F441F3, 2E43D1B7321585B9F311CF9A, B396055A29657E8A04CC9549, 75F770B735CECF88DBFFC17E, 409D8B3393BB16B8826A5741, E010D017B3D0FA1629BC2A55, 9C47DAA43FA428DFABB8E0D6, 27BED08CDE9688FD8918B640, 19EE50C6AB85DA97F683C656, B9E7F2871A3402983868AFC8,);
+			sourceTree = "<group>";
+		};
+		C97944858210FBE8DBA58FE1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/live/GroundedFullSceneProjection.swift";
+			path = "renderer/live/GroundedFullSceneProjection.swift";
+			sourceTree = "<group>";
+		};
+		C999FF44321C97F5A9E0846E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "core/Fixtures/Slice.json";
+			path = "core/Fixtures/Slice.json";
+			sourceTree = "<group>";
+		};
+		CA46A7B85B118005640D17D2 = {
+			isa = PBXBuildFile;
+			fileRef = 6126E8921D7F41079D06C87F;
+		};
+		CBD3499BEA121A87A8ADAEF2 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/ride/GroundedCanyonRide.swift";
+			path = "core/physics/ride/GroundedCanyonRide.swift";
+			sourceTree = "<group>";
+		};
+		D242084239074409DB8E519B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/live/CanyonLiveCoverage.swift";
+			path = "renderer/live/CanyonLiveCoverage.swift";
+			sourceTree = "<group>";
+		};
+		D24401C4C6EBFF2FDC19EE61 = {
+			isa = PBXBuildFile;
+			fileRef = 4A5C2E82BED70D45F8500C86;
+		};
+		D2CDDE90C59A1CCAC2590D74 = {
+			isa = PBXBuildFile;
+			fileRef = C58DED08C72E2D1B7E6EF638;
+		};
+		D626F04DF571B9BB2451CBFE = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (833FB865CFEB6490AC345CBB, 8E8E3B48319754B298F39600, DC9D1835BF2E65C7628B4012, E09410A9558C7C552CC2BD8F, 3DF232A98A7C6CC13C2F11B6, 818871D0B0DEBCE9E68685B7, F1E07C912F602AF90A4C30E7, A509E602D6181784D870F4F1, E142E46357B8842FE6194872, C29AA1C48DDD31D06729F573, 762FD9194006BF7D86FC4D5E, 751F770A9039CC5482B63CB5, 4362F26D4B128B59122B6A4B, 2AB2E0664EE5C086FD56DE65, 68019135907A222FFFCEBBB4, 0EF022B5C59BAA0D541E8C31, 01DA09A03D90FC11651DEBD5, 057E2858629C9EA4A83269B6, 8D6AD6759F149C3F1C2E2F86, 025990FA49D1D247382970E4, E717B518D99AF4AF38C805C5, 4CF5F5D1BCF473478A86EECC, 91173C4C7CA796D3C1842465, 7003834C6EF076CA7C1E4DEA, D2CDDE90C59A1CCAC2590D74, 17345E98B7841A1684A50039, 51119ADDD46D3B76174244F1, 85DA2D15949A4A5E8E3F2BE3, F36EFA3C5C5045AA32E3830C, 3209EE4AAB872C7DFA286A30, 45A4594AD9E99DA245357DC8, DC9227708632C9FCD9A723EC, CA46A7B85B118005640D17D2, 900C520359EDB55FE78AA8B2, F47B74A21E1091A8F027BE95, D24401C4C6EBFF2FDC19EE61, 7E20A87AC4C9F27F4ADE8EDE, 94C32509B578FD63058AF370, 81AA08E5548E7380A4D6123C, 1CBF004F935375777959D598, BBB8978657CE434652F20312, A7B57EA8447E66DCF1517ED9, 573DB0E819201D49C9A20481, D71536C575B63232C848969D, 47C1AC8E209B401C32A8CB2C, B4D436D95D61CEA854365FC7, 08345A733BAA4F09EBCA0E8C, 4A9582A1BC11E71779718BEE, 02C32F5F73814C7A8E73C7E5,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D71536C575B63232C848969D = {
+			isa = PBXBuildFile;
+			fileRef = 0532550978B7E3BBFFF4F763;
+		};
+		D97E399766FA5A9FF8555D0F = {
+			isa = PBXBuildFile;
+			fileRef = B396055A29657E8A04CC9549;
+		};
+		DAD7A400A156087BD4269E59 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype.UITests"; PRODUCT_NAME = "HighwayNativePracticeUITests"; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = "HighwayNative"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"; };
+			name = "Debug";
+		};
+		DC9227708632C9FCD9A723EC = {
+			isa = PBXBuildFile;
+			fileRef = F0EEDBC73250B8E4117CEE42;
+		};
+		DC9D1835BF2E65C7628B4012 = {
+			isa = PBXBuildFile;
+			fileRef = 8534F6F4A8315416FFF04A34;
+		};
+		DDCF5E0D3E0AEC68F7EEB469 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/suspension/PassSuspension.swift";
+			path = "core/physics/suspension/PassSuspension.swift";
+			sourceTree = "<group>";
+		};
+		E010D017B3D0FA1629BC2A55 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/scenery/full/CanyonFullScenery.json";
+			path = "renderer/scenery/full/CanyonFullScenery.json";
+			sourceTree = "<group>";
+		};
+		E09410A9558C7C552CC2BD8F = {
+			isa = PBXBuildFile;
+			fileRef = A4A8E2EE5E693C25F3B7B89B;
+		};
+		E142E46357B8842FE6194872 = {
+			isa = PBXBuildFile;
+			fileRef = 7A33F65FA279F90784DA43D9;
+		};
+		E717B518D99AF4AF38C805C5 = {
+			isa = PBXBuildFile;
+			fileRef = 59B1EAC58CC418DF56073176;
+		};
+		ECF05C77C52063C1AFBCF77D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (15ED998E66D640A4E98DEC75, 8E73A41637F40595F64879AA,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ED310A1B5A2BAE6E0ADC6975 = {
+			isa = PBXBuildFile;
+			fileRef = 409D8B3393BB16B8826A5741;
+		};
+		ED63C9F363FC73F0AFBCD9DC = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/live/GroundedSceneProjection.swift";
+			path = "renderer/live/GroundedSceneProjection.swift";
+			sourceTree = "<group>";
+		};
+		F0EEDBC73250B8E4117CEE42 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/stage/NativeStageModeCoordinator.swift";
+			path = "platform/stage/NativeStageModeCoordinator.swift";
+			sourceTree = "<group>";
+		};
+		F1E07C912F602AF90A4C30E7 = {
+			isa = PBXBuildFile;
+			fileRef = 1D1E5C2F5F9515BC7483007C;
+		};
+		F344C9390D217C6339DEF9BF = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/suspension/PassSuspensionData.generated.swift";
+			path = "core/physics/suspension/PassSuspensionData.generated.swift";
+			sourceTree = "<group>";
+		};
+		F36EFA3C5C5045AA32E3830C = {
+			isa = PBXBuildFile;
+			fileRef = 9D750B02884D28328A7A52A0;
+		};
+		F3BACB59C111EEFCBB9BB2C7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/rail/StockRailData.generated.swift";
+			path = "core/physics/rail/StockRailData.generated.swift";
+			sourceTree = "<group>";
+		};
+		F47B74A21E1091A8F027BE95 = {
+			isa = PBXBuildFile;
+			fileRef = A125C763F289251E9F8B5A92;
+		};
+		F4C7A48E811CB331B9CA8700 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "platform/input/binding/ZxcSportTouchBinding.swift";
+			path = "platform/input/binding/ZxcSportTouchBinding.swift";
+			sourceTree = "<group>";
+		};
+		F85976782EC3414170CDB9BC = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/materials/ZxcMaterialResource.swift";
+			path = "renderer/materials/ZxcMaterialResource.swift";
+			sourceTree = "<group>";
+		};
+		FC01CEAE33532571A7B40061 = {
+			isa = PBXBuildFile;
+			fileRef = 19EE50C6AB85DA97F683C656;
+		};
+		FF99621CB40BC962C04201E0 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "core/physics/route/CanyonPassRoute.swift";
+			path = "core/physics/route/CanyonPassRoute.swift";
+			sourceTree = "<group>";
+		};
+	};
+	rootObject = 244210E48437B6556980A702;
+}

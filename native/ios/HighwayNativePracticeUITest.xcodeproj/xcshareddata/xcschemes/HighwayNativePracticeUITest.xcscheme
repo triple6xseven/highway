@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="1600" version="1.7">
+  <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C1E9827DB735CA9BAA54A540" BuildableName="HighwayNative.app" BlueprintName="HighwayNative" ReferencedContainer="container:HighwayNativePracticeUITest.xcodeproj"/></BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="BE4B941D9F9D19D86A966321" BuildableName="HighwayNativePracticeUITests.xctest" BlueprintName="HighwayNativePracticeUITests" ReferencedContainer="container:HighwayNativePracticeUITest.xcodeproj"/></BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+    <MacroExpansion><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C1E9827DB735CA9BAA54A540" BuildableName="HighwayNative.app" BlueprintName="HighwayNative" ReferencedContainer="container:HighwayNativePracticeUITest.xcodeproj"/></MacroExpansion>
+    <Testables><TestableReference skipped="NO" parallelizable="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="BE4B941D9F9D19D86A966321" BuildableName="HighwayNativePracticeUITests.xctest" BlueprintName="HighwayNativePracticeUITests" ReferencedContainer="container:HighwayNativePracticeUITest.xcodeproj"/></TestableReference></Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioningEnabled="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C1E9827DB735CA9BAA54A540" BuildableName="HighwayNative.app" BlueprintName="HighwayNative" ReferencedContainer="container:HighwayNativePracticeUITest.xcodeproj"/></BuildableProductRunnable>
+  </LaunchAction>
+</Scheme>

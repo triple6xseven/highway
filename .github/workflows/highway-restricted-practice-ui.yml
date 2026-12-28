@@ -1,0 +1,43 @@
+name: Highway restricted practice actual simulator controls
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-restricted-practice-ui-20261228'
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Recorded project and explicitly flagged test project
+        run: |
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          python3 native/ios/tools/generate_project.py --practice-ui-tests --check
+          xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
+      - name: Actual iPhone simulator touch and mode transitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD/native/ios"
+          udid="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for _,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and x["name"].startswith("iPhone")))' )"
+          trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild -project "$root/HighwayNativePracticeUITest.xcodeproj" -scheme HighwayNativePracticeUITest \
+            -configuration Debug -destination "id=$udid" -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/highway-practice-ui-build" \
+            -resultBundlePath "$RUNNER_TEMP/PracticeUI.xcresult" \
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions test
+      - name: Retain actual XCTest result and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-practice-ui-${{ github.sha }}
+          path: ${{ runner.temp }}/PracticeUI.xcresult
+          if-no-files-found: warn
+          retention-days: 7
