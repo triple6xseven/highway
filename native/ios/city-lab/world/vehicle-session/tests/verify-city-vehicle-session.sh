@@ -7,7 +7,8 @@ physics="$world/../../core/physics"
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/oracle.json" "$tmp/checks"; rmdir "$tmp"' EXIT
 node "$here/generate-session-oracle.mjs" "$tmp/oracle.json" "$@"
-swiftc -O -swift-version 5 -parse-as-library "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
+swiftc -O -swift-version 5 -parse-as-library "$world/vehicle-street-response/CityStreetResponse.swift" \
+  "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
   "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
   "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift" \
   "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift" \
