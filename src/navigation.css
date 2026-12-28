@@ -249,4 +249,8 @@
 @media (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (min-width:550px){
   #options #optionTabs button{min-height:calc(44px / var(--interface-scale,1))}
   #options #close{width:calc(44px / var(--interface-scale,1));height:calc(44px / var(--interface-scale,1))}
+  /* The global press-scale shrinks exact 44px targets even after release
+     during the transform transition. Keep stable hit geometry in short
+     touch Settings; brightness gives feedback without moving the target. */
+  #options :is(#optionTabs button,#close,#pauseButtons button):active{transform:none;filter:brightness(.92)}
 }

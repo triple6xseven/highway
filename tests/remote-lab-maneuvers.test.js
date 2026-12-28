@@ -56,3 +56,32 @@ test('manual burst requires the selected prepared car and freezes simulation aft
     runner.apply(manual);runner.draw(now+=34);runner.stop('Local input');const stopped=renderer.info.render.frame;runner.draw(now+=34);assert.equal(renderer.info.render.frame,stopped);assert.equal(reports.at(-1).status,'aborted')
   }finally{for(let i=0;i<keys.length;i++)if(old[i]===undefined)delete globalThis[keys[i]];else globalThis[keys[i]]=old[i]}
 })
+
+test('standalone mobile maneuver aborts rather than catching up over a capture-sized callback gap',()=>{
+  const keys=['innerWidth','innerHeight','devicePixelRatio'],old=keys.map(k=>globalThis[k])
+  Object.assign(globalThis,{innerWidth:667,innerHeight:308,devicePixelRatio:1})
+  try{
+    const reports=[],renderer={getContext:()=>({isContextLost:()=>false}),info:{render:{frame:0}}}
+    const world={renderer,target:30,adaptationVersion:0,requestCityVisuals:()=>'ready',adapt(){},draw(){renderer.info.render.frame++},
+      report:()=>({resolution:[440,203],renderViewport:[667,308],quality:'eco'})}
+    const runner=createLabDrive({world:()=>world,phone:true,settings:()=>({target:'30'}),
+      receipt:(seq,status,data)=>reports.push({seq,status,data}),progress(){},status(){},build:'test'})
+    runner.apply(cmd('physics',{test:'brake'}))
+    const start=1000
+    for(let i=0;i<=6;i++)runner.draw(start+i*(1000/30))
+    const frames=renderer.info.render.frame
+    runner.draw(start+200+600)
+    assert.equal(runner.stage,'idle')
+    const result=reports.at(-1),d=result.data
+    assert.equal(result.status,'aborted')
+    assert.equal(d.reason,'Interrupted maneuver clock')
+    assert.equal(d.interruptions,1)
+    assert.equal(d.actualTicks,24,'reproduce partial tick count from CI, not a synthetic complete run')
+    assert.equal(d.plannedTicks,720)
+    assert.equal(d.endM,1500.135)
+    assert.equal(renderer.info.render.frame,frames,'no submission after terminal interruption')
+    for(let i=1;i<=5;i++)runner.draw(start+800+i*34)
+    assert.equal(renderer.info.render.frame,frames)
+    assert.equal(reports.length,1,'no automatic retry or second receipt')
+  }finally{for(let i=0;i<keys.length;i++)if(old[i]===undefined)delete globalThis[keys[i]];else globalThis[keys[i]]=old[i]}
+})

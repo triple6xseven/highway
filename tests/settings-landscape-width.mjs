@@ -22,6 +22,27 @@ try{
   const p=await context.newPage(),errors=[]
   p.on('pageerror',e=>errors.push(String(e)))
   const tap=sel=>p.locator(sel).tap()
+  // Exercise active-state CSS deterministically. On Chromium touch,
+  // :active can outlive tap() while its transition recovers. Force the
+  // pseudo-state, without sleeping or disabling press animations.
+  async function pressedBounds(selector){
+    const session=await context.newCDPSession(p),target=p.locator(selector)
+    try{
+      await session.send('DOM.enable');await session.send('CSS.enable')
+      const {root}=await session.send('DOM.getDocument')
+      const {nodeId}=await session.send('DOM.querySelector',{nodeId:root.nodeId,selector})
+      await session.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:['active']})
+      const held=await target.evaluate(async el=>{
+        // Force style resolution before querying its transition list.
+        getComputedStyle(el).transform
+        await Promise.all(el.getAnimations().map(anim=>anim.finished.catch(()=>{})))
+        const b=el.getBoundingClientRect()
+        return {w:b.width,h:b.height,transform:getComputedStyle(el).transform}
+      })
+      await session.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:[]})
+      return held
+    }finally{await session.detach()}
+  }
   await p.goto(url);await p.waitForFunction(()=>window.highwayReport?.().draws>0);await tap('#settings')
   for(const [width,height,scale] of [[568,320,100],[667,375,100],[780,360,110],[896,414,100],[896,414,80],[896,414,110],[1194,500,100],[390,844,100]]){
     await p.setViewportSize({width,height});await tap('#viewTab')
@@ -30,6 +51,11 @@ try{
     // The test uses the real preference handlers. They reflow on change,
     // not every frame, and the stage itself must not zoom.
     await p.waitForFunction(scale=>Number(document.documentElement.dataset.interfaceSize||100)===scale,scale)
+    if(!report&&(width===568||width===896))for(const selector of ['#driveTab','#close']){
+      const held=await pressedBounds(selector)
+      console.log(JSON.stringify({width,height,scale,selector,active:held}))
+      assert(held.h>=43.5&&held.w>=43.5,JSON.stringify({width,height,scale,selector,held}))
+    }
     const rows={width,height,scale,tabs:{}}
     for(const tab of ['drive','controls','camera','view','sound','help']){
       await tap(`#${tab}Tab`)
@@ -74,6 +100,11 @@ try{
   // Exercise pause and confirm the footer remains outside the scroll body.
   await p.setViewportSize({width:896,height:414});await tap('#close');await tap('#arcade')
   await p.waitForFunction(()=>window.highwayReport?.().phase==='drive');await tap('#pause');await tap('#viewTab')
+  if(!report){
+    const held=await pressedBounds('#resume')
+    console.log(JSON.stringify({activeResume:held}))
+    assert(held.h>=43.5&&held.w>=43.5,JSON.stringify(held))
+  }
   const pause=await p.evaluate(()=>{
     const body=document.getElementById('optionBody').getBoundingClientRect(),footer=document.getElementById('pauseButtons'),r=footer.getBoundingClientRect(),turn=document.getElementById('turnPass'),hidden=turn.hidden
     function measure(){return {overflow:footer.scrollWidth-footer.clientWidth,bodyBottom:body.bottom,footerTop:r.top,actions:[...footer.querySelectorAll('button:not([hidden])')].map(e=>{const b=e.getBoundingClientRect();return {id:e.id,w:b.width,h:b.height,hit:e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}})}}
