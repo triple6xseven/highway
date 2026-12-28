@@ -2,9 +2,11 @@
 
 This is an isolated **developer lab**, not a shipping mode. The production
 Canyon Practice and web/WKWebView targets, Xcode project definitions, actions,
-Pages and IPA downloads are unchanged. Only the exact four scoped Helios
-Orbital City tiles `170,171,188,189` (City v4, original source
-`9c9b6057e748332cb172de3b7a96a4158debb9c6`) are currently supported.
+Pages and IPA downloads are unchanged. The existing rendered practice
+scope is four Helios Orbital City tiles `170,171,188,189` (City v4,
+original source `9c9b6057e748332cb172de3b7a96a4158debb9c6`). The
+explicit X26 developer **physics-only** route below adds the six-tile
+X24 source session without enabling an unsupported presentation.
 
 ## Source and ownership
 
@@ -67,7 +69,145 @@ resident decoded height payload (53,792 bytes combined). The stage retires
 both windows. Archive storage, retained caller frames, source textures,
 GPU memory and total process RAM are not included in this number.
 
+## Explicit X26 named source physics-only developer route
+
+This isolated composition begins at the exact reviewed City Dev sandbox
+source `639b6b61391acd40fee18a27c89dfce8ce0398e8`, tree
+`4696088c23cf76729360eddbad5c863f58ee55b9`. The world import is exactly
+49 changed/added owner paths from the X25 local reviewed tree
+`e1da02e77f258cde4778bbe62c129f04ac07583c` (all 33 original canonical
+compile-source SHA pins match). The unrelated streaming qualification
+subtree is not imported. No original physics algorithms, renderer, app
+adapter, Xcode project, package or release workflow are authored here.
+The original `open()` and `.platform/.refuseBroadPhase` default are
+unchanged; even on Apple the named reference lane must be selected by
+an explicit call. The actual Mac Intel X25 world gate and actual arm64
+phone/dual Simulator SDK checks qualified source/world computation, not
+this stage or an ARM physical phone. This stage requires its own separate
+Apple gate before any app use. The prior four-tile extension test extracts
+its exact historical serializer from the reviewed immutable `639b6b6`
+Git object (rather than the now-expanded X24 working-tree generator).
+Its original whole-source SHA and every initial/step serialization
+assertion are unchanged. X25's default tape remains the exact original
+7,444,687-byte SHA `117c17cac1e5a76d651be607ac3f22ebe12dced0b2d9a671b8dcfffdc5f5db05`;
+its resulting 1,850-step extension is byte-identical to the previously
+qualified 12,883,178-byte SHA
+`55b891bb7ece65b3ebebd65cf3c4c598126812274f6b1c460c854845059472b3`.
+The Git history containing the historical generator and original game
+source is required by this test; no substitute serializer is accepted.
+
+The new `openQualifiedLocalRecovery(_:recoveryAssets:)` (CryptoKit) uses
+the fixed, named deterministic `.node24LinuxX64` source math; there is no
+OS-dependent fallback or guard relaxation. Only actual stock ZXC31/Sport/
+clear, original orbital start, and the reviewed six-tile source archive
+plus exact original traffic registry are admitted. Host tests use the
+separate explicit `openQualifiedLocalRecoveryForHost` for the source
+travel recipe starts, not arbitrary caller poses. These are the required
+new immutable resource files, separately pinned by their actual owners:
+
+| Physical source bytes | Length | SHA-256 |
+| --- | ---: | --- |
+| `terrain-west.json` (schema2 `.qualifiedWest`) | 129503 | `f17ff239611eabd97d7ceef571ca8fabcc092ad175f6f329d72f3c4a0cbba8` |
+| `traffic-registry.json` | 65081 | `913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5` |
+
+The original separate `CityStageAssets.world` remains schema1 original
+four-tile visual archive (86421 bytes, SHA-256
+`4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0`).
+The production default package is untouched. A future **separate advanced
+Dev package** must seal these two additional named payloads to the same
+pinned source (regular file/size/hash, no fixtures or unknown files), and
+extend the app target's explicit compile manifest for `CityRecoverTransition`,
+`CityCheckpoint`, `CityGreenStart`, `CityTrafficRegistry`,
+`CityTrafficResponse`, `CityStreetResponse`; importing the reviewed newer
+world requires those dependencies even for the old default. Do not merge
+this isolated stage candidate into a current Dev app build without this
+separate compile-list ownership and actual Apple verification. No source
+fixture/tape is copied to runtime.
+
+There is exactly one actual private `CityVehicleSession`, with the
+qualified tower/street/traffic/GreenStart/checkpoint/Recover policies.
+It holds at most four decoded physical heights from six archived IDs
+`169,170,171,187,188,189`. For each next **real fixed tick** it applies
+existing X24 source hysteresis, west `[169,170,187,188]` if x<-105;
+east `[170,171,188,189]` if x>-95; existing window otherwise. No current
+camera/view/cache input can select physical tiles or step physics. The
+separate original visual cache admits only the four authenticated
+legacy tiles and static assets, and retains them solely as a qualified
+resource zone. An in-zone body is not proof of camera, traffic, tower,
+vehicle pose or dynamic prop coverage. `CityStageReadout` separately
+exposes the actual `physicsTileIDs`, `visualTileIDs`, height payloads,
+qualification and explicit `visualAvailability`:
+
+* `.qualifiedFourTile`: old legacy path only;
+* `.unavailableOutsideQualifiedZone`: advanced actual body outside old
+  four visual tiles;
+* `.unavailableAdvancedDynamics`: advanced body inside old visual
+  scope, but no independently qualified advanced scene composition;
+* `.retired`: both cache leases revoked.
+
+The advanced stage is thus **physics-only even inside** the retained
+visual zone, intentionally never returning a `CityStageFrame`, creating
+Chase/vehicle/Metal owners or running any `withAccepted...` visual read.
+No old frame, stale material, fallback black image or hidden warm-up is
+admitted. No physical pause or tile choice is inferred from this readout.
+A future app must display an explicit unavailable/not-playable state,
+not leave the previous surface visible or imply qualified advanced
+visuals. Physical snapshot/patch/history is atomic on a refused step;
+an already-successful physical window admission may be retained and is
+reported separately, never presented as a committed car/body transition.
+
+`recoveryPoint(run:)` is the current native owner's read-only selection;
+its opaque `CityStageRecoveryReceipt` binds actual native receipt, stage
+identity, epoch and run. It cannot change tiles or fabricate a safe
+point because of a missing source safety center/gradient. Apply `recover`
+with that exact receipt and current running token; the same native
+session and lease perform the original X24 commit. No owner replacement,
+clock/odometer/fuel reset, catch-up, stale input, UI/visual reset used as
+physics, or fake step. The successful action cuts the stage run/timer
+remainder and old frames and enters explicit `.paused(.recovered)`.
+Only explicit `resume()` yields a fresh neutral run. A paused or refused
+stage cannot Recover through an earlier receipt; legacy no-argument
+`recover()` remains unsupported. A distinct explicit `restart()` from
+paused/refused creates a fresh original orbital owner in the **same**
+selected policy; it cannot masquerade as Recover. Unsupported source
+terrain/contact/ridge/flight/LineLock remains a refusal.
+
+Reproduce the X26 stage host gate using the exact X25 canonical artifact
+and source authority oracle from the separate native authority owner:
+
+```sh
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh \
+  --qualified-recover-host /path/to/x25-canonical /path/to/x26-authority-oracle.json
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh \
+  --qualified-recover-negative-controls /path/to/x25-canonical /path/to/x26-authority-oracle.json
+```
+
+The script verifies the fixed 12 X25 file hashes/sizes plus the 2,944,919
+byte X26 actual original source authority fixture SHA-256
+`1c834ed255f2042715a00be41d157e0b865a468bf4fe98de38588517e1a8474b`.
+The source fixture is generated by the independent reviewed owner
+`world/stage-authority-qualification/generate-authority-oracle.mjs`; it
+is not an app input or a new generator in this stage. Real optimized
+native stage feedback takes only raw source controls; an independent
+actual X24 native session compares the entire snapshot on every row.
+The original X25 source-vs-native tests still run unchanged as separate
+canonical gates. The additional X26 fixture verifies actual west body
+tile169 at tick307, original cached Recover target tile170, real before-
+tick233/765 physical window changes, and actual truck recovery at285
+with both centers in visual tile170 but required separate physical
+gradient at x=-121/tile169. The stage must not infer safety from the
+visual zone. Actual exterior and interior advanced render refusals,
+stale/foreign/consumed leases, focus cuts, same-owner preservation,
+fractional timer and held input retirement, explicit restart, and
+missing/unsupported source actions are all exercised. Apple SDK and
+actual ARM device runtime are separate requirements; this test is not
+GPU, app launch, FPS or thermal evidence.
+
 ## Lifecycle and clock
+
+The historical lifecycle rules below describe the unchanged legacy
+rendering route unless the X26 explicit physics-only section above
+states otherwise.
 
 * Opening is genuinely paused at a fresh native session. An explicit Resume
   creates a new opaque process-local run token; controls start neutral. Raw

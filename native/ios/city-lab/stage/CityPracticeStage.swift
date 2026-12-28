@@ -9,7 +9,7 @@ import QuartzCore
 
 /// Developer-only stage contract for the currently qualified fixed-sector
 /// grounded native City session. This is not application or camera readiness.
-enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput,materialUnavailable}
+enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput,materialUnavailable,recovered}
 enum CityStageRefusal:Equatable {
     case street(Int),wall,ridge,flight,lineLock,unavailableTile,invalidNativeState
     case wallCollider(Int),wallRounded(Int),wallMultiple(Int,Int),wallTip(Int),wallProjection,wallGeometry(Int)
@@ -88,10 +88,27 @@ final class CityStageTerminalLatch:@unchecked Sendable {
     var terminal:CityStageCommandCompletion? {lock.lock();defer{lock.unlock()};return result}
 }
 struct CityStageRun:Equatable {fileprivate let token:UUID}
+/// Explicit developer physics policy, independent of the four-tile material
+/// choice and platform OS. The advanced X24 lane is never an auto upgrade.
+enum CityStagePhysicsQualification:Equatable {case legacyFourTile,qualifiedLocalRecovery}
+enum CityStageVisualAvailability:Equatable {
+    case qualifiedFourTile,unavailableAdvancedDynamics,unavailableOutsideQualifiedZone,retired
+}
+/// A read-only native source selection with stage generation authority.
+/// No coordinate/warp API, raw native lease, or mutable owner escapes.
+struct CityStageRecoveryReceipt {
+    fileprivate let stageID,epoch:UUID
+    fileprivate let run:CityStageRun
+    fileprivate let source:CityRecoveryReceipt
+    var selection:CityRecoverySelection {source.selection}
+}
 struct CityStageReadout:Equatable {
     let phase:CityStagePhase
     let snapshot:CitySessionSnapshot
     let towerContactEnabled:Bool
+    let physicsQualification:CityStagePhysicsQualification
+    let physicsTileIDs,visualTileIDs:[Int]
+    let visualAvailability:CityStageVisualAvailability
     // Actual physics and the separate fixed, read-only presentation cache.
     // These are height payload bytes only, not app RAM or GPU resources.
     let physicsHeightBytes,visualHeightBytes:Int
@@ -160,6 +177,12 @@ struct CityStageAssets {
     let palmPackageRoot:URL
     let terrainManifest,terrainVertices,terrainIndices,terrainVertexShader,terrainFragmentShader:Data
 }
+/// Separate immutable authenticated X24 physical resources. The old
+/// CityStageAssets.world remains the original four-tile *visual* witness.
+/// Neither bytes nor a profile are selected based on the operating system.
+struct CityStageQualifiedRecoveryAssets {
+    let world,trafficRegistry:Data
+}
 
 /// One main-actor native feedback owner; one action/clock epoch per explicit
 /// Resume, no hidden callback debt and no source-state imports. The qualified
@@ -171,7 +194,20 @@ struct CityStageAssets {
     static let maxCallbackGap=Double(maxTicksPerCallback)*TickClock.stepSeconds
     private static let neutral=PassAssistCommand(steer:0,throttle:0,brake:0,handbrake:0,nitro:false)
     private let stageID=UUID()
+    /// Original fixed visual archive (and legacy physical archive).
     private let archive:CityTileArchive
+    /// Separate authenticated physical archive/registry ONLY for the named
+    /// X24 route. This value never creates another session or visual cache.
+    private struct RecoveryResources {
+        let archive:CityTileArchive
+        let registry:CityTrafficRegistry
+        init(_ assets:CityStageQualifiedRecoveryAssets)throws {
+            archive=try CityTileArchive(data:assets.world,scope:.qualifiedWest)
+            registry=try CityTrafficRegistry(data:assets.trafficRegistry)
+        }
+    }
+    private let recoveryResources:RecoveryResources?
+    private static let westPhysicsTiles=[169,170,187,188]
     private let trig:PassReferenceTrig
     private let wallPolicy:CitySessionWallPolicy
     /// Immutable stage selection, retained across explicit fresh Restart.
@@ -303,6 +339,23 @@ struct CityStageAssets {
             try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
         }
     }
+    /// Explicit non-shipping named source reference lane. The original
+    /// platform open() remains the only existing default app entrypoint.
+    /// X25 qualified this implementation on actual Linux/Mac Intel and
+    /// Apple SDKs, not an actual ARM iPhone runtime or advanced visuals.
+    static func openQualifiedLocalRecovery(_ a:CityStageAssets,recoveryAssets:CityStageQualifiedRecoveryAssets,
+                                          scope:CityVehicleSupportScope = .stockZxcSportClear)throws->CityPracticeStage {
+        guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
+        let digest:(Data)throws->String={SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()}
+        try checkResources(a,digest:digest)
+        let physical=try RecoveryResources(recoveryAssets)
+        let terrain=try CityTerrainPack.decode(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
+                                              vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader)
+        return try .init(a,terrain:terrain,start:.orbital,trig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,
+                         liveMaterialQualification:.sampledChase,recoveryResources:physical,chaseDigest:digest){
+            try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
+        }
+    }
     #endif
     #if HIGHWAY_CITY_STAGE_HOST_ONLY
     // Only the explicit host gate can request independent developer probe
@@ -331,19 +384,62 @@ struct CityStageAssets {
                                                terrain:terrain,streamDigest:streamDigest,digest:digest)
         }
     }
+    /// Explicit source travel starts are available only in the host gate.
+    /// The named profile is fixed here, never a caller-selected platform
+    /// substitution, including when tests run on actual Darwin.
+    static func openQualifiedLocalRecoveryForHost(_ a:CityStageAssets,recoveryAssets:CityStageQualifiedRecoveryAssets,
+                            start:CitySessionStart = .orbital,scope:CityVehicleSupportScope = .stockZxcSportClear,
+                            streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping (Data)throws->String)throws->CityPracticeStage {
+        guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
+        try checkResources(a,digest:digest)
+        let physical=try RecoveryResources(recoveryAssets)
+        let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
+                                                     vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
+        return try .init(a,terrain:terrain,start:start,trig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,
+                         liveMaterialQualification:.sampledChase,recoveryResources:physical,chaseDigest:digest){
+            try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,
+                                               terrain:terrain,streamDigest:streamDigest,digest:digest)
+        }
+    }
     #endif
+    private static func makeSession(archive:CityTileArchive,start:CitySessionStart,trig:PassReferenceTrig,
+                                    wallPolicy:CitySessionWallPolicy,recovery:RecoveryResources?)throws->CityVehicleSession {
+        guard let recovery else{return try CityVehicleSession(archive:archive,start:start,referenceTrig:trig,wallPolicy:wallPolicy)}
+        guard trig == .node24LinuxX64,wallPolicy == .qualifiedTowerFaces else{throw CityStageError.unsupportedScope}
+        // Same initial source cohort as the exact X24 source tests. Only
+        // Orbital is exposed by the Apple developer entrypoint; these two
+        // alternate west starts exist for the original source host tape.
+        let tiles=start == .trafficOncomingPass || start == .towerGraded ? westPhysicsTiles:CityTileGrid.scopeIDs
+        return try CityVehicleSession(archive:recovery.archive,start:start,tiles:tiles,capacity:4,
+            referenceTrig:trig,wallPolicy:wallPolicy,streetPolicy:.qualifiedLocalProps,
+            trafficPolicy:.qualifiedLocal(recovery.registry),greenStartPolicy:.qualifiedLocalStock,
+            checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock)
+    }
     private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy,
-                 liveMaterialQualification:CityStageLiveQualification,chaseDigest:@escaping (Data)throws->String,install:(CityFrameBinding)throws->CityVisualReplay)throws {
+                 liveMaterialQualification:CityStageLiveQualification,recoveryResources:RecoveryResources?=nil,
+                 chaseDigest:@escaping (Data)throws->String,install:(CityFrameBinding)throws->CityVisualReplay)throws {
         let archive=try CityTileArchive(data:a.world)
-        let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig,wallPolicy:wallPolicy)
+        let session=try Self.makeSession(archive:archive,start:start,trig:trig,wallPolicy:wallPolicy,recovery:recoveryResources)
         try session.pause(lease:session.lease)
         let binding=try CityFrameBinding(archive:archive,placementWitness:a.placement)
         let lease=binding.worldCache.begin()
         guard let window=try binding.worldCache.admit(CityTileGrid.scopeIDs,lease:lease),
-              window.tileIDs==session.tileIDs else{throw CityStageError.invalidResource}
+              window.tileIDs==CityTileGrid.scopeIDs,
+              recoveryResources != nil || window.tileIDs==session.tileIDs else{throw CityStageError.invalidResource}
         try terrain.verifySharedHeights(window:window)
         let replay=try install(binding)
-        let b=session.snapshot.pose.body,pose=CityFramePose(tick:0,x:b.x,y:b.altitude,z:b.z,heading:b.azimuth)
+        let pose:CityFramePose
+        if recoveryResources != nil {
+            // Authenticate static four-tile authored geometry using its
+            // own exact source orbital spawn, not the unrelated advanced
+            // physical pose (which might be in a western-only tile). This
+            // is only the private resource witness, never a presented frame.
+            let spawn=archive.spawn
+            pose = .init(tick:0,x:spawn.x,y:try window.baseHeight(x:spawn.x,z:spawn.z),z:spawn.z,heading:spawn.heading)
+        }else{
+            let b=session.snapshot.pose.body
+            pose = .init(tick:0,x:b.x,y:b.altitude,z:b.z,heading:b.azimuth)
+        }
         guard let physical=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:[:]),
               physical.physicalPalms.count==12 else{throw CityStageError.invalidResource}
         fullVisibility=Dictionary(uniqueKeysWithValues:physical.physicalPalms.map{($0.id,100.0)})
@@ -351,7 +447,7 @@ struct CityStageAssets {
         // lane only. No pose binding for the host-only x15 tower policy,
         // even at a seemingly clear pre-contact tick.
         let vehicle=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:session,lease:session.lease):nil
-        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.liveMaterialQualification=liveMaterialQualification;self.session=session;self.vehiclePose=vehicle
+        self.archive=archive;self.recoveryResources=recoveryResources;self.trig=trig;self.wallPolicy=wallPolicy;self.liveMaterialQualification=liveMaterialQualification;self.session=session;self.vehiclePose=vehicle
         self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
         #if HIGHWAY_CITY_CHASE_VIEW
         self.chaseDigest=chaseDigest
@@ -360,11 +456,29 @@ struct CityStageAssets {
         if liveMaterialQualification == .canonicalFourTileChase{chaseLane = .live}
         #endif
     }
+    private var visualAvailability:CityStageVisualAvailability {
+        guard phase != .retired else{return .retired}
+        guard recoveryResources != nil else{return .qualifiedFourTile}
+        let b=session.snapshot.pose.body
+        guard let center=try? CityTileGrid.owner(b.x,b.z),visualWindow?.tileIDs.contains(center)==true else{return .unavailableOutsideQualifiedZone}
+        // Original dynamic traffic/street/tower scene and advanced vehicle
+        // pose cut have not been independently source/GPU-qualified. Even
+        // an in-zone clear center cannot authenticate such a visual frame.
+        return .unavailableAdvancedDynamics
+    }
     var readout:CityStageReadout {
         .init(phase:phase,snapshot:session.snapshot,towerContactEnabled:wallPolicy == .qualifiedTowerFaces,
+              physicsQualification:recoveryResources == nil ? .legacyFourTile:.qualifiedLocalRecovery,
+              physicsTileIDs:session.tileIDs,visualTileIDs:visualWindow?.tileIDs ?? [],visualAvailability:visualAvailability,
               physicsHeightBytes:session.residentHeightBytes,
               visualHeightBytes:visualWindow?.residentHeightBytes ?? 0)
     }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    /// Test-only identity witness; no mutable session or lease operations
+    /// are exposed. A Recover must not replace the actual physical owner.
+    var physicalOwnerForHost:ObjectIdentifier {ObjectIdentifier(session)}
+    var physicalLeaseForHost:CityTileLease {session.lease}
+    #endif
     #if HIGHWAY_CITY_CHASE_VIEW
     /// Read-only current scene visual clock, including the one consumed
     /// interval at a genuine unsupported-material boundary. No new sample.
@@ -444,7 +558,8 @@ struct CityStageAssets {
             }
         }
         if (error as? CityControlsError) == .unsupportedLineLock{return .lineLock}
-        if (error as? CityTileError) == .unavailableTile{return .unavailableTile}
+        if (error as? CityTileError) == .unavailableTile || (error as? CitySessionError) == .missingTrafficTerrain ||
+            (error as? CityCheckpointError) == .missingTerrain{return .unavailableTile}
         return .invalidNativeState
     }
     /// Only actual successfully committed session ticks are reflected in
@@ -486,23 +601,58 @@ struct CityStageAssets {
         let batch=raw // one immutable raw value for every due tick
         var done=0
         for _ in 0..<due {
-            do{_=try session.step(batch,lease:session.lease);done+=1}
-            catch{freeze(.refused(refusal(error)));return .init(due:due,committed:done,discarded:due-done,readout:readout)}
+            do {
+                // The exact source-qualified hysteresis from X24 applies
+                // per real committed physics tick, BEFORE the next step,
+                // not to camera position or visual residency. A failed
+                // neighbor admission/step never changes committed physics.
+                if recoveryResources != nil {
+                    let x=session.snapshot.pose.body.x
+                    let wanted=x < -105 ? Self.westPhysicsTiles:x > -95 ? CityTileGrid.scopeIDs:session.tileIDs
+                    if wanted != session.tileIDs {_=try session.admit(wanted,lease:session.lease)}
+                }
+                _=try session.step(batch,lease:session.lease);done+=1
+            }catch{freeze(.refused(refusal(error)));return .init(due:due,committed:done,discarded:due-done,readout:readout)}
         }
         if done>0 {invalidateStageFrame()}
         return .init(due:due,committed:done,discarded:0,readout:readout)
     }
-    /// The current source lane cannot recover a genuine collision, flight,
-    /// ridge or any other unsupported state. Do not invent a rescue pose.
+    /// Historical/default lane remains read-only. No implicit Recover
+    /// action, fresh Restart or arbitrary coordinates in either route.
     func recover()throws {throw CityStageError.unsupportedRecovery}
+    /// Observe only the actual current native source selection. A missing
+    /// competitive physical sample is a real refusal, not an invented
+    /// destination or automatic physical/visual cache change.
+    func recoveryPoint(run request:CityStageRun)throws->CityStageRecoveryReceipt? {
+        guard recoveryResources != nil else{throw CityStageError.unsupportedRecovery}
+        guard live(request) else{throw CityStageError.invalidTransition}
+        guard let actual=try session.recoveryPoint(lease:session.lease)else{return nil}
+        return .init(stageID:stageID,epoch:epoch,run:request,source:actual)
+    }
+    /// Apply only the current authenticated receipt to the SAME actual
+    /// native session owner. A successful Recover is an explicit input,
+    /// frame and fixed-clock-remainder cut, not a physical clock rewind,
+    /// fresh owner, automatic resume, speculative draw or hidden reset.
+    @discardableResult func recover(_ receipt:CityStageRecoveryReceipt,run request:CityStageRun)throws->CityStageReadout {
+        guard recoveryResources != nil else{throw CityStageError.unsupportedRecovery}
+        guard live(request),receipt.stageID==stageID,receipt.epoch==epoch,receipt.run==request,
+              session.acceptsRecovery(receipt.source,lease:session.lease)else{throw CityStageError.invalidTransition}
+        _=try session.recover(receipt.source,lease:session.lease)
+        // Once the owner has committed, return actual state even if the
+        // defensive pause transition reports invalidNativeState. Never
+        // throw misleading rollback/success or silently allocate a new owner.
+        freeze(.paused(.recovered))
+        return readout
+    }
     /// Explicit fresh stock start only; never resume a refused unsupported
     /// state or insert a caller's arbitrary position/checkpoint.
     func restart()throws {
         guard !acceptingFrame else{throw CityStageError.invalidTransition}
         switch phase {case .paused,.refused:break;default:throw CityStageError.invalidTransition}
-        let fresh=try CityVehicleSession(archive:archive,referenceTrig:trig,wallPolicy:wallPolicy)
+        let fresh=try Self.makeSession(archive:archive,start:.orbital,trig:trig,wallPolicy:wallPolicy,recovery:recoveryResources)
         try fresh.pause(lease:fresh.lease)
-        guard fresh.tileIDs==visualWindow?.tileIDs else{throw CityStageError.invalidResource}
+        guard visualWindow?.tileIDs==CityTileGrid.scopeIDs,
+              recoveryResources != nil || fresh.tileIDs==visualWindow?.tileIDs else{throw CityStageError.invalidResource}
         let freshPose=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:fresh,lease:fresh.lease):nil
         // Retirement of a visualization cannot retire the physical owner;
         // the real explicit Restart completes its existing native sequence.
@@ -550,7 +700,7 @@ struct CityStageAssets {
     /// fixed overhead acceptance view, show all 12 authored Palm rows, or
     /// intentionally cull all; no pretend interactive camera projection.
     func frame(showPalms:Bool=true,reducedMotion:Bool=false)throws->CityStageFrame? {
-        guard !acceptingFrame,phase != .retired,let window=visualWindow,window.tileIDs==session.tileIDs else{return nil}
+        guard !acceptingFrame,visualAvailability == .qualifiedFourTile,let window=visualWindow,window.tileIDs==session.tileIDs else{return nil}
         let current=readout,p=current.snapshot.pose,b=p.body
         let pose=CityFramePose(tick:UInt64(current.snapshot.ticks),x:b.x,y:b.altitude,z:b.z,heading:b.azimuth)
         // Single qualified authored LOD, exactly the existing oracle's
@@ -566,7 +716,7 @@ struct CityStageAssets {
     private func withBound<T>(_ frame:CityStageFrame,_ body:(CityVisualReplay,CityVisualReplayPlan)throws->T)throws->T? {
         // Old readouts are immutable evidence, never authority after a tick,
         // stage restart, pause/resume, refusal, close or different owner.
-        guard !acceptingFrame,phase != .retired,frame.epoch==epoch,frame.readout==readout else{return nil}
+        guard !acceptingFrame,visualAvailability == .qualifiedFourTile,frame.epoch==epoch,frame.readout==readout else{return nil}
         acceptingFrame=true;defer{acceptingFrame=false}
         return try replay.withAcceptedDraws(frame.plan){_,_,_ in try body(replay,frame.plan)}
     }
