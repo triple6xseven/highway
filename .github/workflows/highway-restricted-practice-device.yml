@@ -1,0 +1,33 @@
+name: Highway restricted practice iOS device candidate
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-restricted-practice-app-draft-20261228'
+permissions:
+  contents: read
+concurrency:
+  group: highway-restricted-practice-device-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device:
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - name: Confirm recorded project remains unchanged
+        run: python3 native/ios/tools/generate_project.py --check
+      - name: Confirm explicit separate Practice project
+        run: python3 native/ios/tools/generate_project.py --restricted-practice --check
+      - name: Compile explicit restricted practice arm64 candidate (unsigned)
+        run: bash native/ios/tools/build_restricted_practice.sh "$RUNNER_TEMP/highway-practice-device"
+      - name: Retain unsigned candidate (not release until controls qualify)
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-practice-device-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/highway-practice-device/Highway-Native-Practice-unsigned.ipa
+            ${{ runner.temp }}/highway-practice-device/SHA256.txt
+            ${{ runner.temp }}/highway-practice-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7

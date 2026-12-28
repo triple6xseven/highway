@@ -12,6 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "HighwayNative.xcodeproj" / "project.pbxproj"
+PRACTICE_OUT = ROOT / "HighwayNativePractice.xcodeproj" / "project.pbxproj"
 
 def ident(label):
     return hashlib.sha256(label.encode("utf-8")).hexdigest()[:24].upper()
@@ -22,17 +23,23 @@ def q(value):
 def ref(label):
     return ident(label)
 
-def source_paths():
+def source_paths(practice=False):
     result = []
+    # Only these source families are activated in the isolated practice
+    # target. The original replay discovery/exclusions stay unchanged.
+    practice_roots = (("core", "physics"), ("platform", "input"), ("platform", "stage"),
+                      ("renderer", "live"), ("renderer", "scenery", "full"))
     for owner in ("core", "renderer", "network", "platform"):
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
-            # Full periodic scene and live camera candidates are host-tested
-            # independently until the interactive target is qualified. Do not
-            # silently link them into the existing recorded-replay product.
-            if rel.parts[:3] == ("renderer", "scenery", "full") or rel.parts[:2] in (
-                ("renderer", "live"), ("core", "tuning"), ("platform", "input"), ("platform", "stage")
-            ):
+            experimental = any(rel.parts[:len(prefix)] == prefix for prefix in practice_roots)
+            if experimental:
+                if practice and path.is_file() and path.suffix in (".swift", ".metal") and not any(
+                    part.lower() in ("tests", "fixtures", "assets", "tools") for part in rel.parts
+                ):
+                    result.append(rel.as_posix())
+                continue
+            if rel.parts[:2] == ("core", "tuning"):
                 continue
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
                 p.lower() in ("tests", "fixtures", "assets", "tools", "physics") for p in rel.parts
@@ -40,18 +47,21 @@ def source_paths():
                 result.append(rel.as_posix())
     return sorted(result)
 
-def resource_paths():
+def resource_paths(practice=False):
     required = ("core/Fixtures/Slice.json", "core/Fixtures/ZxcSlice.json",
                 "renderer/assets/Kaido.json", "renderer/assets/ZxcMobile.json",
                 "renderer/assets/materials/ZxcMobile.materials.json",
                 "renderer/scenery/CanyonScenery.json", "renderer/scenery/CanyonScenery.bin")
+    if practice:
+        required += ("renderer/scenery/full/CanyonFullScenery.json",
+                     "renderer/scenery/full/CanyonFullScenery.bin")
     for path in required:
         if not (ROOT / path).is_file():
             raise SystemExit("Required reference resource missing: " + path)
     return list(required)
 
-def render():
-    sources, resources = source_paths(), resource_paths()
+def render(practice=False):
+    sources, resources = source_paths(practice), resource_paths(practice)
     if not any(path.endswith("HighwayNativeApp.swift") for path in sources):
         raise SystemExit("Missing native app entry point")
     if not any(path.endswith(".metal") for path in sources):
@@ -118,6 +128,8 @@ def render():
             CODE_SIGN_STYLE="Manual", CODE_SIGNING_REQUIRED="NO",
             LD_RUNPATH_SEARCH_PATHS=q("$(inherited) @executable_path/Frameworks"),
         )
+        if practice:
+            target["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = q("$(inherited) HIGHWAY_RESTRICTED_PRACTICE")
         target_configs.append(add("target-config:" + config, isa="XCBuildConfiguration",
                                   buildSettings=mapping(target), name=q(config)))
 
@@ -137,11 +149,13 @@ def render():
     return "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tclasses = {};\n\tobjectVersion = 56;\n\tobjects = {\n" + "\n".join(objects[k] for k in sorted(objects)) + "\n\t};\n\trootObject = " + project + ";\n}\n"
 
 if __name__ == "__main__":
-    text = render()
+    practice = "--restricted-practice" in sys.argv
+    out = PRACTICE_OUT if practice else OUT
+    text = render(practice)
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text() != text:
-            raise SystemExit("Xcode project differs; run tools/generate_project.py")
+        if not out.exists() or out.read_text() != text:
+            raise SystemExit("Xcode project differs; run tools/generate_project.py with the same mode")
     else:
-        OUT.parent.mkdir(parents=True, exist_ok=True)
-        OUT.write_text(text)
-    print(f"{len(source_paths())} native sources, {len(resource_paths())} reference resources")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+    print(f"{len(source_paths(practice))} native sources, {len(resource_paths(practice))} reference resources")
