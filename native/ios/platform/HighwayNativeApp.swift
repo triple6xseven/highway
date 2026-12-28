@@ -147,7 +147,7 @@ private final class StageController: UIViewController {
     private let playPause=UIButton(type:.system),restart=UIButton(type:.system),modeSelector=UIButton(type:.system)
     private var heading:UIStackView!,badge:UIStackView!,metrics:UIStackView!,actions:UIStackView!
     private var headingWidth:NSLayoutConstraint?
-    private var lastDecisecond = -1,lastKmh = -1
+    private var lastDecisecond = -1,lastKmh = -1, lastBacking = false
     private let layoutLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"layout")
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
@@ -319,7 +319,7 @@ private final class StageController: UIViewController {
             candidate.routeName=asset.route.name;candidate.vehicleName=asset.vehicle.name
             candidate.replayDuration=asset.frames.last?.t ?? 0;candidate.replayInitialSpeed=asset.frames.first?.speed ?? 0
             if generation.mode == .zxcSportPractice {
-                let binding=try ZxcSportTouchBinding();candidate.binding=binding
+                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true);candidate.binding=binding
                 guard asset.vehicle.id==binding.vehicleID,asset.vehicle.name==binding.vehicleName else { throw StageSetupFailure.wrongPracticeAsset }
                 let controls=NativeArrowTouchSurface(frame:.zero);candidate.controls=controls
                 view.insertSubview(controls,aboveSubview:metal);pinToStage(controls)
@@ -329,7 +329,7 @@ private final class StageController: UIViewController {
                 candidate.vehicleName="\(binding.vehicleName) · Sport"
                 let initial=binding.snapshot
                 candidate.initialPracticeRide=initial.ride;candidate.initialPracticePose=initial.pose
-                updateTelemetry(seconds:initial.pose.t,speed:initial.pose.speed)
+                updateTelemetry(seconds:initial.pose.t,speed:initial.pose.speed,backing:initial.ride.history.reverseSpeed > 0)
             } else {
                 candidate.renderer=try NativeRenderer(view:metal,asset:asset)
                 guard metal.isPaused,candidate.replayDuration>0 else { throw StageSetupFailure.rendererUnavailable }
@@ -524,7 +524,7 @@ private final class StageController: UIViewController {
         if lock != lastLock { lastLock=lock;binding.refreshPresentation() }
         if !effects.isEmpty {
             apply(effects);binding.refreshPresentation()
-            updateTelemetry(seconds:frame.state.pose.t,speed:frame.state.pose.speed)
+            updateTelemetry(seconds:frame.state.pose.t,speed:frame.state.pose.speed,backing:frame.state.ride.history.reverseSpeed > 0)
             requestFrozenFrame(current)
         }
     }
@@ -538,7 +538,7 @@ private final class StageController: UIViewController {
             if point.seconds >= current.replayDuration { apply(coordinator.recordedFinished(run)) }
         } else if let binding=current.binding {
             let state=binding.snapshot
-            updateTelemetry(seconds:state.pose.t,speed:state.pose.speed)
+            updateTelemetry(seconds:state.pose.t,speed:state.pose.speed,backing:state.ride.history.reverseSpeed > 0)
             binding.refreshPresentation()
         }
     }
@@ -605,7 +605,7 @@ private final class StageController: UIViewController {
         // fresh grid+lease evidence; no extra pause when proof exists.
         if !preserve { binding.pause();state=binding.snapshot }
         lastDecisecond = -1;lastKmh = -1
-        updateTelemetry(seconds:state.pose.t,speed:state.pose.speed)
+        updateTelemetry(seconds:state.pose.t,speed:state.pose.speed,backing:state.ride.history.reverseSpeed > 0)
         apply(coordinator.practiceReset(op,result:NativeStagePracticeResetResult(resetSucceeded:success,atFreshGrid:freshGrid,
             freshDrivingLease:freshLease,observation:observation(binding,state:state))))
         binding.refreshPresentation();requestFrozenFrame(current,force:true)
@@ -794,12 +794,12 @@ private final class StageController: UIViewController {
             bottom:max(local.bottom,window.bottom)+8,right:max(local.right,window.right)+12)
         if view.layoutMargins != inset { view.layoutMargins=inset }
     }
-    private func updateTelemetry(seconds:Double,speed:Double) {
+    private func updateTelemetry(seconds:Double,speed:Double,backing:Bool=false) {
         guard seconds.isFinite,(0...86400).contains(seconds),speed.isFinite,abs(speed)<1000 else { return }
         let ds=Int(seconds*10),kmh=Int((abs(speed)*3.6).rounded())
-        guard ds != lastDecisecond || kmh != lastKmh else { return }
-        lastDecisecond=ds;lastKmh=kmh
-        telemetry.text=String(format:"%d:%02d.%d   ·   %d km/h",ds/600,ds/10%60,ds%10,kmh)
+        guard ds != lastDecisecond || kmh != lastKmh || backing != lastBacking else { return }
+        lastDecisecond=ds;lastKmh=kmh;lastBacking=backing
+        telemetry.text=String(format:"%d:%02d.%d   ·   ",ds/600,ds/10%60,ds%10) + (backing ? "R " : "") + "\(kmh) km/h"
     }
     private func configure(_ button:UIButton,title:String,primary:Bool) {
         var c=UIButton.Configuration.filled()
