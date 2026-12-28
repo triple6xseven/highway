@@ -114,8 +114,19 @@ enum RidePrecisionProbe {
     static func seeded(_ previous: GroundedRideSnapshot, _ step: Step, _ configuration: GroundedPassConfiguration,
                        _ route: CanyonPassRoute, _ rail: CanyonRailContact, index: Int, nativeRoad: Bool,
                        inner: inout Analyzer, final: inout Analyzer) throws {
-        guard step.receipt.disposition == .advanced, let departure = step.receipt.departure,
-              let witness = step.receipt.preRail, let expectedRail = step.receipt.rail else { return }
+        guard let departure = step.receipt.departure else { return }
+        if step.receipt.disposition == .unsupportedReverse, let expected = step.receipt.reverse {
+            let p = previous.ground.motion, c = step.command, dt = TickClock.stepSeconds
+            let backing = p.v < 0.25 && c.brake > 0.55 && c.throttle == 0 && c.handbrake == 0
+            let hold = backing ? previous.history.reverseHold + dt : 0
+            let target = hold > 0.38 ? 5 * c.brake : 0
+            let last = previous.history.reverseSpeed
+            let speed = max(0, last + max(-10 * dt, min(4 * dt, target - last)))
+            let witness = GroundedRideReverseWitness(hold: hold, speed: speed, station: p.s, wouldReverse: speed > 0 && p.s > 0)
+            inner.compare(witness,expected,tick:index,path:"inner.reverseGate")
+            final.compare(witness,expected,tick:index,path:"final.reverseGate")
+            return
+        }
         var innerStep = try GroundedPassSession(vehicleID: previous.ground.vehicleID, configuration: configuration, initial: previous.ground)
         var clock = project(previous.ground, previous.history)
         try rail.advanceImpactClock(state: &clock)
@@ -123,6 +134,16 @@ enum RidePrecisionProbe {
         let road = GroundedPassRoad(curvature:context.curvature,slope:context.grade,vertical:context.vertical,
                                     grip:1,crossSlope:context.crossSlope,impact:clock.body.impact,railGap:clock.body.railGap)
         _ = try innerStep.step(command:step.command,road:road)
+        if step.receipt.disposition == .unsupportedTakeoff, let expected = step.receipt.takeoff {
+            let speed = innerStep.state.motion.v, support = innerStep.state.suspension.support
+            let witness = GroundedRideTakeoffWitness(speed:speed,departureVertical:context.vertical,support:support,
+                wouldLiftOff:speed>19 && context.vertical*speed*speed < -1.08*PassSuspension.gravity && support<0.3)
+            inner.compare(witness,expected,tick:index,path:"inner.takeoffGate")
+            final.compare(witness,expected,tick:index,path:"final.takeoffGate")
+            return
+        }
+        guard step.receipt.disposition == .advanced, let witness = step.receipt.preRail,
+              let expectedRail = step.receipt.rail else { throw Failure("Unexpected source-seeded disposition") }
         // Original pre-rail witness supplies motion/rates. Other component
         // fields are unchanged by source rail/award (checked by generator).
         var expectedInner = step.expected.ground
@@ -143,12 +164,25 @@ enum RidePrecisionProbe {
         final.compare(projected.hits,step.expected.history.hits,tick:index,path:"final.hits")
     }
 
-    static func main() throws {
-        guard CommandLine.arguments.count == 2 else { throw Failure("usage: ride-precision oracle.json") }
-        let vectors = try JSONDecoder().decode(Vectors.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
-        guard let trace = vectors.scenarios.first(where: { $0.vehicleID == 1 && $0.handling == "pro" && $0.kind == "rail-scrapes" }) else {
-            throw Failure("missing original failed trace")
+    struct Kinematics {
+        var worldPosition = 0.0, worldVelocity = 0.0, circularYaw = 0.0
+        var maxYawCommand = 0
+        mutating func record(_ actual: PassMotionState, _ expected: PassMotionState, route: CanyonPassRoute, index: Int) throws {
+            let a = try route.point(at:actual.s,lateral:actual.x), e = try route.point(at:expected.s,lateral:expected.x)
+            let ah = try route.heading(at:actual.s), eh = try route.heading(at:expected.s)
+            let dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z
+            worldPosition = max(worldPosition, sqrt(dx*dx+dy*dy+dz*dz))
+            let avx = actual.v*sin(ah)+actual.vx*cos(ah), avz = -actual.v*cos(ah)+actual.vx*sin(ah)
+            let evx = expected.v*sin(eh)+expected.vx*cos(eh), evz = -expected.v*cos(eh)+expected.vx*sin(eh)
+            worldVelocity = max(worldVelocity,hypot(avx-evx,avz-evz))
+            let delta = actual.yaw+ah-expected.yaw-eh
+            let yaw = abs(atan2(sin(delta),cos(delta)))
+            if yaw>circularYaw { circularYaw=yaw;maxYawCommand=index }
         }
+    }
+
+    static func run(_ trace: Scenario, verbose: Bool) throws {
+        let label = "\(trace.vehicleID)/\(trace.handling)/\(trace.kind)"
         let configuration = try GroundedPassConfiguration(handling:trace.handling,ruleset:GroundedPassConfiguration.ruleset,
                                                             scope:"standalone-pass",stock:true,resolvedRailHistory:true)
         let route = try CanyonPassRoute(mode:configuration.drivetrainMode)
@@ -156,30 +190,75 @@ enum RidePrecisionProbe {
         var ride = try GroundedCanyonRide(vehicleID:trace.vehicleID,configuration:configuration)
         var cumulative = Analyzer(name:"cumulative"), sourceInner = Analyzer(name:"source-seeded-inner"), sourceFinal = Analyzer(name:"source-seeded-final")
         var roadInner = Analyzer(name:"native-road-seeded-inner"), roadFinal = Analyzer(name:"native-road-seeded-final")
-        var previous = trace.initial
+        var previous = trace.initial, nativeStopped = false
+        var attempted = 0, committed = 0, nativeTerminal = GroundedRideDisposition.waiting, terminalIndex = -1
+        var seededCommands = 0, seededErrors = 0, kinematics = Kinematics()
+        var actualContacts: [Int] = [], expectedContacts: [Int] = [], actualHits: [Int] = [], expectedHits: [Int] = []
         let checkpoints: Set<Int> = [0,1,2,3,4,10,25,100,130,200,278,300,346,356,357,358,359,360,375,391,500,700,962]
         for (i,test) in trace.steps.enumerated() {
-            cumulative.tickMaximum = nil
-            let receipt = ride.step(test.command)
-            cumulative.compare(receipt,test.receipt,tick:i,path:"receipt")
-            cumulative.compare(ride.snapshot,test.expected,tick:i,path:"state")
-            if checkpoints.contains(i) {
-                let a = ride.snapshot.ground, e = test.expected.ground
-                print("CHECKPOINT command=\(i) disposition=\(receipt.disposition) torqueDelta=\(a.drivetrain.torque-e.drivetrain.torque) rpmDelta=\(a.drivetrain.rpm-e.drivetrain.rpm) rearWheelDelta=\(a.motion.rearWheel-e.motion.rearWheel) yawDelta=\(a.motion.yaw-e.motion.yaw) vxDelta=\(a.motion.vx-e.motion.vx) sDelta=\(a.motion.s-e.motion.s) max=\(cumulative.tickMaximum?.text ?? "exact")")
+            if test.receipt.rail?.touched == true { expectedContacts.append(i) }
+            if test.receipt.rail?.newHit == true { expectedHits.append(i) }
+            if !nativeStopped {
+                cumulative.tickMaximum = nil
+                let receipt = ride.step(test.command)
+                attempted += 1; nativeTerminal = receipt.disposition; terminalIndex = i
+                cumulative.compare(receipt,test.receipt,tick:i,path:"receipt")
+                cumulative.compare(ride.snapshot,test.expected,tick:i,path:"state")
+                if receipt.disposition == .advanced { committed += 1 }
+                if receipt.rail?.touched == true { actualContacts.append(i) }
+                if receipt.rail?.newHit == true { actualHits.append(i) }
+                // Compare native and source projected positions using the
+                // same exact pinned analytic route on both snapshots.
+                do { try kinematics.record(ride.snapshot.ground.motion,test.expected.ground.motion,route:route,index:i) }
+                catch { cumulative.recordDiscrete("tick=\(i) invalid world projection \(error)") }
+                if verbose && checkpoints.contains(i) {
+                    let a = ride.snapshot.ground, e = test.expected.ground
+                    print("CHECKPOINT command=\(i) disposition=\(receipt.disposition) torqueDelta=\(a.drivetrain.torque-e.drivetrain.torque) rpmDelta=\(a.drivetrain.rpm-e.drivetrain.rpm) rearWheelDelta=\(a.motion.rearWheel-e.motion.rearWheel) yawDelta=\(a.motion.yaw-e.motion.yaw) vxDelta=\(a.motion.vx-e.motion.vx) sDelta=\(a.motion.s-e.motion.s) max=\(cumulative.tickMaximum?.text ?? "exact")")
+                }
+                // Numeric/discrete comparison breaches do NOT stop the
+                // diagnostic. Only a genuinely latched native stop prevents
+                // further cumulative steps; independent seeds still run.
+                if ride.stopReceipt != nil {
+                    nativeStopped = true
+                    if receipt.disposition != test.receipt.disposition {
+                        print("CUMULATIVE STOP \(label) command=\(i) component=\(receipt.component ?? "none")")
+                    }
+                }
             }
-            if receipt.disposition != test.receipt.disposition {
-                print("CUMULATIVE STOP command=\(i) component=\(receipt.component ?? "none")")
-                break
-            }
-            if test.receipt.disposition == .advanced {
+            if test.receipt.disposition != .waiting {
                 do {
                     try seeded(previous,test,configuration,route,rail,index:i,nativeRoad:false,inner:&sourceInner,final:&sourceFinal)
                     try seeded(previous,test,configuration,route,rail,index:i,nativeRoad:true,inner:&roadInner,final:&roadFinal)
-                } catch { print("SEEDED STOP command=\(i) \(error)"); break }
+                    seededCommands += 1
+                } catch { seededErrors += 1; print("SEEDED REFUSAL \(label) command=\(i) \(error)") }
             }
             previous = test.expected
         }
-        for analyzer in [cumulative, sourceInner, sourceFinal, roadInner, roadFinal] { analyzer.summary() }
+        let expectedTerminal = trace.steps.last?.receipt.disposition ?? .invalidCommand
+        let gatePass = cumulative.breaches==0 && cumulative.discrete==0 && attempted==trace.steps.count && nativeTerminal==expectedTerminal
+        print("PANEL \(label) cumulative=\(gatePass ? "PASS" : "FAIL") attempted=\(attempted)/\(trace.steps.count) committed=\(committed) nativeTerminal=\(nativeTerminal) expectedTerminal=\(expectedTerminal) terminalCommand=\(terminalIndex) strictNumericBreaches=\(cumulative.breaches) discrete=\(cumulative.discrete) contacts=\(actualContacts.count)/\(expectedContacts.count) hits=\(actualHits.count)/\(expectedHits.count) contactTimelineSame=\(actualContacts==expectedContacts) hitTimelineSame=\(actualHits==expectedHits) maxWorldPositionM=\(kinematics.worldPosition) maxWorldVelocityMps=\(kinematics.worldVelocity) maxCircularYawRad=\(kinematics.circularYaw) maxYawCommand=\(kinematics.maxYawCommand) seededCommands=\(seededCommands) seededErrors=\(seededErrors)")
+        for analyzer in [cumulative, sourceInner, sourceFinal, roadInner, roadFinal] {
+            if verbose { analyzer.summary() }
+            else {
+                print("PANEL METRIC \(label) \(analyzer.name) samples=\(analyzer.samples) strictNumericBreaches=\(analyzer.breaches) discrete=\(analyzer.discrete) firstStrict=\(analyzer.firstThreshold["strict gate"]?.text ?? "none") firstDiscrete=\(analyzer.firstDiscrete ?? "none") max=\(analyzer.maximum.values.max(by:{$0.magnitude<$1.magnitude})?.text ?? "exact")")
+            }
+        }
+    }
+
+    static func main() throws {
+        let args = CommandLine.arguments
+        guard args.count == 2 || (args.count == 3 && args[2] == "--all") else { throw Failure("usage: ride-precision oracle.json [--all]") }
+        let vectors = try JSONDecoder().decode(Vectors.self,from:Data(contentsOf:URL(fileURLWithPath:args[1])))
+        let all = args.count == 3
+        if all {
+            guard vectors.scenarios.count == 9 else { throw Failure("missing full source panel") }
+            for trace in vectors.scenarios { try run(trace,verbose:false) }
+        } else {
+            guard let trace = vectors.scenarios.first(where: { $0.vehicleID == 1 && $0.handling == "pro" && $0.kind == "rail-scrapes" }) else {
+                throw Failure("missing original failed trace")
+            }
+            try run(trace,verbose:true)
+        }
         print("DIAGNOSTIC ONLY: strict verify-ride.sh unchanged. A numeric/discrete breach is not a parity pass.")
     }
 }

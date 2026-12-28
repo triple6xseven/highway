@@ -16,4 +16,4 @@ swiftc -O -swift-version 5 -parse-as-library \
     "$core/rail/CanyonRailContact.swift" "$core/rail/StockRailData.generated.swift" \
     "$core/session/GroundedPassSession.swift" "$core/session/PassSessionData.generated.swift" \
     "$here/../GroundedCanyonRide.swift" "$here/RidePrecisionProbe.swift" -o "$tmp/ride-precision"
-"$tmp/ride-precision" "$tmp/oracle.json"
+"$tmp/ride-precision" "$tmp/oracle.json" "$@"

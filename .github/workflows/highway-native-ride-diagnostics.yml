@@ -1,9 +1,9 @@
-name: Highway native ride precision diagnostic (not qualification)
+name: Highway native full ride diagnostic and restricted ZXC Sport gate
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'dot/ios-ride-precision-diagnostic-20261228'
+      - 'dot/ios-zxc-sport-restricted-gate-20261228'
 permissions:
   contents: read
 jobs:
@@ -15,5 +15,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Locate cumulative divergence on original exact fixture
-        run: sh native/ios/core/physics/ride/tests/diagnose-ride-precision.sh
+      - name: All nine original cumulative and seeded trajectories (diagnosis only)
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/ride/tests/diagnose-ride-precision.sh --all
+      - name: Restricted ZXC Mobile Sport gate (strict, not global)
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/ride/tests/verify-zxc-sport-lab.sh
+      - name: Restricted lab not linked into current replay app
+        if: ${{ !cancelled() }}
+        run: python3 native/ios/tools/generate_project.py --check
