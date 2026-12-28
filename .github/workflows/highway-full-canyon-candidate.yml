@@ -30,6 +30,11 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Native CPU old and full ribbon geometry
+        if: ${{ !cancelled() }}
         run: sh native/ios/renderer/scenery/full/tests/verify-full-ribbon.sh
+      - name: Full v2 loader and real offscreen Metal comparison
+        if: ${{ !cancelled() }}
+        run: sh native/ios/renderer/scenery/full/tests/verify-full-scene-loader.sh
       - name: Not activated in current replay app
+        if: ${{ !cancelled() }}
         run: python3 native/ios/tools/generate_project.py --check
