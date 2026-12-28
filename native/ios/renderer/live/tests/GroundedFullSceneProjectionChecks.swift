@@ -243,6 +243,46 @@ enum GroundedFullSceneProjectionChecks {
             try second.validateForEncoding(f);try reject{try projection.validateForEncoding(f)};try reject{try second.validateForEncoding(fresh)}
         }
         other=nil;let abandoned=try second.withFrame(drawableWidth:896,drawableHeight:414){_ in 0};try require(abandoned==nil,"render projection retained abandoned input owner")
+        // A separately opt-in upright airborne ride uses actual physical
+        // Nitro touch, never fake pose injection. This tests the real v2
+        // projection through lift, pause, resumed landing and reset.
+        let airBinding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true)
+        let airProjection=try GroundedFullSceneProjection(binding:airBinding,asset:resources)
+        guard let airHandlers=airBinding.attachForHostTest() else {throw Failure.requirement("air host surface")}
+        try ready(airBinding);let airLease=try lease(airBinding)
+        var airRouter=NativeArrowTouchDispatch<Int,GroundedFrameLease>(handlers:airHandlers)
+        try require(airRouter.begin(1,control:.nitro,point:pad),"physical Nitro touch")
+        _=airBinding.frame(at:0,lease:airLease)
+        for n in 1...350 {_=airBinding.frame(at:Double(n)/120,lease:airLease)}
+        let midair=airBinding.snapshot, liftPose=try frame(airProjection)
+        let ap=midair.pose, af=liftPose.pose
+        try require(midair.phase == .driving && ap.airborne && ap.airY>0.1 && abs(ap.airPitch)>0.001 &&
+                    af.committedTick==350 && af.position.y==Float(ap.groundY+ap.airY) &&
+                    af.chassisModel.columns.3.y==af.position.y,"actual committed air height/root translation")
+        let axes=NativeRendererMath.vehicleAxes(yaw:af.worldYaw,road:.init(heading:Float(ap.roadHeading),grade:Float(ap.roadGrade),bank:0))
+        let back=af.chassisModel.columns.2, nose = -SIMD3<Float>(back.x,back.y,back.z)
+        try require(abs(simd_dot(nose,axes.up)-sin(Float(ap.airPitch)))<0.00001 &&
+                    abs(simd_dot(nose,axes.forward)-cos(Float(ap.airPitch)))<0.00001,
+                    "full chassis air pitch (not just sprung body, no double grade)")
+        try require(af.camera.eye==NativeRendererMath.chase(position:af.position,vehicle:axes,aspect:Float(896)/414).eye,
+                    "air pitch must not tilt the chase axes")
+        let airDraw=try render(device:device,library:library,projection:airProjection)
+        try require(airDraw==350 && airBinding.snapshot==midair,"Metal draw mutated live flight")
+        airBinding.pause();let frozenAir=try frame(airProjection)
+        try require(frozenAir.pose.frozen && frozenAir.pose.position==af.position &&
+                    equal(frozenAir.pose.chassisModel,af.chassisModel),"pause freezes actual raised pose")
+        _=airBinding.frame(at:8,lease:airLease)
+        try require(airBinding.resume(),"explicit air resume")
+        let airFresh=try lease(airBinding);_=airBinding.frame(at:10,lease:airFresh)
+        for n in 1...22 {_=airBinding.frame(at:10+Double(n)/120,lease:airFresh)}
+        let landed=airBinding.snapshot, landedFrame=try frame(airProjection)
+        try require(landed.phase == .driving && landed.ride.crest?.landings==1 && !landed.pose.airborne &&
+                    landed.pose.airY==0 && landedFrame.pose.position.y==Float(landed.pose.groundY) &&
+                    landed.ride.ground.suspension.landing>0 && abs(landed.pose.airPitch)>0.001,
+                    "landed root retained real pitch and suspension compression tail")
+        try airBinding.reset();let airGrid=try frame(airProjection)
+        try require(airBinding.snapshot.ride.crest==CanyonCrestState() && same(airGrid,grid),"fresh grid clears prior flight")
+        airBinding.leave()
         print("NATIVE_ZXC_V2_BOUND_SCENE_METAL_PASS independentTicks=200 terminal=507 expiredNestedCrossOwnerRejected noDuplicateInputs")
     }
 
