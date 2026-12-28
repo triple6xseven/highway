@@ -1,0 +1,86 @@
+name: Highway City Dev actual iPhoneOS and Simulator SDK
+on:
+  push:
+    branches: [agent-x/ios-city-dev-app-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-dev-sdk-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: b36d1fc156006dfa92034fe8faf8564261339b2a
+  REVIEWED_TREE: f259e361cc5d1966c6cf8eaf05ca58918ab19912
+  NATIVE_TREE: 33b74d9969cb2b0c43a6412c24706732e9134c87
+  WORKFLOW_FILE: .github/workflows/highway-native-city-dev-sdk.yml
+  LAB: native/ios/city-lab/dev-app
+  GATE_SHA256: 53e5fb49f37ad2bfdf9a01e865bd730148c293ef3d453e47608f56ded875ccb3
+jobs:
+  actual-apple-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-dev-app-20261228'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Require exact reviewed developer-only app and original source on actual Apple ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          test "$(node --version)" = v24.24.0
+          test "$(git rev-parse 9c9b6057e748332cb172de3b7a96a4158debb9c6:src)" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Assemble exact original resources and verify isolated target
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$LAB/Generated"
+          python3 native/ios/city-lab/package/prepare_city_assets.py prepare "$LAB/Generated/CityPracticeAssets"
+          python3 "$LAB/tests/verify-target.py" --assets "$LAB/Generated/CityPracticeAssets"
+          bash "$LAB/tests/verify-hud.sh"
+      - name: Actual separate native City iPhoneOS product (unsigned, not a release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphoneos 2>&1 | tee "$RUNNER_TEMP/city-dev-iphoneos.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphoneos; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-iphoneos.log"
+      - name: Actual separate native City Simulator product (unsigned, no runtime claim)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphonesimulator 2>&1 | tee "$RUNNER_TEMP/city-dev-simulator.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphonesimulator; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-simulator.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-dev-actual-sdk-logs-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-dev-iphoneos.log
+            ${{ runner.temp }}/city-dev-simulator.log
+          if-no-files-found: warn
+          retention-days: 7
