@@ -1,0 +1,120 @@
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+enum CityStockTerrainError:Error,Equatable {case source,texture,uniform,selection,unsupported,gpu}
+
+/// Shared source texture bytes for the one stock-opaque ground resource
+/// owner. Never one texture per patch. Height is already baked in the mesh.
+struct CityStockTerrainTextures {
+    struct Field {let descriptor:CityTerrainManifest.Material.Texture;let bytes:Data}
+    let fields:[Field]
+    static let ids=["bendField","gardens","rough","cityInk","tideMap"]
+    static let payloadBytes=5_430_080
+    func field(_ id:String)throws->Field {guard let f=fields.first(where:{$0.descriptor.id==id})else{throw CityStockTerrainError.texture};return f}
+    #if canImport(CryptoKit)
+    static func load(_ pack:CityTerrainPack,folder:URL)throws->Self {
+        try verify(pack,folder:folder){SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()}
+    }
+    #endif
+    #if HIGHWAY_STOCK_TERRAIN_HOST_ONLY
+    static func loadForHost(_ pack:CityTerrainPack,folder:URL,digest:(Data)throws->String)throws->Self {try verify(pack,folder:folder,digest:digest)}
+    #endif
+    private static func verify(_ pack:CityTerrainPack,folder:URL,digest:(Data)throws->String)throws->Self {
+        let descriptors=pack.manifest.material.textures.filter{$0.id != "heightField"}
+        guard pack.manifest.sourceRevision==CityTileGrid.sourceRevision,pack.manifest.material.id=="city.paving.stock",descriptors.map(\.id)==ids,
+              descriptors.reduce(0,{$0+$1.byteCount})==payloadBytes else{throw CityStockTerrainError.source}
+        var fields=[Field]()
+        let root=folder.standardizedFileURL.resolvingSymlinksInPath()
+        for t in descriptors {
+            let url=root.appendingPathComponent(t.id+".bin").standardizedFileURL
+            guard url.resolvingSymlinksInPath().path==url.path,let info=try? url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]),info.isRegularFile==true,info.fileSize==t.byteCount else{throw CityStockTerrainError.texture}
+            let bytes=try Data(contentsOf:url)
+            guard bytes.count==t.byteCount,try digest(bytes)==t.sha256 else{throw CityStockTerrainError.texture}
+            fields.append(.init(descriptor:t,bytes:bytes))
+        }
+        return .init(fields:fields)
+    }
+    /// Original normalized repeat/linear texture LOD0 witness. Texture
+    /// channels are linear UNORM inputs (noise/ink), never sRGB conversions.
+    func baseSample(_ id:String,u:Double,v:Double)throws->SIMD4<Double> {
+        guard u.isFinite,v.isFinite,abs(u)<1_000_000,abs(v)<1_000_000 else{throw CityStockTerrainError.texture}
+        let f=try field(id),t=f.descriptor
+        guard t.format=="rgba8-linear" else{throw CityStockTerrainError.texture}
+        let x=u*Double(t.width)-0.5,y=v*Double(t.height)-0.5,i=Int(floor(x)),j=Int(floor(y)),fx=x-floor(x),fy=y-floor(y)
+        func wrap(_ x:Int,_ period:Int)->Int{(x%period+period)%period}
+        func at(_ i:Int,_ j:Int,_ c:Int)->Double{Double(f.bytes[(wrap(j,t.height)*t.width+wrap(i,t.width))*4+c])/255}
+        func mix(_ a:Double,_ b:Double,_ t:Double)->Double{a+(b-a)*t}
+        return SIMD4<Double>((0..<4).map{c in mix(mix(at(i,j,c),at(i+1,j,c),fx),mix(at(i,j+1,c),at(i+1,j+1,c),fx),fy)})
+    }
+}
+
+/// Sixteen aligned float4's are the exact MSL stock uniform layout, not a
+/// Swift/Metal struct with accidental SIMD3 padding. This lane explicitly
+/// refuses unqualified underwater, squall, desktop and outer-dissolve modes.
+struct CityStockTerrainUniforms {
+    static let vectorCount=16,byteCount=256
+    let vectors:[SIMD4<Float>]
+    init(_ values:[[Float]])throws {
+        guard values.count==Self.vectorCount,values.allSatisfy({$0.count==4 && $0.allSatisfy{$0.isFinite}})else{throw CityStockTerrainError.uniform}
+        let w=values.map{SIMD4<Float>($0)}
+        guard w[0].x.magnitude<=10_000_000,w[0].z.magnitude<=10_000_000,w[0].y.magnitude<=100_000,
+              (1...5).allSatisfy({i in (0..<3).allSatisfy{(0...1).contains(w[i][$0])}}),
+              (0..<4).allSatisfy({(0...1).contains(w[10][$0])}),w[11] == .zero,
+              (0...1_000_000).contains(w[12].x),(0...1_000_000).contains(w[12].y),
+              (0...0.01).contains(w[12].z),w[12].w==0,
+              (1...2160).contains(w[13].x),(1...2160).contains(w[13].y),(0...1).contains(w[13].z),w[13].w==0,
+              (0...1).contains(w[14].x),(0...100).contains(w[14].y),(0...1).contains(w[14].z),(0...2160).contains(w[14].w),
+              (0...1).contains(w[15].x),(0...1).contains(w[15].y),w[15].z==0,w[15].w==0,
+              (6...9).allSatisfy({i in (0..<4).allSatisfy{abs(w[i][$0])<=10_000_000}}) else{throw CityStockTerrainError.unsupported}
+        vectors=w
+    }
+}
+
+/// Immutable draw selection from already accepted world owners. No cache
+/// lease or mode authority; caller must use the existing frame gate.
+struct CityStockTerrainDrawPlan {
+    struct Entry {let patch:CityTerrainManifest.Patch,template:CityTerrainManifest.Template,constants:[SIMD4<Float>]}
+    let entries:[Entry]
+    let meshIdentity:[String]
+    let clip:[SIMD4<Float>]
+    let uniform:CityStockTerrainUniforms
+    init(pack:CityTerrainPack,ownerTiles:[Int],nearX:Double,nearZ:Double,clip:[[Float]],uniform:CityStockTerrainUniforms)throws {
+        guard !ownerTiles.isEmpty,ownerTiles.count<=4,Set(ownerTiles).count==ownerTiles.count,
+              ownerTiles.allSatisfy(CityTileGrid.scopeIDs.contains),clip.count==4,clip.allSatisfy({$0.count==4 && $0.allSatisfy{$0.isFinite && abs($0)<=10_000_000}}),
+              ownerTiles.contains(try CityTileGrid.owner(nearX,nearZ)) else{throw CityStockTerrainError.selection}
+        self.clip=clip.map{SIMD4<Float>($0)};self.uniform=uniform
+        meshIdentity=[pack.manifest.vertexSHA256,pack.manifest.indexSHA256,pack.manifest.material.fragmentShaderSHA256]
+        var entries=[Entry]()
+        for owner in ownerTiles.sorted(){for p in try pack.patches(owner:owner){
+            let origin=try p.nearestImage(x:nearX,z:nearZ),t=try pack.template(for:p)
+            entries.append(.init(patch:p,template:t,constants:self.clip+[SIMD4<Float>(origin.0,origin.1,0,0)]))
+        }}
+        guard entries.count==4*ownerTiles.count,Set(entries.map{$0.patch.id}).count==entries.count else{throw CityStockTerrainError.selection}
+        self.entries=entries
+    }
+    var patchIDs:[Int]{entries.map{$0.patch.id}}
+    var indexCount:Int{entries.reduce(0,{$0+$1.template.indexCount})}
+    var drawConstantBytes:Int{entries.count*80}
+}
+
+/// Independent bounded numeric source-stage witness; not a CPU renderer or
+/// fallback for the actual source-derived Metal fragment program.
+enum CityStockTerrainProbe {
+    static func evaluate(_ p:SIMD4<Float>,uniform:CityStockTerrainUniforms,textures:CityStockTerrainTextures)throws->[Float] {
+        let x=Double(p.x),y=Double(p.y),z=Double(p.z),w=uniform.vectors
+        func mod(_ a:Double,_ b:Double)->Double{a-b*floor(a/b)}
+        func smooth(_ a:Double,_ b:Double,_ x:Double)->Double{let t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+        func mix(_ a:Double,_ b:Double,_ t:Double)->Double{a+(b-a)*t}
+        func linear(_ x:Double)->Double{x<=0.04045 ? x*0.0773993808:pow(x*0.9478672986+0.0521327014,2.4)}
+        let lx=abs(mod(x+60,120)-60),lz=abs(mod(z+60,120)-60),a=min(lx,lz)
+        let road=1-smooth(10.47,10.64,a),plaza=1-smooth(72,73,hypot(CityTileGrid.wrap(x),CityTileGrid.wrap(z)))
+        let neon=mod(lx<lz ? x:z,120)>=60 ? SIMD3<Double>(0.078,0.93,1):SIMD3<Double>(0.98,0.093,0.48)
+        let n=try textures.baseSample("rough",u:x/30,v:z/30),wet=try textures.baseSample("rough",u:x/80+0.003*Double(w[12].x),v:z/160).y
+        let ink=try textures.baseSample("cityInk",u:x/2160+0.5,v:z/2160+0.5)
+        let range=hypot(hypot(x-Double(w[0].x),y-Double(w[0].y)),z-Double(w[0].z)),r=Double(w[13].x)*(1-0.44*Double(w[10].z))
+        let fog=smooth(r*0.23,r*0.91,range)*0.85+smooth(r*0.68,r,range)*0.15
+        return [a,road,plaza,wet,neon.x,neon.y,neon.z,range,n.x,n.y,n.z,ink.x,linear(mix(neon.x,Double(w[2].x),fog)),linear(mix(neon.y,Double(w[2].y),fog)),linear(mix(neon.z,Double(w[2].z),fog)),1].map(Float.init)
+    }
+}
