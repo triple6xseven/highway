@@ -8,7 +8,7 @@ trap 'rm -f "$tmp/oracle.json" "$tmp/ride-checks"; rmdir "$tmp"' EXIT
 node "$here/generate-reverse-oracle.mjs" "$tmp/oracle.json"
 input="$core/../../platform/input"
 swiftc -O -swift-version 5 -parse-as-library \
-    "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+    "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
     "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
     "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
     "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
