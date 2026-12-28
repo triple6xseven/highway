@@ -43,13 +43,27 @@ and the Mac diagnostic. Upstream pinned primary source:
 `PinnedV8Angles.swift` is a narrow Swift adaptation of the upstream fdlibm
 atan and atan2. It preserves the binary64 constant words, high-word
 reduction boundaries, split odd/even polynomial evaluation, low pi part,
-quadrant and ratio thresholds, signed zeros and infinity behaviour. The
-separate operation grouping is intentional; a fused multiply-add, native
-`atan` substitution, fit/correction factor, or plain `atan(y/x)` is not the
-same calculation. Floating-point flag side effects and NaN payload bits
-are not JavaScript Number semantics and are not promised; NaN classification
-and all non-NaN bits (including signed zero) are checked. Normal
-round-to-nearest binary64 operations are assumed. No gameplay call is
+quadrant and ratio thresholds, signed zeros and infinity behaviour. It now
+has **two explicitly named research references**:
+
+- `PinnedV8Angles.atan/atan2`: existing Node 24.24.0 Linux x64 separate
+  operation rounding, unchanged public entry points.
+- `PinnedV8MacARM64Angles.atan/atan2`: observed Node 24.24.0 macOS arm64
+  within-expression contraction profile. Explicit `Double.addingProduct`
+  at the five even/four odd Horner additions, final small-argument
+  subtraction, and reduced correction subtraction; no contraction across
+  the two final polynomial products or their sum. Source constants,
+  reductions, quadrant and other branch behaviour are shared unchanged.
+
+Neither is selected from Swift target/host architecture; a caller must
+explicitly choose the named reference. No native `atan` substitution,
+fit/correction factor or plain `atan(y/x)` is used. Floating-point flags
+and NaN payload bits are not promised; NaN classification and all non-NaN
+bits (including signed zero) are checked. Round-to-nearest binary64 is
+assumed. Neither reference proves the original user's iPhone Safari/WebKit
+JavaScriptCore output or physical gameplay. Do not select one as a product
+physics contract or introduce platform-conditional game math without an
+explicit independently qualified ruleset decision. No gameplay call is
 changed by placing this file in the repo.
 
 The original Sun fdlibm permission/notice and V8 modified-source copyright
@@ -104,8 +118,12 @@ node native/ios/core/physics/math/tests/generate-angles.mjs /tmp/ride.json /tmp/
 # Optional independent extraction/baseline, using a local copy of the
 # exact public upstream ieee754.cc whose SHA-256 is checked:
 python3 native/ios/core/physics/math/tests/probe-extracted-cpp.py ieee754.cc /tmp/angles.tsv
-# Actual Swift bit-for-bit host gate; includes original source generation:
-sh native/ios/core/physics/math/tests/verify-angles.sh
+# Optional source statement-contraction proof, on the Linux x64 vector file:
+python3 native/ios/core/physics/math/tests/probe-statement-contraction.py ieee754.cc /tmp/angles.tsv
+# Actual Swift bit-for-bit qualification on the specified Mac/Node build:
+sh native/ios/core/physics/math/tests/verify-angles.sh mac-arm64-contracted
+# Existing separate reference, only with the matching Linux x64 Node oracle:
+# sh native/ios/core/physics/math/tests/verify-angles.sh linux-x64-separate
 ```
 
 The generated vector file is ephemeral (not bundled or committed). It
@@ -141,57 +159,105 @@ is unqualified. Swift/Xcode remain unavailable on the Linux development
 host. No native coupled trajectory, app activation or device evidence is
 established by this patch.
 
-### Failure localization (diagnostic-only, no math change)
+### Observed Mac failure and exact contraction localization
 
-- A separate operation-order transcription of the Swift module using
-  binary64 Python and the *actual constants parsed from the Swift file*
-  matches all 338,234 Linux V8 rows. That rules out a straightforward
-  arithmetic/constant transcription mismatch in this model, not an actual
-  Swift/ARM compiler issue. The exact upstream C++ with forced GCC
-  `-ffp-contract=fast -mfma` instead of `-ffp-contract=off` differs at 115
-  rows (including 73 moderate pairs), demonstrating that contraction can
-  create this class of error. **It does not identify the Mac cause**; its
-  mismatch count differs and its compiler/architecture is different.
-- The generator now reports a stable fixed-synthetic diagnostic separately
-  from actual source trajectories. Linux x64 had 303,058 synthetic rows,
-  302,735 with finite operands. SHA-256 of those finite inputs
-  `4e91d134d732dfef888b85f398ce2a3e5856aab24f25e576c459c2d7a2f9124e`
-  and finite-operand result rows
-  `88e05d960b9ada430e8a3f5226669622ffa97f8c8dd1fa55bc17bf0376633aeb`.
-  The diagnostic also prints three exact known contraction-sensitive input
-  pairs and the actual V8 bits, alongside the strict/contracted Linux
-  source results. Equal finite inputs but different actual result digest
-  would show that the V8 oracle itself has architecture-specific angle
-  results (not just changed source trajectory inputs/NaN payloads).
-  The normal TSV header/rows/expected results are unchanged.
-- Every mismatch site's first witness and the first 16 mismatches overall
-  are written directly to stderr via `FileHandle`, with exact a/b/expected,
-  candidate, platform, ratio, unary-kernel and reduction operand bits,
-  class/sign and finite same-sign bit distance. Group, operation, class,
-  total counts and command133 are likewise unbuffered. Error exit 3 means
-  a completed bit mismatch; malformed inputs/tool errors use exit 2.
-- Only if the required optimized exact gate actually completes and fails
-  with code 3, the script builds **the same unchanged module** with
-  `-Onone` and runs it against **the same vector file**. This diagnoses an
-  optimization-specific native difference without regenerating the oracle
-  or weakening the acceptance criterion. Even a debug PASS leaves the
-  required optimized run failed. A mock shell fixture independently
-  checked optimized 0/2/3 propagation and debug-only-on-3 behaviour.
-- Separate scope: no candidate arithmetic, solver site, source pin, test
-  count, bit acceptance or application/workflow was modified by these
-  diagnostics. Read the actual Mac unbuffered witness/digests before
-  deciding whether the issue is intermediate rounding, V8's native build,
-  Swift optimization, or another cause. Do not select fused operations
-  merely because a single synthetic sentinel happens to match.
+The second actual Mac diagnostic run, workflow `52208706824` job
+`161447210887` (Apple Swift 6.1.2, arm64, Node 24.24.0), retained the exact
+prior separately-rounded module. Both `-O` and `-Onone` produced **231**
+nonmatching finite normal results, of which 11 are unary and 220 binary.
+153 are fixed synthetic random-moderate rows and 78 are original source
+angle calls. In particular, command133 is exact in the separate module;
+random full-bit, threshold, signed-zero, subnormal and other special
+vectors have zero differences. The exact fixed finite *input* digest
+matches Linux, but the actual V8 *result* digest differs. Thus the original
+standalone gate's failure is not resolved by Swift optimization mode and
+is not merely changed gameplay sin/cos inputs or NaN payloads.
+
+| Fixed input and observed output identity | Linux x64 | macOS arm64 |
+| --- | --- | --- |
+| Synthetic rows | 303,058 | 303,058 |
+| Finite-operand rows | 302,735 | 302,735 |
+| Finite input SHA-256 | `4e91d134d732dfef888b85f398ce2a3e5856aab24f25e576c459c2d7a2f9124e` | same |
+| Full synthetic row SHA-256 | `14c336b5511d34bd487da9689ba41d42941d648c22021916aea57dbcad86928d` | `5cdcff155733b7235ddb3f155a7ff55ade2f95c878c0793cadd1572bd692d926` |
+| Finite-operand result row SHA-256 | `88e05d960b9ada430e8a3f5226669622ffa97f8c8dd1fa55bc17bf0376633aeb` | `d2eda64f18869f51b7620c3aefbfa9cd36ab052ff237bf5db03fdecc3ffa3223` |
+
+A Python binary64 operation-order transcription using the *actual constants
+parsed from the original Swift file* matched every Linux V8 row. Forcing
+GCC `-ffp-contract=fast -mfma` on the exact source originally reproduced
+115 Linux deviations (73 moderate synthetic); that **aggressive** policy
+is not the observed Mac one. The critical distinction is contraction within
+source statements, not across them. [Clang's official floating-point
+contract documentation](https://clang.llvm.org/docs/UsersManual.html#cmdoption-ffp-contract)
+explains the default same-statement fusion policy. The exact Node tag's
+[`tools/v8_gypfiles/toolchain.gypi`](https://raw.githubusercontent.com/nodejs/node/v24.24.0/tools/v8_gypfiles/toolchain.gypi)
+(SHA-256 `a1c257b371f3deca51e9cd4f1189206d99c28cb64a3c4d53b5d920dc02053059`)
+contains explicit contraction exclusions for s390x/ppc64, not ARM64;
+this is source/build context, not a captured full Apple compiler command.
+
+The independent `probe-statement-contraction.py` uses only the hash-verified
+licensed upstream C++ atan/atan2 bodies. It explicitly applies `std::fma`
+to the Horner additions and two final unary correction expressions, with
+implicit compiler contraction disabled for both extracted implementations.
+This direct source-statement experiment **exactly** reproduces:
+
+- All **338,234** original Linux V8 result rows in separate mode.
+- The complete **303,058** synthetic Mac V8 row digest, including all
+  special cases, and the complete 302,735 finite-operand Mac digest.
+  Exactly **153** synthetic rows change from separate mode, all moderate
+  random pairs. Fusing only the final return corrections gives 152 and
+  the wrong digest; fusing across `s1`, `s2` statement boundaries also
+  gives the wrong result. The observed within-expression profile is not
+  a fit to one mismatch or a choice of tolerance.
+- Every one of the **24** actual Mac mismatch witnesses preserved from
+  the unbuffered job log (`tests/mac-observed-witness.tsv`), including real
+  tire shape, slip, rail, assist and heading inputs. Direct source model
+  separate results match the prior Swift bits and contracted results
+  match actual Mac V8 bits. An independent 2,000,000-input exploration of
+  the two reduction expressions found no output difference from adding
+  contractions there; the proposed minimal Swift mode leaves them alone.
+
+This explains the empirical finite architecture divergence by the precise
+source expression contraction profile. The original C++/Swift separate
+reference stays defined. It is not replaced with the Mac compiler choice
+or declared wrong. The explicit `PinnedV8MacARM64Angles` mode is a new
+unlinked proposal which still requires an actual optimized Swift run.
+
+The host gate now takes an explicit reference argument and checks the live
+Node oracle provenance; no corpus, source pin, actual row expectation,
+NaN comparison or tolerance was relaxed. It requires the complete
+338,234 live oracle rows for the selected mode. Additionally, using
+CryptoKit in the test only, it independently hashes the outputs of **both**
+Swift reference functions for all fixed finite operands and requires both
+external observed result digests above. Thus a Mac test also qualifies
+that fixed Linux x64 separate-result corpus without substituting a Linux
+oracle for its selected actual Mac rows. A wrong mode/source provenance,
+nonmatching primary result, or either candidate digest is a failure.
+
+Every mismatch site's first witness and the first 16 mismatches overall
+are written directly to stderr via `FileHandle`, with exact a/b/expected,
+candidate, platform, ratio, unary-kernel and reduction operand bits,
+class/sign and finite same-sign bit distance. Group, operation, class,
+total counts, selected reference, digests and command133 are likewise
+unbuffered. Error exit 3 means completed native bit/digest mismatch;
+malformed/provenance/tool errors use exit 2. Only a completed optimized
+mismatch triggers `-Onone` diagnostic on the same vector file, and even a
+debug PASS leaves the mandatory optimized gate failed. Swift/Xcode are
+unavailable in this Linux development environment; the new contracted
+mode has not yet been executed by Swift. No solver call, physics tolerance,
+workflow, application, or native release has been changed.
 
 ## Minimal proposed next experiment (integrator-owned)
 
-1. Run `verify-angles.sh` on the same Mac/Node version. If *any* candidate
-   bit differs, stop and diagnose the exact argument/operation. Do not
-   change the existing physics or acceptance tolerance.
-2. In an isolated diagnostic build only, link the candidate and change
-   `PassMotion` heading call at the observed first divergent site to
-   `PinnedV8Angles.atan2(p.vx, p.v)`. Repeat exact command133 and earliest
+1. Run `verify-angles.sh mac-arm64-contracted` on the same Mac/Node version.
+   If *any* candidate bit or independent digest differs, stop and diagnose
+   the exact argument/operation. Do not change the original physics or
+   acceptance tolerance. This tests a single explicit Node reference,
+   not cross-browser gameplay or device equivalence.
+2. Only under a separately approved explicit reference choice, in an
+   isolated diagnostic build, link that qualified candidate and change
+   the `PassMotion` heading call at the observed first divergent site.
+   Never introduce platform-selected angle behaviour by accident. Repeat
+   exact command133 and earliest
    cumulative field-difference localization before expanding scope. Existing
    state/receipt tests and source-seeded one-tick checks must remain intact.
 3. If an earlier/different physical angle divergence is observed, use the

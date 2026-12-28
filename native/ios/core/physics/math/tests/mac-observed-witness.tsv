@@ -1,0 +1,25 @@
+# actual macOS arm64 Node/Swift CI 52208706824 job 161447210887: row op source-group a b V8 expected previous separate Swift
+10184	B	random-moderate	403c6c0a6dd956f8	405e5438fb259a22	3fcd74eabfbe6e15	3fcd74eabfbe6e16
+303476	A	source/src/physics/tires.js:94	bfd5d29179082685	0000000000000000	bfd508034bd1eaeb	bfd508034bd1eaea
+303609	B	source/src/physics/vehicle.js:182	40011f5decbe0bb6	4022a1c0469ac46b	3fcce7f8d9408e05	3fcce7f8d9408e04
+303610	B	source/src/physics/drift-score.js:58	40011f5decbe0bb6	4022a1c0469ac46b	3fcce7f8d9408e05	3fcce7f8d9408e04
+304743	B	source/src/physics/tires.js:30	c00605f5d0228e32	401b8d78da722bd0	bfd85564805cf597	bfd85564805cf598
+314218	B	source/src/physics/collision.js:124	3fd87d895af2cfd3	3fed907e4d72f5d9	3fd9219aad2fd509	3fd9219aad2fd50a
+314497	B	source/src/physics/collision.js:123	3ff9697c226dcf8b	401b8e579b9129f4	3fcd00e42a9565ff	3fcd00e42a956600
+324455	B	source/src/physics/assists.js:107	40114371fa653a20	402a1e6b02970c0a	3fd46d70bd8c7977	3fd46d70bd8c7978
+330974	B	source/src/physics/assists.js:71	400ab6503069ca51	402a7bbbf6fb96cb	3fcf9e0b7196f301	3fcf9e0b7196f300
+11876	B	random-moderate	c0474edb348528bc	c0270a184b0de0f0	bffd024ceffe8f17	bffd024ceffe8f16
+15575	B	random-moderate	c02d91ae809d11f0	4045a83d0bc80ef8	bfd50d3501f16b9b	bfd50d3501f16b9c
+18950	B	random-moderate	402d948fb196b0d0	404fd03fc4a688f8	3fcd3c0d86254b17	3fcd3c0d86254b16
+22394	B	random-moderate	4040b56b323b1298	40549c8d91e4e340	3fd8a5438c45040b	3fd8a5438c45040a
+22739	B	random-moderate	c04786749eb220f8	c05af32290498be4	c005d7255208dc55	c005d7255208dc54
+26276	B	random-moderate	4032ef0821ff9d38	40483b8c13fa9e80	3fd7d5f608904d89	3fd7d5f608904d88
+26612	B	random-moderate	c02e89c092f80610	404de324c29ee2ec	bfd00191976f09d7	bfd00191976f09d6
+26927	B	random-moderate	c045773737a78ac4	4059ba0202af0f0a	bfd94b8b2e107737	bfd94b8b2e107736
+27695	B	random-moderate	c042913304e94844	40577d9c0e2b7a7a	bfd8165bc12bf2cf	bfd8165bc12bf2ce
+28055	B	random-moderate	c02cab94721ac860	4045fcc41748dc0c	bfd42af8ddcc36d1	bfd42af8ddcc36d2
+30029	B	random-moderate	404111aaab3afc88	40562960c31c745e	3fd786bb0bbb9a51	3fd786bb0bbb9a50
+31331	B	random-moderate	402d366a3eceffa0	404cb728ec26c3cc	3fcfe0cb1a97d22d	3fcfe0cb1a97d22c
+36350	B	random-moderate	c04856239cdd6190	405d4e7499c5eac0	bfd92fdd7818eec7	bfd92fdd7818eec8
+38570	B	random-moderate	c0541aa56765c0be	4044dd78685391e4	bff17954b15ce5c6	bff17954b15ce5c5
+44201	B	random-moderate	4004e64091042640	c0198cdefabf4040	400606e3816c97ed	400606e3816c97ee

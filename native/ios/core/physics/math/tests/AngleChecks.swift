@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 #if canImport(Darwin)
 import Darwin
 #elseif canImport(Glibc)
@@ -23,6 +24,27 @@ enum AngleChecks {
     }
     struct Counts {
         var rows = 0, candidateMismatches = 0, platformMismatches = 0, ratioMismatches = 0
+    }
+    enum Reference: String, Equatable {
+        case separate = "linux-x64-separate"
+        case macContracted = "mac-arm64-contracted"
+        func value(op: Substring, a: Double, b: Double) -> Double {
+            switch self {
+            case .separate: return op == "A" ? PinnedV8Angles.atan(a) : PinnedV8Angles.atan2(a, b)
+            case .macContracted: return op == "A" ? PinnedV8MacARM64Angles.atan(a) : PinnedV8MacARM64Angles.atan2(a, b)
+            }
+        }
+        var other: Reference { self == .separate ? .macContracted : .separate }
+        var finiteDigest: String {
+            switch self {
+            case .separate: return "88e05d960b9ada430e8a3f5226669622ffa97f8c8dd1fa55bc17bf0376633aeb"
+            case .macContracted: return "d2eda64f18869f51b7620c3aefbfa9cd36ab052ff237bf5db03fdecc3ffa3223"
+            }
+        }
+    }
+    static let finiteInputDigest = "4e91d134d732dfef888b85f398ce2a3e5856aab24f25e576c459c2d7a2f9124e"
+    static func digestString(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
     static func require(_ yes: @autoclosure () -> Bool, _ why: String) throws {
         if !yes() { throw Failure(why) }
@@ -68,7 +90,10 @@ enum AngleChecks {
         }
     }
     static func run() throws {
-        try require(CommandLine.arguments.count == 2, "usage: angle-checks angles.tsv")
+        guard CommandLine.arguments.count == 3, let reference = Reference(rawValue: CommandLine.arguments[2]) else {
+            throw Failure("usage: angle-checks angles.tsv linux-x64-separate|mac-arm64-contracted")
+        }
+        report("EXPLICIT REFERENCE \(reference.rawValue)")
         let url = URL(fileURLWithPath: CommandLine.arguments[1])
         let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? -1
         try require(bytes > 0 && bytes <= 40_000_000, "angle vector byte bound")
@@ -86,6 +111,13 @@ enum AngleChecks {
         var total = Counts(), witness = false, details: [String] = []
         var firstByGroup: [String: String] = [:], mismatchClasses: [String: Int] = [:]
         var mismatchOperations: [String: Int] = [:]
+        // Independent, platform-invariant check of BOTH proposed reference
+        // implementations on all fixed finite synthetic operands. The
+        // recorded Mac and Linux result digests are observed external V8
+        // outcomes, not recalculated expectations from our own module.
+        var inputHasher = SHA256(), oracleHasher = SHA256()
+        var separateHasher = SHA256(), contractedHasher = SHA256()
+        var finiteSynthetic = 0
         for (i,line) in lines.dropFirst().enumerated() {
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
             guard fields.count == 5, let aBits = UInt64(fields[2], radix: 16),
@@ -97,11 +129,25 @@ enum AngleChecks {
             let actual: Double, platform: Double, ratio: Double
             if op == "A" {
                 try require(bBits == 0, "invalid unary sentinel")
-                actual = PinnedV8Angles.atan(a); platform = atan(a); ratio = platform
+                actual = reference.value(op: op, a: a, b: b); platform = atan(a); ratio = platform
             } else if op == "B" {
-                actual = PinnedV8Angles.atan2(a, b); platform = atan2(a, b); ratio = atan(a / b)
+                actual = reference.value(op: op, a: a, b: b); platform = atan2(a, b); ratio = atan(a / b)
             } else { throw Failure("invalid op \(op)") }
             if group.hasPrefix("source/") { sites[String(group.dropFirst(7)), default: 0] += 1 }
+            else if a.isFinite && b.isFinite {
+                // The input rows retain their exact observed lowercase bit
+                // spellings including negative zero. Finite operands avoid
+                // any platform-specific NaN input quieting/payload changes.
+                let other = reference.other.value(op: op, a: a, b: b)
+                let separate = reference == .separate ? actual : other
+                let contracted = reference == .macContracted ? actual : other
+                let prefix = fields.prefix(4).map { String($0) }.joined(separator: "\t")
+                inputHasher.update(data: Data((prefix + "\n").utf8))
+                oracleHasher.update(data: Data((prefix + "\t" + String(expected) + "\n").utf8))
+                separateHasher.update(data: Data((prefix + "\t" + hex(separate) + "\n").utf8))
+                contractedHasher.update(data: Data((prefix + "\t" + hex(contracted) + "\n").utf8))
+                finiteSynthetic += 1
+            }
             if group == "command133" && op == "B" {
                 try require(aBits == 0x3f6500be016eb68c && bBits == 0x401a45dab1d65c8e &&
                             expected == "3f3994cca08d1e21", "exact command133 witness identity")
@@ -124,7 +170,7 @@ enum AngleChecks {
                 // independently rounded division and unary kernel result.
                 // They are diagnostics, not alternate accepted answers.
                 let unaryArg = op == "A" ? a : abs(a / b)
-                let unary = PinnedV8Angles.atan(unaryArg)
+                let unary = reference == .separate ? PinnedV8Angles.atan(unaryArg) : PinnedV8MacARM64Angles.atan(unaryArg)
                 let detail = "row=\(i + 1) op=\(op) group=\(group) a=\(fields[2]) b=\(fields[3]) expected=\(expected) actual=\(hex(actual)) platform=\(hex(platform)) atanRatio=\(hex(ratio)) unaryArg=\(hex(unaryArg)) pinnedUnary=\(hex(unary)) class=\(cls) bitGap=\(gap(actual,expected))"
                 if details.count < 16 { details.append(detail) }
                 if firstByGroup[group] == nil { firstByGroup[group] = detail; report("FIRST MISMATCH \(detail)") }
@@ -140,12 +186,25 @@ enum AngleChecks {
         for key in mismatchClasses.keys.sorted() { report("MISMATCH CLASS \(key): \(mismatchClasses[key]!)") }
         for detail in details { report("MISMATCH \(detail)") }
         report("TOTAL rows=\(total.rows) candidate=\(total.candidateMismatches) platform=\(total.platformMismatches) atan-ratio=\(total.ratioMismatches)")
+        let inputDigest = digestString(inputHasher.finalize())
+        let oracleDigest = digestString(oracleHasher.finalize())
+        let separateDigest = digestString(separateHasher.finalize())
+        let contractedDigest = digestString(contractedHasher.finalize())
+        report("FIXED FINITE SYNTHETIC rows=\(finiteSynthetic) inputs=\(inputDigest)")
+        report("ORACLE \(reference.rawValue) digest=\(oracleDigest) expected=\(reference.finiteDigest)")
+        report("CANDIDATE linux-x64-separate digest=\(separateDigest) expected=\(Reference.separate.finiteDigest)")
+        report("CANDIDATE mac-arm64-contracted digest=\(contractedDigest) expected=\(Reference.macContracted.finiteDigest)")
+        try require(finiteSynthetic == 302_735 && inputDigest == finiteInputDigest && oracleDigest == reference.finiteDigest,
+                    "explicit reference/source synthetic provenance mismatch")
         // Nonzero is still failure. Code 3 distinguishes a completed exact
         // bit mismatch from malformed/absent data and tool errors; only a
         // completed mismatch merits the diagnostic second compiler mode.
         guard total.candidateMismatches == 0 else {
             throw Failure("native pinned angle bit mismatches: \(total.candidateMismatches)", code: 3)
         }
-        report("PASS \(total.rows) exact V8 angles; platform differences \(total.platformMismatches), atan-ratio differences \(total.ratioMismatches)")
+        guard separateDigest == Reference.separate.finiteDigest && contractedDigest == Reference.macContracted.finiteDigest else {
+            throw Failure("independent candidate reference digest mismatch", code: 3)
+        }
+        report("PASS \(reference.rawValue): \(total.rows) exact V8 angles; both fixed finite reference digests exact; platform differences \(total.platformMismatches), atan-ratio differences \(total.ratioMismatches)")
     }
 }

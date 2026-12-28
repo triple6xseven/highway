@@ -16,6 +16,6 @@ jobs:
         with:
           node-version: '24.24.0'
       - name: Pinned original V8 angles and exact Swift bit oracle
-        run: sh native/ios/core/physics/math/tests/verify-angles.sh
+        run: sh native/ios/core/physics/math/tests/verify-angles.sh mac-arm64-contracted
       - name: Experimental module is not linked into current replay app
         run: python3 native/ios/tools/generate_project.py --check

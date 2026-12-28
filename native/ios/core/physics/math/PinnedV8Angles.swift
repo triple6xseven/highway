@@ -22,11 +22,13 @@
 // This mirrors the arithmetic of the pinned JavaScript reference, not a
 // claim of correctly-rounded mathematical atan2 or other browser engines.
 
-/// The exact source binary64 constants and reduction boundaries. No system
-/// atan/atan2, fused multiply-add, decimal re-fit, or sign-erasing clamps.
-/// Normal round-to-nearest binary64 operations are assumed, as in V8. The
-/// source C floating-point exception flags and NaN payload aren't part of
-/// JavaScript's Number contract and are not promised here.
+/// The exact source binary64 constants and reduction boundaries. The
+/// existing public entry points retain the Linux x64 separate-rounding
+/// reference. The separately named Mac ARM64 V8 reference below explicitly
+/// selects only the observed within-expression contractions. No automatic
+/// host/device selection, system atan/atan2, fitted constant or clamp.
+/// Round-to-nearest binary64 operations are assumed. C exception flags and
+/// NaN payload are not part of JavaScript's Number result contract.
 enum PinnedV8Angles {
     private static let atanHigh: [Double] = [
         Double(bitPattern: 0x3FDDAC670561BB4F),
@@ -68,7 +70,9 @@ enum PinnedV8Angles {
         (x.bitPattern & 0x8000_0000_0000_0000) != 0
     }
 
-    static func atan(_ value: Double) -> Double {
+    static func atan(_ value: Double) -> Double { atan(value, contracted: false) }
+
+    fileprivate static func atan(_ value: Double, contracted: Bool) -> Double {
         let hi = highMagnitude(value), neg = negative(value)
         if hi >= 0x4410_0000 {
             if value.isNaN { return value + value }
@@ -103,19 +107,42 @@ enum PinnedV8Angles {
         let z = x * x
         let w = z * z
         let a = coeff
-        // Explicitly preserve fdlibm's odd/even Horner grouping.
-        let s1: Double = z * (a[0] + w * (a[2] + w * (a[4] + w * (a[6] + w * (a[8] + w * a[10])))))
-        let s2: Double = w * (a[1] + w * (a[3] + w * (a[5] + w * (a[7] + w * a[9]))))
-        if id < 0 { return x - x * (s1 + s2) }
-        let result = atanHigh[id] - ((x * (s1 + s2) - atanLow[id]) - x)
+        let s1, s2: Double
+        if contracted {
+            // Mac ARM64 Node 24.24.0's observed per-expression FMA
+            // profile: the nested Horner multiply-add pairs contract, but
+            // the two final multiplications and their sum round separately.
+            // Deliberately do not contract across those source statements.
+            let even8 = a[8].addingProduct(w, a[10])
+            let even6 = a[6].addingProduct(w, even8)
+            let even4 = a[4].addingProduct(w, even6)
+            let even2 = a[2].addingProduct(w, even4)
+            let even0 = a[0].addingProduct(w, even2)
+            let odd7 = a[7].addingProduct(w, a[9])
+            let odd5 = a[5].addingProduct(w, odd7)
+            let odd3 = a[3].addingProduct(w, odd5)
+            let odd1 = a[1].addingProduct(w, odd3)
+            s1 = z * even0
+            s2 = w * odd1
+        } else {
+            // Existing separately-rounded fdlibm grouping, unchanged.
+            s1 = z * (a[0] + w * (a[2] + w * (a[4] + w * (a[6] + w * (a[8] + w * a[10])))))
+            s2 = w * (a[1] + w * (a[3] + w * (a[5] + w * (a[7] + w * a[9]))))
+        }
+        let sum = s1 + s2
+        if id < 0 { return contracted ? x.addingProduct(-x, sum) : x - x * sum }
+        let correction = contracted ? (-atanLow[id]).addingProduct(x, sum) : x * sum - atanLow[id]
+        let result = atanHigh[id] - (correction - x)
         return neg ? -result : result
     }
 
-    static func atan2(_ y: Double, _ x: Double) -> Double {
+    static func atan2(_ y: Double, _ x: Double) -> Double { atan2(y, x, contracted: false) }
+
+    fileprivate static func atan2(_ y: Double, _ x: Double, contracted: Bool) -> Double {
         let ix = highMagnitude(x), iy = highMagnitude(y)
         let xNeg = negative(x), yNeg = negative(y)
         if x.isNaN || y.isNaN { return x + y }
-        if x.bitPattern == 0x3FF0_0000_0000_0000 { return atan(y) }
+        if x.bitPattern == 0x3FF0_0000_0000_0000 { return atan(y, contracted: contracted) }
         var quadrant = (xNeg ? 2 : 0) | (yNeg ? 1 : 0)
         // Classify signed zeros before infinities, matching the source.
         if y == 0 {
@@ -154,7 +181,7 @@ enum PinnedV8Angles {
         } else if xNeg && k < -60 {
             z = 0
         } else {
-            z = atan(abs(y / x))
+            z = atan(abs(y / x), contracted: contracted)
         }
         switch quadrant {
         case 0: return z
@@ -163,4 +190,14 @@ enum PinnedV8Angles {
         default: return (z - piLow) - pi
         }
     }
+}
+
+/// Explicit observed reference for the pinned macOS arm64 Node/V8 build.
+/// It is not a general Darwin, iOS, Swift, or JavaScriptCore math mode.
+/// The host executing this function does not choose its semantics: callers
+/// must intentionally choose the named reference under qualification.
+/// Never silently route another browser or native game here.
+enum PinnedV8MacARM64Angles {
+    static func atan(_ value: Double) -> Double { PinnedV8Angles.atan(value, contracted: true) }
+    static func atan2(_ y: Double, _ x: Double) -> Double { PinnedV8Angles.atan2(y, x, contracted: true) }
 }
