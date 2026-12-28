@@ -1,0 +1,117 @@
+name: Highway integrated City stage Chase Apple qualification
+on:
+  push:
+    branches: [agent-x/ios-city-stage-chase-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-stage-chase-qualification-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 6deffe5917ed7935beb2472097ba144241709c3e
+  REVIEWED_TREE: d81dfb6b91624698151e2dcfb690df04d78cc2f1
+  NATIVE_TREE: d3f1266813cc61e6fdd4299d669bd5798336be24
+  WORKFLOW_FILE: .github/workflows/highway-native-city-stage-chase-qualification.yml
+  GATE: native/ios/city-lab/stage/tests/verify-city-stage.sh
+  GATE_SHA256: f0a41abb0fd482423b2a3663e9ebcc3218044226003189fdeb89ecad5923135f
+jobs:
+  actual-iphoneos-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-chase-20261228'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+      - name: Require exact reviewed source and actual Apple iPhoneOS SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          test ! -e public
+          xcodebuild -version
+          test -d "$(xcrun --sdk iphoneos --show-sdk-path)"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Compile exact integrated stage, owner types and three original MSL shaders for iPhoneOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GATE" --ios-sdk 2>&1 | tee "$RUNNER_TEMP/city-stage-chase-ios.log"
+          grep -Fx 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution' "$RUNNER_TEMP/city-stage-chase-ios.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-stage-chase-ios-sdk-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-chase-ios.log
+          if-no-files-found: warn
+          retention-days: 7
+  actual-arm64-metal:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-chase-20261228'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Require exact reviewed source, actual original game source and Apple ARM64 Metal
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          test "$(node --version)" = v24.24.0
+          test ! -e public
+          test "$(git rev-parse 9c9b6057e748332cb172de3b7a96a4158debb9c6:src)" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -version
+          xcrun --sdk macosx swiftc --version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Actual Apple GPU shared perspective readbacks and old-epoch refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GATE" --chase-metal 2>&1 | tee "$RUNNER_TEMP/city-stage-chase-metal.log"
+          grep -E '^CITY_STAGE_ACTUAL_SHARED_CHASE_METAL_PASS sourceView=landscape\+portrait carChangedColorPixels=[1-9][0-9]* carChangedDepthPixels=[1-9][0-9]* samePrivatePair=1 stalePartialUncommitted=1 oneInFlightAcrossLanes=1 actualSharedEncoder=1; offscreen macOS only, not physical iPhone$' "$RUNNER_TEMP/city-stage-chase-metal.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-stage-chase-metal-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-chase-metal.log
+          if-no-files-found: warn
+          retention-days: 7
