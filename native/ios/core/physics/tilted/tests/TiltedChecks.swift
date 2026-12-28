@@ -6,7 +6,11 @@ import Foundation
 @MainActor
 enum TiltedChecks {
     struct Failure: Error, CustomStringConvertible { let description: String; init(_ text: String) { description = text } }
-    struct Oracle: Decodable { let pin, ruleset: String; let scenarios: [Scenario]; let contacts: [Contact]; let bodies: [Body] }
+    struct Oracle: Decodable {
+        let pin, ruleset, mathRuntime: String; let scenarios: [Scenario]; let contacts: [Contact]; let bodies: [Body]
+        let mathProbes: [MathProbe]
+    }
+    struct MathProbe: Decodable { let op,a,b,expected:String }
     struct Scenario: Decodable {
         let name: String; let rows: [Row]; let landings, air, airRail, body, early, firstLift, firstLanding: Int; let maxRoll: Double
     }
@@ -22,11 +26,33 @@ enum TiltedChecks {
     struct Contact: Decodable { let a,height,closing: Double; let touches: Bool }
     struct Body: Decodable { let a,rate,u,w,support,grip,expectedU,expectedW,expectedRoll,expectedRate: Double }
     nonisolated static func require(_ yes: @autoclosure () -> Bool, _ why: @autoclosure () -> String) throws { if !yes() { throw Failure(why()) } }
+    nonisolated static func diagnosticLine(_ line:String) {
+        // Unlike buffered print, preserve the first witnesses even if the
+        // subsequent unchanged strict assertion terminates the process.
+        FileHandle.standardError.write(Data((line+"\n").utf8))
+    }
     /// Recursively compare every typed value, including exact enum/counter/
     /// boolean/optional-presence decisions. Same cumulative tolerance as the
     /// inner session parity gate, not a loose final-pose comparison.
     struct Comparison {
         var leaves = 0, maxAbsolute = 0.0, worst = ""
+        var traceDivergence = false
+        private var firstDifference = Set<String>(), firstMaterialDifference = Set<String>()
+        init(traceDivergence: Bool = false) { self.traceDivergence = traceDivergence }
+        // Bounded provenance for platform differences *before* a real gate
+        // failure. Values can differ in low bits without failing tolerance.
+        // These are observations only, never permission to skip a leaf.
+        private mutating func witness(_ a:Double,_ e:Double,_ whereAt:String) {
+            guard traceDivergence, whereAt.hasPrefix("guided-full/"),a.isFinite,e.isFinite,a != e,
+                  let label=whereAt.split(separator:" ").dropFirst().first else { return }
+            let parts=label.split(separator:".")
+            let channel=parts.prefix(parts.count>2 && parts[1]=="ground" ? 3:2).joined(separator:".")
+            let kind:String
+            if firstDifference.insert(channel).inserted { kind="first-bit" }
+            else if abs(a-e)>max(1e-12,abs(e)*1e-13),firstMaterialDifference.insert(channel).inserted {kind="first-growth"}
+            else {return}
+            TiltedChecks.diagnosticLine("NATIVE_TILTED_DRIFT \(kind) \(whereAt) swift=\(a) js=\(e) swiftWord=\(String(a.bitPattern,radix:16)) jsWord=\(String(e.bitPattern,radix:16))")
+        }
         mutating func all(_ actual: Any, _ expected: Any, _ whereAt: String) throws {
             try require(Swift.type(of: actual) == Swift.type(of: expected), "\(whereAt) type mismatch")
             if let a = actual as? GroundedRideDisposition, let e = expected as? GroundedRideDisposition {
@@ -35,6 +61,7 @@ enum TiltedChecks {
             }
             if Swift.type(of: actual) == Double.self, let a = actual as? Double, let e = expected as? Double {
                 let delta = abs(a - e), limit = max(1e-7, abs(e) * 2e-10)
+                witness(a,e,whereAt)
                 guard a.isFinite, e.isFinite, delta <= limit else {
                     throw Failure("\(whereAt): Swift \(a), JS \(e), delta \(delta), limit \(limit)")
                 }
@@ -101,6 +128,40 @@ enum TiltedChecks {
                                allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true,
                                referenceTrig:reference)
     }
+    static func mathDiagnostic(_ oracle:Oracle) throws {
+        diagnosticLine("NATIVE_TILTED_JS_RUNTIME \(oracle.mathRuntime)")
+        let reference=PassReferenceTrig.node24LinuxX64
+        var counts=[String:Int](),platformMismatch=[String:Int](),referenceMismatch=[String:Int]()
+        func word(_ s:String)throws->Double {
+            guard let b=UInt64(s,radix:16) else {throw Failure("invalid diagnostic IEEE word")}
+            return Double(bitPattern:b)
+        }
+        for p in oracle.mathProbes {
+            let a=try word(p.a),b=try word(p.b),e=try word(p.expected)
+            let platform:Double,pinned:Double?
+            switch p.op {
+            case "sin": platform=Foundation.sin(a);pinned=reference.sin(a)
+            case "cos": platform=Foundation.cos(a);pinned=reference.cos(a)
+            case "atan": platform=Foundation.atan(a);pinned=reference.atan(a)
+            case "atan2": platform=Foundation.atan2(a,b);pinned=reference.atan2(a,b)
+            case "exp": platform=Foundation.exp(a);pinned=nil
+            case "hypot": platform=Foundation.hypot(a,b);pinned=nil
+            case "cube": platform=Foundation.pow(a,3);pinned=nil
+            default: throw Failure("invalid diagnostic operation")
+            }
+            counts[p.op,default:0]+=1
+            if platform.bitPattern != e.bitPattern {
+                platformMismatch[p.op,default:0]+=1
+                if platformMismatch[p.op]==1 {diagnosticLine("NATIVE_TILTED_MATH platform first \(p.op) input=\(p.a),\(p.b) swift=\(String(platform.bitPattern,radix:16)) js=\(p.expected)")}
+            }
+            if let pinned=pinned,pinned.bitPattern != e.bitPattern {
+                referenceMismatch[p.op,default:0]+=1
+                if referenceMismatch[p.op]==1 {diagnosticLine("NATIVE_TILTED_MATH pinned first \(p.op) input=\(p.a),\(p.b) swift=\(String(pinned.bitPattern,radix:16)) js=\(p.expected)")}
+            }
+        }
+        try require(counts.keys.count==7&&counts.values.reduce(0,+)>3500,"diagnostic primitive corpus missing")
+        for op in counts.keys.sorted() {diagnosticLine("NATIVE_TILTED_MATH \(op) samples=\(counts[op]!) platformMismatch=\(platformMismatch[op,default:0]) pinnedMismatch=\(["sin","cos","atan","atan2"].contains(op) ? String(referenceMismatch[op,default:0]):"unported")")}
+    }
     static func main() throws {
         let data=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
         let oracle=try JSONDecoder().decode(Oracle.self,from:data)
@@ -112,8 +173,9 @@ enum TiltedChecks {
         let fullStrict=ProcessInfo.processInfo.environment["HIGHWAY_TILTED_FULL_STRICT"]=="1"
         try require(referenceTrig == .platform || fullStrict,"pinned reference requires full strict gate")
         try referenceScope()
+        if fullStrict {try mathDiagnostic(oracle)}
         print("NATIVE_TILTED_REFERENCE \(referenceTrig)")
-        var cmp=Comparison(),diagnostic=Comparison(),commands=0,strictTicks=0,diagnosticTicks=0,strictAirRail=0,strictBody=0,strictEarly=0,allAirRail=0,allBody=0,allEarly=0
+        var cmp=Comparison(traceDivergence:fullStrict),diagnostic=Comparison(),commands=0,strictTicks=0,diagnosticTicks=0,strictAirRail=0,strictBody=0,strictEarly=0,allAirRail=0,allBody=0,allEarly=0
         for trace in oracle.scenarios {
             var ride=try make(),air=0,airRail=0,body=0,early=0,landings=0,maxRoll=0.0
             for row in trace.rows {

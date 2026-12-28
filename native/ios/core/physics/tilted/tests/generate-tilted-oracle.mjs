@@ -113,7 +113,32 @@ try {
     const m=rollBodyContact(p,stock,{grip},stepSeconds,u,w,1-tireSupport(a,0))
     bodies.push({a,rate,u,w,support,grip,expectedU:m.u,expectedW:m.w,expectedRoll:p.tumbleRoll,expectedRate:p.dynamics.bankRate})
   }
+  // Diagnostic-only words from this exact Node host; preserve all actual
+  // trajectory comparisons and the unchanged strict tolerance. JSON decimal
+  // conversion cannot explain these independently captured primitive words.
+  const mathRuntime = `${process.platform}/${process.arch} Node ${process.version} V8 ${process.versions.v8}`
+  const mathProbes=[]
+  const words=new DataView(new ArrayBuffer(8))
+  const hex=x=>{words.setFloat64(0,x);return words.getBigUint64(0).toString(16).padStart(16,'0')}
+  const bits=n=>{words.setBigUint64(0,n);return words.getFloat64(0)}
+  const probe=(op,a,b=0)=>{
+    const result=op==='cube'?a**3:op==='atan2'?Math.atan2(a,b):op==='hypot'?Math.hypot(a,b):Math[op](a)
+    mathProbes.push({op,a:hex(a),b:hex(b),expected:hex(result)})
+  }
+  for(const a of [0,-0,1e-10,-1e-10,bits(0x3fc0436531b767c8n),.028,.38148189326056836,-.38148189326056836,Math.PI/2,Math.PI,-Math.PI,128,-128]){
+    for(const op of ['sin','cos','atan'])probe(op,a)
+    probe('atan2',a,1);probe('hypot',a,.028)
+  }
+  for(const a of [-30/120,-22/120,-32/120,-26/120,-18/120,-12/120,-4.7/120])probe('exp',a)
+  // Deterministic near-road-angle, body angle, tyre and damping domains.
+  let seed=0x8c4de36an
+  const rnd=()=>{seed=(seed*1664525n+1013904223n)&0xffffffffn;return Number(seed)/2**32}
+  for(let i=0;i<512;i++){
+    const a=256*rnd()-128,b=120*rnd()-60
+    for(const op of ['sin','cos','atan'])probe(op,a)
+    probe('atan2',a,b);probe('hypot',a,b);probe('exp',-8*rnd());probe('cube',.2+.8*rnd())
+  }
   const scenarios=['straight','left-soft','right-soft','left-hard','right-hard','left-physical','right-physical','guided-full'].map(run)
-  await writeFile(output,JSON.stringify({pin,ruleset,scenarios,contacts,bodies}))
+  await writeFile(output,JSON.stringify({pin,ruleset,scenarios,contacts,bodies,mathRuntime,mathProbes}))
   console.log('Pinned web pure-roll oracle:',scenarios.map(x=>`${x.name}:${x.rows.length} flights=${x.landings} airRail=${x.airRail} body=${x.body} early=${x.early} maxRoll=${x.maxRoll}`).join(', '))
 } finally {await rm(dir,{recursive:true,force:true})}
