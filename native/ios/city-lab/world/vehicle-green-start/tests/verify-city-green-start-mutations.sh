@@ -43,7 +43,7 @@ for name,(a,b) in mutants.items():
  (d/'CityGreenStart.swift').write_text(apply(kernel,a));(d/'CityVehicleSession.swift').write_text(apply(session,b))
 PY
 for name in untouched early-arm no-false-start late-reward skip-cooldown incorrect-full-threshold incorrect-pedal-threshold wrong-cross-phase drop-reward drop-history wrong-stage-clock unqualified-signal-start pre-traffic-tank; do
-  swiftc -O -j 4 -swift-version 5 -parse-as-library "$tmp/$name/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
+  swiftc -O -j 4 -swift-version 5 -parse-as-library "$world/vehicle-checkpoint/CityCheckpoint.swift" "$tmp/$name/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift" \
     "$world/vehicle-street-response/CityStreetResponse.swift" "$world/vehicle-wall-response/CityGroundedWallResponse.swift" \
     "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
     "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift" \
