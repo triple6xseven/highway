@@ -115,6 +115,21 @@ struct CityCheckpointKernel {
         next.point = .init(x:p.x,z:p.z,azimuth:p.azimuth,s:station)
         return next
     }
+    /// Actual City.travel reseeds its checkpoint at the selected target
+    /// and CURRENT odometer, not the older cached checkpoint's odometer.
+    /// There is no clock step, new cache or external restore initializer.
+    func afterRecover(_ point:CityRecoveryPoint,ground:CityFloorSupport,station:Double,history old:CityCheckpointHistory,
+                      clock:Double,window:CityTileWindow)throws->CityCheckpointHistory{
+        try liveCenter(point.x,point.z,window:window)
+        guard clock==old.clock,station.isFinite,(0...10_000_000).contains(station),
+              point.azimuth.isFinite,(-Double.pi...Double.pi).contains(point.azimuth),
+              ground.kind == .terrain else{throw CityCheckpointError.invalidCandidate}
+        var next=old;next.point=nil
+        if try window.streetDistance(x:point.x,z:point.z)<8{
+            next.point = .init(x:point.x,z:point.z,azimuth:point.azimuth,s:station)
+        }
+        return next
+    }
     /// Source recoveryPoint's current pose / cached point / ordered search.
     /// Strict < cost (no equal-cost replacement), lazy safety evaluation
     /// and true JS sign/rounding. Missing competitive terrain refuses the
