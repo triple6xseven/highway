@@ -158,6 +158,14 @@ struct PassSessionProfile {
     let inertia: Double
 }
 
+/// Actual passCrest vertical state. A fresh explicitly scoped practice
+/// session owns this optional state; it is not an input/checkpoint format.
+struct CanyonCrestState: Codable, Equatable {
+    var airborne = false
+    var airY = 0.0, airV = 0.0
+    var landings = 0
+}
+
 struct GroundedPassSession {
     let vehicleID: Int
     let configuration: GroundedPassConfiguration
@@ -168,10 +176,16 @@ struct GroundedPassSession {
     private let springs: PassSuspension
     private let motion: PassMotion
     private(set) var state: GroundedPassState
+    private(set) var crest: CanyonCrestState?
+    private var pendingCrest: (from: Double, road: GroundedPassRoad)?
     var vehicleName: String { setup.name }
 
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
-         initial: GroundedPassState? = nil) throws {
+         initial: GroundedPassState? = nil, allowsPracticeFlight: Bool = false) throws {
+        guard !allowsPracticeFlight || (initial == nil && vehicleID == 31 && configuration.handling == .sport &&
+              configuration.practice && configuration.resolvedRailHistory && configuration.assistMode.speedAssist == 1 &&
+              configuration.assistMode.lockAssist == 1 && configuration.assistMode.counterAssist == 1)
+        else { throw GroundedPassError.unsupportedMode }
         guard PassSessionData.profiles.indices.contains(vehicleID) else { throw GroundedPassError.unknownStockVehicle }
         let profile = PassSessionData.profiles[vehicleID]
         let controls = try PassAssists(vehicleID: vehicleID, mode: configuration.assistMode)
@@ -188,6 +202,7 @@ struct GroundedPassSession {
         self.vehicleID = vehicleID; self.configuration = configuration
         setup = profile; assist = controls; transmission = drive
         tire = tires; springs = suspension; motion = translator; state = start
+        crest = allowsPracticeFlight ? CanyonCrestState() : nil
         try validateIdentityAndGround(state)
     }
 
@@ -198,9 +213,16 @@ struct GroundedPassSession {
         // Previous flight/contact history is explicitly outside this first
         // end-to-end gate, even though PassSuspension can evaluate isolated
         // flight callbacks. No reset of supplied history is performed.
-        guard [s.tumbleRoll,s.tumblePitch,s.airPitch,s.airTime,s.flightAngle,s.flightRate,
-               s.bankRate,s.endRate,s.wheelImpulse,s.preLanding,s.landing,s.touchSpeed].allSatisfy({ $0 == 0 })
+        guard [s.tumbleRoll,s.tumblePitch,s.bankRate,s.endRate].allSatisfy({ $0 == 0 })
         else { throw GroundedPassError.unsupportedContact }
+        if crest == nil {
+            guard [s.airPitch,s.airTime,s.flightAngle,s.flightRate,s.wheelImpulse,
+                   s.preLanding,s.landing,s.touchSpeed].allSatisfy({ $0 == 0 })
+            else { throw GroundedPassError.unsupportedContact }
+        }
+        // In the explicitly admitted upright slice a landing's entire
+        // retained suspension history is owned by the same components.
+        // Never erase it just to pass the original grounded-only guard.
         let f = current.force
         guard [f.ax,f.ay,f.front.fx,f.front.fy,f.front.limit,f.front.slip,f.front.longSlip,
                f.rear.fx,f.rear.fy,f.rear.limit,f.rear.slip,f.rear.longSlip].allSatisfy({ $0.isFinite }),
@@ -213,7 +235,7 @@ struct GroundedPassSession {
     /// applies arrival curvature/rail contact and commits the same fixed tick.
     mutating func stepPracticeBacking(speed: Double, steer: Double, curvature: Double) throws {
         guard configuration.practice, configuration.resolvedRailHistory,
-              configuration.handling == .sport, vehicleID == 31 else { throw GroundedPassError.unsupportedMode }
+              configuration.handling == .sport, vehicleID == 31, crest?.airborne != true, pendingCrest == nil else { throw GroundedPassError.unsupportedMode }
         try validateIdentityAndGround(state)
         let p = state.motion
         guard speed.isFinite, speed > 0, speed <= 5, sessionRange(steer, -1...1),
@@ -252,7 +274,7 @@ struct GroundedPassSession {
     /// shortcut. Both values are committed atomically on success.
     mutating func resolveGroundedRail(_ handler: CanyonRailContact, state rail: inout PassRailState,
                                       input: PassRailInput) throws -> PassRailResolution {
-        guard configuration.resolvedRailHistory, handler.vehicleID == vehicleID else {
+        guard configuration.resolvedRailHistory, handler.vehicleID == vehicleID, pendingCrest == nil else {
             throw GroundedPassError.unsupportedContact
         }
         try validateIdentityAndGround(state)
@@ -260,13 +282,13 @@ struct GroundedPassSession {
         guard r.s == p.s, r.x == p.x, r.v == p.v, r.vx == p.vx, r.yaw == p.yaw,
               r.heading == p.heading, r.slip == p.slip,
               r.rollRate == s.rollRate, r.pitchRate == s.pitchRate,
-              !r.airborne, !r.prototype, !r.bodyContact, r.tumbleRoll == s.tumbleRoll,
+              r.airborne == (crest?.airborne ?? false), !r.prototype, !r.bodyContact, r.tumbleRoll == s.tumbleRoll,
               r.tumblePitch == s.tumblePitch,
               d.yawRate == p.yawRate, d.longitudinal == p.longitudinal, d.lateral == p.lateral,
               d.frontFlex == state.scrub.frontFlex, d.rearFlex == state.scrub.rearFlex
         else { throw GroundedPassError.invalidState }
         var candidate = rail
-        let result = try handler.resolve(state: &candidate, input: input)
+        let result = try handler.resolve(state: &candidate, input: input, allowsUprightAirborne: crest != nil)
         let body = candidate.body, dynamics = candidate.dynamics
         guard body.s == p.s, body.yaw == p.yaw,
               dynamics.frontFlex == d.frontFlex, dynamics.rearFlex == d.rearFlex
@@ -283,10 +305,59 @@ struct GroundedPassSession {
         return result
     }
 
+    /// Exact pinned passCrest order, called once after stepVehicle and
+    /// before the arrival guardrail. The admitted upright subset has no
+    /// rigid tumble/endwise contact: endTouches reduces to height <= 0.
+    /// A nonzero departure spring roll velocity would initiate rigid roll
+    /// at liftOff. That (and airborne rail collision) is explicitly refused
+    /// rather than replacing real angular momentum with zero.
+    mutating func advancePracticeCrest(route: CanyonPassRoute) throws {
+        guard var flight = crest, let pending = pendingCrest else { throw GroundedPassError.unsupportedContact }
+        try validateIdentityAndGround(state)
+        let from = pending.from, departure = try route.context(at: from), road = pending.road
+        guard road.curvature == departure.curvature, road.slope == departure.grade,
+              road.vertical == departure.vertical, road.crossSlope == departure.crossSlope else {
+            throw GroundedPassError.invalidContext
+        }
+        var next = state
+        let dt = TickClock.stepSeconds, gravity = PassSuspension.gravity
+        let speed = next.motion.v
+        let wouldLift = !flight.airborne && speed > 19 && departure.vertical * speed * speed < -1.08 * gravity && next.suspension.support < 0.3
+        if wouldLift {
+            guard !flight.airborne, next.suspension.rollRate == 0 else { throw GroundedPassError.unsupportedContact }
+            flight.airborne = true
+            flight.airV = next.motion.v * departure.grade + min(0.37, max(0, next.suspension.heaveRate))
+            try springs.liftOff(state: &next.suspension, grade: atan(departure.grade))
+        }
+        if flight.airborne {
+            let grade = try route.grade(at: next.motion.s)
+            flight.airY += try route.height(at: from) - route.height(at: next.motion.s) + (flight.airV - 0.5 * gravity * dt) * dt
+            flight.airV -= gravity * dt
+            try springs.airborneRotation(state: &next.suspension,
+                input: .init(speed: next.motion.v, airV: flight.airV, grade: atan(grade)), dt: dt)
+            try validateIdentityAndGround(next)
+            if flight.airY <= 0 {
+                let closing = grade * next.motion.v - flight.airV
+                if next.suspension.airTime > 0.09 { flight.landings += 1 }
+                let retain = 1 - (try springs.touchdown(state: &next.suspension,
+                    input: .init(closing: closing, pitchError: next.suspension.airPitch, slip: next.motion.slip)))
+                // Translation and body velocity history were already
+                // integrated; original touchdown attenuates only v and vx.
+                next.motion.v *= retain; next.motion.vx *= retain
+                flight.airV = 0; flight.airY = 0; flight.airborne = false
+            }
+        } else {
+            next.suspension.airPitch *= exp(-dt * 12)
+        }
+        guard flight.airY.isFinite, flight.airV.isFinite, flight.airY >= 0 else { throw GroundedPassError.invalidState }
+        try validateIdentityAndGround(next)
+        state = next; crest = flight; pendingCrest = nil
+    }
+
     mutating func step(command c: PassAssistCommand, road: GroundedPassRoad,
                        dt: Double = TickClock.stepSeconds) throws -> GroundedPassReceipt {
         try validateIdentityAndGround(state)
-        guard !road.airborne, !road.railContact, !road.flightContact, !road.prototype,
+        guard pendingCrest == nil, road.airborne == (crest?.airborne ?? false), !road.railContact, !road.flightContact, !road.prototype,
               !road.reverse, !road.banked,
               configuration.resolvedRailHistory || (road.impact == 0 &&
                   (road.railGap.map({ $0 > 0 }) ?? true))
@@ -315,7 +386,7 @@ struct GroundedPassSession {
         // Current original burnout.lineLock has positive output iff the
         // following pre-load condition is true, since (7-hypot(u,w))/3 > 0.
         // Do not filter away an actual held maneuver or pretend burn == 0.
-        let lineLock = !p.recovering && next.drivetrain.gear == 1 && !c.nitro &&
+        let lineLock = !road.airborne && !p.recovering && next.drivetrain.gear == 1 && !c.nitro &&
             c.handbrake < 0.08 && c.throttle >= 0.72 && c.brake >= 0.72 &&
             next.suspension.frontLoad > 0 && next.suspension.rearLoad > 0 && hypot(u, w) < 7
         guard !lineLock else { throw GroundedPassError.unsupportedLineLock }
@@ -323,17 +394,17 @@ struct GroundedPassSession {
         // controls() consumes PRIOR axle load and prior body acceleration.
         let observation = PassAssistObservation(v: p.v, heading: p.heading, slip: p.slip,
             yawRate: p.yawRate, longitudinal: u, lateral: w, ay: next.force.ay,
-            rearLoad: next.suspension.rearLoad, airborne: false)
+            rearLoad: next.suspension.rearLoad, airborne: road.airborne)
         try assist.step(state: &next.assists, command: c, observation: observation, dt: dt)
 
         // drivetrain() uses the just-filtered pedals and synchronized wheel
         // speeds, before the next load/tire stage.
         let drivetrainInput = PassDrivetrainInput(boost: next.assists.boost, nitro: next.assists.nitro,
-            longitudinal: u, frontWheel: frontWheel, rearWheel: rearWheel, airborne: false)
+            longitudinal: u, frontWheel: frontWheel, rearWheel: rearWheel, airborne: road.airborne)
         try transmission.step(state: &next.drivetrain, input: drivetrainInput, dt: dt)
 
-        let loadInput = PassAxleLoadInput(speed: p.v, airV: 0, ax: next.force.ax, ay: next.force.ay,
-            airborne: false, road: .init(slope: road.slope, vertical: road.vertical))
+        let loadInput = PassAxleLoadInput(speed: p.v, airV: crest?.airV ?? 0, ax: next.force.ax, ay: next.force.ay,
+            airborne: road.airborne, road: .init(slope: road.slope, vertical: road.vertical))
         try springs.loadAxles(state: &next.suspension, input: loadInput, dt: dt)
         let load = next.suspension
 
@@ -341,7 +412,7 @@ struct GroundedPassSession {
             wheelAngle: next.assists.wheelAngle, frontLoad: load.frontLoad, rearLoad: load.rearLoad,
             transfer: load.transfer, axleTorque: next.drivetrain.axleTorque, overrun: next.drivetrain.overrun,
             boost: next.assists.boost, brake: next.assists.brake, handbrake: next.assists.handbrake,
-            steer: next.assists.steer, grip: road.grip, airborne: false)
+            steer: next.assists.steer, grip: road.grip, airborne: road.airborne)
         var tireMemory = next.scrub.tires(frontWheel: frontWheel, rearWheel: rearWheel)
         let forces = try tire.step(state: &tireMemory, input: tireInput, dt: dt)
         next.scrub = GroundedScrubMemory(tireMemory)
@@ -352,15 +423,21 @@ struct GroundedPassSession {
         // old rate p.yawRate for the final trapezoidal turn.
         let newYawRate = p.yawRate + forces.yawMoment / setup.inertia * dt
 
-        // Once new ax/ay are available, update grounded sprung attitude. No
-        // wheel-impulse or airborne/body branch enters this adapter.
-        try springs.suspend(state: &next.suspension, input: .init(ax: forces.ax, ay: forces.ay,
-                                                               bodyContact: false), dt: dt)
+        // In the explicitly admitted upright flight use free-wheel angular
+        // momentum; otherwise update the grounded sprung attitude.
+        if road.airborne {
+            try springs.applyAirborneWheelImpulse(state: &next.suspension,
+                radius: StockPassTireData.profiles[vehicleID].radius,
+                before: frontWheel + rearWheel, after: tireMemory.front.wheel + tireMemory.rear.wheel)
+        } else {
+            try springs.suspend(state: &next.suspension, input: .init(ax: forces.ax, ay: forces.ay,
+                                                                   bodyContact: false), dt: dt)
+        }
         let after = PassMotionAfterForces(ax: forces.ax, ay: forces.ay, gradeForce: next.suspension.gradeForce,
             frontLoad: next.suspension.frontLoad, rearLoad: next.suspension.rearLoad, yawRate: newYawRate,
             frontWheel: tireMemory.front.wheel, rearWheel: tireMemory.rear.wheel, boost: next.assists.boost,
             brake: next.assists.brake, handbrake: next.assists.handbrake, curvature: road.curvature,
-            crossSlope: road.crossSlope, impact: road.impact, railGap: road.railGap, airborne: false,
+            crossSlope: road.crossSlope, impact: road.impact, railGap: road.railGap, airborne: road.airborne,
             modernDeflection: true, bodyContact: false, prototype: false,
             tumbleRoll: next.suspension.tumbleRoll, tumblePitch: next.suspension.tumblePitch, burn: 0)
         // Motion owns the original low-speed wheel reset; no copy of
@@ -372,6 +449,7 @@ struct GroundedPassSession {
             load: load, tire: forces, scrub: next.scrub, frontWheel: tireMemory.front.wheel,
             rearWheel: tireMemory.rear.wheel, newYawRate: newYawRate, suspension: next.suspension)
         state = next
+        if crest != nil { pendingCrest = (from:p.s, road:road) }
         return receipt
     }
 }
