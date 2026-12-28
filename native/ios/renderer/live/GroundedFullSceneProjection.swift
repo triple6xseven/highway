@@ -61,15 +61,16 @@ final class CanyonFullSceneryAsset {
 struct GroundedFullSceneFrame {
     let pose: GroundedSceneFrame
     let scenery: CanyonFullSceneView
+    let wheelRack: ZxcNativeWheelRack?
     fileprivate let projectionID: UUID
     fileprivate let generation: UInt64
-    fileprivate init(pose: GroundedSceneFrame,scenery: CanyonFullSceneView,projectionID: UUID,generation: UInt64) {
-        self.pose=pose;self.scenery=scenery;self.projectionID=projectionID;self.generation=generation
+    fileprivate init(pose: GroundedSceneFrame,scenery: CanyonFullSceneView,wheelRack: ZxcNativeWheelRack?,projectionID: UUID,generation: UInt64) {
+        self.pose=pose;self.scenery=scenery;self.wheelRack=wheelRack;self.projectionID=projectionID;self.generation=generation
     }
 }
 
 enum GroundedFullSceneError: Error, Equatable {
-    case nestedFrame, staleFrame, generationExhausted, unqualifiedDrivingView, missingContactSupport, contactSupportAlreadyInstalled
+    case nestedFrame, staleFrame, generationExhausted, unqualifiedDrivingView, missingContactSupport, contactSupportAlreadyInstalled, incompatibleWheelMode
 }
 
 /// Inactive v2 live path, bound only to the actual @MainActor fixed ZXC
@@ -88,16 +89,21 @@ final class GroundedFullSceneProjection {
     // to the existing upright path. No rolled admission without the exact
     // material owner's once-decoded, immutable equipped support geometry.
     let requiresContactSupport: Bool
+    // Separate opt-in: the exact reduced-motion source steering rack
+    // from one committed physics snapshot. No renderer-owned wheel phase.
+    let requiresSteeredWheels: Bool
     private var contactSupport: ZxcNativeContactSupport?
 
     init(binding: ZxcSportTouchBinding,asset: CanyonFullSceneryAsset,
-         requiresContactSupport: Bool = false) throws {
+         requiresContactSupport: Bool = false,requiresSteeredWheels: Bool = false) throws {
         guard binding.vehicleID == GroundedZxcSportLab.vehicleID,
               binding.vehicleID == asset.vehicleID,binding.vehicleName == asset.vehicleName,
               asset.sourceRevision == GroundedPassConfiguration.sourceRevision else {
             throw GroundedSceneProjectionError.incompatibleOwnerOrAsset
         }
+        guard !requiresSteeredWheels || requiresContactSupport else { throw GroundedFullSceneError.incompatibleWheelMode }
         self.binding=binding;self.asset=asset;self.requiresContactSupport=requiresContactSupport
+        self.requiresSteeredWheels=requiresSteeredWheels
     }
 
     // Called only during the actual ZXC material owner's successful setup,
@@ -107,6 +113,7 @@ final class GroundedFullSceneProjection {
         guard requiresContactSupport, contactSupport==nil, generation==0, activeGeneration==nil else {
             throw GroundedFullSceneError.contactSupportAlreadyInstalled
         }
+        guard support.steeredWheels==requiresSteeredWheels else { throw GroundedFullSceneError.incompatibleWheelMode }
         contactSupport=support
     }
 
@@ -170,6 +177,7 @@ final class GroundedFullSceneProjection {
         let a=Float(p.airPitch), c=cos(a), s=sin(a)
         let chassisAxes=a==0 ? ground : NativeRendererMath.Axes(right:ground.right,up:ground.up*c-ground.forward*s,
                                                forward:ground.forward*c+ground.up*s)
+        let wheelRack=requiresSteeredWheels ? try ZxcNativeWheelRack(angle:q.assists.wheelAngle) : nil
         var visualAxes=chassisAxes,visualPosition=position
         if requiresContactSupport && (p.rigidRoll != 0 || p.airPitch != 0) {
             guard let support=contactSupport else { throw GroundedFullSceneError.missingContactSupport }
@@ -179,7 +187,7 @@ final class GroundedFullSceneProjection {
             // Source unbanked pass plane: local gradient (0,-grade) becomes
             // (grade*sin(heading),-grade*cos(heading)) in native world XZ.
             let corrected=try support.project(axes:baseAxes,rigidRoll:p.rigidRoll,springPitch:pitch,
-                springRoll:roll,travel:travel,airY:p.airY,gx:p.roadGrade*sin(p.roadHeading),gz:-p.roadGrade*cos(p.roadHeading))
+                springRoll:roll,travel:travel,airY:p.airY,gx:p.roadGrade*sin(p.roadHeading),gz:-p.roadGrade*cos(p.roadHeading),rack:wheelRack)
             visualAxes=NativeRendererMath.Axes(right:narrow(corrected.axes.right),up:narrow(corrected.axes.up),forward:-narrow(corrected.axes.back))
             visualPosition=narrow(SIMD3<Double>(p.x,p.y,p.z)+corrected.correction)
         }
@@ -191,7 +199,7 @@ final class GroundedFullSceneProjection {
         let pose=GroundedSceneFrame(phase:state.phase,committedTick:q.tick,time:p.t,station:p.s,lateral:p.lateral,
             speed:p.speed,worldYaw:yaw,position:position,camera:sceneView.camera,chassisModel:chassis,sprungModel:sprung,
             shadowAxes:SIMD4(cos(yaw),sin(yaw),sin(yaw),-cos(yaw)),braking:Float(brake))
-        let frame=GroundedFullSceneFrame(pose:pose,scenery:sceneView,projectionID:projectionID,generation:generation)
+        let frame=GroundedFullSceneFrame(pose:pose,scenery:sceneView,wheelRack:wheelRack,projectionID:projectionID,generation:generation)
         activeGeneration=generation
         defer { activeGeneration=nil }
         return try render(frame)
