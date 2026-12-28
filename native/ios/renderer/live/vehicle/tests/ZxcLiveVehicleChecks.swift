@@ -40,7 +40,8 @@ enum ZxcLiveVehicleChecks {
                     "same immutable owner commit")
         try require(equal(plan.body.model, pose.sprungModel) && equal(plan.optics.model, pose.sprungModel),
                     "authored shell plus optical hierarchy")
-        try require(equal(plan.wheels.model, pose.chassisModel), "unsprung four wheels remain at chassis")
+        try require(equal(plan.wheels.model, pose.chassisModel) && frame.wheelRack == nil && plan.steeredFront == nil,
+                    "default unsprung four wheels remain at chassis")
         for u in [plan.body, plan.wheels, plan.optics] {
             try require(equal(u.viewProjection, pose.camera.viewProjection) &&
                         equal(u.viewProjection, frame.scenery.camera.viewProjection),
@@ -196,9 +197,17 @@ enum ZxcLiveVehicleChecks {
     /// rendered position through the real matrices, not a surrogate hull,
     /// and verify the tangent plane plus distinct physical camera anchor.
     static func rolledContact(device:MTLDevice,library:MTLLibrary,asset:SliceAsset,
-                              scenery:CanyonFullSceneryAsset,baseURL:URL,sideURL:URL)throws {
-        let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true)
-        let projection=try GroundedFullSceneProjection(binding:binding,asset:scenery,requiresContactSupport:true)
+                              scenery:CanyonFullSceneryAsset,baseURL:URL,sideURL:URL,steered:Bool=false)throws {
+        let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true,
+            foregroundGapPolicy:steered ? .discardForegroundInterval:.interrupt,
+            referenceTrig:steered ? .node24LinuxX64:.platform)
+        if steered {
+            do {
+                _=try GroundedFullSceneProjection(binding:binding,asset:scenery,requiresSteeredWheels:true)
+                throw Failure.requirement("steered mode admitted without actual contact support")
+            } catch GroundedFullSceneError.incompatibleWheelMode {}
+        }
+        let projection=try GroundedFullSceneProjection(binding:binding,asset:scenery,requiresContactSupport:true,requiresSteeredWheels:steered)
         do {
             _=try projection.withFrame(drawableWidth:width,drawableHeight:height){_ in true}
             throw Failure.requirement("rolled projection without authenticated equipped geometry admitted")
@@ -216,8 +225,9 @@ enum ZxcLiveVehicleChecks {
         var router=NativeArrowTouchDispatch<Int,GroundedFrameLease>(handlers:h)
         try require(router.begin(1,control:.nitro,point:pad),"rolled physical Nitro")
         _=binding.frame(at:0,lease:lease)
-        var maxPenetration=0.0,observed=0,residual=0
+        var maxPenetration=0.0,observed=0,residual=0,turned=0
         var frozenFrame:GroundedFullSceneFrame?
+        var timeOffset=0.0
         func inspect(_ frame:GroundedFullSceneFrame,_ witness:GroundedRideFrameState)throws {
             let p=witness.pose,pose=frame.pose,plan=try live.plan(frame)
             let anchor=SIMD3<Float>(Float(p.x),Float(p.y),Float(p.z))
@@ -239,8 +249,45 @@ enum ZxcLiveVehicleChecks {
                 let v=matrix*point,d=SIMD3<Double>(Double(v.x),Double(v.y),Double(v.z))-ground
                 minimum=min(minimum,n.x*d.x+n.y*d.y+n.z*d.z)
             }
+            let angle=witness.ride.ground.assists.wheelAngle
+            if steered {
+                try require(frame.wheelRack?.angle==angle,"one committed actual wheel rack, no independent input/filter")
+            } else {
+                try require(frame.wheelRack==nil&&plan.steeredFront==nil,"default rolled path did not opt into rack")
+            }
+            if steered && angle != 0 {
+                guard let front=plan.steeredFront else {throw Failure.requirement("actual nonneutral rack missing distinct front matrices")}
+                // Independent explicit source formula and center invariant,
+                // using actual committed angle, not the production rack helper.
+                let turn=tan(angle)
+                for (u,x) in [(front.left,-0.849),(front.right,0.849)] {
+                    let yaw=Float(-atan2(turn,1-turn*x/2.76)),c=cos(yaw),s=sin(yaw)
+                    let cx=Float(x),cz:Float = -1.38
+                    let local=simd_float4x4(columns:(SIMD4(c,0,-s,0),SIMD4(0,1,0,0),SIMD4(s,0,c,0),
+                        SIMD4(cx-c*cx-s*cz,0,cz+s*cx-c*cz,1)))
+                    let expected=pose.chassisModel*local
+                    for (actual,reference) in [(u.model.columns.0,expected.columns.0),(u.model.columns.1,expected.columns.1),
+                                               (u.model.columns.2,expected.columns.2),(u.model.columns.3,expected.columns.3)] {
+                        try require(simd_length(actual-reference)<0.0001,"source Ackermann wheel matrix")
+                    }
+                    let center=SIMD4<Float>(cx,0.339,cz,1)
+                    try require(simd_length(u.model*center-pose.chassisModel*center)<0.0001,
+                                "baked wheel pivot must remain fixed")
+                    try require(equal(u.viewProjection,pose.camera.viewProjection)&&u.eyeBrake==plan.wheels.eyeBrake,
+                                "steered draw retains exact camera and filtered brake")
+                }
+                try require(!equal(front.left.model,front.right.model),"inside/outside wheels have distinct Ackermann matrices")
+                turned+=1
+            } else {
+                try require(plan.steeredFront==nil,"neutral rack must retain merged wheel path")
+            }
             for i in mesh.opaqueVertices.indices {
-                include(mesh.opaqueVertices[i].position,matrix:i<ZxcNativeContactSupport.bodyCount ? plan.body.model:plan.wheels.model)
+                let matrix:simd_float4x4
+                if i<ZxcNativeContactSupport.bodyCount {matrix=plan.body.model}
+                else if let front=plan.steeredFront,i<ZxcNativeContactSupport.bodyCount+ZxcNativeWheelRack.verticesPerWheel {matrix=front.left.model}
+                else if let front=plan.steeredFront,i<ZxcNativeContactSupport.bodyCount+2*ZxcNativeWheelRack.verticesPerWheel {matrix=front.right.model}
+                else {matrix=plan.wheels.model}
+                include(mesh.opaqueVertices[i].position,matrix:matrix)
             }
             for vertex in mesh.opticalVertices {include(vertex.position,matrix:plan.optics.model)}
             try require(minimum>=-0.0005,"actual material Float world transform under tangent plane: \(minimum)")
@@ -250,13 +297,19 @@ enum ZxcLiveVehicleChecks {
         for n in 1...400 {
             if n==311 {try require(router.begin(2,control:.right,point:pad),"physical steer before crest")}
             if n==361 {router.end(2,terminal:.ended,point:pad)}
-            let f=binding.frame(at:Double(n)/120,lease:lease)
+            let f=binding.frame(at:Double(n)/120+timeOffset,lease:lease)
             try require(f.state.phase == .driving&&f.committedTicks==1,"real pure-roll owner tick \(n)")
             if [350,371,372,380,400].contains(n) {
                 let witness=binding.snapshot
                 let frame=try projection.withFrame(drawableWidth:width,drawableHeight:height){frame -> GroundedFullSceneFrame in
                     try inspect(frame,witness)
                     if n==350 {
+                        if steered {
+                            try require(witness.pose.airborne && witness.pose.rigidRoll != 0 &&
+                                        witness.ride.ground.assists.wheelAngle != 0 &&
+                                        frame.wheelRack?.angle==witness.ride.ground.assists.wheelAngle,
+                                        "same actual Metal draw requires airborne roll AND steered rack")
+                        }
                         guard let queue=device.makeCommandQueue(),let command=queue.makeCommandBuffer() else {throw Failure.requirement("rolled Metal command")}
                         let renderTarget=try target(device);try pass(command,renderTarget){try live.draw($0,frame:frame)}
                         let data=try pixels([renderTarget],command)
@@ -265,24 +318,43 @@ enum ZxcLiveVehicleChecks {
                     return frame
                 }
                 try require(frame != nil&&binding.snapshot==witness,"rolled draw changed actual owner")
+                if steered && n==350 {
+                    guard let prior=frame else {throw Failure.requirement("missing rolled pre-gap frame")}
+                    let before=binding.snapshot
+                    timeOffset+=0.75
+                    let gap=binding.frame(at:Double(n)/120+timeOffset,lease:lease)
+                    try require(gap.disposition == .schedulerGap && gap.scheduledTicks==0 &&
+                                gap.attemptedTicks==0 && gap.committedTicks==0 && gap.command==nil &&
+                                gap.state.ride==before.ride && gap.state.pose==before.pose &&
+                                gap.state.input==before.input && binding.frameLease==lease,
+                                "qualified gap must keep active real rolled pose, rack, touches and lease")
+                    _=try projection.withFrame(drawableWidth:width,drawableHeight:height){after in
+                        try require(equal(after.pose.chassisModel,prior.pose.chassisModel) &&
+                                    equal(after.pose.sprungModel,prior.pose.sprungModel) &&
+                                    after.wheelRack==prior.wheelRack && after.pose.position==prior.pose.position,
+                                    "discarded scheduler interval changed actual visual matrices")
+                    }
+                }
                 if n==400 {frozenFrame=frame}
             }
         }
-        try require(observed==5&&residual>0,"landed rolled and residual-pitch tangent support samples")
+        try require(observed==5&&residual>0&&(!steered||turned>0),"landed rolled and residual-pitch tangent support samples")
         guard let expired=frozenFrame else {throw Failure.requirement("missing rolled token")}
         try stale{_=try live.plan(expired)}
         let before=binding.snapshot;binding.pause();_=binding.frame(at:8,lease:lease)
         _=try projection.withFrame(drawableWidth:width,drawableHeight:height){f in
             try require(f.pose.frozen && equal(f.pose.chassisModel,expired.pose.chassisModel) && equal(f.pose.sprungModel,expired.pose.sprungModel) &&
-                        f.pose.position==expired.pose.position && binding.snapshot.ride==before.ride,"frozen support redraw changed mesh/physics")
+                        f.pose.position==expired.pose.position && f.wheelRack==expired.wheelRack && binding.snapshot.ride==before.ride,"frozen support redraw changed mesh/physics")
         }
         try require(binding.resume(),"resume rolled owner")
         try binding.reset();try require(binding.snapshot.pose.rigidRoll==0&&binding.snapshot.pose.airPitch==0,"reset leaked visual contact")
         _=try projection.withFrame(drawableWidth:width,drawableHeight:height){f in
             try require(equal(f.pose.chassisModel,f.pose.sprungModel)&&f.pose.chassisModel.columns.3.y==f.pose.position.y,"neutral grid has no extra lift")
+            let reset=try live.plan(f)
+            try require(reset.steeredFront==nil&&(!steered||f.wheelRack?.angle==0),"reset restores exact neutral merged wheel draw")
         }
         binding.leave()
-        print("NATIVE_ZXC_ROLLED_EQUIPPED_METAL_PASS actualFrames=\(observed) residualPitchFrames=\(residual) maxFloatTangentPenetrationMeters=\(maxPenetration); not curved-asphalt or device parity")
+        print("NATIVE_ZXC_ROLLED_EQUIPPED_METAL_PASS actualFrames=\(observed) residualPitchFrames=\(residual) steeredFrames=\(turned) maxFloatTangentPenetrationMeters=\(maxPenetration); not curved-asphalt or device parity")
     }
 
     static func main() throws {
@@ -359,6 +431,7 @@ enum ZxcLiveVehicleChecks {
         try require(gone == nil, "retired binding cannot render")
         try stale { _ = try live.plan(expired) }
         try rolledContact(device:device,library:library,asset:asset,scenery:scenery,baseURL:baseURL,sideURL:sideURL)
+        try rolledContact(device:device,library:library,asset:asset,scenery:scenery,baseURL:baseURL,sideURL:sideURL,steered:true)
         print("NATIVE_ZXC_LIVE_MATERIAL_SPLIT_METAL_PASS neutralDiff=\(neutral.0) sprungDiff=\(braked.0) brakeDiff=\(braked.1) committedTick=\(braking.ride.history.ticks) body=45948 wheels=10848 optics=4392 filteredBrake=\(braking.ride.ground.assists.brake)")
     }
 }
