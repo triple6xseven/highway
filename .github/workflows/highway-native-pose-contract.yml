@@ -1,0 +1,23 @@
+name: Highway native offline primary pose validation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-pose-contract-20261228'
+permissions:
+  contents: read
+jobs:
+  pose:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pinned original primary road and City pose fixtures and exact journal
+        run: bash native/ios/network/pose/tests/verify-pose.sh
+      - name: Not activated in current replay app
+        run: python3 native/ios/tools/generate_project.py --check
