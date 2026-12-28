@@ -6,7 +6,7 @@ stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay
 physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose";draw="$frame/vehicle-draw";chase="$frame/chase-camera"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
-mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--ios-sdk|--metal|--chase-metal) ;; *) exit 2;; esac
+mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--ios-sdk|--metal|--chase-metal|--chase-cold-context|--chase-cold-scene-first|--chase-cold-install-order) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
 sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
@@ -32,7 +32,7 @@ if [[ "$mode" == --ios-sdk ]]; then
     echo 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution'
     exit 0
 fi
-if [[ "$mode" == --metal || "$mode" == --chase-metal ]];then
+if [[ "$mode" == --metal || "$mode" == --chase-metal || "$mode" == --chase-cold-context || "$mode" == --chase-cold-scene-first || "$mode" == --chase-cold-install-order ]];then
     # Actual Mac Metal only: normal .platform/no-wall stage path, no tower
     # numerical claims. Compile the exact existing three owner shaders.
     [[ "$(uname -s)" == Darwin ]]
@@ -40,7 +40,7 @@ if [[ "$mode" == --metal || "$mode" == --chase-metal ]];then
     node "$terrain/tests/source-terrain.mjs" --check "$tmp/terrain.json"
     node "$stock/tests/stock-source-oracle.mjs" "$tmp/textures" "$tmp/stock.json"
     mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/city/foliage/palm.native.bin"
-    if [[ "$mode" == --chase-metal ]];then
+    if [[ "$mode" != --metal ]];then
         node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/session.json"
         node "$pose/tests/generate-pose-oracle.mjs" "$tmp/session.json" "$tmp/pose.json"
         node "$chase/tests/generate-chase-oracle.mjs" "$tmp/session.json" "$tmp/pose.json" "$tmp/chase.json"
@@ -60,8 +60,26 @@ if [[ "$mode" == --metal || "$mode" == --chase-metal ]];then
     xcrun --sdk macosx metal -c "$renderer/materials/ZxcMaterialShaders.metal" -o "$tmp/vehicle.air"
     for component in terrain palm vehicle;do xcrun --sdk macosx metallib "$tmp/$component.air" -o "$tmp/$component.metallib";done
     metalArgs=("$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/textures" "$tmp/stock.json" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json" "$tmp/terrain.metallib" "$tmp/palm.metallib" "$tmp/vehicle.metallib")
-    if [[ "$mode" == --chase-metal ]];then metalArgs+=("$tmp/shared.json");fi
-    "$tmp/metal" "${metalArgs[@]}"
+    if [[ "$mode" != --metal ]];then metalArgs+=("$tmp/shared.json");fi
+    case "$mode" in
+      --chase-cold-context)
+        # Same compiled real binary, three separate fresh executable
+        # processes. Driver-wide caches may persist across processes on a
+        # hosted device; use the standalone modes on fresh separate runners
+        # if that distinction matters. Never discard an initial frame or
+        # exit early after one failing strict context.
+        coldStatus=0
+        for context in --cold-scene-first --cold-scene-then-vehicle-install --cold-full-first;do
+          printf 'CITY_CHASE_GPU_COLD_CONTEXT_BEGIN %s\n' "$context"
+          if "$tmp/metal" "${metalArgs[@]}" "$context";then code=0;else code=$?;coldStatus=1;fi
+          printf 'CITY_CHASE_GPU_COLD_CONTEXT_END %s exit=%s\n' "$context" "$code"
+        done
+        printf 'CITY_CHASE_GPU_COLD_CONTEXT_FINAL allRequiredStrictContextsPassed=%s driverCacheMayPersistAcrossProcesses=1\n' "$((1-coldStatus))"
+        exit "$coldStatus";;
+      --chase-cold-scene-first) "$tmp/metal" "${metalArgs[@]}" --cold-scene-first;;
+      --chase-cold-install-order) "$tmp/metal" "${metalArgs[@]}" --cold-scene-then-vehicle-install;;
+      *) "$tmp/metal" "${metalArgs[@]}";;
+    esac
     exit 0
 fi
 # Only this canonical host has qualified the x15 tower numerical parity.

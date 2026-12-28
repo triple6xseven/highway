@@ -198,7 +198,10 @@ import CryptoKit
     }
     @MainActor static func main()throws {
         let a=CommandLine.arguments
-        try require(a.count==14,"actual world/placement/Palm/terrain/textures/stock/ZXC assets, three metallibs and original shared Chase source")
+        try require(a.count==14 || a.count==15,"actual world/placement/Palm/terrain/textures/stock/ZXC assets, three metallibs and original shared Chase source, optional cold context")
+        let coldContext=a.count==15 ? a[14]:"--cold-full-first"
+        try require(["--cold-full-first","--cold-scene-first","--cold-scene-then-vehicle-install"].contains(coldContext),"explicit actual cold context")
+        report("CITY_CHASE_GPU_COLD_PROCESS context=\(coldContext) pid=\(ProcessInfo.processInfo.processIdentifier) freshExecutableProcess=1 driverCacheMayPersistAcrossProcesses=1 originalStrictFirstFullRequired=1")
         func url(_ i:Int)->URL {URL(fileURLWithPath:a[i])}
         func bytes(_ u:URL)throws->Data {try Data(contentsOf:u)}
         func t(_ n:String)throws->Data {try bytes(url(5).appendingPathComponent(n))}
@@ -219,7 +222,10 @@ import CryptoKit
             try need(stage.sampleChase(need(stage.frame(reducedMotion:true),"actual committed scenery"),displaySeconds:0,resetView:reset,width:target.width,height:target.height),"actual current source cut")
         }
         func install(_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->UUID? {
-            try stage.installChaseMetal(f,sourceUniform:u,width:target.width,height:target.height,device:device,queue:queue,groundLibrary:ground,palmLibrary:palm,vehicleLibrary:vehicle,textureFolder:url(6),baseURL:url(8),sidecarURL:url(9))
+            if coldContext == "--cold-scene-then-vehicle-install" {
+                return try stage.installChaseSceneThenVehicleForMetalTest(f,sourceUniform:u,width:target.width,height:target.height,device:device,queue:queue,groundLibrary:ground,palmLibrary:palm,vehicleLibrary:vehicle,textureFolder:url(6),baseURL:url(8),sidecarURL:url(9))
+            }
+            return try stage.installChaseMetal(f,sourceUniform:u,width:target.width,height:target.height,device:device,queue:queue,groundLibrary:ground,palmLibrary:palm,vehicleLibrary:vehicle,textureFolder:url(6),baseURL:url(8),sidecarURL:url(9))
         }
         func renderOn(_ actual:CityPracticeStage,_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->(Image,CityPracticeStage.ChaseMetalSubmission) {
             let before=actual.readout,box=Completion<CityPracticeStage.MetalCompletion>()
@@ -243,6 +249,30 @@ import CryptoKit
         try require(try install(foreign,landscape,[])==nil,"foreign stage cannot install actual scene/car owner")
         let owner=try need(install(initialView,landscape,uniform),"one actual private pair")
         do{_=try install(initialView,landscape,uniform);throw Failure("duplicate GPU pair allocated")}catch CityStageError.metalAlreadyInstalled{}
+        // Cold scene-first is a distinct executable context. The first
+        // actual scene and its actual second render are strict evidence,
+        // never warm-up/discarded. The subsequent original first full uses
+        // its own still-untouched landscape target, not a warmed texture.
+        var coldFirstScene:Image?,coldSceneFailure:String?
+        if coldContext == "--cold-scene-first" {
+            let coldTarget=try Target(device:device,width:landscape.width,height:landscape.height)
+            try require(coldTarget.color !== landscape.color && coldTarget.depth !== landscape.depth,"separate actual cold-scene and first-full targets")
+            func firstScene()throws->Image {
+                let done=Completion<Bool>()
+                try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:coldTarget.width,height:coldTarget.height,descriptor:coldTarget.descriptor,completion:done.set)==true && done.wait(),"actual cold scene command completed")
+                return try readback(coldTarget,device:device,queue:queue)
+            }
+            report("CITY_CHASE_GPU_COLD_FIRST_RENDER context=\(coldContext) rasterDrawsBeforeFirstScene=0 originalFullTargetUntouched=1 sameInstalledOwner=\(owner)")
+            do {
+                let cold1=try firstScene(),cold2=try firstScene();coldFirstScene=cold1
+                readbackDifference("cold-first-vs-second-scene-color",cold1.color,cold2.color,width:coldTarget.width,height:coldTarget.height,depth:false)
+                readbackDifference("cold-first-vs-second-scene-depth",cold1.depth,cold2.depth,width:coldTarget.width,height:coldTarget.height,depth:true)
+                report("CITY_CHASE_GPU_COLD_SCENE_STRICT colorEqual=\(cold1.color==cold2.color) depthEqual=\(cold1.depth==cold2.depth) firstActualSceneRequired=1")
+                if cold1 != cold2{coldSceneFailure="actual first cold scenery-only repeated exact color/depth"}
+            }catch{coldSceneFailure="actual cold scenery probe failed: \(error)";report("CITY_CHASE_GPU_COLD_SCENE_FAILED \(coldSceneFailure!)")}
+        }else{
+            report("CITY_CHASE_GPU_COLD_FIRST_RENDER context=\(coldContext) rasterDrawsBeforeFirstFull=0 installOrder=\(coldContext == "--cold-scene-then-vehicle-install" ? "scenery-then-vehicle":"vehicle-then-scenery")")
+        }
         let (full,first)=try render(initialView,landscape,uniform),(repeatImage,repeatReceipt)=try render(initialView,landscape,uniform)
         // Preserve the actual two original render calls and the exact
         // previous conjunction. Inspect each component on real GPU bytes;
@@ -336,6 +366,10 @@ import CryptoKit
             let (afterScene1,afterReceipt1)=try render(initialView,diagnostic,uniform),(afterScene2,afterReceipt2)=try render(initialView,diagnostic,uniform)
             try require(afterReceipt1.ownerID==owner && afterReceipt2.ownerID==owner && afterReceipt1.vehicle.ownerID==first.vehicle.ownerID && afterReceipt2.vehicle.ownerID==first.vehicle.ownerID,"same actual installed full owner on prior scenery target")
             try matrixPair("full-after-scene",afterScene1,afterScene2,fullPair:true)
+            // Compare first cold output to genuine later same-owner stable
+            // output, not merely two identically wrong cold frames.
+            try matrixPair("original-first-full-vs-after-scene",full,afterScene1,fullPair:true)
+            if let coldFirstScene{try matrixPair("cold-first-scene-vs-later-scene",coldFirstScene,scene1,fullPair:false)}
             let targetA=try Target(device:device,width:landscape.width,height:landscape.height),targetB=try Target(device:device,width:landscape.width,height:landscape.height)
             try require(targetA.color !== targetB.color && targetA.depth !== targetB.depth && targetA.color !== landscape.color && targetB.color !== diagnostic.color,"independent actual fresh attachment identities")
             let (a1,ra1)=try render(initialView,targetA,uniform),(b1,rb1)=try render(initialView,targetB,uniform)
@@ -362,6 +396,7 @@ import CryptoKit
         try require(full==repeatImage && first.ownerID==owner && repeatReceipt.ownerID==owner && first.vehicle.ownerID==repeatReceipt.vehicle.ownerID && first.id != repeatReceipt.id,"same source joint perspective repeated actual readback and GPU owner")
         // Independent component failure cannot rescue or silently green an
         // otherwise coincidentally stable two-frame original readback.
+        if let coldSceneFailure{throw Failure(coldSceneFailure)}
         if let componentFailure{throw Failure(componentFailure)}
         let sceneOnly=Completion<Bool>()
         try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:landscape.width,height:landscape.height,descriptor:landscape.descriptor,completion:sceneOnly.set)==true,"actual same private scene-only control")
