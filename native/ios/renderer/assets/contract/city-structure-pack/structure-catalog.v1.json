@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "coordinates": {
+    "units": "metres",
+    "handedness": "right",
+    "positiveX": "right",
+    "positiveY": "up",
+    "forward": "-z"
+  },
+  "artifacts": [
+    {
+      "id": "city.helios-pool-west.native",
+      "originPath": "native/ios/renderer/assets/contract/city-structure-pack/HeliosWestPool.native.bin",
+      "packagePath": "city/structures/helios-west-pool.native.bin",
+      "format": "native-mesh-v1",
+      "sha256": "c0d4e44a68f4be72b433c9f3cc134b568aeb858c38a290d0d36de0c7c3620d95",
+      "bytes": 8480
+    }
+  ],
+  "assets": [
+    {
+      "id": "city.structure.helios-pool-west",
+      "assetClass": "prop",
+      "source": {
+        "kind": "game-bake",
+        "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+        "inputs": [
+          {
+            "path": "src/city/district-art.js",
+            "sha256": "079ae41c778d148edabbb573a4c3092631a914e1045c6bc71a54729700c9b276",
+            "bytes": 8105
+          },
+          {
+            "path": "src/city/helios-pools.js",
+            "sha256": "b0927817586e655326576d80b51a1e5a0d3c94c9c559a7f7f178814186869b15",
+            "bytes": 1708
+          },
+          {
+            "path": "src/city/blocks.js",
+            "sha256": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c",
+            "bytes": 9909
+          },
+          {
+            "path": "src/city/blocks-view.js",
+            "sha256": "9a30f1e83b52a1b92f7f080adfb36b3062cfe2e40b53a61f65a6b12fa32ce931",
+            "bytes": 41047
+          },
+          {
+            "path": "src/city/prop-geometry.js",
+            "sha256": "8a3cfd83ee27efaf3537882b547ab3f4fd2cdf82f932aa07b9f69893f1dfc367",
+            "bytes": 1201
+          },
+          {
+            "path": "src/city/atlas.js",
+            "sha256": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2",
+            "bytes": 17308
+          },
+          {
+            "path": "src/city/grid.js",
+            "sha256": "7a09c6a3b356edd5f78479f5f57216dbbaa451d8e4ad659297410563ee13b576",
+            "bytes": 207
+          },
+          {
+            "path": "src/city/skyrail.js",
+            "sha256": "14101fabb908edc60d8877363ca129b5e805c096dcb7be345a145371f88e4dab",
+            "bytes": 6768
+          },
+          {
+            "path": "src/city/monuments.js",
+            "sha256": "b4d597dcaaf244dd154ef846d7056de6442f238a9ba95fa319c618bcdf514cde",
+            "bytes": 19372
+          },
+          {
+            "path": "src/city/nightlife.js",
+            "sha256": "6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e",
+            "bytes": 11019
+          },
+          {
+            "path": "src/city/ink.js",
+            "sha256": "2e62e27c295e4c90936e3a458597077069ff723ef9c4c53f1cc8f9d980ef61cb",
+            "bytes": 4560
+          },
+          {
+            "path": "src/city/climbs.js",
+            "sha256": "f188c2f442b4cb2312a0d19f63aa8b1ba0bbd3e8408c063ac148749a896c8473",
+            "bytes": 4268
+          },
+          {
+            "path": "src/city/parking.js",
+            "sha256": "dee9dccb262b63a6cc21da11c7ef7a3de97ab1dc78c1401c8f82d13a51ba930f",
+            "bytes": 3610
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b",
+            "bytes": 61934
+          }
+        ],
+        "receipts": []
+      },
+      "deformation": "rigid",
+      "restBounds": {
+        "min": [
+          -64,
+          0,
+          64
+        ],
+        "max": [
+          -40,
+          9.539588928222656,
+          88
+        ]
+      },
+      "pivots": [
+        {
+          "id": "root",
+          "position": [
+            -52,
+            0,
+            76
+          ]
+        }
+      ],
+      "collision": {
+        "mode": "external",
+        "reference": "city.helios-pools.pool-west"
+      },
+      "materials": [
+        {
+          "id": "facade",
+          "model": "legacy-analytic",
+          "alphaMode": "opaque",
+          "doubleSided": true,
+          "shaderContract": "city.facade.tile-tint-mode",
+          "textureBindings": []
+        }
+      ],
+      "textures": [],
+      "lods": [
+        {
+          "id": "authored",
+          "minProjectedPixels": 0,
+          "restBounds": {
+            "min": [
+              -64,
+              0,
+              64
+            ],
+            "max": [
+              -40,
+              9.539588928222656,
+              88
+            ]
+          },
+          "meshes": [
+            {
+              "id": "pool-static",
+              "selector": "tile-170-pool-0",
+              "materialId": "facade",
+              "meshContract": "native-mesh-v1",
+              "artifactIds": [
+                "city.helios-pool-west.native"
+              ],
+              "vertexCount": 276,
+              "indexCount": 864,
+              "vertexStrideBytes": 24,
+              "indexBytes": 2,
+              "estimateBasis": "native-packed",
+              "attributes": [
+                "position-f32x3",
+                "color-unorm8x4",
+                "uv-f32x2"
+              ],
+              "restBounds": {
+                "min": [
+                  -64,
+                  0,
+                  64
+                ],
+                "max": [
+                  -40,
+                  9.539588928222656,
+                  88
+                ]
+              }
+            }
+          ],
+          "textureIds": [],
+          "budget": {
+            "geometryBytes": 8352,
+            "textureBytes": 0
+          }
+        }
+      ]
+    }
+  ]
+}
