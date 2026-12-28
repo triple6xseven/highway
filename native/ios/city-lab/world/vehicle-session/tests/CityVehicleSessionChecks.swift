@@ -178,6 +178,12 @@ private struct ErrorCounts{
         let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:(west||traffic||green||checkpoint||recover) ? .qualifiedWest:.legacyFour)
         let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])))
         try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"original source identity")
+        #if CITY_PROFILE_QUALIFICATION
+        if a.count>3 && a[3]=="--profile-audit"{
+            try require(a.count==6,"profile audit requires authenticated canonical terrain and traffic registry")
+            try profileAudit(legacy:archive,oracle:oracle,west:CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[4])),scope:.qualifiedWest),registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[5]))));return
+        }
+        #endif
         if recover{try recoverChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if checkpoint{try checkpointChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if green{try greenChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
@@ -321,6 +327,123 @@ private struct ErrorCounts{
         print("Exact actual street-footprint probes \(oracle.probes.count): \(hits) contacts, \(misses) clear, \(kinds.count) first-contact kinds")
         print("Host steady 120 Hz full native tick CPU p50 \(p50) ms, p95 \(p95) ms, n=\(times.count); bounded decoded height payload \(4*CityTileGrid.tileBytes) bytes, no phone FPS claim")
     }
+    #if CITY_PROFILE_QUALIFICATION
+    // Test-only two-profile feedback on the same legacy source tapes. The
+    // original strict comparator above is reused unchanged. A platform
+    // mismatch is evidence, NOT permission to enable advanced policies.
+    @MainActor private static func profileAudit(legacy:CityTileArchive,oracle:Oracle,west:CityTileArchive,registry:CityTrafficRegistry)throws{
+        let reference=PassReferenceTrig.node24LinuxX64,platform=PassReferenceTrig.platform
+        let traffic=CitySessionTrafficPolicy.qualifiedLocal(registry)
+        let wall=CitySessionWallPolicy.qualifiedTowerFaces,street=CitySessionStreetPolicy.qualifiedLocalProps
+        let green=CitySessionGreenStartPolicy.qualifiedLocalStock,checkpoint=CitySessionCheckpointPolicy.qualifiedLocalStock,recover=CitySessionRecoverPolicy.qualifiedLocalStock
+        try require(legacy.scope == .legacyFour && west.scope == .qualifiedWest,"profile audit authenticated archive lane")
+        var denied=0
+        func rejects<E:Error & Equatable>(_ name:String,_ expected:E,_ action:()throws->Void)throws{
+            do{try action()}catch let e as E{try require(e==expected,name+" wrong refusal \(e) != \(expected)");denied+=1;return}
+            catch{throw Fail(name+" wrong refusal \(error)")}
+            throw Fail(name+" unqualified authority admitted")
+        }
+        let old=try CityVehicleSession(archive:legacy),explicit=try CityVehicleSession(archive:legacy,referenceTrig:platform)
+        try require(old.snapshot==explicit.snapshot&&old.snapshot.recoveryWarp==nil&&old.snapshot.trafficHistory==nil&&old.snapshot.greenStartHistory==nil&&old.snapshot.checkpointHistory==nil,"default legacy profile/policy drift")
+        try rejects("platform legacy wall",CityWallError.unsupportedScope){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,wallPolicy:wall)}
+        try rejects("platform legacy street",CityStreetResponseError.unsupportedScope){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,streetPolicy:street)}
+        try rejects("platform legacy traffic",CityTrafficError.unsupportedScope){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,trafficPolicy:traffic)}
+        try rejects("platform legacy GreenStart",CityGreenStartError.unsupportedScope){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,greenStartPolicy:green)}
+        try rejects("platform legacy checkpoint",CityCheckpointError.unsupportedScope){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,checkpointPolicy:checkpoint)}
+        try rejects("platform legacy Recover",CityRecoverError.disabled){_=try CityVehicleSession(archive:legacy,referenceTrig:platform,recoverPolicy:recover)}
+        try rejects("platform six-tile archive",CityTileError.unsupportedSource){_=try CityVehicleSession(archive:west,referenceTrig:platform)}
+        try rejects("platform west source start",CityTileError.unsupportedSource){_=try CityVehicleSession(archive:west,start:.westNorthCross,referenceTrig:platform)}
+        try rejects("platform traffic source start",CityTrafficError.unsupportedScope){_=try CityVehicleSession(archive:west,start:.trafficWestTruck,referenceTrig:platform,trafficPolicy:traffic)}
+        try rejects("platform six-tile complete policy",CityTileError.unsupportedSource){_=try CityVehicleSession(archive:west,referenceTrig:platform,wallPolicy:wall,streetPolicy:street,trafficPolicy:traffic,greenStartPolicy:green,checkpointPolicy:checkpoint,recoverPolicy:recover)}
+        try rejects("platform street kernel",CityStreetResponseError.unsupportedScope){_=try CityStreetResponseKernel(archive:west,referenceTrig:platform)}
+        try rejects("platform traffic kernel",CityTrafficError.unsupportedScope){_=try CityTrafficResponseKernel(registry:registry,referenceTrig:platform)}
+        try rejects("platform green kernel",CityGreenStartError.unsupportedScope){_=try CityGreenStartKernel(referenceTrig:platform,warp:1)}
+        try rejects("platform checkpoint kernel",CityCheckpointError.unsupportedScope){_=try CityCheckpointKernel(archive:west,referenceTrig:platform)}
+        // The standalone mathematical wall kernel may be constructed with
+        // platform trig. It is not a committed session authority: the
+        // session gate above and motion bridge check its named profile.
+        let rawWall=try CityGroundedWallResponseKernel(archive:legacy,referenceTrig:platform)
+        try require(rawWall.referenceProfile==platform,"standalone wall profile retagged")
+        let full=try CityVehicleSession(archive:west,referenceTrig:reference,wallPolicy:wall,streetPolicy:street,trafficPolicy:traffic,greenStartPolicy:green,checkpointPolicy:checkpoint,recoverPolicy:recover)
+        try require(full.snapshot.recoveryWarp==0&&full.snapshot.trafficHistory != nil&&full.snapshot.greenStartHistory != nil&&full.snapshot.checkpointHistory != nil&&full.tileIDs==CityTileGrid.scopeIDs,"explicit canonical full source lane absent")
+        _=try old.retire(lease:old.lease);_=try explicit.retire(lease:explicit.lease);_=try full.retire(lease:full.lease)
+        var canonical=ErrorCounts(),native=ErrorCounts(),ticks=0,platformTicks=0,platformStrictRows=0,platformStrictFailures=0,bitRows=0,branchFailures=0,canonicalBoundaries=0,platformBoundaries=0
+        var firstWord:String?,firstStrict:String?,firstBranch:String?
+        // Source expected words below are read AFTER both independent raw
+        // steps. The projected state is never a native simulation input.
+        func words(_ p:CityMotionPose,_ c:CityControlsState,_ f:PassTireForces?)->[(String,Double)]{
+            let b=p.body
+            return [("x",b.x),("z",b.z),("altitude",b.altitude),("mx",b.mx),("mz",b.mz),("v",b.v),("vx",b.vx),("azimuth",b.azimuth),("longitudinal",p.longitudinal),("lateral",p.lateral),("yawRate",p.yawRate),("heading",p.heading),("yaw",p.yaw),("slip",p.slip),("grade",p.grade),("bank",p.bank),("s",p.s),("wheelAngle",c.assists.wheelAngle),("rpm",c.drivetrain.rpm),("rearFx",f?.rear.fx ?? 0),("rearFy",f?.rear.fy ?? 0),("frontFx",f?.front.fx ?? 0),("frontFy",f?.front.fy ?? 0)]
+        }
+        func row(_ ref:CitySessionSnapshot,_ alternate:CitySessionSnapshot,_ expected:Expected,_ label:String){
+            let r=words(ref.pose,ref.controls,ref.forces),p=words(alternate.pose,alternate.controls,alternate.forces),w=words(expected.pose,expected.controls,expected.forces)
+            if let i=r.indices.first(where:{r[$0].1.bitPattern != p[$0].1.bitPattern}){
+                bitRows+=1
+                if firstWord==nil{firstWord="\(label)/\(r[i].0) platform=\(String(p[i].1.bitPattern,radix:16)) pinned=\(String(r[i].1.bitPattern,radix:16)) source=\(String(w[i].1.bitPattern,radix:16))"}
+            }
+            do{try native.compare(alternate,expected,label+" platform");platformStrictRows+=1}
+            catch{platformStrictFailures+=1;if firstStrict==nil{firstStrict=String(describing:error)}}
+        }
+        func boundary(_ s:CityVehicleSession,_ stop:Blocked)throws->String?{
+            let frozen=s.snapshot
+            try require(frozen.ticks+1==stop.tick,"profile terminal tick drift")
+            var wrong:String?
+            do{_=try s.step(stop.command,lease:s.lease);return "committed unsupported source \(stop.reason)"}
+            catch CitySessionError.unsupportedStreetContact(let id){if stop.reason != "street" || stop.site != id{wrong="street id \(id)"}}
+            catch CityMotionError.unsupportedWall {if stop.reason != "wall"{wrong="wall"}}
+            catch CityMotionError.unsupportedRidge{if stop.reason != "ridge"{wrong="ridge"}}
+            catch CityMotionError.unsupportedFlight{if stop.reason != "flight"{wrong="flight"}}
+            catch CityControlsError.unsupportedLineLock{if stop.reason != "lineLock"{wrong="lineLock"}}
+            catch{wrong="unexpected refusal \(error)"}
+            try require(s.snapshot==frozen&&s.wheelHistory(lease:s.lease)==frozen.patch,"profile refusal partially committed")
+            return wrong
+        }
+        func branch(_ label:String){branchFailures+=1;if firstBranch==nil{firstBranch=label}}
+        for trace in oracle.traces{
+            let r=try CityVehicleSession(archive:legacy,start:trace.start,referenceTrig:reference)
+            // Exactly the existing default constructor, not a surrogate
+            // platform profile with advanced guards bypassed.
+            let p=try CityVehicleSession(archive:legacy,start:trace.start)
+            try canonical.compare(r.snapshot,trace.initial,trace.name+"/initial canonical")
+            row(r.snapshot,p.snapshot,trace.initial,trace.name+"/initial")
+            var active=true
+            for (i,sample) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1)
+                let got=try r.step(sample.command,lease:r.lease)
+                try canonical.compare(got,sample.expected,label+" canonical");ticks+=1
+                if active{
+                    let frozen=p.snapshot
+                    do{
+                        let actual=try p.step(sample.command,lease:p.lease);platformTicks+=1
+                        row(got,actual,sample.expected,label)
+                        try require(p.wheelHistory(lease:p.lease)==actual.patch,label+" platform owner snapshot drift")
+                    }catch{
+                        try require(p.snapshot==frozen&&p.wheelHistory(lease:p.lease)==frozen.patch,label+" unexpected partial platform commit")
+                        branch(label+" unexpectedly refused \(error)");active=false
+                    }
+                }
+            }
+            if let stop=trace.blocked{
+                for _ in 0..<2{try require(try boundary(r,stop)==nil,trace.name+" canonical source boundary")};canonicalBoundaries+=1
+                if active{
+                    if let different=try boundary(p,stop){branch(trace.name+"/\(stop.tick) \(different)")}
+                    else if let different=try boundary(p,stop){branch(trace.name+"/\(stop.tick) repeated \(different)")}
+                    else{platformBoundaries+=1}
+                }
+            }
+            _=try r.retire(lease:r.lease);_=try p.retire(lease:p.lease)
+        }
+        try require(denied==14&&ticks==2437&&canonicalBoundaries==5&&oracle.traces.count==13,"incomplete platform audit source/authority coverage")
+        try require(platformStrictRows+platformStrictFailures==platformTicks+oracle.traces.count,"incomplete platform comparisons")
+        print("CITY_PROFILE_CANONICAL_LEGACY ticks=\(ticks) boundaries=\(canonicalBoundaries) comparisons=\(canonical.comparisons) exact=\(canonical.exact)")
+        print("CITY_PROFILE_PLATFORM_DIAGNOSTIC ticks=\(platformTicks) strictRows=\(platformStrictRows) strictFailures=\(platformStrictFailures) selectedBitDivergentRows=\(bitRows) matchingBoundaries=\(platformBoundaries) branchFailures=\(branchFailures)")
+        print("CITY_PROFILE_FIRST_WORD \(firstWord ?? "none in selected fields")")
+        print("CITY_PROFILE_FIRST_STRICT \(firstStrict ?? "none")")
+        print("CITY_PROFILE_FIRST_BRANCH \(firstBranch ?? "none")")
+        print("CITY_PROFILE_AUTHORITY_PASS \(denied) exact refusals; diagnostic does not authorize platform math or app activation")
+    }
+    #endif
+
     @MainActor private static func towerChecks(archive:CityTileArchive,oracle:Oracle)throws{
         var errors=ErrorCounts(),count=0,refused=0,projections=0,impacts=0,selected=0,decays=0,curb=0,wallCurb=0,divergence=0.0
         var wallIDs=Set<Int>(),times=[Double](),wallTimes=[Double]()
