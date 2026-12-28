@@ -253,6 +253,20 @@ struct PassSuspension {
         try commit(p, to: &state)
     }
 
+    /// Original stepVehicle torque exchange with the two equivalent free
+    /// wheels, before the subsequent airborneRotation callback. No tyre
+    /// contact force is invented or grounded spring damping applied.
+    func applyAirborneWheelImpulse(state: inout PassSuspensionState,
+                                   radius: Double, before: Double, after: Double) throws {
+        guard valid(state) else { throw PassSuspensionError.invalidState }
+        guard inRange(radius, 0.1, 1), bounded(before, 2000), bounded(after, 2000),
+              state.frontLoad == 0, state.rearLoad == 0 else { throw PassSuspensionError.invalidInput }
+        var p = state
+        p.wheelImpulse = clamp(0.024 * radius * (after - before) / pitchRadius2, -0.09, 0.09)
+        p.flightRate += p.wheelImpulse
+        try commit(p, to: &state)
+    }
+
     func airborneRotation(state: inout PassSuspensionState, input: PassFlightRotationInput,
                           dt: Double = TickClock.stepSeconds) throws {
         guard valid(state) else { throw PassSuspensionError.invalidState }
