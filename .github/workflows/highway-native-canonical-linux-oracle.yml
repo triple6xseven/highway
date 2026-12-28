@@ -1,0 +1,114 @@
+name: Highway native canonical Linux reference (qualification only)
+on:
+  push:
+    branches: [agent-x/ios-native-canonical-linux-oracle-20261228]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-canonical-linux-oracle-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  oracle:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-canonical-linux-oracle-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      primitive_id: ${{ steps.primitives.outputs.artifact-id }}
+      trajectory_id: ${{ steps.trajectory.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Produce exact actual original JS Linux x64 reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          python3 native/ios/core/physics/math/tests/reference_bundle.py generate "$RUNNER_TEMP/canonical"
+          python3 native/ios/core/physics/math/tests/test_reference_bundle.py "$RUNNER_TEMP/canonical"
+          git diff --exit-code
+      - name: Retain immutable direct primitive oracle
+        id: primitives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-canonical-primitives-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/canonical/trig-words.txt
+            ${{ runner.temp }}/canonical/reference.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain immutable actual full trajectory oracle
+        id: trajectory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-canonical-trajectory-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/canonical/tilted-oracle.json
+            ${{ runner.temp }}/canonical/reference.json
+          if-no-files-found: error
+          retention-days: 7
+  apple:
+    needs: oracle
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-canonical-linux-oracle-20261228'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Download exact same-run direct oracle by immutable ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.oracle.outputs.primitive_id }}
+          repository: triple6xseven/highway
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/primitives
+          digest-mismatch: error
+      - name: Download exact same-run actual trajectory by immutable ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.oracle.outputs.trajectory_id }}
+          repository: triple6xseven/highway
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/trajectory
+          digest-mismatch: error
+      - name: Verify exact file digests, source, run/attempt and Apple optimized Swift strict gate
+        shell: bash
+        env:
+          PRIMITIVE_ID: ${{ needs.oracle.outputs.primitive_id }}
+          TRAJECTORY_ID: ${{ needs.oracle.outputs.trajectory_id }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$PRIMITIVE_ID" =~ ^[1-9][0-9]*$ && "$TRAJECTORY_ID" =~ ^[1-9][0-9]*$ && "$PRIMITIVE_ID" != "$TRAJECTORY_ID" ]]
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          swiftc --version
+          xcodebuild -version
+          python3 native/ios/core/physics/math/tests/reference_bundle.py assemble "$RUNNER_TEMP/primitives" "$RUNNER_TEMP/trajectory" "$RUNNER_TEMP/canonical"
+          bash native/ios/core/physics/math/tests/verify-strict-reference.sh --canonical-linux "$RUNNER_TEMP/canonical" 2>&1 | tee "$RUNNER_TEMP/apple-canonical.log"
+          grep -F 'NATIVE_PINNED_REFERENCE_BITS_PASS' "$RUNNER_TEMP/apple-canonical.log"
+          grep -F 'NATIVE_TILTED_STRICT_PASS strictTicks=10200 strictFields=897609' "$RUNNER_TEMP/apple-canonical.log"
+          git diff --exit-code
+      - name: Retain Apple qualification evidence only (no app, Metal or release)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-apple-canonical-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/apple-canonical.log
+          if-no-files-found: warn
+          retention-days: 7
