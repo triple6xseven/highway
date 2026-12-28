@@ -7,6 +7,13 @@ import UIKit
 import MetalKit
 #endif
 
+// Optional aggregate-only diagnostic labels; callbacks never expose a
+// control name, physical identity, touch receipt or coordinate.
+enum NativeBindingDiagnosticInput:String,CaseIterable,Sendable {
+    case primarySequence, beginGranted, beginNoReceipt, move, ended, cancelled, lostCapture
+    case allEnded, layoutInvalidated, staleOrIneligible, surfaceInterrupted
+}
+
 // Staged only. The strict restricted ZXC Sport source gate and the separate
 // frame/surface gates must qualify before this file is linked into an app.
 // This type admits one fixed stock, clear, offline Canyon practice vehicle;
@@ -25,18 +32,23 @@ final class ZxcSportTouchBinding {
     // focus evidence. Recovery restores eligibility, never playback.
     private var sceneForeground = false
     private var stageFocused = false
+    var onDiagnosticInput:((NativeBindingDiagnosticInput)->Void)?
 
     #if canImport(UIKit)
     private weak var stage: UIView?
     private weak var surface: NativeArrowTouchSurface?
     #endif
 
-    // Separate candidate capability; the app must not enable pure roll
-    // until its equipped-geometry contact presentation is also qualified.
-    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false, allowsPracticePureRoll: Bool = false) throws {
+    // Explicit isolated candidate capability; default app callers continue
+    // using the existing upright platform path and foreground policy.
+    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false,
+         allowsPracticePureRoll: Bool = false, foregroundGapPolicy: GroundedForwardGapPolicy = .interrupt,
+         referenceTrig: PassReferenceTrig = .platform) throws {
         let configuration = try GroundedZxcSportLab.configuration()
         let candidate = try GroundedRideFrameAdapter(vehicleID:GroundedZxcSportLab.vehicleID,
-                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
+                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking,
+                                                       allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll:allowsPracticePureRoll,
+                                                       foregroundGapPolicy:foregroundGapPolicy, referenceTrig:referenceTrig)
         let fixedID=GroundedZxcSportLab.vehicleID
         guard StockPassData.profiles.indices.contains(fixedID),
               candidate.vehicleID == fixedID,
@@ -168,6 +180,7 @@ final class ZxcSportTouchBinding {
         attachment = .retired; layoutReady=false; sceneForeground=false; stageFocused=false
         certifiedViewport=nil; certifiedSafe=nil
         owner.leave()
+        onDiagnosticInput=nil
         #if canImport(UIKit)
         stage=nil; surface=nil
         #endif
@@ -183,23 +196,42 @@ final class ZxcSportTouchBinding {
         // substituting a freshly fetched lease into a stale callback.
         return NativeArrowSurfaceHandlers(currentLease:{ [weak self] in self?.frameLease },
             newPrimary:{ [weak self] lease in
-                guard let self, self.accepts(lease) else { return }
+                guard let self else { return }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return }
                 self.owner.newPrimarySequence(lease:lease)
+                self.onDiagnosticInput?(.primarySequence)
             },begin:{ [weak self] control,point,lease in
-                guard let self, self.accepts(lease) else { return nil }
-                return self.owner.begin(control,at:point,lease:lease)
+                guard let self else { return nil }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return nil }
+                let receipt=self.owner.begin(control,at:point,lease:lease)
+                // A nil receipt includes intentional toggle-off, not just
+                // refusals. Keep that distinction in the aggregate schema.
+                self.onDiagnosticInput?(receipt == nil ? .beginNoReceipt:.beginGranted)
+                return receipt
             },move:{ [weak self] receipt,point,over,lease in
-                guard let self, self.accepts(lease) else { return }
+                guard let self else { return }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return }
                 self.owner.move(receipt,to:point,over:over,lease:lease)
+                self.onDiagnosticInput?(.move)
             },end:{ [weak self] receipt,terminal,point,lease in
-                guard let self, self.accepts(lease) else { return }
+                guard let self else { return }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return }
                 self.owner.end(receipt,terminal:terminal,at:point,lease:lease)
+                switch terminal {
+                case .ended:self.onDiagnosticInput?(.ended)
+                case .cancelled:self.onDiagnosticInput?(.cancelled)
+                case .lostCapture:self.onDiagnosticInput?(.lostCapture)
+                }
             },allEnded:{ [weak self] terminal,lease in
-                guard let self, self.accepts(lease) else { return }
+                guard let self else { return }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return }
                 self.owner.allTouchesEnded(terminal:terminal,lease:lease)
+                self.onDiagnosticInput?(.allEnded)
             },layoutChanged:{ [weak self] invalidated,lease in
-                guard let self, self.accepts(lease) else { return }
+                guard let self else { return }
+                guard self.accepts(lease) else { self.onDiagnosticInput?(.staleOrIneligible);return }
                 self.owner.layoutChanged(coordinatesInvalidated:invalidated,lease:lease)
+                if invalidated { self.onDiagnosticInput?(.layoutInvalidated) }
             },interrupted:{ [weak self] reason in self?.surfaceInterrupted(reason) })
     }
     private func accepts(_ captured: GroundedFrameLease) -> Bool { frameLease == captured }
@@ -212,6 +244,7 @@ final class ZxcSportTouchBinding {
     }
     private func surfaceInterrupted(_ reason: NativeArrowSurfaceInterruption) {
         guard attachment == .preparing || attachment == .attached else { return }
+        onDiagnosticInput?(.surfaceInterrupted)
         switch reason {
         case .backgrounded: backgrounded()
         case .focusLost,.captureLost: focusLost()
