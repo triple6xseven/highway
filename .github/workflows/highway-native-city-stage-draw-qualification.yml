@@ -1,0 +1,149 @@
+name: Highway fixed-sector City stage draw Apple qualification
+on:
+  push:
+    branches: [agent-x/ios-city-stage-draw-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-stage-draw-qualification-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: d1b5d893681cf73f8539649aab584f01f16df84d
+  REVIEWED_TREE: 8fcd9ac7c5fd43a770e14d2383aa4b60313a3eb0
+  NATIVE_TREE: c83d6dc3c0031c4bac2614203227cac0b9a74e57
+  WORKFLOW_FILE: .github/workflows/highway-native-city-stage-draw-qualification.yml
+  GATE: native/ios/city-lab/stage/tests/verify-city-stage.sh
+  GATE_SHA256: 2059645ae6990a5b7ecc9a8494b22769100fb52afc1cf7673e03e987ed30ef5a
+  LOCK_SHA256: d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b
+  CITY_SOURCE: 9c9b6057e748332cb172de3b7a96a4158debb9c6
+  CITY_TREE: b6ee798ba74c022ec92094864d083bbe56fb7cd1
+jobs:
+  actual-iphoneos-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-draw-20261228'
+    # Intel can cross-typecheck arm64 iPhoneOS sources and MSL. This is
+    # deliberately independent of the actual Mac ARM64/GPU gate below.
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          # Cone sparse checkout includes root package files and only the
+          # named source directories, not public game art/audio assets.
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - name: Confirm exact reviewed single-workflow child and actual iPhoneOS cross compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(shasum -a 256 package-lock.json | cut -d' ' -f1)" = "$LOCK_SHA256"
+          test ! -e public
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          swiftc --version
+          test -d "$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos --show-sdk-version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          printf 'CITY_STAGE_DRAW_REVIEWED_SOURCE source=%s tree=%s qualification=%s\n' "$REVIEWED_SOURCE" "$REVIEWED_TREE" "$GITHUB_SHA"
+      - name: Actual unchanged iPhoneOS stage and three shader compilation gate (not GPU)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GATE" --ios-sdk 2>&1 | tee "$RUNNER_TEMP/city-stage-draw-ios.log"
+          grep -F 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution' "$RUNNER_TEMP/city-stage-draw-ios.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: highway-city-stage-draw-ios-sdk-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-draw-ios.log
+          if-no-files-found: warn
+          retention-days: 7
+  actual-arm64-metal:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-draw-20261228'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - name: Require exact reviewed source parent, original City source and genuine Apple ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(shasum -a 256 package-lock.json | cut -d' ' -f1)" = "$LOCK_SHA256"
+          test ! -e public
+          git cat-file -e "$CITY_SOURCE^{commit}" 2>/dev/null || git fetch --no-tags --filter=blob:none origin "$CITY_SOURCE"
+          test "$(git rev-parse "$CITY_SOURCE:src")" = "$CITY_TREE"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          swiftc --version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          printf 'CITY_STAGE_DRAW_REVIEWED_SOURCE source=%s tree=%s qualification=%s\n' "$REVIEWED_SOURCE" "$REVIEWED_TREE" "$GITHUB_SHA"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - name: Install only the existing locked source-oracle dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          test "$(node -p 'process.platform + "/" + process.arch')" = darwin/arm64
+          test "$(node -p 'process.versions.v8')" = 13.6.233.17-node.66
+          npm ci --ignore-scripts --no-audit --no-fund
+          test "$(node -p 'require("./node_modules/three/package.json").version')" = 0.187.0
+          test "$(shasum -a 256 package-lock.json | cut -d' ' -f1)" = "$LOCK_SHA256"
+      - name: Unmodified authentic original terrain/Palm/texture witness and real shared-pass Metal readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Original --metal branch requires exact source hashes/fixtures and
+          # actual MTLDevice. No Darwin-approximate texture, CPU-only fallback,
+          # Linux tower physics claim or substituted GPU result is allowed.
+          export SWIFTC="$(xcrun --find swiftc)"
+          bash "$GATE" --metal 2>&1 | tee "$RUNNER_TEMP/city-stage-draw-metal.log"
+          grep -F 'CITY_PALM_SOURCE_WITNESS' "$RUNNER_TEMP/city-stage-draw-metal.log"
+          grep -F 'CITY_TERRAIN_ORIGINAL_SOURCE' "$RUNNER_TEMP/city-stage-draw-metal.log"
+          grep -F 'CITY_STOCK_ORIGINAL_MATERIAL' "$RUNNER_TEMP/city-stage-draw-metal.log"
+          grep -F 'CITY_STAGE_ACTUAL_METAL_PASS' "$RUNNER_TEMP/city-stage-draw-metal.log"
+          grep -F 'stalePartialUncommitted=1 boundedOneInFlight=1 actualSharedPass=1' "$RUNNER_TEMP/city-stage-draw-metal.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: highway-city-stage-draw-arm64-metal-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-draw-metal.log
+          if-no-files-found: warn
+          retention-days: 7
