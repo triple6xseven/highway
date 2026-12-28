@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // Logical view points throughout. Source wide anchors are used unchanged
 // when they fit. This native lab packs two thumb clusters around measured

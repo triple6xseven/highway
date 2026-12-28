@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // Host tests use the actual reducer exactly once behind an intentionally
 // small fake epoch owner. This is a dispatch/geometry fixture, not a second
