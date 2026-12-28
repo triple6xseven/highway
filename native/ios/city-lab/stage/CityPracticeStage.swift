@@ -21,6 +21,14 @@ enum CityStageError:Error,Equatable {
     case unsupportedScope,invalidResource,unavailableOwner,invalidTransition,unsupportedRecovery
     case incompatibleDrawView,gpuBusy,staleSubmission,metalAlreadyInstalled,drawableUnavailable
 }
+/// Explicit stage construction scope; fixed-only builds cannot name the
+/// canonical live lane at all. In the actual Chase build this is exactly
+/// the source material owner's declared qualification (not a second cap).
+#if HIGHWAY_CITY_CHASE_VIEW
+typealias CityStageLiveQualification=CityLiveClearMaterialQualification
+#else
+enum CityStageLiveQualification:Equatable {case sampledChase}
+#endif
 /// Immutable submission identity, not GPU or rendering authority. A
 /// resource owner and submitted frame generation remain distinct from the
 /// current stage epoch even if physics ticks or view IDs later repeat.
@@ -119,6 +127,7 @@ struct CityStageLiveMaterialReceipt {
     var id:UUID {source.id}
     var viewID:UUID {source.viewID}
     var tick:Int {source.tick}
+    var qualification:CityStageLiveQualification {source.qualification}
     var sourceClock:Double {source.sourceClock}
     var sourceTideTime:Double {source.sourceTideTime}
     var sky:CityLiveClearSky {source.sky}
@@ -156,6 +165,8 @@ struct CityStageAssets {
     private let archive:CityTileArchive
     private let trig:PassReferenceTrig
     private let wallPolicy:CitySessionWallPolicy
+    /// Immutable stage selection, retained across explicit fresh Restart.
+    let liveMaterialQualification:CityStageLiveQualification
     private var session:CityVehicleSession
     private var vehiclePose:CityVehiclePoseBinding?
     private let binding:CityFrameBinding
@@ -272,13 +283,14 @@ struct CityStageAssets {
         }
     }
     #if canImport(CryptoKit)
-    static func open(_ a:CityStageAssets,scope:CityVehicleSupportScope = .stockZxcSportClear)throws->CityPracticeStage {
+    static func open(_ a:CityStageAssets,scope:CityVehicleSupportScope = .stockZxcSportClear,
+                     liveMaterialQualification:CityStageLiveQualification = .sampledChase)throws->CityPracticeStage {
         guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
         let digest:(Data)throws->String={SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()}
         try checkResources(a,digest:digest)
         let terrain=try CityTerrainPack.decode(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                               vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader)
-        return try .init(a,terrain:terrain,start:.orbital,trig:.platform,wallPolicy:.refuseBroadPhase,chaseDigest:digest){
+        return try .init(a,terrain:terrain,start:.orbital,trig:.platform,wallPolicy:.refuseBroadPhase,liveMaterialQualification:liveMaterialQualification,chaseDigest:digest){
             try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
         }
     }
@@ -288,9 +300,11 @@ struct CityStageAssets {
     // starts and the pinned Linux/V8 trig profile. No app state injection.
     static func openForHost(_ a:CityStageAssets,start:CitySessionStart = .orbital,scope:CityVehicleSupportScope = .stockZxcSportClear,
                             trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,
+                            liveMaterialQualification:CityStageLiveQualification = .sampledChase,
                             streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping (Data)throws->String)throws->CityPracticeStage {
         guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
         if wallPolicy == .qualifiedTowerFaces {
+            guard liveMaterialQualification == .sampledChase else{throw CityStageError.unsupportedScope}
             // Exact qualified x15 cohort is canonical Node24/Linux x64.
             // Neither arbitrary platform trig nor another architecture may
             // silently inherit the tower response from the host fixture.
@@ -303,14 +317,14 @@ struct CityStageAssets {
         try checkResources(a,digest:digest)
         let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                                      vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
-        return try .init(a,terrain:terrain,start:start,trig:trig,wallPolicy:wallPolicy,chaseDigest:digest) {
+        return try .init(a,terrain:terrain,start:start,trig:trig,wallPolicy:wallPolicy,liveMaterialQualification:liveMaterialQualification,chaseDigest:digest) {
             try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,
                                                terrain:terrain,streamDigest:streamDigest,digest:digest)
         }
     }
     #endif
     private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy,
-                 chaseDigest:@escaping (Data)throws->String,install:(CityFrameBinding)throws->CityVisualReplay)throws {
+                 liveMaterialQualification:CityStageLiveQualification,chaseDigest:@escaping (Data)throws->String,install:(CityFrameBinding)throws->CityVisualReplay)throws {
         let archive=try CityTileArchive(data:a.world)
         let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig,wallPolicy:wallPolicy)
         try session.pause(lease:session.lease)
@@ -328,10 +342,13 @@ struct CityStageAssets {
         // lane only. No pose binding for the host-only x15 tower policy,
         // even at a seemingly clear pre-contact tick.
         let vehicle=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:session,lease:session.lease):nil
-        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.session=session;self.vehiclePose=vehicle
+        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.liveMaterialQualification=liveMaterialQualification;self.session=session;self.vehiclePose=vehicle
         self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
         #if HIGHWAY_CITY_CHASE_VIEW
         self.chaseDigest=chaseDigest
+        // The explicitly broader lab stage may only enter the genuine
+        // live route from creation. Default and fixed legacy remain old.
+        if liveMaterialQualification == .canonicalFourTileChase{chaseLane = .live}
         #endif
     }
     var readout:CityStageReadout {
@@ -481,7 +498,7 @@ struct CityStageAssets {
         // Retirement of a visualization cannot retire the physical owner;
         // the real explicit Restart completes its existing native sequence.
         #if HIGHWAY_CITY_CHASE_VIEW
-        dropChasePresentation();chaseLane=nil
+        dropChasePresentation();chaseLane=liveMaterialQualification == .canonicalFourTileChase ? .live:nil
         #endif
         try vehiclePose?.retire()
         _=try session.retire(lease:session.lease)
@@ -650,7 +667,7 @@ struct CityStageAssets {
         // Pair only the physical pose, camera and replay this exact stage
         // privately owns, never a numerically matching caller's owner.
         let shared=CitySharedChaseViewOwner(camera:camera,vehicle:vehicle,replay:replay)
-        let joined=ChaseOwners(camera:camera,shared:shared,material:lane == .live ? CityLiveClearMaterialOwner(shared:shared):nil)
+        let joined=ChaseOwners(camera:camera,shared:shared,material:lane == .live ? CityLiveClearMaterialOwner(shared:shared,qualification:liveMaterialQualification):nil)
         chaseOwners=joined;return joined
     }
     /// A single actual source Chase presentation sample on one committed
@@ -726,7 +743,7 @@ struct CityStageAssets {
             do {
                 guard let material=paired.material,let dt=acceptedDisplay,dt==displaySeconds,
                       let current=try material.sample(view:joined,displaySeconds:dt),
-                      current.viewID==joined.id,current.tick==frame.readout.snapshot.ticks,current.sky.eye==joined.eye else{throw CityStageError.staleSubmission}
+                      current.qualification==liveMaterialQualification,current.viewID==joined.id,current.tick==frame.readout.snapshot.ticks,current.sky.eye==joined.eye else{throw CityStageError.staleSubmission}
                 return (chase,current)
             }catch{freeze(.paused(.materialUnavailable));throw error}
         }
@@ -737,7 +754,8 @@ struct CityStageAssets {
             guard chaseLane == .legacy else{return nil}
             return try CityStockTerrainUniforms(rows)
         case .live(let receipt):
-            guard chaseLane == .live,let owner=paired.material,receipt.viewID==joined.id,
+            guard chaseLane == .live,let owner=paired.material,owner.qualification==liveMaterialQualification,
+                  receipt.qualification==liveMaterialQualification,receipt.viewID==joined.id,
                   receipt.tick==joined.cameraFrame.pose.snapshot.ticks,receipt.sky.eye==joined.eye else{return nil}
             return try owner.withAccepted(receipt){$0.uniform}
         }

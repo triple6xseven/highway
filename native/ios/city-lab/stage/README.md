@@ -668,3 +668,68 @@ explicit iPhoneOS source/three shader typecheck gate. Linux results are
 not Apple execution, rendered sky, complete City, an Xcode target, a
 signed IPA or physical phone performance. Wider material/region/weather
 admission and the actual GPU/app gates remain separate.
+
+### Explicit canonical four-tile live material (not the default)
+
+The previously bounded `.sampledChase` stage above remains the default,
+including the real tick401 pause. A new stage may explicitly select the
+separate exact reviewed original source material qualification using
+`CityPracticeStage.open(resources, liveMaterialQualification: .canonicalFourTileChase)`.
+The selection is immutable for that stage, including a deliberate fresh
+Restart. In an actual Chase build its type is the material owner's exact
+`CityLiveClearMaterialQualification`; fixed-only builds cannot name the
+canonical case. An explicitly canonical stage can only enter the genuine
+live route, even before its first display sample. It cannot fall back to
+raw Chase or fixed-sector geometry. The old default stage and historical
+`.01` raw ABI remain their original routes. No stage, app or release is
+automatically activated by this source. The host-only tower policy cannot
+be combined with the new qualification.
+
+The exact independently reviewed canonical source owner is unchanged:
+fixed mobile Eco, clear reduced-motion stock Chase, source
+x[-120,120), z[0,240), genuine source palette, real lamp/current brake,
+no arbitrary raw source or climate/quality changes. Its conservative
+continuous bound `< .1217` admits at most the exact Float32 `.122` in the
+separately qualified ABI, below the original `.15` caustic threshold;
+`.122` is NOT an observed source wetness maximum or a general weather/
+water claim. The actual stage-owned source owner produces the immutable
+receipt with its exact `.qualification`. The stage requires the current
+receipt and owner qualification to match the immutable configured scope
+before actual shared view/terrain/Palm/car uniform admission. It passes
+that already authenticated typed uniform, never reconstructs raw rows
+through the old `.0175` or `.01` constructor. The same exact live material
+ID still binds actual encoder, submission, terminal and shown receipt.
+No other camera, physics, world, collision, app or resource owner changes.
+
+The real source tick401 remains the historical default's explicit pause;
+an explicitly canonical stage now admits that identical source scene's
+actual `.0175538472831` material and exact same already committed physics
+without a clamp, rollback, fallback or extra sample. The independent
+extended original east-seam trace continues 1,450 raw ticks (reversing
+back across the seam) through the previously withheld material region.
+Actual original street/wall/ridge/flight/line-lock boundaries remain
+refused atomically by the same native physical owner; no broader material
+cap can qualify those modes or resume invisibly. The exact independent
+original rain, mist, abyss, outside-region and high-quality material ABI
+controls remain refused. An actual unavailable owner/view/region/material
+still invalidates stage drawable admission and keeps committed physical
+state; no fallback or physical-device performance claim.
+
+`tests/verify-city-stage.sh --four-tile-live-host` regenerates both exact
+original sampled and extended canonical source tapes, runs the unchanged
+old default/live regression and all previous host gates, and independently
+feeds 4,737 actual source views and 12,861 raw native fixed ticks through
+the explicit real stage; 2,025 continuation views, 723 previously sampled
+refused rows, 1,115 old raw refused rows, exact authenticated source uniform/
+sky words, actual matched terrain/Palm/car model admissions, stale and
+foreign tokens, no per-submit clock sample, genuine tick401 canonical
+acceptance versus default refusal, and five actual first unsupported
+physical source commands. It also checks the five independent original
+out-of-scope material samples against the exact named ABI. The optional
+`--four-tile-live-negative-controls` compiles actual stage mutations for
+implicit canonical default, lost source qualification, raw-before-live
+fallback on the explicit stage, and reparsing of the actual live material
+through the historical cap. They must fail their corresponding exact
+source witnesses. The actual iPhoneOS SDK check includes the named owner
+and stage source, but this is not physical iPhone, rendered sky, complete
+City, wider traffic/online, an app target, an IPA or Metal qualification.
