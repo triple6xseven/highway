@@ -38,7 +38,7 @@ export async function localRelay(){
     lobbies.set(name,lobby)
     return lobby
   }}}
-  function upgrade(playwright){
+  function upgrade(playwright,origin='https://triple6xseven.github.io'){
     const url=new URL(playwright.url())
     let active
     const relay={
@@ -78,7 +78,7 @@ export async function localRelay(){
     try{
       active=env.LOBBY.getByName(url.pathname.split('/')[2])
       response=worker.default.fetch(new Request(url,{headers:{
-        Origin:'https://triple6xseven.github.io',Upgrade:'websocket'
+        ...origin!==null&&{Origin:origin},Upgrade:'websocket'
       }}),env)
     }finally{
       globalThis.WebSocketPair=Pair

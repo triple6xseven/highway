@@ -5,9 +5,7 @@ import {identity,validCar} from '../src/city/record-identity.js'
 import {globalPassSuffix,passCourseLayout} from '../src/mountain-contract.js'
 import {withOfficialStandings} from './official-standings.js'
 
-const origin='https://triple6xseven.github.io'
-const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}
-const reply=(body,status=200)=>Response.json(body,{status,headers})
+import {allowedGameOrigin,gameCors} from '../src/link/origins.js'
 const today=()=>Math.floor(Date.now()/86400000)
 
 export function boardKey(url){
@@ -95,6 +93,8 @@ async function handlingTable(tx,kind,division,key){
 }
 
 export async function records(storage,request,kind,board){
+  const headers=gameCors(request)
+  const reply=(body,status=200)=>Response.json(body,{status,headers})
   const url=new URL(request.url)
   const key=board?slot(board.weather,board.physics):'rows'
   const division=board?.physics??url.pathname.split('/')[4]
@@ -199,13 +199,16 @@ export async function records(storage,request,kind,board){
 }
 
 export function recordsRoute(request,namespace,url){
+  const headers=gameCors(request)
+  const reply=(body,status=200)=>Response.json(body,{status,headers})
+  const allowed=allowedGameOrigin(request.headers.get('Origin'))
   const board=boardKey(url)
   if(!board)return reply({error:'Unknown board'},404)
-  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{
+  if(request.method==='OPTIONS')return !allowed?reply({error:'Origin denied'},403):new Response(null,{status:204,headers:{
     ...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Run',
     'Access-Control-Max-Age':'86400'
   }})
-  if(request.method!=='GET'&&(request.method!=='POST'||request.headers.get('Origin')!==origin))
+  if(request.method!=='GET'&&(request.method!=='POST'||!allowed))
     return reply({error:'Method or origin denied'},403)
   return namespace.getByName(board.group).fetch(request)
 }

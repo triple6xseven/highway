@@ -1,3 +1,4 @@
+import {shareGameRoot} from './link/origins.js'
 import {incompatibleMountainFleet} from './fleet-compat.js'
 import { passes } from './touge-track.js'
 import {isSharedPass,globalPassSuffix} from './mountain-contract.js'
@@ -1464,7 +1465,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       applyScope(false)
     }
     const group=saved[groupKey()]
-    const url=location.origin+location.pathname+'#party/'+(world()?'global':'lan')+'/'+group
+    const url=shareGameRoot(location,globalThis.Capacitor)+'#party/'+(world()?'global':'lan')+'/'+group
     try{
       await navigator.clipboard.writeText(url)
       notify('Link copied · Select the same city or create a room')

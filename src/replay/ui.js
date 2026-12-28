@@ -1,3 +1,4 @@
+import {shareGameRoot} from '../link/origins.js'
 import {oceanDepth} from '../city/atlas.js'
 import {depthAt,magicAt} from '../districts.js'
 import {recordCarTitle} from '../city/record-identity.js'
@@ -313,7 +314,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     try{await shareMedia(asset,filename)}catch{if(exportCurrent(id))status.textContent='Use Save to keep the file.'}
   }
   get('filmLink').onclick=async()=>{
-    const url=linkToRide(tape.scene,location.href),id=++serial
+    const url=linkToRide(tape.scene,shareGameRoot(location,globalThis.Capacitor)),id=++serial
     try{
       await navigator.clipboard.writeText(url)
       if(exportCurrent(id))status.textContent='Route link copied. Your friend will see the highlighted ride.'

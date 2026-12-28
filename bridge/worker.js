@@ -1,10 +1,10 @@
 import {DurableObject} from 'cloudflare:workers'
+import {allowedGameOrigin,gameCors} from '../src/link/origins.js'
 import {visit,prune} from './visits.js'
 import {boardKey,records,recordsRoute,importBoards} from './leaderboard.js'
 
 // Each lobby is an independent, hibernating directory. The scope is opaque.
 // There is no account database, stored room list or packet history.
-const site='https://triple6xseven.github.io'
 const role=name=>/^r(?:[0-9]|1[01])$/.test(name)?'room':
   /^g[a-z0-9]{4,36}$/.test(name)?'guest':
   /^p(?:[a-f0-9]{16})?$/.test(name)?'presence':
@@ -25,7 +25,7 @@ export default {
     const {pathname}=url
     if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
     if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true,descentBoards:1,ascentBoards:1,overallBoards:1},{headers:{'Cache-Control':'no-store'}})
-    if(request.method!=='GET'||request.headers.get('Origin')!==site||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
+    if(request.method!=='GET'||!allowedGameOrigin(request.headers.get('Origin'))||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
     if(!match||!role(match[2]))return denied()
     return env.LOBBY.getByName(match[1]).fetch(request)
@@ -59,7 +59,7 @@ export class Lobby extends DurableObject{
       this.importReady??=importBoards(this.ctx.storage,this.env.LOBBY,board)
         .catch(error=>{this.importReady=null;throw error})
       try{await this.importReady}catch{
-        return new Response('Standings temporarily unavailable',{status:503})
+        return new Response('Standings temporarily unavailable',{status:503,headers:gameCors(request)})
       }
       return records(this.ctx.storage,request,board.kind,board)
     }
