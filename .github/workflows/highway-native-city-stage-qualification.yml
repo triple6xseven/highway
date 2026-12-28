@@ -1,0 +1,39 @@
+name: Highway native City stage iPhoneOS SDK (qualification only)
+on:
+  push:
+    branches: [agent-x/ios-native-city-stage-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-stage-qualification-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apple-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-city-stage-20261228'
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Confirm exact source and typecheck real iPhoneOS ARM64 stage source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          swiftc --version
+          xcodebuild -version
+          bash native/ios/city-lab/stage/tests/verify-city-stage.sh --ios-sdk 2>&1 | tee "$RUNNER_TEMP/city-stage-ios.log"
+          grep -F 'CITY_STAGE_IOS_SDK_PASS' "$RUNNER_TEMP/city-stage-ios.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: highway-city-stage-ios-sdk-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-ios.log
+          if-no-files-found: warn
+          retention-days: 7
