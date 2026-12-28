@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../../../../../../',import.meta.url))
 const pin='9c9b6057e748332cb172de3b7a96a4158debb9c6',tree='b6ee798ba74c022ec92094864d083bbe56fb7cd1'
 const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim()
 assert.equal(git('rev-parse',pin+':src'),tree)
-const output=process.argv[2];assert(output&&process.argv.length===3)
+const output=process.argv[2],towerMode=process.argv[3]==='--tower';assert(output&&(process.argv.length===3||towerMode&&process.argv.length===4))
 const work=await mkdtemp(join(tmpdir(),'native-city-session-pin-'))
 const paths=git('ls-tree','-r','--name-only',pin,'--','src').split('\n').filter(p=>/\.(js|json)$/.test(p))
 const load=name=>import(pathToFileURL(join(work,'src',name+'.js')).href)
@@ -44,15 +44,20 @@ try{
    const fy=d.frontFy*c+d.frontFx*s
    return {front:{fx:d.frontFx,fy:d.frontFy,limit:d.frontLimit,slip:d.frontSlip,longSlip:d.frontLongSlip},
      rear:{fx:d.rearFx,fy:d.rearFy,limit:d.rearLimit,slip:d.rearSlip,longSlip:d.rearLongSlip},ax:d.ax,ay:d.ay,yawMoment:a*fy-b*d.rearFy}}
+ function wallHistory(g){const p=g.player;return {hits:p.hits,gameHits:g.hits,invulnerable:p.invulnerable,impact:p.impact,impactSpeed:p.impactSpeed,scrape:p.scrape,bump:g.bump,hitArm:p.hitArm??null,hitSide:p.hitSide??null}}
  function snapshot(g,ticks){const p=g.player,d=p.dynamics
    return {ticks,pose:world(g),ground:support(g.ground),controls:state(p,d),tyres:priorState(p,d),ax:d.ax,ay:d.ay,
-     forces:ticks?forces(d,Math.cos(d.wheelAngle),Math.sin(d.wheelAngle)):null,
+     forces:ticks?forces(d,Math.cos(d.wheelAngle),Math.sin(d.wheelAngle)):null,wallHistory:wallHistory(g),
      patch:{words:Array.from(new Uint32Array(g.wheels.patches.buffer)),ready:!!g.wheels.ready,quiet:g.wheels.quiet,time:ticks?g.time:null},
      source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length}}
  }
  const starts={orbital:null,eastSeam:{x:-.5,z:116,azimuth:Math.PI/2},curbApproach:{x:8,z:61,azimuth:Math.PI/2},gradedCurb:{x:-110,z:29,azimuth:1.3},
-   streetBoundary:{x:-108,z:32,azimuth:.7},wallBoundary:{x:-100,z:210,azimuth:.8},ridgeBoundary:{x:60,z:224,azimuth:0},crestWitness:{x:-100,z:20,azimuth:Math.PI/4}}
- function fresh(name){const g=city(starts[name]);if(name==='crestWitness'){const p=g.player;p.v=136;p.mx=136*Math.sin(p.azimuth);p.mz=-136*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=136}return g}
+   streetBoundary:{x:-108,z:32,azimuth:.7},wallBoundary:{x:-100,z:210,azimuth:.8},ridgeBoundary:{x:60,z:224,azimuth:0},crestWitness:{x:-100,z:20,azimuth:Math.PI/4},
+   towerEast:{x:-12,z:156,azimuth:-Math.PI/2},towerNorth:{x:-32,z:138,azimuth:Math.PI},towerWest:{x:-55,z:156,azimuth:Math.PI/2},towerSouth:{x:-32,z:175,azimuth:0},
+   towerGraded:{x:-108.76226019638125,z:69.32498697794239,azimuth:Math.PI/2},
+   wallRounded:{x:-103.06726019638126,z:65.11538562866768,azimuth:0},wallMultiple:{x:51.65588470636867,z:199.41325886722444,azimuth:Math.PI/2},
+   wallTip:{x:-65.98345210432603,z:85.2563337068563,azimuth:-.8},wallCollider:{x:51.71588470636867,z:207.22375642076508,azimuth:Math.PI/2}}
+ function fresh(name){const g=city(starts[name]);if(name==='crestWitness'||name==='wallTip'){const p=g.player,speed=name==='crestWitness'?136:90;p.v=speed;p.mx=speed*Math.sin(p.azimuth);p.mz=-speed*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=speed}return g}
  const traces=[]
  function trace(name,start,n,recipe,expect=null){const g=fresh(start),initial=snapshot(g,0),rows=[];let blocked=null
    for(let i=0;i<n;i++){
@@ -69,6 +74,68 @@ try{
    traces.push({name,start,initial,rows,blocked})
  }
  const park=n=>n<190?{throttle:1}:n<450?{brake:.95}:{}
+ if(towerMode){
+   // Independent primary City receives raw commands only. An observed
+   // twin verifies actual pre-wall source order and unsupported shapes;
+   // its states NEVER feed either the primary or native feedback loop.
+   const face=(b,p,next)=>{const x=atlas.wrap(p.x-b.x),z=atlas.wrap(p.z-b.z),R=.135,L=2.38-R,W=1.14-R,s=Math.sin(p.azimuth),c=Math.cos(p.azimuth),hw=b.w*.5+.21,hd=b.d*.5+.21
+     const reach=(f,r)=>R+L*Math.abs(f)+W*Math.abs(r),dx=hw+reach(s,c)-Math.abs(x),dz=hd+reach(c,s)-Math.abs(z),u=x*s-z*c,v=x*c+z*s
+     const du=L+R+Math.abs(s)*hw+Math.abs(c)*hd-Math.abs(u),dv=W+R+Math.abs(c)*hw+Math.abs(s)*hd-Math.abs(v),depth=Math.min(dx,dz,du,dv)
+     let nx,nz;if(depth===dx){nx=Math.sign(x)||1;nz=0}else if(depth===dz){nx=0;nz=Math.sign(z)||1}else if(depth===du){nx=s*Math.sign(u);nz=-c*Math.sign(u)}else{nx=c*Math.sign(v);nz=s*Math.sign(v)}
+     return Math.abs(atlas.wrap(p.x+nx*depth)-next.x)<1e-10&&Math.abs(atlas.wrap(p.z+nz*depth)-next.z)<1e-10
+   }
+   function sourceContacts(g,pre,oldY,after){
+     const p={...pre.player,dynamics:{...pre.player.dynamics}},sim={player:p,setup:g.setup,surface:g.surface,hits:pre.hits,bump:pre.bump,time:g.time,streets:g.streets},list=walls.bodyWallCandidates(p.x,p.z),seq=[]
+     for(const b of list){let n=0,v=p.x;Object.defineProperty(p,'x',{enumerable:true,configurable:true,get(){return v},set(x){v=x;n++}})
+       const before={...p};walls.walls(sim,oldY,[b]);if(n){assert.equal(n,1);seq.push({id:b.serial,kind:b.kind,face:face(b,before,p),tip:!!p.dynamics.bankRate||!!p.dynamics.endRate})}}
+     // Exact same source wall output as the real uninterrupted flight path.
+     for(const key of ['x','z','altitude','mx','mz','rollRate','pitchRate','tumbleRoll','tumblePitch','impact','impactSpeed','scrape','invulnerable','hits','hitArm','hitSide'])assert.equal(p[key],after.player[key],`source wall replay ${key}`)
+     for(const key of ['yawRate','bankRate','endRate'])assert.equal(p.dynamics[key],after.player.dynamics[key],`source wall replay ${key}`)
+     assert.equal(sim.hits,after.hits);assert.equal(sim.bump,after.bump)
+     const r=seq[0];return {ids:seq.map(x=>x.id),candidates:list.length,reason:!r?null:r.kind!=='tower'?'collider':!r.face?'rounded':r.tip?'tip':!qualified(p.x,p.z)||blocks.chunkIndex(pre.player.x,pre.player.z)!==blocks.chunkIndex(p.x,p.z)?'projection':seq.length>1?'multiple':null}
+   }
+   function towerTrace(name,start,n,recipe,expect=null){const g=fresh(start),twin=fresh(start),p=twin.player,rows=[],initial=snapshot(g,0);let pre,after,blocked=null
+     const capture=()=>({player:{...p,dynamics:{...p.dynamics}},hits:twin.hits,bump:twin.bump})
+     function watch(key,fn){let old=p[key];Object.defineProperty(p,key,{configurable:true,enumerable:true,get(){return old},set(v){old=v;fn()}})}
+     watch('strutRate',()=>{if(!pre)pre=capture()});watch('airY',()=>{if(pre&&!after)after=capture()})
+     for(let i=0;i<n;i++){
+       const raw=command(recipe(i)),oldY=p.altitude-p.kerbLift,burn=burnout.lineLock(g.player,g.player.dynamics,g.surface,raw)
+       pre=after=null;g.step(dt,raw);twin.step(dt,raw)
+       const row=snapshot(g,i+1);assert.deepEqual(row,snapshot(twin,i+1),`${name}/${i+1} observation changed source`)
+       const q=g.player
+       let reason=burn>0?'lineLock':q.ridge?'ridge':q.airborne?'flight':null,contact={ids:[],candidates:0,reason:null}
+       if(!reason){assert(pre&&after);contact=sourceContacts(twin,pre,oldY,after);reason=contact.reason??(g.streets.total>0?'street':null)}
+       if(reason){blocked={tick:i+1,command:raw,reason,site:g.streets.audio?.id??null,sourceAirborne:q.airborne,sourceRidge:q.ridge,sourceStreetHits:g.streets.total,wallCandidates:contact.candidates,burn,wallIDs:contact.ids,sourceBankRate:q.dynamics.bankRate,sourceEndRate:q.dynamics.endRate};break}
+       assert(qualified(q.x,q.z),`${name} left real admitted tiles`);assert.equal(q.airY,0);assert.equal(q.airV,0);assert.equal(g.traffic.length,0);assert.equal(q.dynamics.bankRate,0);assert.equal(q.dynamics.endRate,0)
+       const resampled=support(drive.floorAt(q.x,q.z,q.altitude-q.kerbLift)),different=row.ground.y!==resampled.y||row.ground.gx!==resampled.gx||row.ground.gz!==resampled.gz||row.ground.kind!==resampled.kind||row.ground.id!==resampled.id
+       rows.push({command:raw,expected:row,wallIDs:contact.ids,resampled,different,preWall:{x:pre.player.x,z:pre.player.z,altitude:pre.player.altitude}})
+     }
+     assert.equal(blocked?.reason??null,expect,`${name}: ${JSON.stringify(blocked)}`)
+     traces.push({name,start,initial,rows,blocked})
+   }
+   const repeat=n=>({throttle:n<185||n>=400?.8:0,brake:n>=185&&n<400?.95:0})
+   towerTrace('tower-east-repeat','towerEast',800,repeat)
+   towerTrace('tower-north-repeat','towerNorth',860,repeat)
+   towerTrace('tower-west','towerWest',420,()=>({throttle:.65}))
+   towerTrace('tower-south','towerSouth',420,()=>({throttle:.65}))
+   towerTrace('tower-graded-selected-floor','towerGraded',260,()=>({throttle:.65}))
+   towerTrace('tower-policy-unobstructed-seam','orbital',480,park)
+   towerTrace('tower-policy-curb','gradedCurb',220,()=>({throttle:.4,steer:.08}))
+   towerTrace('tower-rounded-refusal','wallRounded',1,()=>({}),'rounded')
+   towerTrace('tower-multiple-refusal','wallMultiple',1,()=>({}),'multiple')
+   towerTrace('tower-actual-tip-refusal','wallTip',1,()=>({}),'tip')
+   towerTrace('tower-other-collider-refusal','wallCollider',1,()=>({}),'collider')
+   towerTrace('tower-street-refusal','streetBoundary',100,()=>({throttle:.4,steer:.08}),'street')
+   towerTrace('tower-ridge-refusal','ridgeBoundary',20,()=>({throttle:.4}),'ridge')
+   towerTrace('tower-flight-refusal','crestWitness',1,()=>({throttle:.5}),'flight')
+   towerTrace('tower-line-lock-refusal','orbital',2,()=>({throttle:1,brake:1}),'lineLock')
+   const graded=traces[4].rows[103];assert(graded.different&&graded.wallIDs[0]===428);assert.equal(graded.expected.ground.y,2.5909428527690563);assert.equal(graded.resampled.y,2.597076504115358)
+   assert(traces[0].rows[122].expected.wallHistory.gameHits===1&&traces[0].rows[660].expected.wallHistory.gameHits===2)
+   assert(traces[1].rows[130].expected.wallHistory.gameHits===1&&traces[1].rows[679].expected.wallHistory.gameHits===2)
+   await writeFile(output,JSON.stringify({sourceRevision:pin,sourceTree:tree,traces,probes:[],contactKinds:[]}))
+   console.log(`${traces.reduce((n,t)=>n+t.rows.length,0)} raw source feedback ticks, ${traces.reduce((n,t)=>n+t.rows.filter(r=>r.wallIDs.length).length,0)} actual source wall projections, ${traces.reduce((n,t)=>n+t.rows.filter(r=>r.different).length,0)} selected-floor differences`)
+   console.log(traces.map(t=>t.name+':'+t.rows.length+(t.blocked?'→'+t.blocked.reason+'/'+t.blocked.tick:'')).join(', '))
+ }else{
  trace('orbital-cross-park','orbital',480,park)
  trace('orbital-nitro-upshifts','orbital',420,n=>({throttle:1,nitro:true,brake:n>=405&&n<412?.65:0}))
  trace('orbital-turn-nitro','orbital',260,n=>({throttle:.65,nitro:n>=100&&n<220,steer:n>=35&&n<85?.10:n>=100&&n<155?-.08:0}))
@@ -118,4 +185,5 @@ try{
  console.log(`${probes.length} actual original street-footprint probes, ${kinds.size} first-contact kinds`)
  console.log(`${traces.reduce((n,t)=>n+t.rows.length,0)} committed actual unobserved City.step source ticks, ${traces.filter(t=>t.blocked).length} source boundaries`)
  console.log(traces.map(t=>t.name+':'+t.rows.length+(t.blocked?'→'+t.blocked.reason+'/'+t.blocked.tick:'')).join(', '))
+ }
 }finally{await rm(work,{recursive:true,force:true})}
