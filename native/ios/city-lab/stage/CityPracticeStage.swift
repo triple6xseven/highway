@@ -1,0 +1,304 @@
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+#if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+import Metal
+#endif
+
+/// Developer-only stage contract for the currently qualified fixed-sector
+/// grounded native City session. This is not application or camera readiness.
+enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput}
+enum CityStageRefusal:Equatable {
+    case street(Int),wall,ridge,flight,lineLock,unavailableTile,invalidNativeState
+}
+enum CityStagePhase:Equatable {
+    case paused(CityStagePause),running,refused(CityStageRefusal),retired
+}
+enum CityStageError:Error,Equatable {
+    case unsupportedScope,invalidResource,unavailableOwner,invalidTransition,unsupportedRecovery
+}
+struct CityStageRun:Equatable {fileprivate let token:UUID}
+struct CityStageReadout:Equatable {
+    let phase:CityStagePhase
+    let snapshot:CitySessionSnapshot
+    // Actual physics and the separate fixed, read-only presentation cache.
+    // These are height payload bytes only, not app RAM or GPU resources.
+    let physicsHeightBytes,visualHeightBytes:Int
+}
+struct CityStageAdvance {
+    let due,committed,discarded:Int
+    let readout:CityStageReadout
+}
+struct CityStageFrame {
+    fileprivate let epoch:UUID
+    fileprivate let plan:CityVisualReplayPlan
+    let readout:CityStageReadout
+    var pose:CityFramePose {plan.pose}
+    var tileIDs:[Int] {plan.tileIDs}
+    var physicalPalmIDs:[Int] {plan.physicalPalms.map{$0.id.sourceID}}
+}
+struct CityStageAssets {
+    let world,placement,palmDescriptor:Data
+    let palmPackageRoot:URL
+    let terrainManifest,terrainVertices,terrainIndices,terrainVertexShader,terrainFragmentShader:Data
+}
+
+/// One main-actor native feedback owner; one action/clock epoch per explicit
+/// Resume, no hidden callback debt and no source-state imports. The qualified
+/// visual binding has its own separate immutable cache admission API. This
+/// narrow stage admits the same four immutable tiles from the same verified
+/// archive to both owners once, without ever letting visuals step physics.
+@MainActor final class CityPracticeStage {
+    static let maxTicksPerCallback=8
+    static let maxCallbackGap=Double(maxTicksPerCallback)*TickClock.stepSeconds
+    private static let neutral=PassAssistCommand(steer:0,throttle:0,brake:0,handbrake:0,nitro:false)
+    private let archive:CityTileArchive
+    private let trig:PassReferenceTrig
+    private var session:CityVehicleSession
+    private let binding:CityFrameBinding
+    private let replay:CityVisualReplay
+    private let visualLease:CityTileLease
+    private let fullVisibility:[CityPlacementID:Double]
+    private var visualWindow:CityTileWindow?
+    private var phase:CityStagePhase = .paused(.initial)
+    private var run:CityStageRun?
+    private var epoch=UUID()
+    private var clock=TickClock()
+    private var raw=CityPracticeStage.neutral
+    private var acceptingFrame=false
+
+    // Exact bytes of reviewed original source fixtures, not a mutable
+    // manifest's self-asserted source. The existing native pack owner then
+    // authenticates the Palm mesh; the terrain decoder checks actual bytes.
+    private static func checkResources(_ a:CityStageAssets,digest:(Data)throws->String)throws {
+        let pinned:[(Data,Int,String)]=[
+            (a.world,86421,"4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0"),
+            (a.placement,12995,"9ad341764d00b652b0683c414a3f780ed967a5faf7f6342a1408cc791a0b924a"),
+            (a.palmDescriptor,4376,"f8a99b422ab6b82dcae6b1fc10a8cb0a778652258e83b1d8fcbb89fadac2b8f9"),
+            (a.terrainManifest,9461,"7fbf3ea90ba635a4e00fc0503aa1dad2c77ebb733da18b4d76cebd83f7f45871")]
+        for pin in pinned {
+            let (bytes,count,sha)=pin
+            guard bytes.count==count,
+                  try digest(bytes)==sha else{throw CityStageError.invalidResource}
+        }
+    }
+    #if canImport(CryptoKit)
+    static func open(_ a:CityStageAssets,scope:CityVehicleSupportScope = .stockZxcSportClear)throws->CityPracticeStage {
+        guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
+        try checkResources(a,digest:{SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()})
+        let terrain=try CityTerrainPack.decode(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
+                                              vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader)
+        return try .init(a,terrain:terrain,start:.orbital,trig:.platform){
+            try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
+        }
+    }
+    #endif
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Only the explicit host gate can request independent developer probe
+    // starts and the pinned Linux/V8 trig profile. No app state injection.
+    static func openForHost(_ a:CityStageAssets,start:CitySessionStart = .orbital,scope:CityVehicleSupportScope = .stockZxcSportClear,
+                            trig:PassReferenceTrig,streamDigest:NativeAssetCatalog.StreamDigest,digest:(Data)throws->String)throws->CityPracticeStage {
+        guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
+        try checkResources(a,digest:digest)
+        let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
+                                                     vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
+        return try .init(a,terrain:terrain,start:start,trig:trig) {
+            try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,
+                                               terrain:terrain,streamDigest:streamDigest,digest:digest)
+        }
+    }
+    #endif
+    private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,
+                 install:(CityFrameBinding)throws->CityVisualReplay)throws {
+        let archive=try CityTileArchive(data:a.world)
+        let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig)
+        try session.pause(lease:session.lease)
+        let binding=try CityFrameBinding(archive:archive,placementWitness:a.placement)
+        let lease=binding.worldCache.begin()
+        guard let window=try binding.worldCache.admit(CityTileGrid.scopeIDs,lease:lease),
+              window.tileIDs==session.tileIDs else{throw CityStageError.invalidResource}
+        try terrain.verifySharedHeights(window:window)
+        let replay=try install(binding)
+        let b=session.snapshot.pose.body,pose=CityFramePose(tick:0,x:b.x,y:b.altitude,z:b.z,heading:b.azimuth)
+        guard let physical=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:[:]),
+              physical.physicalPalms.count==12 else{throw CityStageError.invalidResource}
+        fullVisibility=Dictionary(uniqueKeysWithValues:physical.physicalPalms.map{($0.id,100.0)})
+        self.archive=archive;self.trig=trig;self.session=session
+        self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
+    }
+    var readout:CityStageReadout {
+        .init(phase:phase,snapshot:session.snapshot,physicsHeightBytes:session.residentHeightBytes,
+              visualHeightBytes:visualWindow?.residentHeightBytes ?? 0)
+    }
+    private func live(_ request:CityStageRun)->Bool {phase == .running && run==request && !acceptingFrame}
+    private func clearEpoch() {
+        raw=Self.neutral;run=nil;clock.reset();epoch=UUID()
+    }
+    private func freeze(_ next:CityStagePhase) {
+        clearEpoch()
+        do{try session.pause(lease:session.lease);phase=next}
+        catch{phase = .refused(.invalidNativeState)}
+    }
+    /// Explicit resume, never automatic after an interruption. Fresh input
+    /// starts neutral; a retired touch or timer token must not actuate it.
+    func resume()throws->CityStageRun {
+        guard !acceptingFrame,case .paused = phase else{throw CityStageError.invalidTransition}
+        try session.resume(lease:session.lease)
+        clearEpoch()
+        let next=CityStageRun(token:UUID());run=next;phase = .running
+        return next
+    }
+    @discardableResult func pause(run request:CityStageRun,reason:CityStagePause = .user)->Bool {
+        guard live(request) else{return false}
+        freeze(.paused(reason));return true
+    }
+    @discardableResult func input(_ command:PassAssistCommand,run request:CityStageRun)->Bool {
+        guard live(request) else{return false}
+        guard command.steer.isFinite,(-1...1).contains(command.steer),
+              [command.throttle,command.brake,command.handbrake].allSatisfy({$0.isFinite && (0...1).contains($0)}) else{
+            freeze(.paused(.invalidInput));return false
+        }
+        raw=command;return true
+    }
+    private func refusal(_ error:Error)->CityStageRefusal {
+        if let e=error as? CitySessionError,case .unsupportedStreetContact(let id)=e{return .street(id)}
+        if let e=error as? CityMotionError {
+            switch e {case .unsupportedWall:return .wall;case .unsupportedRidge:return .ridge;case .unsupportedFlight:return .flight;default:break}
+        }
+        if (error as? CityControlsError) == .unsupportedLineLock{return .lineLock}
+        if (error as? CityTileError) == .unavailableTile{return .unavailableTile}
+        return .invalidNativeState
+    }
+    /// Only actual successfully committed session ticks are reflected in
+    /// readout. A failed tick and remaining due work are discarded, not
+    /// silently caught up on resume. Valid short slices use the existing
+    /// exact TickClock remainder/tolerance, never variable physics dt.
+    func advance(seconds:Double,run request:CityStageRun)->CityStageAdvance? {
+        guard live(request) else{return nil}
+        guard seconds.isFinite,seconds>=0,seconds<=Self.maxCallbackGap else {
+            freeze(.paused(.interruptedGap));return .init(due:0,committed:0,discarded:0,readout:readout)
+        }
+        let due=clock.add(seconds)
+        guard (0...Self.maxTicksPerCallback).contains(due) else{
+            freeze(.paused(.interruptedGap));return .init(due:0,committed:0,discarded:0,readout:readout)
+        }
+        var done=0
+        for _ in 0..<due {
+            do{_=try session.step(raw,lease:session.lease);done+=1}
+            catch{freeze(.refused(refusal(error)));return .init(due:due,committed:done,discarded:due-done,readout:readout)}
+        }
+        if done>0 {epoch=UUID()}
+        return .init(due:due,committed:done,discarded:0,readout:readout)
+    }
+    /// The current source lane cannot recover a genuine collision, flight,
+    /// ridge or any other unsupported state. Do not invent a rescue pose.
+    func recover()throws {throw CityStageError.unsupportedRecovery}
+    /// Explicit fresh stock start only; never resume a refused unsupported
+    /// state or insert a caller's arbitrary position/checkpoint.
+    func restart()throws {
+        guard !acceptingFrame else{throw CityStageError.invalidTransition}
+        switch phase {case .paused,.refused:break;default:throw CityStageError.invalidTransition}
+        let fresh=try CityVehicleSession(archive:archive,referenceTrig:trig)
+        try fresh.pause(lease:fresh.lease)
+        guard fresh.tileIDs==visualWindow?.tileIDs else{throw CityStageError.invalidResource}
+        _=try session.retire(lease:session.lease)
+        session=fresh;clearEpoch();phase = .paused(.initial)
+    }
+    func retire()throws {
+        guard !acceptingFrame,phase != .retired else{throw CityStageError.invalidTransition}
+        clearEpoch();phase = .retired;visualWindow=nil
+        let visualRetired=binding.worldCache.retire(visualLease)
+        _=try session.retire(lease:session.lease)
+        guard visualRetired else{throw CityStageError.unavailableOwner}
+    }
+
+    /// The state and time are copied only from the actual committed
+    /// simulation. Heading is absolute body azimuth (+Z south). No caller
+    /// may supply pose/time/hits or inject source observations. For this
+    /// fixed overhead acceptance view, show all 12 authored Palm rows, or
+    /// intentionally cull all; no pretend interactive camera projection.
+    func frame(showPalms:Bool=true,reducedMotion:Bool=false)throws->CityStageFrame? {
+        guard !acceptingFrame,phase != .retired,let window=visualWindow,window.tileIDs==session.tileIDs else{return nil}
+        let current=readout,p=current.snapshot.pose,b=p.body
+        let pose=CityFramePose(tick:UInt64(current.snapshot.ticks),x:b.x,y:b.altitude,z:b.z,heading:b.azimuth)
+        // Single qualified authored LOD, exactly the existing oracle's
+        // all-owned witness size. This is not an estimated projection.
+        let visible=showPalms ? fullVisibility:[:]
+        guard let frame=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:visible),
+              let plan=try replay.plan(frame:frame,sample:.init(tick:pose.tick,time:p.time,hits:[:],reducedMotion:reducedMotion))else{return nil}
+        return .init(epoch:epoch,plan:plan,readout:current)
+    }
+    private func withBound<T>(_ frame:CityStageFrame,_ body:(CityVisualReplay,CityVisualReplayPlan)throws->T)throws->T? {
+        // Old readouts are immutable evidence, never authority after a tick,
+        // stage restart, pause/resume, refusal, close or different owner.
+        guard !acceptingFrame,phase != .retired,frame.epoch==epoch,frame.readout==readout else{return nil}
+        acceptingFrame=true;defer{acceptingFrame=false}
+        return try replay.withAcceptedDraws(frame.plan){_,_,_ in try body(replay,frame.plan)}
+    }
+    private func validateClear(_ uniform:CityStockTerrainUniforms)throws {
+        // This is the existing fixed reference overhead view, not a live
+        // weather/camera owner. Reject wet/storm input on the clear lane.
+        guard uniform.vectors[10] == .zero else{throw CityStageError.unsupportedScope}
+    }
+    /// Real existing composite admission (still no actual GPU completion).
+    /// Caller cannot obtain the underlying replay/plan authority.
+    func withAcceptedComposite<T>(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+                                  _ body:(CityCompositePreparedFrame,NativePalmPack,CityTerrainPack)throws->T)throws->T? {
+        let result:T??=try withBound(frame){replay,plan in
+            try validateClear(sourceUniform)
+            return try CityCompositeAdmission.withAccepted(replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height,body)
+        }
+        return result ?? nil
+    }
+    /// Texture fields are module-visible values in the existing renderer
+    /// lane, not proof of actual bytes by themselves. Never accept a raw
+    /// caller-built texture struct at the stage boundary. Load the real
+    /// verified bytes from the accepted pinned terrain inside the gate,
+    /// before an actual Metal buffer/texture owner can be allocated.
+    private func withTextureAdmission<T>(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+                                        load:(CityTerrainPack)throws->CityStockTerrainTextures,
+                                        _ body:(CityVisualReplay,CityVisualReplayPlan,CityStockTerrainTextures)throws->T)throws->T? {
+        let result:T??=try withBound(frame){replay,plan in
+            try validateClear(sourceUniform)
+            return try CityCompositeAdmission.withAccepted(replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height){_,_,ground in
+                let textures=try load(ground)
+                return try body(replay,plan,textures)
+            }
+        }
+        return result ?? nil
+    }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Same exact stage admission and actual texture-byte loader as the SDK
+    // adapter, with the original explicit host-only OS digest seam.
+    func textureReceiptForHost(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+                               folder:URL,digest:(Data)throws->String)throws->(ids:[String],digests:[String],bytes:Int)? {
+        try withTextureAdmission(frame,sourceUniform:sourceUniform,width:width,height:height,
+            load:{try CityStockTerrainTextures.loadForHost($0,folder:folder,digest:digest)}){_,_,textures in
+                (ids:textures.fields.map{$0.descriptor.id},digests:textures.fields.map{$0.descriptor.sha256},
+                 bytes:textures.fields.reduce(0,{$0+$1.bytes.count}))
+            }
+    }
+    #endif
+    #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+    // Standalone Apple SDK adapter. The app integrator still owns the
+    // attachment set, actual encoder/command-buffer completion and drain.
+    func makeMetal(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,device:MTLDevice,queue:MTLCommandQueue,
+                   groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,textureFolder:URL)throws->NativeCityCompositeMetal? {
+        let result:NativeCityCompositeMetal??=try withTextureAdmission(frame,sourceUniform:sourceUniform,width:width,height:height,
+            load:{try CityStockTerrainTextures.load($0,folder:textureFolder)}){replay,plan,textures in
+            return try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
+                                                textures:textures,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)
+        }
+        return result ?? nil
+    }
+    func encodeMetal(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,owner:NativeCityCompositeMetal,
+                     encoder:MTLRenderCommandEncoder)throws->NativeCityCompositeMetal.Receipt? {
+        let result:NativeCityCompositeMetal.Receipt??=try withBound(frame){replay,plan in
+            try validateClear(sourceUniform)
+            return try owner.encode(encoder,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height)
+        }
+        return result ?? nil
+    }
+    #endif
+}
