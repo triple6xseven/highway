@@ -3,12 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'dot/ios-restricted-practice-ui-20261228'
+      - 'dot/ios-restricted-practice-ui-intel-20261228'
 permissions:
   contents: read
 jobs:
   ui:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
