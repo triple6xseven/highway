@@ -19,9 +19,15 @@ keep all existing Xcode project outputs byte-identical.
   spare; a different part clears it; Stock/restore changes only its car.
   A fresh Stock toggle performs no write. The equipped-only accessor cannot
   leak the local spare into rendering/ghosts/network.
-- No new storage namespace or preferences migration is introduced. The next
-  qualified step can add named cosmetic looks, then an appearance-to-mesh
-  contract and true Garage UI under an agreed owner.
+- Named looks preserve the existing sparse `garageBodyLooks` subdocument,
+  detached normalized labels, stable row IDs and max six per car. No new
+  storage namespace, whole-save overwrite or live storage migration is
+  introduced. The exact three-way row-ID merge rejects conflicts atomically.
+- A dedicated immutable appearance descriptor derives five typed keys
+  `(vehicle ID, slot ID, authored part number)` from the unchanged integer
+  code. The key is independent of GLB path, asset revision, materials,
+  LOD, GPU handles and collider shape. Actual asset resolution and Garage UI
+  remain integrator-owned. A missing model must not rewrite a saved choice.
 
 ## Reproducible verification
 
@@ -41,3 +47,9 @@ every resulting value, typed JSON decode/encode and unrelated car isolation.
 Source JS tests are separate from compiled Swift evidence. The generated
 oracle is ephemeral, not a game asset. No physical iPhone test or game
 integration is claimed by this host gate.
+
+The named-look gate adds 45 legacy/Unicode imports, 75 three-way merges, 198
+insert/delete transitions and 27,000 derived stable key witnesses. Alternate
+synthetic LOD/asset mappings preserve identity, not visual parity. Source
+input is JSON-only and explicitly capped at 128 KiB per subdocument, with
+malformed/oversized input refusing rather than overwriting local state.
