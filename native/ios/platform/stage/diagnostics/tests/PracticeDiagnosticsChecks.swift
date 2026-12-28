@@ -3,8 +3,8 @@ import Foundation
 @main
 enum PracticeDiagnosticsChecks {
     struct Failure:Error,CustomStringConvertible { let description:String }
-    static func require(_ value:@autoclosure ()->Bool,_ why:String)throws {
-        if !value() { throw Failure(description:why) }
+    static func require(_ value:@autoclosure ()throws->Bool,_ why:String)throws {
+        if try !value() { throw Failure(description:why) }
     }
     static let source=String(repeating:"a",count:40),physics=String(repeating:"b",count:40)
     static let unknown=PracticeDiagnosticResource(physicalFootprintBytes:nil,residentBytes:nil,metalAllocatedBytes:nil,thermal:nil)
@@ -94,95 +94,139 @@ enum PracticeDiagnosticsChecks {
         try require(c.report(at:100_000).elapsedMs==86_400_000 && c.report(at:100_000).stopped,
                     "24-hour capture bound")
     }
-    static func export(_ store:NativePracticeLogStore,_ file:URL)throws->[NativePracticeReport] {
-        let done=DispatchSemaphore(value:0)
-        store.export(to:file){_ in done.signal()}
-        try require(done.wait(timeout:.now()+5) == .success,"checkpoint worker stalled")
-        let json=try JSONSerialization.jsonObject(with:Data(contentsOf:file)) as! [String:Any]
-        let rows=json["reports"] as! [[String:Any]]
-        return try rows.map{try JSONDecoder().decode(NativePracticeReport.self,from:JSONSerialization.data(withJSONObject:$0))}
+    private final class OutcomeBox:@unchecked Sendable {
+        private let lock=NSLock()
+        private var value:NativePracticeExportOutcome?
+        func set(_ outcome:NativePracticeExportOutcome){lock.lock();value=outcome;lock.unlock()}
+        func get()->NativePracticeExportOutcome? {lock.lock();defer{lock.unlock()};return value}
+    }
+    static func export(_ store:NativePracticeLogStore,_ documents:URL,owner:UUID)throws->NativePracticeExportOutcome {
+        let done=DispatchSemaphore(value:0),box=OutcomeBox()
+        store.exportToDocuments(documents,owner:owner){outcome in box.set(outcome);done.signal()}
+        try require(done.wait(timeout:.now()+5) == .success,"checkpoint/export worker stalled")
+        guard let result=box.get() else{throw Failure(description:"missing actual export outcome")}
+        return result
+    }
+    static func verified(_ outcome:NativePracticeExportOutcome,_ documents:URL,owner:UUID)throws->(NativePracticeExportReceipt,Data,[NativePracticeReport]) {
+        guard case .verified(let receipt)=outcome else{throw Failure(description:"actual verified Documents export failed: \(outcome)")}
+        let file=documents.appendingPathComponent(NativePracticeLogStore.exportName),bytes=try Data(contentsOf:file)
+        let json=try JSONSerialization.jsonObject(with:bytes) as! [String:Any]
+        let rows=try (json["reports"] as! [[String:Any]]).map{try JSONDecoder().decode(NativePracticeReport.self,from:JSONSerialization.data(withJSONObject:$0))}
+        try require(receipt.owner==owner && receipt.fileName==file.lastPathComponent && receipt.byteCount==bytes.count &&
+                    receipt.reportCount==rows.count && receipt.stoppedCount==rows.filter{$0.stopped}.count &&
+                    rows.allSatisfy{$0.valid} && bytes.count<=NativePracticeLogStore.maxArchiveBytes,
+                    "actual readback receipt must describe genuine typed archive")
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:file,expectedBytes:bytes,owner:owner)==receipt,
+                    "independent re-open matches genuine persisted receipt")
+        #if canImport(CryptoKit)
+        try require(receipt.sha256?.utf8.count==64,"Apple actual SHA-256 receipt")
+        #else
+        try require(receipt.sha256==nil,"host claims exact byte comparison, not unavailable CryptoKit SHA-256")
+        #endif
+        return (receipt,bytes,rows)
     }
     static func persistence()throws {
         let root=FileManager.default.temporaryDirectory.appendingPathComponent("practice-diagnostic-test-"+UUID().uuidString)
         try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
         defer { try? FileManager.default.removeItem(at:root) }
-        let folder=root.appendingPathComponent("owned"),share=root.appendingPathComponent("export.json")
+        let folder=root.appendingPathComponent("private-application-support"),docs=root.appendingPathComponent("Documents")
+        let file=docs.appendingPathComponent(NativePracticeLogStore.exportName)
         let first=NativePracticeLogStore(folder:folder)
-        try require(!FileManager.default.fileExists(atPath:folder.path),"constructor wrote without opt-in")
+        try require(!FileManager.default.fileExists(atPath:folder.path) && !FileManager.default.fileExists(atPath:docs.path),
+                    "constructor wrote without opt-in or export")
         let c=NativePracticeDiagnostics(at:0,sourceRevision:source,physicsReferenceRevision:physics)!
+        let firstToken=UUID(),firstOwner=UUID(),secondOwner=UUID()
         c.event(.memoryWarning,at:1)
-        first.checkpoint(token:UUID(),report:c.report(at:2))
-        var rows=try export(first,share)
-        try require(rows.count==1 && rows[0].sourceRevision==source && !rows[0].stopped,
-                    "nonterminal checkpoint survives before Stop")
+        first.checkpoint(token:firstToken,report:c.report(at:2))
+        let one=try verified(export(first,docs,owner:firstOwner),docs,owner:firstOwner)
+        try require(one.2.count==1 && one.2[0].sourceRevision==source && !one.2[0].stopped,
+                    "actual nonterminal typed archive survives before Stop")
+        c.stop(at:3);first.checkpoint(token:firstToken,report:c.report(at:3))
+        let stopped=try verified(export(first,docs,owner:firstOwner),docs,owner:firstOwner)
+        try require(stopped.2.count==1 && stopped.2[0].stopped && stopped.1 != one.1,"actual stopped first receipt")
         // Simulate process relaunch, new explicit opt-in, and coalesced writes.
+        // On the same fixed user-visible filename a genuine second typed
+        // archive replaces (not appends to) the old valid bytes.
         let second=NativePracticeLogStore(folder:folder)
         let d=NativePracticeDiagnostics(at:0,sourceRevision:physics,physicsReferenceRevision:physics)!
         let token=UUID()
         for i in 1...300 { d.event(.focusLost,at:Double(i));second.checkpoint(token:token,report:d.report(at:Double(i))) }
         d.stop(at:301);second.checkpoint(token:token,report:d.report(at:301))
-        rows=try export(second,share)
-        try require(rows.count==2 && rows[0].sourceRevision==source && !rows[0].stopped &&
-                    rows[1].sourceRevision==physics && rows[1].stopped && rows[1].eventCounts["focusLost"]==300,
-                    "new explicit session preserves prior completed checkpoint and latest bounded coalescing")
-        // Corrupt local bytes are decoded/validated, never attached raw.
+        let two=try verified(export(second,docs,owner:secondOwner),docs,owner:secondOwner)
+        try require(two.2.count==2 && two.2[0].sourceRevision==source && two.2[0].stopped &&
+                    two.2[1].sourceRevision==physics && two.2[1].stopped && two.2[1].eventCounts["focusLost"]==300 &&
+                    two.1 != stopped.1 && two.0.stoppedCount==2,"two actual stopped typed archives, bounded coalescing")
+        try require(try FileManager.default.contentsOfDirectory(atPath:docs.path)==[NativePracticeLogStore.exportName],
+                    "only fixed latest typed JSON exposed, no private checkpoint or temp copies")
+        try require(!NativePracticeExportGate.owns(firstOwner,current:secondOwner,closing:false) &&
+                    !NativePracticeExportGate.owns(firstOwner,current:firstOwner,closing:true) &&
+                    !NativePracticeExportGate.owns(firstOwner,current:nil,closing:false) &&
+                    NativePracticeExportGate.owns(secondOwner,current:secondOwner,closing:false),"retired owner cannot publish verified receipt")
+        // A no-reports export is a real failure, never an old-file receipt;
+        // it must leave the previous valid Documents file byte-identical.
+        let empty=NativePracticeLogStore(folder:root.appendingPathComponent("no-logs"))
+        let noReports=try export(empty,docs,owner:UUID())
+        try require(noReports == .failed(.noReports) && (try Data(contentsOf:file))==two.1,
+                    "no reports cannot claim an existing file or change its bytes")
+        // Actual failed filesystem destinations, including a symlink to a
+        // real private checkpoint. No target is touched, no partial archive,
+        // no success receipt and the current valid visible file remains.
+        let fm=FileManager.default,blocked=root.appendingPathComponent("blocked-documents")
+        try fm.createDirectory(at:blocked,withIntermediateDirectories:true)
+        let blockedFile=blocked.appendingPathComponent(NativePracticeLogStore.exportName,isDirectory:true)
+        try fm.createDirectory(at:blockedFile,withIntermediateDirectories:true)
+        let marker=blockedFile.appendingPathComponent("keep")
+        let keep=Data("USER-KEEP".utf8);try keep.write(to:marker)
+        try require(try export(second,blocked,owner:UUID()) == .failed(.write),"directory destination must refuse actual export")
+        try require(try Data(contentsOf:marker)==keep && fm.contentsOfDirectory(atPath:blockedFile.path)==["keep"],"failed write preserves unrelated directory without partial archive")
+        let linked=root.appendingPathComponent("linked-documents")
+        try fm.createDirectory(at:linked,withIntermediateDirectories:true)
+        let privateFile=folder.appendingPathComponent("latest.json"),privateBytes=try Data(contentsOf:privateFile)
+        let symlink=linked.appendingPathComponent(NativePracticeLogStore.exportName)
+        try fm.createSymbolicLink(at:symlink,withDestinationURL:privateFile)
+        try require(try export(second,linked,owner:UUID()) == .failed(.write),"symbolic link destination must refuse")
+        try require(try Data(contentsOf:privateFile)==privateBytes && fm.destinationOfSymbolicLink(atPath:symlink.path)==privateFile.path &&
+                    Data(contentsOf:file)==two.1,"failed destination cannot overwrite a private report or later archive")
+        let verifyLinkFolder=root.appendingPathComponent("verify-link")
+        try fm.createDirectory(at:verifyLinkFolder,withIntermediateDirectories:true)
+        let verifyLink=verifyLinkFolder.appendingPathComponent(NativePracticeLogStore.exportName)
+        try fm.createSymbolicLink(at:verifyLink,withDestinationURL:file)
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:verifyLink,expectedBytes:two.1,owner:secondOwner)==nil,
+                    "exact valid JSON through symlink must not confirm a regular file")
+        // Real same-length alteration of valid report bytes must not match an
+        // earlier exact receipt even though the modified typed data decodes.
+        var changed=two.1
+        let needle=Data(source.utf8)
+        guard let range=changed.range(of:needle) else{throw Failure(description:"expected genuine source revision")}
+        changed[range.lowerBound]=99 // 'c', still valid lowercase 40-hex
+        try changed.write(to:file,options:.atomic)
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:file,expectedBytes:two.1,owner:secondOwner)==nil,
+                    "same-length valid typed tamper cannot confirm old write")
+        // Even treating a forged readback as its own expected bytes cannot
+        // authorize arbitrary unknown fields or a truncated/oversize file.
+        var extra=try JSONSerialization.jsonObject(with:two.1) as! [String:Any];extra["secret"]="DO-NOT-EXPORT"
+        let forged=try JSONSerialization.data(withJSONObject:extra,options:.sortedKeys)
+        try forged.write(to:file,options:.atomic)
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:file,expectedBytes:forged,owner:secondOwner)==nil,
+                    "canonical typed archive refuses unexpected fields")
+        let truncated=Data(two.1.dropLast())
+        try truncated.write(to:file,options:.atomic)
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:file,expectedBytes:truncated,owner:secondOwner)==nil,
+                    "partial JSON write cannot confirm")
+        let huge=Data(repeating:32,count:NativePracticeLogStore.maxArchiveBytes+1)
+        try huge.write(to:file,options:.atomic)
+        try require(NativePracticeLogStore.verifyWrittenArchive(file:file,expectedBytes:huge,owner:secondOwner)==nil,
+                    "oversize readback cannot confirm")
+        let repaired=try verified(export(second,docs,owner:secondOwner),docs,owner:secondOwner)
+        try require(repaired.1==two.1,"explicit retry reconstructs sanitized archive from private typed checkpoints")
+        // Corrupt private local bytes are decoded/validated, never attached raw.
         try Data("{\"secret\":\"PRIVATE-FILE-PATH\"}".utf8).write(to:folder.appendingPathComponent("previous.json"))
-        rows=try export(second,share)
-        let exported=try String(contentsOf:share,encoding:.utf8)
-        try require(rows.count==1 && rows[0].sourceRevision==physics && !exported.contains("PRIVATE-FILE-PATH"),
+        let repairOwner=UUID(),safe=try verified(export(second,docs,owner:repairOwner),docs,owner:repairOwner)
+        try require(safe.2.count==1 && safe.2[0].sourceRevision==physics && !String(decoding:safe.1,as:UTF8.self).contains("PRIVATE-FILE-PATH"),
                     "corrupt private file must not be forwarded")
-        // Genuine typed archive exports owned by separate controller tokens.
-        // A retired completion must not delete or overwrite another receipt.
-        let oldOwner=UUID(),newOwner=UUID()
-        let oldFile=NativePracticeExportFile(root:root,owner:oldOwner),newFile=NativePracticeExportFile(root:root,owner:newOwner)
-        try require(oldFile.directory != newFile.directory && oldFile.file != newFile.file &&
-                    oldFile.file.lastPathComponent==newFile.file.lastPathComponent,"distinct owner paths, same public filename")
-        for lease in [oldFile,newFile] {
-            try FileManager.default.createDirectory(at:lease.directory,withIntermediateDirectories:false)
-            let reports=try export(second,lease.file)
-            try require(reports.count==1 && reports[0].stopped,"actual typed JSON exported to owner path")
-        }
-        try require(oldFile.cleanupDirectory(current:newOwner,closing:false,confirmed:true)==nil &&
-                    oldFile.cleanupDirectory(current:oldOwner,closing:true,confirmed:true)==nil &&
-                    newFile.cleanupDirectory(current:newOwner,closing:false,confirmed:false)==nil,
-                    "stale/closing/unconfirmed completion cannot delete any export")
-        try require(FileManager.default.fileExists(atPath:oldFile.file.path) && FileManager.default.fileExists(atPath:newFile.file.path),"both independently owned JSON files retained")
-        let cleanup=newFile.cleanupDirectory(current:newOwner,closing:false,confirmed:true)!
-        try FileManager.default.removeItem(at:cleanup)
-        try require(FileManager.default.fileExists(atPath:oldFile.file.path) && !FileManager.default.fileExists(atPath:newFile.file.path),"confirmed completion deletes only its own export")
-    }
-    static func sharePresentation()throws {
-        // Previously a nil presentedViewController could submit during the
-        // automatic alert dismissal or while its SwiftUI child was detached.
-        let q=NativePracticeShareGate.self
-        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:true,transitioning:true,modal:.none) == .wait,"nil modal during dismissal is not stable")
-        try require(q.admit(now:1,deadline:20,closing:false,attached:false,foreground:true,transitioning:false,modal:.none) == .wait,"detached presenter cannot present")
-        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:false,transitioning:false,modal:.none) == .wait,"inactive scene cannot present")
-        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.originatingAlert) == .wait,"origin alert must dismiss")
-        try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .present,"stable original window admits sharing")
-        try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.unrelated) == .fail,"never dismiss unrelated modal")
-        try require(q.admit(now:20,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .fail,"finite export deadline")
-        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:false,completed:true,attached:true,stable:true),"completion without actual controller not a witness")
-        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:false,attached:false,stable:true),"attempt alone not a witness")
-        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:true,attached:true,stable:false),"unsettled picker not a witness")
-        let old=UUID(),new=UUID()
-        try require(!q.owns(old,current:new,closing:false) && !q.owns(old,current:old,closing:true) && !q.owns(old,current:nil,closing:false),"retired callback cannot act on new/closing/no owner")
-        try require(!q.pickerObserved(ownerCurrent:false,hostOwned:true,relationship:true,completed:true,attached:true,stable:true),"retired owner cannot observe another modal")
-        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:false,relationship:true,completed:true,attached:true,stable:true),"detached original presenter cannot observe modal")
-        try require(q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:true,attached:false,stable:true),"remote Files picker can be presented without local outer view")
-        try require(q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:false,attached:true,stable:true),"actual settled modal attachment can precede completion")
-
-        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:true,destinationCount:0) == .cancelled,"real picker Cancel is not a Save")
-        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:false,destinationCount:1) == .saved,"current picker didPick confirms actual destination")
-        for count in [-1,0,2] {
-            try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:false,destinationCount:count) == .invalidSelection,"no or ambiguous destination is not a Save")
-        }
-        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:true,destinationCount:1) == .invalidSelection,"inconsistent cancel/destination rejected")
-        try require(q.filesOutcome(ownerCurrent:false,pickerIdentity:true,cancelled:false,destinationCount:1)==nil,"old owner callback not a Save")
-        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:false,cancelled:true,destinationCount:0)==nil,"unrelated picker callback not a Cancel")
     }
     static func main()throws {
-        try cadence();try provenanceAndResources();try bounds();try persistence();try sharePresentation()
-        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export + bounded actual Files picker admission/outcomes")
+        try cadence();try provenanceAndResources();try bounds();try persistence()
+        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint + genuine typed Documents readback/ownership/tamper/failure")
     }
 }
