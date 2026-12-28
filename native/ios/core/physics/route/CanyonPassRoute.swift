@@ -40,6 +40,7 @@ struct CanyonPassRoute {
     static let maxStation = 10_000_000.0
     static let maxLateral = 10_000.0
     private static let radians = 2 * Double.pi / CanyonRouteData.length
+    private let referenceTrig: PassReferenceTrig
     let index = 0
     let layout = 1
     let direction = 1
@@ -74,13 +75,14 @@ struct CanyonPassRoute {
     }()
 
     init(mode: StockPassMode, index: Int = 0, layout: Int = 1,
-         direction: Int = 1, version: Int = CanyonRouteData.version) throws {
+         direction: Int = 1, version: Int = CanyonRouteData.version, referenceTrig: PassReferenceTrig = .platform) throws {
         guard StockPassMode.supportedRuleset == CanyonRouteData.ruleset,
               [PassHandling.sport, .pro, .noobies].contains(mode.handling),
               index == 0, layout == 1, direction == 1, version == CanyonRouteData.version else {
             throw CanyonRouteError.unsupportedCourse
         }
         guard Self.centerline != nil else { throw CanyonRouteError.invalidCenterline }
+        self.referenceTrig = referenceTrig
     }
 
     private func check(_ station: Double, _ lateral: Double = 0) throws {
@@ -135,26 +137,26 @@ struct CanyonPassRoute {
         let crest = swell(d)
         // Repeat neither the sinusoid nor the crest search in combined
         // context; preserve each original scalar's exact addition order.
-        let a = sin(3 * q), b = sin(6 * q), c = sin(13 * q)
+        let a = referenceTrig.sin(3 * q), b = referenceTrig.sin(6 * q), c = referenceTrig.sin(13 * q)
         let height = -0.058 * s + 3.1 * a + 1.4 * b - 0.46 * c + crest.height
-        let grade = -0.058 + Self.radians * (9.3 * cos(3 * q) + 8.4 * cos(6 * q) - 5.98 * cos(13 * q)) + crest.grade
+        let grade = -0.058 + Self.radians * (9.3 * referenceTrig.cos(3 * q) + 8.4 * referenceTrig.cos(6 * q) - 5.98 * referenceTrig.cos(13 * q)) + crest.grade
         let vertical = Self.radians * Self.radians * (-27.9 * a - 50.4 * b + 77.74 * c) + crest.vertical
         return (height, grade, vertical)
     }
 
     private func profileHeight(_ s: Double, _ d: Double) -> Double {
         let q = d * Self.radians
-        return -0.058 * s + 3.1 * sin(3 * q) + 1.4 * sin(6 * q) - 0.46 * sin(13 * q) + swell(d).height
+        return -0.058 * s + 3.1 * referenceTrig.sin(3 * q) + 1.4 * referenceTrig.sin(6 * q) - 0.46 * referenceTrig.sin(13 * q) + swell(d).height
     }
 
     private func profileGrade(_ d: Double) -> Double {
         let q = d * Self.radians
-        return -0.058 + Self.radians * (9.3 * cos(3 * q) + 8.4 * cos(6 * q) - 5.98 * cos(13 * q)) + swell(d).grade
+        return -0.058 + Self.radians * (9.3 * referenceTrig.cos(3 * q) + 8.4 * referenceTrig.cos(6 * q) - 5.98 * referenceTrig.cos(13 * q)) + swell(d).grade
     }
 
     private func profileVertical(_ d: Double) -> Double {
         let q = d * Self.radians
-        return Self.radians * Self.radians * (-27.9 * sin(3 * q) - 50.4 * sin(6 * q) + 77.74 * sin(13 * q)) + swell(d).vertical
+        return Self.radians * Self.radians * (-27.9 * referenceTrig.sin(3 * q) - 50.4 * referenceTrig.sin(6 * q) + 77.74 * referenceTrig.sin(13 * q)) + swell(d).vertical
     }
 
     /// Core driving context used by the future suspension/body solver. Bank
