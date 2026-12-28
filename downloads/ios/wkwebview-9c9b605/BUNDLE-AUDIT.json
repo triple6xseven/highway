@@ -1,0 +1,129 @@
+{
+  "archiveBytes": 4187914,
+  "archiveEntries": 94,
+  "archiveSHA256": "06f8332df6574471ef0ad0aad399fa929d88e3ab7c43e2eaea7b98de2bff6548",
+  "bundleId": "io.github.triple6xseven.highway",
+  "emptyShims": [
+    "cordova.js",
+    "cordova_plugins.js"
+  ],
+  "exactWebFiles": 62,
+  "html": {
+    "device-lab.html": {
+      "externalPreconnects": [],
+      "localModules": [
+        "./assets/deviceLab-CS_dpE8_.js"
+      ]
+    },
+    "index.html": {
+      "externalPreconnects": [
+        "https://stream.nightride.fm"
+      ],
+      "localModules": [
+        "./assets/index-CSfuWJkU.js"
+      ]
+    }
+  },
+  "localOrigin": "capacitor://localhost (pinned Capacitor defaults)",
+  "minimumOS": "16.0",
+  "native": {
+    "App": {
+      "bytes": 92456,
+      "loadLibraries": [
+        "@rpath/Capacitor.framework/Capacitor",
+        "@rpath/Cordova.framework/Cordova",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/usr/lib/libobjc.A.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/System/Library/Frameworks/UIKit.framework/UIKit",
+        "/usr/lib/swift/libswiftCore.dylib",
+        "/usr/lib/swift/libswiftCoreFoundation.dylib",
+        "/usr/lib/swift/libswiftCoreImage.dylib",
+        "/usr/lib/swift/libswiftDarwin.dylib",
+        "/usr/lib/swift/libswiftDispatch.dylib",
+        "/usr/lib/swift/libswiftMetal.dylib",
+        "/usr/lib/swift/libswiftOSLog.dylib",
+        "/usr/lib/swift/libswiftObjectiveC.dylib",
+        "/usr/lib/swift/libswiftQuartzCore.dylib",
+        "/usr/lib/swift/libswiftSpatial.dylib",
+        "/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib",
+        "/usr/lib/swift/libswiftXPC.dylib",
+        "/usr/lib/swift/libswiftos.dylib",
+        "/usr/lib/swift/libswiftsimd.dylib",
+        "/usr/lib/swift/libswiftUIKit.dylib"
+      ],
+      "minimumOS": "16.0.0",
+      "rpaths": [
+        "/usr/lib/swift",
+        "@executable_path/Frameworks"
+      ],
+      "sha256": "4ee96825aca23f08b02d072677cdcc05737dde8745a9c9fe3af7508f97017424"
+    },
+    "Frameworks/Capacitor.framework/Capacitor": {
+      "bytes": 860584,
+      "loadLibraries": [
+        "@rpath/Capacitor.framework/Capacitor",
+        "/System/Library/Frameworks/WebKit.framework/WebKit",
+        "@rpath/Cordova.framework/Cordova",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/usr/lib/libobjc.A.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/System/Library/Frameworks/Combine.framework/Combine",
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        "/System/Library/Frameworks/UIKit.framework/UIKit",
+        "/System/Library/Frameworks/UserNotifications.framework/UserNotifications",
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/swift/libswiftCore.dylib",
+        "/usr/lib/swift/libswiftCoreFoundation.dylib",
+        "/usr/lib/swift/libswiftCoreImage.dylib",
+        "/usr/lib/swift/libswiftDarwin.dylib",
+        "/usr/lib/swift/libswiftDispatch.dylib",
+        "/usr/lib/swift/libswiftMetal.dylib",
+        "/usr/lib/swift/libswiftOSLog.dylib",
+        "/usr/lib/swift/libswiftObjectiveC.dylib",
+        "/usr/lib/swift/libswiftQuartzCore.dylib",
+        "/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib",
+        "/usr/lib/swift/libswiftXPC.dylib",
+        "/usr/lib/swift/libswiftos.dylib",
+        "/usr/lib/swift/libswiftFoundation.dylib",
+        "/usr/lib/swift/libswiftUIKit.dylib"
+      ],
+      "minimumOS": "15.0.0",
+      "rpaths": [
+        "/usr/lib/swift",
+        "@executable_path/Frameworks",
+        "@loader_path/Frameworks"
+      ],
+      "sha256": "f9f6c8f24682a608033c162c0c208d2a59ec7973ffac9eae1a8f2f5ba21df2a8"
+    },
+    "Frameworks/Cordova.framework/Cordova": {
+      "bytes": 110136,
+      "loadLibraries": [
+        "@rpath/Cordova.framework/Cordova",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/usr/lib/libobjc.A.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        "/System/Library/Frameworks/UIKit.framework/UIKit",
+        "/System/Library/Frameworks/WebKit.framework/WebKit"
+      ],
+      "minimumOS": "15.0.0",
+      "rpaths": [
+        "@executable_path/Frameworks",
+        "@loader_path/Frameworks"
+      ],
+      "sha256": "18fefb8087fca514871a250fddc7da5ec39c0c0838e847f2d3d9ad28f5ca9077"
+    }
+  },
+  "note": "Integrity/structure check only; not a malware-scan verdict or physical-device qualification.",
+  "officialFrameworkFiles": {
+    "Frameworks/Capacitor.framework/Capacitor": "f9f6c8f24682a608033c162c0c208d2a59ec7973ffac9eae1a8f2f5ba21df2a8",
+    "Frameworks/Capacitor.framework/Info.plist": "8ce093d293c5bb008cdcd6826e29519304ddf2ed649fc034c3ab210a8de6fa62",
+    "Frameworks/Capacitor.framework/PrivacyInfo.xcprivacy": "1bac827f49b2b8a5358491b9698203bf191791a6f1ba3a3ace3b1285d52d2d17",
+    "Frameworks/Capacitor.framework/native-bridge.js": "268e15311ac90a5213f2cb91859781206b03d5bda90da9b9e074a6dffe16336c",
+    "Frameworks/Cordova.framework/Cordova": "18fefb8087fca514871a250fddc7da5ec39c0c0838e847f2d3d9ad28f5ca9077",
+    "Frameworks/Cordova.framework/Info.plist": "8befb33c598d30a5613d6cb381dbfe30ffc0ba18ae67102ac4873e33856e598c",
+    "Frameworks/Cordova.framework/PrivacyInfo.xcprivacy": "5a9b8fc0cddb10201bb47cc2804b3f004c7251476622d25bfc4eb54ed46e1084"
+  },
+  "unsigned": true
+}

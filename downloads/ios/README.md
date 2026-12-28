@@ -4,11 +4,14 @@ These are unsigned arm64 device IPA packages (iOS 16+). Sign using your own
 authorized iOS development/sideloading setup, not an App Store distribution.
 Neither file contains the owner's signing credentials.
 
+[**Latest bundled full game IPA**](Highway-Afterglow-WKWebView-latest-unsigned.ipa) is the new build from current web source, with the original bundle ID and local save origin. The [build audit](wkwebview-9c9b605/BUNDLE-AUDIT.json) verifies the archive and dependencies, not an antivirus verdict. If Chrome or Windows reports malware, do not bypass the warning; report the exact detection.
+
 [**Latest qualified Native Lab IPA**](Highway-Native-Lab-ZXC-latest-unsigned.ipa) is a moving alias of the latest verified recorded or interactive test build listed below. Use the versioned filename and checksum if you need immutable bytes.
 
 | File | Source and status |
 | --- | --- |
-| [Highway Afterglow — bundled web app](Highway-Afterglow-WKWebView-2bb35b1-unsigned.ipa) | Web source `2bb35b1ea71b80acae63d5effbf8e616adc08274`; Capacitor/WKWebView wrapper `70a6e96d2721ba3260edbbb11438ce9dd820987c`; owner confirmed physical iPhone launch. This is the existing full web game packaged locally, not the native Metal engine. |
+| [Highway Afterglow — rebuilt full game](Highway-Afterglow-WKWebView-9c9b605-unsigned.ipa) | Web source `9c9b6057e748332cb172de3b7a96a4158debb9c6`; wrapper `c3f8084b4221c87d82cb3931bd99f59855b06953`. [Device build and packaging checks](https://github.com/triple6xseven/highway/actions/runs/52221115700) passed; 2,367 source tests and all 62 bundled game files verified. Simulator smoke tracked separately in that run. Physical iPhone launch and Chrome/endpoint clearance not yet confirmed for this rebuild. |
+| [Highway Afterglow — archived prior build](Highway-Afterglow-WKWebView-2bb35b1-unsigned.ipa) | Web source `2bb35b1ea71b80acae63d5effbf8e616adc08274`; Capacitor/WKWebView wrapper `70a6e96d2721ba3260edbbb11438ce9dd820987c`; owner previously confirmed physical launch, but later reported a Chrome virus/download block; not recommended until the specific warning is resolved. This is not the native Metal engine. |
 | [Highway Native Lab — ZXC Mobile + Canyon (latest recorded preview)](Highway-Native-Lab-ZXC-Canyon-89c7b24-unsigned.ipa) | Native source `89c7b24d8b241bb6ac9a926bbc6ae4c159015bba`; [arm64 device CI](https://github.com/triple6xseven/highway/actions/runs/52207198133) and [actual Metal/HUD simulator CI](https://github.com/triple6xseven/highway/actions/runs/52207724254) passed. Original Canyon scenery and ZXC body/optical materials, full recorded 45-second downhill reference. This is not yet a live controlled or online game. |
 | [Highway Native Lab — ZXC Mobile (previous test)](Highway-Native-Lab-ZXC-ad3e15b-unsigned.ipa) | Native source `ad3e15b12d0eff3aad416c71df7a8a6854ffe49e`; [device CI](https://github.com/triple6xseven/highway/actions/runs/52203036332) fully passed and arm64/Metal assets independently verified. Separate test app, original car and recorded 45-second downhill reference. Not a complete interactive game or online client. |
 
@@ -23,6 +26,6 @@ the latter must not replace the former or its local save origin. Native Lab vers
 IPA requires personal signing before installation. No keys are provided.
 
 Check [SHA256SUMS.txt](SHA256SUMS.txt) before signing; signatures change the
-archive bytes. Published paths are versioned and immutable. Source branches
+archive bytes. Versioned IPA paths are immutable; the two explicitly named latest aliases move to verified builds. Source branches
 are linked from the main repository README. Future qualification is reported
 separately; the web/PWA release is not this IPA.
