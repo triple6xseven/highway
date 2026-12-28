@@ -1,0 +1,38 @@
+{
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "three": "187",
+  "material": "city.facade.tile-tint-mode",
+  "vertexShaderSHA256": "94383cf344dd804044f18e1d36519fc87bda3907c04b33606c6a57855694c2db",
+  "fragmentShaderSHA256": "a794120c8a33f5eeb08413ba7feec07ee1c2568b1b64810735d7bd5f1f3225a7",
+  "colorTransferSHA256": "d04a499add70b59ba722840e0d826dfa0c294a166ef57e8036c76049b7f0aab5",
+  "modes": [
+    0,
+    2,
+    4,
+    7
+  ],
+  "stockDefine": "INSIDE_FACADE=1",
+  "side": "DoubleSide",
+  "transparent": false,
+  "opacity": 1,
+  "depthWrite": true,
+  "depthTest": true,
+  "rough": {
+    "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+    "width": 512,
+    "height": 512,
+    "bytes": 1048576,
+    "format": "rgba8-linear",
+    "wrap": "repeat",
+    "mipmaps": true
+  },
+  "unsupported": [
+    "outer dissolve",
+    "PC/desktop",
+    "global abyss",
+    "squall",
+    "separate glow points/ground brush rendering",
+    "other facade modes"
+  ]
+}
