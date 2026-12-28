@@ -69,7 +69,7 @@ def validate_macho(blob):
     require(build_versions == [(2, 0x00100000)], "Device iOS 16.0 target mismatch")
 
 
-def validate_ipa(path):
+def validate_ipa(path, expected_source):
     require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= MAX_IPA, "Invalid IPA file")
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
@@ -103,8 +103,10 @@ def validate_ipa(path):
             "UISupportedInterfaceOrientations": ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
         }
         require(all(plist.get(k) == v for k, v in expected.items()), "Native package identity/platform/orientation mismatch")
+        require(plist.get("HighwayNativeSourceRevision") == expected_source,
+                "Missing or wrong diagnostic build source stamp")
         validate_macho(archive.read(APP + "HighwayNative"))
-        return {key: plist[key] for key in ("CFBundleVersion", "CFBundleShortVersionString")}
+        return {key: plist[key] for key in ("CFBundleVersion", "CFBundleShortVersionString", "HighwayNativeSourceRevision")}
 
 
 def parse_sums(text):
@@ -127,7 +129,7 @@ def prepare(directory, artifact, source, source_ref, previous, prior_digest, pro
     require(directory.is_dir() and not directory.is_symlink() and not directory.parent.is_symlink(),
             "Invalid downloads directory")
     ipa = artifact / ARTIFACT
-    identity = validate_ipa(ipa)
+    identity = validate_ipa(ipa, source)
     blob = read_regular(ipa)
     sha = digest(blob)
     require(sha == producer_digest, "Producer digest mismatch")
@@ -156,7 +158,7 @@ def prepare(directory, artifact, source, source_ref, previous, prior_digest, pro
     ci_url = ci_prefix + attempt
     row = (
         f"| [Highway Native Lab — restricted interactive practice]({versioned}) | "
-        f"Native source `{source}`; [reverse/crest parity, actual host Metal projection, arm64 device and actual simulator touch/mode-transition CI]({ci_url}) "
+        f"Native source `{source}`; [reverse/crest parity, bounded diagnostics, actual host Metal projection, arm64 device and actual simulator touch/mode-transition CI]({ci_url}) "
         "passed. Separate restricted practice app, not full game or online parity. Physical iPhone launch, "
         "sustained performance and endpoint clearance not yet verified. |\n"
     )
@@ -165,7 +167,7 @@ def prepare(directory, artifact, source, source_ref, previous, prior_digest, pro
         "previous_source_sha": previous, "previous_ipa_sha256": prior_digest,
         "sha256": sha, "bytes": len(blob), "versioned_file": versioned, "alias": ALIAS,
         "bundle_id": BUNDLE_ID, "minimum_ios": MIN_IOS, "build": identity,
-        "ci": ci_url, "qualification": "reverse-crest-host-metal-device-arm64-and-simulator-restricted-practice-ui",
+        "ci": ci_url, "qualification": "reverse-crest-diagnostics-host-metal-device-arm64-and-simulator-restricted-practice-ui",
         "physical_device_verified": False, "signed": False,
     }
     old = None
