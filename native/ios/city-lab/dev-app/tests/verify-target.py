@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the real Foundation-decoded project graph and the exact offline bundle; no GPU claims."""
-import argparse, copy, hashlib, json, os, plistlib, subprocess, sys, tempfile
+import argparse, copy, hashlib, json, os, plistlib, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 HERE = Path(__file__).resolve().parents[1]
@@ -14,6 +14,16 @@ PIN = {"renderer/assets/ZxcMobile.json":"3f818304af4fea4e524cf86d69e5c8757aaf7b4
        "platform/assets/NativeAppIcon.xcassets/AppIcon.appiconset/AppIcon.png":"f00af2252b294b67ceb52d55ec8726f7b30d4fae836a28f60a7f387d612acaa3"}
 def require(cond, msg):
     if not cond: raise ValueError(msg)
+def expected_sandbox_inputs():
+    # Independently derive exact folder/file membership from the unchanged
+    # package owner's pinned manifest, not from project.py or the build graph.
+    package=json.loads(OWNER.with_name("CityPracticeAssets.json").read_text())
+    root="$(SRCROOT)/Generated/CityPracticeAssets"
+    paths=[row["path"] for row in package["files"]]
+    require(package["rootName"]=="CityPracticeAssets" and len(paths)==len(set(paths))==14,"wrong fixed package manifest")
+    directories={root+"/"+"/".join(path.split("/")[:i]) for path in paths for i in range(1,len(path.split("/")))}
+    require(len(directories)==5,"wrong fixed package directories")
+    return {"$(SRCROOT)/../package/prepare_city_assets.py","$(SRCROOT)/../package/CityPracticeAssets.json",root} | directories | {root+"/"+path for path in paths}
 def audit(data, manifest, app, adapter, scheme, ui_scheme):
     o = data["objects"]; p = o[data["rootObject"]]
     require(len(p["targets"]) == 2, "wrong target count")
@@ -22,13 +32,19 @@ def audit(data, manifest, app, adapter, scheme, ui_scheme):
     for reference in scheme.iter("BuildableReference"):
         require(reference.get("BlueprintIdentifier")==p["targets"][0] and reference.get("ReferencedContainer")=="container:HighwayCityDev.xcodeproj","wrong scheme")
     require(scheme.find(".//BuildActionEntry").get("buildForArchiving")=="NO","shipping scheme")
+    for configuration in o[p["buildConfigurationList"]]["buildConfigurations"]:
+        require(o[configuration]["buildSettings"].get("ENABLE_USER_SCRIPT_SANDBOXING")=="YES","user-script sandbox disabled")
     for configuration in o[t["buildConfigurationList"]]["buildConfigurations"]:
         bs=o[configuration]["buildSettings"]
+        require(bs.get("ENABLE_USER_SCRIPT_SANDBOXING","YES")=="YES","user-script sandbox disabled")
         require(bs["PRODUCT_BUNDLE_IDENTIFIER"]==BUNDLE and bs["SKIP_INSTALL"]=="YES","shipping target")
         require(set(bs["SWIFT_ACTIVE_COMPILATION_CONDITIONS"].split())=={"$(inherited)","HIGHWAY_CITY_STAGE_METAL","HIGHWAY_CITY_CHASE_VIEW"},"unsupported scope")
     phases=[o[x] for x in t["buildPhases"]]
     require([v["isa"] for v in phases]==["PBXShellScriptBuildPhase","PBXSourcesBuildPhase","PBXFrameworksBuildPhase","PBXResourcesBuildPhase"],"unverified resource phase")
     require(phases[0]["alwaysOutOfDate"]=="1" and "prepare_city_assets.py\" verify" in phases[0]["shellScript"],"missing package gate")
+    declared=phases[0]["inputPaths"]; expected=expected_sandbox_inputs()
+    require(len(declared)==len(expected)==22 and set(declared)==expected,"wrong package sandbox inputs")
+    require(not phases[0]["outputPaths"],"unexpected script write scope")
     def refs(phase):
         rows={}
         for i in phase["files"]:
@@ -119,7 +135,39 @@ def main():
         ui=next(o for o in data["objects"].values() if o.get("name")=="HighwayCityDevUITests" and o.get("isa")=="PBXNativeTarget")
         ui["dependencies"]=[];return app,adapter
     mutant("UI wrong app dependency",wrong_ui_target)
-    if opt.assets: verify_folder(opt.assets)
+    def package_phase(data):
+        objects=data["objects"];project=objects[data["rootObject"]]
+        return objects[objects[project["targets"][0]]["buildPhases"][0]]
+    def missing_input(suffix):
+        def edit(data,app,adapter):
+            phase=package_phase(data)
+            phase["inputPaths"]=[p for p in phase["inputPaths"] if not p.endswith(suffix)]
+            return app,adapter
+        return edit
+    mutant("wrong package sandbox inputs",missing_input("/CityPracticeAssets/textures"))
+    mutant("wrong package sandbox inputs",missing_input("/CityPracticeAssets/textures/bendField.bin"))
+    def extra_input(data,app,adapter):
+        package_phase(data)["inputPaths"].append("$(SRCROOT)/Generated")
+        return app,adapter
+    mutant("wrong package sandbox inputs",extra_input)
+    def disabled_sandbox(data,app,adapter):
+        objects=data["objects"];project=objects[data["rootObject"]]
+        cfg=objects[objects[project["buildConfigurationList"]]["buildConfigurations"][0]]["buildSettings"]
+        cfg["ENABLE_USER_SCRIPT_SANDBOXING"]="NO";return app,adapter
+    mutant("user-script sandbox disabled",disabled_sandbox)
+    if opt.assets:
+        verify_folder(opt.assets)
+        # Exercise the unchanged real verifier against isolated actual
+        # resource copies; declaring paths must not relax package membership.
+        for mode in ("missing","unexpected"):
+            with tempfile.TemporaryDirectory(prefix="city-dev-package-path-") as temp:
+                bad=Path(temp)/"CityPracticeAssets";shutil.copytree(opt.assets,bad)
+                if mode=="missing": (bad/"textures/bendField.bin").unlink()
+                else: (bad/"textures/unlisted.bin").write_bytes(b"unexpected")
+                result=subprocess.run([sys.executable,str(OWNER),"verify",str(bad)],capture_output=True,text=True)
+                require(result.returncode!=0 and "resource path layout differs from fixed package" in result.stderr,
+                        "package membership mutant survived "+mode)
+        print("CITY_DEV_PACKAGE_NEGATIVES_PASS missing pinned leaf and unexpected nested file rejected")
     if opt.built_app: built_bundle(opt.built_app)
-    print("CITY_DEV_TARGET_HOST_PASS: 1 isolated app + 1 UI test target, 62 app Swift, 3 original Metal, 4 resource references, 5 rejected mutations; SDK/GPU separate")
+    print("CITY_DEV_TARGET_HOST_PASS: 1 isolated app + 1 UI test target, 62 app Swift, 3 original Metal, 4 resource references, 9 rejected graph mutations; SDK/GPU separate")
 if __name__=="__main__": main()
