@@ -3,10 +3,10 @@
 set -euo pipefail
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay="$city/visual-replay";terrain="$frame/terrain";stock="$terrain/metal";composite="$frame/composite-metal"
-physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose";draw="$frame/vehicle-draw"
+physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose";draw="$frame/vehicle-draw";chase="$frame/chase-camera"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
-mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--ios-sdk|--metal) ;; *) exit 2;; esac
+mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--ios-sdk|--metal|--chase-metal) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
 sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
@@ -18,12 +18,13 @@ sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$wor
 visualFiles=("$assets/NativeAssetCatalog.swift" "$frame/CityFrameBinding.swift" "$terrain/CityTerrainPack.swift"
  "$pack/NativePalmPack.swift" "$pack/NativePalmInstance.swift" "$palm/NativePalmDrawContract.swift" "$replay/CityVisualReplay.swift"
  "$stock/CityStockTerrainContract.swift" "$composite/CityCompositeAdmission.swift" "$draw/CityVehicleDrawContract.swift")
+chaseFiles=("$chase/CityChaseWorld.swift" "$chase/CityChaseCamera.swift" "$composite/CitySharedChaseView.swift")
 metalFiles=("$stock/NativeCityStockTerrainMetal.swift" "$palm/NativePalmMetal.swift" "$composite/NativeCityCompositeMetal.swift"
  "$renderer/materials/ZxcMaterialResource.swift" "$renderer/materials/ZxcMaterialMetal.swift" "$draw/NativeCityVehicleDraw.swift")
 if [[ "$mode" == --ios-sdk ]]; then
     sdk=$(xcrun --sdk iphoneos --show-sdk-path)
     xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-ios16.0 -sdk "$sdk" -module-cache-path "$tmp/iosmodules" \
-      -D HIGHWAY_CITY_STAGE_METAL "${sourceFiles[@]}" "${visualFiles[@]}" "$stage/CityPracticeStage.swift" \
+      -D HIGHWAY_CITY_STAGE_METAL -D HIGHWAY_CITY_CHASE_VIEW "${sourceFiles[@]}" "${visualFiles[@]}" "${chaseFiles[@]}" "$stage/CityPracticeStage.swift" \
       "${metalFiles[@]}"
     xcrun --sdk iphoneos metal -fno-fast-math -c "$stock/CityStockTerrain.metal" -o "$tmp/terrain-ios.air"
     xcrun --sdk iphoneos metal -fno-fast-math -c "$palm/PalmMaterial.metal" -o "$tmp/palm-ios.air"
@@ -31,7 +32,7 @@ if [[ "$mode" == --ios-sdk ]]; then
     echo 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution'
     exit 0
 fi
-if [[ "$mode" == --metal ]];then
+if [[ "$mode" == --metal || "$mode" == --chase-metal ]];then
     # Actual Mac Metal only: normal .platform/no-wall stage path, no tower
     # numerical claims. Compile the exact existing three owner shaders.
     [[ "$(uname -s)" == Darwin ]]
@@ -39,14 +40,28 @@ if [[ "$mode" == --metal ]];then
     node "$terrain/tests/source-terrain.mjs" --check "$tmp/terrain.json"
     node "$stock/tests/stock-source-oracle.mjs" "$tmp/textures" "$tmp/stock.json"
     mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/city/foliage/palm.native.bin"
-    "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
-      -D HIGHWAY_CITY_STAGE_METAL -D HIGHWAY_CITY_STAGE_METAL_TEST \
-      "${sourceFiles[@]}" "${visualFiles[@]}" "${metalFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$stage/CityPracticeStage.swift" "$here/CityStageMetalChecks.swift" -o "$tmp/metal"
+    if [[ "$mode" == --chase-metal ]];then
+        node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/session.json"
+        node "$pose/tests/generate-pose-oracle.mjs" "$tmp/session.json" "$tmp/pose.json"
+        node "$chase/tests/generate-chase-oracle.mjs" "$tmp/session.json" "$tmp/pose.json" "$tmp/chase.json"
+        node "$composite/tests/generate-shared-chase-oracle.mjs" "$tmp/session.json" "$tmp/pose.json" "$tmp/chase.json" "$tmp/shared.json"
+        "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+          -D HIGHWAY_CITY_STAGE_METAL -D HIGHWAY_CITY_STAGE_METAL_TEST -D HIGHWAY_CITY_CHASE_VIEW \
+          "${sourceFiles[@]}" "${visualFiles[@]}" "${chaseFiles[@]}" "${metalFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$stage/CityPracticeStage.swift" "$here/CityStageChaseMetalChecks.swift" -o "$tmp/metal"
+    else
+        # Keep the existing fixed-only Mac compile exactly separate. Apple's
+        # stock Bash 3.2 + nounset must not expand optional empty flag arrays.
+        "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+          -D HIGHWAY_CITY_STAGE_METAL -D HIGHWAY_CITY_STAGE_METAL_TEST \
+          "${sourceFiles[@]}" "${visualFiles[@]}" "${metalFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$stage/CityPracticeStage.swift" "$here/CityStageMetalChecks.swift" -o "$tmp/metal"
+    fi
     xcrun --sdk macosx metal -fno-fast-math -c "$stock/CityStockTerrain.metal" -o "$tmp/terrain.air"
     xcrun --sdk macosx metal -fno-fast-math -c "$palm/PalmMaterial.metal" -o "$tmp/palm.air"
     xcrun --sdk macosx metal -c "$renderer/materials/ZxcMaterialShaders.metal" -o "$tmp/vehicle.air"
     for component in terrain palm vehicle;do xcrun --sdk macosx metallib "$tmp/$component.air" -o "$tmp/$component.metallib";done
-    "$tmp/metal" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/textures" "$tmp/stock.json" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json" "$tmp/terrain.metallib" "$tmp/palm.metallib" "$tmp/vehicle.metallib"
+    metalArgs=("$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/textures" "$tmp/stock.json" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json" "$tmp/terrain.metallib" "$tmp/palm.metallib" "$tmp/vehicle.metallib")
+    if [[ "$mode" == --chase-metal ]];then metalArgs+=("$tmp/shared.json");fi
+    "$tmp/metal" "${metalArgs[@]}"
     exit 0
 fi
 # Only this canonical host has qualified the x15 tower numerical parity.
@@ -73,17 +88,56 @@ mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/ci
 "$tmp/pose-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/pose.json"
 "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$draw/CityVehicleDrawContract.swift" "$draw/tests/VehicleDrawHostChecks.swift" -o "$tmp/draw-checks"
 "$tmp/draw-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/draw.json"
+stageFlags=();stageExtra=()
+if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls ]];then
+    stageFlags=(-D HIGHWAY_CITY_CHASE_VIEW -D HIGHWAY_CITY_CHASE_HOST_ONLY);stageExtra=("${chaseFiles[@]}")
+fi
 compile() {
     "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
       -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
       -D HIGHWAY_STOCK_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_STAGE_HOST_ONLY \
-      "${sourceFiles[@]}" "${visualFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageChecks.swift" -o "$1"
+      "${stageFlags[@]}" "${sourceFiles[@]}" "${visualFiles[@]}" "${stageExtra[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageChecks.swift" -o "$1"
 }
 run() {
     "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures" "$tmp/tower.json" "$tmp/draw.json"
 }
 compile "$tmp/checks" "$stage/CityPracticeStage.swift"
 run "$tmp/checks"
+if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls ]];then
+    # Real independent owner camera and shared material oracles on this
+    # same source tree. No synthesized live atmosphere or source pose
+    # fed to the stage's actual feedback owner.
+    node "$chase/tests/generate-chase-oracle.mjs" "$tmp/session.json" "$tmp/pose.json" "$tmp/chase.json"
+    node "$composite/tests/generate-shared-chase-oracle.mjs" "$tmp/session.json" "$tmp/pose.json" "$tmp/chase.json" "$tmp/shared.json"
+    node "$replay/tests/replay-source-oracle.mjs" "$tmp/replay.json"
+    "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library -D HIGHWAY_CITY_CHASE_HOST_ONLY \
+      "${sourceFiles[@]}" "$chase/CityChaseWorld.swift" "$chase/CityChaseCamera.swift" "$chase/tests/CityChaseChecks.swift" -o "$tmp/chase-owner"
+    "$tmp/chase-owner" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/chase.json"
+    compileChase() {
+      "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+        -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
+        -D HIGHWAY_STOCK_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_STAGE_HOST_ONLY "${stageFlags[@]}" \
+        "${sourceFiles[@]}" "${visualFiles[@]}" "${stageExtra[@]}" "$stock/tests/StockTerrainFixture.swift" "$composite/tests/CompositeFixture.swift" "$2" "$here/CityStageChaseChecks.swift" -o "$1"
+    }
+    runChase() {
+      "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/replay.json" "$tmp/stock.json" "$tmp/shared.json" "$tmp/session.json"
+    }
+    compileChase "$tmp/chase-stage" "$stage/CityPracticeStage.swift"
+    runChase "$tmp/chase-stage"
+    if [[ "$mode" == --chase-negative-controls ]];then
+      mutateChase() {
+        name=$1;edit=$2;witness=$3
+        sed "$edit" "$stage/CityPracticeStage.swift" >"$tmp/$name.swift"; ! cmp -s "$stage/CityPracticeStage.swift" "$tmp/$name.swift"
+        compileChase "$tmp/$name" "$tmp/$name.swift"
+        if runChase "$tmp/$name" >"$tmp/$name.log" 2>&1;then echo "Unexpected Chase mutant green: $name" >&2;exit 1;fi
+        grep -Fq "$witness" "$tmp/$name.log" || { cat "$tmp/$name.log" >&2;exit 1; }
+        echo "CITY_STAGE_CHASE_MUTANT_REJECTED $name: $witness"
+      }
+      mutateChase lostDisplayDelta 's/paired.camera.sample(displaySeconds:displaySeconds,resetView:resetView/paired.camera.sample(displaySeconds:0,resetView:resetView/' 'actual source difference'
+      mutateChase lostFixedCut '/let actual=try owner.sample(session.snapshot,lease:session.lease,displaySeconds:displaySeconds,resetView:resetView)/,/return .init(stageFrame:frame,model:actual)/s/dropChasePresentation()/()/' 'switching back to Chase requires real cut'
+      mutateChase materialBeforeOwner '/private func withBoundChaseScene/,/private static func checkChaseView/{s/guard let joined=try paired.shared.withAccepted/let early=try CityStockTerrainUniforms(sourceUniform);guard let joined=try paired.shared.withAccepted/;s/let uniform=try CityStockTerrainUniforms(sourceUniform)/let uniform=early/;}' 'wrong-size joined frame inspected malformed material'
+    fi
+fi
 if [[ "$mode" == --negative-controls || "$mode" == --pose-negative-controls || "$mode" == --draw-negative-controls ]];then
     mutate() {
         local name="$1" edit="$2" witness="$3"
