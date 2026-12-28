@@ -61,13 +61,14 @@ struct PassTires {
     let vehicleID: Int
     private let setup: StockPassTireProfile
     private let mode: StockPassMode
+    private let referenceTrig: PassReferenceTrig
     var vehicleName: String { setup.name }
     private static let gravity = 9.81
     // Original damping.response caches these only for the exact fixed step.
     private static let scrubAttack = 1 - exp(-12 * TickClock.stepSeconds)
     private static let scrubRelease = 1 - exp(-4.7 * TickClock.stepSeconds)
 
-    init(vehicleID: Int, mode: StockPassMode) throws {
+    init(vehicleID: Int, mode: StockPassMode, referenceTrig: PassReferenceTrig = .platform) throws {
         guard StockPassMode.supportedRuleset == StockPassTireData.ruleset,
               [PassHandling.sport, .pro, .noobies].contains(mode.handling) else {
             throw PassTireError.unsupportedMode
@@ -78,6 +79,7 @@ struct PassTires {
         self.vehicleID = vehicleID
         self.setup = StockPassTireData.profiles[vehicleID]
         self.mode = mode
+        self.referenceTrig = referenceTrig
     }
 
     private var sportFamily: Bool { mode.handling != .pro }
@@ -118,7 +120,7 @@ struct PassTires {
         var next = state
         let b = setup.wheelbase * setup.frontWeight
         let a = setup.wheelbase - b
-        let c = cos(input.wheelAngle), s = sin(input.wheelAngle)
+        let c = referenceTrig.cos(input.wheelAngle), s = referenceTrig.sin(input.wheelAngle)
         let u = input.longitudinal, w = input.lateral
         let side = w + a * input.yawRate
         let front = tire(&next.front, input, front: true, u: u * c + side * s, v: side * c - u * s, dt: dt)
@@ -151,7 +153,7 @@ struct PassTires {
         let scale = sqrt(u * u + 12)
         let spinning = tireClamp((abs(wheel - u) / scale - 0.14) * 2, 0, 1)
         let lateralWork = v != 0
-        let alpha = lateralWork ? atan2(v, scale) : v
+        let alpha = lateralWork ? referenceTrig.atan2(v, scale) : v
 
         var response = 0.0, recovery = 1.0
         if lateralWork {
@@ -186,7 +188,7 @@ struct PassTires {
         var corner = contact
         if setup.splitDrift && sportFamily { corner *= 1 + (front ? 0.075 : -0.075) / balance }
         let stiffness = front ? 9.5 : 10.4
-        let side = lateralWork ? -sin(1.43 * atan(stiffness * response)) : -response
+        let side = lateralWork ? -referenceTrig.sin(1.43 * referenceTrig.atan(stiffness * response)) : -response
         let hand = front ? 0 : p.handbrake
         var torque = p.axleTorque * fraction * (1 - hand) * (1 - (1 - setup.diff) * skew)
         if setup.rearDriveGrip != 0 && !front && torque > 0 && total > 0 {
