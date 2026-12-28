@@ -302,40 +302,61 @@ final class HighwayNativePracticeUITests: XCTestCase {
             action.tap()
             try waitFor("Diagnostics action sheet must dismiss: \(title)",timeout:5) { !action.exists }
         }
-        try selectLogAction("Start diagnostics")
-        try waitFor("Start changed the actual accessible recording state") {
-            (logs.value as? String) == "Recording local diagnostics"
-        }
-        try selectLogAction("Stop diagnostics")
-        try waitFor("Stop changed the actual accessible recording state") {
-            (logs.value as? String) == "Diagnostics off"
-        }
-        try require(label(mode)==Self.paused && tryGrid() && !drive("gas").isEnabled,
-                    "Local diagnostics cannot resume or drive paused practice")
-        // A genuine system Files destination picker receives the actual
-        // typed JSON archive. Exercise Cancel twice through its real button
-        // and require exact delegate callbacks for the TWO separate copies.
-        // Never tap Save or any user/provider destination in an automated test.
-        let files=XCUIApplication(bundleIdentifier:"com.apple.DocumentsApp")
+        var priorDigest:String?
         for ordinal in 1...2 {
-            try selectLogAction("Export local logs")
-            var cancel:XCUIElement?
-            try waitFor("Real Files picker must expose Cancel for local JSON (\(ordinal))",timeout:20) {
-                for surface in [self.app,files] where surface.state == .runningForeground {
-                    let candidate=surface.buttons["Cancel"].firstMatch
-                    if candidate.exists && candidate.isHittable { cancel=candidate;return true }
-                }
-                return false
+            // Real separate captures (not two cached action flags). The
+            // second archive retains the previous AND current stopped log.
+            try selectLogAction("Start diagnostics")
+            try waitFor("Start changed the actual accessible recording state") {
+                (logs.value as? String) == "Recording local diagnostics"
             }
-            guard let cancel else { try fail("No actual Files Cancel control") }
+            try selectLogAction("Stop diagnostics")
+            try waitFor("Stop changed the actual accessible recording state") {
+                (logs.value as? String) == "Diagnostics off"
+            }
+            try require(label(mode)==Self.paused && tryGrid() && !drive("gas").isEnabled,
+                        "Local diagnostics cannot resume or drive paused practice")
+            try selectLogAction("Export local logs")
+            var observedDigest:String?,observedMarker:String?
+            try waitFor("Actual atomic Documents JSON export and typed readback receipt \(ordinal)",timeout:20) {
+                guard self.hasReadyAction(logs,"Diagnostics and logs"),let value=logs.value as? String else{return false}
+                let f=value.components(separatedBy:" · ")
+                guard f.count==6,f[0]=="Verified local export \(ordinal)",f[1]=="Highway-Native-Logs.json",
+                      let reports=Int(f[2].replacingOccurrences(of:" reports",with:"")),
+                      (1...2).contains(reports),ordinal==1 || reports==2,
+                      let stopped=Int(f[3].replacingOccurrences(of:" stopped",with:"")),stopped>=ordinal,stopped<=reports,
+                      let size=Int(f[4].replacingOccurrences(of:" bytes",with:"")),size>0,size<=257*1024,
+                      f[5].hasPrefix("SHA-256 ") else{return false}
+                let hash=String(f[5].dropFirst(8))
+                guard hash.utf8.count==64,hash.utf8.allSatisfy({(48...57).contains($0)||(97...102).contains($0)}),
+                      hash != priorDigest else{return false}
+                observedDigest=hash
+                observedMarker="NATIVE_DIAGNOSTIC_UI_RECEIPT ordinal=\(ordinal) reports=\(reports) stopped=\(stopped) bytes=\(size) sha256=\(hash)"
+                return true
+            }
+            guard let observedDigest,let observedMarker else{try fail("No actual reopened archive SHA-256 receipt")}
+            priorDigest=observedDigest
+            // Synthetic Simulator only: aggregate verified receipt, never
+            // raw reports or user data. Independent container check compares
+            // the actual file's SHA-256 to these real app/test witnesses.
+            print(observedMarker)
+            let attachment=XCTAttachment(string:observedMarker)
+            attachment.name="Native Documents export receipt \(ordinal)"
+            attachment.lifetime = .keepAlways;add(attachment)
+            // The same ordinary Logs menu shows the user where to find
+            // the verified JSON and the independently incremented receipt.
+            logs.tap()
+            let marker="Last verified export \(ordinal): Highway-Native-Logs.json"
+            let detail=app.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS %@ OR value CONTAINS %@",marker,marker)).firstMatch
+            try require(detail.waitForExistence(timeout:5),"User-visible receipt must describe the actual verified Documents file")
+            let cancel=app.buttons["Cancel"].firstMatch
+            try require(cancel.waitForExistence(timeout:5) && cancel.isHittable,"Actual in-app diagnostics menu dismiss")
             cancel.tap()
-            try waitFor("Exact current document-picker delegate cancellation \(ordinal)",timeout:15) {
-                self.hasReadyAction(logs,"Diagnostics and logs") &&
-                (logs.value as? String) == "Files export cancelled (\(ordinal))" &&
-                self.label(self.mode)==Self.paused
+            try waitFor("Return to frozen native HUD after viewing receipt") {
+                self.hasReadyAction(logs,"Diagnostics and logs") && self.label(self.mode)==Self.paused
             }
             try require(tryGrid() && !drive("gas").isEnabled,
-                        "Files picker cancellation cannot resume or drive paused practice")
+                        "Verified local export cannot resume or drive paused practice")
         }
 
     }
