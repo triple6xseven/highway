@@ -2,17 +2,14 @@
 // can retrieve a ride. Read through the account's authenticated D1 API.
 import {rideSchema,limit,maxWindows,maxSpikes} from './format.js'
 
-const origin='https://triple6xseven.github.io'
+import {allowedGameOrigin,gameCors} from '../src/link/origins.js'
 const headers={
-  'Access-Control-Allow-Origin':origin,
   'Access-Control-Allow-Methods':'POST',
   'Access-Control-Allow-Headers':'Content-Type',
   'Access-Control-Max-Age':'3600',
-  'Cache-Control':'no-store',
   'Content-Type':'application/json',
   'X-Content-Type-Options':'nosniff'
 }
-const result=(status,body)=>new Response(body?JSON.stringify(body):null,{status,headers})
 // Each line contains a flat array of fixed-width integer rows. Bound
 // nested input and validate shape before passing it to SQLite. Avoid
 // expanding an entire hour of readings into JS objects in the Worker.
@@ -43,8 +40,9 @@ function decode(raw){
 
 export default {
   async fetch(request,env){
+    const result=(status,body)=>new Response(body?JSON.stringify(body):null,{status,headers:{...headers,...gameCors(request)}})
     if(new URL(request.url).pathname!=='/v1/ride')return result(404)
-    if(request.headers.get('Origin')!==origin)return result(403)
+    if(!allowedGameOrigin(request.headers.get('Origin')))return result(403)
     if(request.method==='OPTIONS')return result(204)
     if(request.method!=='POST')return result(405)
     if(request.headers.get('Content-Type')!=='application/x-ndjson')return result(415)

@@ -2,6 +2,8 @@
 
 The recorder is off by default. It records only after **Record extended log** and sends only after **Stop recording** followed by **Send ride log**. Stop/discard never sends, retries retain the original random receipt, and the authenticated inbox retains five complete rides. No raw device identifiers, names, chat, input text, key codes, touch coordinates, screenshots, IP values or audio are added by v9.
 
+The inbox admits only the exact GitHub Pages and bundled iOS (`capacitor://localhost`) request origins. It does not accept opaque origins or expose a client-side read endpoint. Deploy the changed Worker with its existing RIDES storage binding unchanged; an IPA alone cannot update this policy. Bundle the imports from `format.js` and `src/link/origins.js` when deploying.
+
 The inbox accepts v8 and v9 concurrently so cached PWA builds can finish existing recordings. Both use three ASCII NDJSON lines (`[version, receipt, build, summary]`, numeric windows, numeric worst spikes). All v8 positions remain unchanged. `format.js` defines each schema; the existing D1 table stores its actual version. No migration or destructive reset is required.
 
 ## v9 additions

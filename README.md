@@ -1,6 +1,6 @@
 # Highway · Afterglow
 
-[**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md) · [Roadmap](docs/ROADMAP.md)
+[**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md) · [Roadmap](docs/ROADMAP.md) · [iOS engineering](docs/ios/README.md)
 
 Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
 

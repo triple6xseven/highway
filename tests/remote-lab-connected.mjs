@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {localRelay} from './local-relay.js'
+import {installConnectedFrameClock} from './connected-frame-clock.js'
 import {checkpoint} from '../src/checkpoint.js'
 import {Race} from '../src/race.js'
 import {passStorageKey} from '../src/mountain-contract.js'
@@ -23,6 +24,7 @@ try{
       deviceScaleFactor:1,serviceWorkers:'block'})
     await ctx.route('**/*',r=>{if(!mobile)operatorRequests.push(new URL(r.request().url()).pathname);if(r.request().method()!=='GET')writes.push(r.request().method());return new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort()})
     await ctx.routeWebSocket('**/*',s=>s.url().startsWith(bridge)?relay.upgrade(s):s.close())
+    if(mobile)await ctx.addInitScript(installConnectedFrameClock)
     await ctx.addInitScript(mobile=>{
       if(!mobile){
         HTMLCanvasElement.prototype.getContext=function(){throw Error('Controller attempted to load a renderer')}
@@ -88,7 +90,7 @@ try{
   // An aborted/rejected command is a failing result, not a pending
   // command. Preserve the actual receipt instead of waiting 90 seconds
   // for a state the device will never reach.
-  async function complete(comparison=false){
+  async function complete(comparison=false,expected='complete'){
     try{
       await wait(op,comparison=>comparison?
         document.getElementById('remoteLabState').textContent.startsWith('Comparison: '):
@@ -102,7 +104,23 @@ try{
       throw error
     }
     const state=await el(op,'remoteLabState').textContent()
-    assert.equal(state,comparison?'Comparison: complete':'Device: complete',await el(op,'remoteLabResult').textContent())
+    assert.equal(state,comparison?'Comparison: complete':'Device: '+expected,await el(op,'remoteLabResult').textContent())
+  }
+  // The CI emulator is not the physical-device timing lab. Only authored
+  // finite-tick programs get an explicit 60Hz input clock, so a busy runner
+  // does not turn a physics/consent assertion into an incidental OS stall.
+  // Route sweeps, comparison and every lifecycle check keep real intervals.
+  async function maneuver(id,interrupted=false){
+    await device.evaluate(()=>connectedFrameClock.fixed(true))
+    try{
+      await el(op,id).click()
+      if(interrupted){
+        await wait(op,()=>{const progress=/^accelerate · (\d+)\/720 ticks$/.exec(document.getElementById('remoteLabState').textContent);return !!progress&&Number(progress[1])>0})
+        await device.evaluate(()=>connectedFrameClock.interrupt())
+      }
+      await complete(false,interrupted?'aborted':'complete')
+      return await output()
+    }finally{await device.evaluate(()=>connectedFrameClock.fixed(false))}
   }
   await pair()
   await el(op,'remoteLabMode').selectOption('standalone')
@@ -113,21 +131,26 @@ try{
   const pose=await output()
   assert.equal(pose.station,1500);assert.equal(pose.orientation,'landscape')
   console.log('Prepared',pose.scenario,pose.resolution)
-  await el(op,'remoteLabManual').click()
-  await complete()
-  const burst=await output()
+  const burst=await maneuver('remoteLabManual')
   assert.equal(burst.kind,'manual-drive');assert.equal(burst.actualTicks,120);assert(burst.meters>0&&burst.outcome==='complete')
   await el(op,'remoteLabPhysicsTest').selectOption('brake')
-  await el(op,'remoteLabPhysicsRun').click()
-  await complete()
-  const braking=await output()
+  const braking=await maneuver('remoteLabPhysicsRun')
   assert.equal(braking.kind,'physics-test');assert.equal(braking.actualTicks,720)
   assert(braking.phases[1].end.speedMs<braking.phases[1].start.speedMs)
-  console.log(JSON.stringify({emulatedManual:burst,emulatedBrake:braking}))
+  assert.equal(braking.interruptions,0)
+  console.log(JSON.stringify({fixtureClock:'60 Hz for authored maneuvers only; real browser draws',emulatedManual:burst,emulatedBrake:braking}))
+  // Negative control for the exact failed main CI receipt. The real lab
+  // must still abort (not silently recover/catch up), and preserve a
+  // useful partial result, rather than automatically restarting the run.
+  const interrupted=await maneuver('remoteLabPhysicsRun',true)
+  assert.equal(interrupted.reason,'Interrupted maneuver clock')
+  assert.equal(interrupted.outcome,'Interrupted maneuver clock')
+  assert.equal(interrupted.interruptions,1)
+  assert.equal(interrupted.plannedTicks,720);assert(interrupted.actualTicks>0&&interrupted.actualTicks<720)
+  console.log(JSON.stringify({interruptedManeuverWitness:{reason:interrupted.reason,ticks:interrupted.actualTicks,planned:interrupted.plannedTicks}}))
+
   await el(op,'remoteLabPhysicsTest').selectOption('drift')
-  await el(op,'remoteLabPhysicsRun').click()
-  await complete()
-  const drift=await output()
+  const drift=await maneuver('remoteLabPhysicsRun')
   assert.equal(drift.test,'drift');assert.equal(drift.actualTicks,810)
   assert(drift.phases.some(p=>p.driftSeconds>0),'Observed sideslip on standalone route')
   assert.equal(drift.controlledDrift,false,'A completed stress test ending in a spin is not a controlled drift')
@@ -155,9 +178,7 @@ try{
   const cityPose=await output()
   assert.equal(cityPose.scenario.mode,'city');assert.equal(cityPose.station,1500)
   await el(op,'remoteLabPhysicsTest').selectOption('city-drift')
-  await el(op,'remoteLabPhysicsRun').click()
-  await complete()
-  const cityDrift=await output()
+  const cityDrift=await maneuver('remoteLabPhysicsRun')
   assert.equal(cityDrift.test,'city-drift');assert.equal(cityDrift.actualTicks,768)
   assert(cityDrift.phases.some(p=>p.driftSeconds>.15));assert(cityDrift.phases.at(-1).end.slipRad<.18);assert.equal(cityDrift.controlledDrift,true)
   console.log(JSON.stringify({emulatedControlledCityDrift:cityDrift}))

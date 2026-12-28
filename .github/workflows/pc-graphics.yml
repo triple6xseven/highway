@@ -200,12 +200,15 @@ jobs:
         run: |
           node tests/vinyl-focus-zoom.mjs
           node tests/interface-size-live.mjs
+          node tests/interface-typography-live.mjs
           node tests/interface-size-hud-envelopes.mjs
           node tests/summit-picker-layout.mjs
         timeout-minutes: 7
       - run: node tests/city-pass-chooser.mjs
         timeout-minutes: 3
       - run: node tests/settings-density-live.mjs
+        timeout-minutes: 4
+      - run: node tests/settings-landscape-width.mjs
         timeout-minutes: 4
       - run: node scripts/offline.mjs --check
       - uses: actions/upload-artifact@v4

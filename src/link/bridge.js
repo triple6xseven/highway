@@ -1,10 +1,11 @@
 // The server forwards private frames by ephemeral address. Each data link
 // gets two independent AES-GCM keys from a fresh ECDH exchange. Public
 // group names do not authenticate a driver. Friendship proofs are separate.
+import {productionGame} from './origins.js'
 const address='wss://highway-link.triple6xseven.workers.dev/v1/'
 export function bridgeUrl(scope,id){
   const base=import.meta.env?.VITE_HIGHWAY_BRIDGE||
-    (globalThis.location?.origin==='https://triple6xseven.github.io'?address:'')
+    (productionGame(globalThis.location,globalThis.Capacitor)?address:'')
   return base?base+scope.id+'/'+id:''
 }
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')

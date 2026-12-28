@@ -1,4 +1,6 @@
+@import '@fontsource/space-grotesk/latin-400.css';
 @import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-600.css';
 @import '@fontsource/space-grotesk/latin-700.css';
 @import '@fontsource/mr-dafoe/latin-400.css';
 @import './recovery-wings.css';
@@ -9,7 +11,9 @@
   --t:max(4.5vh,calc(env(safe-area-inset-top) + 10px));
   --b:max(5.5vh,calc(env(safe-area-inset-bottom) + 12px));
   color-scheme:dark; font:500 16px 'Space Grotesk',sans-serif;
-  color:#fff; background:var(--night); -webkit-text-size-adjust:100%;
+  /* Prevent browser-driven text inflation on small landscape viewports.
+     The game's own Interface & text size control remains independent. */
+  color:#fff; background:var(--night); -webkit-text-size-adjust:100%; text-size-adjust:100%;
 }
 * { box-sizing:border-box; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
 html,body { margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none }
@@ -17,6 +21,9 @@ canvas,main,#hud,#veil { position:fixed; inset:0; width:100%; height:100% }
 canvas { pointer-events:none }
 .defs { width:0;height:0;position:absolute }
 button { font:inherit; font-weight:700; color:inherit; border:0; cursor:pointer; padding:0; background:none; display:flex; align-items:center; justify-content:center; transition:background .16s, color .16s, transform .15s, box-shadow .15s; outline-offset:3px }
+/* General menu actions use the actual Semibold face, not the Bold fallback.
+   Leave primary/display emphasis and in-ride controls at their own weights. */
+:where(#menu,#garage,#veil,body > dialog:not(#twoUp)) button { font-weight:600 }
 button:focus-visible { outline:2px solid white }
 button:active { transform:scale(.935) }
 button:disabled { opacity:.65; cursor:progress }

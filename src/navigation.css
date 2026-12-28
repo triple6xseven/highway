@@ -209,3 +209,48 @@
 @media(prefers-reduced-motion:reduce){
   #destinations button::before{transition:none}
 }
+
+/* A short wide phone has spare columns, not spare height. Keep the existing
+   scroll owner and use the safe width for settings, even when its CSS width
+   falls below the portrait breakpoint. Do not resize a drive/HUD surface. */
+@media (orientation:landscape) and (max-height:520px) and (min-width:550px){
+  #veil:has(>#options:not([hidden])){
+    padding-inline:calc(max(12px,env(safe-area-inset-left)) / var(--interface-scale,1))
+      calc(max(12px,env(safe-area-inset-right)) / var(--interface-scale,1));
+  }
+  #options{width:min(100%,980px);height:100%;padding:8px 12px}
+  #options .optionPage{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+  #options #optionTabs{margin-bottom:4px}
+  #options #optionTabs button{min-width:0;line-height:1.15;white-space:normal}
+  #options :is(#handlingMode,#camera){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #options :is(#handlingMode,#camera) button{min-width:0;padding:4px;line-height:1.15;white-space:normal}
+  #options #camera button:last-child:nth-child(3n+2){grid-column:span 2}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:550px) and (max-width:680px){
+  /* The portrait order used to put the full-width camera library between
+     Driving view and Free look, leaving both neighbour columns empty. */
+  #options #cameraPage>#advancedCameras{order:1}
+  #options #soundPage #stations{grid-template-columns:repeat(auto-fit,minmax(min(100%,75px),1fr))}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:660px){
+  /* Title, tabs and Close share a row, not two. The long online pause
+     explanation and footer still get their own full-width rows. */
+  #options{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:'title tabs close' 'hint hint hint' 'body body body' 'actions actions actions';
+    grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:8px;align-items:center}
+  #options .heading{display:contents}
+  #options #optsTitle{grid-area:title;line-height:1.05;max-width:5.7em}
+  #options #close{grid-area:close;flex:none}
+  #options #optionTabs{grid-area:tabs}
+  #options #pauseHint{grid-area:hint;margin:3px 0 5px}
+  #options #optionBody{grid-area:body;align-self:stretch}
+  #options #pauseButtons{grid-area:actions}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (min-width:550px){
+  #options #optionTabs button{min-height:calc(44px / var(--interface-scale,1))}
+  #options #close{width:calc(44px / var(--interface-scale,1));height:calc(44px / var(--interface-scale,1))}
+  /* The global press-scale shrinks exact 44px targets even after release
+     during the transform transition. Keep stable hit geometry in short
+     touch Settings; brightness gives feedback without moving the target. */
+  #options :is(#optionTabs button,#close,#pauseButtons button):active{transform:none;filter:brightness(.92)}
+}
