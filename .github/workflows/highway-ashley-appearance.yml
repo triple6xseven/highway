@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   host-parity:
-    runs-on: macos-26-intel
-    timeout-minutes: 12
+    runs-on: macos-26
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -33,7 +33,9 @@ jobs:
         run: sh native/ios/appearance/tests/verify-appearance.sh
       - name: Fetch exact independent asset catalog contract
         run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
-      - name: Actual ZXC body GLB and native packed admission
+      - name: Actual ZXC body GLB, native packed admission and Metal A/B
+        env:
+          ZXC_ACCESSORY_METAL: "1"
         run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-body-authoring"
       - uses: actions/upload-artifact@v4
         with:

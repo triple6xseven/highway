@@ -13,6 +13,10 @@ struct ZxcAccessoryNativePack {
     let vertices:[ZxcOpaqueVertex]
     let indices:[UInt16]
 
+    private init(assetID:String,vertices:[ZxcOpaqueVertex],indices:[UInt16]) {
+        self.assetID=assetID;self.vertices=vertices;self.indices=indices
+    }
+
     /// Uses an exact selection from the existing verified catalog plus its
     /// trusted descriptor; no runtime transcoding or guessed fallback.
     static func load(_ selected:NativeAssetCatalog.NativeLOD, artifact:NativeAssetCatalog.Artifact)throws->Self {

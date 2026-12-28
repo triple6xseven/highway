@@ -158,3 +158,26 @@ leaving wheels and optical groups unchanged. Nonzero cosmetic stance must
 move each visual wheel outward at neutral and nonzero rack; keep stock
 fast path and the existing stock-only contact support under roll/pitch.
 No physical width/rack, simulation, common renderer, or Xcode edits here.
+
+## Vehicle-only actual Metal qualification
+
+`ZxcAccessoryMetal` owns one shared opaque pipeline (the existing
+`zxcMaterialOpaqueVertex` / `zxcMaterialOpaqueFragment`), its depth state and
+immutable per-mesh uploads. Bind the real 48-byte GPU ABI and UInt16 index
+buffer once per draw. There is no import, buffer allocation, readback or
+synchronization on the encode path. It takes the caller's existing sprung
+uniforms; it neither samples nor updates physics or cameras. The candidate
+is not part of the shared Xcode project yet.
+
+The ARM Mac CI gate requires an actual Metal device and shader library:
+44 GPU blits of uploaded vertex/index data to independent SHA-256 receipts;
+22 accessories × two deterministic views/poses; exact repeat A/A and
+equivalent-revision A/B for each pose; visible non-flat pixels, coat response
+and no draws for invalid uniform values. Real stock body/optics are drawn
+with and without one front accessory in the same pass, retaining existing
+opaque-before-optical ordering. Stock and fitted repeats are exact; a
+genuine visible front change must exist across the two views. The harness
+has no terrain, so it does not weaken or claim the existing City repeat
+gate. Real iPhone SDK compilation is a separate step, not an app run.
+Full kit composition, Wing None, stance with steering and shared scene
+admission remain independent gates.

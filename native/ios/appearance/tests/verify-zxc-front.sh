@@ -20,6 +20,20 @@ shader="$root/native/ios/renderer/materials/ZxcMaterialShaders.metal"
 printf '%s  %s\n' ff7c4e89bf699f3f4f878b7ee304154752cce6e6bcb170a8fdc949783796796d "$resource" 067de9093b9f774a296d8b3549dd804fe7b3bfc6dcb8e19a1a3c143b85aeb659 "$shader" | shasum -a 256 -c
 swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$resource" "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" "$here/../ZxcAccessoryNativePack.swift" "$here/ZxcNativePackChecks.swift" -o "$tmp/native-pack-checks"
 "$tmp/native-pack-checks" "$tmp/native-pack"
+# Real GPU and iOS SDK qualification, deliberately separate from host ABI.
+if [ "${ZXC_ACCESSORY_METAL:-0}" = 1 ]; then
+  renderer="$root/native/ios/renderer"
+  xcrun --sdk macosx metal -c "$shader" -o "$tmp/accessory.air"
+  xcrun --sdk macosx metallib "$tmp/accessory.air" -o "$tmp/accessory.metallib"
+  swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" \
+      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/ZxcAccessoryMetalChecks.swift" -o "$tmp/accessory-metal"
+  "$tmp/accessory-metal" "$tmp/native-pack" "$tmp/accessory.metallib" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json"
+  sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+  xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-ios16.0 -sdk "$sdk" \
+      "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift"
+  xcrun --sdk iphoneos metal -c "$shader" -o "$tmp/ios-accessory.air"
+  echo 'NATIVE_ZXC_ACCESSORY_IOS_SDK_PASS (not an app run)'
+fi
 
 # Save only tested authoring inputs and receipt. Stock catalog files already
 # exist elsewhere; no duplicate game binaries or unqualified runtime bundle.
