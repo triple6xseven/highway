@@ -162,19 +162,27 @@ enum PracticeDiagnosticsChecks {
         try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .present,"stable original window admits sharing")
         try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.unrelated) == .fail,"never dismiss unrelated modal")
         try require(q.admit(now:20,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .fail,"finite export deadline")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:false,attached:true,visible:true,stable:true),"completion without actual controller not a witness")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:false,visible:true,stable:true),"unattached activity UI not a witness")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:false,stable:true),"hidden activity UI not a witness")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:false,identity:true,attached:true,visible:true,stable:true),"attempt alone not a witness")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:false),"unsettled activity UI not a witness")
+        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:false,completed:true,attached:true,stable:true),"completion without actual controller not a witness")
+        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:false,attached:false,stable:true),"attempt alone not a witness")
+        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:true,attached:true,stable:false),"unsettled picker not a witness")
         let old=UUID(),new=UUID()
         try require(!q.owns(old,current:new,closing:false) && !q.owns(old,current:old,closing:true) && !q.owns(old,current:nil,closing:false),"retired callback cannot act on new/closing/no owner")
-        try require(!q.confirmed(ownerCurrent:false,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:true),"retired owner cannot confirm otherwise visible modal")
-        try require(!q.confirmed(ownerCurrent:true,hostOwned:false,completed:true,identity:true,attached:true,visible:true,stable:true),"detached original presenter cannot confirm modal")
-        try require(q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:true),"actual attached activity confirmation")
+        try require(!q.pickerObserved(ownerCurrent:false,hostOwned:true,relationship:true,completed:true,attached:true,stable:true),"retired owner cannot observe another modal")
+        try require(!q.pickerObserved(ownerCurrent:true,hostOwned:false,relationship:true,completed:true,attached:true,stable:true),"detached original presenter cannot observe modal")
+        try require(q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:true,attached:false,stable:true),"remote Files picker can be presented without local outer view")
+        try require(q.pickerObserved(ownerCurrent:true,hostOwned:true,relationship:true,completed:false,attached:true,stable:true),"actual settled modal attachment can precede completion")
+
+        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:true,destinationCount:0) == .cancelled,"real picker Cancel is not a Save")
+        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:false,destinationCount:1) == .saved,"current picker didPick confirms actual destination")
+        for count in [-1,0,2] {
+            try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:false,destinationCount:count) == .invalidSelection,"no or ambiguous destination is not a Save")
+        }
+        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:true,cancelled:true,destinationCount:1) == .invalidSelection,"inconsistent cancel/destination rejected")
+        try require(q.filesOutcome(ownerCurrent:false,pickerIdentity:true,cancelled:false,destinationCount:1)==nil,"old owner callback not a Save")
+        try require(q.filesOutcome(ownerCurrent:true,pickerIdentity:false,cancelled:true,destinationCount:0)==nil,"unrelated picker callback not a Cancel")
     }
     static func main()throws {
         try cadence();try provenanceAndResources();try bounds();try persistence();try sharePresentation()
-        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export + bounded actual share admission")
+        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export + bounded actual Files picker admission/outcomes")
     }
 }
