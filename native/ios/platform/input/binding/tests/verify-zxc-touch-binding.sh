@@ -10,7 +10,7 @@ mode=${1:-}
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/highway-zxc-touch-binding.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 set -- \
-    "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+    "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
     "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
     "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
     "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
