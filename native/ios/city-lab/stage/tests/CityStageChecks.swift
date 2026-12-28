@@ -587,6 +587,83 @@ private struct VehicleOracle:Decodable {
         try refused.retire()
         print("CITY_STAGE_VEHICLE_LIFECYCLE_PASS stale sample/generation/phase/owner/retire/refusal, same-tick redraw and fresh restart, no normal-motion/tower vehicle admission")
 
+        // Actual existing portable touch reducer and physical identity
+        // transport. Virtual touch IDs (not physical UITouch/UI), genuine
+        // raw reducer calls plus the same actual native feedback solver.
+        let touchStage=try open(),touch=CityStageTouchFixture(touchStage),touchDirect=try CityVehicleSession(archive:archive,referenceTrig:.node24LinuxX64)
+        try touch.beginRide();let touchedRun=try need(touch.run,"actual virtual-touch run")
+        let gasRight=NativeArrowCommand(steer:1,throttle:1,brake:0,handbrake:0,nitro:false),gasOnly=NativeArrowCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+        try check(touch.begin(1,.gas) && touch.begin(2,.right) && touch.liveCount==2 && touch.trackedCount==2,"simultaneous virtual gas and steering contact ownership")
+        let fractional=try need(touch.advance(dt/2),"first fractional actual stage callback")
+        try check(fractional.due==0 && fractional.committed==0 && touch.samples==0,"zero due never consumes actual touch sample")
+        func touched(_ seconds:Double,_ n:Int,_ raw:NativeArrowCommand,_ label:String)throws {
+            let calls=touch.samples,actual=try need(touch.advance(seconds),label)
+            for _ in 0..<n{_=try touchDirect.step(CityStageTouchFixture.physical(raw),lease:touchDirect.lease)}
+            try check(actual.due==n && actual.committed==n && actual.discarded==0 && touch.samples==calls+1 && touch.last==raw &&
+                      actual.readout.snapshot==touchDirect.snapshot,label+" exactly one real touch reducer sample and native raw ticks")
+        }
+        try touched(dt/2,1,gasRight,"actual gas+steer")
+        touch.end(2)
+        try check(touch.liveCount==1 && touch.trackedCount==1,"release steering only preserves virtual gas ownership")
+        try touched(3*dt,3,gasOnly,"released steering, held gas three actual ticks")
+        let beforeInterrupt=touchStage.readout.snapshot,samplesBefore=touch.samples
+        touch.interrupt()
+        try check(touch.liveCount==0 && touch.trackedCount==0 && touch.phase == .paused && touchStage.readout.phase == .paused(.focusLost) && touchStage.readout.snapshot==beforeInterrupt,"actual interruption retires independent remaining touch and native run")
+        touch.end(1,.cancelled);touch.finish()
+        try check(touchStage.advance(seconds:dt,run:touchedRun,sampleInput:{throw Failure("stale virtual run sampled")})==nil && touch.samples==samplesBefore,"stale focus callback never consumes reducer")
+        try check(try touch.resume(),"explicit eligible resume after virtual capture loss")
+        try touched(dt,1,.neutral,"no old steering or gas after resume")
+        try check(touch.begin(3,.gas),"fresh virtual throttle touch")
+        try touched(dt,1,gasOnly,"only fresh touch restores raw throttle")
+        touch.end(3);touch.finish();try touchStage.retire();_=try touchDirect.retire(lease:touchDirect.lease)
+
+        // One true due-batch input hook, not a second clock or per-tick
+        // callback. Reentrant state mutation, invalid/throwing raw sample,
+        // stale runs and callback gaps must be fail-closed and atomic.
+        let sampler=try open(),independent=try CityVehicleSession(archive:archive,referenceTrig:.node24LinuxX64),sampleRun=try sampler.resume()
+        var calls=0
+        try check(try need(sampler.advance(seconds:dt/2,run:sampleRun,sampleInput:{calls+=1;return gas}),"fraction staged").due==0 && calls==0,"positive input sampler only after due>0")
+        let sampledBatch=try need(sampler.advance(seconds:7.5*dt,run:sampleRun,sampleInput:{
+            calls+=1
+            try check(sampler.advance(seconds:dt,run:sampleRun)==nil && !sampler.input(neutral,run:sampleRun) && !sampler.pause(run:sampleRun) && sampler.frame()==nil,"input hook cannot mutate/reenter stage")
+            try refuse("reentrant input restart"){try sampler.restart()};try refuse("reentrant input retire"){try sampler.retire()};try refuse("reentrant input resume"){_=try sampler.resume()}
+            return gas
+        }),"eight due sampled batch")
+        for _ in 0..<8{_=try independent.step(gas,lease:independent.lease)}
+        try check(sampledBatch.due==8 && sampledBatch.committed==8 && calls==1 && sampledBatch.readout.snapshot==independent.snapshot,"eight native ticks consume one immutable input sample")
+        let beforeBad=sampler.readout.snapshot
+        let badInput=try need(sampler.advance(seconds:2*dt,run:sampleRun,sampleInput:{calls+=1;return .init(steer:.nan,throttle:0,brake:0,handbrake:0,nitro:false)}),"invalid sampled controls")
+        try check(badInput.due==2 && badInput.committed==0 && badInput.discarded==2 && badInput.readout.snapshot==beforeBad && badInput.readout.phase == .paused(.invalidInput),"invalid sample discards entire due batch without partial commit")
+        let resumeSample=try sampler.resume()
+        try check(sampler.advance(seconds:dt,run:sampleRun,sampleInput:{calls+=1;return gas})==nil && calls==2,"stale raw hook never samples after resume")
+        let threw=try need(sampler.advance(seconds:2*dt,run:resumeSample,sampleInput:{calls+=1;throw Failure("actual input hook failed")}),"throwing sample")
+        try check(threw.due==2 && threw.committed==0 && threw.discarded==2 && threw.readout.snapshot==beforeBad && threw.readout.phase == .paused(.invalidInput),"throwing sampler freezes all due ticks atomically")
+        let third=try sampler.resume(),neut=try need(sampler.advance(seconds:dt,run:third,sampleInput:{calls+=1;return neutral}),"one neutral sampled tick after interrupted batch")
+        try check(neut.committed==1 && neut.readout.snapshot==independent.step(neutral,lease:independent.lease) && calls==4,"no old fractional/control debt after failed hook")
+        let blockedGap=try need(sampler.advance(seconds:0.5,run:third,sampleInput:{calls+=1;return gas}),"long callback before sampling")
+        try check(blockedGap.committed==0 && calls==4 && blockedGap.readout.phase == .paused(.interruptedGap),"long gap never asks caller to sample input")
+        try sampler.retire();_=try independent.retire(lease:independent.lease)
+
+        // Actual portable terminal latch used by Metal callback ownership,
+        // not an emulated GPU. Reject foreign identity/epoch/owner and
+        // concurrent duplicate terminal receipt; failed is still terminal.
+        let identity=CityStageCommandIdentity(id:UUID(),stageID:UUID(),ownerID:UUID(),frameEpoch:UUID(),tick:8,viewID:UUID(),presentationRequested:true)
+        let foreignIdentity=CityStageCommandIdentity(id:identity.id,stageID:identity.stageID,ownerID:UUID(),frameEpoch:identity.frameEpoch,tick:8,viewID:identity.viewID,presentationRequested:true)
+        let latch=CityStageTerminalLatch(identity),correct=CityStageCommandCompletion(identity:identity,status:.completed),foreignTerminal=CityStageCommandCompletion(identity:foreignIdentity,status:.completed)
+        try check(!latch.record(foreignTerminal) && latch.terminal==nil,"foreign old resource generation cannot terminal a new flight")
+        final class WinnerCounter:@unchecked Sendable {
+            private let lock=NSLock();private var count=0
+            func increment(){lock.lock();count+=1;lock.unlock()}
+            var value:Int {lock.lock();defer{lock.unlock()};return count}
+        }
+        let winners=WinnerCounter()
+        DispatchQueue.concurrentPerform(iterations:128){_ in if latch.record(correct){winners.increment()}}
+        try check(winners.value==1 && latch.terminal==correct && !latch.record(.init(identity:identity,status:.failed)),"exact terminal receipt once across concurrent delivery")
+        let laterIdentity=CityStageCommandIdentity(id:UUID(),stageID:identity.stageID,ownerID:UUID(),frameEpoch:UUID(),tick:0,viewID:nil,presentationRequested:false)
+        let later=CityStageTerminalLatch(laterIdentity),failed=CityStageCommandCompletion(identity:laterIdentity,status:.failed)
+        try check(!later.record(correct) && later.record(failed) && later.terminal==failed && !failed.completed,"old flight completion never applies to later owner; actual failure distinct from success")
+        print("CITY_STAGE_TOUCH_BATCH_PASS virtual actual reducer/transport gas+steer, released steering, focus loss and stale hold, explicit neutral resume, fresh touch; eight native ticks one sample, due-zero/invalid/throw/gap refusal, terminal latch 128 duplicates one matched delivery; host only, no physical touches/GPU claim")
+
         // SHA-256 authenticated source and art metadata, even if a changed
         // structural value (e.g. a harmless trailing space) would decode.
         let bad=CityStageAssets(world:resource.world+Data([32]),placement:resource.placement,palmDescriptor:resource.palmDescriptor,
