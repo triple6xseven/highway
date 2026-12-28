@@ -50,6 +50,10 @@ struct CityWheelPatchMemory:Equatable,Codable {
 struct CityWheelSupportSnapshot:Equatable {
     let patchMemory:CityWheelPatchMemory
     let time:Double?
+    let selectedGround:CityFloorSupport?
+    init(patchMemory:CityWheelPatchMemory,time:Double?,selectedGround:CityFloorSupport?=nil){
+        self.patchMemory=patchMemory;self.time=time;self.selectedGround=selectedGround
+    }
 }
 struct CityWheelPatch:Equatable {
     let index:Int
@@ -70,7 +74,16 @@ struct CityWheelSupportPreparation {
     fileprivate let lease:CityTileLease
     fileprivate let windowRevision,patchRevision:UInt64
     fileprivate let time:Double
+    fileprivate let selection:CitySelectedFloor?
     let receipt:CityWheelSupportReceipt
+}
+/// A source next-floor witness selected at the original pre-wall center.
+/// Only this owner can mint it; it expires on history commit or admission.
+struct CitySelectedFloor {
+    fileprivate let lease:CityTileLease
+    fileprivate let windowRevision,patchRevision:UInt64
+    let x,z:Double
+    let floor:CityFloorSupport
 }
 struct CityGroundLoadContext {
     let ground:CityFloorSupport
@@ -112,13 +125,14 @@ final class CityVehicleSupportOwner {
     private var memory=CityWheelPatchMemory()
     private var lastTime:Double?
     private var patchRevision:UInt64=0
+    private var selectedGround:(floor:CityFloorSupport,x:Double,z:Double)?
     init(archive:CityTileArchive,capacity:Int=2,scope:CityVehicleSupportScope = .stockZxcSportClear)throws{
         guard scope == .stockZxcSportClear else{throw CityVehicleSupportError.unsupportedScope}
         contact=try CityContactOwner(archive:archive,capacity:capacity)
     }
     @discardableResult func begin()->CityTileLease{
         let lease=contact.begin()
-        activeLease=lease;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0
+        activeLease=lease;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0;selectedGround=nil
         return lease
     }
     @discardableResult func admit(_ ids:[Int],lease:CityTileLease)throws->CityTileWindow?{
@@ -129,7 +143,7 @@ final class CityVehicleSupportOwner {
     }
     @discardableResult func retire(_ lease:CityTileLease)->Bool{
         guard contact.retire(lease)else{return false}
-        activeLease=nil;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0
+        activeLease=nil;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0;selectedGround=nil
         return true
     }
     private func live(_ lease:CityTileLease)throws->CityTileWindow{
@@ -138,7 +152,7 @@ final class CityVehicleSupportOwner {
     }
     func snapshot(lease:CityTileLease)throws->CityWheelSupportSnapshot{
         _=try live(lease)
-        return .init(patchMemory:memory,time:lastTime)
+        return .init(patchMemory:memory,time:lastTime,selectedGround:selectedGround?.floor)
     }
     /// Deliberate source retrace/reset of wheel contact only. Prior words
     /// remain for the source fast-path guard; no false falling-edge impulse.
@@ -156,6 +170,46 @@ final class CityVehicleSupportOwner {
         try p.validate()
         guard p.kerbLift==0 else{throw CityVehicleSupportError.unclearedLift}
         let floor=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:lease)
+        return try load(p,floor:floor,window:w)
+    }
+    /// Original City retains the selected next floor across a wall's XZ
+    /// projection. Next motion must use that history, not floorAt(corrected).
+    /// Only the one previously committed exact pose and clock authorize it.
+    func committedGroundLoad(_ p:CitySupportVehicleBody,prior:CityFloorSupport,time:Double,lease:CityTileLease)throws->CityGroundLoadContext{
+        let w=try live(lease)
+        try p.validate()
+        guard p.kerbLift==0 else{throw CityVehicleSupportError.unclearedLift}
+        _=try w.tile(CityTileGrid.owner(p.x,p.z))
+        if let selected=selectedGround{
+            guard lastTime==time,selected.floor==prior,selected.x==p.x,selected.z==p.z else{throw CityVehicleSupportError.inconsistentGround}
+            return try load(p,floor:selected.floor,window:w)
+        }
+        guard lastTime==nil,time==0 else{throw CityVehicleSupportError.inconsistentGround}
+        let initial=try groundLoad(p,lease:lease)
+        guard initial.ground==prior else{throw CityVehicleSupportError.inconsistentGround}
+        return initial
+    }
+    func selectGroundLoad(_ p:CitySupportVehicleBody,lease:CityTileLease)throws->(CityGroundLoadContext,CitySelectedFloor){
+        let w=try live(lease),load=try groundLoad(p,lease:lease)
+        return (load,.init(lease:lease,windowRevision:w.revision,patchRevision:patchRevision,x:p.x,z:p.z,floor:load.ground))
+    }
+    private func live(_ selection:CitySelectedFloor,lease:CityTileLease)throws->CityTileWindow{
+        let w=try live(lease)
+        guard selection.lease==lease,selection.windowRevision==w.revision,selection.patchRevision==patchRevision else{throw CityVehicleSupportError.stalePatchPreparation}
+        return w
+    }
+    func wallWindow(_ selection:CitySelectedFloor,lease:CityTileLease)throws->CityTileWindow{
+        try live(selection,lease:lease)
+    }
+    /// Same contact/cache owner and authenticated original candidate list.
+    /// Only the source same-tile wall corridor may consume this witness.
+    func wallContact(_ selection:CitySelectedFloor,serial:Int,x:Double,z:Double,azimuth:Double,lease:CityTileLease)throws->CityStockWallContact?{
+        let w=try live(selection,lease:lease)
+        guard try CityTileGrid.owner(x,z)==CityTileGrid.owner(selection.x,selection.z),
+              try w.wallCandidateIDs(x:selection.x,z:selection.z).contains(serial)else{throw CityVehicleSupportError.inconsistentGround}
+        return try contact.stockWallContact(serial:serial,x:x,z:z,altitude:selection.floor.y,azimuth:azimuth,lease:lease)
+    }
+    private func load(_ p:CitySupportVehicleBody,floor:CityFloorSupport,window w:CityTileWindow)throws->CityGroundLoadContext{
         let sn=sin(p.azimuth),cs=cos(p.azimuth)
         let slope=floor.gx*sn-floor.gz*cs,cross=floor.gx*cs+floor.gz*sn
         let verges=floor.kind == .terrain ? try w.streetDistance(x:p.x,z:p.z):0
@@ -225,14 +279,22 @@ final class CityVehicleSupportOwner {
     /// caller's selected next floor must match BEFORE any patch state can
     /// advance; a newly exposed deck after height adjustment is a refusal.
     func prepareWheelContact(_ input:CitySupportVehicleBody,time:Double,lease:CityTileLease,
-                             expectedGround:CityFloorSupport?=nil)throws->CityWheelSupportPreparation{
+                             expectedGround:CityFloorSupport?=nil,selected:CitySelectedFloor?=nil)throws->CityWheelSupportPreparation{
         let window=try live(lease)
         guard patchRevision<UInt64.max else{throw CityVehicleSupportError.stalePatchPreparation}
         try input.validate()
         guard input.kerbLift==0 else{throw CityVehicleSupportError.unclearedLift}
         guard time.isFinite,time>=0,time<=1_000_000_000,
               lastTime.map({time>$0}) ?? true else{throw CityVehicleSupportError.invalidTime}
-        let ground=try contact.floor(x:input.x,z:input.z,altitude:input.altitude,lease:lease)
+        let ground:CityFloorSupport
+        if let selected{
+            _=try live(selected,lease:lease)
+            guard !input.airborne,selected.floor.y==input.altitude,
+                  try CityTileGrid.owner(input.x,input.z)==CityTileGrid.owner(selected.x,selected.z)else{throw CityVehicleSupportError.inconsistentGround}
+            ground=selected.floor
+        }else{
+            ground=try contact.floor(x:input.x,z:input.z,altitude:input.altitude,lease:lease)
+        }
         // Do not silently run support at a pose whose prior flight/floor
         // owner has not settled the center. Airborne clear needs no settle.
         guard (input.airborne || input.altitude==ground.y),expectedGround.map({$0==ground}) ?? true else{throw CityVehicleSupportError.inconsistentGround}
@@ -294,7 +356,7 @@ final class CityVehicleSupportOwner {
         try p.validate()
         guard next.words.count==4,next.words.allSatisfy({Float(bitPattern:$0).isFinite}),
               next.quiet.isFinite else{throw CityVehicleSupportError.invalidBody}
-        return .init(lease:lease,windowRevision:window.revision,patchRevision:patchRevision,time:time,
+        return .init(lease:lease,windowRevision:window.revision,patchRevision:patchRevision,time:time,selection:selected,
                      receipt:.init(disposition:disposition,ground:ground,body:p,memory:next,samples:samples))
     }
 
@@ -304,6 +366,8 @@ final class CityVehicleSupportOwner {
         let window=try live(lease)
         guard proposed.lease==lease,proposed.windowRevision==window.revision,proposed.patchRevision==patchRevision,
               patchRevision<UInt64.max,lastTime.map({proposed.time>$0}) ?? true else{throw CityVehicleSupportError.stalePatchPreparation}
+        let b=proposed.receipt.body
+        selectedGround=proposed.selection.map{($0.floor,b.x,b.z)}
         memory=proposed.receipt.memory;lastTime=proposed.time;patchRevision+=1
         return proposed.receipt
     }
