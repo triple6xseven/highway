@@ -13,6 +13,7 @@ struct CityWallHistory:Codable,Equatable {
     var hits,gameHits:Int
     var invulnerable,impact,impactSpeed,scrape,bump:Double
     var hitArm,hitSide:Double?
+    static let fresh=Self(hits:0,gameHits:0,invulnerable:0,impact:0,impactSpeed:0,scrape:0,bump:-1,hitArm:nil,hitSide:nil)
 }
 struct CityWallState:Codable,Equatable {
     var body:CityWallBody
@@ -33,34 +34,20 @@ struct CityWallReceipt:Equatable {
     let originalCandidates:Int
 }
 
-/// Separate host-lab authority over the actual immutable City contact cache.
-/// It deliberately does not own the active x13 player/patch history. The
-/// source outer session still has to preserve the pre-wall next support
-/// through correction and following motion before activating this cohort.
+/// Pure source response, shared by the standalone lab owner and the
+/// authenticated active session. It owns no tile cache or mutable history.
 @MainActor
-final class CityGroundedWallResponseOwner {
-    private let archive:CityTileArchive,contact:CityContactOwner
+final class CityGroundedWallResponseKernel {
+    private let archive:CityTileArchive
     private let trig:PassReferenceTrig
+    var referenceProfile:PassReferenceTrig{trig}
     private let setup=PassSuspensionData.profiles[31]
     private let inertia=PassSessionData.profiles[31].inertia
-    private var lease:CityTileLease?,window:CityTileWindow?
     private static let radius=0.135,length=2.38-radius,width=1.14-radius,g=9.81,dt=1.0/120.0
-    init(archive:CityTileArchive,capacity:Int=4,scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform)throws{
+    init(archive:CityTileArchive,scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform)throws{
         guard scope == .stockZxcSportClear,setup.name=="ZXC mobile",setup.mass==1345,inertia==1980,
               PassSuspensionData.ruleset==CityVehicleSupportReference.ruleset,PassSessionData.ruleset==CityVehicleSupportReference.ruleset else{throw CityWallError.unsupportedScope}
-        self.archive=archive;contact=try CityContactOwner(archive:archive,capacity:capacity);trig=referenceTrig
-    }
-    var residentHeightBytes:Int{window?.residentHeightBytes ?? 0}
-    var tileIDs:[Int]{window?.tileIDs ?? []}
-    @discardableResult func begin()->CityTileLease{let token=contact.begin();lease=token;window=nil;return token}
-    @discardableResult func admit(_ ids:[Int],lease token:CityTileLease)throws->CityTileWindow?{
-        guard lease==token,let w=try contact.admit(ids,lease:token)else{return nil};window=w;return w
-    }
-    @discardableResult func retire(_ token:CityTileLease)->Bool{
-        guard lease==token,contact.retire(token)else{return false};lease=nil;window=nil;return true
-    }
-    private func live(_ token:CityTileLease)throws->CityTileWindow{
-        guard lease==token,let w=window,contact.accepts(w)else{throw CityWallError.unavailableOwner};return w
+        self.archive=archive;trig=referenceTrig
     }
     private func range(_ x:Double,_ r:ClosedRange<Double>)->Bool{x.isFinite&&r.contains(x)}
     private func clamp(_ x:Double,_ lo:Double,_ hi:Double)->Double{min(hi,max(lo,x))}
@@ -98,18 +85,32 @@ final class CityGroundedWallResponseOwner {
     /// against the possibly corrected pose, in source order. The cohort
     /// permits at most one actual tower face contact, so a later original
     /// candidate that would hit after the correction fails atomically.
-    func candidate(_ old:CityWallState,previousY:Double,lease token:CityTileLease)throws->CityWallReceipt{
-        let w=try live(token),b=old.body
+    /// Integrated entry: the floor and geometry are authorized by the
+    /// same support/patch owner that staged original center motion. The
+    /// correction never reselects the floor at the corrected position.
+    func candidate(_ old:CityWallState,previousY:Double,selection:CitySelectedFloor,support:CityVehicleSupportOwner,lease token:CityTileLease)throws->CityWallReceipt{
+        let w=try support.wallWindow(selection,lease:token),b=old.body
+        guard selection.x==b.x,selection.z==b.z,selection.floor.y==b.altitude else{throw CityWallError.inconsistentGround}
+        return try candidate(old,previousY:previousY,floor:selection.floor,window:w){id,p in
+            try support.wallContact(selection,serial:id,x:p.x,z:p.z,azimuth:p.azimuth,lease:token)
+        }
+    }
+    fileprivate func validate(_ old:CityWallState,previousY:Double)throws{
+        let b=old.body
         guard valid(old),range(previousY,-100...500)else{throw CityWallError.invalidState}
         guard !b.airborne,b.airV==0,b.tumbleRoll==0,b.tumblePitch==0,b.bankRate==0,b.endRate==0 else{throw CityWallError.unsupportedScope}
-        let floor=try contact.floor(x:b.x,z:b.z,altitude:b.altitude,lease:token)
+    }
+    fileprivate func candidate(_ old:CityWallState,previousY:Double,floor:CityFloorSupport,window w:CityTileWindow,
+                               query:(Int,CityWallBody)throws->CityStockWallContact?)throws->CityWallReceipt{
+        let b=old.body
+        try validate(old,previousY:previousY)
         guard floor.kind == .terrain,floor.y==b.altitude else{throw CityWallError.inconsistentGround}
         let ids=try w.wallCandidateIDs(x:b.x,z:b.z),tile=try CityTileGrid.owner(b.x,b.z)
         var next=old,strike:CityWallStrike?
         for id in ids{
             guard let collider=archive.staticCollider(id)else{throw CityContactError.invalidSourceCollider}
             let p=next.body
-            guard let hit=try contact.stockWallContact(serial:id,x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,lease:token)else{continue}
+            guard let hit=try query(id,p)else{continue}
             if let strike{throw CityWallError.unsupportedMultiple(strike.serial,id)}
             guard collider.kind=="tower",collider.rail==nil else{throw CityWallError.unsupportedCollider(id)}
             guard hit.shape == .faceSAT else{throw CityWallError.unsupportedRounded(id)}
@@ -196,5 +197,38 @@ final class CityGroundedWallResponseOwner {
         state.body=p;state.history=h
         return .init(serial:hit.serial,nx:nx,nz:nz,depth:depth,arm:arm,pressureLow:low,pressureHigh:high,speed:speed,heightArm:heightArm,
                      rotMass:rotMass,push:push,glide:glide,drag:drag,countedHit:counted,scraped:scraped,projectionOnly:false)
+    }
+}
+
+/// Standalone component test harness. The actual session uses the pure
+/// kernel above, never this secondary cache/owner.
+@MainActor
+final class CityGroundedWallResponseOwner {
+    private let contact:CityContactOwner,kernel:CityGroundedWallResponseKernel
+    private var lease:CityTileLease?,window:CityTileWindow?
+    init(archive:CityTileArchive,capacity:Int=4,scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform)throws{
+        kernel=try CityGroundedWallResponseKernel(archive:archive,scope:scope,referenceTrig:referenceTrig)
+        contact=try CityContactOwner(archive:archive,capacity:capacity)
+    }
+    var residentHeightBytes:Int{window?.residentHeightBytes ?? 0}
+    var tileIDs:[Int]{window?.tileIDs ?? []}
+    @discardableResult func begin()->CityTileLease{let token=contact.begin();lease=token;window=nil;return token}
+    @discardableResult func admit(_ ids:[Int],lease token:CityTileLease)throws->CityTileWindow?{
+        guard lease==token,let w=try contact.admit(ids,lease:token)else{return nil};window=w;return w
+    }
+    @discardableResult func retire(_ token:CityTileLease)->Bool{
+        guard lease==token,contact.retire(token)else{return false};lease=nil;window=nil;return true
+    }
+    private func live(_ token:CityTileLease)throws->CityTileWindow{
+        guard lease==token,let w=window,contact.accepts(w)else{throw CityWallError.unavailableOwner};return w
+    }
+    func decayHistory(_ h:CityWallHistory,dt:Double=1.0/120.0)throws->CityWallHistory{try kernel.decayHistory(h,dt:dt)}
+    func candidate(_ old:CityWallState,previousY:Double,lease token:CityTileLease)throws->CityWallReceipt{
+        let w=try live(token),b=old.body
+        try kernel.validate(old,previousY:previousY)
+        let floor=try contact.floor(x:b.x,z:b.z,altitude:b.altitude,lease:token)
+        return try kernel.candidate(old,previousY:previousY,floor:floor,window:w){id,p in
+            try contact.stockWallContact(serial:id,x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,lease:token)
+        }
     }
 }
