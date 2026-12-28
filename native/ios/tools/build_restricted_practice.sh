@@ -16,6 +16,7 @@ xcodebuild -project "$root/HighwayNativePractice.xcodeproj" -target HighwayNativ
   CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$out/device" build
 app="$out/device/HighwayNative.app"
 test -f "$app/HighwayNative"
+python3 "$root/tools/verify_native_icon_bundle.py" "$app"
 test -f "$app/default.metallib"
 test -f "$app/Slice.json"
 test -f "$app/Kaido.json"
@@ -53,12 +54,14 @@ import plistlib, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names = set(z.namelist())
     root = "Payload/HighwayNative.app/"
-    for name in ("HighwayNative", "Info.plist", "default.metallib", "Slice.json", "Kaido.json", "ZxcSlice.json", "ZxcMobile.json", "ZxcMobile.materials.json", "CanyonScenery.json", "CanyonScenery.bin", "CanyonFullScenery.json", "CanyonFullScenery.bin"):
+    for name in ("HighwayNative", "Info.plist", "Assets.car", "default.metallib", "Slice.json", "Kaido.json", "ZxcSlice.json", "ZxcMobile.json", "ZxcMobile.materials.json", "CanyonScenery.json", "CanyonScenery.bin", "CanyonFullScenery.json", "CanyonFullScenery.bin"):
         assert root + name in names, name
     assert not any(n.endswith(".html") or "capacitor" in n.lower() for n in names)
     p = plistlib.loads(z.read(root + "Info.plist"))
     assert p["CFBundleIdentifier"] == "io.github.triple6xseven.highway.nativeprototype"
     assert p["HighwayNativeSourceRevision"] == sys.argv[2]
+    assert p["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"] == "AppIcon"
+    assert z.getinfo(root + "Assets.car").file_size > 64
     assert p["MinimumOSVersion"] == "16.0"
     assert p["UISupportedInterfaceOrientations"] == ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
     print("Restricted practice IPA structure, platform, full resources and landscape verified")

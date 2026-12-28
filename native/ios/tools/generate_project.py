@@ -8,7 +8,9 @@ for a path, so rerunning is deterministic and reviewable.
 from pathlib import Path
 import hashlib
 import json
+import struct
 import sys
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "HighwayNative.xcodeproj" / "project.pbxproj"
@@ -16,6 +18,7 @@ PRACTICE_OUT = ROOT / "HighwayNativePractice.xcodeproj" / "project.pbxproj"
 PRACTICE_UI_OUT = ROOT / "HighwayNativePracticeUITest.xcodeproj" / "project.pbxproj"
 PRACTICE_UI_SOURCE = "platform/stage/tests/ui/HighwayNativePracticeUITests.swift"
 PRACTICE_UI_TARGET = "HighwayNativePracticeUITests"
+NATIVE_ICON_CATALOG = "platform/assets/NativeAppIcon.xcassets"
 
 def ident(label):
     return hashlib.sha256(label.encode("utf-8")).hexdigest()[:24].upper()
@@ -50,6 +53,59 @@ def source_paths(practice=False):
                 result.append(rel.as_posix())
     return sorted(result)
 
+def native_app_icon_path(root=ROOT):
+    """Require a real opaque iOS AppIcon before regenerating or checking any target.
+
+    This is a dependency-free admission check, not a substitute for Xcode's
+    asset compiler and the device-package Info.plist/icon-file verification.
+    """
+    catalog = root / NATIVE_ICON_CATALOG
+    icon_set = catalog / "AppIcon.appiconset"
+    png_path = icon_set / "AppIcon.png"
+    try:
+        if json.loads((catalog / "Contents.json").read_text())["info"]["version"] != 1:
+            raise ValueError("invalid asset catalog version")
+        manifest = json.loads((icon_set / "Contents.json").read_text())
+        expected = {"filename": "AppIcon.png", "idiom": "universal",
+                    "platform": "ios", "size": "1024x1024"}
+        if manifest["images"] != [expected] or manifest["info"]["version"] != 1:
+            raise ValueError("expected a single iOS 1024x1024 AppIcon entry")
+        if not 33 < png_path.stat().st_size <= 4 * 1024 * 1024:
+            raise ValueError("invalid PNG file size")
+        png = png_path.read_bytes()
+        if png[:8] != b"\x89PNG\r\n\x1a\n" or png[8:16] != b"\0\0\0\rIHDR":
+            raise ValueError("invalid PNG header")
+        if struct.unpack(">IIBBBBB", png[16:29]) != (1024, 1024, 8, 2, 0, 0, 0):
+            raise ValueError("expected non-interlaced opaque RGB8 1024x1024 PNG")
+        offset, compressed, ended = 8, bytearray(), False
+        while offset + 12 <= len(png):
+            length, kind = struct.unpack_from(">I4s", png, offset)
+            end = offset + 12 + length
+            if end > len(png):
+                raise ValueError("truncated PNG chunk")
+            payload = png[offset + 8:end - 4]
+            if zlib.crc32(kind + payload) != struct.unpack_from(">I", png, end - 4)[0]:
+                raise ValueError("invalid PNG chunk CRC")
+            if kind == b"tRNS":
+                raise ValueError("transparent PNG color key")
+            if kind == b"IDAT":
+                compressed.extend(payload)
+            if kind == b"IEND":
+                ended = (length == 0 and end == len(png))
+                break
+            offset = end
+        if not ended or not compressed:
+            raise ValueError("missing complete PNG image data")
+        row = 1 + 1024 * 3
+        decoder = zlib.decompressobj()
+        pixels = decoder.decompress(compressed, row * 1024 + 1)
+        if (len(pixels) != row * 1024 or not decoder.eof or decoder.unused_data
+                or decoder.unconsumed_tail or any(pixels[i] > 4 for i in range(0, len(pixels), row))):
+            raise ValueError("invalid PNG pixel data")
+    except (OSError, KeyError, TypeError, ValueError, struct.error, zlib.error) as error:
+        raise SystemExit("Native app icon missing or invalid: " + str(error)) from error
+    return NATIVE_ICON_CATALOG
+
 def resource_paths(practice=False):
     required = ("core/Fixtures/Slice.json", "core/Fixtures/ZxcSlice.json",
                 "renderer/assets/Kaido.json", "renderer/assets/ZxcMobile.json",
@@ -61,7 +117,7 @@ def resource_paths(practice=False):
     for path in required:
         if not (ROOT / path).is_file():
             raise SystemExit("Required reference resource missing: " + path)
-    return list(required)
+    return list(required) + [native_app_icon_path()]
 
 def render(practice=False, ui_tests=False):
     if ui_tests and not practice:
@@ -96,7 +152,8 @@ def render(practice=False, ui_tests=False):
     for path in sources + resources + ["platform/Info.plist"]:
         ext = Path(path).suffix
         typ = {".swift": "sourcecode.swift", ".metal": "sourcecode.metal",
-               ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml"}[ext]
+               ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml",
+               ".xcassets": "folder.assetcatalog"}[ext]
         file_id = add("file:" + path, isa="PBXFileReference",
                       lastKnownFileType=typ, name=q(path), path=q(path), sourceTree=q("<group>"))
         file_ids.append(file_id)
@@ -139,6 +196,7 @@ def render(practice=False, ui_tests=False):
         target = dict(
             PRODUCT_BUNDLE_IDENTIFIER=q("io.github.triple6xseven.highway.nativeprototype"),
             PRODUCT_NAME=q("HighwayNative"), INFOPLIST_FILE=q("platform/Info.plist"),
+            ASSETCATALOG_COMPILER_APPICON_NAME=q("AppIcon"),
             GENERATE_INFOPLIST_FILE="NO", TARGETED_DEVICE_FAMILY=q("1"),
             MARKETING_VERSION="0.1.0", CURRENT_PROJECT_VERSION="1",
             CODE_SIGN_STYLE="Manual", CODE_SIGNING_REQUIRED="NO",
