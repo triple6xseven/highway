@@ -45,7 +45,9 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Hermetic publisher regression tests
-        run: python3 tests/native-ios-publication-test.py
+        run: |
+          python3 tests/native-ios-publication-test.py
+          python3 tests/native-ios-release-test.py
       - name: Validate explicit source and prior publication identities
         shell: bash
         run: |
@@ -59,6 +61,15 @@ jobs:
           cd "$RUNNER_TEMP/source-history"
           git fetch --no-tags --filter=blob:none "$repo" "$SOURCE_REF"
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          # New releases must include all native parity gates. Do not select
+          # a weaker qualification via a dispatch option or silently skip a gate.
+          for gate in native/ios/core/physics/crest/tests/verify-crest.sh \
+                      native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh; do
+            if ! git cat-file -e "$SOURCE_SHA:$gate"; then
+              echo "Required native release gate missing: $gate" >&2
+              exit 1
+            fi
+          done
           git fetch --no-tags --filter=blob:none "$repo" "$PREVIOUS_SHA"
           test "$(git rev-parse FETCH_HEAD)" = "$PREVIOUS_SHA"
           git merge-base "$SOURCE_SHA" "$PREVIOUS_SHA" >/dev/null
@@ -78,7 +89,7 @@ jobs:
   device:
     needs: identity
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 35
     outputs:
       sha256: ${{ steps.package.outputs.sha256 }}
       artifact_name: ${{ steps.package.outputs.artifact_name }}
@@ -99,6 +110,23 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           git cat-file -e '2bb35b1ea71b80acae63d5effbf8e616adc08274^{commit}'
           bash native/ios/core/physics/reverse/tests/verify-reverse.sh
+      - name: Native optimized host crest/landing parity against pinned web oracle
+        run: bash native/ios/core/physics/crest/tests/verify-crest.sh
+      - name: Install pinned source dependencies for native scene oracle
+        run: npm ci
+      - name: Confirm macOS Metal compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Full native scene projection and actual host Metal render
+        # Default mode exercises MTLDevice, shaders, command submission/readback
+        # and rejects missing GPU capability. CPU-only / SDK-only is not enough.
+        run: bash native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh
       - name: Compile explicit restricted practice arm64 candidate (unsigned)
         shell: bash
         id: package
@@ -253,5 +281,13 @@ jobs:
             printf 'Native source: `%s`\n' "$SOURCE_SHA"
             printf 'Downloads commit: `%s`\n' "$(git -C downloads rev-parse HEAD)"
             echo "[Download latest verified IPA](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa)"
-            echo "Device arm64 build and actual Release simulator practice controls passed. Physical launch and FPS remain unverified."
+            echo "Optimized native reverse and crest parity, actual host Metal projection, device arm64 build and actual Release simulator practice controls passed. Physical launch and FPS remain unverified."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish versioned GitHub Release and verify canonical public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/publish-native-release.py \
+            --directory downloads/downloads/ios --source "$SOURCE_SHA"
