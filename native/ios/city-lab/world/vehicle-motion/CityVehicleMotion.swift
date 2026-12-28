@@ -128,11 +128,11 @@ final class CityVehicleMotionBridge {
     /// extra solo nitro. twoPedals only decides the reverse input gate here;
     /// line-lock force effects are explicitly unsupported by finish().
     func prepare(_ p:CityMotionPose,prior:CityFloorSupport,command:PassAssistCommand,
-                 lease token:CityTileLease,dt:Double=1.0/120.0)throws->CityMotionPrepared{
+                 lease token:CityTileLease,dt:Double=1.0/120.0,usesSelectedPriorFloor:Bool=false)throws->CityMotionPrepared{
         let current=try live(token)
         try validate(p,command,dt:dt)
         let b=try p.body.strippingPriorKerbLift()
-        let load=try support.groundLoad(b,lease:token)
+        let load=try usesSelectedPriorFloor ? support.committedGroundLoad(b,prior:prior,time:p.time,lease:token):support.groundLoad(b,lease:token)
         guard load.ground==prior else{throw CityMotionError.mismatchedPriorFloor}
         let cs=trig.cos(b.azimuth),sn=trig.sin(b.azimuth)
         let overlap=command.brake>=0.72 && p.gear==1 && !command.nitro && command.handbrake<0.08 && command.throttle>=0.72
@@ -200,6 +200,12 @@ final class CityVehicleMotionBridge {
     /// response or premature wheel-memory commit. The resulting readouts
     /// are BEFORE WheelContact, StreetState, traffic and game events.
     func settleGrounded(_ prepared:CityMotionPrepared,after:PassMotionAfterForces)throws->CitySettledMotion{
+        try selectGrounded(prepared,after:after,towerCandidate:false).0
+    }
+    /// Original next support is selected before wall correction. Only the
+    /// private authenticated tower transaction consumes its witness; the
+    /// existing no-wall API retains its conservative broad-phase refusal.
+    private func selectGrounded(_ prepared:CityMotionPrepared,after:PassMotionAfterForces,towerCandidate:Bool)throws->(CitySettledMotion,CitySelectedFloor?){
         let current=try live(prepared),p=try finish(prepared,after:after)
         let old=prepared.stripped,prior=prepared.surface.load.ground
         // The only actual ridge approach in the admitted four tiles is
@@ -211,13 +217,19 @@ final class CityVehicleMotionBridge {
         // Reuse the same authenticated support owner. This additionally
         // proves its bounded travel-direction query at arrival; a missing
         // sample is a refusal, never substitution with the departure floor.
-        let next=try support.groundLoad(probe,lease:prepared.lease).ground
+        let next:CityFloorSupport,selection:CitySelectedFloor?
+        if towerCandidate{
+            let (load,witness)=try support.selectGroundLoad(probe,lease:prepared.lease)
+            next=load.ground;selection=witness
+        }else{
+            next=try support.groundLoad(probe,lease:prepared.lease).ground;selection=nil
+        }
         let edge=prior.kind != .terrain && prior.kind != next.kind
         let vy=prior.gx*p.mx+prior.gz*p.mz
         let leaving=(edge && old.altitude-next.y>0.12) || old.altitude+Self.dt*vy-next.y>0.115
         let crest = !edge && prepared.surface.load.launch != 0 && prepared.time-prepared.input.landAt>0.32 && next.kind == .terrain
         guard !leaving,!crest else{throw CityMotionError.unsupportedFlight}
-        guard try current.wallCandidateIDs(x:p.x,z:p.z).isEmpty else{throw CityMotionError.unsupportedWall}
+        if !towerCandidate{guard try current.wallCandidateIDs(x:p.x,z:p.z).isEmpty else{throw CityMotionError.unsupportedWall}}
         let cs=trig.cos(p.azimuth),sn=trig.sin(p.azimuth)
         let input=prepared.input,dt=Self.dt
         let grade=input.grade+(trig.atan(next.gx*sn-next.gz*cs)-input.grade)*(1-exp(-25*dt))
@@ -226,8 +238,8 @@ final class CityVehicleMotionBridge {
         let v=probe.v,heading=v>0.18 ? trig.atan2(p.mx,-p.mz):p.azimuth
         var slip=v>0.18 ? angle(p.azimuth-heading):0
         if prepared.pedals.reverse{slip=angle(slip-(slip==0 ? 0:slip<0 ? -1:1)*Double.pi)}
-        return .init(free:p,ground:next,altitude:next.y,airY:0,airV:0,grade:grade,bank:bank,airPitch:pitch,v:v,
-                     vx:probe.vx,heading:heading,yaw:p.azimuth,slip:slip)
+        return (.init(free:p,ground:next,altitude:next.y,airY:0,airV:0,grade:grade,bank:bank,airPitch:pitch,v:v,
+                      vx:probe.vx,heading:heading,yaw:p.azimuth,slip:slip),selection)
     }
     /// Real initial floor, obtained from the same registered support owner.
     /// Only the surrounding session owns which validated source spawn to use.
@@ -242,6 +254,36 @@ final class CityVehicleMotionBridge {
     func prepareGroundedCommit(_ prepared:CityMotionPrepared,after:PassMotionAfterForces,
                                channels:CityGroundedSupportChannels)throws->CityGroundedCommitCandidate{
         let settled=try settleGrounded(prepared,after:after)
+        return try wheelCandidate(prepared,settled:settled,channels:channels,selected:nil)
+    }
+    /// Explicit stock tower-face path. No untrusted corrected pose or
+    /// `skipWalls` parameter is accepted. The real kernel runs on the one
+    /// active support/cache owner before wheels/sample history is proposed.
+    func prepareGroundedTowerCommit(_ prepared:CityMotionPrepared,after:PassMotionAfterForces,
+                                    channels:CityGroundedSupportChannels,wall:CityGroundedWallResponseKernel,
+                                    history:CityWallHistory)throws->(CityGroundedCommitCandidate,CityWallReceipt){
+        guard trig == .node24LinuxX64,wall.referenceProfile==trig else{throw CityMotionError.unsupportedScope}
+        let (before,witness)=try selectGrounded(prepared,after:after,towerCandidate:true)
+        guard let witness else{throw CityMotionError.invalidState}
+        let f=before.free
+        let body=CityWallBody(x:f.x,z:f.z,altitude:before.altitude,mx:f.mx,mz:f.mz,azimuth:f.azimuth,s:f.s,
+                             yawRate:f.frame.yawRate,rollRate:channels.rollRate,pitchRate:channels.pitchRate,airV:before.airV,
+                             airborne:false,reverse:prepared.pedals.reverse,tumbleRoll:after.tumbleRoll,tumblePitch:after.tumblePitch,bankRate:0,endRate:0)
+        let response=try wall.candidate(.init(body:body,history:history),previousY:prepared.stripped.altitude,selection:witness,support:support,lease:prepared.lease)
+        let b=response.state.body,r=response.readout
+        // Source walls change world velocity, position and yaw/spring
+        // rates. Odometer, azimuth, floor and body-frame drivetrain memory
+        // remain from free motion; do not reproject or resynchronize here.
+        guard b.azimuth==f.azimuth,b.s==f.s,b.altitude==before.altitude,!b.airborne,b.airV==0 else{throw CityMotionError.invalidState}
+        var frame=f.frame;frame.yawRate=b.yawRate
+        let free=CityFreeMotion(frame:frame,stationary:f.stationary,x:b.x,z:b.z,s:f.s,mx:b.mx,mz:b.mz,azimuth:f.azimuth)
+        let settled=CitySettledMotion(free:free,ground:before.ground,altitude:before.altitude,airY:0,airV:0,
+                                     grade:before.grade,bank:before.bank,airPitch:before.airPitch,v:r.v,vx:r.vx,heading:r.heading,yaw:r.yaw,slip:r.slip)
+        let corrected=CityGroundedSupportChannels(deflection:channels.deflection,heaveRate:channels.heaveRate,pitchRate:b.pitchRate,rollRate:b.rollRate)
+        return (try wheelCandidate(prepared,settled:settled,channels:corrected,selected:witness),response)
+    }
+    private func wheelCandidate(_ prepared:CityMotionPrepared,settled:CitySettledMotion,channels:CityGroundedSupportChannels,
+                                selected:CitySelectedFloor?)throws->CityGroundedCommitCandidate{
         var body=prepared.stripped
         let p=settled.free
         body.x=p.x;body.z=p.z;body.mx=p.mx;body.mz=p.mz;body.azimuth=p.azimuth
@@ -249,7 +291,7 @@ final class CityVehicleMotionBridge {
         body.deflection=channels.deflection;body.heaveRate=channels.heaveRate
         body.strut=channels.deflection;body.strutRate=channels.heaveRate
         body.pitchRate=channels.pitchRate;body.rollRate=channels.rollRate
-        let wheel=try support.prepareWheelContact(body,time:prepared.time,lease:prepared.lease,expectedGround:settled.ground)
+        let wheel=try support.prepareWheelContact(body,time:prepared.time,lease:prepared.lease,expectedGround:settled.ground,selected:selected)
         return .init(prepared:prepared,settled:settled,wheel:wheel)
     }
 
