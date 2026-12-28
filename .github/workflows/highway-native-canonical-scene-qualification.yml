@@ -1,0 +1,195 @@
+name: Highway native canonical scene and Apple device SDK qualification only
+on:
+  push:
+    branches: [agent-x/ios-native-canonical-scene-qualification-20261228]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-canonical-scene-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-canonical-scene-qualification-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      scene_id: ${{ steps.scene.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Confirm exact source and retrieve already-green canonical run metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          test "$(node -p 'process.platform+"/"+process.arch+" "+process.version+" "+process.versions.v8')" = 'linux/x64 v24.24.0 13.6.233.17-node.66'
+          npm ci --ignore-scripts
+          node --input-type=module -e 'import * as T from "three"; if(T.REVISION!=="187") process.exit(1)'
+          gh api repos/triple6xseven/highway/actions/runs/52244957849/attempts/2 > "$RUNNER_TEMP/canonical-run.json"
+          gh api 'repos/triple6xseven/highway/actions/runs/52244957849/attempts/2/jobs?per_page=100' > "$RUNNER_TEMP/canonical-jobs.json"
+          gh api 'repos/triple6xseven/highway/actions/runs/52244957849/artifacts?per_page=100' > "$RUNNER_TEMP/canonical-artifacts.json"
+      - name: Download original passed direct primitive artifact by immutable ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '18030123099'
+          repository: triple6xseven/highway
+          run-id: '52244957849'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-primitives
+          digest-mismatch: error
+      - name: Download original passed trajectory by immutable ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '18031316021'
+          repository: triple6xseven/highway
+          run-id: '52244957849'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-trajectory
+          digest-mismatch: error
+      - name: Download actual successful Apple numerical evidence by immutable ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '18030957642'
+          repository: triple6xseven/highway
+          run-id: '52244957849'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-apple
+          digest-mismatch: error
+      - name: Authenticate original run attempt, bytes and strict receipt; generate only related crest/rack source witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          q=native/ios/qualification/canonical-scene/canonical_scene_reference.py
+          python3 "$q" verify-prior "$RUNNER_TEMP/canonical-run.json" "$RUNNER_TEMP/canonical-jobs.json" "$RUNNER_TEMP/canonical-artifacts.json" "$RUNNER_TEMP/prior-primitives" "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/prior-apple"
+          python3 "$q" generate "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/scene"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: scene
+        with:
+          name: native-canonical-scene-source-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scene/
+          if-no-files-found: error
+          retention-days: 7
+  apple:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-canonical-scene-qualification-20261228'
+    needs: source
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Download original canonical trajectory independently on Apple
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '18031316021'
+          repository: triple6xseven/highway
+          run-id: '52244957849'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-trajectory
+          digest-mismatch: error
+      - name: Download exact same-run crest/rack source extension
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.source.outputs.scene_id }}
+          repository: triple6xseven/highway
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene
+          digest-mismatch: error
+      - name: Authenticate unchanged source, original receipt and exact canonical scene relationship on Apple
+        id: admission
+        shell: bash
+        env:
+          SCENE_ID: ${{ needs.source.outputs.scene_id }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)/$(uname -m)" = Darwin/arm64
+          [[ "$SCENE_ID" =~ ^[1-9][0-9]*$ ]]
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          npm ci --ignore-scripts
+          node --input-type=module -e 'import * as T from "three"; if(T.REVISION!=="187") process.exit(1)'
+          swiftc --version; xcodebuild -version
+          python3 native/ios/qualification/canonical-scene/canonical_scene_reference.py verify-scene "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/scene"
+          git diff --exit-code
+      - name: Apple actual original-source crest and steered rack host gates
+        id: host
+        if: ${{ !cancelled() && steps.admission.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/qualification/canonical-scene/verify-canonical-scene.sh --apple-host "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/scene" 2>&1 | tee "$RUNNER_TEMP/canonical-scene-host.log"
+      - name: Confirm actual Apple Metal compiler
+        id: toolchain
+        if: ${{ !cancelled() && steps.admission.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk macosx metal --version || ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual device iphoneos arm64 source and Metal shader compilation
+        id: sdk
+        # Even if the Metal toolchain is unavailable, preserve evidence of
+        # the actual device Swift typecheck before shader compilation fails.
+        if: ${{ !cancelled() && steps.admission.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/qualification/canonical-scene/verify-canonical-scene.sh --iphoneos-sdk "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/scene" 2>&1 | tee "$RUNNER_TEMP/canonical-scene-sdk.log"
+      - name: Actual Apple Metal equipped vehicle/rack and full Canyon scene readback
+        id: metal
+        if: ${{ !cancelled() && steps.admission.outcome == 'success' && steps.toolchain.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/qualification/canonical-scene/verify-canonical-scene.sh --apple-metal "$RUNNER_TEMP/prior-trajectory" "$RUNNER_TEMP/scene" 2>&1 | tee "$RUNNER_TEMP/canonical-scene-metal.log"
+      - name: Require independent host, device SDK and actual Metal receipts (no app release)
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          HOST: ${{ steps.host.outcome }}
+          SDK: ${{ steps.sdk.outcome }}
+          METAL: ${{ steps.metal.outcome }}
+        run: |
+          set -euo pipefail
+          test "$HOST/$SDK/$METAL" = success/success/success
+          grep -F "NATIVE_CANONICAL_SCENE_APPLE_HOST_PASS source=$GITHUB_SHA " "$RUNNER_TEMP/canonical-scene-host.log"
+          grep -F 'NATIVE_CANONICAL_SCENE_IPHONEOS_SDK_PASS arm64-apple-ios16.0 ' "$RUNNER_TEMP/canonical-scene-sdk.log"
+          grep -F "NATIVE_CANONICAL_SCENE_ACTUAL_METAL_PASS source=$GITHUB_SHA " "$RUNNER_TEMP/canonical-scene-metal.log"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          echo "NATIVE_CANONICAL_SCENE_APPLE_QUALIFICATION_PASS source=$GITHUB_SHA canonical=7d0210069d27d2e148cdae91192365f02a593f5b; actual Metal macOS arm64, iphoneos SDK compile only, no device/runtime/release"
+      - name: Retain independent qualification logs only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-canonical-scene-apple-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/canonical-scene-host.log
+            ${{ runner.temp }}/canonical-scene-sdk.log
+            ${{ runner.temp }}/canonical-scene-metal.log
+          if-no-files-found: warn
+          retention-days: 7
