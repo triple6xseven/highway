@@ -11,7 +11,7 @@ trap 'rm -f "$tmp/scene-checks"; rmdir "$tmp"' EXIT
 node "$here/probe-live-scene.mjs"
 swiftc -O -swift-version 5 -parse-as-library \
  "$core/../SliceAsset.swift" "$renderer/NativeRendererMath.swift" "$renderer/scenery/CanyonSceneryData.swift" \
- "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+ "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
  "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
  "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
  "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \

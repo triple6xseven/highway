@@ -19,7 +19,7 @@ set -- \
  "$core/../SliceAsset.swift" "$renderer/NativeRendererMath.swift" "$renderer/MetalGeometry.swift" \
  "$renderer/scenery/CanyonSceneryData.swift" "$renderer/scenery/CanyonScenery.swift" \
  "$renderer/scenery/full/CanyonFullSceneryData.swift" "$renderer/scenery/full/CanyonFullSceneryMetal.swift" "$renderer/scenery/full/CanyonFullRibbon.swift" \
- "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+ "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
  "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
  "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
  "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
