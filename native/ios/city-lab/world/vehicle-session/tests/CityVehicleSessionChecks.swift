@@ -1,0 +1,203 @@
+import Foundation
+
+private struct Fail:Error,CustomStringConvertible {let description:String;init(_ text:String){description=text}}
+private func require(_ yes:Bool,_ message:String)throws{if !yes{throw Fail(message)}}
+private struct Floor:Decodable{
+    let kind:String,id:Int?,y,gx,gz:Double
+    var support:CityFloorSupport{
+        let k:CitySupportKind
+        switch kind{case "terrain":k = .terrain;case "pool":k = .pool(id!);case "solid":k = .solid(id!);case "mouthRail":k = .mouthRail(id!);default:preconditionFailure("bad source floor")}
+        return .init(y:y,gx:gx,gz:gz,kind:k)
+    }
+}
+private struct Patch:Decodable{let words:[UInt32],ready:Bool,quiet:Double,time:Double?}
+private struct Source:Decodable{let airborne:Bool,airY,airV:Double,hits,streetHits,ridge,traffic:Int}
+private struct Expected:Decodable{
+    let ticks:Int,pose:CityMotionPose,ground:Floor,controls:CityControlsState,tyres:CityTyreState,ax,ay:Double,forces:PassTireForces?,patch:Patch,source:Source
+}
+private struct Row:Decodable{let command:PassAssistCommand,expected:Expected}
+private struct Blocked:Decodable{let tick:Int,command:PassAssistCommand,reason:String,site:Int?,sourceAirborne:Bool,sourceRidge,sourceStreetHits,wallCandidates:Int,burn:Double}
+private struct Trace:Decodable{let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?}
+private struct Probe:Decodable{let x,z,altitude,v,azimuth:Double,id:Int?}
+private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String]}
+private struct ErrorCounts{
+    var pose=0.0,ground=0.0,controls=0.0,tyres=0.0,forces=0.0,comparisons=0,exact=0
+    mutating func numbers(_ got:[Double],_ want:[Double],_ label:String,stage:WritableKeyPath<ErrorCounts,Double>)throws{
+        try require(got.count==want.count,label+" size")
+        for (i,pair) in zip(got,want).enumerated(){let (a,b)=pair,e=abs(a-b)
+            if !a.isFinite || !b.isFinite || e>max(2e-12,abs(b)*2e-13){throw Fail("\(label)[\(i)] \(a) != \(b), error \(e), max prior \(self[keyPath:stage])")}
+            self[keyPath:stage]=max(self[keyPath:stage],e);comparisons+=1;if a==b{exact+=1}
+        }
+    }
+    mutating func compare(_ got:CitySessionSnapshot,_ want:Expected,_ label:String)throws{
+        let a=got.pose,b=want.pose,p=a.body,q=b.body
+        try require(got.ticks==want.ticks,aLabel(label,"ticks"))
+        try require(a.time==b.time && got.patch.time==want.patch.time,aLabel(label,"original cumulative clock"))
+        try require(a.gear==b.gear && a.reverse==b.reverse && a.recovering==b.recovering && p.airborne==q.airborne && p.roadPulse==q.roadPulse && p.roadSound==q.roadSound,label+" discrete pose/road pulse")
+        try require(!want.source.airborne && want.source.airY==0 && want.source.airV==0 && want.source.hits==0 && want.source.streetHits==0 && want.source.ridge==0 && want.source.traffic==0,label+" source outside admitted ground lane")
+        try numbers([p.x,p.z,p.altitude,p.mx,p.mz,p.v,p.vx,p.azimuth,p.loose,p.kerbLift,p.heaveRate,p.deflection,p.strut,p.strutRate,p.pitchRate,p.rollRate,p.roadKick,p.roadSide,
+                     a.s,a.heading,a.yaw,a.slip,a.grade,a.bank,a.airPitch,a.landAt,a.rearWheel,a.frontWheel,a.longitudinal,a.lateral,a.yawRate,a.backTimer,a.tumbleRoll,a.tumblePitch,a.bankRate,a.endRate],
+                    [q.x,q.z,q.altitude,q.mx,q.mz,q.v,q.vx,q.azimuth,q.loose,q.kerbLift,q.heaveRate,q.deflection,q.strut,q.strutRate,q.pitchRate,q.rollRate,q.roadKick,q.roadSide,
+                     b.s,b.heading,b.yaw,b.slip,b.grade,b.bank,b.airPitch,b.landAt,b.rearWheel,b.frontWheel,b.longitudinal,b.lateral,b.yawRate,b.backTimer,b.tumbleRoll,b.tumblePitch,b.bankRate,b.endRate],label+" pose",stage:\.pose)
+        try require(got.ground.kind==want.ground.support.kind,label+" ground identity")
+        try numbers([got.ground.y,got.ground.gx,got.ground.gz],[want.ground.y,want.ground.gx,want.ground.gz],label+" ground",stage:\.ground)
+        let c=got.controls.assists,d=want.controls.assists,e=got.controls.drivetrain,f=want.controls.drivetrain
+        try require(c.empty==d.empty && e.gear==f.gear,label+" source gear/nitro empty")
+        try numbers([c.wheelAngle,c.steer,c.boost,c.brake,c.handbrake,c.nitro,c.tank,e.rpm,e.shift,e.turbo,e.torque,e.axleTorque,e.overrun],
+                    [d.wheelAngle,d.steer,d.boost,d.brake,d.handbrake,d.nitro,d.tank,f.rpm,f.shift,f.turbo,f.torque,f.axleTorque,f.overrun],label+" controls",stage:\.controls)
+        try require(got.patch.patchMemory.words==want.patch.words,label+" exact source Float32 patch words \(got.patch.patchMemory.words) != \(want.patch.words)")
+        try require(got.patch.patchMemory.ready==want.patch.ready && got.patch.patchMemory.quiet==want.patch.quiet,label+" source patch memory/cooldown")
+        func spring(_ p:PassSuspensionState)->[Double]{[p.roll,p.rollRate,p.pitch,p.pitchRate,p.tumbleRoll,p.tumblePitch,p.airPitch,p.deflection,p.heaveRate,p.touchSpeed,p.airTime,p.flightAngle,p.flightRate,p.bankRate,p.endRate,p.wheelImpulse,p.preLanding,p.landing,p.gradeForce,p.support,p.frontLoad,p.rearLoad,p.transfer]}
+        func memory(_ t:PassTireState)->[Double]{[t.front.wheel,t.front.flex,t.front.slide,t.rear.wheel,t.rear.flex,t.rear.slide]}
+        try numbers(spring(got.tyres.suspension)+memory(got.tyres.tyres),spring(want.tyres.suspension)+memory(want.tyres.tyres),label+" tyre/spring feedback",stage:\.tyres)
+        try numbers([got.ax,got.ay],[want.ax,want.ay],label+" actual acceleration",stage:\.forces)
+        func force(_ t:PassTireForces)->[Double]{[t.front.fx,t.front.fy,t.front.limit,t.front.slip,t.front.longSlip,t.rear.fx,t.rear.fy,t.rear.limit,t.rear.slip,t.rear.longSlip,t.ax,t.ay,t.yawMoment]}
+        if let n=got.forces,let w=want.forces{try numbers(force(n),force(w),label+" actual tyre/moment",stage:\.forces)}
+        else{try require(got.forces==nil&&want.forces==nil,label+" force witness presence")}
+    }
+    private func aLabel(_ a:String,_ b:String)->String{a+" "+b}
+}
+@main struct CityVehicleSessionChecks{
+    @MainActor static func main(){do{try checks()}catch{print("FAIL: \(error)");exit(1)}}
+    @MainActor static func checks()throws{
+        let a=CommandLine.arguments
+        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])))
+        let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])))
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"original source identity")
+        var errors=ErrorCounts(),count=0,refused=0,seams=0,reverse=0,shifts=0,curb=0,pulses=0,graded=0,stationary=0,rearms=0
+        for trace in oracle.traces{
+            let session=try CityVehicleSession(archive:archive,start:trace.start,referenceTrig:.node24LinuxX64)
+            let lease=session.lease
+            try errors.compare(session.snapshot,trace.initial,trace.name+"/initial")
+            try require(session.residentHeightBytes==4*CityTileGrid.tileBytes,trace.name+" bounded initial decoded terrain")
+            var tile=try CityTileGrid.owner(session.snapshot.pose.body.x,session.snapshot.pose.body.z)
+            for (i,row) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1),old=session.snapshot
+                // ONLY the recorded raw input goes into the actual native
+                // step. Source expected state is read AFTER its completion.
+                let result:CitySessionSnapshot
+                do{result=try session.step(row.command,lease:lease)}catch{throw Fail(label+" rejected expected source ground: "+String(describing:error))}
+                try errors.compare(result,row.expected,label);count+=1
+                try require(try session.wheelHistory(lease:lease)==result.patch,label+" actual patch owner differs from committed snapshot")
+                let next=try CityTileGrid.owner(result.pose.body.x,result.pose.body.z)
+                if next != tile{seams+=1;tile=next}
+                if result.pose.reverse{reverse+=1};if result.pose.gear != old.pose.gear{shifts+=1}
+                if result.pose.body.kerbLift>0{curb+=1};if result.pose.body.roadPulse>old.pose.body.roadPulse{pulses+=1}
+                if abs(result.ground.gx)+abs(result.ground.gz)>0.01{graded+=1};if result.pose.body.v==0{stationary+=1}
+                if old.controls.assists.empty && !result.controls.assists.empty{rearms+=1}
+                if i%100==50{
+                    try session.pause(lease:lease)
+                    let frozen=session.snapshot
+                    do{_=try session.step(row.command,lease:lease);throw Fail(label+" advanced while paused")}
+                    catch CitySessionError.paused{}
+                    try require(session.snapshot==frozen,label+" pause changed source history")
+                    try session.resume(lease:lease);try require(session.snapshot==frozen,label+" resume inserted catch-up")
+                }
+            }
+            if let stop=trace.blocked{
+                let frozen=session.snapshot
+                try require(frozen.ticks+1==stop.tick,trace.name+" exact fatal tick")
+                for _ in 0..<2{
+                    do{_=try session.step(stop.command,lease:lease);throw Fail(trace.name+" advanced unsupported source branch")}
+                    catch CitySessionError.unsupportedStreetContact(let id){try require(stop.reason=="street"&&stop.site==id&&stop.sourceStreetHits>0,trace.name+" source contact ID")}
+                    catch CityMotionError.unsupportedWall {try require(stop.reason=="wall"&&stop.wallCandidates>0,trace.name+" source wall candidate")}
+                    catch CityMotionError.unsupportedRidge{try require(stop.reason=="ridge"&&stop.sourceRidge>0,trace.name+" actual ridge")}
+                    catch CityMotionError.unsupportedFlight{try require(stop.reason=="flight"&&stop.sourceAirborne,trace.name+" actual flight")}
+                    catch CityControlsError.unsupportedLineLock{try require(stop.reason=="lineLock"&&stop.burn>0,trace.name+" actual line lock")}
+                    catch{throw Fail(trace.name+" expected "+stop.reason+" but got "+String(describing:error))}
+                    try require(session.snapshot==frozen,trace.name+" partial state/time commit on refusal")
+                    try require(try session.wheelHistory(lease:lease)==frozen.patch,trace.name+" partial actual patch owner commit on refusal")
+                };refused+=1
+            }
+            _=try session.retire(lease:lease)
+            try require(session.tileIDs.isEmpty&&session.residentHeightBytes==0,trace.name+" retire retained tile heights")
+            do{_=try session.step(.init(steer:0,throttle:0,brake:0,handbrake:0,nitro:false),lease:lease);throw Fail(trace.name+" resurrected retired state")}
+            catch CitySessionError.unavailableOwner{}
+        }
+        try require(count>2400&&refused==5&&seams>=5&&reverse>150&&shifts>=2&&curb>150&&pulses>=2&&graded>100&&stationary>100&&rearms>0,"missing uninterrupted source witnesses")
+        // Exact actual source footprint/range/contact-order probes with the
+        // same real sealed tile data. No site knock or mutable entities.
+        let cache=try CityTileCache(archive:archive,capacity:4),probeLease=cache.begin()
+        guard let probeWindow=try cache.admit(CityTileGrid.scopeIDs,lease:probeLease)else{throw Fail("probe window missing")}
+        let streetGuard=CityStreetContactGuard(archive:archive,referenceTrig:.node24LinuxX64)
+        var hits=0,misses=0,kinds=Set<String>()
+        for (i,p) in oracle.probes.enumerated(){
+            var body=oracle.traces[0].initial.pose.body;body.x=p.x;body.z=p.z;body.altitude=p.altitude;body.v=p.v;body.azimuth=p.azimuth
+            let found=try streetGuard.firstTouch(body,window:probeWindow)
+            try require(found==p.id,"actual source street footprint/\(i+1) expected \(String(describing:p.id)) got \(String(describing:found))")
+            if let found{hits+=1;if let o=archive.streetCollider(found){kinds.insert(o.kind)}}else{misses+=1}
+        }
+        try require(hits>1000&&misses>1000&&kinds.sorted()==oracle.contactKinds&&kinds.count>=10,"actual street shape coverage")
+        try require(cache.retire(probeLease),"street probe lease retired")
+        // Missing actual departure/lookahead neighbor while moving. No
+        // external state/clock supplied at retry: compare independent
+        // continuously admitted native owner and the recorded JS raw tape.
+        let park=oracle.traces[0],limited=try CityVehicleSession(archive:archive,tiles:[188,189],referenceTrig:.node24LinuxX64)
+        let continuous=try CityVehicleSession(archive:archive,referenceTrig:.node24LinuxX64)
+        var missing=0
+        for row in park.rows{
+            let before=limited.snapshot,want=try continuous.step(row.command,lease:continuous.lease)
+            do{_=try limited.step(row.command,lease:limited.lease)}
+            catch CityTileError.unavailableTile{
+                try require(limited.snapshot==before && limited.wheelHistory(lease:limited.lease)==before.patch,"missing neighbor mutated entire state/actual patch owner")
+                do{_=try limited.admit([169,170],lease:limited.lease);throw Fail("accepted invalid real tile admission")}
+                catch CityTileError.invalidWindow{}
+                try require(limited.snapshot==before && limited.wheelHistory(lease:limited.lease)==before.patch,"failed admission changed player/actual patch owner")
+                _=try limited.admit(CityTileGrid.scopeIDs,lease:limited.lease)
+                _=try limited.step(row.command,lease:limited.lease);missing+=1
+            }
+            try require(limited.snapshot==want && limited.wheelHistory(lease:limited.lease)==want.patch,"re-entered tile retry differs from uninterrupted native owner")
+        }
+        try require(missing==1,"missing real neighbor not exercised")
+        let stable=limited.snapshot
+        do{_=try limited.step(park.rows[0].command,lease:continuous.lease);throw Fail("foreign lease accepted")}
+        catch CitySessionError.unavailableOwner{}
+        do{_=try limited.step(park.rows[0].command,lease:limited.lease,dt:1.0/60);throw Fail("variable dt accepted")}
+        catch CitySessionError.invalidTime{}
+        do{_=try limited.step(.init(steer:.nan,throttle:0,brake:0,handbrake:0,nitro:false),lease:limited.lease);throw Fail("invalid input accepted")}
+        catch CityMotionError.invalidCommand{}
+        try require(limited.snapshot==stable,"failed foreign/invalid tick changed source history")
+        // Direct one-time patch handoff: no commitment at preparation,
+        // wrong floor, duplicate, stale revision, reset or foreign lease.
+        let owner=try CityVehicleSupportOwner(archive:archive,capacity:4),token=owner.begin();_=try owner.admit(CityTileGrid.scopeIDs,lease:token)
+        let previous=try owner.snapshot(lease:token),spawn=park.initial.pose.body,ground=park.initial.ground.support
+        let plan=try owner.prepareWheelContact(spawn,time:1.0/120.0,lease:token,expectedGround:ground)
+        try require(try owner.snapshot(lease:token)==previous,"patch prepare committed history")
+        let falseFloor=CityFloorSupport(y:ground.y+0.001,gx:ground.gx,gz:ground.gz,kind:ground.kind)
+        do{_=try owner.prepareWheelContact(spawn,time:1.0/120.0,lease:token,expectedGround:falseFloor);throw Fail("accepted false next floor")}
+        catch CityVehicleSupportError.inconsistentGround{}
+        _=try owner.commitWheelContact(plan,lease:token)
+        let committed=try owner.snapshot(lease:token)
+        do{_=try owner.commitWheelContact(plan,lease:token);throw Fail("patch committed twice")}
+        catch CityVehicleSupportError.stalePatchPreparation{}
+        try require(try owner.snapshot(lease:token)==committed,"duplicate patch changed history")
+        let plan2=try owner.prepareWheelContact(spawn,time:2.0/120.0,lease:token,expectedGround:ground)
+        _=try owner.admit([188,189],lease:token)
+        do{_=try owner.commitWheelContact(plan2,lease:token);throw Fail("stale window committed patch")}
+        catch CityVehicleSupportError.stalePatchPreparation{}
+        let plan3=try owner.prepareWheelContact(spawn,time:2.0/120.0,lease:token,expectedGround:ground)
+        try owner.clearWheelContact(lease:token)
+        do{_=try owner.commitWheelContact(plan3,lease:token);throw Fail("reset patch plan committed")}
+        catch CityVehicleSupportError.stalePatchPreparation{}
+        for scope in [CityVehicleSupportScope.otherVehicle,.otherPreset,.adrenaline,.looseTrail,.prototype,.ridge,.online]{
+            do{_=try CityVehicleSession(archive:archive,scope:scope);throw Fail("unsupported session scope accepted")}
+            catch CityMotionError.unsupportedScope{}
+        }
+        // Host CPU-only steady candidate timing; includes full independent
+        // tick and all support/lease/collision negative checks. No GUI/GPU.
+        let nitro=oracle.traces[1];var times=[Double]();times.reserveCapacity(nitro.rows.count*5)
+        for trial in 0..<6{
+            let session=try CityVehicleSession(archive:archive,referenceTrig:.node24LinuxX64)
+            for row in nitro.rows{
+                let begin=DispatchTime.now().uptimeNanoseconds;_=try session.step(row.command,lease:session.lease)
+                if trial>0{times.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)}
+            }
+        }
+        times.sort();let p50=times[times.count/2],p95=times[Int(Double(times.count-1)*0.95)]
+        print("\(count) independent native feedback ticks; \(refused) authentic source boundaries refused twice without body/clock/patch mutation; \(errors.comparisons) original source comparisons, \(errors.exact) exact")
+        print("max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres/suspension \(errors.tyres), forces \(errors.forces); exact source patch Float32 words/cooldown/time")
+        print("actual seams \(seams), reverse \(reverse), shifts \(shifts), curb \(curb), pulses \(pulses), graded \(graded), stationary \(stationary), nitro rearm \(rearms); missing tile retry \(missing), pause, retired/foreign lease, one-time patch plan passed")
+        print("Exact actual street-footprint probes \(oracle.probes.count): \(hits) contacts, \(misses) clear, \(kinds.count) first-contact kinds")
+        print("Host steady 120 Hz full native tick CPU p50 \(p50) ms, p95 \(p95) ms, n=\(times.count); bounded decoded height payload \(4*CityTileGrid.tileBytes) bytes, no phone FPS claim")
+    }
+}

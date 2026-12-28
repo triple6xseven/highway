@@ -1,0 +1,121 @@
+// Actual original bundled City uninterrupted trajectories. Only original
+// City.step receives the recorded raw input; there are no observers.
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath,pathToFileURL} from 'node:url'
+const root=fileURLToPath(new URL('../../../../../../',import.meta.url))
+const pin='9c9b6057e748332cb172de3b7a96a4158debb9c6',tree='b6ee798ba74c022ec92094864d083bbe56fb7cd1'
+const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim()
+assert.equal(git('rev-parse',pin+':src'),tree)
+const output=process.argv[2];assert(output&&process.argv.length===3)
+const work=await mkdtemp(join(tmpdir(),'native-city-session-pin-'))
+const paths=git('ls-tree','-r','--name-only',pin,'--','src').split('\n').filter(p=>/\.(js|json)$/.test(p))
+const load=name=>import(pathToFileURL(join(work,'src',name+'.js')).href)
+try{
+ const archive=join(work,'src.tar');git('archive','-o',archive,pin,...paths);execFileSync('tar',['-xf',archive,'-C',work]);await writeFile(join(work,'package.json'),'{"type":"module"}')
+ const [drive,blocks,conditions,burnout,walls,streetPlan,footprints,atlas]=await Promise.all(['city/drive','city/blocks','conditions','physics/burnout','city/walls','city/street-plan','city/street-footprints','city/atlas'].map(load))
+ const dt=1/120,ids=[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
+ function city(start){const g=new drive.City(668,31,'sport');conditions.setWeather(g,'clear');if(start)assert(g.travel('orbital',0,start));return g}
+ const config=city(),setup=config.setup
+ assert(setup.name==='ZXC mobile'&&setup.splitDrift&&!setup.driftPack&&setup.driveFront===0&&setup.turbo===0)
+ const command=c=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false,...c})
+ const state=(p,d=p.dynamics)=>({assists:{wheelAngle:d.wheelAngle,steer:p.steer,boost:p.boost,brake:p.brake,handbrake:p.handbrake,nitro:p.nitro,tank:p.tank,empty:p.empty},
+   drivetrain:{rpm:p.rpm,gear:p.gear,shift:p.shift,turbo:d.turbo,torque:d.torque,axleTorque:d.axleTorque,overrun:d.overrun}})
+ function support(g){if(!g.structure)return {kind:'terrain',id:null,y:g.y,gx:g.gx,gz:g.gz}
+   if(Number.isInteger(g.structure.serial))return {kind:g.structure.mouthRail?'mouthRail':'solid',id:g.structure.serial,y:g.y,gx:g.gx,gz:g.gz}
+   assert.equal(blocks.chunks[blocks.chunkIndex(g.structure.x,g.structure.z)].heliosPool,g.structure)
+   return {kind:'pool',id:g.structure.x<0?0:1,y:g.y,gx:g.gx,gz:g.gz}}
+ function world(g){const p=g.player,d=p.dynamics;return {body:{x:p.x,z:p.z,altitude:p.altitude,mx:p.mx,mz:p.mz,v:p.v,vx:p.vx,azimuth:p.azimuth,
+   airborne:p.airborne,loose:p.loose,kerbLift:p.kerbLift,heaveRate:d.heaveRate,deflection:d.deflection,strut:p.strut,strutRate:p.strutRate,
+   pitchRate:p.pitchRate,rollRate:p.rollRate,roadPulse:p.roadPulse,roadKick:p.roadKick,roadSide:p.roadSide,roadSound:p.roadSound},
+   time:g.time,s:p.s,heading:p.heading,yaw:p.yaw,slip:p.slip,grade:p.grade,bank:p.bank,airPitch:p.airPitch,landAt:p.landAt,gear:p.gear,recovering:!!d.recovering,
+   rearWheel:d.rearWheel,frontWheel:d.frontWheel,longitudinal:d.longitudinal,lateral:d.lateral,yawRate:d.yawRate,reverse:p.reverse,backTimer:p.backTimer,
+   tumbleRoll:p.tumbleRoll,tumblePitch:p.tumblePitch,bankRate:d.bankRate,endRate:d.endRate}}
+ function spring(p,d=p.dynamics){return {roll:p.roll,rollRate:p.rollRate,pitch:p.pitch,pitchRate:p.pitchRate,tumbleRoll:p.tumbleRoll,tumblePitch:p.tumblePitch,airPitch:p.airPitch,
+   deflection:d.deflection,heaveRate:d.heaveRate,touchSpeed:d.touchSpeed,airTime:d.airTime,flightAngle:d.flightAngle,flightRate:d.flightRate,bankRate:d.bankRate,
+   endRate:d.endRate,wheelImpulse:d.wheelImpulse,preLanding:d.preLanding,landing:d.landing,gradeForce:d.gradeForce,support:d.support,
+   frontLoad:d.frontLoad,rearLoad:d.rearLoad,transfer:d.transfer}}
+ function memory(d){return {front:{wheel:d.frontWheel,flex:d.frontFlex,slide:d.frontSlide},rear:{wheel:d.rearWheel,flex:d.rearFlex,slide:d.rearSlide}}}
+ function priorState(p,d=p.dynamics){return {suspension:spring(p,d),tyres:memory(d)}}
+ function forces(d,c,s){const a=setup.wheelbase-setup.wheelbase*setup.frontWeight,b=setup.wheelbase*setup.frontWeight
+   const fy=d.frontFy*c+d.frontFx*s
+   return {front:{fx:d.frontFx,fy:d.frontFy,limit:d.frontLimit,slip:d.frontSlip,longSlip:d.frontLongSlip},
+     rear:{fx:d.rearFx,fy:d.rearFy,limit:d.rearLimit,slip:d.rearSlip,longSlip:d.rearLongSlip},ax:d.ax,ay:d.ay,yawMoment:a*fy-b*d.rearFy}}
+ function snapshot(g,ticks){const p=g.player,d=p.dynamics
+   return {ticks,pose:world(g),ground:support(g.ground),controls:state(p,d),tyres:priorState(p,d),ax:d.ax,ay:d.ay,
+     forces:ticks?forces(d,Math.cos(d.wheelAngle),Math.sin(d.wheelAngle)):null,
+     patch:{words:Array.from(new Uint32Array(g.wheels.patches.buffer)),ready:!!g.wheels.ready,quiet:g.wheels.quiet,time:ticks?g.time:null},
+     source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length}}
+ }
+ const starts={orbital:null,eastSeam:{x:-.5,z:116,azimuth:Math.PI/2},curbApproach:{x:8,z:61,azimuth:Math.PI/2},gradedCurb:{x:-110,z:29,azimuth:1.3},
+   streetBoundary:{x:-108,z:32,azimuth:.7},wallBoundary:{x:-100,z:210,azimuth:.8},ridgeBoundary:{x:60,z:224,azimuth:0},crestWitness:{x:-100,z:20,azimuth:Math.PI/4}}
+ function fresh(name){const g=city(starts[name]);if(name==='crestWitness'){const p=g.player;p.v=136;p.mx=136*Math.sin(p.azimuth);p.mz=-136*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=136}return g}
+ const traces=[]
+ function trace(name,start,n,recipe,expect=null){const g=fresh(start),initial=snapshot(g,0),rows=[];let blocked=null
+   for(let i=0;i<n;i++){
+     const raw=command(recipe(i)),p=g.player
+     const burn=burnout.lineLock(p,p.dynamics,g.surface,raw)
+     g.step(dt,raw)
+     const row=snapshot(g,i+1),candidates=walls.bodyWallCandidates(p.x,p.z).length
+     const reason=burn>0?'lineLock':p.ridge?'ridge':p.airborne?'flight':g.streets.total>0?'street':candidates>0?'wall':null
+     if(reason){blocked={tick:i+1,command:raw,reason,site:g.streets.audio?.id??null,sourceAirborne:p.airborne,sourceRidge:p.ridge,sourceStreetHits:g.streets.total,wallCandidates:candidates,burn};break}
+     assert.equal(g.hits,0,`${name} actual source wall hit`);assert.equal(g.traffic.length,0);assert.equal(p.airY,0);assert.equal(p.airV,0)
+     assert(qualified(p.x,p.z),`${name} left real admitted tiles`);rows.push({command:raw,expected:row})
+   }
+   assert.equal(blocked?.reason??null,expect,`${name}: ${JSON.stringify(blocked)}`)
+   traces.push({name,start,initial,rows,blocked})
+ }
+ const park=n=>n<190?{throttle:1}:n<450?{brake:.95}:{}
+ trace('orbital-cross-park','orbital',480,park)
+ trace('orbital-nitro-upshifts','orbital',420,n=>({throttle:1,nitro:true,brake:n>=405&&n<412?.65:0}))
+ trace('orbital-turn-nitro','orbital',260,n=>({throttle:.65,nitro:n>=100&&n<220,steer:n>=35&&n<85?.10:n>=100&&n<155?-.08:0}))
+ trace('east-seam','eastSeam',400,n=>({throttle:n<240?.65:0,brake:n>240?.9:0,steer:n>=35&&n<85?.10:n>=100&&n<155?-.08:0}))
+ trace('actual-reverse','orbital',300,n=>({brake:n<135?.7:0,steer:n>=70&&n<110?.13:0,throttle:n>=145&&n<200?.5:0}))
+ trace('actual-reverse-nitro','orbital',113,n=>({brake:.7,steer:n>=70&&n<110?.13:0,nitro:n===112}))
+ trace('curb-falling-edge','curbApproach',220,()=>({throttle:.4}))
+ trace('real-graded-curb','gradedCurb',220,()=>({throttle:.4,steer:.08}))
+ trace('actual-street-contact','streetBoundary',100,()=>({throttle:.4,steer:.08}),'street')
+ trace('actual-wall-boundary','wallBoundary',1,()=>({throttle:.4}),'wall')
+ trace('actual-ridge-boundary','ridgeBoundary',20,()=>({throttle:.4}),'ridge')
+ trace('actual-crest-boundary','crestWitness',1,()=>({throttle:.5}),'flight')
+ trace('actual-line-lock','orbital',2,()=>({throttle:1,brake:1}),'lineLock')
+ assert.equal(traces[0].rows.at(-1).expected.pose.body.v,0);assert(traces[0].rows.some(r=>r.expected.pose.body.z<120));assert(traces[1].rows.some(r=>r.expected.controls.drivetrain.gear===3))
+ assert(traces[4].rows.some(r=>r.expected.pose.reverse&&r.expected.pose.body.mz>0));assert(traces[6].rows.some(r=>r.expected.pose.body.kerbLift>0));assert.equal(traces[6].rows.at(-1).expected.pose.body.kerbLift,0)
+ assert(traces[7].rows.some(r=>Math.abs(r.expected.ground.gx)+Math.abs(r.expected.ground.gz)>.01));assert.equal(traces[7].rows.at(-1).expected.pose.body.kerbLift,0)
+ assert.equal(traces[8].blocked.tick,24);assert.equal(traces[8].blocked.site,6033)
+ // Actual source footprint negative query probes over all admitted
+ // immutable street records. This is separate from the closed trajectories.
+ const fixture=JSON.parse(await readFile(fileURLToPath(new URL('../../fixtures/HeliosOrbitalTiles.json',import.meta.url))))
+ assert.equal(fixture.sourceRevision,pin)
+ function sourceTouch(x,z,altitude,v,azimuth){
+   if(v<1.6)return null
+   const f=Math.sin(azimuth),c=Math.cos(azimuth),reach=1.41+Math.min(.65,v*dt*.5)
+   for(const o of streetPlan.contactsAt(x,z)){
+     if(o.kind==='post')continue
+     const dx=atlas.wrap(o.x-x),dz=atlas.wrap(o.z-z),range=footprints.streetQueryRange(o.kind)
+     if(Math.abs(dx)>range||Math.abs(dz)>range||altitude>o.y+o.h||altitude+1.1<o.y)continue
+     if(footprints.streetTouches(o,dx,dz,f,c,reach))return o
+   }
+   return null
+ }
+ const probes=[],kinds=new Set();let seed=0x9bfe6a45
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32}
+ function probe(x,z,altitude,v,azimuth){if(!qualified(x,z))return;const o=sourceTouch(x,z,altitude,v,azimuth);if(o)kinds.add(o.kind);probes.push({x,z,altitude,v,azimuth,id:o?.id??null})}
+ for(const row of fixture.streetRecords){const o=streetPlan.sites[row.id];assert.equal(o.kind,row.kind);assert.equal(o.x,row.x);assert.equal(o.z,row.z)
+   for(const v of [1.5999999999,1.6,1.6000000001,26,120])for(const a of [0,Math.PI/4,-Math.PI/2])probe(o.x,o.z,o.y,v,a)
+   // Exact source prefilter edges and random actual footprint rotations.
+   for(const a of [0,.5,Math.PI/4,Math.PI/2])for(const d of [1.4,2.06,5,5.31]){
+      probe(o.x+d*Math.cos(a),o.z+d*Math.sin(a),o.y,156,a);probe(o.x-d*Math.cos(a),o.z-d*Math.sin(a),o.y,24,a)
+   }
+   probe(o.x,o.z,o.y+o.h,10,.4);probe(o.x,o.z,o.y+o.h+1e-10,10,.4);probe(o.x,o.z,o.y-1.1,10,.4);probe(o.x,o.z,o.y-1.1-1e-10,10,.4)
+   for(let n=0;n<16;n++){const a=(rnd()*2-1)*Math.PI;probe(o.x+(rnd()*2-1)*5.31,o.z+(rnd()*2-1)*5.31,o.y+(rnd()-.5)*3,1.6+rnd()*150,a)}
+ }
+ assert(probes.some(p=>p.id===6033)&&probes.some(p=>p.id===null));for(const kind of ['fountain','pot','table','railing','lamp'])assert(kinds.has(kind),kind)
+ await writeFile(output,JSON.stringify({sourceRevision:pin,sourceTree:tree,traces,probes,contactKinds:[...kinds].sort()}))
+ console.log(`${probes.length} actual original street-footprint probes, ${kinds.size} first-contact kinds`)
+ console.log(`${traces.reduce((n,t)=>n+t.rows.length,0)} committed actual unobserved City.step source ticks, ${traces.filter(t=>t.blocked).length} source boundaries`)
+ console.log(traces.map(t=>t.name+':'+t.rows.length+(t.blocked?'→'+t.blocked.reason+'/'+t.blocked.tick:'')).join(', '))
+}finally{await rm(work,{recursive:true,force:true})}
