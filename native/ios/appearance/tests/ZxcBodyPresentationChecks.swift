@@ -6,7 +6,12 @@ import simd
     struct Failure:Error {let message:String}
     struct Oracle:Decodable {
         struct Row:Decodable {let arch:Int;let angle:Double;let matrices:[[Double]];let centers:[[Double]]}
-        let rows:[Row]
+        struct SpinRow:Decodable {
+            let arch:Int
+            let angle,frontSpin,rearSpin:Double
+            let matrices:[[Double]],centers:[[Double]]
+        }
+        let rows:[Row],spinRows:[SpinRow]
         let stockBodySHA256,withoutWingSHA256:String
     }
     static func check(_ yes:@autoclosure ()->Bool,_ message:String)throws {if !yes(){throw Failure(message:message)}}
@@ -60,6 +65,37 @@ import simd
             }
         }
         try check(maximum<0.000004 && checked==480 && stockCases==30,"source matrix acceptance \(maximum)")
+        // Actual City pose owner already samples the independent axle
+        // phases. Validate the Double local transform before any world
+        // matrix or Float32 uniform; never replace the source spin with zero.
+        var spinMax=0.0,spinCompared=0,spinStock=0
+        try check(o.spinRows.count==450,"450 actual wheel phase rows")
+        for row in o.spinRows {
+            let rack=try ZxcNativeWheelRack(angle:row.angle)
+            let local=try ZxcBodyPresentation.widenedLocalWheels(stance:stance[row.arch],rack:rack,
+                frontSpin:row.frontSpin,rearSpin:row.rearSpin)
+            if row.arch==0 {try check(local==nil,"stock spin fast path");spinStock+=1;continue}
+            guard let local else{throw Failure(message:"missing spin-capable widened transform")}
+            for (i,t) in [local.frontLeft,local.frontRight,local.rearLeft,local.rearRight].enumerated() {
+                let r=t.axes.right,u=t.axes.up,b=t.axes.back,p=t.translation
+                let actual=[r.x,r.y,r.z,0,u.x,u.y,u.z,0,b.x,b.y,b.z,0,p.x,p.y,p.z,1]
+                for (a,e) in zip(actual,row.matrices[i]) {spinMax=max(spinMax,abs(a-e))}
+                let front=i<2,sign:Double=i%2==0 ? -1:1
+                let origin=SIMD3(Double(Float(sign*(front ? 0.849:0.87))),Double(Float(0.339)),
+                                 Double(Float(front ? -1.38:1.38)))
+                let expected=row.centers[i]
+                let center=r*origin.x+u*origin.y+b*origin.z+p
+                try check(simd_length(center-SIMD3(expected[0],expected[1],expected[2]))<0.000002,"spin changed wheel center")
+                spinCompared+=1
+            }
+        }
+        try check(spinCompared==1440 && spinStock==90 && spinMax<0.000002,"source axle spin parity \(spinMax)")
+        for bad in [Double.nan,Double.infinity,2*Double.pi+0.001,-2*Double.pi-0.001] {
+            do {
+                _=try ZxcBodyPresentation.widenedLocalWheels(stance:0.073,rack:nil,frontSpin:bad,rearSpin:0)
+                throw Failure(message:"invalid axle phase accepted")
+            }catch ZxcBodyPresentation.Failure.incompatible {}
+        }
         let u=ZxcMaterialUniforms(viewProjection:vp,model:rolled,eyeBrake:SIMD4(0,0,0,0),paint:SIMD4(repeating:1),rim:SIMD4(repeating:1))
         for bad in [-0.01,0.04,Double.nan,Double.infinity] {
             do {
@@ -74,6 +110,6 @@ import simd
                   values(noRack.frontRight.model)==values(neutral.frontRight.model) &&
                   values(noRack.rearLeft.model)==values(neutral.rearLeft.model) &&
                   values(noRack.rearRight.model)==values(neutral.rearRight.model),"nil and neutral rack differ")
-        print("NATIVE_ZXC_BODY_PRESENTATION_PASS matrices=\(checked) stockFastPaths=\(stockCases) maxError=\(maximum) wingIndices=\(actual.count) negativeStance=4")
+        print("NATIVE_ZXC_BODY_PRESENTATION_PASS matrices=\(checked) stockFastPaths=\(stockCases) maxError=\(maximum) wingIndices=\(actual.count) negativeStance=4 spinMatrices=\(spinCompared) spinStock=\(spinStock) spinMaxError=\(spinMax) negativeSpin=4")
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import Metal
 import simd
 
@@ -27,6 +28,7 @@ final class ZxcAccessoryKitStore {
     }
 
     private let identity=Identity()
+    let catalogSHA256:String
     private let catalog:NativeAssetCatalog
     private let assembly:NativeZxcBodyAssetBinding.VerifiedBase
     private let metal:ZxcAccessoryMetal
@@ -41,6 +43,7 @@ final class ZxcAccessoryKitStore {
 
     init(manifest:Data,root:URL,device:MTLDevice,library:MTLLibrary,
          color:MTLPixelFormat,depth:MTLPixelFormat,sampleCount:Int)throws {
+        catalogSHA256=SHA256.hash(data:manifest).map{String(format:"%02x",$0)}.joined()
         catalog=try NativeAssetCatalog.decode(manifest)
         let verified=try NativeAssetCatalog.loadVerified(manifest,packageRoot:root)
         assembly=try NativeZxcBodyAssetBinding.VerifiedBase(catalog:verified)
@@ -86,6 +89,8 @@ final class ZxcAccessoryKitStore {
             suppressFactoryWing:!plan.suppressedFactoryWingIndices.isEmpty,
             wheelStanceMetres:plan.wheelStanceMetres,identity:identity,meshes:result)
     }
+
+    func owns(_ prepared:Prepared)->Bool {prepared.identity === identity}
 
     /// No encoding for an alien catalog snapshot or invalid frame values.
     /// The caller can validate before any other scene writes, and supplies

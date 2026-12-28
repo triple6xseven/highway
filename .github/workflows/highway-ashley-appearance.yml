@@ -51,6 +51,14 @@ jobs:
         run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-body-authoring"
       - name: Native accessory Apple SDK and complete GPU harness typecheck
         run: sh native/ios/appearance/tests/verify-zxc-metal.sh --sdk
+      - name: Probe actual Intel-host Metal device and render only if present
+        run: |
+          swift -e 'import Metal; if let device = MTLCreateSystemDefaultDevice() { print("ZXC_INTEL_METAL_DEVICE_PRESENT " + device.name) } else { print("ZXC_INTEL_METAL_DEVICE_UNAVAILABLE") }' | tee "$RUNNER_TEMP/metal-device.txt"
+          if grep -q '^ZXC_INTEL_METAL_DEVICE_PRESENT ' "$RUNNER_TEMP/metal-device.txt"; then
+            sh native/ios/appearance/tests/verify-zxc-metal.sh --render "${{ runner.temp }}/zxc-body-authoring"
+          else
+            grep -Fx 'ZXC_INTEL_METAL_DEVICE_UNAVAILABLE' "$RUNNER_TEMP/metal-device.txt"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ashley-zxc-body-native-pack-candidate

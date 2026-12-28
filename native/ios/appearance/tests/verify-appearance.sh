@@ -10,3 +10,8 @@ swiftc -O -swift-version 5 -parse-as-library "$here/../BodyKitSelection.swift" "
 node "$here/generate-look-oracle.mjs" "$tmp/look-oracle.json"
 swiftc -O -swift-version 5 -parse-as-library "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/AppearanceLookChecks.swift" -o "$tmp/look-checks"
 "$tmp/look-checks" "$tmp/look-oracle.json"
+# The actual selection authority, linked to a test-only deterministic
+# store. Executable ordering/lifetime proof without pretending to have GPU.
+swiftc -O -swift-version 5 -parse-as-library "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" \
+    "$here/../ZxcAppearanceSelectionOwner.swift" "$here/ZxcSelectionHostChecks.swift" -o "$tmp/selection-checks"
+"$tmp/selection-checks"

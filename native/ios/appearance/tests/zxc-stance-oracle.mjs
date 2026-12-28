@@ -23,7 +23,8 @@ function matrices(){
 car.userData.drive(0,0,0,0,0,0)
 const neutral=matrices(), inverse=neutral.map(m=>m.clone().invert())
 const angles=[-.8552113334772214,-.79,-.67,-.41,-.2,-.01,-.00001,0,.00001,.01,.2,.41,.67,.79,.8552113334772214]
-const rows=[]
+const rows=[],spinRows=[]
+const phases=[[0,0],[.31,-.27],[-1.2,2.4],[2.9,-2.8],[-5.9,6.1],[Math.PI,-Math.PI]]
 for(let arch=0;arch<5;arch++){
   car.userData.customize(0xc2cbd8,false,0xffffff,'',fitPart(0,2,arch))
   for(const angle of angles){
@@ -31,9 +32,16 @@ for(let arch=0;arch<5;arch++){
     car.userData.drive(angle,0,0,0,0,0)
     const actual=matrices(),relative=actual.map((m,i)=>m.clone().multiply(inverse[i]))
     rows.push({arch,angle,matrices:relative.map(m=>m.toArray()),centers:actual.map(m=>m.elements.slice(12,15))})
+    // The current City pose owner has independent committed axle spin.
+    // These are actual Three instance matrices; no native formula in oracle.
+    for(const [frontSpin,rearSpin] of phases){
+      car.userData.drive(angle,frontSpin,0,0,0,rearSpin)
+      const actual=matrices(),relative=actual.map((m,i)=>m.clone().multiply(inverse[i]))
+      spinRows.push({arch,angle,frontSpin,rearSpin,matrices:relative.map(m=>m.toArray()),centers:actual.map(m=>m.elements.slice(12,15))})
+    }
   }
 }
-assert.equal(rows.length,75)
+assert.equal(rows.length,75);assert.equal(spinRows.length,450)
 const initial=rows.find(r=>r.arch===0&&r.angle===.67),wide=rows.find(r=>r.arch===3&&r.angle===.67)
 assert.notEqual(initial.matrices[0][0],wide.matrices[0][0],'widened front uses new visual Ackermann center')
 assert.notEqual(initial.matrices[1][0],wide.matrices[1][0])
@@ -45,5 +53,5 @@ assert.equal(without.length,45600)
 const digest=values=>{
   const data=Buffer.alloc(values.length*4);values.forEach((v,i)=>data.writeUInt32LE(v,i*4));return createHash('sha256').update(data).digest('hex')
 }
-writeFileSync(process.argv[2],JSON.stringify({rows,stockBodySHA256:digest(body),withoutWingSHA256:digest(without)})+'\n')
-console.log('ZXC_STANCE_SOURCE_PASS',JSON.stringify({cases:rows.length,wheelMatrices:rows.length*4,stock:body.length,wingNone:without.length,stockBodySHA256:digest(body),withoutWingSHA256:digest(without)}))
+writeFileSync(process.argv[2],JSON.stringify({rows,spinRows,stockBodySHA256:digest(body),withoutWingSHA256:digest(without)})+'\n')
+console.log('ZXC_STANCE_SOURCE_PASS',JSON.stringify({cases:rows.length,wheelMatrices:rows.length*4,spinCases:spinRows.length,spinMatrices:spinRows.length*4,stock:body.length,wingNone:without.length,stockBodySHA256:digest(body),withoutWingSHA256:digest(without)}))

@@ -172,6 +172,7 @@ enum ZxcKitCompositionChecks {
         }
         try H.check(clear==foreign,"foreign kit produced pixels")
         try H.check(wingPixels>0 && stancePixels>0 && signaturePixels>0,"visible fitted change")
+        try ZxcKitSelectionChecks.verify(root:root,device:device,lib:lib,queue:queue,base:base,a:a,b:b)
         print("NATIVE_ZXC_KIT_COMPOSITION_PASS kits=\(kits) revisions=2 selections=\(selections) perRevisionCacheBytes=\(a.cachedBytes) wingPixels=\(wingPixels) widenedPixels=\(stancePixels) fittedPixels=\(signaturePixels) exactAAAB=0 partialCommit=0 foreignDraw=0")
     }
 }

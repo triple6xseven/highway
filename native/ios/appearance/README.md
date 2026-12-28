@@ -227,3 +227,29 @@ checkout (SHA-256 and length checked). It does not re-export or change
 the meshes. The restoration witness independently refuses tampered,
 missing and unlisted payloads before the artifact is published.
 Host/SDK success is not Metal execution; neither is physical iPhone proof.
+
+## Current-selection authority and City axle phases
+
+The reviewed canonical City owner has distinct committed front/rear
+wheel spin. The widened local transform now preserves both phases in
+Double precision (the Canyon adapter deliberately uses zero phases);
+the original Three.js wheel-instance oracle adds 450 steering/phase
+cases / 1,800 matrices, including reverse and independent axle phases.
+See [CITY-INTEGRATION.md](CITY-INTEGRATION.md) for the exact shared owner
+and separate versioned cosmetic receipt boundary.
+
+The current-selection owner seals every prepared result to a unique
+request generation, preventing the A→B→A late result from being rebound
+to a later identical kit. A host test links the actual owner to a
+deterministic test-only store and executes all 48 completion orders
+(144 stale completions rejected) without claiming GPU execution. The
+real kit GPU fixture additionally exercises current store identity,
+failed preparation, reentrant refusal and retention of an old submitted
+snapshot through an actual command's terminal wait.
+
+The first separated GPU job also cancelled before any steps on
+macos-15 (52307977189 / 161774928398); host and iPhoneOS SDK were green.
+The next host job probes actual Metal-device availability on its already
+assigned Intel runner and runs the same GPU fixture only if an actual
+Metal device is returned. Nil is recorded as unavailable, never as a
+GPU pass. The independent Apple ARM GPU gate remains mandatory.
