@@ -1,0 +1,101 @@
+name: Highway original City traffic Apple ARM64 qualification
+on:
+  push:
+    branches: [agent-x/ios-city-traffic-apple-qualification-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-traffic-apple-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Seal original Linux V8 traffic and authentic terrain witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = x86_64
+          test "$(node --version)" = v24.24.0
+          world=native/ios/city-lab/world
+          out="$RUNNER_TEMP/city-traffic"
+          mkdir "$out"
+          node "$world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs" "$out/registry.json" "$out/oracle.json" | tee "$out/source.log"
+          node "$world/west-qualification/tests/export-west-archive.mjs" "$out/west.json" | tee -a "$out/source.log"
+          printf '%s\n' "$GITHUB_SHA" > "$out/revision.txt"
+          cd "$out"
+          printf '%s  registry.json\n' 913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5 | sha256sum -c
+          printf '%s  oracle.json\n' 22fa81be425aeb14a56ccc1684f1ac155374138a91ad8a2fd21d28b2c04b73e1 | sha256sum -c
+          printf '%s  west.json\n' f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8 | sha256sum -c
+          sha256sum registry.json oracle.json west.json source.log revision.txt > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-traffic-source-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-traffic
+          if-no-files-found: error
+          retention-days: 7
+  apple:
+    needs: source
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: city-traffic-source-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-traffic
+      - name: Verify genuine Apple ARM64 and exact original source witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun --sdk macosx swiftc --version
+          cd "$RUNNER_TEMP/city-traffic"
+          test "$(cat revision.txt)" = "$GITHUB_SHA"
+          shasum -a 256 -c SHA256.txt
+          printf '%s  registry.json\n' 913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5 | shasum -a 256 -c
+          printf '%s  oracle.json\n' 22fa81be425aeb14a56ccc1684f1ac155374138a91ad8a2fd21d28b2c04b73e1 | shasum -a 256 -c
+          printf '%s  west.json\n' f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8 | shasum -a 256 -c
+      - name: Actual optimized native Swift traffic parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          world=native/ios/city-lab/world
+          physics=native/ios/core/physics
+          traffic="$world/vehicle-traffic-qualification"
+          out="$RUNNER_TEMP/city-traffic"
+          xcrun --sdk macosx swiftc -O -swift-version 5 -parse-as-library \
+            "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift" \
+            "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift" \
+            "$traffic/CityTrafficRegistry.swift" "$traffic/CityTrafficResponse.swift" "$traffic/tests/CityTrafficChecks.swift" -o "$RUNNER_TEMP/city-traffic-checks"
+          file "$RUNNER_TEMP/city-traffic-checks" | grep 'arm64'
+          "$RUNNER_TEMP/city-traffic-checks" "$out/registry.json" "$out/west.json" "$out/oracle.json" | tee "$out/apple.log"
+          grep -F '77469 physical number comparisons/77469 exact, max 0.0' "$out/apple.log"
+          grep -F '2600 actual source City.step traffic seams' "$out/apple.log"
+          git diff --exit-code
+          shasum -a 256 "$out/apple.log" > "$out/apple.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-traffic-apple-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-traffic/apple.log
+            ${{ runner.temp }}/city-traffic/apple.sha256
+            ${{ runner.temp }}/city-traffic/revision.txt
+          if-no-files-found: error
+          retention-days: 7
