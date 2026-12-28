@@ -1,0 +1,24 @@
+{
+  "archiveEntries": 15,
+  "arm64MachO": true,
+  "bundleId": "io.github.triple6xseven.highway.nativeprototype",
+  "bytes": 6746564,
+  "ci": 52223736029,
+  "exactResources": {
+    "CanyonFullScenery.bin": "855827d88c2023507861e1e057604262b964932662d3e819b04f54cbe2e12177",
+    "CanyonFullScenery.json": "bb9dc9caf2d1c0a3d2162087b43455f09cd311ce2a090f0949e74440127a5995",
+    "CanyonScenery.bin": "d6fb8e7172e780795bb43165fc738319b932ce77a5fea9ffb0d94077856d7587",
+    "CanyonScenery.json": "68c075f2c79731f528944e39305dd5719b9ad100c8354d50ff1b42f0c2aa5985",
+    "Kaido.json": "ca53b234a52c78634b066b80653694552f524f0f34f1300954436f298a01bff0",
+    "Slice.json": "98062bbdb395bb7aa17fd1ab34e9753bbdbbc0c2d9355c230c9bd14921a50002",
+    "ZxcMobile.json": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca",
+    "ZxcMobile.materials.json": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd",
+    "ZxcSlice.json": "2837cea56363814d3c4a0988c2cc4f059e2c109c5ff3ce3561cc3963c631b467"
+  },
+  "ipaSHA256": "d114e15e59e4224e286e5a14e0f16a4100621d6ed9675a253878f0dba6a2e045",
+  "metallibSHA256": "8ddd06d8e9fc1d9d6be46709bba3022a8c20b5d0d52a7b2b1cae1e9c5671b9ad",
+  "minOS": "16.0",
+  "note": "Archive and native CI qualification; not antivirus or physical iPhone test.",
+  "source": "3ff52b7e027bfcaa8657253a044dd66acfb0e848",
+  "unsigned": true
+}

@@ -1,0 +1,12 @@
+{
+  "source": "3ff52b7e027bfcaa8657253a044dd66acfb0e848",
+  "tree": "b1571eb9482744a1e69ac51a321225f060197d1c",
+  "run": 52223736029,
+  "job": 161495418102,
+  "workflowConclusion": "success",
+  "actualUITest": {"name": "HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions", "seconds": 69.679, "gasHold": {"deciseconds": 12, "kmh": 31}, "movingSteer": {"deciseconds": 26, "kmh": 29}, "pauseRestartModeRoundTrip": "pass", "note": "Actual touch dispatch and committed movement; not quantitative yaw proof."},
+  "metal": {"pixelComparisons": 459648, "oldVsFullDifferent": 0, "samples": [1,2,4], "sourceRecovered": 471, "nativeRecovered": 471, "actualIndependentTicks": 200, "neutralVehicleDifferencePixels": 0, "sprungDifferencePixels": 8130, "brakeDifferencePixels": 286},
+  "deviceArtifact": {"id": 18022248385, "zipSHA256": "e37cdcb72f423678571a5d87148773704d4c048616bca47ba942041f4af95462", "ipaSHA256": "d114e15e59e4224e286e5a14e0f16a4100621d6ed9675a253878f0dba6a2e045"},
+  "uiArtifact": {"id": 18023755846, "zipSHA256": "ea5b3540e40683924129d5f5436eea099bd24e1d0ac1de8803112017faa8e6d7"},
+  "scope": "Restricted stock ZXC Mobile Sport, clear standalone offline grounded Canyon/Midnight Touge practice. Explicit unsupported reverse/takeoff stops; no complete game, online, physical iPhone test or antivirus verdict."
+}
