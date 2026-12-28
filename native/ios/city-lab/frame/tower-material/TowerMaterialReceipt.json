@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "threeRevision": "187",
+  "vertexShaderSHA256": "94383cf344dd804044f18e1d36519fc87bda3907c04b33606c6a57855694c2db",
+  "fragmentShaderSHA256": "a794120c8a33f5eeb08413ba7feec07ee1c2568b1b64810735d7bd5f1f3225a7",
+  "sourceFiles": {
+    "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4",
+    "src/city/nightlife.js": "397ca689d5d2bc3951376877f2e4b552393d05a1",
+    "src/city/shopfronts.js": "e1d522a79ca817a7c9b47874ee210d75d9fe9914",
+    "src/city/blocks-view.js": "13f1f577af3be3db578db3b2a90fa849d1b2e3a5"
+  },
+  "colorChunkSHA256": "d04a499add70b59ba722840e0d826dfa0c294a166ef57e8036c76049b7f0aab5",
+  "threeWebGLProgramSHA256": "9695b99f36f850499ee1f622da5a0e86e4920bef8bc20882bf8eea31430b8890",
+  "threePrefixSHA256": "17bf0510e241ac9a9be6967ea2f200ff13a7b1529042f3e30ef60bd5bfd5798e",
+  "profile": {
+    "canvasPackage": "@napi-rs/canvas",
+    "canvasVersion": "0.1.100",
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "fontsFamilyListSHA256": "d489001ff88ed206b56f44bd0789a8332510f33bf40a312a7b2e5d60c3fe3e03",
+    "qualification": "named-host-skia-canvas-source-raster-only; not browser pixels"
+  },
+  "textures": [
+    {
+      "id": "rough",
+      "width": 512,
+      "height": 512,
+      "byteCount": 1048576,
+      "canonicalSHA256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+      "rawSourceSHA256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+      "sourceFlipY": false,
+      "encoding": "rgba8-unorm-no-srgb-decode",
+      "wrap": "repeat",
+      "mag": "linear",
+      "min": "linear-mipmap-linear",
+      "mipmaps": true,
+      "anisotropy": 1,
+      "commandCount": 0,
+      "commandSHA256": null
+    },
+    {
+      "id": "adverts",
+      "width": 512,
+      "height": 1024,
+      "byteCount": 2097152,
+      "canonicalSHA256": "9f0358ef7580db38460db5ae6cf2203e6f4b6bb6d43b758cdde847a7d7feccc2",
+      "rawSourceSHA256": "2ee7136585ff9015aff70c4f97cab4fa992420486642e6f8dc3cb8cde949416a",
+      "sourceFlipY": true,
+      "encoding": "rgba8-unorm-no-srgb-decode",
+      "wrap": "clamp-to-edge",
+      "mag": "linear",
+      "min": "linear-mipmap-linear",
+      "mipmaps": true,
+      "anisotropy": 2,
+      "commandCount": 288,
+      "commandSHA256": "1af46bf108688994c0a4e183d9a7a8deb2341db4b8d333e4b301cd0e940f7a64"
+    },
+    {
+      "id": "stores",
+      "width": 1024,
+      "height": 1024,
+      "byteCount": 4194304,
+      "canonicalSHA256": "14e5057b96b6c7b0af4e8c39d3423ea18cc289ea939786fe42c41ce7c1cdba37",
+      "rawSourceSHA256": "bec2b7151c0c90cd4efc97d8d7669fef3b1b55f3ecbf1a8b6ad1b3b95d831050",
+      "sourceFlipY": true,
+      "encoding": "rgba8-unorm-no-srgb-decode",
+      "wrap": "clamp-to-edge",
+      "mag": "linear",
+      "min": "linear-mipmap-linear",
+      "mipmaps": true,
+      "anisotropy": 2,
+      "commandCount": 9408,
+      "commandSHA256": "9bbb07ea322edd88374bff1f041bbf31da1514b6d95d6b2f1c360f313efc92e6"
+    }
+  ],
+  "canonicalRows": "source GL upload order; Canvas flipped exactly once; DataTexture not flipped",
+  "kinds": [
+    0,
+    1,
+    2,
+    4,
+    15,
+    19,
+    22
+  ],
+  "unqualified": [
+    "browser canvas/font pixels",
+    "implicit mipmap/anisotropic filtering",
+    "derivative/raster/dissolve in native Metal",
+    "wet/mist/water/weather",
+    "PC facade relief/lighting",
+    "render-stage authority"
+  ]
+}
