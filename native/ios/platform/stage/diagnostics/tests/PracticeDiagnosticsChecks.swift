@@ -1,0 +1,139 @@
+import Foundation
+
+@main
+enum PracticeDiagnosticsChecks {
+    struct Failure:Error,CustomStringConvertible { let description:String }
+    static func require(_ value:@autoclosure ()->Bool,_ why:String)throws {
+        if !value() { throw Failure(description:why) }
+    }
+    static let source=String(repeating:"a",count:40),physics=String(repeating:"b",count:40)
+    static let unknown=PracticeDiagnosticResource(physicalFootprintBytes:nil,residentBytes:nil,metalAllocatedBytes:nil,thermal:nil)
+    static let reading=PracticeDiagnosticResource(physicalFootprintBytes:123,residentBytes:100,metalAllocatedBytes:70,thermal:.fair)
+
+    static func frame(_ capture:NativePracticeDiagnostics,_ at:Double,_ kind:PracticeDiagnosticFrame = .advanced,
+                      _ ticks:Int=1,_ contacts:Int=1) {
+        capture.frame(callbackAt:at,finishedAt:at+0.001,kind:kind,scheduledTicks:ticks,
+                      attemptedTicks:ticks,committedTicks:ticks,observedContacts:contacts)
+    }
+    static func cadence()throws {
+        let c=NativePracticeDiagnostics(at:10,sourceRevision:source,physicsReferenceRevision:physics)!
+        frame(c,10.01) // not drawing: no phantom active callback
+        c.active(true,at:10.1)
+        frame(c,10.11);frame(c,10.12,.advanced,2,2)
+        frame(c,10.32,.schedulerGap,0,1)
+        let before=c.report(at:10.33)
+        try require(before.frameCounts["advanced"]==2 && before.frameCounts["schedulerGap"]==1 &&
+                    before.callbackGap.samples==2 && before.ownerWork.samples==3 &&
+                    before.scheduledTicks==3 && before.committedTicks==3 && before.peakObservedContacts==2,
+                    "real stage deliveries and exact physics counters")
+        try require(before.callbackGap.over100Ms==1 && before.callbackGap.p95UpperMs!>=199 &&
+                    before.callbackGap.maxMs!>199 && before.callbackGap.maxMs!<201 &&
+                    before.ownerWork.maxMs!<1.01,"callback interval and host work are different measurements")
+        c.active(false,at:10.4);c.event(.background,at:10.4)
+        frame(c,60) // simulated background interval must not inflate cadence
+        c.active(true,at:100)
+        frame(c,100.02);frame(c,100.04)
+        let after=c.report(at:100.05)
+        try require(after.callbackGap.samples==3 && after.callbackGap.maxMs==before.callbackGap.maxMs &&
+                    after.activeMs<400 && after.elapsedMs>89_000,"background/pause reset cadence without elapsed inflation")
+        c.input(.beginGranted,at:100.06);c.input(.staleOrIneligible,at:100.07)
+        c.input(.cancelled,at:99) // invalid old owner clock
+        c.frame(callbackAt:100.04,finishedAt:100.08,kind:.advanced,scheduledTicks:1,attemptedTicks:1,
+                committedTicks:2,observedContacts:9) // malformed, cannot count
+        c.stop(at:100.1);c.input(.move,at:101);frame(c,101)
+        let stopped=c.report(at:200)
+        try require(stopped.stopped && stopped.elapsedMs<91_000 && stopped.inputCounts["beginGranted"]==1 &&
+                    stopped.inputCounts["staleOrIneligible"]==1 && stopped.inputCounts["cancelled"]==0 &&
+                    stopped.inputCounts["move"]==0 && stopped.frameCounts["advanced"]==4,
+                    "stopped/invalid input and physics receipts inert")
+    }
+    static func provenanceAndResources()throws {
+        try require(NativePracticeDiagnostics(at:.nan,sourceRevision:nil,physicsReferenceRevision:nil)==nil,"invalid start")
+        let c=NativePracticeDiagnostics(at:0,sourceRevision:"/private/device/id",physicsReferenceRevision:physics)!
+        c.active(true,at:0)
+        var samples=0
+        c.sampleIfDue(at:1){samples+=1;return unknown}
+        c.sampleIfDue(at:5.9){samples+=1;return reading}
+        c.sampleIfDue(at:6){samples+=1;return reading}
+        c.sampleIfDue(at:7){samples+=1;return reading}
+        c.event(.memoryWarning,at:7);c.event(.thermalFair,at:8)
+        try require(c.checkpointDue(at:8) && !c.checkpointDue(at:17.9) && c.checkpointDue(at:18),"bounded checkpoint rate")
+        let report=c.report(at:18),data=try JSONEncoder().encode(report)
+        let json=try JSONSerialization.jsonObject(with:data) as! [String:Any]
+        try require(samples==2 && report.resourceSamples==2 && report.maxPhysicalFootprintBytes==123 &&
+                    report.maxResidentBytes==100 && report.maxMetalAllocatedBytes==70,"device read rate and distinct high-water marks")
+        try require(json["sourceRevision"] is NSNull && report.physicsReferenceRevision==physics &&
+                    report.eventCounts["memoryWarning"]==1 && report.eventCounts["thermalFair"]==1,
+                    "invalid app source not substituted with source pin")
+        let resourceRows=json["resources"] as! [[String:Any]],first=resourceRows[0]["reading"] as! [String:Any]
+        try require(first["physicalFootprintBytes"] is NSNull && first["thermal"] is NSNull,
+                    "simulator/unavailable metrics explicit null")
+        let text=String(decoding:data,as:UTF8.self)
+        for forbidden in ["/private/device/id","latitude","receipt","throttle","steer","bootTime","gpuExecution","fps"] {
+            try require(!text.contains(forbidden),"unexpected private or unsupported metric: \(forbidden)")
+        }
+    }
+    static func bounds()throws {
+        let c=NativePracticeDiagnostics(at:0,sourceRevision:source,physicsReferenceRevision:physics)!
+        c.active(true,at:0)
+        for i in 1...4096 {
+            let t=Double(i)
+            frame(c,t)
+            c.event(.memoryWarning,at:t+0.01)
+            c.input(.move,at:t+0.02)
+            c.sampleIfDue(at:t+0.03){reading}
+        }
+        let report=c.report(at:4097)
+        try require(report.valid && report.callbackGap.samples==4095 && report.recentEvents.count==96 &&
+                    report.evictedEvents>0 && report.resources.count==64 && report.evictedResources>0 &&
+                    report.eventCounts["memoryWarning"]==4096 && report.inputCounts["move"]==4096,
+                    "bounded recent rings and all-capture counters")
+        let bytes=try JSONEncoder().encode(report)
+        try require(bytes.count<NativePracticeLogStore.maxReportBytes,"serialized report hard capacity")
+        c.stop(at:90_000)
+        try require(c.report(at:100_000).elapsedMs==86_400_000 && c.report(at:100_000).stopped,
+                    "24-hour capture bound")
+    }
+    static func export(_ store:NativePracticeLogStore,_ file:URL)throws->[NativePracticeReport] {
+        let done=DispatchSemaphore(value:0)
+        store.export(to:file){_ in done.signal()}
+        try require(done.wait(timeout:.now()+5) == .success,"checkpoint worker stalled")
+        let json=try JSONSerialization.jsonObject(with:Data(contentsOf:file)) as! [String:Any]
+        let rows=json["reports"] as! [[String:Any]]
+        return try rows.map{try JSONDecoder().decode(NativePracticeReport.self,from:JSONSerialization.data(withJSONObject:$0))}
+    }
+    static func persistence()throws {
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("practice-diagnostic-test-"+UUID().uuidString)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer { try? FileManager.default.removeItem(at:root) }
+        let folder=root.appendingPathComponent("owned"),share=root.appendingPathComponent("export.json")
+        let first=NativePracticeLogStore(folder:folder)
+        try require(!FileManager.default.fileExists(atPath:folder.path),"constructor wrote without opt-in")
+        let c=NativePracticeDiagnostics(at:0,sourceRevision:source,physicsReferenceRevision:physics)!
+        c.event(.memoryWarning,at:1)
+        first.checkpoint(token:UUID(),report:c.report(at:2))
+        var rows=try export(first,share)
+        try require(rows.count==1 && rows[0].sourceRevision==source && !rows[0].stopped,
+                    "nonterminal checkpoint survives before Stop")
+        // Simulate process relaunch, new explicit opt-in, and coalesced writes.
+        let second=NativePracticeLogStore(folder:folder)
+        let d=NativePracticeDiagnostics(at:0,sourceRevision:physics,physicsReferenceRevision:physics)!
+        let token=UUID()
+        for i in 1...300 { d.event(.focusLost,at:Double(i));second.checkpoint(token:token,report:d.report(at:Double(i))) }
+        d.stop(at:301);second.checkpoint(token:token,report:d.report(at:301))
+        rows=try export(second,share)
+        try require(rows.count==2 && rows[0].sourceRevision==source && !rows[0].stopped &&
+                    rows[1].sourceRevision==physics && rows[1].stopped && rows[1].eventCounts["focusLost"]==300,
+                    "new explicit session preserves prior completed checkpoint and latest bounded coalescing")
+        // Corrupt local bytes are decoded/validated, never attached raw.
+        try Data("{\"secret\":\"PRIVATE-FILE-PATH\"}".utf8).write(to:folder.appendingPathComponent("previous.json"))
+        rows=try export(second,share)
+        let exported=try String(contentsOf:share,encoding:.utf8)
+        try require(rows.count==1 && rows[0].sourceRevision==physics && !exported.contains("PRIVATE-FILE-PATH"),
+                    "corrupt private file must not be forwarded")
+    }
+    static func main()throws {
+        try cadence();try provenanceAndResources();try bounds();try persistence()
+        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export")
+    }
+}
