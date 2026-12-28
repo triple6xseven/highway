@@ -6,7 +6,7 @@ stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay
 physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose";draw="$frame/vehicle-draw";chase="$frame/chase-camera"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
-mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--drawable-host|--drawable-negative-controls|--ios-sdk|--metal|--chase-metal|--drawable-metal) ;; *) exit 2;; esac
+mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--drawable-host|--drawable-negative-controls|--live-host|--live-negative-controls|--ios-sdk|--metal|--chase-metal|--drawable-metal) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
 sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
@@ -21,7 +21,8 @@ visualFiles=("$assets/NativeAssetCatalog.swift" "$frame/CityFrameBinding.swift" 
 input="$city/../platform/input"
 # Actual unchanged platform reducer and identity transport, test-only.
 inputFiles=("$input/LandscapeArrowInput.swift" "$input/LandscapeArrowData.generated.swift" "$input/surface/ArrowTouchDispatch.swift" "$here/CityStageTouchFixture.swift")
-chaseFiles=("$chase/CityChaseWorld.swift" "$chase/CityChaseCamera.swift" "$composite/CitySharedChaseView.swift")
+liveMaterial="$frame/live-material-qualification"
+chaseFiles=("$chase/CityChaseWorld.swift" "$chase/CityChaseCamera.swift" "$composite/CitySharedChaseView.swift" "$liveMaterial/CityLiveClearMaterial.swift")
 metalFiles=("$stock/NativeCityStockTerrainMetal.swift" "$palm/NativePalmMetal.swift" "$composite/NativeCityCompositeMetal.swift"
  "$renderer/materials/ZxcMaterialResource.swift" "$renderer/materials/ZxcMaterialMetal.swift" "$draw/NativeCityVehicleDraw.swift")
 if [[ "$mode" == --ios-sdk ]]; then
@@ -98,7 +99,7 @@ mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/ci
 "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$draw/CityVehicleDrawContract.swift" "$draw/tests/VehicleDrawHostChecks.swift" -o "$tmp/draw-checks"
 "$tmp/draw-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/draw.json"
 stageFlags=();stageExtra=()
-if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls || "$mode" == --drawable-host || "$mode" == --drawable-negative-controls ]];then
+if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls || "$mode" == --drawable-host || "$mode" == --drawable-negative-controls || "$mode" == --live-host || "$mode" == --live-negative-controls ]];then
     stageFlags=(-D HIGHWAY_CITY_CHASE_VIEW -D HIGHWAY_CITY_CHASE_HOST_ONLY);stageExtra=("${chaseFiles[@]}")
 fi
 compile() {
@@ -116,7 +117,7 @@ node "$input/tests/generate-oracle.mjs" --check "$tmp/input.json"
 "$tmp/input-checks" "$tmp/input.json"
 compile "$tmp/checks" "$stage/CityPracticeStage.swift"
 run "$tmp/checks"
-if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls || "$mode" == --drawable-host || "$mode" == --drawable-negative-controls ]];then
+if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls || "$mode" == --drawable-host || "$mode" == --drawable-negative-controls || "$mode" == --live-host || "$mode" == --live-negative-controls ]];then
     # Real independent owner camera and shared material oracles on this
     # same source tree. No synthesized live atmosphere or source pose
     # fed to the stage's actual feedback owner.
@@ -148,7 +149,7 @@ if [[ "$mode" == --chase-host || "$mode" == --chase-negative-controls || "$mode"
       }
       mutateChase lostDisplayDelta 's/paired.camera.sample(displaySeconds:displaySeconds,resetView:resetView/paired.camera.sample(displaySeconds:0,resetView:resetView/' 'actual source difference'
       mutateChase lostFixedCut '/let actual=try owner.sample(session.snapshot,lease:session.lease,displaySeconds:displaySeconds,resetView:resetView)/,/return .init(stageFrame:frame,model:actual)/s/dropChasePresentation()/()/' 'switching back to Chase requires real cut'
-      mutateChase materialBeforeOwner '/private func withBoundChaseScene/,/private static func checkChaseView/{s/guard let joined=try paired.shared.withAccepted/let early=try CityStockTerrainUniforms(sourceUniform);guard let joined=try paired.shared.withAccepted/;s/let uniform=try CityStockTerrainUniforms(sourceUniform)/let uniform=early/;}' 'wrong-size joined frame inspected malformed material'
+      mutateChase materialBeforeOwner '/private func withBoundChaseScene/,/private static func checkChaseView/{s/guard let joined=try paired.shared.withAccepted/if case .legacy(let rows)=authority{_=try CityStockTerrainUniforms(rows)};guard let joined=try paired.shared.withAccepted/;}' 'wrong-size joined frame inspected malformed material'
     fi
 fi
 if [[ "$mode" == --negative-controls || "$mode" == --pose-negative-controls || "$mode" == --draw-negative-controls ]];then
@@ -200,6 +201,35 @@ if [[ "$mode" == --drawable-negative-controls ]];then
     mutateBatch prematureSample 's/if due>0,let sampleInput/if let sampleInput/' 'zero due never consumes actual touch sample'
     mutateBatch reentrantSampler '/if due>0,let sampleInput {/,/let batch=raw/{s/acceptingFrame=true/acceptingFrame=false/;}' 'eight native ticks consume one immutable input sample'
     mutateBatch foreignTerminal 's/guard receipt.identity==expected,result==nil/guard result==nil/' 'foreign old resource generation cannot terminal a new flight'
+fi
+if [[ "$mode" == --live-host || "$mode" == --live-negative-controls ]];then
+    # Generate the independent exact original live source tape, not any
+    # stage-derived expected values. Legacy and actual source owner unchanged.
+    node "$liveMaterial/tests/generate-live-material-oracle.mjs" "$tmp/session.json" "$tmp/chase.json" "$tmp/live.json" "$tmp/shared.json"
+    compileLive() {
+      "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+        -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
+        -D HIGHWAY_STOCK_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_STAGE_HOST_ONLY "${stageFlags[@]}" \
+        "${sourceFiles[@]}" "${visualFiles[@]}" "${stageExtra[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageLiveMaterialChecks.swift" -o "$1"
+    }
+    runLive() {
+      "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/live.json"
+    }
+    compileLive "$tmp/live-stage" "$stage/CityPracticeStage.swift"
+    runLive "$tmp/live-stage"
+    if [[ "$mode" == --live-negative-controls ]];then
+      mutateLive() {
+        name=$1;edit=$2;witness=$3
+        sed "$edit" "$stage/CityPracticeStage.swift" >"$tmp/$name.swift"; ! cmp -s "$stage/CityPracticeStage.swift" "$tmp/$name.swift"
+        compileLive "$tmp/$name" "$tmp/$name.swift"
+        if runLive "$tmp/$name" >"$tmp/$name.log" 2>&1;then echo "Unexpected actual live mutant green: $name" >&2;exit 1;fi
+        grep -Fq "$witness" "$tmp/$name.log" || { cat "$tmp/$name.log" >&2;exit 1; }
+        echo "CITY_STAGE_LIVE_MUTANT_REJECTED $name: $witness"
+      }
+      mutateLive lostLiveDelta 's/material.sample(view:joined,displaySeconds:dt)/material.sample(view:joined,displaySeconds:0)/' 'stage accepted live display interval exactly once'
+      mutateLive liveFallback 's/}catch{freeze(.paused(.materialUnavailable));throw error}/}catch{throw error}/' 'actual tick 401 material refusal paused'
+      mutateLive rawLaneLeak 's/guard chaseLane == nil || chaseLane==lane else/guard true else/' 'selected live stage cannot enter raw Chase lane'
+    fi
 fi
 # New lab does not activate any package/app/source target.
 root=$(CDPATH= cd -- "$stage/../../../.." && pwd)
