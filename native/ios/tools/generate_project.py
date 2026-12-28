@@ -31,7 +31,7 @@ def source_paths():
             # independently until the interactive target is qualified. Do not
             # silently link them into the existing recorded-replay product.
             if rel.parts[:3] == ("renderer", "scenery", "full") or rel.parts[:2] in (
-                ("renderer", "live"), ("core", "tuning"), ("platform", "input")
+                ("renderer", "live"), ("core", "tuning"), ("platform", "input"), ("platform", "stage")
             ):
                 continue
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(

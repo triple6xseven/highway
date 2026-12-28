@@ -33,6 +33,9 @@ final class ZxcLiveVehicleMetal {
         ZxcMaterialResource.opticalVertexCount * MemoryLayout<ZxcOpticVertex>.stride +
         ZxcMaterialResource.opticalIndexCount * MemoryLayout<UInt32>.stride
 
+    // Contact footprint from the exact already validated live geometry;
+    // no second static/fallback mesh or duplicate loader is needed.
+    let presentation: NativeVehiclePresentation
     private weak var projection: GroundedFullSceneProjection?
     private let opaquePipeline: MTLRenderPipelineState
     private let opticalPipeline: MTLRenderPipelineState
@@ -68,6 +71,14 @@ final class ZxcLiveVehicleMetal {
         }
         let mesh = try ZxcMaterialResource.load(baseURL: baseURL, sidecarURL: sidecarURL,
                                                 revision: asset.sourceRevision, vehicleID: asset.vehicle.id)
+        var low = SIMD3<Float>(repeating: .infinity), high = SIMD3<Float>(repeating: -.infinity)
+        func include(_ position: SIMD4<Float>) {
+            low = SIMD3(Swift.min(low.x, position.x), Swift.min(low.y, position.y), Swift.min(low.z, position.z))
+            high = SIMD3(Swift.max(high.x, position.x), Swift.max(high.y, position.y), Swift.max(high.z, position.z))
+        }
+        for vertex in mesh.opaqueVertices { include(vertex.position) }
+        for vertex in mesh.opticalVertices { include(vertex.position) }
+        presentation = try NativeVehiclePresentation(minimum: low, maximum: high, resource: .zxcMobile)
         self.projection = projection
 
         // Reuse the exact material entry points and depth/blending contract
