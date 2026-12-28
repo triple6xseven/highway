@@ -1,6 +1,13 @@
 import Foundation
-#if os(iOS) && canImport(Darwin) && canImport(Metal)
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+#if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+#if os(iOS) && canImport(Darwin) && canImport(Metal)
 import Metal
 #endif
 
@@ -319,7 +326,9 @@ enum NativePracticeDeviceSampler {
 final class NativePracticeLogStore: @unchecked Sendable {
     static let maxReportBytes=128*1024
     private struct Job:Sendable { let token:UUID;let report:NativePracticeReport }
-    private struct Archive:Encodable { let schemaVersion=1;let reports:[NativePracticeReport] }
+    static let maxArchiveBytes=2*maxReportBytes+1024
+    static let exportName="Highway-Native-Logs.json"
+    private struct Archive:Codable { let schemaVersion:Int;let reports:[NativePracticeReport] }
     private let folder:URL
     private let queue=DispatchQueue(label:"highway.native.practice.logs",qos:.utility)
     private let lock=NSLock()
@@ -348,10 +357,35 @@ final class NativePracticeLogStore: @unchecked Sendable {
         guard data.count<=limit else { throw Failure.invalidReport }
         return data
     }
-    private enum Failure:Error { case invalidReport,noReports }
+    private enum Failure:Error { case invalidReport,invalidDestination }
+    // Read a truly bounded regular file, even if somebody replaces it
+    // between looking up its size and opening it. Never follow a symlink.
+    private static func readBounded(_ file:URL,limit:Int)throws->Data {
+        let fd=file.path.withCString{open($0,O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK)}
+        guard fd>=0 else{throw Failure.invalidDestination}
+        let handle=FileHandle(fileDescriptor:fd,closeOnDealloc:true);defer{try? handle.close()}
+        var opened=stat()
+        guard fstat(fd,&opened)==0,(opened.st_mode & mode_t(S_IFMT))==mode_t(S_IFREG),
+              opened.st_size>0,opened.st_size<=limit else{throw Failure.invalidDestination}
+        let size=Int(opened.st_size)
+        var data=Data()
+        while data.count<=limit {
+            guard let part=try handle.read(upToCount:min(32*1024,limit+1-data.count)),!part.isEmpty else{break}
+            data.append(part)
+        }
+        // Confirm this path still names the actual regular file we read,
+        // not an intervening replacement or symbolic link.
+        var currentFile=stat()
+        guard data.count==size,data.count<=limit,
+              file.path.withCString({lstat($0,&currentFile)})==0,
+              (currentFile.st_mode & mode_t(S_IFMT))==mode_t(S_IFREG),
+              currentFile.st_dev==opened.st_dev,currentFile.st_ino==opened.st_ino,currentFile.st_size==opened.st_size else{
+            throw Failure.invalidReport
+        }
+        return data
+    }
     private func load(_ file:URL)->NativePracticeReport? {
-        guard let size=try? file.resourceValues(forKeys:[.fileSizeKey]).fileSize,size<=Self.maxReportBytes,size>0,
-              let data=try? Data(contentsOf:file),data.count<=Self.maxReportBytes,
+        guard let data=try? Self.readBounded(file,limit:Self.maxReportBytes),
               let report=try? JSONDecoder().decode(NativePracticeReport.self,from:data),report.valid else { return nil }
         return report
     }
@@ -385,69 +419,84 @@ final class NativePracticeLogStore: @unchecked Sendable {
             }
         }
     }
-    // Invoke only from a deliberate Export action. Queue behind pending
-    // checkpoints; re-encode typed reports, no arbitrary local file contents.
-    func export(to url:URL,completion:@escaping @Sendable (Bool)->Void) {
+    // Fixed destination only, private checkpoint directory is NEVER shared.
+    // Atomic replacement avoids accumulating files and exposes no temporary
+    // archive intentionally. The old visible archive survives a failure to
+    // write. A completed write is not a successful receipt until the real
+    // destination has been independently reopened and compared.
+    private static func documentURL(_ documents:URL)throws->URL {
+        guard documents.isFileURL,(try? FileManager.default.destinationOfSymbolicLink(atPath:documents.path))==nil else{throw Failure.invalidDestination}
+        try FileManager.default.createDirectory(at:documents,withIntermediateDirectories:true)
+        let root=documents.standardizedFileURL.resolvingSymlinksInPath()
+        guard (try? root.resourceValues(forKeys:[.isDirectoryKey]).isDirectory)==true else{throw Failure.invalidDestination}
+        let file=root.appendingPathComponent(exportName,isDirectory:false)
+        guard (try? FileManager.default.destinationOfSymbolicLink(atPath:file.path))==nil else{throw Failure.invalidDestination}
+        if FileManager.default.fileExists(atPath:file.path) {
+            guard (try? file.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile)==true else{throw Failure.invalidDestination}
+        }
+        return file
+    }
+    /// Real archive verification, used by the same export worker that
+    /// provides the user's normal HUD receipt. Exact readback bytes must
+    /// equal the typed sanitized archive, not just a successful write call.
+    /// Canonical re-encoding additionally excludes unknown/tampered fields.
+    static func verifyWrittenArchive(file:URL,expectedBytes:Data,owner:UUID)->NativePracticeExportReceipt? {
+        guard file.lastPathComponent==exportName,expectedBytes.count<=maxArchiveBytes,
+              let actual=try? readBounded(file,limit:maxArchiveBytes),actual==expectedBytes,
+              let archive=try? JSONDecoder().decode(Archive.self,from:actual),
+              archive.schemaVersion==1,(1...2).contains(archive.reports.count),archive.reports.allSatisfy({$0.valid}),
+              let canonical=try? encode(archive,limit:maxArchiveBytes),canonical==actual else{return nil}
+        #if canImport(CryptoKit)
+        let digest=SHA256.hash(data:actual).map{String(format:"%02x",$0)}.joined()
+        #else
+        // Linux host still performs exact byte equality + canonical typed
+        // re-encoding. Apple production additionally gives the SHA-256.
+        let digest:String?=nil
+        #endif
+        return .init(owner:owner,fileName:exportName,byteCount:actual.count,reportCount:archive.reports.count,
+                     stoppedCount:archive.reports.filter{$0.stopped}.count,sha256:digest)
+    }
+    // Invoke only from an explicit Export tap. All requests run on one
+    // serial queue behind pending checkpoints; no stale completion deletes
+    // or replaces a later file. Old owners may finish their deliberate
+    // request, but cannot publish a later controller's receipt.
+    func exportToDocuments(_ documents:URL,owner:UUID,completion:@escaping @Sendable (NativePracticeExportOutcome)->Void) {
         queue.async {
             let reports=[self.load(self.previous),self.load(self.current)].compactMap{$0}
             do {
-                guard !reports.isEmpty else { throw Failure.noReports }
-                try self.write(Self.encode(Archive(reports:reports),limit:2*Self.maxReportBytes+1024),to:url)
-                completion(true)
-            } catch { completion(false) }
+                guard !reports.isEmpty else {completion(.failed(.noReports));return}
+                let bytes=try Self.encode(Archive(schemaVersion:1,reports:reports),limit:Self.maxArchiveBytes)
+                let file=try Self.documentURL(documents)
+                try self.write(bytes,to:file)
+                #if os(iOS)
+                var location=file,values=URLResourceValues()
+                values.isExcludedFromBackup=true
+                try location.setResourceValues(values)
+                #endif
+                guard let receipt=Self.verifyWrittenArchive(file:file,expectedBytes:bytes,owner:owner) else{
+                    completion(.failed(.verification));return
+                }
+                completion(.verified(receipt))
+            } catch {completion(.failed(.write))}
         }
     }
 }
 
-/// The local export worker and UIKit's originating action-sheet dismissal
-/// complete independently. Admit presentation only in a stable, attached
-/// foreground presenter. Never turn a presentation attempt into success.
-/// UIKit is the authority for actual document-picker outcomes.
-enum NativePracticeShareGate {
-    enum Modal { case none, originatingAlert, unrelated }
-    enum Admission { case wait, present, fail }
-    static func admit(now:Double,deadline:Double,closing:Bool,attached:Bool,foreground:Bool,
-                      transitioning:Bool,modal:Modal)->Admission {
-        guard now.isFinite,deadline.isFinite,now<deadline,!closing,modal != .unrelated else { return .fail }
-        guard attached,foreground,!transitioning,modal == .none else { return .wait }
-        return .present
-    }
-    static func owns(_ owner:UUID,current:UUID?,closing:Bool)->Bool {
-        !closing && current==owner
-    }
-    // A supported system document picker may host its controls in a remote
-    // Files presentation, transferring active focus away from the calling
-    // scene. Observe the actual UIKit modal relationship/transition; this
-    // is only picker admission, NEVER evidence that a file was saved.
-    static func pickerObserved(ownerCurrent:Bool,hostOwned:Bool,relationship:Bool,completed:Bool,attached:Bool,stable:Bool)->Bool {
-        ownerCurrent && hostOwned && relationship && (completed || attached) && stable
-    }
-    enum FilesOutcome { case cancelled, saved, invalidSelection }
-    // Only the exact document-picker delegate callback for the current
-    // owner can confirm a user cancellation or Save. No UI/AX heuristic
-    // or presentation callback is allowed to claim an export outcome.
-    static func filesOutcome(ownerCurrent:Bool,pickerIdentity:Bool,cancelled:Bool,destinationCount:Int)->FilesOutcome? {
-        guard ownerCurrent,pickerIdentity else { return nil }
-        if cancelled { return destinationCount == 0 ? .cancelled:.invalidSelection }
-        return destinationCount == 1 ? .saved:.invalidSelection
+/// Process-local UI owner token is not part of any exported data. A receipt
+/// exists only if a real regular file was reopened, validated and matched
+/// byte-for-byte; mere request/presentation/filename existence is not success.
+struct NativePracticeExportReceipt:Equatable,Sendable {
+    let owner:UUID
+    let fileName:String
+    let byteCount,reportCount,stoppedCount:Int
+    let sha256:String?
+    fileprivate init(owner:UUID,fileName:String,byteCount:Int,reportCount:Int,stoppedCount:Int,sha256:String?) {
+        self.owner=owner;self.fileName=fileName;self.byteCount=byteCount;self.reportCount=reportCount
+        self.stoppedCount=stoppedCount;self.sha256=sha256
     }
 }
-
-
-/// Separate private path for each explicit export. UIKit may retain a URL
-/// from a retired controller; a new export must not replace that file, and
-/// stale owner completion must never delete the new one. The displayed file
-/// name is unchanged; the random directory is not serialized into the JSON.
-struct NativePracticeExportFile {
-    let owner:UUID
-    let directory,file:URL
-    init(root:URL,owner:UUID) {
-        self.owner=owner
-        directory=root.appendingPathComponent("HighwayNativeExport-"+owner.uuidString,isDirectory:true)
-        file=directory.appendingPathComponent("Highway-Native-Logs.json")
-    }
-    func cleanupDirectory(current:UUID?,closing:Bool,confirmed:Bool)->URL? {
-        guard confirmed,NativePracticeShareGate.owns(owner,current:current,closing:closing) else { return nil }
-        return directory
-    }
+enum NativePracticeExportFailure:Equatable,Sendable {case noReports,write,verification}
+enum NativePracticeExportOutcome:Equatable,Sendable {case verified(NativePracticeExportReceipt),failed(NativePracticeExportFailure)}
+enum NativePracticeExportGate {
+    static func owns(_ owner:UUID,current:UUID?,closing:Bool)->Bool {!closing && current==owner}
 }

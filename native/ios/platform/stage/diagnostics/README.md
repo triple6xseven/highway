@@ -13,15 +13,20 @@ network protocol, score or Web/PWA code is changed.
 2. Select **Start diagnostics** and deliberately Resume to collect an actual
    practice run. The button marks recording with “Logs •” and the accessible
    recording state. Capture is **off by default on every app launch**.
-3. Use **Logs → Stop diagnostics**, then **Logs → Export local logs**. The
-   local JSON is offered through the iOS Files destination picker. Choose a
-   location and Save, then open Files to share the saved JSON yourself. The
-   app does not upload, contact Cloudflare,
-   attach raw system logs, or select a service/recipient.
+3. Use **Logs → Stop diagnostics**, then **Logs → Export local logs**.
+   The app atomically writes and reopens its latest sanitized
+   `Highway-Native-Logs.json`. A successful **Logs ✓** shows a verified
+   receipt with counts and byte size in the ordinary Logs menu; its
+   accessibility value also contains the actual SHA-256. Open **Files →
+   Browse → On My iPhone → Highway Native Lab** to find that JSON, then
+   manually copy/share it yourself. A second Export replaces the latest
+   file; copy the earlier one elsewhere if you want to keep it. The app
+   does not choose a recipient, invoke a remote system share/destination
+   modal, automatically upload, contact Cloudflare, or use the clipboard.
 
 The diagnostics button is a fixed measured sibling HUD obstacle, not a
 driving target. It is hidden if its safe landscape rectangle is not verified.
-Capture start/stop, title changes and the Files picker do not move the
+Capture start/stop, title changes and the local export do not move the
 certified driving controls or re-enable a paused input owner.
 
 ## What the receipt actually contains
@@ -82,10 +87,25 @@ bounded report schema; malformed files are not attached.
 
 Each persisted report has a 128 KiB hard ceiling; the archive of at most two
 reports is capped at 257 KiB. File I/O is outside the frame callback.
-Export creates one private temporary JSON file only after explicit user
-action. The exact current Files picker Save or Cancel callback cleans up
-that request’s private copy. A failed presentation keeps local checkpoints.
-No personal data is requested.
+Export creates or atomically replaces exactly the fixed
+`Documents/Highway-Native-Logs.json` only after an explicit user action.
+The private checkpoints remain in Application Support and excluded from
+backup; the visible export is also marked excluded from backup. No other
+app data or checkpoints are copied into Documents. The normal replay
+target's Info.plist is unchanged; only the restricted Practice and
+PracticeUITest application targets select `PracticeInfo.plist` containing
+both true `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`.
+The actual running app checks those keys before claiming a visible export.
+
+The serial worker reopens the exact regular file (no symlink), imposes
+the same byte cap on reading, verifies byte equality to the sanitized
+typed archive, then decodes and canonically re-encodes it. Only this real
+readback produces a receipt (report/stopped counts, bytes and Apple
+CryptoKit SHA-256). A failed/no-report/late operation cannot publish a
+successful UI receipt or delete a newer export; private reports remain.
+A user can edit/copy/delete the previously exported JSON in Files; the
+in-app receipt describes the last completed verified write, not a promise
+that the file cannot subsequently be edited. No personal data is requested.
 
 ## Verification
 
@@ -93,15 +113,47 @@ No personal data is requested.
 compiles the actual optimized host model and tests cadence/active segments,
 invalid input, typed provenance and unknown values, resource cadence,
 bounded rings and all-capture counts, atomic checkpoint reopening with a
-previous session, coalescing, and corrupt-file exclusion. Optional
+previous session, coalescing, genuine successive typed Documents writes,
+exact readback/canonical tamper rejection, partial/oversized rejection,
+stale owner, no-report/failed destination preserving the earlier valid
+archive, symlink refusal, and corrupt-file exclusion. Optional
 `--ios-sdk` typechecks the actual iPhoneOS resource sampler on macOS/Xcode.
 The existing binding test independently checks real diagnostic callbacks
 and measured seven-control placement around the Logs obstacle.
 
 The separate actual UIKit XCUITest
 `testNativeDiagnosticsStartsStopsAndExports` checks landscape accessible
-button, Start/Stop and two real Files picker cancellations, each requiring
-the current document-picker delegate callback; no user destination is selected. Existing physical touch/mode-transition test is
-unchanged. Host tests and source syntax are not a physical iPhone test;
-actual SDK, Files picker presentation, resource availability and diagnostic overhead
-must still be checked in native/device qualification.
+button, two real Start/Stop captures and two independent actual verified
+export receipts on the ordinary app HUD and Logs menu. The second archive
+has both stopped reports and a different real SHA-256; no external Files
+UI automation, destination or network recipient. Existing physical
+touch/mode-transition test is unchanged. Host tests and source syntax
+are not a physical iPhone test; actual Apple SDK/device, Simulator
+accessibility, manual Files visibility, resource availability and
+diagnostic overhead still require qualification.
+
+
+On the isolated hosted Simulator **after both actual UI tests passed**, while
+it remains booted, independently inspect only the actual exported file:
+
+```sh
+bundle=io.github.triple6xseven.highway.nativeprototype
+data=$(xcrun simctl get_app_container "$udid" "$bundle" data)
+app=$(xcrun simctl get_app_container "$udid" "$bundle" app)
+xcrun simctl spawn "$udid" log show --style compact --last 25m \
+  --predicate 'subsystem == "io.github.triple6xseven.highway.nativeprototype" AND category == "diagnostic-export" AND eventMessage CONTAINS "NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED"' \
+  > "$receipt_log"
+python3 native/ios/platform/stage/diagnostics/tests/verify_simulator_documents.py \
+  "$data" "$app" "$receipt_log" --source "$SOURCE_SHA"
+```
+
+The independent verifier reads the actual installed simulator Info.plist and
+exact known Documents archive (no Application Support/private reports), rejects
+unexpected document files/unknown or malformed JSON fields, checks two stopped
+records and source/physics provenance, and compares actual byte size and
+SHA-256 against the distinct first and second real app/test receipt markers.
+The source stamp is intentionally null when the normal Simulator build is
+unstamped; the exact checkout identity is verified by the workflow itself.
+The staged device IPA's source-stamp gate remains separate. It emits only
+aggregate evidence, never raw report contents. A local host fixture does not
+substitute for this actual Simulator check or a manual iPhone Files test.
