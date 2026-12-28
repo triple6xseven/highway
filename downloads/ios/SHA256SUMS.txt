@@ -1,0 +1,2 @@
+9c25d65f8a7bc5a7f62cdfb0e05fced1260517aef34e056f5d69388b1c6e6238  Highway-Afterglow-WKWebView-2bb35b1-unsigned.ipa
+bd5b55f36f3c961e21a4167da3df7797cd148feb0504ecace70637268790863f  Highway-Native-Lab-ZXC-ad3e15b-unsigned.ipa
