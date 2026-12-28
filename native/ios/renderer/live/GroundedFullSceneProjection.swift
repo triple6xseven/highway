@@ -125,7 +125,11 @@ final class GroundedFullSceneProjection {
         guard q.vehicleID==GroundedZxcSportLab.vehicleID,q.handling==GroundedZxcSportLab.handling,
               q.tick==history.ticks,history.time==p.t,p.s==q.motion.s,p.lateral==q.motion.x,
               roll==p.relativeRoll,pitch==p.relativePitch,
-              q.suspension.airPitch==0,q.suspension.tumbleRoll==0,q.suspension.tumblePitch==0,
+              p.airPitch==q.suspension.airPitch,p.airY==(state.ride.crest?.airY ?? 0),
+              p.airborne==(state.ride.crest?.airborne ?? false),p.y==p.groundY+p.airY,
+              p.airY.isFinite,p.airY>=0,p.airPitch.isFinite,abs(p.airPitch)<=4,
+              (state.ride.crest != nil || (p.airY==0 && p.airPitch==0 && !p.airborne)),
+              q.suspension.tumbleRoll==0,q.suspension.tumblePitch==0,q.suspension.bankRate==0,q.suspension.endRate==0,
               p.x.isFinite,p.y.isFinite,p.z.isFinite,p.yaw.isFinite,p.roadHeading.isFinite,p.roadGrade.isFinite,
               p.speed.isFinite,p.t.isFinite,p.s.isFinite,p.lateral.isFinite,roll.isFinite,pitch.isFinite,travel.isFinite,brake.isFinite,
               (0...1).contains(brake),(-0.131...0.081).contains(travel),p.t>=0,p.speed>=0,
@@ -140,7 +144,14 @@ final class GroundedFullSceneProjection {
         // coverage as the actual full ribbon scope (0...2400m). A failure
         // cannot be repaired by an old replay frame, camera clamp or crop.
         let sceneView=try asset.prepare(camera:camera,station:p.s,drawableHeight:drawableHeight)
-        let chassis=NativeRendererMath.model(position:position,axes:ground)
+        // The entire chassis (including unsprung wheels) follows the real
+        // solvers' vertical coordinate and road-relative air pitch. Rotate
+        // about the local right axis once; sprung attitude remains separate.
+        // Do not feed air rotation into the chase's road-aligned axes.
+        let a=Float(p.airPitch), c=cos(a), s=sin(a)
+        let chassisAxes=a==0 ? ground : NativeRendererMath.Axes(right:ground.right,up:ground.up*c-ground.forward*s,
+                                               forward:ground.forward*c+ground.up*s)
+        let chassis=NativeRendererMath.model(position:position,axes:chassisAxes)
         let sprung=GroundedSceneProjection.sprung(chassis:chassis,pitch:Float(pitch),roll:Float(roll),travel:Float(travel))
         let pose=GroundedSceneFrame(phase:state.phase,committedTick:q.tick,time:p.t,station:p.s,lateral:p.lateral,
             speed:p.speed,worldYaw:yaw,position:position,camera:sceneView.camera,chassisModel:chassis,sprungModel:sprung,
