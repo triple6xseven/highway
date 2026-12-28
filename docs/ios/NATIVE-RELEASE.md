@@ -16,8 +16,15 @@ advanced source branch, or concurrent downloads commit prevents promotion.
 Independent native branches may diverge; the expected prior identity is
 explicit, and the incoming head must be newer and not an ancestor of it.
 
-The read-only jobs verify optimized native reverse behavior against the pinned
-web oracle, compile the explicit unsigned arm64 Practice IPA, and run
+New dispatches require the native crest/landing parity and full-scene Metal
+projection checks on the candidate source. These gates are mandatory; a
+candidate predating them is not admitted by the new workflow. An existing
+workflow run retains its previously pinned workflow and qualification.
+
+The read-only jobs verify optimized native reverse and crest/landing behavior
+against the pinned web oracle and execute the full-scene projection's actual
+macOS Metal render/readback (not CPU-only or SDK-only), compile the explicit
+unsigned arm64 Practice IPA, and run
 the selected real-gesture iPhone simulator XCTest in Release configuration,
 at the same immutable source revision. A failing or skipped test does not
 deploy. Its result bundle is retained for diagnosis. The write job runs the
@@ -28,7 +35,7 @@ new immutable version, native latest alias, updated checksums and ledger on
 unchanged. No release is created on GitHub Releases.
 
 The `ios-native` environment appears under GitHub Deployments when the publish
-job starts after both qualifications. GitHub associates that environment run
+job starts after all qualifications. GitHub associates that environment run
 with the workflow's main revision; the run name and public manifest identify
 the actual native source. The deployment succeeds only after the actual public
 download URLs, checksum manifest and index are verified:
