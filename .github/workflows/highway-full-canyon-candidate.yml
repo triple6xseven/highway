@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Native CPU old and full ribbon geometry
         run: sh native/ios/renderer/scenery/full/tests/verify-full-ribbon.sh
       - name: Not activated in current replay app
