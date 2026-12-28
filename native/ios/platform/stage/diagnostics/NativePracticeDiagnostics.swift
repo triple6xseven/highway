@@ -398,3 +398,21 @@ final class NativePracticeLogStore: @unchecked Sendable {
         }
     }
 }
+
+/// The local export worker and UIKit's originating action-sheet dismissal
+/// complete independently. Admit presentation only in a stable, attached
+/// foreground presenter. Never turn a presentation attempt into success.
+/// UIKit stays the authority for actual activity-controller attachment.
+enum NativePracticeShareGate {
+    enum Modal { case none, originatingAlert, unrelated }
+    enum Admission { case wait, present, fail }
+    static func admit(now:Double,deadline:Double,closing:Bool,attached:Bool,foreground:Bool,
+                      transitioning:Bool,modal:Modal)->Admission {
+        guard now.isFinite,deadline.isFinite,now<deadline,!closing,modal != .unrelated else { return .fail }
+        guard attached,foreground,!transitioning,modal == .none else { return .wait }
+        return .present
+    }
+    static func confirmed(completed:Bool,identity:Bool,attached:Bool,visible:Bool,stable:Bool)->Bool {
+        completed && identity && attached && visible && stable
+    }
+}
