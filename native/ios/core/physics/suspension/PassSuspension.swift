@@ -305,6 +305,77 @@ struct PassSuspension {
         return loss
     }
 
+    /// Current continuous-support endTouches for the actual pure-roll
+    /// Canyon branch (tumblePitch exists and is zero). The low side can
+    /// reach the road before the centreline vertical gap reaches zero.
+    func pureRollTouches(state p: PassSuspensionState, height: Double, closing: Double) throws -> Bool {
+        guard vehicleID == 31, mode.handling == .sport else { throw PassSuspensionError.unsupportedMode }
+        guard valid(p), p.tumblePitch == 0, p.endRate == 0 else { throw PassSuspensionError.invalidState }
+        guard height.isFinite, closing.isFinite else { throw PassSuspensionError.invalidInput }
+        if height <= 0 { return true }
+        if closing < 0 || p.tumbleRoll == 0 { return false }
+        return height + setup.cgHeight <= combinedLever(p).y
+    }
+
+    /// Pinned roll-contact.js: the smooth tyre/sill/shoulder/roof envelope.
+    /// A shared height and derivative are blended, not independently clamped.
+    private func bodySupport(angle a: Double, radius: Double) -> (height: Double, arm: Double) {
+        let sn = sin(a), cs = cos(a), extent = hypot(sn, 0.028), across = sn * cs / extent
+        let round = 0.072, half = 0.5 * setup.track
+        let tyre = half + 0.31 * radius - round, below = setup.cgHeight - round
+        let upper = setup.cgHeight - 2 * radius + round
+        let shoulder = half + 0.071 - round, shoulderY = setup.cgHeight - 0.76 + round
+        let roof = half * 0.74 - round, roofY = setup.cgHeight - 1.28 + round
+        var face = (height: tyre * extent + below * cs + round, arm: tyre * across - below * sn)
+        func contact(_ height: Double, _ arm: Double) {
+            let delta = height - face.height, band = 0.045
+            if delta <= -band { return }
+            if delta >= band { face = (height, arm); return }
+            let weight = (delta + band) / (2 * band)
+            face.height += band * weight * weight
+            face.arm += (arm - face.arm) * weight
+        }
+        contact(tyre * extent + upper * cs + round, tyre * across - upper * sn)
+        contact(shoulder * extent + shoulderY * cs + round, shoulder * across - shoulderY * sn)
+        contact(roof * extent + roofY * cs + round, roof * across - roofY * sn)
+        return face
+    }
+
+    /// Exact pure-roll ground contact AFTER sprung forces, but BEFORE road
+    /// tangent integration. The contact-point impulse changes both COM
+    /// body velocity and rigid roll rate. No new force, auto-righting,
+    /// visual roll or pose reset is introduced. Actual old/new support state
+    /// is retained by the existing suspension owner.
+    func pureRollBodyContact(state: inout PassSuspensionState, radius: Double,
+                             longitudinal u: Double, lateral w: Double, grip: Double,
+                             dt: Double = TickClock.stepSeconds) throws -> (u: Double, w: Double) {
+        guard vehicleID == 31, mode.handling == .sport else { throw PassSuspensionError.unsupportedMode }
+        guard valid(state), state.tumblePitch == 0, state.endRate == 0,
+              state.tumbleRoll != 0 || state.bankRate != 0 else { throw PassSuspensionError.invalidState }
+        guard validTick(dt), inRange(radius, 0.1, 1), bounded(u, 1000), bounded(w, 1000),
+              inRange(grip, 0, 1) else { throw PassSuspensionError.invalidInput }
+        var p = state
+        let a = p.tumbleRoll, face = bodySupport(angle:a, radius:radius)
+        let k = rollRadius2 + setup.cgHeight * setup.cgHeight + setup.track * setup.track * 0.25
+        let normal = Self.gravity * p.support, normalPart = 1 - tyreSupport(p)
+        let mu = 0.62 * (0.74 + 0.26 * clamp(grip, 0, 1))
+        let impulse = normal * normalPart * mu * dt
+        let slide = (w + face.height * p.bankRate) / (1 + face.height * face.height / k)
+        let speed = hypot(u, slide), keep = speed > 0 ? min(1, impulse / speed) : 0
+        let side = -keep * slide
+        let result = (u: u - keep * u, w: w + side)
+        let rateAfterFriction = p.bankRate + face.height * side / k
+        let facePace = a * (abs(a) < Double.pi / 2 ? rateAfterFriction : -rateAfterFriction)
+        let faceDamping = facePace <= 0 ? clamp((0.47 - min(abs(a), Double.pi - abs(a))) / 0.44, 0, 1) : 0
+        let damping = 0.55 + 1.15 * (1 - normalPart) + 6.7 * faceDamping
+        let rate = clamp((rateAfterFriction - normal * face.arm * dt / k) * max(0, 1 - dt * damping), -9, 9)
+        p.tumbleRoll = wrap(a + rate * dt); p.bankRate = rate
+        if abs(p.tumbleRoll) < 0.0015 && abs(rate) < 0.008 { p.tumbleRoll = 0; p.bankRate = 0 }
+        guard result.u.isFinite, result.w.isFinite else { throw PassSuspensionError.invalidState }
+        try commit(p, to: &state)
+        return result
+    }
+
     // Pure helpers used by the current path from air-chassis.js and
     // endwise.js; archived discontinuous support formulas are excluded.
     private func tyreSupport(_ p: PassSuspensionState) -> Double {
