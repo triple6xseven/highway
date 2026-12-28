@@ -1,5 +1,6 @@
 import Foundation
 import MetalKit
+import os
 import SwiftUI
 import UIKit
 
@@ -60,6 +61,9 @@ private final class StageController: UIViewController {
     private var hudTimer: Timer?
     private let route = UILabel(), vehicle = UILabel(), telemetry = UILabel(), mode = UILabel()
     private let issue = UILabel()
+    private var headingWidth: NSLayoutConstraint?
+    private var hudLayoutWitness = false
+    private let layoutLog = Logger(subsystem: "io.github.triple6xseven.highway.nativeprototype", category: "layout")
     private let playPause = UIButton(type: .system), restart = UIButton(type: .system)
     private var lastDecisecond = -1, lastKmh = -1
     private var preparedTitle = "Recorded run"
@@ -104,6 +108,35 @@ private final class StageController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateChromeInsets()
+        witnessLandscapeHUD()
+    }
+
+    // The title plate is not allowed to shrink to the shorter vehicle label
+    // when UIKit resolves two competing horizontal content-size priorities.
+    // Use measured intrinsic widths, not a hard-coded phone model size.
+    private func updateHeadingWidth() {
+        headingWidth?.constant = ceil(max(route.intrinsicContentSize.width,
+                                         vehicle.intrinsicContentSize.width)) + 22
+        view.setNeedsLayout()
+    }
+
+    // This receipt uses actual laid-out native controls. It is not a
+    // simulator screenshot assumption and is emitted at most once.
+    private func witnessLandscapeHUD() {
+        guard gate.prepared, !hudLayoutWitness, view.bounds.width > view.bounds.height,
+              route.bounds.width + 0.5 >= route.intrinsicContentSize.width,
+              vehicle.bounds.width + 0.5 >= vehicle.intrinsicContentSize.width,
+              !playPause.isHidden, !restart.isHidden else { return }
+        let safe = view.layoutMarginsGuide.layoutFrame.insetBy(dx: -1, dy: -1)
+        let controls: [UIView] = [route, vehicle, mode, telemetry, restart, playPause]
+        let boxes = controls.map { $0.convert($0.bounds, to: view) }
+        guard boxes.allSatisfy({ safe.contains($0) }),
+              boxes[4].width >= 43.5, boxes[4].height >= 43.5,
+              boxes[5].width >= 43.5, boxes[5].height >= 43.5,
+              !boxes[4].intersects(boxes[5]), !boxes[0].intersects(boxes[2]),
+              !boxes[3].intersects(boxes[4]) && !boxes[3].intersects(boxes[5]) else { return }
+        hudLayoutWitness = true
+        layoutLog.notice("NATIVE_HUD_LAYOUT_READY full_route=1 full_vehicle=1 touch_targets=44")
     }
 
     // The Metal surface fills the window. SwiftUI can present its UIKit child
@@ -198,6 +231,7 @@ private final class StageController: UIViewController {
             engine.onTelemetry = { seconds, speed in inbox.submit(seconds, speed) }
             route.text = asset.route.name
             vehicle.text = asset.vehicle.name
+            updateHeadingWidth()
             preparedTitle = "Offline · recorded playback"
             mode.text = preparedTitle
             issue.isHidden = true
@@ -299,6 +333,17 @@ private final class StageController: UIViewController {
         vehicle.text = "Downhill"
         telemetry.text = "0:00.0   ·   0 km/h"
         let heading = plate([route, vehicle]), badge = plate([mode]), metrics = plate([telemetry])
+        route.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        vehicle.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        route.adjustsFontSizeToFitWidth = true
+        vehicle.adjustsFontSizeToFitWidth = true
+        route.minimumScaleFactor = 0.8
+        vehicle.minimumScaleFactor = 0.8
+        let minTitle = heading.widthAnchor.constraint(greaterThanOrEqualToConstant: 0)
+        minTitle.priority = UILayoutPriority(999)
+        minTitle.isActive = true
+        headingWidth = minTitle
+        updateHeadingWidth()
         let actions = UIStackView(arrangedSubviews: [restart, playPause])
         actions.axis = .horizontal
         actions.spacing = 8

@@ -16,12 +16,15 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl status_bar "$udid" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
 xcrun simctl install "$udid" "$out/sim/HighwayNative.app"
 xcrun simctl launch --terminate-running-process "$udid" io.github.triple6xseven.highway.nativeprototype | tee "$out/launch.txt"
-marker='subsystem == "io.github.triple6xseven.highway.nativeprototype" AND eventMessage CONTAINS "NATIVE_SLICE_FRAME_READY vehicle=31"'
+marker='subsystem == "io.github.triple6xseven.highway.nativeprototype" AND (eventMessage CONTAINS "NATIVE_SLICE_FRAME_READY vehicle=31" OR eventMessage CONTAINS "NATIVE_HUD_LAYOUT_READY full_route=1 full_vehicle=1 touch_targets=44")'
 ok=0
 for attempt in $(seq 1 30); do
   xcrun simctl spawn "$udid" log show --style compact --last 3m --predicate "$marker" > "$out/frame-receipt.txt" 2>/dev/null || true
-  if grep -Fq 'NATIVE_SLICE_FRAME_READY vehicle=31' "$out/frame-receipt.txt"; then ok=1; break; fi
+  if grep -Fq 'NATIVE_SLICE_FRAME_READY vehicle=31' "$out/frame-receipt.txt" &&
+     grep -Fq 'NATIVE_HUD_LAYOUT_READY full_route=1 full_vehicle=1 touch_targets=44' "$out/frame-receipt.txt"; then
+    ok=1; break
+  fi
   sleep 2
 done
 xcrun simctl io "$udid" screenshot "$out/native-simulator.png"
-test "$ok" = 1 || { echo "No verified Metal frame completed. Simulator smoke failed; see screenshot." >&2; exit 1; }
+test "$ok" = 1 || { echo "No verified Metal frame and full-size HUD receipt. Simulator smoke failed; see screenshot." >&2; exit 1; }

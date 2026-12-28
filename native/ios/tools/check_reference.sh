@@ -20,3 +20,5 @@ swiftc -swift-version 5 -parse-as-library native/ios/platform/PlaybackGate.swift
 "$tmp/platform-gate"
 swiftc -swift-version 5 -parse-as-library native/ios/core/SliceAsset.swift native/ios/renderer/NativeRendererMath.swift native/ios/renderer/MetalGeometry.swift native/ios/renderer/tests/RendererChecks.swift -o "$tmp/renderer-checks"
 "$tmp/renderer-checks" native/ios/core/Fixtures/Slice.json native/ios/renderer/assets/Kaido.json native/ios/core/Fixtures/ZxcSlice.json native/ios/renderer/assets/ZxcMobile.json
+swiftc -swift-version 5 -parse-as-library native/ios/platform/diagnostics/NativeFrameDiagnostics.swift native/ios/platform/diagnostics/NativeDeviceReadings.swift native/ios/platform/diagnostics/tests/DiagnosticsChecks.swift -o "$tmp/diagnostics-checks"
+"$tmp/diagnostics-checks"
