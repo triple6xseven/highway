@@ -68,7 +68,11 @@ jobs:
                       native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh \
                       native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh \
                       native/ios/tools/stamp_native_source.py \
-                      native/ios/tools/test_stamp_native_source.py; do
+                      native/ios/tools/test_stamp_native_source.py \
+                      native/ios/tools/test_native_app_icon.py \
+                      native/ios/tools/test_native_icon_bundle.py \
+                      native/ios/tools/verify_native_icon_bundle.py \
+                      native/ios/platform/assets/NativeAppIcon.xcassets/AppIcon.appiconset/AppIcon.png; do
             if ! git cat-file -e "$SOURCE_SHA:$gate"; then
               echo "Required native release gate missing: $gate" >&2
               exit 1
@@ -123,6 +127,8 @@ jobs:
           bash native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh
           bash native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh
           PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_stamp_native_source.py
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_native_app_icon.py
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_native_icon_bundle.py
       - name: Install pinned source dependencies for native scene oracle
         run: npm ci
       - name: Confirm macOS Metal compiler
@@ -167,7 +173,9 @@ jobs:
 
   ui:
     needs: identity
-    runs-on: macos-15
+    # The previous exact run was cancelled after 15 min without an ARM
+    # runner. Keep the two real UI tests on the available Intel pool.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
@@ -183,6 +191,15 @@ jobs:
           python3 native/ios/tools/generate_project.py --restricted-practice --check
           python3 native/ios/tools/generate_project.py --practice-ui-tests --check
           xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
+      - name: Confirm simulator Metal compiler on the Intel runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! xcrun --sdk iphonesimulator metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphonesimulator metal --version
+          fi
       - name: Actual iPhone simulator touch, mode transitions and diagnostic export (Release)
         shell: bash
         run: |
