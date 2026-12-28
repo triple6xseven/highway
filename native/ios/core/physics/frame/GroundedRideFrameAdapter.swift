@@ -23,9 +23,15 @@ enum GroundedFrameTerminal: Equatable {
 
 enum GroundedFrameDisposition: Equatable {
     case baseline, idle, waiting, advanced, ignored, interrupted, terminal
+    // Same eligible owner; missed scheduler interval, no sampled command or ticks.
+    case schedulerGap
 }
 
-enum GroundedFrameError: Error, Equatable { case invalidPose, inactiveOwner }
+enum GroundedForwardGapPolicy: Equatable {
+    case interrupt, discardForegroundInterval
+}
+
+enum GroundedFrameError: Error, Equatable { case invalidPose, inactiveOwner, unsupportedGapPolicy }
 
 /// Renderer-independent projection of the last committed ride state.
 /// X right at the start, Y up, forward -Z. World
@@ -77,6 +83,7 @@ struct GroundedRideFrameState: Equatable {
     let foreground, focused: Bool
     let interruption: GroundedFrameInterruption?
     let interruptions: Int
+    let discardedForegroundGaps: Int
     let terminal: GroundedFrameTerminal?
     // Diagnostic only; not a pose interpolation input or a game timer.
     let fractionalTicks: Double
@@ -92,6 +99,8 @@ struct GroundedRideFrame: Equatable {
     let disposition: GroundedFrameDisposition
     let scheduledTicks, attemptedTicks, committedTicks: Int
     let command: NativeArrowCommand?
+    // Diagnostic only, populated for a discarded eligible forward interval.
+    let discardedGapSeconds: Double?
 }
 
 /// Development-only owner of one admitted stock, clear, standalone Canyon
@@ -105,7 +114,9 @@ final class GroundedRideFrameAdapter {
     private let allowsPracticeBacking: Bool
     private let allowsPracticeFlight: Bool
     private let allowsPracticePureRoll: Bool
+    private let referenceTrig: PassReferenceTrig
     private let configuration: GroundedPassConfiguration
+    private let foregroundGapPolicy: GroundedForwardGapPolicy
     private let route: CanyonPassRoute
     private var ride: GroundedCanyonRide
     private var input = LandscapeArrowInput()
@@ -115,6 +126,7 @@ final class GroundedRideFrameAdapter {
     private var pose: GroundedRidePose
     private var foreground = true, focused = true
     private var interruption: GroundedFrameInterruption?
+    private var discardedForegroundGaps = 0
     private var terminal: GroundedFrameTerminal?
     private(set) var frameLease: GroundedFrameLease?
 
@@ -127,18 +139,34 @@ final class GroundedRideFrameAdapter {
                            gasLockProgress: input.gasLockProgress, liveCount: input.liveCount),
               ride: ride.snapshot, foreground: foreground, focused: focused,
               interruption: interruption, interruptions: clock.interruptions,
+              discardedForegroundGaps: discardedForegroundGaps,
               terminal: terminal, fractionalTicks: clock.remainder)
     }
 
-    init(vehicleID: Int, configuration: GroundedPassConfiguration, allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false, allowsPracticePureRoll: Bool = false) throws {
+    init(vehicleID: Int, configuration: GroundedPassConfiguration, allowsPracticeBacking: Bool = false,
+         allowsPracticeFlight: Bool = false, allowsPracticePureRoll: Bool = false,
+         foregroundGapPolicy: GroundedForwardGapPolicy = .interrupt, referenceTrig: PassReferenceTrig = .platform) throws {
+        // The default stays strict. Admit dropped foreground time only in
+        // the explicitly chosen, fixed offline ZXC Sport practice context.
+        // GroundedPassConfiguration already enforces stock standalone-pass.
+        if foregroundGapPolicy == .discardForegroundInterval {
+            guard vehicleID == 31, configuration.handling == .sport,
+                  configuration.practice, configuration.resolvedRailHistory,
+                  configuration.assistMode.speedAssist == 1, configuration.assistMode.lockAssist == 1,
+                  configuration.assistMode.counterAssist == 1 else {
+                throw GroundedFrameError.unsupportedGapPolicy
+            }
+        }
         // Construct both against the same typed mode; do not silently
         // replace an invalid/unsupported requested configuration.
-        let route = try CanyonPassRoute(mode: configuration.drivetrainMode)
-        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
+        let route = try CanyonPassRoute(mode: configuration.drivetrainMode, referenceTrig: referenceTrig)
+        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll, referenceTrig: referenceTrig)
         let pose = try GroundedRidePose(route: route, snapshot: ride.snapshot)
         self.allowsPracticeBacking = allowsPracticeBacking
         self.allowsPracticeFlight = allowsPracticeFlight
         self.allowsPracticePureRoll = allowsPracticePureRoll
+        self.referenceTrig = referenceTrig
+        self.foregroundGapPolicy = foregroundGapPolicy
         self.configuration = configuration; self.route = route
         self.ride = ride; self.pose = pose
         input.beginRide(); frameLease = GroundedFrameLease()
@@ -217,11 +245,11 @@ final class GroundedRideFrameAdapter {
     /// Leaving this owner is permanent; create another owner explicitly.
     func reset() throws {
         guard phase != .inactive else { throw GroundedFrameError.inactiveOwner }
-        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
+        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll, referenceTrig: referenceTrig)
         let nextPose = try GroundedRidePose(route: route, snapshot: next.snapshot)
         let canDrive = foreground && focused && (phase == .driving || phase == .terminal)
         ride = next; pose = nextPose; terminal = nil; interruption = nil
-        discardFrameTime(); clock = TickClock()
+        discardFrameTime(); clock = TickClock(); discardedForegroundGaps = 0
         // Keep the SAME reducer instance so serial receipts from previous
         // rides cannot become valid again after the reset.
         input.beginRide()
@@ -236,9 +264,10 @@ final class GroundedRideFrameAdapter {
 
     private func result(_ disposition: GroundedFrameDisposition, scheduled: Int = 0,
                         attempted: Int = 0, committed: Int = 0,
-                        command: NativeArrowCommand? = nil) -> GroundedRideFrame {
+                        command: NativeArrowCommand? = nil, discardedGapSeconds: Double? = nil) -> GroundedRideFrame {
         .init(state: snapshot, disposition: disposition, scheduledTicks: scheduled,
-              attemptedTicks: attempted, committedTicks: committed, command: command)
+              attemptedTicks: attempted, committedTicks: committed, command: command,
+              discardedGapSeconds: discardedGapSeconds)
     }
 
     private func interrupt(_ reason: GroundedFrameInterruption) -> GroundedRideFrame {
@@ -259,8 +288,9 @@ final class GroundedRideFrameAdapter {
     /// dt. First frame of every lease establishes baseline only. A stale
     /// lease does NOTHING, even if its timestamp is invalid or far ahead.
     /// Exact TickClock admits at most 60 steps from a single valid interval.
-    /// An actual >0.5 s gap, backwards/non-finite timestamp interrupts and
-    /// discards all pending time. No compressed simulation or silent skip.
+    /// Invalid or backwards time always interrupts. The strict default also
+    /// interrupts a >0.5 s gap. Restricted offline practice may explicitly
+    /// discard a finite forward interval on the same eligible driving lease.
     func frame(at monotonicSeconds: Double, lease: GroundedFrameLease) -> GroundedRideFrame {
         guard accepts(lease) else { return result(.ignored) }
         guard monotonicSeconds.isFinite, monotonicSeconds >= 0,
@@ -273,6 +303,18 @@ final class GroundedRideFrameAdapter {
         let elapsed = monotonicSeconds - last
         let due = clock.add(elapsed)
         guard due >= 0 else {
+            if foregroundGapPolicy == .discardForegroundInterval,
+               elapsed.isFinite, elapsed > Self.maxDeltaSeconds {
+                // Narrow policy adapted from the other-owner 3ff52b7 design.
+                // accepts(lease) and timestamp validation already proved the
+                // same live foreground/focused owner. TickClock has cleared
+                // fractional debt and counted the discontinuity exactly once.
+                // Preserve genuine held/cancel/release receipts and deliberate
+                // latch; no sample, physics step, resume, or replacement lease.
+                lastTimestamp = monotonicSeconds
+                discardedForegroundGaps += 1
+                return result(.schedulerGap, discardedGapSeconds: elapsed)
+            }
             return interrupt(elapsed < 0 ? .reversedTimestamp : .longInterval)
         }
         lastTimestamp = monotonicSeconds
