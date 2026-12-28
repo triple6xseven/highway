@@ -32,6 +32,8 @@ class BundleIconTests(unittest.TestCase):
         self.assertEqual(verify(self.app), [(120,120)])
         (self.app / 'AppIcon60x60@2x.png').unlink()
         self.assertEqual(verify(self.app, lambda _: [{'Name': 'AppIcon', 'PixelWidth': 1024, 'PixelHeight':1024}]), [])
+        self.primary["CFBundleIconFiles"] = ["AppIcon"]; self.plist()
+        self.assertEqual(verify(self.app, lambda _: [{"Name": "AppIcon", "PixelWidth": 1024, "PixelHeight": 1024}]), [])
 
     def test_reject_blank_wrong_and_missing(self):
         with self.assertRaises(ValueError):

@@ -47,7 +47,7 @@ def verify(app: Path, read_catalog=None):
     primary = p.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {})
     require(primary.get('CFBundleIconName') == 'AppIcon', 'Missing compiled primary AppIcon')
     stems = primary.get('CFBundleIconFiles', [])
-    require(isinstance(stems, list) and all(isinstance(s, str) and re.fullmatch(r'AppIcon[A-Za-z0-9.@_-]+', s) for s in stems),
+    require(isinstance(stems, list) and all(isinstance(s, str) and re.fullmatch(r'AppIcon(?:[A-Za-z0-9.@_-]+)?', s) for s in stems),
             'Unexpected compiled icon file names')
     car = app / 'Assets.car'
     require(car.is_file() and not car.is_symlink() and car.stat().st_size > 64, 'Missing compiled asset catalog')
