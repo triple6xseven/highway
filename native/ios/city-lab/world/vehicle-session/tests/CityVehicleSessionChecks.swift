@@ -19,20 +19,33 @@ private struct TrafficMark:Decodable{let id:Int,value:Double}
 private struct TrafficCache:Decodable{let time,x,z:Double?;let ids:[Int]}
 private struct TrafficHistory:Decodable{let clock,until:Double,combo,reward,serial,destroyed:Int;let bursts:[TrafficBurst],last,hiddenUntil,parkedUntil:[TrafficMark];let cache:TrafficCache}
 private struct TrafficStage:Decodable{let input:CityTrafficVehicleBody,previousX,previousZ,clock:Double,output:CityTrafficVehicleBody,history:TrafficHistory;let outerComboReset:Bool}
+private struct GreenHistory:Decodable{
+    let clock,until:Double,count:Int,stop,warp:Int?,armed:Bool,across:Bool?,at:Double?
+    func matches(_ h:CityGreenStartHistory)->Bool{
+        h.clock==clock&&h.count==count&&h.stop==stop&&h.armed==armed&&h.until==until&&h.warp==warp&&h.across==across&&h.at==at
+    }
+}
+private struct GreenStage:Decodable{let input:CityGreenStartInput,clock:Double,warp:Int,history:GreenHistory,tank:Double,empty:Bool}
+private struct GreenJunction:Decodable{let x,z:Int,delay:Double}
+private struct GreenPhase:Decodable{let time,delay:Double,across:Bool,state:Int}
+private struct GreenDirectRow:Decodable{let input:CityGreenStartInput,history:GreenHistory,tank:Double,empty:Bool}
+private struct GreenDirectTrace:Decodable{let name:String,rows:[GreenDirectRow]}
+private struct GreenWitnesses:Decodable{let junctions:[GreenJunction],phases:[GreenPhase],traces:[GreenDirectTrace]}
 private struct Expected:Decodable{
     let ticks:Int,pose:CityMotionPose,ground:Floor,controls:CityControlsState,tyres:CityTyreState,ax,ay:Double,forces:PassTireForces?,patch:Patch,source:Source,wallHistory:CityWallHistory
     let streetHistory:StreetHistory?
     let trafficHistory:TrafficHistory?
     let closePasses:Int?
+    let greenStartHistory:GreenHistory?
 }
 private struct WallCenter:Decodable{let x,z,altitude:Double}
-private struct Row:Decodable{let command:PassAssistCommand,expected:Expected;let wallIDs:[Int]?,resampled:Floor?,different:Bool?,preWall:WallCenter?;let streetIDs,streetAttempts:[Int]?,preStreet:CityStreetVehicleBody?;let trafficStage:TrafficStage?}
+private struct Row:Decodable{let command:PassAssistCommand,expected:Expected;let wallIDs:[Int]?,resampled:Floor?,different:Bool?,preWall:WallCenter?;let streetIDs,streetAttempts:[Int]?,preStreet:CityStreetVehicleBody?;let trafficStage:TrafficStage?;let greenStage:GreenStage?}
 private struct Blocked:Decodable{let tick:Int,command:PassAssistCommand,reason:String,site:Int?,sourceAirborne:Bool,sourceRidge,sourceStreetHits,wallCandidates:Int,burn:Double;let wallIDs:[Int]?,sourceBankRate,sourceEndRate:Double?}
 private struct Trace:Decodable{let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?}
 private struct Probe:Decodable{let x,z,altitude,v,azimuth:Double,id:Int?}
 private struct WestProbe:Decodable{let x,z,altitude,curb:Double;let floor:Floor}
 private struct TrafficBoundary:Decodable{let tick,destroyed,reward,trafficArray,roadPulse:Int,roadSound:Bool,x,z,roadKick:Double}
-private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String];let westProbes:[WestProbe]?;let trafficBoundary:TrafficBoundary?}
+private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String];let westProbes:[WestProbe]?;let trafficBoundary:TrafficBoundary?;let greenWitnesses:GreenWitnesses?}
 private struct ErrorCounts{
     var pose=0.0,ground=0.0,controls=0.0,tyres=0.0,forces=0.0,wall=0.0,traffic=0.0,comparisons=0,exact=0,streetEvents=0,streetZeroWords=0,trafficEvents=0,trafficZeroWords=0,trafficStateWords=0,trafficNumbers=0,trafficExact=0
     mutating func numbers(_ got:[Double],_ want:[Double],_ label:String,stage:WritableKeyPath<ErrorCounts,Double>)throws{
@@ -42,7 +55,7 @@ private struct ErrorCounts{
             self[keyPath:stage]=max(self[keyPath:stage],e);comparisons+=1;if a==b{exact+=1}
         }
     }
-    mutating func compare(_ got:CitySessionSnapshot,_ want:Expected,_ label:String,tower:Bool=false,localStreet:Bool=false,localTraffic:Bool=false)throws{
+    mutating func compare(_ got:CitySessionSnapshot,_ want:Expected,_ label:String,tower:Bool=false,localStreet:Bool=false,localTraffic:Bool=false,localGreen:Bool=false)throws{
         let a=got.pose,b=want.pose,p=a.body,q=b.body
         try require(got.ticks==want.ticks,aLabel(label,"ticks"))
         try require(a.time==b.time && got.patch.time==want.patch.time,aLabel(label,"original cumulative clock"))
@@ -91,6 +104,11 @@ private struct ErrorCounts{
             try require(got.closePasses==passes&&got.closePasses==h.serial&&h.destroyed==want.source.trafficDestroyed&&h.serial==want.source.trafficScored,label+" source traffic close-pass/NPC counters")
             try trafficHistory(h,k,label)
         }else{try require(got.trafficHistory==nil&&got.closePasses==0,label+" legacy omitted-traffic default changed")}
+        if localGreen{
+            guard let actual=got.greenStartHistory,let expected=want.greenStartHistory else{throw Fail(label+" missing GreenStart history")}
+            try require(expected.matches(actual),label+" exact GreenStart history \(actual) != \(expected)")
+            try require(c.tank==d.tank&&c.empty==d.empty,label+" exact post-GreenStart tank/empty \(c.tank) != \(d.tank)")
+        }else{try require(got.greenStartHistory==nil,label+" legacy omitted-green default changed")}
     }
     private mutating func trafficHistory(_ h:CityTrafficHistory,_ k:TrafficHistory,_ label:String)throws{
         try require(h.clock==k.clock&&h.until==k.until&&h.combo==k.combo&&h.reward==k.reward&&h.serial==k.serial&&h.destroyed==k.destroyed,label+" exact source traffic clock/reward/destruction counts \(h.destroyed)/\(h.serial) != \(k.destroyed)/\(k.serial)")
@@ -125,10 +143,11 @@ private struct ErrorCounts{
     @MainActor static func main(){do{try checks()}catch{print("FAIL: \(error)");exit(1)}}
     @MainActor static func checks()throws{
         let a=CommandLine.arguments
-        let west=a.count>3 && a[3]=="--west",traffic=a.count>3 && a[3]=="--traffic"
-        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:(west||traffic) ? .qualifiedWest:.legacyFour)
+        let west=a.count>3 && a[3]=="--west",green=a.count>3 && a[3]=="--green-start",traffic=a.count>3 && a[3]=="--traffic"
+        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:(west||traffic||green) ? .qualifiedWest:.legacyFour)
         let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])))
         try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"original source identity")
+        if green{try greenChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if traffic{try trafficChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if west{try westChecks(archive:archive,oracle:oracle,data:Data(contentsOf:URL(fileURLWithPath:a[1])),legacyData:Data(contentsOf:URL(fileURLWithPath:a[4])));return}
         if a.count>3 && a[3]=="--tower"{try towerChecks(archive:archive,oracle:oracle);return}
@@ -526,6 +545,174 @@ private struct ErrorCounts{
         print("\(count) original raw City west ticks; \(seams) physical seam crossings, \(changes) live window replacements, \(missing) actual missing-tile rollback/retry, \(knocks) local contacts, \(projections) wall projections, \(impacts) impacts, \(corrected) retained selected floor differences, \(reverses) reverse, \(curb) curb; \(probes.count) source floor/curb samples exactly matched (\(roof) solid, \(curbSamples) nonzero curb)")
         print("\(errors.comparisons) original source physical comparisons, \(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres \(errors.tyres), force \(errors.forces), wall \(errors.wall); \(errors.streetEvents) exact ordered street events, \(errors.streetZeroWords) signed zero words, patch/clock exact")
         print("Host tick CPU p50/p95 \(percentile(times,0.5))/\(percentile(times,0.95)) ms n=\(times.count); admission p50/p95 \(percentile(admissionTimes,0.5))/\(percentile(admissionTimes,0.95)) ms n=\(admissionTimes.count), decoded height payload 26896 B, overlapping replacement peak 40344 B, no physical iPhone claim")
+    }
+
+    @MainActor private static func greenChecks(archive:CityTileArchive,oracle:Oracle,registry:CityTrafficRegistry,legacyData:Data)throws{
+        let reference=PassReferenceTrig.node24LinuxX64,east=CityTileGrid.scopeIDs,west=[169,170,187,188],traffic=CitySessionTrafficPolicy.qualifiedLocal(registry)
+        let policy=CitySessionGreenStartPolicy.qualifiedLocalStock
+        guard let witnesses=oracle.greenWitnesses else{throw Fail("missing actual source GreenStart direct witnesses")}
+        let kernel=try CityGreenStartKernel(referenceTrig:reference,warp:1)
+        try require(CityGreenStartKernel.sourceRevision==oracle.sourceRevision&&CityGreenStartKernel.sourceTree==oracle.sourceTree,"exact fixed source identity")
+        try require(CityGreenStartKernel.junctions.count==22&&witnesses.junctions.count==22,"entire original immutable junction table")
+        for (a,b) in zip(CityGreenStartKernel.junctions,witnesses.junctions){
+            try require(a.x==b.x&&a.z==b.z&&a.delay.bitPattern==b.delay.bitPattern,"exact source junction delay/identity \(a) vs \(b)")
+        }
+        for (i,p) in witnesses.phases.enumerated(){
+            try require(CityGreenStartKernel.signalAt(p.time,delay:p.delay,across:p.across).rawValue==p.state,"original signal phase boundary \(i)/\(p.time)/\(p.delay)/\(p.across)")
+        }
+        var directCount=0,directRewards=0,directTimes=[Double]()
+        for trace in witnesses.traces{
+            var history=CityGreenStartHistory()
+            for (i,row) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1),now=history.clock+CityGreenStartKernel.dt,begin=DispatchTime.now().uptimeNanoseconds
+                // Pure input-component trials: deliberately chosen inputs,
+                // real source state follows from those inputs alone. These
+                // are not advertised as driven trajectories.
+                let next=try kernel.candidate(row.input,history:history,clock:now)
+                directTimes.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)
+                try require(row.history.matches(next.history),label+" exact original direct history \(next.history) vs \(row.history)")
+                try require(next.tank.bitPattern==row.tank.bitPattern&&next.empty==row.empty,label+" exact direct source reward/tank/empty")
+                directCount+=1;directRewards+=next.history.count-history.count;history=next.history
+            }
+        }
+        try require(directCount==8255&&directRewards==4&&witnesses.phases.count==2376,"missing exact original direct sequence/phase branches")
+        for scope in [CityVehicleSupportScope.otherVehicle,.otherPreset,.prototype,.ridge,.online,.adrenaline,.looseTrail]{
+            do{_=try CityGreenStartKernel(scope:scope,referenceTrig:reference,warp:1);throw Fail("foreign GreenStart scope admitted \(scope)")}
+            catch CityGreenStartError.unsupportedScope{}
+        }
+        do{_=try CityGreenStartKernel(referenceTrig:.platform,warp:1);throw Fail("platform math silently enabled") }catch CityGreenStartError.unsupportedScope{}
+        do{_=try CityGreenStartKernel(referenceTrig:reference,warp:2);throw Fail("unqualified warp enabled") }catch CityGreenStartError.unsupportedScope{}
+        let fresh=CityGreenStartHistory(),input=witnesses.traces[0].rows[0].input,dt=CityGreenStartKernel.dt
+        let first=try kernel.candidate(input,history:fresh,clock:dt)
+        for t in [0,dt*2,Double.nan,Double.infinity]{
+            do{_=try kernel.candidate(input,history:fresh,clock:t);throw Fail("invalid stage clock \(t)") }catch CityGreenStartError.invalidClock{}
+        }
+        do{_=try kernel.candidate(input,history:first.history,clock:dt);throw Fail("duplicate committed stage clock") }catch CityGreenStartError.invalidClock{}
+        do{_=try kernel.candidate(input,history:fresh,clock:dt,dt:1.0/60);throw Fail("variable direct dt") }catch CityGreenStartError.invalidClock{}
+        for (x,z,azimuth,v,tank) in [(200.0,138.0,0.0,0.0,0.5),(Double.nan,138,0,0,0.5),(0,138,4,0,0.5),(0,138,0,-0.01,0.5),(0,138,0,0,1.001)]{
+            let bad=CityGreenStartInput(x:x,z:z,azimuth:azimuth,v:v,reverse:false,airborne:false,boost:0,brake:0,tank:tank,empty:false)
+            do{_=try kernel.candidate(bad,history:fresh,clock:dt);throw Fail("invalid direct input admitted") }catch CityGreenStartError.invalidInput{}
+        }
+        try require(try kernel.candidate(input,history:fresh,clock:dt)==first,"failed pure source candidate changed initial history")
+        // Historical policy is explicitly still absent by default; new
+        // source travel starts need the separate stage authority.
+        let legacy=try CityTileArchive(data:legacyData),old=try CityVehicleSession(archive:legacy)
+        try require(old.snapshot.greenStartHistory==nil,"legacy default active")
+        let prior=try CityVehicleSession(archive:archive,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:traffic)
+        try require(prior.snapshot.greenStartHistory==nil,"X21 traffic policy implicitly enabled GreenStart")
+        do{_=try CityVehicleSession(archive:archive,start:.signalNorth,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:traffic);throw Fail("new source start without GreenStart authority") }catch CityGreenStartError.unsupportedScope{}
+        do{_=try CityVehicleSession(archive:archive,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,greenStartPolicy:policy);throw Fail("stage without authenticated traffic clock") }catch CityGreenStartError.unsupportedScope{}
+        do{_=try CityVehicleSession(archive:archive,referenceTrig:reference,trafficPolicy:traffic,greenStartPolicy:policy);throw Fail("stage without qualified wall source owner") }catch CityGreenStartError.unsupportedScope{}
+        do{_=try CityVehicleSession(archive:legacy,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,greenStartPolicy:policy);throw Fail("legacy world enabled reward scope") }catch CityGreenStartError.unsupportedScope{}
+        func owner(_ start:CitySessionStart,_ tiles:[Int],street:CitySessionStreetPolicy = .qualifiedLocalProps)throws->CityVehicleSession{
+            try CityVehicleSession(archive:archive,start:start,tiles:tiles,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:street,trafficPolicy:traffic,greenStartPolicy:policy)
+        }
+        func frozen(_ s:CityVehicleSession,_ a:CitySessionSnapshot,_ label:String)throws{
+            try require(s.snapshot==a&&s.wheelHistory(lease:s.lease)==a.patch&&s.trafficHistory(lease:s.lease)==a.trafficHistory&&s.streetHistory(lease:s.lease)==a.streetHistory&&s.greenStartHistory(lease:s.lease)==a.greenStartHistory,label+" partial wheel/terrain/traffic/street/green/time/fuel commit")
+        }
+        var errors=ErrorCounts(),count=0,rewards=0,trafficPasses=0,npc=0,knocks=0,refused=0,acquired=0,armed=0,cooldown=0,missing=0,seams=0
+        var times=[Double](),rewardTimes=[Double]()
+        for trace in oracle.traces{
+            let tiles=trace.start == .trafficOncomingPass ? west:east
+            let session=try owner(trace.start,tiles),lease=session.lease
+            let retry=trace.name=="green-north-reward" ? try owner(trace.start,tiles):nil
+            try errors.compare(session.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true)
+            var tile=try CityTileGrid.owner(session.snapshot.pose.body.x,session.snapshot.pose.body.z)
+            for (i,row) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1),old=session.snapshot
+                guard let history=old.greenStartHistory,let stage=row.greenStage,let npcStage=row.trafficStage else{throw Fail(label+" actual source stage missing")}
+                let x=old.pose.body.x,wanted=x < -105 ? west:x > -95 ? east:session.tileIDs
+                if session.tileIDs != wanted{_=try session.admit(wanted,lease:lease);try frozen(session,old,label+" admission")}
+                let begin=DispatchTime.now().uptimeNanoseconds
+                let result:CitySessionSnapshot
+                do{result=try session.step(row.command,lease:lease)}catch{throw Fail(label+" unexpected source refusal: \(error)")}
+                let elapsed=Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6;times.append(elapsed)
+                try errors.compare(result,row.expected,label,tower:true,localStreet:true,localTraffic:true,localGreen:true);count+=1
+                try frozen(session,result,label+" committed authority")
+                guard let g=result.greenStartHistory else{throw Fail(label+" missing committed green history")}
+                let now=try CityTileGrid.owner(result.pose.body.x,result.pose.body.z);if now != tile{tile=now;seams+=1}
+                try require(session.residentHeightBytes==26896,label+" one bounded decoded height payload")
+                try require(stage.history.matches(g)&&stage.clock==result.pose.time&&g.clock==result.trafficHistory?.clock, label+" single authoritative traffic clock")
+                try require(result.controls.assists.tank==stage.tank&&result.controls.assists.empty==stage.empty,label+" source post-green reward feeds next controls")
+                // Source observation is checked after the native tick,
+                // not an intermediate input to the native feedback run.
+                try require(stage.input.tank==npcStage.output.tank&&stage.input.empty==npcStage.output.empty&&stage.input.v==row.expected.pose.body.v&&stage.input.reverse==row.expected.pose.reverse,label+" actual source post-traffic/street seam")
+                try require(result.streetEffects.map(\.id)==row.streetIDs&&row.wallIDs==(result.wallStrike.map{[$0.serial]} ?? []),label+" preceding source contacts unchanged")
+                if history.stop==nil&&g.stop != nil{acquired+=1}
+                if !history.armed&&g.armed{armed+=1}
+                if g.clock<history.until{cooldown+=1}
+                if g.count>history.count{
+                    try require(g.count==history.count+1&&history.stop==120&&history.armed&&g.stop==nil&&g.armed&&g.until==result.pose.time+3.5&&g.warp==1&&g.at==history.at,label+" exact completed red stop reward")
+                    try require(stage.input.tank==0.7267676767676668&&result.controls.assists.tank==0.8867676767676669 && !result.controls.assists.empty,label+" actual source unsaturated .16 reward")
+                    try require((trace.name=="green-north-reward"&&i==949&&g.across==false)||(trace.name=="green-across-reward"&&i==2407&&g.across==true),label+" genuine original launch tick and phase direction")
+                    rewards+=1;rewardTimes.append(elapsed)
+                }
+                if trace.name=="green-north-reward"&&i==950{try require(result.controls.assists.tank==0.8873232323232224,label+" genuine next fixed-step recharge from committed .16")}
+                trafficPasses+=result.closePasses-old.closePasses;npc+=(result.trafficHistory?.destroyed ?? 0)-(old.trafficHistory?.destroyed ?? 0);knocks+=result.streetEffects.count
+                if let retry{
+                    if retry.tileIDs != wanted{_=try retry.admit(wanted,lease:retry.lease)}
+                    if i==949{
+                        let before=retry.snapshot
+                        try require(before.ticks==949&&before.greenStartHistory?.count==0&&before.greenStartHistory?.armed==true&&before.greenStartHistory?.stop==120,label+" actual armed source before reward transaction")
+                        _=try retry.admit([169,170,171,187],lease:retry.lease)
+                        for _ in 0..<2{
+                            do{_=try retry.step(row.command,lease:retry.lease);throw Fail(label+" missing actual ground advanced reward") }catch CityTileError.unavailableTile{}
+                            try frozen(retry,before,label+" missing ground")
+                        }
+                        do{_=try retry.admit([169,170,171,187,188],lease:retry.lease);throw Fail(label+" overcap admitted") }catch CityTileError.invalidWindow{}
+                        _=try retry.admit(wanted,lease:retry.lease)
+                        try retry.pause(lease:retry.lease)
+                        do{_=try retry.step(row.command,lease:retry.lease);throw Fail(label+" paused reward") }catch CitySessionError.paused{}
+                        try frozen(retry,before,label+" paused");try retry.resume(lease:retry.lease)
+                        do{_=try retry.step(row.command,lease:lease);throw Fail(label+" foreign reward lease") }catch CitySessionError.unavailableOwner{}
+                        do{_=try retry.step(row.command,lease:retry.lease,dt:1.0/60);throw Fail(label+" invalid reward clock") }catch CitySessionError.invalidTime{}
+                        do{_=try retry.step(.init(steer:.nan,throttle:1,brake:0,handbrake:0,nitro:false),lease:retry.lease);throw Fail(label+" invalid reward input") }catch CityMotionError.invalidCommand{}
+                        try frozen(retry,before,label+" rejected reward");missing+=1
+                    }
+                    let recovered=try retry.step(row.command,lease:retry.lease)
+                    try require(recovered==result,label+" uninterrupted and paused/evicted/retried actual native owner differ")
+                    try frozen(retry,result,label+" retried")
+                }
+            }
+            if let stop=trace.blocked{
+                let before=session.snapshot
+                try require(before.ticks+1==stop.tick,trace.name+" original fatal tick")
+                for _ in 0..<2{
+                    do{_=try session.step(stop.command,lease:lease);throw Fail(trace.name+" accepted unsupported source")}
+                    catch CityWallError.unsupportedRounded(let serial){try require(stop.reason=="rounded"&&stop.wallIDs==[serial],trace.name+" actual rounded source")}
+                    catch CityMotionError.unsupportedRidge{try require(stop.reason=="ridge"&&stop.sourceRidge>0,trace.name+" actual ridge")}
+                    catch CityMotionError.unsupportedFlight{try require(stop.reason=="flight"&&stop.sourceAirborne,trace.name+" actual flight")}
+                    catch CityControlsError.unsupportedLineLock{try require(stop.reason=="lineLock"&&stop.burn>0,trace.name+" actual line lock")}
+                    catch{throw Fail(trace.name+" expected "+stop.reason+", got \(error)")}
+                    try frozen(session,before,trace.name+" unsupported")
+                };refused+=1
+            }
+            let end=session.snapshot
+            _=try session.retire(lease:lease)
+            try require(session.snapshot==end&&session.residentHeightBytes==0,trace.name+" retire changed historical snapshot or retained terrain")
+            do{_=try session.greenStartHistory(lease:lease);throw Fail(trace.name+" retired green ledger authorized") }catch CitySessionError.unavailableOwner{}
+            do{_=try session.step(.init(steer:0,throttle:0,brake:0,handbrake:0,nitro:false),lease:lease);throw Fail(trace.name+" retired stage advanced") }catch CitySessionError.unavailableOwner{}
+            if let retry{_=try retry.retire(lease:retry.lease)}
+        }
+        // Genuine previous source combined sequence: two parked hits are
+        // committed. The third parked hit and first street knock collide
+        // at tick203. A no-street-policy owner must refuse them both and
+        // must not advance GreenStart history or the current source clock.
+        let combined=oracle.traces[5],rejecting=try owner(combined.start,east,street:.refuseContacts)
+        for row in combined.rows.prefix(202){_=try rejecting.step(row.command,lease:rejecting.lease)}
+        let before=rejecting.snapshot
+        try require(before.ticks==202&&before.trafficHistory?.destroyed==2&&before.greenStartHistory?.clock==before.pose.time&&before.greenStartHistory?.count==0,"actual post-two-impact history before combined refusal")
+        for _ in 0..<2{
+            do{_=try rejecting.step(combined.rows[202].command,lease:rejecting.lease);throw Fail("downstream street refusal advanced GreenStart") }catch CitySessionError.unsupportedStreetContact(let id){try require(id==11294,"actual first local collider ID")}
+            try frozen(rejecting,before,"actual tick203 downstream refusal")
+        }
+        _=try rejecting.retire(lease:rejecting.lease)
+        try require(count==6484&&rewards==2&&trafficPasses==1&&npc==3&&knocks==1&&refused==4&&missing==1&&acquired>4&&armed>=4&&cooldown>300&&seams>0,"missing exact native/source GreenStart witnesses \(count)/\(rewards)/\(trafficPasses)/\(npc)/\(knocks)/\(refused)/\(missing)/\(acquired)/\(armed)/\(cooldown)/\(seams)")
+        times.sort();directTimes.sort();rewardTimes.sort();func percentile(_ a:[Double],_ f:Double)->Double{a[Int(Double(a.count-1)*f)]}
+        print("\(count) independent real-source native City ticks; \(rewards) actual .16 standing-launch rewards at950 and2408, \(acquired) acquired stops, \(armed) arm transitions, \(cooldown) cooldown ticks, early/late false starts, \(trafficPasses) actual traffic pass, \(npc) NPC impacts, \(knocks) street knock, \(seams) seams")
+        print("\(errors.comparisons) original physical comparisons/\(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres \(errors.tyres), force \(errors.forces), wall \(errors.wall), traffic \(errors.traffic); \(errors.trafficStateWords) exact traffic ledger words, \(errors.trafficNumbers)/\(errors.trafficExact) traffic numeric checks; \(count+oracle.traces.count) exact green histories/fuel/clock")
+        print("22 exact original junctions, \(witnesses.phases.count) direct phase boundary samples, \(directCount) standalone actual GreenStart method input/state cases, \(directRewards) direct source rewards (not driving); actual armed reward missing terrain/invalid/foreign/paused exact native retry, downstream combined source tick203 atomic refusal, \(refused) other source branches refused twice; legacy default off")
+        print("Host p50/p95 full tick \(percentile(times,0.5))/\(percentile(times,0.95)) ms n=\(times.count); pure direct stage \(percentile(directTimes,0.5))/\(percentile(directTimes,0.95)) ms n=\(directTimes.count); reward tick p50/p95 \(percentile(rewardTimes,0.5))/\(percentile(rewardTimes,0.95)) ms n=\(rewardTimes.count); single active 26896 terrain bytes, \(MemoryLayout<CityGreenStartHistory>.stride) B native history stride; no app or phone measurement")
     }
 
     @MainActor private static func trafficChecks(archive:CityTileArchive,oracle:Oracle,registry:CityTrafficRegistry,legacyData:Data)throws{
