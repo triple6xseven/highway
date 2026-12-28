@@ -39,11 +39,42 @@ enum ZxcSportTouchBindingChecks {
         try startupAndComposition()
         try foregroundSchedulerGap()
         try gapPolicyAdmission()
+        try diagnosticAggregateAndHUD()
         try staleLifecycle()
         try collisionAndCoordinates()
         try resetDetachAndFreshOwner()
         try failedAttachmentAndWeakOwner()
-        print("Restricted ZXC Sport touch binding: 7 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
+        print("Restricted ZXC Sport touch binding: 8 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
+    }
+
+    static func diagnosticAggregateAndHUD()throws {
+        let (binding,h)=try make();try makeReady(binding)
+        var observed:[NativeBindingDiagnosticInput]=[]
+        binding.onDiagnosticInput={ observed.append($0) }
+        let active=try lease(binding);var router=Router(handlers:h)
+        try require(router.begin(1,control:.gas,point:pad),"diagnostic genuine receipt")
+        router.move(1,point:pad,over:.gas)
+        router.end(1,terminal:.cancelled,point:nil);router.finishPhysicalSequence(terminal:.cancelled)
+        try require(h.begin(.gas,NativeInputPoint(x:.nan,y:0),active)==nil,"invalid actual begin")
+        guard let old=h.begin(.gas,pad,active) else { throw TestFailure(description:"diagnostic stale receipt witness") }
+        router.interrupt(.focusLost);h.end(old,.ended,pad,active)
+        try require(observed.contains(.primarySequence) && observed.contains(.beginGranted) &&
+                    observed.contains(.beginNoReceipt) && observed.contains(.move) && observed.contains(.cancelled) &&
+                    observed.contains(.allEnded) && observed.contains(.surfaceInterrupted) &&
+                    observed.contains(.staleOrIneligible),"fixed-category diagnostic hook misses actual event/refusal")
+        let stopped=binding.snapshot
+        binding.onDiagnosticInput=nil;h.end(old,.ended,pad,active)
+        try require(binding.snapshot==stopped && observed.last == .staleOrIneligible,
+                    "diagnostic sink changed lifecycle or logs after disabled")
+        binding.leave()
+        // Verify the stable extra 92x44 top-right Logs obstacle cannot
+        // occupy steering/pedals in the same measured host layout fixtures.
+        let logs=CGRect(x:safe.maxX-106-8-92,y:safe.minY+50,width:92,height:44)
+        guard let layout=NativeArrowSurfaceLayout.make(viewport:viewport,safe:safe,occupied:chrome+[logs],heading:title) else {
+            throw TestFailure(description:"Logs HUD obstacle made normal landscape controls uncertifiable")
+        }
+        try require(layout.frames.count==7 && layout.frames.values.allSatisfy{ !$0.intersects(logs) },
+                    "Logs HUD overlaps certified touch target")
     }
 
     // The test uses the same restricted configuration and backing/flight
