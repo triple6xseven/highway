@@ -30,10 +30,20 @@ private struct Row:Decodable {
 private struct Blocked:Decodable {let tick:Int,command:PassAssistCommand,reason:String,site:Int?,wallIDs:[Int]?}
 private struct Trace:Decodable {let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?}
 private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Trace]}
+private struct VehicleOracle:Decodable {
+    struct Corner:Decodable {let wheel:Int,point,expected:[Double]}
+    struct Sample:Decodable {
+        let tick:Int,dt:Double,reset:Bool,frontSpin,rearSpin,rack,braking,direction,bearing,base:Double
+        let matrices:[[Double]],corners:[Corner]
+    }
+    struct Trace:Decodable {let name:String,start:CitySessionStart,commands:[PassAssistCommand],samples:[Sample]}
+    struct Coverage:Decodable {let total,cornerCount,neutralCorners,negativeSpin,distinctSpins,curb,seams:Int}
+    let pin,tree,artPin:String,parts:[[Int]],opticalCount:Int,traces:[Trace],coverage:Coverage
+}
 @main struct CityStageChecks {
     @MainActor static func main()throws {
         let a=CommandLine.arguments
-        try check(a.count==10,"world, placement, descriptor, actual package, terrain, original source trace, stock, texture folder, tower source trace")
+        try check(a.count==11,"world, placement, descriptor, actual package, terrain, original source trace, stock, texture folder, tower source trace, vehicle pose oracle")
         func bytes(_ url:URL)throws->Data {try Data(contentsOf:url)}
         let terrain=URL(fileURLWithPath:a[5])
         func t(_ name:String)throws->Data {try bytes(terrain.appendingPathComponent(name))}
@@ -45,6 +55,7 @@ private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Tr
         let oracle=try JSONDecoder().decode(Oracle.self,from:bytes(URL(fileURLWithPath:a[6])))
         let stock=try JSONDecoder().decode(StockTerrainFixture.self,from:bytes(URL(fileURLWithPath:a[7])))
         let towerOracle=try JSONDecoder().decode(Oracle.self,from:bytes(URL(fileURLWithPath:a[9])))
+        let vehicleOracle=try JSONDecoder().decode(VehicleOracle.self,from:bytes(URL(fileURLWithPath:a[10])))
         try check(oracle.sourceRevision==CityTileGrid.sourceRevision && oracle.sourceTree==CityTileGrid.sourceTree && oracle.traces.count==13,"original x13 source tape pin")
         try check(towerOracle.sourceRevision==CityTileGrid.sourceRevision && towerOracle.sourceTree==CityTileGrid.sourceTree &&
                   towerOracle.traces.count==15,"original x15 tower source tape pin")
@@ -93,6 +104,65 @@ private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Tr
             do{got=try stage.withAcceptedComposite(frame,sourceUniform:wet,width:1,height:1){_,_,_ in called=true;return true}}
             catch{throw Failure(label+": stale frame inspected materials or replay")}
             try check(got==nil && !called,label)
+        }
+        func noVehicle(_ stage:CityPracticeStage,_ frame:CityStageVehicleFrame,_ label:String)throws {
+            var called=false
+            let got:Bool?
+            do{got=try stage.withAcceptedVehicleComposite(frame,sourceUniform:wet,width:1,height:1){_,_,_,_ in called=true;return true}}
+            catch{throw Failure(label+": stale vehicle frame inspected materials or replay")}
+            try check(got==nil && !called,label)
+        }
+        func rejectPose(_ label:String,_ expected:CityVehiclePoseError,_ body:()throws->Void)throws {
+            do{try body()}catch let e as CityVehiclePoseError where e==expected{return}
+            throw Failure("unexpected vehicle pose admission "+label)
+        }
+        var vehicleSamples=0,vehicleMatrices=0,vehicleScalars=0,vehicleCorners=0,repeatedSamples=0
+        var maxVehicleMatrix=0.0,maxVehicleScalar=0.0,maxVehicleCorner=0.0
+        func sourceVehicleCompare(_ actual:CityVehiclePoseFrame,_ ref:VehicleOracle.Sample,_ label:String)throws {
+            let got=[actual.frontSpin,actual.rearSpin,actual.rack.angle,actual.braking,actual.direction,actual.sceneBearing,actual.verticalBase]
+            let want=[ref.frontSpin,ref.rearSpin,ref.rack,ref.braking,ref.direction,ref.bearing,ref.base]
+            for (g,w) in zip(got,want) {
+                let error=abs(g-w);maxVehicleScalar=max(maxVehicleScalar,error)
+                try check(g.isFinite && error<2e-8,label+" source vehicle scalar error");vehicleScalars+=1
+            }
+            let matrices=[actual.chassis,actual.sprung,actual.frontLeft,actual.frontRight,actual.rearLeft,actual.rearRight]
+            try check(actual.optics==actual.sprung && ref.matrices.count==matrices.count,"real same sprung optics and independent rear wheel transforms")
+            for (m,source) in zip(matrices,ref.matrices) {
+                try check(source.count==16,"original source matrix dimension")
+                for (g,w) in zip(m.columns,source) {
+                    let error=abs(g-w);maxVehicleMatrix=max(maxVehicleMatrix,error)
+                    try check(g.isFinite && error<2e-8,label+" source vehicle matrix error")
+                }
+                vehicleMatrices+=1
+            }
+            let wheels=Array(matrices.dropFirst(2))
+            for corner in ref.corners {
+                try check(wheels.indices.contains(corner.wheel) && corner.point.count==3 && corner.expected.count==3,"source indexed wheel corner")
+                let p=SIMD3<Double>(corner.point),want=SIMD3<Double>(corner.expected),d=wheels[corner.wheel].point(p)-want
+                let error=sqrt(d.x*d.x+d.y*d.y+d.z*d.z)
+                maxVehicleCorner=max(maxVehicleCorner,error)
+                try check(error<3e-6,label+" source indexed wheel vertex error");vehicleCorners+=1
+            }
+        }
+        func withVehicle(_ stage:CityPracticeStage,_ frame:CityStageVehicleFrame,
+                         _ inspect:(CityVehiclePoseFrame)throws->Void)throws {
+            let before=stage.readout
+            let accepted=try stage.withAcceptedVehicleComposite(frame,sourceUniform:dry,width:512,height:512){f,_,_,actual in
+                let b=before.snapshot.pose.body
+                try check(frame.readout==before && actual.snapshot==before.snapshot && f.pose==CityFramePose(
+                    tick:UInt64(before.snapshot.ticks),x:b.x,y:b.altitude,z:b.z,heading:b.azimuth) &&
+                    actual.chassis.position==SIMD3(b.x,b.altitude,b.z),
+                    "actual vehicle and original scenery share exact one committed tick/pose")
+                try check(!before.towerContactEnabled && f.physicalPalmIDs.count==12 && f.terrain.entries.count==16 &&
+                          actual.frontSpin==frame.model.frontSpin && actual.rearSpin==frame.model.rearSpin &&
+                          actual.sceneBearing==frame.model.sceneBearing && actual.verticalBase==frame.model.verticalBase &&
+                          actual.chassis==frame.model.chassis && actual.sprung==frame.model.sprung &&
+                          actual.frontLeft==frame.model.frontLeft && actual.frontRight==frame.model.frontRight &&
+                          actual.rearLeft==frame.model.rearLeft && actual.rearRight==frame.model.rearRight,
+                          "readback is the current exact vehicle sample, not a resample/draw")
+                try inspect(actual);return true
+            }
+            try check(accepted==true && stage.readout==before,"combined vehicle/scenery read cannot alter physics")
         }
         func reason(_ b:Blocked)->CityStageRefusal {
             switch b.reason {
@@ -170,6 +240,8 @@ private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Tr
             try sourceCompare(stage.readout.snapshot,trace.initial,trace.name+"/initial")
             try check(stage.readout.towerContactEnabled && stage.readout.snapshot==direct.snapshot && stage.readout.phase == .paused(.initial),
                       "explicit tower stage actual initial")
+            let unsupportedVehicle=try need(stage.frame(reducedMotion:true),"host tower scenery evidence")
+            try rejectPose("tower pre-contact vehicle",.unsupportedPose){_=try stage.sampleVehiclePose(unsupportedVehicle,displaySeconds:0)}
             let run=try stage.resume()
             for row in trace.rows {
                 let old=stage.readout
@@ -195,6 +267,11 @@ private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Tr
                 if next.wallHistory.impact<old.snapshot.wallHistory.impact {decays+=1}
                 if row.different==true {
                     selectedDifferences+=1
+                    if selectedDifferences==1 {
+                        let noCar=try need(stage.frame(reducedMotion:true),"real post-wall scenery evidence")
+                        try rejectPose("unqualified post-wall vehicle",.unsupportedPose){_=try stage.sampleVehiclePose(noCar,displaySeconds:dt)}
+                        try check(stage.readout==r.readout,"refused post-wall visualization cannot alter selected floor/physics")
+                    }
                     let resampled=try need(row.resampled,"original corrected-floor witness"),pre=try need(row.preWall,"original uncorrected center")
                     try check(next.ground != resampled.support && next.pose.body.altitude != pre.altitude &&
                               (next.pose.body.x != pre.x || next.pose.body.z != pre.z) && hasWallCurb,
@@ -330,6 +407,135 @@ private struct Oracle:Decodable {let sourceRevision,sourceTree:String,traces:[Tr
         let r4=try s.resume(),invalid=try need(s.advance(seconds:.infinity,run:r4),"invalid callback")
         try check(invalid.committed==0 && invalid.readout.phase == .paused(.interruptedGap) && invalid.readout.snapshot==frozen.snapshot,"nonfinite time never advances")
         try s.retire();try other.retire()
+
+        // Original authored reduced-motion source pose oracle. Drive the
+        // real stage owner only from raw commands; NEVER use the source
+        // pose to seed or restore the native vehicle. Each sample shares the
+        // current admitted scenery frame and actual session/patch lease.
+        try check(vehicleOracle.pin==CityTileGrid.sourceRevision && vehicleOracle.tree==CityTileGrid.sourceTree &&
+                  vehicleOracle.artPin==CityVehiclePoseAsset.sourceRevision &&
+                  vehicleOracle.parts==[CityVehiclePoseAsset.bodyIndices,CityVehiclePoseAsset.frontLeft,CityVehiclePoseAsset.frontRight,
+                    CityVehiclePoseAsset.rearLeft,CityVehiclePoseAsset.rearRight].map{[$0.lowerBound,$0.count]} &&
+                  vehicleOracle.opticalCount==CityVehiclePoseAsset.opticalIndices.count &&
+                  vehicleOracle.coverage.neutralCorners==61188 && vehicleOracle.coverage.negativeSpin>0 &&
+                  vehicleOracle.coverage.distinctSpins>0 && vehicleOracle.coverage.curb>0 && vehicleOracle.coverage.seams>0,
+                  "exact original reduced-motion source and neutral authored geometry partitions")
+        var poseTicks=0
+        for trace in vehicleOracle.traces {
+            let stage=try open(trace.start),run=try stage.resume()
+            var prior:CityStageVehicleFrame?
+            for ref in trace.samples {
+                let earlier=stage.readout.snapshot.ticks
+                while stage.readout.snapshot.ticks<ref.tick {
+                    let i=stage.readout.snapshot.ticks
+                    try check(i<trace.commands.count && stage.input(trace.commands[i],run:run),"actual source pose raw command")
+                    let r=try need(stage.advance(seconds:dt,run:run),"actual pose tick")
+                    try check(r.committed==1 && r.readout.snapshot.ticks==i+1,"real native pose source tick")
+                    if let prior{try noVehicle(stage,prior,"stale vehicle frame after committed tick")}
+                    poseTicks+=1
+                }
+                if earlier==ref.tick && prior != nil{repeatedSamples+=1}
+                let before=stage.readout,scenery=try need(stage.frame(reducedMotion:true),"committed scenery for reduced vehicle")
+                let sample=try need(stage.sampleVehiclePose(scenery,displaySeconds:ref.dt,resetView:ref.reset),"actual reduced-motion vehicle sample")
+                try check(sample.readout==before && stage.readout==before && sample.model.snapshot==before.snapshot,
+                          "vehicle sampling cannot step or mutate physical state")
+                if let prior{try noVehicle(stage,prior,"stale vehicle generation after new presentation sample, including same tick")}
+                try withVehicle(stage,sample){actual in
+                    try sourceVehicleCompare(actual,ref,trace.name+"/tick\(ref.tick)/sample\(vehicleSamples)")
+                }
+                // A repeated accepted read is not a new presentation sample.
+                try withVehicle(stage,sample){_ in}
+                prior=sample;vehicleSamples+=1
+            }
+            try check(stage.readout.snapshot.ticks==trace.commands.count,"actual source pose trace fully driven")
+            try stage.retire()
+            if let prior {try noVehicle(stage,prior,"retired pose stage cannot emit model")}
+        }
+        try check(poseTicks==2437 && vehicleSamples==vehicleOracle.coverage.total && vehicleSamples==902 &&
+                  vehicleMatrices==vehicleSamples*6 && vehicleScalars==vehicleSamples*7 &&
+                  vehicleCorners==vehicleOracle.coverage.cornerCount && vehicleCorners==2376 && repeatedSamples>0,
+                  "all real source no-wall vehicle samples, corners and same-tick redraws")
+        print("CITY_STAGE_VEHICLE_SOURCE_PASS ticks=\(poseTicks) samples=\(vehicleSamples) sameTick=\(repeatedSamples) matrixCount=\(vehicleMatrices) scalarCount=\(vehicleScalars) indexedCorners=\(vehicleCorners) maxMatrixAbs=\(maxVehicleMatrix) maxScalarAbs=\(maxVehicleScalar) maxCornerMetres=\(maxVehicleCorner)")
+
+        // Explicit presentation lease/epoch controls (same tick across
+        // phase transition, no fabricated look/axle update, no stale foreign
+        // model, no normal-motion/tower branch, no feedback into physics).
+        let carStage=try open(),otherCarStage=try open()
+        let pausedScene=try need(carStage.frame(reducedMotion:true),"initial paused vehicle scenery")
+        try rejectPose("paused positive display dt",.invalidSample){_=try carStage.sampleVehiclePose(pausedScene,displaySeconds:dt)}
+        try rejectPose("unsupported normal-motion",.unsupportedPose){
+            _=try carStage.sampleVehiclePose(need(carStage.frame(reducedMotion:false),"normal scene"),displaySeconds:0)
+        }
+        let pausedCar=try need(carStage.sampleVehiclePose(pausedScene,displaySeconds:0),"real initial paused pose")
+        try withVehicle(carStage,pausedCar){actual in try check(actual.frontSpin==0 && actual.rearSpin==0,"fresh stock axle zero")}
+        let otherScene=try need(otherCarStage.frame(reducedMotion:true),"foreign scene")
+        let foreignCar=try need(otherCarStage.sampleVehiclePose(otherScene,displaySeconds:0),"foreign model")
+        try check(carStage.sampleVehiclePose(otherScene,displaySeconds:0)==nil,"foreign scenery cannot sample vehicle")
+        try noVehicle(carStage,foreignCar,"foreign pose owner cannot draw")
+        let vRun=try carStage.resume()
+        try noVehicle(carStage,pausedCar,"same-tick resume invalidates paused vehicle")
+        let runScene=try need(carStage.frame(reducedMotion:true),"resumed actual scene")
+        let resumedCar=try need(carStage.sampleVehiclePose(runScene,displaySeconds:0),"resumed actual pose")
+        try check(carStage.input(gas,run:vRun),"actual vehicle gas")
+        _=try need(carStage.advance(seconds:dt,run:vRun),"real vehicle tick")
+        try noVehicle(carStage,resumedCar,"old running vehicle frame after native tick")
+        let moveScene=try need(carStage.frame(reducedMotion:true),"actual moving scenery")
+        let move=try need(carStage.sampleVehiclePose(moveScene,displaySeconds:dt),"actual moving vehicle")
+        for invalid in [-1,0.100001,Double.nan,Double.infinity] {
+            try rejectPose("invalid display dt",.invalidSample){_=try carStage.sampleVehiclePose(moveScene,displaySeconds:invalid)}
+        }
+        try withVehicle(carStage,move){_ in}
+        let redraw=try need(carStage.sampleVehiclePose(moveScene,displaySeconds:0),"same exact scenery redraw")
+        try check(redraw.model.frontSpin==move.model.frontSpin && redraw.model.rearSpin==move.model.rearSpin,"same-tick redraw no axle debt")
+        try noVehicle(carStage,move,"stale same-tick vehicle generation after deliberate redraw")
+        let beforePause=carStage.readout
+        try check(carStage.pause(run:vRun),"explicit pause of vehicle stage")
+        try noVehicle(carStage,redraw,"paused stage invalidates prior running model")
+        let stoppedScene=try need(carStage.frame(reducedMotion:true),"actual paused scenery")
+        let stoppedCar=try need(carStage.sampleVehiclePose(stoppedScene,displaySeconds:0),"actual paused pose")
+        try check(stoppedCar.model.frontSpin==redraw.model.frontSpin && stoppedCar.model.rearSpin==redraw.model.rearSpin &&
+                  stoppedCar.model.snapshot==beforePause.snapshot,"pause preserves actual visual history and native snapshot")
+        let vRun2=try carStage.resume()
+        try noVehicle(carStage,stoppedCar,"same-tick resume invalidates paused model")
+        try noVehicle(carStage,redraw,"pause/resume cannot resurrect earlier running pose")
+        let resumedScene=try need(carStage.frame(reducedMotion:true),"same-tick resumed scenery")
+        let restored=try need(carStage.sampleVehiclePose(resumedScene,displaySeconds:0),"same-tick resumed pose")
+        try check(restored.model.frontSpin==stoppedCar.model.frontSpin && restored.model.rearSpin==stoppedCar.model.rearSpin &&
+                  restored.model.snapshot==stoppedCar.model.snapshot,"pose invalidation preserves axle phase without auto-reset")
+        let beforeRead=carStage.readout
+        let reentrant=try carStage.withAcceptedVehicleComposite(restored,sourceUniform:dry,width:512,height:512){_,_,_,_ in
+            try check(carStage.sampleVehiclePose(resumedScene,displaySeconds:0)==nil &&
+                      carStage.advance(seconds:dt,run:vRun2)==nil && !carStage.input(gas,run:vRun2) &&
+                      !carStage.pause(run:vRun2),"reentrant combined draw cannot sample or mutate stage")
+            try refuse("reentrant vehicle restart"){try carStage.restart()}
+            try refuse("reentrant vehicle retire"){try carStage.retire()}
+            return true
+        }
+        try check(reentrant==true && carStage.readout==beforeRead,"combined pose handoff remains read-only")
+        try check(carStage.pause(run:vRun2),"pause before explicit vehicle restart")
+        try carStage.restart()
+        try noVehicle(carStage,restored,"explicit restart retires old model lease")
+        let restartScene=try need(carStage.frame(reducedMotion:true),"fresh stock scenery after restart")
+        let fresh=try need(carStage.sampleVehiclePose(restartScene,displaySeconds:0),"fresh actual pose owner")
+        try check(fresh.model.snapshot.ticks==0 && fresh.model.frontSpin==0 && fresh.model.rearSpin==0,"fresh independent owner resets axle history")
+        try carStage.retire();try noVehicle(carStage,fresh,"retired stage refuses last model")
+        try otherCarStage.retire()
+        // Actual unsupported street contact refuses further vehicle samples
+        // until independent fresh stage restart. No stale hidden car frame.
+        let refused=try open(street.start),refusedRun=try refused.resume()
+        for row in street.rows {
+            try check(refused.input(row.command,run:refusedRun),"actual street approach")
+            _=try need(refused.advance(seconds:dt,run:refusedRun),"actual last-good street tick")
+        }
+        let lastGoodScene=try need(refused.frame(reducedMotion:true),"last-good street scenery")
+        let lastGood=try need(refused.sampleVehiclePose(lastGoodScene,displaySeconds:dt),"last-good street pose")
+        try check(refused.input(stop.command,run:refusedRun),"actual lamp refused input")
+        _=try need(refused.advance(seconds:dt,run:refusedRun),"actual street refusal")
+        try noVehicle(refused,lastGood,"unsupported contact invalidates last good model")
+        let frozenScene=try need(refused.frame(reducedMotion:true),"frozen refused scenery evidence only")
+        try rejectPose("refused stage vehicle",.unsupportedPose){_=try refused.sampleVehiclePose(frozenScene,displaySeconds:0)}
+        try refused.retire()
+        print("CITY_STAGE_VEHICLE_LIFECYCLE_PASS stale sample/generation/phase/owner/retire/refusal, same-tick redraw and fresh restart, no normal-motion/tower vehicle admission")
 
         // SHA-256 authenticated source and art metadata, even if a changed
         // structural value (e.g. a harmless trailing space) would decode.

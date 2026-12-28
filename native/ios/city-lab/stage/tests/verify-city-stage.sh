@@ -3,10 +3,10 @@
 set -euo pipefail
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay="$city/visual-replay";terrain="$frame/terrain";stock="$terrain/metal";composite="$frame/composite-metal"
-physics="$city/../core/physics";assets="$city/../renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal"
+physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
-mode=${1:---host};case "$mode" in --host|--negative-controls|--ios-sdk) ;; *) exit 2;; esac
+mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--ios-sdk) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
 sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
@@ -14,7 +14,7 @@ sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$wor
  "$physics/assists/PassAssists.swift" "$physics/assists/PassAssistData.generated.swift" "$physics/PassDrivetrain.swift" "$physics/StockPassData.generated.swift" "$physics/TickClock.swift"
  "$physics/tires/PassTires.swift" "$physics/tires/StockPassTireData.generated.swift" "$physics/suspension/PassSuspension.swift" "$physics/suspension/PassSuspensionData.generated.swift"
  "$physics/session/GroundedPassSession.swift" "$physics/session/PassSessionData.generated.swift" "$physics/route/CanyonPassRoute.swift" "$physics/route/CanyonRouteData.generated.swift"
- "$physics/rail/CanyonRailContact.swift" "$physics/rail/StockRailData.generated.swift")
+ "$physics/rail/CanyonRailContact.swift" "$physics/rail/StockRailData.generated.swift" "$renderer/NativeRendererMath.swift" "$pose/CityVehiclePose.swift")
 visualFiles=("$assets/NativeAssetCatalog.swift" "$frame/CityFrameBinding.swift" "$terrain/CityTerrainPack.swift"
  "$pack/NativePalmPack.swift" "$pack/NativePalmInstance.swift" "$palm/NativePalmDrawContract.swift" "$replay/CityVisualReplay.swift"
  "$stock/CityStockTerrainContract.swift" "$composite/CityCompositeAdmission.swift")
@@ -33,6 +33,8 @@ fi
 # JS is exclusively an independent build/test oracle, never app runtime.
 node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/session.json"
 node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/tower.json" --tower
+# Original reduced-motion no-wall pose only, not tower-contact rendering.
+node "$pose/tests/generate-pose-oracle.mjs" "$tmp/session.json" "$tmp/pose.json"
 node "$frame/tests/palm-source-witness.mjs" --check
 node "$terrain/tests/source-terrain.mjs" --check "$tmp/terrain.json"
 node "$stock/tests/stock-source-oracle.mjs" "$tmp/textures" "$tmp/stock.json"
@@ -42,6 +44,9 @@ mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/ci
 "$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$world/vehicle-session/tests/CityVehicleSessionChecks.swift" -o "$tmp/session-checks"
 "$tmp/session-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/session.json"
 "$tmp/session-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/tower.json" --tower
+# The separately reviewed pose owner's actual entry point, unmodified.
+"$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$pose/tests/VehiclePoseChecks.swift" -o "$tmp/pose-checks"
+"$tmp/pose-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/pose.json"
 compile() {
     "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
       -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
@@ -49,11 +54,11 @@ compile() {
       "${sourceFiles[@]}" "${visualFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageChecks.swift" -o "$1"
 }
 run() {
-    "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures" "$tmp/tower.json"
+    "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures" "$tmp/tower.json" "$tmp/pose.json"
 }
 compile "$tmp/checks" "$stage/CityPracticeStage.swift"
 run "$tmp/checks"
-if [[ "$mode" == --negative-controls ]];then
+if [[ "$mode" == --negative-controls || "$mode" == --pose-negative-controls ]];then
     mutate() {
         local name="$1" edit="$2" witness="$3"
         sed "$edit" "$stage/CityPracticeStage.swift" >"$tmp/$name.swift"
@@ -67,6 +72,7 @@ if [[ "$mode" == --negative-controls ]];then
         fi
         echo "CITY_STAGE_MUTANT_REJECTED $name: $witness"
     }
+    if [[ "$mode" == --negative-controls ]];then
     mutate oldInput 's/phase == .running \&\& run==request \&\& !acceptingFrame/phase == .running \&\& !acceptingFrame/' 'stale old run must not accept input'
     mutate oldFrame 's/frame.epoch==epoch,frame.readout==readout/true/' 'old refusal frame not accepted after restart'
     mutate noGap 's/seconds<=Self.maxCallbackGap/seconds<=0.5/;s/(0...Self.maxTicksPerCallback).contains(due)/(0...60).contains(due)/' 'long callback must freeze without catch-up'
@@ -74,6 +80,14 @@ if [[ "$mode" == --negative-controls ]];then
     mutate wrongHeading 's/heading:b.azimuth)/heading:b.azimuth+0.01)/g' 'actual frame must use committed body pose'
     mutate droppedTowerPolicy 's/referenceTrig:trig,wallPolicy:wallPolicy/referenceTrig:trig,wallPolicy:.refuseBroadPhase/g' 'tower stage actual full state'
     mutate wrongWallPose '/let pose=CityFramePose(tick:UInt64/s/x:b.x,y:/x:b.x+(current.snapshot.wallStrike == nil ? 0 : 0.01),y:/' 'same-tick wall frame carries corrected native pose/curb/selected floor'
+    fi
+    # Compile actual stage mutations against the exact same independent pose
+    # and physical source witnesses. No mocked generation or input state.
+    mutate vehicleDisplayCadence 's/displaySeconds:displaySeconds,resetView:resetView/displaySeconds:0,resetView:resetView/' 'source vehicle scalar error'
+    mutate vehiclePhaseLoss 's/do{try owner.invalidateFrame()}/do{try owner.retire();vehiclePose=try CityVehiclePoseBinding(session:session,lease:session.lease)}/' 'source vehicle scalar error'
+    mutate vehicleGeneration '/let accepted:T??=try owner.withAccepted(frame.model){actual in/,/return accepted ?? nil/{s/let accepted:T??=try owner.withAccepted(frame.model){actual in/let accepted:T??=try { (actual:CityVehiclePoseFrame) -> T? in/;s/^            }$/            }(frame.model)/;}' 'stale vehicle generation after new presentation sample, including same tick'
+    mutate normalMotionLeak 's/guard frame.reducedMotion,wallPolicy == .refuseBroadPhase else/guard wallPolicy == .refuseBroadPhase else/' 'unexpected vehicle pose admission unsupported normal-motion'
+    mutate towerVehicleLeak 's/let vehicle=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:session,lease:session.lease):nil/let vehicle=try CityVehiclePoseBinding(session:session,lease:session.lease)/;s/guard frame.reducedMotion,wallPolicy == .refuseBroadPhase else/guard frame.reducedMotion else/' 'unexpected vehicle pose admission tower pre-contact vehicle'
 fi
 # New lab does not activate any package/app/source target.
 root=$(CDPATH= cd -- "$stage/../../../.." && pwd)
