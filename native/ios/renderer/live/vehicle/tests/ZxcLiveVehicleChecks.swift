@@ -191,6 +191,100 @@ enum ZxcLiveVehicleChecks {
         return (poseDelta, lampDelta)
     }
 
+    /// Test-only actual pure-roll binding and the actual authenticated GPU
+    /// vehicle encoder. App/default construction is unchanged. Read every
+    /// rendered position through the real matrices, not a surrogate hull,
+    /// and verify the tangent plane plus distinct physical camera anchor.
+    static func rolledContact(device:MTLDevice,library:MTLLibrary,asset:SliceAsset,
+                              scenery:CanyonFullSceneryAsset,baseURL:URL,sideURL:URL)throws {
+        let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true)
+        let projection=try GroundedFullSceneProjection(binding:binding,asset:scenery,requiresContactSupport:true)
+        do {
+            _=try projection.withFrame(drawableWidth:width,drawableHeight:height){_ in true}
+            throw Failure.requirement("rolled projection without authenticated equipped geometry admitted")
+        } catch GroundedFullSceneError.missingContactSupport {}
+        let live=try ZxcLiveVehicleMetal(projection:projection,asset:asset,baseURL:baseURL,sidecarURL:sideURL,
+            device:device,library:library,colorPixelFormat:.bgra8Unorm_srgb,depthPixelFormat:.depth32Float,sampleCount:1)
+        // Independent acceptance-only decode to exhaustively inspect the
+        // actual GPU transform uniforms. The live owner decodes only once.
+        let mesh=try ZxcMaterialResource.load(baseURL:baseURL,sidecarURL:sideURL,revision:asset.sourceRevision,vehicleID:asset.vehicle.id)
+        guard let h=binding.attachForHostTest() else {throw Failure.requirement("rolled host surface")}
+        binding.foregrounded();binding.focusGained()
+        try require(binding.certifyLayoutForHostTest(viewport:viewport,safe:safe,occupied:chrome,heading:title),"rolled host layout")
+        try require(binding.resume(),"rolled explicit resume")
+        guard let lease=binding.frameLease else {throw Failure.requirement("rolled frame lease")}
+        var router=NativeArrowTouchDispatch<Int,GroundedFrameLease>(handlers:h)
+        try require(router.begin(1,control:.nitro,point:pad),"rolled physical Nitro")
+        _=binding.frame(at:0,lease:lease)
+        var maxPenetration=0.0,observed=0,residual=0
+        var frozenFrame:GroundedFullSceneFrame?
+        func inspect(_ frame:GroundedFullSceneFrame,_ witness:GroundedRideFrameState)throws {
+            let p=witness.pose,pose=frame.pose,plan=try live.plan(frame)
+            let anchor=SIMD3<Float>(Float(p.x),Float(p.y),Float(p.z))
+            try require(pose.position==anchor&&pose.committedTick==witness.ride.ground.tick,
+                        "visual support must not move authoritative pose")
+            let groundAxes=NativeRendererMath.vehicleAxes(yaw:Float(p.yaw),road:.init(heading:Float(p.roadHeading),grade:Float(p.roadGrade),bank:0))
+            let camera=NativeRendererMath.chase(position:anchor,vehicle:groundAxes,aspect:Float(width)/Float(height))
+            try require(pose.camera.eye==camera.eye&&equal(pose.camera.viewProjection,camera.viewProjection),"visual contact altered chase anchor/axes")
+            try require(equal(plan.wheels.model,pose.chassisModel)&&equal(plan.body.model,pose.sprungModel)&&equal(plan.optics.model,pose.sprungModel),
+                        "same corrected chassis, wheel, spring and optical matrices")
+            let a=Float(p.airPitch),c=cos(a),s=sin(a),preUp=groundAxes.up*c-groundAxes.forward*s
+            let q=Float(p.rigidRoll),rc=cos(q),rs=sin(q),rolledUp=preUp*rc-groundAxes.right*rs
+            let root=pose.chassisModel.columns.3,delta=(preUp-rolledUp)*Float(ZxcNativeContactSupport.cgHeight)
+            try require(abs(root.x-anchor.x-delta.x)<0.0001&&abs(root.z-anchor.z-delta.z)<0.0001&&root.y>=anchor.y+delta.y-0.0001,
+                        "actual CG pivot without double vertical shift")
+            let n=SIMD3<Double>(-p.roadGrade*sin(p.roadHeading),1,p.roadGrade*cos(p.roadHeading)),ground=SIMD3<Double>(p.x,p.groundY,p.z)
+            var minimum=Double.infinity
+            func include(_ point:SIMD4<Float>,matrix:simd_float4x4){
+                let v=matrix*point,d=SIMD3<Double>(Double(v.x),Double(v.y),Double(v.z))-ground
+                minimum=min(minimum,n.x*d.x+n.y*d.y+n.z*d.z)
+            }
+            for i in mesh.opaqueVertices.indices {
+                include(mesh.opaqueVertices[i].position,matrix:i<ZxcNativeContactSupport.bodyCount ? plan.body.model:plan.wheels.model)
+            }
+            for vertex in mesh.opticalVertices {include(vertex.position,matrix:plan.optics.model)}
+            try require(minimum>=-0.0005,"actual material Float world transform under tangent plane: \(minimum)")
+            maxPenetration=max(maxPenetration,max(0,-minimum));observed+=1
+            if p.rigidRoll==0 && p.airPitch != 0 && root.y-anchor.y>0.02 {residual+=1}
+        }
+        for n in 1...400 {
+            if n==311 {try require(router.begin(2,control:.right,point:pad),"physical steer before crest")}
+            if n==361 {router.end(2,terminal:.ended,point:pad)}
+            let f=binding.frame(at:Double(n)/120,lease:lease)
+            try require(f.state.phase == .driving&&f.committedTicks==1,"real pure-roll owner tick \(n)")
+            if [350,371,372,380,400].contains(n) {
+                let witness=binding.snapshot
+                let frame=try projection.withFrame(drawableWidth:width,drawableHeight:height){frame -> GroundedFullSceneFrame in
+                    try inspect(frame,witness)
+                    if n==350 {
+                        guard let queue=device.makeCommandQueue(),let command=queue.makeCommandBuffer() else {throw Failure.requirement("rolled Metal command")}
+                        let renderTarget=try target(device);try pass(command,renderTarget){try live.draw($0,frame:frame)}
+                        let data=try pixels([renderTarget],command)
+                        try require(colorCount(data[0])>8,"actual opt-in rolled materials rendered non-flat")
+                    }
+                    return frame
+                }
+                try require(frame != nil&&binding.snapshot==witness,"rolled draw changed actual owner")
+                if n==400 {frozenFrame=frame}
+            }
+        }
+        try require(observed==5&&residual>0,"landed rolled and residual-pitch tangent support samples")
+        guard let expired=frozenFrame else {throw Failure.requirement("missing rolled token")}
+        try stale{_=try live.plan(expired)}
+        let before=binding.snapshot;binding.pause();_=binding.frame(at:8,lease:lease)
+        _=try projection.withFrame(drawableWidth:width,drawableHeight:height){f in
+            try require(f.pose.frozen && equal(f.pose.chassisModel,expired.pose.chassisModel) && equal(f.pose.sprungModel,expired.pose.sprungModel) &&
+                        f.pose.position==expired.pose.position && binding.snapshot.ride==before.ride,"frozen support redraw changed mesh/physics")
+        }
+        try require(binding.resume(),"resume rolled owner")
+        try binding.reset();try require(binding.snapshot.pose.rigidRoll==0&&binding.snapshot.pose.airPitch==0,"reset leaked visual contact")
+        _=try projection.withFrame(drawableWidth:width,drawableHeight:height){f in
+            try require(equal(f.pose.chassisModel,f.pose.sprungModel)&&f.pose.chassisModel.columns.3.y==f.pose.position.y,"neutral grid has no extra lift")
+        }
+        binding.leave()
+        print("NATIVE_ZXC_ROLLED_EQUIPPED_METAL_PASS actualFrames=\(observed) residualPitchFrames=\(residual) maxFloatTangentPenetrationMeters=\(maxPenetration); not curved-asphalt or device parity")
+    }
+
     static func main() throws {
         let args = CommandLine.arguments
         try require(args.count == 6, "ZxcSlice.json Kaido Slice.json ZxcMobile.json sidecar.json compiled metallib")
@@ -264,6 +358,7 @@ enum ZxcLiveVehicleChecks {
         let gone = try projection.withFrame(drawableWidth: width, drawableHeight: height) { _ in 1 }
         try require(gone == nil, "retired binding cannot render")
         try stale { _ = try live.plan(expired) }
+        try rolledContact(device:device,library:library,asset:asset,scenery:scenery,baseURL:baseURL,sideURL:sideURL)
         print("NATIVE_ZXC_LIVE_MATERIAL_SPLIT_METAL_PASS neutralDiff=\(neutral.0) sprungDiff=\(braked.0) brakeDiff=\(braked.1) committedTick=\(braking.ride.history.ticks) body=45948 wheels=10848 optics=4392 filteredBrake=\(braking.ride.ground.assists.brake)")
     }
 }
