@@ -149,6 +149,7 @@ private final class StageController: UIViewController {
     private var headingWidth:NSLayoutConstraint?
     private var lastDecisecond = -1,lastKmh = -1, lastBacking = false
     private let layoutLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"layout")
+    private let clockLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"practice-clock")
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
     private let ink=UIColor(red:0.98,green:0.95,blue:0.99,alpha:1)
@@ -319,7 +320,8 @@ private final class StageController: UIViewController {
             candidate.routeName=asset.route.name;candidate.vehicleName=asset.vehicle.name
             candidate.replayDuration=asset.frames.last?.t ?? 0;candidate.replayInitialSpeed=asset.frames.first?.speed ?? 0
             if generation.mode == .zxcSportPractice {
-                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true);candidate.binding=binding
+                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,
+                                                     foregroundGapPolicy:.discardForegroundInterval);candidate.binding=binding
                 guard asset.vehicle.id==binding.vehicleID,asset.vehicle.name==binding.vehicleName else { throw StageSetupFailure.wrongPracticeAsset }
                 let controls=NativeArrowTouchSurface(frame:.zero);candidate.controls=controls
                 view.insertSubview(controls,aboveSubview:metal);pinToStage(controls)
@@ -512,8 +514,9 @@ private final class StageController: UIViewController {
         // reject stale epochs. Real renderer backpressure cannot swallow a
         // touch release or skip the physics/input owner clock.
         let frame=binding.frame(at:link.timestamp,lease:lease)
-        // Healthy committed/idle ticks already passed the binding's actual
-        // eligibility check. Only changed owner phase or ignored dispatch
+        logPracticeClockEvent(frame)
+        // Healthy committed/idle and discarded foreground intervals already
+        // passed the binding's actual eligibility check. Only changed owner phase or ignored dispatch
         // requires a stage transition observation; no per-frame duplicate
         // UIKit layout measurements or HUD refresh churn.
         let effects:[NativeStageEffect]
@@ -526,6 +529,22 @@ private final class StageController: UIViewController {
             apply(effects);binding.refreshPresentation()
             updateTelemetry(seconds:frame.state.pose.t,speed:frame.state.pose.speed,backing:frame.state.ride.history.reverseSpeed > 0)
             requestFrozenFrame(current)
+        }
+    }
+    private func logPracticeClockEvent(_ frame:GroundedRideFrame) {
+        if frame.disposition == .schedulerGap,let gap=frame.discardedGapSeconds {
+            let count=frame.state.discardedForegroundGaps
+            // First four and powers of two bound log output. This interval
+            // measures callback lateness, not GPU cost, FPS or its cause.
+            if count > 0 && (count <= 4 || count.nonzeroBitCount == 1) {
+                let milliseconds=Int(gap*1000),ticks=frame.state.ride.history.ticks
+                clockLog.notice("NATIVE_RESTRICTED_PRACTICE_SCHEDULER_GAP discarded_ms=\(milliseconds, privacy: .public) count=\(count, privacy: .public) committed_ticks=\(ticks, privacy: .public)")
+            }
+        } else if frame.disposition == .interrupted,let interruption=frame.state.interruption {
+            // A true invalid/reversed callback revoked its lease; only one
+            // such event per interruption, not every subsequent display tick.
+            let reason=String(describing:interruption)
+            clockLog.error("NATIVE_RESTRICTED_PRACTICE_CLOCK_INTERRUPTED reason=\(reason, privacy: .public)")
         }
     }
     private func hudTick(_ run:NativeStageRun) {
