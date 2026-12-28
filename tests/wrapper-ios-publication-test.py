@@ -29,9 +29,10 @@ MID='2026-12-28T05:33:00Z'
 def records():
     repo={'id':p.REPO_ID,'full_name':p.REPO}
     run={'id':123,'name':p.WORKFLOW_NAME,'workflow_id':p.WORKFLOW_ID,'path':p.WORKFLOW,'head_sha':SOURCE,'head_branch':p.BRANCH,
-         'event':'push','status':'completed','conclusion':'success','run_attempt':1,'repository':repo,'head_repository':repo}
+         'event':'push','status':'completed','conclusion':'success','run_attempt':1,'repository':repo,'head_repository':repo,
+         'run_started_at':START,'updated_at':END}
     def step(name,num):return {'name':name,'number':num,'status':'completed','conclusion':'success','started_at':START,'completed_at':END}
-    jobs={'total_count':1,'jobs':[{'id':456,'name':'ios','run_id':123,'head_sha':SOURCE,'status':'completed','conclusion':'success','started_at':START,'completed_at':END,
+    jobs={'total_count':1,'jobs':[{'id':456,'name':'ios','run_id':123,'run_attempt':1,'head_sha':SOURCE,'status':'completed','conclusion':'success','started_at':START,'completed_at':END,
                                 'steps':[step(n,i+1) for i,n in enumerate(p.GATES[:4])]+[step('Run actions/upload-artifact@v4',5),step(p.GATES[-1],6),step('Run actions/upload-artifact@v4',7)]}]}
     def artifact(name,id):
         return {'name':name,'id':id,'size_in_bytes':1234,'expired':False,'created_at':MID,'updated_at':MID,'digest':'sha256:'+'1'*64,
@@ -41,6 +42,36 @@ def records():
 
 
 def validate(r):return p.validate_metadata(*r,123,1,SOURCE)
+
+
+# Selected public, non-secret metadata fields captured from the actual
+# successful producer run. No artifact contents, private logs, or tokens.
+ACTUAL_RUN=52239558870
+ACTUAL_SOURCE='7f48138ee7d418471c6637b3b7ac42daf5f570fa'
+ACTUAL_DEVICE=18027198573
+ACTUAL_SIMULATOR=18028940353
+DEVICE_DIGEST='f2fd3b1c429489a0b6ea5ff9bcdce34907a43b03b62bd700d1c5bab83de84015'
+SIMULATOR_DIGEST='098f7e6f730812d18b747b520dbda9ef9eda1e60c681679d34aa925bc68f72ea'
+
+
+def actual_records():
+    run,jobs,artifacts=records()
+    run.update(id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE,run_started_at='2026-12-28T06:27:49Z',updated_at='2026-12-28T06:45:26Z')
+    job=jobs['jobs'][0]
+    job.update(id=161545682215,run_id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE,started_at='2026-12-28T06:27:53Z',completed_at='2026-12-28T06:45:21Z')
+    rows=[(4,'06:28:09','06:28:28'),(5,'06:28:28','06:29:10'),(6,'06:29:10','06:31:37'),(7,'06:31:37','06:31:42'),
+          (8,'06:31:42','06:31:44'),(9,'06:31:44','06:44:53'),(10,'06:44:53','06:45:03')]
+    for step,(number,start,end) in zip(job['steps'],rows):
+        step.update(number=number,started_at='2026-12-28T'+start+'Z',completed_at='2026-12-28T'+end+'Z')
+    for obj,id,name,size,created,digest in zip(artifacts['artifacts'],(ACTUAL_DEVICE,ACTUAL_SIMULATOR),
+        (p.source_artifact(ACTUAL_SOURCE),'Highway-iPhone-Simulator-smoke'),(4222609,4104518),
+        ('2026-12-28T06:31:45Z','2026-12-28T06:45:02Z'),(DEVICE_DIGEST,SIMULATOR_DIGEST)):
+        obj.update(id=id,name=name,size_in_bytes=size,created_at=created,updated_at=created,digest='sha256:'+digest)
+        obj['workflow_run'].update(id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE)
+    return run,jobs,artifacts
+
+
+def validate_actual(r):return p.validate_metadata(*r,ACTUAL_RUN,1,ACTUAL_SOURCE)
 
 
 def zipper(files):
@@ -57,6 +88,38 @@ def receipt(meta):
 
 
 class MetadataTests(unittest.TestCase):
+    def test_actual_successful_upload_one_second_artifact_service_lag(self):
+        meta=validate_actual(actual_records())
+        self.assertEqual(meta['job_id'],161545682215)
+        self.assertEqual(meta['attempt'],1)
+        self.assertEqual(meta['artifacts']['device'],{'id':ACTUAL_DEVICE,'name':p.source_artifact(ACTUAL_SOURCE),'sha256':DEVICE_DIGEST,'bytes':4222609})
+        self.assertEqual(meta['artifacts']['simulator'],{'id':ACTUAL_SIMULATOR,'name':'Highway-iPhone-Simulator-smoke','sha256':SIMULATOR_DIGEST,'bytes':4104518})
+
+    def test_upload_boundary_does_not_admit_larger_lags_earlier_attempts_or_expired(self):
+        for date in ('2026-12-28T06:31:46Z','2026-12-28T06:31:41Z','2026-12-28T06:27:52Z','2026-12-28T05:30:00Z'):
+            with self.subTest(date=date):
+                r=actual_records();r[2]['artifacts'][0].update(created_at=date,updated_at=date)
+                with self.assertRaisesRegex(ValueError,'selected attempt/upload'):validate_actual(r)
+        r=actual_records();r[2]['artifacts'][0]['expired']=True
+        with self.assertRaisesRegex(ValueError,'expired'):validate_actual(r)
+        r=actual_records();r[1]['jobs'][0]['run_attempt']=2
+        with self.assertRaisesRegex(ValueError,'job attempt'):validate_actual(r)
+        # Rerun with successful current job metadata, but stale first-attempt
+        # artifacts: exact run/SHA/name alone is insufficient admission.
+        r=actual_records();r[0].update(run_attempt=2,updated_at='2026-12-28T07:45:26Z')
+        j=r[1]['jobs'][0];j.update(run_attempt=2,started_at='2026-12-28T07:27:53Z',completed_at='2026-12-28T07:45:21Z')
+        for step in j['steps']:
+            for k in ('started_at','completed_at'):step[k]=step[k].replace('T06:','T07:')
+        with self.assertRaisesRegex(ValueError,'selected attempt/upload'):p.validate_metadata(*r,ACTUAL_RUN,2,ACTUAL_SOURCE)
+        # An allowance may not go past the job boundary, even by one second.
+        r=actual_records();r[1]['jobs'][0]['completed_at']='2026-12-28T06:45:03Z'
+        r[2]['artifacts'][1].update(created_at='2026-12-28T06:45:04Z',updated_at='2026-12-28T06:45:04Z')
+        with self.assertRaisesRegex(ValueError,'selected attempt/upload'):validate_actual(r)
+        r=actual_records();r[0]['updated_at']='2026-12-28T06:45:20Z'
+        with self.assertRaisesRegex(ValueError,'run/job interval'):validate_actual(r)
+        r=actual_records();r[1]['jobs'][0]['steps'][4]['started_at']='2026-12-28T06:31:45Z'
+        with self.assertRaisesRegex(ValueError,'Invalid upload interval'):validate_actual(r)
+
     def test_exact_run_and_artifacts(self):
         meta=validate(records());self.assertEqual(meta['artifacts']['device']['name'],p.source_artifact(SOURCE));self.assertEqual(meta['artifacts']['simulator']['id'],1002)
     def test_reject_incomplete_failed_fork_wrong_head_attempt_workflow(self):

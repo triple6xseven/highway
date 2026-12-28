@@ -6,7 +6,7 @@ script validates its raw ZIP against the independently queried API digest;
 source branch code is never imported/executed in publication.
 """
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import io
 import json
@@ -124,9 +124,9 @@ def validate_metadata(run, jobs, artifacts, run_id, attempt, source):
         require(run[key]['id']==REPO_ID and run[key]['full_name']==REPO, 'Run/head repository mismatch')
     require(jobs['total_count']==len(jobs['jobs'])==1, 'Expected one complete iOS job, not a partial rerun')
     j=jobs['jobs'][0]
-    require(j['run_id']==run_id and j['head_sha']==source and j['name']=='ios' and j['status']=='completed' and j['conclusion']=='success', 'Exact iOS job failed or missing')
+    require(j['run_id']==run_id and j.get('run_attempt')==attempt and j['head_sha']==source and j['name']=='ios' and j['status']=='completed' and j['conclusion']=='success', 'Exact iOS job attempt failed or missing')
     started, ended = instant(j['started_at']), instant(j['completed_at'])
-    require(started<=ended,'Invalid job interval')
+    require(instant(run['run_started_at'])<=started<=ended<=instant(run['updated_at']),'Invalid run/job interval')
     mapped={}
     for step in j['steps']:
         name=step['name']; mapped.setdefault(name,[]).append(step)
@@ -148,8 +148,16 @@ def validate_metadata(run, jobs, artifacts, run_id, attempt, source):
     for kind,name,upload in zip(('device','simulator'),names,uploaded):
         a=a_by_name[name]; ar=a['workflow_run']
         require(ar=={'id':run_id,'repository_id':REPO_ID,'head_repository_id':REPO_ID,'head_branch':BRANCH,'head_sha':source}, 'Artifact producer identity mismatch')
-        require(a.get('expired') is False and started <= instant(a['created_at']) <= ended and
-                instant(upload['started_at']) <= instant(a['created_at']) <= instant(upload['completed_at']), 'Artifact expired or not from selected attempt/upload')
+        created = instant(a['created_at'])
+        upload_started, upload_ended = instant(upload['started_at']), instant(upload['completed_at'])
+        require(started <= upload_started <= upload_ended <= ended, 'Invalid upload interval')
+        # GitHub run step and artifact metadata are distinct service timestamps
+        # at whole-second precision. Real run 52239558870 recorded successful
+        # device upload ending 06:31:44Z, artifact creation at 06:31:45Z.
+        # Admit only that one-second upper-bound lag, never an earlier upload
+        # or prior attempt, never beyond the successful current job interval.
+        require(a.get('expired') is False and started <= created <= ended and
+                upload_started <= created <= upload_ended + timedelta(seconds=1), 'Artifact expired or not from selected attempt/upload')
         require(instant(a['updated_at'])==instant(a['created_at']), 'Artifact metadata changed since upload')
         size=positive(a['size_in_bytes']); require(size<=MAX_ZIP,'Oversized artifact')
         digest=a.get('digest',''); require(isinstance(digest,str) and digest.startswith('sha256:'),'Missing official artifact digest')
