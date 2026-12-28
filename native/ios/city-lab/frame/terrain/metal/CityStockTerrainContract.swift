@@ -12,19 +12,37 @@ struct CityStockTerrainTextures {
     let fields:[Field]
     static let ids=["bendField","gardens","rough","cityInk","tideMap"]
     static let payloadBytes=5_430_080
+    // Stock material at the pinned web revision, independently regenerated
+    // by stock-source-oracle.mjs. A self-consistent caller's manifest/bytes
+    // are not sufficient to change this source-qualified material identity.
+    private static let sourceSHA256=[
+        "2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8",
+        "59790a051863bedef15a2a70223479bac5169ed77722017b94e3944d8c1adff0",
+        "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+        "9ca358007a06222b6d6d1a3042f94d54b0891b2420ce0ab94cf8b3cebc8dd227",
+        "50a4dddd69ce81eaa17fcd3c855b8c6f210fc46eaade0c4a9735efedd9401d06"
+    ]
+    // Seal the certificate: immutable value-owned bytes can only enter
+    // through the file length and cryptographic verification below.
+    private init(fields:[Field]) {self.fields=fields}
     func field(_ id:String)throws->Field {guard let f=fields.first(where:{$0.descriptor.id==id})else{throw CityStockTerrainError.texture};return f}
     #if canImport(CryptoKit)
     static func load(_ pack:CityTerrainPack,folder:URL)throws->Self {
         try verify(pack,folder:folder){SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()}
     }
     #endif
-    #if HIGHWAY_STOCK_TERRAIN_HOST_ONLY
+    #if HIGHWAY_STOCK_TERRAIN_HOST_ONLY && !canImport(CryptoKit)
     static func loadForHost(_ pack:CityTerrainPack,folder:URL,digest:(Data)throws->String)throws->Self {try verify(pack,folder:folder,digest:digest)}
     #endif
-    private static func verify(_ pack:CityTerrainPack,folder:URL,digest:(Data)throws->String)throws->Self {
+    private static func sourceDescriptors(_ pack:CityTerrainPack)throws->[CityTerrainManifest.Material.Texture] {
         let descriptors=pack.manifest.material.textures.filter{$0.id != "heightField"}
-        guard pack.manifest.sourceRevision==CityTileGrid.sourceRevision,pack.manifest.material.id=="city.paving.stock",descriptors.map(\.id)==ids,
+        guard pack.manifest.sourceRevision==CityTileGrid.sourceRevision,pack.manifest.sourceTree==CityTileGrid.sourceTree,
+              pack.manifest.material.id=="city.paving.stock",descriptors.map(\.id)==ids,descriptors.map(\.sha256)==sourceSHA256,
               descriptors.reduce(0,{$0+$1.byteCount})==payloadBytes else{throw CityStockTerrainError.source}
+        return descriptors
+    }
+    private static func verify(_ pack:CityTerrainPack,folder:URL,digest:(Data)throws->String)throws->Self {
+        let descriptors=try sourceDescriptors(pack)
         var fields=[Field]()
         let root=folder.standardizedFileURL.resolvingSymlinksInPath()
         for t in descriptors {
@@ -35,6 +53,15 @@ struct CityStockTerrainTextures {
             fields.append(.init(descriptor:t,bytes:bytes))
         }
         return .init(fields:fields)
+    }
+    /// One cheap, fail-closed admission before any native GPU allocation.
+    /// The private initializer has already authenticated immutable content;
+    /// compare the full ordered descriptors and actual byte lengths to the
+    /// specific pack here, without hashing again or touching a live frame.
+    func verifiedFields(for pack:CityTerrainPack)throws->[Field] {
+        guard fields.map(\.descriptor)==(try Self.sourceDescriptors(pack)),
+              fields.allSatisfy({$0.bytes.count==$0.descriptor.byteCount}) else{throw CityStockTerrainError.texture}
+        return fields
     }
     /// Original normalized repeat/linear texture LOD0 witness. Texture
     /// channels are linear UNORM inputs (noise/ink), never sRGB conversions.

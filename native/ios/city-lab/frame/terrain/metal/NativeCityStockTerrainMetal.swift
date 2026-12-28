@@ -11,13 +11,15 @@ final class NativeCityStockTerrainMetal {
     private let fields:[String:MTLTexture]
     private let pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState,probePipeline:MTLComputePipelineState
     init(device:MTLDevice,queue:MTLCommandQueue,library:MTLLibrary,pack:CityTerrainPack,textures:CityStockTerrainTextures)throws {
+        // Admission precedes *all* GPU allocation, including geometry.
+        let uploadFields=try textures.verifiedFields(for:pack)
         meshIdentity=[pack.manifest.vertexSHA256,pack.manifest.indexSHA256,pack.manifest.material.fragmentShaderSHA256]
         func buffer(_ bytes:Data)throws->MTLBuffer {
             guard let value=bytes.withUnsafeBytes({device.makeBuffer(bytes:$0.baseAddress!,length:bytes.count,options:.storageModeShared)})else{throw CityStockTerrainError.gpu};return value
         }
         vertex=try buffer(pack.vertices);index=try buffer(pack.indices)
         var fields=[String:MTLTexture]()
-        for f in textures.fields {
+        for f in uploadFields {
             let t=f.descriptor,format:MTLPixelFormat=t.format=="r32float-le" ? .r32Float:.rgba8Unorm
             let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:t.width,height:t.height,mipmapped:t.mipmaps)
             #if os(macOS)
