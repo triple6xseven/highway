@@ -1,0 +1,19 @@
+name: Highway native ride precision diagnostic (not qualification)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-ride-precision-diagnostic-20261228'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Locate cumulative divergence on original exact fixture
+        run: sh native/ios/core/physics/ride/tests/diagnose-ride-precision.sh
