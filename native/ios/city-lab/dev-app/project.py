@@ -1,13 +1,31 @@
 #!/usr/bin/env python3
 """Regenerate / validate the static development-only Xcode project; no dependencies."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from hashlib import sha256
-import argparse, json, os
+import argparse, json, os, re
 
 HERE = Path(__file__).resolve().parent
 IOS = HERE.parents[1]
 P = HERE / "HighwayCityDev.xcodeproj" / "project.pbxproj"
 def ident(s): return sha256(s.encode()).hexdigest()[:24].upper()
+def package_inputs():
+    manifest=json.loads((HERE.parent/"package/CityPracticeAssets.json").read_text())
+    if manifest["rootName"]!="CityPracticeAssets": raise ValueError("wrong fixed package root")
+    leaves=set(); dirs=set()
+    for row in manifest["files"]:
+        raw=row["path"];path=PurePosixPath(raw)
+        if path.is_absolute() or path.as_posix()!=raw or len(path.parts)<2 or any(
+            part in (".","..") or not re.fullmatch(r"[A-Za-z0-9._-]+",part) for part in path.parts
+        ): raise ValueError("invalid package sandbox path: "+raw)
+        if raw in leaves: raise ValueError("duplicate package sandbox path: "+raw)
+        leaves.add(raw)
+        dirs.update(parent.as_posix() for parent in path.parents if parent!=PurePosixPath("."))
+    if len(leaves)!=14 or len(dirs)!=5 or leaves & dirs:
+        raise ValueError("wrong fixed package sandbox membership")
+    root="$(SRCROOT)/Generated/CityPracticeAssets"
+    return ["$(SRCROOT)/../package/prepare_city_assets.py","$(SRCROOT)/../package/CityPracticeAssets.json",root] + [
+        root+"/"+rel for rel in sorted(dirs)+sorted(leaves)
+    ]
 def project(m):
     objects = {}
     def add(key, isa, **fields):
@@ -42,9 +60,12 @@ def project(m):
     res_phase=add("resources","PBXResourcesBuildPhase",buildActionMask=2147483647,files=rf,runOnlyForDeploymentPostprocessing=0)
     frameworks=add("frameworks","PBXFrameworksBuildPhase",buildActionMask=2147483647,files=[],runOnlyForDeploymentPostprocessing=0)
     # Verify *the same exact unflattened source folder* that PBXResources copies.
+    # Xcode's user-script sandbox does not recursively grant reads for
+    # a directory input. Enumerate all pinned nested dirs and files, not
+    # a broad Generated/source root, and preserve the package verifier.
     # No downloads, npm installs, output writes, ship-target edits, or signing changes.
     verify=add("verify","PBXShellScriptBuildPhase",alwaysOutOfDate=1,buildActionMask=2147483647,files=[],
-        inputPaths=["$(SRCROOT)/../package/prepare_city_assets.py","$(SRCROOT)/../package/CityPracticeAssets.json","$(SRCROOT)/Generated/CityPracticeAssets"],
+        inputPaths=package_inputs(),
         name="Verify exact CityPracticeAssets",outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath="/bin/sh",
         shellScript='set -eu\n/usr/bin/env python3 "$SRCROOT/../package/prepare_city_assets.py" verify "$SRCROOT/Generated/CityPracticeAssets"\n')
     pc=[];tc=[];uc=[]

@@ -23,7 +23,9 @@ bash "$lab/tests/verify-apple-build.sh" iphonesimulator
 
 Preparation only accepts a **new** destination. If that directory already exists, use
 `verify` instead of `prepare`; a corrupt/stale package must not be used. No network
-requests at game launch. Xcode verifies all 14 files before copying the folder intact,
+requests at game launch. Xcode keeps user-script sandboxing enabled and declares the exact package root,
+all five nested directories, and all 14 pinned files as read inputs (plus the
+manifest and verifier). It verifies all 14 files before copying the folder intact,
 including the relative Palm binary. The original model, material sidecar and icon are
 referenced from existing native resources. The three original Metal sources are compiled
 into the candidate's default library; terrain and Palm require per-file
