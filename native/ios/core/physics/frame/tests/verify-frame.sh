@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -f "$tmp/frame-checks"; rmdir "$tmp"' EXIT
 node "$here/probe-frame-recipes.mjs"
 swiftc -O -swift-version 5 -parse-as-library \
-    "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
+    "$core/math/PassReferenceTrig.swift" "$core/TickClock.swift" "$core/PassDrivetrain.swift" "$core/StockPassData.generated.swift" \
     "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
     "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
     "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
