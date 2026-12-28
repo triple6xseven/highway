@@ -10,14 +10,14 @@ const root=fileURLToPath(new URL('../../../../../../',import.meta.url))
 const pin='9c9b6057e748332cb172de3b7a96a4158debb9c6',tree='b6ee798ba74c022ec92094864d083bbe56fb7cd1'
 const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim()
 assert.equal(git('rev-parse',pin+':src'),tree)
-const output=process.argv[2],towerMode=process.argv[3]==='--tower',westMode=process.argv[3]==='--west',streetMode=process.argv[3]==='--street'||westMode;assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
+const output=process.argv[2],towerMode=process.argv[3]==='--tower',westMode=process.argv[3]==='--west',trafficMode=process.argv[3]==='--traffic',streetMode=process.argv[3]==='--street'||westMode||trafficMode;assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
 const work=await mkdtemp(join(tmpdir(),'native-city-session-pin-'))
 const paths=git('ls-tree','-r','--name-only',pin,'--','src').split('\n').filter(p=>/\.(js|json)$/.test(p))
 const load=name=>import(pathToFileURL(join(work,'src',name+'.js')).href)
 try{
  const archive=join(work,'src.tar');git('archive','-o',archive,pin,...paths);execFileSync('tar',['-xf',archive,'-C',work]);await writeFile(join(work,'package.json'),'{"type":"module"}')
  const [drive,blocks,conditions,burnout,walls,streetPlan,footprints,atlas]=await Promise.all(['city/drive','city/blocks','conditions','physics/burnout','city/walls','city/street-plan','city/street-footprints','city/atlas'].map(load))
- const dt=1/120,ids=westMode?[169,170,171,187,188,189]:[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
+ const dt=1/120,ids=(westMode||trafficMode)?[169,170,171,187,188,189]:[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
  function city(start){const g=new drive.City(668,31,'sport');conditions.setWeather(g,'clear');if(start)assert(g.travel('orbital',0,start));return g}
  const config=city(),setup=config.setup
  assert(setup.name==='ZXC mobile'&&setup.splitDrift&&!setup.driftPack&&setup.driveFront===0&&setup.turbo===0)
@@ -47,12 +47,18 @@ try{
  function wallHistory(g){const p=g.player;return {hits:p.hits,gameHits:g.hits,invulnerable:p.invulnerable,impact:p.impact,impactSpeed:p.impactSpeed,scrape:p.scrape,bump:g.bump,hitArm:p.hitArm??null,hitSide:p.hitSide??null}}
  const streetHit=h=>h?{id:h.id,at:h.at,sound:h.sound,vx:h.vx,vz:h.vz,seq:h.seq,negativeZeroX:Object.is(h.vx,-0),negativeZeroZ:Object.is(h.vz,-0)}:null
  function localHistory(g,ticks){const s=g.streets;return {active:[...s.active.values()].map(streetHit),queue:s.queue.map(streetHit),total:s.total,revision:s.revision,audio:streetHit(s.audio),until:s.until,time:ticks?g.time:null}}
+ const sparse=(a,base)=>Array.from(a,(value,id)=>({id,value})).filter(x=>x.value!==base)
+ function trafficSnapshot(g){const f=g.trafficFlow;return {clock:f.clock,combo:f.combo,until:f.until,reward:f.reward,serial:f.serial,destroyed:f.destroyed,
+   bursts:f.bursts.map(b=>({...b,negativeZeroSpeed:Object.is(b.speed,-0)})),last:sparse(f.last,-100),hiddenUntil:sparse(f.hiddenUntil,0),parkedUntil:sparse(f.parkedUntil,0),
+   cache:{time:Number.isFinite(f.contacts.time)?f.contacts.time:null,x:f.contacts.x??null,z:f.contacts.z??null,ids:f.contacts.cars.map(c=>c.id)}}}
+ function trafficBody(g){const p=g.player,r=world(g);return {support:r.body,invulnerable:p.invulnerable,tank:p.tank,empty:p.empty,closePasses:p.closePasses,yawRate:r.yawRate}}
  function snapshot(g,ticks){const p=g.player,d=p.dynamics
    return {ticks,pose:world(g),ground:support(g.ground),controls:state(p,d),tyres:priorState(p,d),ax:d.ax,ay:d.ay,
      forces:ticks?forces(d,Math.cos(d.wheelAngle),Math.sin(d.wheelAngle)):null,wallHistory:wallHistory(g),
      ...(streetMode?{streetHistory:localHistory(g,ticks)}:{}),
+     ...(trafficMode?{trafficHistory:trafficSnapshot(g),closePasses:p.closePasses}:{}),
      patch:{words:Array.from(new Uint32Array(g.wheels.patches.buffer)),ready:!!g.wheels.ready,quiet:g.wheels.quiet,time:ticks?g.time:null},
-     source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length,...(westMode?{trafficDestroyed:g.trafficFlow.destroyed,trafficScored:g.trafficFlow.serial}:{})}}
+     source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length,...((westMode||trafficMode)?{trafficDestroyed:g.trafficFlow.destroyed,trafficScored:g.trafficFlow.serial}:{})}}
  }
  const starts={orbital:null,eastSeam:{x:-.5,z:116,azimuth:Math.PI/2},curbApproach:{x:8,z:61,azimuth:Math.PI/2},gradedCurb:{x:-110,z:29,azimuth:1.3},
    streetBoundary:{x:-108,z:32,azimuth:.7},wallBoundary:{x:-100,z:210,azimuth:.8},ridgeBoundary:{x:60,z:224,azimuth:0},crestWitness:{x:-100,z:20,azimuth:Math.PI/4},
@@ -65,7 +71,9 @@ try{
    streetWallBoard:{x:-103.54159052308648,z:215.2807544239331,azimuth:.39630345729829264},
    streetWallLamp:{x:-108.01392756786197,z:210.46129950811155,azimuth:1.029524546001184},streetMulti:{x:-44.880400601634754,z:106.46069466259331,azimuth:-Math.PI/2},
    westNorthCross:{x:-85,z:120,azimuth:-Math.PI/2},westSouthCross:{x:-85,z:132,azimuth:-Math.PI/2},westCrossroads:{x:-85,z:120.5,azimuth:-Math.PI/2},
-   westNorthTower:{x:-132.90557278110646,z:31.63562221173197,azimuth:-Math.PI/2},westSouthTower:{x:-134.08119738311507,z:151.56196394236758,azimuth:-Math.PI/2}}
+   westNorthTower:{x:-132.90557278110646,z:31.63562221173197,azimuth:-Math.PI/2},westSouthTower:{x:-134.08119738311507,z:151.56196394236758,azimuth:-Math.PI/2},
+   trafficWestTruck:{x:-85,z:105,azimuth:-Math.PI/2},trafficWestReverse:{x:-85,z:112,azimuth:-Math.PI/2},trafficOncomingPass:{x:-110.5,z:100,azimuth:Math.PI},
+   trafficSameDirectionPass:{x:-110.5,z:150,azimuth:0},trafficParked:{x:-40,z:42,azimuth:0},trafficCombined:{x:-48.124472039297025,z:11.959459872832916,azimuth:-3.0090679829596056}}
  function fresh(name){const g=city(starts[name]);if(name==='crestWitness'||name==='wallTip'){const p=g.player,speed=name==='crestWitness'?136:90;p.v=speed;p.mx=speed*Math.sin(p.azimuth);p.mz=-speed*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=speed}return g}
  const traces=[]
  function trace(name,start,n,recipe,expect=null){const g=fresh(start),initial=snapshot(g,0),rows=[];let blocked=null
@@ -103,10 +111,17 @@ try{
      assert.equal(sim.hits,after.hits);assert.equal(sim.bump,after.bump)
      const r=seq[0];return {ids:seq.map(x=>x.id),candidates:list.length,reason:!r?null:r.kind!=='tower'?'collider':!r.face?'rounded':r.tip?'tip':!qualified(p.x,p.z)||blocks.chunkIndex(pre.player.x,pre.player.z)!==blocks.chunkIndex(p.x,p.z)?'projection':seq.length>1?'multiple':null}
    }
-   function towerTrace(name,start,n,recipe,expect=null){const g=fresh(start),twin=fresh(start),p=twin.player,rows=[],initial=snapshot(g,0);let pre,after,local,blocked=null
+   function towerTrace(name,start,n,recipe,expect=null){const g=fresh(start),twin=fresh(start),p=twin.player,rows=[],initial=snapshot(g,0);let pre,after,local,npc,blocked=null
      const capture=()=>({player:{...p,dynamics:{...p.dynamics}},hits:twin.hits,bump:twin.bump})
      function watch(key,fn){let old=p[key];Object.defineProperty(p,key,{configurable:true,enumerable:true,get(){return old},set(v){old=v;fn()}})}
      watch('strutRate',()=>{if(!pre)pre=capture()});watch('airY',()=>{if(pre&&!after)after=capture()})
+     if(trafficMode){
+       const update=twin.trafficFlow.update
+       twin.trafficFlow.update=function(game,x,z,step){
+         assert.equal(step,dt);npc={input:trafficBody(game),previousX:x,previousZ:z,clock:this.clock}
+         update.call(this,game,x,z,step);npc.output=trafficBody(game);npc.history=trafficSnapshot(game)
+       }
+     }
      if(streetMode){
        const tick=twin.streets.tick,knock=twin.streets.knock
        twin.streets.knock=function(site,...args){if(local)local.attempts.push(site.id);const success=knock.call(this,site,...args);if(success&&local)local.ids.push(site.id);return success}
@@ -114,7 +129,8 @@ try{
      }
      for(let i=0;i<n;i++){
        const raw=command(recipe(i)),oldY=p.altitude-p.kerbLift,burn=burnout.lineLock(g.player,g.player.dynamics,g.surface,raw)
-       pre=after=local=null;g.step(dt,raw);twin.step(dt,raw)
+       const previousX=g.player.x,previousZ=g.player.z,priorTrafficHits=g.trafficHits
+       pre=after=local=npc=null;g.step(dt,raw);twin.step(dt,raw)
        const row=snapshot(g,i+1);assert.deepEqual(row,snapshot(twin,i+1),`${name}/${i+1} observation changed source`)
        const q=g.player
        if(westMode){assert.equal(g.trafficFlow.destroyed,0,`${name}/${i+1} actual timetable/parked traffic impact outside scope`);assert.equal(g.trafficFlow.serial,0,`${name}/${i+1} actual traffic pass reward outside scope`);assert.equal(twin.trafficFlow.destroyed,0);assert.equal(twin.trafficFlow.serial,0)}
@@ -124,13 +140,47 @@ try{
        assert(qualified(q.x,q.z),`${name} left real admitted tiles`);assert.equal(q.airY,0);assert.equal(q.airV,0);assert.equal(g.traffic.length,0);assert.equal(q.dynamics.bankRate,0);assert.equal(q.dynamics.endRate,0)
        const resampled=support(drive.floorAt(q.x,q.z,q.altitude-q.kerbLift)),different=row.ground.y!==resampled.y||row.ground.gx!==resampled.gx||row.ground.gz!==resampled.gz||row.ground.kind!==resampled.kind||row.ground.id!==resampled.id
        if(streetMode){assert(local);assert.deepEqual(row.pose.body,local.after,`${name}/${i+1} later source body changes`);assert.equal(row.pose.yawRate,local.afterYawRate);assert.equal(local.before.x,after.player.x);assert.equal(local.before.z,after.player.z)}
+       if(trafficMode){
+         assert(npc&&local,`${name}/${i+1} absent actual traffic/StreetState stage`);assert.equal(npc.clock,g.time);assert.equal(g.trafficOffset,0)
+         assert.equal(npc.previousX,previousX);assert.equal(npc.previousZ,previousZ)
+         assert.equal(npc.input.invulnerable,row.wallHistory.invulnerable,`${name}/${i+1} traffic must observe actual post-wall invulnerability`)
+         assert.deepEqual(npc.output.support,local.before,`${name}/${i+1} StreetState source post-traffic input`);assert.equal(npc.output.yawRate,local.yawRate)
+         assert.equal(npc.output.tank,row.controls.assists.tank,`${name}/${i+1} other source tank stage outside scope`);assert.equal(npc.output.empty,row.controls.assists.empty);assert.equal(npc.output.closePasses,row.closePasses)
+         npc.outerComboReset=priorTrafficHits!==undefined&&g.hits!==priorTrafficHits
+         assert.deepEqual({...npc.history,combo:npc.outerComboReset?0:npc.history.combo},row.trafficHistory,`${name}/${i+1} actual outer traffic combo reset only`);assert.equal(g.greenStart.count,0,`${name}/${i+1} other source green-start reward outside scope`)
+       }
        rows.push({command:raw,expected:row,wallIDs:contact.ids,resampled,different,preWall:{x:pre.player.x,z:pre.player.z,altitude:pre.player.altitude},
+         ...(trafficMode?{trafficStage:npc}:{}),
          ...(streetMode?{streetIDs:local.ids,streetAttempts:local.attempts,preStreet:{support:local.before,yawRate:local.yawRate,airY:0}}:{})})
      }
      assert.equal(blocked?.reason??null,expect,`${name}: ${JSON.stringify(blocked)}`)
      traces.push({name,start,initial,rows,blocked})
    }
-   if(westMode){
+   if(trafficMode){
+     const route=n=>({throttle:n<345?.55:0,brake:n>=345?.85:0})
+     towerTrace('traffic-truck209-and-two-props','trafficWestTruck',1500,route)
+     towerTrace('traffic-west-multiple-reverse','trafficWestReverse',1500,route)
+     towerTrace('traffic-nitro-oncoming-reward','trafficOncomingPass',230,n=>({throttle:1,nitro:n<100}))
+     towerTrace('traffic-same-direction-reward','trafficSameDirectionPass',320,()=>({throttle:1}))
+     towerTrace('traffic-parked321','trafficParked',200,()=>({throttle:.65}))
+     towerTrace('traffic-parked320-bollard11294','trafficCombined',230,()=>({throttle:.9847524982411414}))
+     towerTrace('traffic-policy-original-tower428','towerGraded',260,()=>({throttle:.65}))
+     towerTrace('traffic-pass-then-wall-reset','trafficOncomingPass',520,n=>({throttle:n<198?1:.25,nitro:n<100,steer:n>=198&&n<238?-1:0}))
+     towerTrace('traffic-archive-line-lock','orbital',2,()=>({throttle:1,brake:1}),'lineLock')
+     towerTrace('traffic-archive-rounded','wallRounded',1,()=>({}),'rounded')
+     towerTrace('traffic-archive-ridge','ridgeBoundary',20,()=>({throttle:.4}),'ridge')
+     towerTrace('traffic-archive-flight','crestWitness',1,()=>({throttle:.5}),'flight')
+     const truck=traces[0].rows[284];assert.equal(truck.expected.trafficHistory.bursts[0].id,209);assert.equal(truck.expected.pose.body.roadPulse,2);assert.equal(truck.expected.pose.body.roadKick,-.9636961917112976);assert(truck.expected.pose.body.kerbLift>0)
+     const loop=traces[1].rows;assert.equal(loop[257].expected.trafficHistory.bursts[0].id,209);assert.equal(loop[1212].expected.trafficHistory.bursts.at(-1).id,198);assert.equal(loop[1296].expected.trafficHistory.bursts.at(-1).id,201)
+     const pass=traces[2].rows[197];assert.equal(pass.expected.trafficHistory.serial,1);assert.equal(pass.expected.trafficHistory.reward,14);assert.equal(pass.trafficStage.input.tank,.8019191919191935);assert.equal(pass.trafficStage.output.tank,.9419191919191935);assert.equal(pass.expected.controls.assists.tank,.9419191919191935)
+     assert.equal(traces[3].rows[281].expected.trafficHistory.serial,1);assert.equal(traces[4].rows[135].expected.trafficHistory.bursts.at(-1).id,321)
+     const combo=traces[5].rows[202];assert.equal(traces[5].rows[201].expected.trafficHistory.destroyed,2);assert.equal(traces[5].rows[201].expected.streetHistory.total,0);assert.equal(combo.expected.trafficHistory.destroyed,3);assert.equal(combo.expected.trafficHistory.bursts.at(-1).id,320);assert.deepEqual(combo.streetIDs,[11294]);assert.equal(combo.expected.streetHistory.total,1)
+     assert.equal(combo.trafficStage.input.support.v,combo.trafficStage.output.support.v);assert(combo.expected.pose.body.v<combo.trafficStage.output.support.v)
+     const reset=traces[7].rows[508],beforeReset=traces[7].rows[507];assert.equal(beforeReset.expected.trafficHistory.combo,1);assert.equal(reset.trafficStage.history.combo,1);assert(reset.trafficStage.outerComboReset);assert.equal(reset.expected.trafficHistory.combo,0);assert.equal(reset.expected.trafficHistory.reward,14);assert.equal(reset.expected.trafficHistory.until,8.149999999999997);assert.equal(reset.expected.trafficHistory.serial,1);assert.equal(reset.expected.source.hits,1);assert.equal(reset.expected.trafficHistory.destroyed,0)
+     const all=traces.flatMap(t=>t.rows),hits=traces.reduce((n,t)=>n+(t.rows.at(-1)?.expected.trafficHistory.destroyed??0),0),passes=traces.reduce((n,t)=>n+(t.rows.at(-1)?.expected.closePasses??0),0),knocks=all.reduce((n,r)=>n+r.streetIDs.length,0)
+     await writeFile(output,JSON.stringify({sourceRevision:pin,sourceTree:tree,traces,probes:[],contactKinds:[]}))
+     console.log('CITY_TRAFFIC_SESSION_SOURCE',JSON.stringify({ticks:all.length,hits,passes,knocks,traces:traces.map(t=>[t.name,t.rows.length,t.blocked?.reason??null])}))
+   }else if(westMode){
      const route=duration=>n=>({throttle:n<duration?.55:0,brake:n>=duration?.85:0})
      towerTrace('west-north-cross','westNorthCross',1361,route(300))
      towerTrace('west-south-curb-contacts','westSouthCross',1596,route(345))
