@@ -97,6 +97,37 @@ import CryptoKit
         }
         report("CITY_CHASE_GPU_REPEAT_DIAGNOSTIC name=\(name) size=\(width)x\(height) equal=\(a==b) shaA=\(sha(a)) shaB=\(sha(b)) changedPixels=\(pixels) changedBytes=\(bytes) maxByteDelta=\(maxByte) bbox=\(minX),\(minY)..\(maxX),\(maxY) covered=\(coveredA)/\(coveredB) finiteDepth=\(finiteA)/\(finiteB) clearDepth=\(clearDepthA)/\(clearDepthB) maxDepthDelta=\(maxDepthDelta) depthAboveBelow=\(depthAbove)/\(depthBelow) samples=\(samples.joined(separator:";"))")
     }
+    /// Actual changed-color positions classified by genuine component
+    /// depth/coverage, never inferred labels from a screenshot or CPU mesh.
+    static func componentOverlap(full:Image,repeatFull:Image,scene:Image,repeatScene:Image,components:[String:Image])throws {
+        let t1=try need(components["terrain-1"],"isolated native terrain first"),t2=try need(components["terrain-2"],"isolated native terrain second")
+        let p1=try need(components["palm-1"],"isolated native Palm first"),p2=try need(components["palm-2"],"isolated native Palm second")
+        let c1=try need(components["combined-1"],"independent source combined first"),c2=try need(components["combined-2"],"independent source combined second")
+        let r1=try need(components["reverse-1"],"independent source reverse first"),r2=try need(components["reverse-2"],"independent source reverse second")
+        let all=[full,repeatFull,scene,repeatScene,t1,t2,p1,p2,c1,c2,r1,r2]
+        try require(all.allSatisfy{$0.color.count==full.color.count && $0.depth.count==full.depth.count},"component exact pixel grid")
+        var fullChanges=0,sceneChanges=0,terrainChanges=0,palmChanges=0,combinedChanges=0,reverseChanges=0
+        var overlapScene=0,overlapTerrain=0,overlapPalm=0,overlapCombined=0,overlapReverse=0
+        var fullBehindCar=0,fullOnPalm=0,fullOnTerrain=0,fullOutsideSource=0,fullSameTerrainDepth=0,fullSameSceneDepth=0
+        var sceneOverlapTerrain=0,sceneOverlapPalm=0
+        for i in stride(from:0,to:full.color.count,by:4) {
+            let f=word(full.color,i) != word(repeatFull.color,i),s=word(scene.color,i) != word(repeatScene.color,i)
+            let t=word(t1.color,i) != word(t2.color,i),p=word(p1.color,i) != word(p2.color,i)
+            let c=word(c1.color,i) != word(c2.color,i),r=word(r1.color,i) != word(r2.color,i)
+            if s{sceneChanges+=1;if t{sceneOverlapTerrain+=1};if p{sceneOverlapPalm+=1}}
+            if t{terrainChanges+=1};if p{palmChanges+=1};if c{combinedChanges+=1};if r{reverseChanges+=1}
+            guard f else{continue}
+            fullChanges+=1;if s{overlapScene+=1};if t{overlapTerrain+=1};if p{overlapPalm+=1};if c{overlapCombined+=1};if r{overlapReverse+=1}
+            let fd=word(full.depth,i),sd=word(scene.depth,i),td=word(t1.depth,i),pd=word(p1.depth,i)
+            if fd==td{fullSameTerrainDepth+=1};if fd==sd{fullSameSceneDepth+=1}
+            let terrain=Float(bitPattern:td),palm=Float(bitPattern:pd),car=Float(bitPattern:fd),scenery=Float(bitPattern:sd)
+            if car<scenery{fullBehindCar+=1}
+            else if palm<1 && palm<=terrain{fullOnPalm+=1}
+            else if terrain<1{fullOnTerrain+=1}
+            else{fullOutsideSource+=1}
+        }
+        report("CITY_CHASE_GPU_COMPONENT_OVERLAP fullChanged=\(fullChanges) sameInstalledSceneChanged=\(sceneChanges) independentTerrainChanged=\(terrainChanges) independentPalmChanged=\(palmChanges) independentCombinedChanged=\(combinedChanges) independentReverseChanged=\(reverseChanges) fullOverlapScene=\(overlapScene) fullOverlapTerrain=\(overlapTerrain) fullOverlapPalm=\(overlapPalm) fullOverlapCombined=\(overlapCombined) fullOverlapReverse=\(overlapReverse) sceneOverlapTerrain=\(sceneOverlapTerrain) sceneOverlapPalm=\(sceneOverlapPalm) fullChangedCarInFront=\(fullBehindCar) fullChangedVisiblePalm=\(fullOnPalm) fullChangedVisibleTerrain=\(fullOnTerrain) fullChangedOutsideSource=\(fullOutsideSource) fullChangedDepthSameTerrain=\(fullSameTerrainDepth) fullChangedDepthSameScene=\(fullSameSceneDepth)")
+    }
     @MainActor static func main()throws {
         let a=CommandLine.arguments
         try require(a.count==14,"actual world/placement/Palm/terrain/textures/stock/ZXC assets, three metallibs and original shared Chase source")
@@ -159,7 +190,48 @@ import CryptoKit
                 readbackDifference("second-vs-reread-depth",repeatImage.depth,reread.depth,width:landscape.width,height:landscape.height,depth:true)
             }catch{report("CITY_CHASE_GPU_REPEAT_DIAGNOSTIC reread failed=\(error)")}
         }
+        var componentFailure:String?
+        do {
+            // Same actual installed production scenery owner, no car, no
+            // change to first/second original images. Then isolate actual
+            // terrain/Palm owners once, actual plan/texture/geometry, with a
+            // separate target so prior production target readback stays real.
+            let diagnostic=try Target(device:device,width:landscape.width,height:landscape.height),before=stage.readout
+            func sameInstalledScene()throws->Image {
+                let done=Completion<Bool>()
+                try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:diagnostic.width,height:diagnostic.height,descriptor:diagnostic.descriptor,completion:done.set)==true && done.wait(),"same installed actual scene completed")
+                return try readback(diagnostic,device:device,queue:queue)
+            }
+            let scene1=try sameInstalledScene(),scene2=try sameInstalledScene()
+            readbackDifference("same-installed-scene-color",scene1.color,scene2.color,width:diagnostic.width,height:diagnostic.height,depth:false)
+            readbackDifference("same-installed-scene-depth",scene1.depth,scene2.depth,width:diagnostic.width,height:diagnostic.height,depth:true)
+            var components=[String:Image]()
+            try require(try stage.splitChaseComponentsForMetalTest(initialView,sourceUniform:uniform,width:diagnostic.width,height:diagnostic.height,descriptor:diagnostic.descriptor,groundLibrary:ground,palmLibrary:palm,textureFolder:url(6),capture:{name in
+                try require(components[name]==nil,"unique component image identity")
+                components[name]=try readback(diagnostic,device:device,queue:queue)
+                report("CITY_CHASE_GPU_COMPONENT_IMAGE name=\(name) color=\(sha(components[name]!.color)) depth=\(sha(components[name]!.depth)) independentActualSourceOwners=1")
+            })==true && components.count==8 && stage.readout==before,"all eight exact actual component readbacks without physics changes")
+            var unstable=[String]()
+            if scene1 != scene2{unstable.append("same-installed-scene")}
+            for name in ["terrain","palm","combined","reverse"] {
+                let x=try need(components[name+"-1"],"component first"),y=try need(components[name+"-2"],"component second")
+                readbackDifference("independent-\(name)-color",x.color,y.color,width:diagnostic.width,height:diagnostic.height,depth:false)
+                readbackDifference("independent-\(name)-depth",x.depth,y.depth,width:diagnostic.width,height:diagnostic.height,depth:true)
+                if x != y{unstable.append(name)}
+            }
+            try componentOverlap(full:full,repeatFull:repeatImage,scene:scene1,repeatScene:scene2,components:components)
+            // Distinct allocations may legitimately differ in driver
+            // scheduling. The factual comparisons, never a tolerance.
+            let combined=try need(components["combined-1"],"actual separate combined"),reverse=try need(components["reverse-1"],"actual separate reverse")
+            readbackDifference("same-installed-vs-independent-combined-color",scene1.color,combined.color,width:diagnostic.width,height:diagnostic.height,depth:false)
+            readbackDifference("combined-vs-reverse-depth",combined.depth,reverse.depth,width:diagnostic.width,height:diagnostic.height,depth:true)
+            report("CITY_CHASE_GPU_COMPONENT_SUMMARY unstable=\(unstable.joined(separator:",")) sameInstalledScene=1 independentlyAllocatedExactOwners=1 originalStrictGateUnchanged=1")
+            if !unstable.isEmpty{componentFailure="actual component repeat instability: \(unstable.joined(separator:","))"}
+        }catch{componentFailure="actual component diagnostic failed: \(error)";report("CITY_CHASE_GPU_COMPONENT_FAILED \(componentFailure!)")}
         try require(full==repeatImage && first.ownerID==owner && repeatReceipt.ownerID==owner && first.vehicle.ownerID==repeatReceipt.vehicle.ownerID && first.id != repeatReceipt.id,"same source joint perspective repeated actual readback and GPU owner")
+        // Independent component failure cannot rescue or silently green an
+        // otherwise coincidentally stable two-frame original readback.
+        if let componentFailure{throw Failure(componentFailure)}
         let sceneOnly=Completion<Bool>()
         try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:landscape.width,height:landscape.height,descriptor:landscape.descriptor,completion:sceneOnly.set)==true,"actual same private scene-only control")
         try require(try sceneOnly.wait(),"actual scene-only completed")
