@@ -1,0 +1,18 @@
+name: Highway native stage mode coordinator (not app activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-stage-mode-coordinator-20261228'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Explicit lifecycle and one resource generation host checks
+        run: sh native/ios/platform/stage/tests/verify-stage-mode-coordinator.sh
+      - name: No replay application linkage
+        run: python3 native/ios/tools/generate_project.py --check

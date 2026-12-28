@@ -27,6 +27,10 @@ def source_paths():
     for owner in ("core", "renderer", "network", "platform"):
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
+            # Pure stage coordination is qualified separately; do not link
+            # it into the existing recorded preview until integration.
+            if rel.parts[:2] == ("platform", "stage"):
+                continue
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
                 p.lower() in ("tests", "fixtures", "assets", "tools", "physics") for p in rel.parts
             ):
