@@ -7,5 +7,11 @@
     "contentInset": "never",
     "preferredContentMode": "mobile",
     "backgroundColor": "#110c2d"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "animation": "NONE"
+    }
   }
 }

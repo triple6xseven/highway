@@ -1,0 +1,124 @@
+import copy
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+from verify_ipa import verify_wrapper_config
+from verify_simulator_smoke import classify, screenshot_size
+
+BUILD = '9c9b6057e7'
+
+
+def ready():
+    assets = {k: {'state': 'ready', 'width': 80, 'height': 60} for k in ('zxc.webp', 'ride-highway.webp', 'ride-city.webp', 'ride-touge.webp')}
+    assets.update({'road.wasm': {'state':'ready','status':200,'head':'0061736d','bytes':2600},
+                   'islands.glb': {'state':'ready','status':200,'head':'676c5446','bytes':180000}})
+    headers = [{'id':name,'left':700+i*40,'right':735+i*40,'top':16,'bottom':70}
+               for i,name in enumerate(('partyInvite','menuVhs','sound','settings'))]
+    # Last button: 855. Right safe boundary is 900-42=858.
+    insets = {'top':0,'left':42,'right':42,'bottom':21}
+    return {'native':{'width':900,'height':414,'landscape':True,'statusHidden':True,'prefersStatusHidden':True,
+                      'safeInsets':insets,'windowInsets':dict(insets)},
+            'samples':7,'seconds':14,
+            'page':{'origin':'capacitor://localhost','hidden':False,'report':{'build':BUILD,'phase':'menu','draws':145,'lost':False,'resolution':[1800,828]},
+                    'viewport':{'width':900,'height':414,'scale':1},'assets':assets,'eventsDisabled':False,'label':'Events',
+                    'cards':[{'id':k,'background':'url("capacitor://localhost/'+v+'")','disabled':False} for k,v in (('arcade','ride-highway.webp'),('city','ride-city.webp'),('downhill','ride-touge.webp'))],
+                    'headers':headers,'cssInsets':insets,'standalone':False}}
+
+
+class SmokeClassifyTests(unittest.TestCase):
+    def test_real_gate_and_bounded_dimensions(self):
+        state = classify(ready(), BUILD)
+        self.assertEqual(state['state'], 'ready')
+        self.assertEqual(state['draws'], 145)
+        self.assertEqual(state['nativeInsets']['right'], 42)
+        self.assertFalse(state['standalone'])  # no browser API spoof required
+
+    def test_html_or_pid_is_insufficient(self):
+        doc = ready(); doc['page']['report'] = None; doc['page']['eventsDisabled'] = True
+        self.assertEqual(classify(doc, BUILD)['state'], 'pending')
+        self.assertEqual(classify(None, BUILD)['state'], 'pending')
+        doc = ready(); doc['page']['report']['draws'] = 0
+        self.assertEqual(classify(doc, BUILD)['state'], 'pending')
+
+    def test_failure_diagnosis_is_not_assumed_gpu(self):
+        doc = ready(); doc['page']['assets']['zxc.webp']['state']='error'
+        self.assertEqual(classify(doc, BUILD)['state'], 'resource-failure')
+        doc = ready(); doc['page'].update(report=None,label='Reload',gpuAfterFailure='available')
+        self.assertEqual(classify(doc, BUILD)['state'], 'startup-failure')
+        doc['page']['gpuAfterFailure']='unavailable'
+        self.assertEqual(classify(doc, BUILD)['state'], 'gpu-unavailable')
+        doc = ready(); doc['page']['report']['lost']=True
+        self.assertEqual(classify(doc, BUILD)['state'], 'graphics-lost')
+
+    def test_asset_and_version_negative(self):
+        for mutate, expected in [
+            (lambda d:d['page']['assets']['islands.glb'].update(head='ffff0000'),'resource-failure'),
+            (lambda d:d['page']['assets']['ride-city.webp'].update(width=0),'resource-failure'),
+            (lambda d:d['page']['assets'].pop('road.wasm'),'pending'),
+            (lambda d:d['page']['cards'][0].update(background='none'),'resource-failure'),
+            (lambda d:d['page']['cards'][0].update(disabled=True),'pending'),
+            (lambda d:d['page']['report'].update(build='old'),'wrong-build'),
+            (lambda d:d['page'].update(origin='https://example.invalid'),'wrong-origin'),
+        ]:
+            with self.subTest(expected=expected):
+                doc=ready();mutate(doc);self.assertEqual(classify(doc, BUILD)['state'],expected)
+
+    def test_viewport_and_safe_area_fail_closed(self):
+        for mutate, expected in [
+            (lambda d:d['native'].update(landscape=False),'waiting-landscape'),
+            (lambda d:d['page']['viewport'].update(width=414,height=900),'waiting-landscape'),
+            (lambda d:d['native'].update(statusHidden=False),'status-bar-visible'),
+            (lambda d:d['native'].update(prefersStatusHidden=False),'status-bar-visible'),
+            (lambda d:d['page']['headers'][-1].update(right=890),'unsafe-header'),
+            (lambda d:d['native']['windowInsets'].update(right=60),'unsafe-header'),
+            (lambda d:d['page']['headers'].pop(),'pending'),
+            (lambda d:d['page']['viewport'].update(scale=1.25),'pending'),
+        ]:
+            with self.subTest(expected=expected):
+                doc=ready();mutate(doc);self.assertEqual(classify(doc, BUILD)['state'],expected)
+        doc=ready();doc['page']['cssInsets']={'top':0,'right':0,'left':0,'bottom':0};doc['page']['headers'][-1]['right']=880
+        self.assertEqual(classify(doc, BUILD)['state'],'unsafe-header')
+
+    def test_png_orientation_not_inferred_from_javascript(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/'fixture.png';path.write_bytes(b'\x89PNG\r\n\x1a\n'+struct.pack('>I',13)+b'IHDR'+struct.pack('>II',1206,2622))
+            self.assertEqual(screenshot_size(path),(1206,2622))
+            path.write_bytes(b'not png');self.assertRaises(ValueError,screenshot_size,path)
+
+
+class ConfigAuditTests(unittest.TestCase):
+    def test_only_exact_builtin_system_bars_config(self):
+        conf=json.loads(Path(__file__).with_name('capacitor.config.json').read_text())
+        conf['packageClassList']=[]  # generated Capacitor config evidence
+        verify_wrapper_config(conf)
+        for mutate in [
+            lambda c:c.pop('plugins'),
+            lambda c:c['plugins']['SystemBars'].update(hidden=False),
+            lambda c:c['plugins']['SystemBars'].update(hidden=1),
+            lambda c:c['plugins']['SystemBars'].update(animation='FADE'),
+            lambda c:c['plugins'].update(CapacitorHttp={'enabled':True}),
+            lambda c:c['plugins'].update(Unknown={'enabled':True}),
+            lambda c:c.update(server={'url':'https://example.invalid'}),
+            lambda c:c.update(packageClassList=['NewPlugin']),
+            lambda c:c.update(appId='changed'),
+            lambda c:c['ios'].update(contentInset='always'),
+        ]:
+            doc=copy.deepcopy(conf);mutate(doc)
+            with self.assertRaises(ValueError): verify_wrapper_config(doc)
+
+    def test_debug_witness_compile_guard_and_release_controller(self):
+        root=Path(__file__).parent
+        source=(root/'SimulatorSmoke.swift').read_text()
+        self.assertIn('#if DEBUG && targetEnvironment(simulator)',source[:250])
+        self.assertTrue(source.rstrip().endswith('#endif'))
+        prepare=(root/'prepare.sh').read_text()
+        self.assertIn('#if DEBUG && targetEnvironment(simulator)', prepare)
+        self.assertIn('if ProcessInfo.processInfo.environment["HIGHWAY_WRAPPER_SMOKE"] == "1"',prepare)
+        self.assertIn('#else\n        window?.rootViewController = CAPBridgeViewController()\n#endif',prepare)
+
+
+if __name__ == '__main__':
+    unittest.main()

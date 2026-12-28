@@ -1,7 +1,7 @@
 name: Highway unsigned iPhone IPA
 on:
   push:
-    branches: [dot/highway-ipa-current-20261228]
+    branches: [dot/highway-ipa-smoke-safe-area-20261228]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       GAME_TREE: 815ef06854eda7bf56ba400b804e19a02ec5a24c
       CAPACITOR_SPM_REVISION: 569aa206ea1f05715ee02dadd70301c969b3fe38
       CAPACITOR_SPM_MANIFEST_SHA256: 506e7a75cf00d2700f509845a09de7c1b0e0ffc02e8b4315a8be9e1a5692cab5
-      IPA_NAME: Highway-Afterglow-WKWebView-9c9b605-unsigned.ipa
+      IPA_NAME: Highway-Afterglow-WKWebView-9c9b605-fullscreen-r2-unsigned.ipa
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,6 +56,7 @@ jobs:
                          for name, entry in packages.items()), 'Unexpected dependency source or missing lock integrity'
               print(f'{file}: {len(packages)-1} registry packages with SHA-512 lock integrity')
           PY
+          python3 -m unittest discover -s packaging/ios -p 'test_*.py'
           npm ci --prefix packaging/ios
           bash packaging/ios/prepare.sh "$RUNNER_TEMP/highway-source"
       - name: Build unsigned physical iPhone app
@@ -100,7 +101,7 @@ jobs:
           cat "$RUNNER_TEMP/delivery/SHA256SUMS"
       - uses: actions/upload-artifact@v4
         with:
-          name: Highway-Afterglow-WKWebView-9c9b605-unsigned
+          name: Highway-Afterglow-WKWebView-9c9b605-fullscreen-r2-unsigned
           path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 7
@@ -115,17 +116,43 @@ jobs:
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/highway-spm" \
             CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=16.0 build
           APP="$RUNNER_TEMP/highway-simulator/Build/Products/Debug-iphonesimulator/App.app"
-          mkdir -p "$RUNNER_TEMP/simulator-evidence"
+          EVIDENCE="$RUNNER_TEMP/simulator-evidence"
+          mkdir -p "$EVIDENCE"
+          # Force only this throwaway DEBUG simulator bundle into landscape.
+          # The physical Release IPA keeps the original portrait/landscape settings.
+          /usr/libexec/PlistBuddy -c 'Delete :UISupportedInterfaceOrientations' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :UISupportedInterfaceOrientations array' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight' "$APP/Info.plist"
           DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for ds in devices.values() for d in ds if d.get("isAvailable") and d["name"].startswith("iPhone")) )')"
           echo "Simulator ID: $DEVICE"
           xcrun simctl boot "$DEVICE"
           trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$APP"
-          xcrun simctl launch "$DEVICE" io.github.triple6xseven.highway
-          sleep 12
-          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/simulator-evidence/launch.png"
-          test -s "$RUNNER_TEMP/simulator-evidence/launch.png"
+          SIMCTL_CHILD_HIGHWAY_WRAPPER_SMOKE=1 xcrun simctl launch "$DEVICE" io.github.triple6xseven.highway
+          CONTAINER="$(xcrun simctl get_app_container "$DEVICE" io.github.triple6xseven.highway data)"
+          WITNESS="$CONTAINER/Library/Caches/HighwayWrapperSmoke.json"
+          deadline=$((SECONDS + 120))
+          state=pending
+          while (( SECONDS < deadline )); do
+            if test -s "$WITNESS"; then
+              state="$(python3 verify_simulator_smoke.py "$WITNESS" "${GAME_REVISION:0:10}" --state-only || printf 'witness-error')"
+              echo "Simulator witness: $state"
+              case "$state" in ready|wrong-origin|resource-failure|gpu-unavailable|startup-failure|graphics-lost|wrong-build|witness-error) break;; esac
+            fi
+            sleep 3
+          done
+          # Always preserve the last measured state and screenshot even if
+          # WebKit/GPU/asset startup failed or the bounded wait timed out.
+          if test -s "$WITNESS"; then cp "$WITNESS" "$EVIDENCE/witness-before-screenshot.json"; fi
+          printf '%s\n' "$state" > "$EVIDENCE/poll-result.txt"
+          xcrun simctl io "$DEVICE" screenshot "$EVIDENCE/launch.png"
+          test -s "$EVIDENCE/launch.png"
+          if test -s "$WITNESS"; then cp "$WITNESS" "$EVIDENCE/witness.json"; fi
+          python3 verify_simulator_smoke.py "$EVIDENCE/witness.json" "${GAME_REVISION:0:10}" --screenshot "$EVIDENCE/launch.png" | tee "$EVIDENCE/result.json"
+          # A slow screenshot may finish after the bounded readiness window.
+          # Never reclassify a timed-out/failed smoke as success silently.
+          test "$state" = ready
       - uses: actions/upload-artifact@v4
         if: always()
         with:

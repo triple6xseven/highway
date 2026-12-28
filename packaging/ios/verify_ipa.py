@@ -128,6 +128,15 @@ def source_files(root):
     return files
 
 
+def verify_wrapper_config(config):
+    require(config.get('appId') == 'io.github.triple6xseven.highway' and config.get('appName') == 'Highway Afterglow' and
+            config.get('webDir') == 'www' and config.get('packageClassList') == [], 'Wrapper identity or native plugins changed')
+    require(set(config) == {'appId', 'appName', 'webDir', 'backgroundColor', 'ios', 'plugins', 'packageClassList'}, 'Unexpected WebView/server config')
+    require(config.get('plugins') == {'SystemBars': {'hidden': True, 'animation': 'NONE'}}, 'Unexpected built-in SystemBars config')
+    require(type(config['plugins']['SystemBars']['hidden']) is bool, 'SystemBars hidden is not a Boolean')
+    require(config.get('ios') == {'contentInset': 'never', 'preferredContentMode': 'mobile', 'backgroundColor': '#110c2d'}, 'Unexpected native WebView settings')
+
+
 def inspect_ipa(dist, ipa):
     original = source_files(dist)
     with zipfile.ZipFile(ipa) as z:
@@ -158,10 +167,7 @@ def inspect_ipa(dist, ipa):
         require(all(not v.startswith((b'MZ', b'\x7fELF', b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'PK\x03\x04')) for v in public.values()), 'Embedded native/ZIP executable in web payload')
         require(all(public[k].startswith(b'\0asm') for k in ('road.wasm', 'radio.wasm')), 'Invalid expected WebAssembly payload')
         config = json.loads(files['capacitor.config.json'])
-        require(config.get('appId') == 'io.github.triple6xseven.highway' and config.get('appName') == 'Highway Afterglow' and
-                config.get('webDir') == 'www' and config.get('packageClassList') == [], 'Wrapper identity or native plugins changed')
-        require(set(config) == {'appId', 'appName', 'webDir', 'backgroundColor', 'ios', 'packageClassList'}, 'Unexpected WebView/server config')
-        require(config.get('ios') == {'contentInset': 'never', 'preferredContentMode': 'mobile', 'backgroundColor': '#110c2d'}, 'Unexpected native WebView settings')
+        verify_wrapper_config(config)
         info = plistlib.loads(files['Info.plist'])
         require(info.get('CFBundleIdentifier') == config['appId'] and info.get('CFBundleDisplayName') == config['appName'] and
                 info.get('CFBundleExecutable') == 'App' and info.get('MinimumOSVersion') == '16.0' and
