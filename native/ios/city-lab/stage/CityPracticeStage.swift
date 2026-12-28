@@ -774,11 +774,15 @@ struct CityStageAssets {
     /// scenery resources and same admitted perspective; absent car only.
     /// No normal application flag or alternate production submission path.
     func sceneryOnlyChaseForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
-        descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (Bool)->Void)throws->Bool? {
+        descriptor:MTLRenderPassDescriptor,matchFullPreViewport:Bool=false,completion:@escaping @Sendable (Bool)->Void)throws->Bool? {
         try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,_,uniform in
             guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
             try requireNoPendingMetal()
             guard let command=installed.queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+            // Exact existing car-pass pre-scene encoder state. This
+            // test-only switch adds only its redundant real viewport,
+            // not car geometry, another draw, or any production behavior.
+            if matchFullPreViewport{encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(width),height:Double(height),znear:0,zfar:1))}
             let receipt:NativeCityCompositeMetal.Receipt?
             do{receipt=try installed.scene.encodeChase(encoder,shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height)}
             catch{encoder.endEncoding();throw error}
@@ -787,6 +791,57 @@ struct CityStageAssets {
             command.addCompletedHandler{completion($0.status == .completed)}
             pendingMetal=command;command.commit();return true
         }
+    }
+    /// Diagnostic-only genuine authored optical coverage. Copy the actual
+    /// full frame's opaque depth (optics never write depth), then draw the
+    /// exact current authenticated optical model, shader, depth/blend and
+    /// source geometry against it on a separate transparent color target.
+    /// A positive real output alpha gives actual passing optical pixels;
+    /// no guessed bbox, opaque-car substitute, new production pass or
+    /// change to the original full target. Separate diagnostic allocation.
+    func opticalDepthMaskChaseForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        sourceDepth:MTLTexture,descriptor:MTLRenderPassDescriptor,vehicleLibrary:MTLLibrary,baseURL:URL,sidecarURL:URL,
+        capture:(String)throws->Void)throws->Bool? {
+        let result:Bool??=try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,_ in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            let queue=installed.queue,device=queue.device
+            guard vehicleLibrary.device === device,sourceDepth.device === device,sourceDepth.pixelFormat == .depth32Float,
+                  sourceDepth.width==width,sourceDepth.height==height,sourceDepth.sampleCount==1,sourceDepth.textureType == .type2D,
+                  let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,depth !== sourceDepth,
+                  color.device === device,depth.device === device,color.width==width,color.height==height,depth.width==width,depth.height==height,
+                  color.pixelFormat == .bgra8Unorm_srgb,depth.pixelFormat == .depth32Float,color.sampleCount==1,depth.sampleCount==1,
+                  color.textureType == .type2D,depth.textureType == .type2D,color.usage.contains(.renderTarget),depth.usage.contains(.renderTarget),
+                  descriptor.colorAttachments[0].loadAction == .clear,descriptor.colorAttachments[0].storeAction == .store,
+                  descriptor.colorAttachments[0].clearColor.alpha==0,descriptor.colorAttachments[0].clearColor.red==0,
+                  descriptor.colorAttachments[0].clearColor.green==0,descriptor.colorAttachments[0].clearColor.blue==0,
+                  descriptor.depthAttachment.loadAction == .load,descriptor.depthAttachment.storeAction == .store else{throw CityVehicleDrawError.invalidPass}
+            guard let plan=try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height,{$0})else{throw CityStageError.staleSubmission}
+            try Self.checkChaseView(scene,plan,view)
+            let resource=CityVehicleDrawResource.stock
+            let mesh=try ZxcMaterialResource.load(baseURL:baseURL,sidecarURL:sidecarURL,revision:resource.sourceRevision,vehicleID:resource.vehicleID)
+            guard mesh.opticalVertices.count==resource.opticVertices,mesh.opticalIndices.count==resource.opticIndices,
+                  plan.optical.indices==0..<resource.opticIndices,mesh.opticalGroups==ZxcMaterialResource.exactOpticalGroups else{throw CityVehicleDrawError.invalidResource}
+            let optic=try ZxcMaterialMetal(device:device,library:vehicleLibrary,colorPixelFormat:.bgra8Unorm_srgb,depthPixelFormat:.depth32Float,sampleCount:1,mesh:mesh)
+            let c=plan.view.projection,projection=simd_float4x4(columns:(c[0],c[1],c[2],c[3]))
+            let opticalFrame=ZxcMaterialFrame(viewProjection:projection,model:plan.optical.model.metalMatrix,eye:plan.view.eye,braking:plan.eyeBrake.w)
+            let origin=MTLOrigin(x:0,y:0,z:0),extent=MTLSize(width:width,height:height,depth:1)
+            for i in 1...2 {
+                guard let command=queue.makeCommandBuffer(),let blit=command.makeBlitCommandEncoder()else{throw CityVehicleDrawError.gpu}
+                blit.copy(from:sourceDepth,sourceSlice:0,sourceLevel:0,sourceOrigin:origin,sourceSize:extent,to:depth,destinationSlice:0,destinationLevel:0,destinationOrigin:origin)
+                blit.endEncoding()
+                guard let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+                encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(width),height:Double(height),znear:0,zfar:1))
+                encoder.setScissorRect(MTLScissorRect(x:0,y:0,width:width,height:height));encoder.setDepthBias(0,slopeScale:0,clamp:0);encoder.setTriangleFillMode(.fill)
+                let encoded=optic.encodeOptical(encoder,frame:opticalFrame);encoder.endEncoding()
+                guard encoded,try paired.shared.withAccepted(view,vehicle:owner,replay:replay,width:width,height:height,{$0.cameraFrame.pose.snapshot==frame.readout.snapshot})==true else{throw CityStageError.staleSubmission}
+                command.commit();command.waitUntilCompleted() // isolated real GPU diagnostic only
+                guard command.status == .completed,frame.stageFrame.epoch==epoch,frame.readout==readout else{throw CityStageError.staleSubmission}
+                try capture("optical-depth-mask-\(i)")
+            }
+            return true
+        }
+        return result ?? nil
     }
     /// Only for diagnosing an already-failed real GPU repeat gate. Use the
     /// exact current authenticated Chase plan, original texture seal and
