@@ -13,7 +13,7 @@ import simd
     static func hash(_ bytes:Data)->String {SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()}
     struct Receipt:Decodable {
         struct Row:Decodable {
-            let version,id,artifactID,packSHA256,gpuVertexSHA256,indexSHA256:String
+            let version,id,artifactID,packSHA256,gpuVertexSHA256,indexSHA256,indexedGPUStreamSHA256:String
         }
         let rows:[Row]
     }
@@ -101,7 +101,7 @@ import simd
         try check(hash(Data(bytes:indices.contents(),count:indices.length))==row.indexSHA256,"GPU index upload changed")
     }
 
-    static func main()throws {
+    @MainActor static func main()throws {
         let args=CommandLine.arguments
         try check(args.count==5,"usage: checks pack metallib base sidecar")
         guard let device=MTLCreateSystemDefaultDevice(),let queue=device.makeCommandQueue()else{throw Failure(message:"actual Metal device required")}
@@ -123,8 +123,21 @@ import simd
         var fittedFront:ZxcAccessoryMetal.Uploaded?
         for ra in receipt.rows where ra.version=="a" {
             guard let rb=receipt.rows.first(where:{$0.version=="b" && $0.id==ra.id})else{throw Failure(message:"missing revision B")}
-            try check(ra.packSHA256 != rb.packSHA256 && ra.gpuVertexSHA256==rb.gpuVertexSHA256 && ra.indexSHA256==rb.indexSHA256,"independent source revisions")
+            // The B revision reverses the vertex table and remaps every
+            // index. Raw upload hashes MUST differ; the indexed triangle
+            // stream, including all 12 Float32 bits, must be identical.
+            try check(ra.packSHA256 != rb.packSHA256 && ra.gpuVertexSHA256 != rb.gpuVertexSHA256 &&
+                      ra.indexSHA256 != rb.indexSHA256 && ra.indexedGPUStreamSHA256==rb.indexedGPUStreamSHA256,"independent reordered source revisions")
             let pa=try pack(a,ra,catalog:ac,verified:av),pb=try pack(b,rb,catalog:bc,verified:bv)
+            try check(pa.vertices.count==pb.vertices.count && pa.indices.count==pb.indices.count,"A/B counts")
+            func bits(_ v:SIMD4<Float>)->SIMD4<UInt32> {
+                SIMD4(v.x.bitPattern,v.y.bitPattern,v.z.bitPattern,v.w.bitPattern)
+            }
+            for (ia,ib) in zip(pa.indices,pb.indices) {
+                let x=pa.vertices[Int(ia)],y=pb.vertices[Int(ib)]
+                try check(bits(x.position)==bits(y.position) && bits(x.normal)==bits(y.normal) &&
+                    bits(x.finish)==bits(y.finish),"ordered indexed GPU attributes differ")
+            }
             let ma=try owner.upload(pa),mb=try owner.upload(pb)
             try verifyUpload(ma,ra,device,queue);try verifyUpload(mb,rb,device,queue);uploaded+=2
             let points=pa.vertices.map{xyz($0.position)}
@@ -181,5 +194,6 @@ import simd
         }
         try check(composed>0,"front part invisible in composed car")
         print("NATIVE_ZXC_ACCESSORY_METAL_PASS uploaded=\(uploaded) posePairs=\(compared) visiblePixels=\(visible) paintResponsive=\(painted) composedChanged=\(composed) exactAAAB=0")
+        try ZxcKitCompositionChecks.verify(root:root,device:device,lib:lib,queue:queue,base:base,reference:stock)
     }
 }

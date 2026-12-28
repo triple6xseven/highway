@@ -26,11 +26,15 @@ if [ "${ZXC_ACCESSORY_METAL:-0}" = 1 ]; then
   xcrun --sdk macosx metal -c "$shader" -o "$tmp/accessory.air"
   xcrun --sdk macosx metallib "$tmp/accessory.air" -o "$tmp/accessory.metallib"
   swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" \
-      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/ZxcAccessoryMetalChecks.swift" -o "$tmp/accessory-metal"
+      "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" \
+      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/../ZxcAccessoryKitStore.swift" \
+      "$here/../ZxcBodyPresentation.swift" "$here/ZxcAccessoryMetalChecks.swift" "$here/ZxcKitCompositionChecks.swift" -o "$tmp/accessory-metal"
   "$tmp/accessory-metal" "$tmp/native-pack" "$tmp/accessory.metallib" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json"
   sdk=$(xcrun --sdk iphoneos --show-sdk-path)
   xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-ios16.0 -sdk "$sdk" \
-      "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift"
+      "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" \
+      "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" \
+      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/../ZxcAccessoryKitStore.swift" "$here/../ZxcBodyPresentation.swift"
   xcrun --sdk iphoneos metal -c "$shader" -o "$tmp/ios-accessory.air"
   echo 'NATIVE_ZXC_ACCESSORY_IOS_SDK_PASS (not an app run)'
 fi

@@ -53,7 +53,11 @@ for(const version of ['a','b']){
       gpu.forEach((value,k)=>expanded.writeFloatLE(value,v*48+k*4))
       for(let k=0;k<10;k++)assert(Object.is(pack.readFloatLE(HEADER+v*STRIDE+k*4),Math.fround(values[k])))
     }
-    i.array.forEach((v,k)=>pack.writeUInt16LE(v,indexOffset+k*2))
+    const indexedGPU=Buffer.alloc(i.count*48)
+    i.array.forEach((v,k)=>{
+      pack.writeUInt16LE(v,indexOffset+k*2)
+      expanded.copy(indexedGPU,k*48,v*48,(v+1)*48)
+    })
     const path=artifact.packagePath.replace(/\.glb$/,'.native.bin'),file=join(folder,path)
     mkdirSync(dirname(file),{recursive:true});writeFileSync(file,pack)
     const sourceGLBSHA256=artifact.sha256,sourceGLBBytes=artifact.bytes
@@ -61,11 +65,19 @@ for(const version of ['a','b']){
     m.meshContract='native-mesh-v1';m.estimateBasis='native-packed'
     // Existing catalog records source GLB digest separately from payload.
     asset.source.receipts.push({path:path.replace(/\.native\.bin$/,'.glb'),sha256:sourceGLBSHA256,bytes:sourceGLBBytes})
-    out.push({version,id:asset.id,artifactID:artifact.id,sourceGLBSHA256,packSHA256:artifact.sha256,vertexCount:p.count,indexCount:i.count,bytes:pack.length,gpuVertexSHA256:sha(expanded),indexSHA256:sha(pack.subarray(indexOffset))})
+    out.push({version,id:asset.id,artifactID:artifact.id,sourceGLBSHA256,packSHA256:artifact.sha256,vertexCount:p.count,indexCount:i.count,bytes:pack.length,gpuVertexSHA256:sha(expanded),indexSHA256:sha(pack.subarray(indexOffset)),indexedGPUStreamSHA256:sha(indexedGPU)})
     g.dispose()
   }
   writeFileSync(join(folder,'catalog.json'),JSON.stringify(catalog,null,2)+'\n')
 }
 assert.equal(out.length,44)
+for(const a of out.filter(r=>r.version==='a')){
+  const b=out.find(r=>r.version==='b'&&r.id===a.id)
+  assert(b)
+  assert.notEqual(a.packSHA256,b.packSHA256)
+  assert.notEqual(a.gpuVertexSHA256,b.gpuVertexSHA256)
+  assert.notEqual(a.indexSHA256,b.indexSHA256)
+  assert.equal(a.indexedGPUStreamSHA256,b.indexedGPUStreamSHA256)
+}
 writeFileSync(join(target,'native-receipt.json'),JSON.stringify({schemaVersion:1,layoutID:LAYOUT,flags:FLAGS,headerBytes:HEADER,vertexStride:STRIDE,indexBytes:INDEX,rows:out},null,2)+'\n')
 console.log('ZXC_NATIVE_PACK_SOURCE_PASS',JSON.stringify({meshes:out.length,bytes:out.reduce((s,r)=>s+r.bytes,0),vertices:out.reduce((s,r)=>s+r.vertexCount,0),indices:out.reduce((s,r)=>s+r.indexCount,0),layoutID:LAYOUT}))

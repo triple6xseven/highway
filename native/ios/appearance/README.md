@@ -140,7 +140,7 @@ root zero, bounds and originating GLB SHA in the existing header. No shared
 layout registration has been made; the integrator must approve the ID.
 The existing catalog `native-mesh-v1` identifies the packed artifact.
 The source GLB digest remains separately recorded as a provenance receipt.
-Both revisions use the same stable component IDs; 44 exact payloads.
+Both revisions use the same stable component IDs; 44 exact payloads. Revision B reverses the vertex table and remaps all indices. Individual bytes and digests must differ; the indexed GPU attribute stream must be bit-identical. The receipt and native tests check both properties, rather than mistakenly requiring raw A/B buffers to match.
 
 At admission the Swift decoder validates actual catalog/material/mesh
 capabilities, payload size/hash, envelope, source hash, layout, offsets,
@@ -181,3 +181,34 @@ has no terrain, so it does not weaken or claim the existing City repeat
 gate. Real iPhone SDK compilation is a separate step, not an app run.
 Full kit composition, Wing None, stance with steering and shared scene
 admission remain independent gates.
+
+## Whole-kit preparation, mask and stance candidate
+
+The exact stock Wing None mask caches 45,600 remaining stock body indices
+(two authored ranges / 348 indices suppressed), never edits stock wheels,
+optics or the verified collision footprint. Zero cosmetic stance returns
+nil, preserving the existing stock grouped draw. Nonzero stance returns
+four side-specific visual uniforms; actual source Three wheel transforms
+use the widened rim x in the visual Ackermann denominator. The committed
+rack angle, physical wheels and support maps remain untouched.
+`zxc-stance-oracle.mjs` samples the real original makeCar/drive matrices
+(75 cases, 300 wheels) at zero and both steering extremes; the native gate
+compares local and rolled/translated output and exact stock index digests.
+
+`ZxcAccessoryKitStore` binds one verified catalog revision to a private
+identity. Preparation admits every requested part before publishing cache
+additions. Current maximum 22 distinct meshes / 512 KiB, with exactly
+432,324 uploaded bytes for the qualified source revision. Stock is empty;
+a failed selection cannot partially commit a cache. Render receives a
+prepared immutable snapshot, no package I/O or buffers created in that
+frame. Foreign owner snapshots fail closed, and no global cache or
+runtime activation is introduced.
+
+The additional real Metal gate uses a test-only base split witness with
+the actual material shaders and existing optics; checks every 5,400 kit
+selection in two revisions, exact stock restoration, exact full signature
+A/A and A/B, visible Wing None/widened/fitted changes at neutral and rolled
+poses, transactional failure on a tampered last part, and rejection of
+foreign prepared snapshots. No shared Xcode/renderer changes. Physical
+iPhone validation and integration of the cache with the live frame owner
+remain separate.

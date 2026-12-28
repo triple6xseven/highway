@@ -9,7 +9,7 @@ private func rejects<E:Error & Equatable>(_ wanted:E,_ run:()throws->Void)throws
     throw Failure(message:"invalid pack accepted")
 }
 private struct Receipt:Decodable {
-    struct Row:Decodable {let version,id,artifactID,sourceGLBSHA256,packSHA256,gpuVertexSHA256,indexSHA256:String;let vertexCount,indexCount,bytes:Int}
+    struct Row:Decodable {let version,id,artifactID,sourceGLBSHA256,packSHA256,gpuVertexSHA256,indexSHA256,indexedGPUStreamSHA256:String;let vertexCount,indexCount,bytes:Int}
     let schemaVersion,layoutID,flags,headerBytes,vertexStride,indexBytes:Int
     let rows:[Row]
 }
@@ -45,6 +45,13 @@ private func select(_ catalog:NativeAssetCatalog.Verified,_ id:String)throws->Na
                 let gpuDigest=pack.vertices.withUnsafeBufferPointer {hash(Data(buffer:$0))}
                 let indexDigest=pack.indices.withUnsafeBufferPointer {hash(Data(buffer:$0))}
                 try check(gpuDigest==row.gpuVertexSHA256 && indexDigest==row.indexSHA256,"actual 48-byte GPU ABI or index bits differ")
+                var streamSHA=SHA256()
+                for index in pack.indices {
+                    var v=pack.vertices[Int(index)]
+                    withUnsafeBytes(of:&v){streamSHA.update(data:Data($0))}
+                }
+                let streamDigest=streamSHA.finalize().map{String(format:"%02x",$0)}.joined()
+                try check(streamDigest==row.indexedGPUStreamSHA256,"indexed GPU stream digest differs")
                 words+=row.vertexCount*12;indices+=row.indexCount;bytes+=row.bytes
             }
         }

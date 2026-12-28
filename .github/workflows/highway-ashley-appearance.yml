@@ -14,7 +14,7 @@ concurrency:
 jobs:
   host-parity:
     runs-on: macos-26
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -22,6 +22,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Verify genuine Apple SDK and Metal toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          test -d "$(xcrun --sdk iphoneos --show-sdk-path)"
+          if ! xcrun --sdk macosx metal --version || ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+            xcrun --sdk iphoneos metal --version
+          fi
       - name: Existing projects are unchanged
         run: |
           python3 native/ios/tools/generate_project.py --check
@@ -31,6 +43,8 @@ jobs:
         run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js
       - name: Compile and run native cosmetic contract against actual original JS
         run: sh native/ios/appearance/tests/verify-appearance.sh
+      - name: Stock wing mask and visual wheel source parity
+        run: sh native/ios/appearance/tests/verify-zxc-body-presentation.sh
       - name: Fetch exact independent asset catalog contract
         run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
       - name: Actual ZXC body GLB, native packed admission and Metal A/B
