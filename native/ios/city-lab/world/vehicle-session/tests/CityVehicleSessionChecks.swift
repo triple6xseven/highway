@@ -31,21 +31,44 @@ private struct GreenPhase:Decodable{let time,delay:Double,across:Bool,state:Int}
 private struct GreenDirectRow:Decodable{let input:CityGreenStartInput,history:GreenHistory,tank:Double,empty:Bool}
 private struct GreenDirectTrace:Decodable{let name:String,rows:[GreenDirectRow]}
 private struct GreenWitnesses:Decodable{let junctions:[GreenJunction],phases:[GreenPhase],traces:[GreenDirectTrace]}
+private struct RecoveryPointSource:Decodable{
+    let x,z,azimuth:Double,s:Double?
+    let negativeZeroX,negativeZeroZ,negativeZeroAzimuth,negativeZeroS:Bool
+    private func signed(_ a:Double,_ b:Double,_ negative:Bool)->Bool{a==b && (a==0 && a.sign == .minus)==negative}
+    func matches(_ p:CityRecoveryPoint)->Bool{
+        signed(p.x,x,negativeZeroX)&&signed(p.z,z,negativeZeroZ)&&signed(p.azimuth,azimuth,negativeZeroAzimuth)&&p.s==s &&
+        ((p.s == 0 && p.s?.sign == .minus)==negativeZeroS)
+    }
+}
+private struct CheckpointHistorySource:Decodable{
+    let clock:Double,point:RecoveryPointSource?
+    func matches(_ actual:CityCheckpointHistory)->Bool{
+        guard clock==actual.clock else{return false}
+        if let want=point,let got=actual.point{return want.matches(got)}
+        return point==nil&&actual.point==nil
+    }
+}
+private struct CheckpointStageSource:Decodable{let history:CheckpointHistorySource,body:CitySupportVehicleBody,station,impact:Double,ground:Floor}
+private struct RecoveryTileRef:Decodable{let x,z:Double,id:Int,kind:String}
+private struct RecoveryQuerySource:Decodable{let x,z:Double,reason:String?,refs:[RecoveryTileRef],sourceY,sourceGX,sourceGZ:Double}
+private struct RecoverySelectionSource:Decodable{let point:RecoveryPointSource?,queries:[RecoveryQuerySource],cached:Bool,skipped,ties:Int}
+private struct RecoveryRampSource:Decodable{let name:String,x,z,w,d:Double,dir:Int}
 private struct Expected:Decodable{
     let ticks:Int,pose:CityMotionPose,ground:Floor,controls:CityControlsState,tyres:CityTyreState,ax,ay:Double,forces:PassTireForces?,patch:Patch,source:Source,wallHistory:CityWallHistory
     let streetHistory:StreetHistory?
     let trafficHistory:TrafficHistory?
     let closePasses:Int?
     let greenStartHistory:GreenHistory?
+    let checkpointHistory:CheckpointHistorySource?
 }
 private struct WallCenter:Decodable{let x,z,altitude:Double}
-private struct Row:Decodable{let command:PassAssistCommand,expected:Expected;let wallIDs:[Int]?,resampled:Floor?,different:Bool?,preWall:WallCenter?;let streetIDs,streetAttempts:[Int]?,preStreet:CityStreetVehicleBody?;let trafficStage:TrafficStage?;let greenStage:GreenStage?}
+private struct Row:Decodable{let command:PassAssistCommand,expected:Expected;let wallIDs:[Int]?,resampled:Floor?,different:Bool?,preWall:WallCenter?;let streetIDs,streetAttempts:[Int]?,preStreet:CityStreetVehicleBody?;let trafficStage:TrafficStage?;let greenStage:GreenStage?;let checkpointStage:CheckpointStageSource?;let recoverySelection:RecoverySelectionSource?}
 private struct Blocked:Decodable{let tick:Int,command:PassAssistCommand,reason:String,site:Int?,sourceAirborne:Bool,sourceRidge,sourceStreetHits,wallCandidates:Int,burn:Double;let wallIDs:[Int]?,sourceBankRate,sourceEndRate:Double?}
-private struct Trace:Decodable{let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?}
+private struct Trace:Decodable{let name:String,start:CitySessionStart,initial:Expected,rows:[Row],blocked:Blocked?;let initialRecovery:RecoverySelectionSource?}
 private struct Probe:Decodable{let x,z,altitude,v,azimuth:Double,id:Int?}
 private struct WestProbe:Decodable{let x,z,altitude,curb:Double;let floor:Floor}
 private struct TrafficBoundary:Decodable{let tick,destroyed,reward,trafficArray,roadPulse:Int,roadSound:Bool,x,z,roadKick:Double}
-private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String];let westProbes:[WestProbe]?;let trafficBoundary:TrafficBoundary?;let greenWitnesses:GreenWitnesses?}
+private struct Oracle:Decodable{let sourceRevision,sourceTree:String,traces:[Trace],probes:[Probe],contactKinds:[String];let westProbes:[WestProbe]?;let trafficBoundary:TrafficBoundary?;let greenWitnesses:GreenWitnesses?;let checkpointRamps:[RecoveryRampSource]?}
 private struct ErrorCounts{
     var pose=0.0,ground=0.0,controls=0.0,tyres=0.0,forces=0.0,wall=0.0,traffic=0.0,comparisons=0,exact=0,streetEvents=0,streetZeroWords=0,trafficEvents=0,trafficZeroWords=0,trafficStateWords=0,trafficNumbers=0,trafficExact=0
     mutating func numbers(_ got:[Double],_ want:[Double],_ label:String,stage:WritableKeyPath<ErrorCounts,Double>)throws{
@@ -55,7 +78,7 @@ private struct ErrorCounts{
             self[keyPath:stage]=max(self[keyPath:stage],e);comparisons+=1;if a==b{exact+=1}
         }
     }
-    mutating func compare(_ got:CitySessionSnapshot,_ want:Expected,_ label:String,tower:Bool=false,localStreet:Bool=false,localTraffic:Bool=false,localGreen:Bool=false)throws{
+    mutating func compare(_ got:CitySessionSnapshot,_ want:Expected,_ label:String,tower:Bool=false,localStreet:Bool=false,localTraffic:Bool=false,localGreen:Bool=false,localCheckpoint:Bool=false)throws{
         let a=got.pose,b=want.pose,p=a.body,q=b.body
         try require(got.ticks==want.ticks,aLabel(label,"ticks"))
         try require(a.time==b.time && got.patch.time==want.patch.time,aLabel(label,"original cumulative clock"))
@@ -109,6 +132,10 @@ private struct ErrorCounts{
             try require(expected.matches(actual),label+" exact GreenStart history \(actual) != \(expected)")
             try require(c.tank==d.tank&&c.empty==d.empty,label+" exact post-GreenStart tank/empty \(c.tank) != \(d.tank)")
         }else{try require(got.greenStartHistory==nil,label+" legacy omitted-green default changed")}
+        if localCheckpoint{
+            guard let actual=got.checkpointHistory,let expected=want.checkpointHistory else{throw Fail(label+" missing checkpoint history")}
+            try require(expected.matches(actual),label+" exact source recovery history \(actual) != \(expected)")
+        }else{try require(got.checkpointHistory==nil,label+" legacy omitted-checkpoint default changed")}
     }
     private mutating func trafficHistory(_ h:CityTrafficHistory,_ k:TrafficHistory,_ label:String)throws{
         try require(h.clock==k.clock&&h.until==k.until&&h.combo==k.combo&&h.reward==k.reward&&h.serial==k.serial&&h.destroyed==k.destroyed,label+" exact source traffic clock/reward/destruction counts \(h.destroyed)/\(h.serial) != \(k.destroyed)/\(k.serial)")
@@ -143,10 +170,11 @@ private struct ErrorCounts{
     @MainActor static func main(){do{try checks()}catch{print("FAIL: \(error)");exit(1)}}
     @MainActor static func checks()throws{
         let a=CommandLine.arguments
-        let west=a.count>3 && a[3]=="--west",green=a.count>3 && a[3]=="--green-start",traffic=a.count>3 && a[3]=="--traffic"
-        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:(west||traffic||green) ? .qualifiedWest:.legacyFour)
+        let west=a.count>3 && a[3]=="--west",green=a.count>3 && a[3]=="--green-start",checkpoint=a.count>3 && a[3]=="--checkpoint",traffic=a.count>3 && a[3]=="--traffic"
+        let archive=try CityTileArchive(data:Data(contentsOf:URL(fileURLWithPath:a[1])),scope:(west||traffic||green||checkpoint) ? .qualifiedWest:.legacyFour)
         let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])))
         try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"original source identity")
+        if checkpoint{try checkpointChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if green{try greenChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if traffic{try trafficChecks(archive:archive,oracle:oracle,registry:CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[4]))),legacyData:Data(contentsOf:URL(fileURLWithPath:a[5])));return}
         if west{try westChecks(archive:archive,oracle:oracle,data:Data(contentsOf:URL(fileURLWithPath:a[1])),legacyData:Data(contentsOf:URL(fileURLWithPath:a[4])));return}
@@ -545,6 +573,205 @@ private struct ErrorCounts{
         print("\(count) original raw City west ticks; \(seams) physical seam crossings, \(changes) live window replacements, \(missing) actual missing-tile rollback/retry, \(knocks) local contacts, \(projections) wall projections, \(impacts) impacts, \(corrected) retained selected floor differences, \(reverses) reverse, \(curb) curb; \(probes.count) source floor/curb samples exactly matched (\(roof) solid, \(curbSamples) nonzero curb)")
         print("\(errors.comparisons) original source physical comparisons, \(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres \(errors.tyres), force \(errors.forces), wall \(errors.wall); \(errors.streetEvents) exact ordered street events, \(errors.streetZeroWords) signed zero words, patch/clock exact")
         print("Host tick CPU p50/p95 \(percentile(times,0.5))/\(percentile(times,0.95)) ms n=\(times.count); admission p50/p95 \(percentile(admissionTimes,0.5))/\(percentile(admissionTimes,0.95)) ms n=\(admissionTimes.count), decoded height payload 26896 B, overlapping replacement peak 40344 B, no physical iPhone claim")
+    }
+
+    @MainActor private static func checkpointChecks(archive:CityTileArchive,oracle:Oracle,registry:CityTrafficRegistry,legacyData:Data)throws{
+        let reference=PassReferenceTrig.node24LinuxX64,east=CityTileGrid.scopeIDs,west=[169,170,187,188],traffic=CitySessionTrafficPolicy.qualifiedLocal(registry)
+        let green=CitySessionGreenStartPolicy.qualifiedLocalStock,policy=CitySessionCheckpointPolicy.qualifiedLocalStock
+        guard let ramps=oracle.checkpointRamps else{throw Fail("actual original source ground ramp extent proof missing")}
+        try require(CityCheckpointKernel.sourceRevision==oracle.sourceRevision&&CityCheckpointKernel.sourceTree==oracle.sourceTree&&ramps.count==5&&CityCheckpointKernel.ramps.count==5,"actual authenticated recovery source")
+        for (a,b) in zip(CityCheckpointKernel.ramps,ramps){
+            try require(a.name==b.name&&a.x.bitPattern==b.x.bitPattern&&a.z.bitPattern==b.z.bitPattern&&a.w==b.w&&a.d==b.d&&a.dir==b.dir,"exact actual source ground ramp extent \(a)")
+        }
+        let legacy=try CityTileArchive(data:legacyData),old=try CityVehicleSession(archive:legacy)
+        try require(old.snapshot.checkpointHistory==nil,"legacy checkpoint default active")
+        let prior=try CityVehicleSession(archive:archive,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:traffic,greenStartPolicy:green)
+        try require(prior.snapshot.checkpointHistory==nil&&prior.snapshot.greenStartHistory != nil,"historical X22 green policy activated checkpoint")
+        do{_=try prior.recoveryPoint(lease:prior.lease);throw Fail("legacy omitted checkpoint produced authority")}catch CityCheckpointError.disabled{}
+        do{_=try CityVehicleSession(archive:archive,start:.checkpointTie,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:traffic,greenStartPolicy:green);throw Fail("new source query start without explicit checkpoint policy")}catch CityCheckpointError.unsupportedScope{}
+        do{_=try CityVehicleSession(archive:archive,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,trafficPolicy:traffic,checkpointPolicy:policy);throw Fail("checkpoint without qualified prior source owner")}catch CityCheckpointError.unsupportedScope{}
+        for scope in [CityVehicleSupportScope.otherVehicle,.otherPreset,.prototype,.ridge,.online,.adrenaline,.looseTrail]{
+            do{_=try CityCheckpointKernel(archive:archive,scope:scope,referenceTrig:reference);throw Fail("foreign checkpoint scope \(scope)")}catch CityCheckpointError.unsupportedScope{}
+        }
+        do{_=try CityCheckpointKernel(archive:legacy,referenceTrig:reference);throw Fail("legacy physical domain activated recovery")}catch CityCheckpointError.unsupportedScope{}
+        do{_=try CityCheckpointKernel(archive:archive,referenceTrig:.platform);throw Fail("unqualified platform math")}catch CityCheckpointError.unsupportedScope{}
+        func owner(_ start:CitySessionStart,_ tiles:[Int],street:CitySessionStreetPolicy = .qualifiedLocalProps)throws->CityVehicleSession{
+            try CityVehicleSession(archive:archive,start:start,tiles:tiles,referenceTrig:reference,wallPolicy:.qualifiedTowerFaces,streetPolicy:street,trafficPolicy:traffic,greenStartPolicy:green,checkpointPolicy:policy)
+        }
+        func frozen(_ s:CityVehicleSession,_ a:CitySessionSnapshot,_ label:String)throws{
+            try require(s.snapshot==a&&s.wheelHistory(lease:s.lease)==a.patch&&s.trafficHistory(lease:s.lease)==a.trafficHistory&&s.streetHistory(lease:s.lease)==a.streetHistory&&s.greenStartHistory(lease:s.lease)==a.greenStartHistory&&s.checkpointHistory(lease:s.lease)==a.checkpointHistory,label+" partial patch/terrain/traffic/street/green/recovery/fuel/clock mutation")
+        }
+        var queryCases=0,success=0,missing=0,missingCenter=0,missingGradient=0,queryCount=0,cached=0,fallback=0,signed=0,ties=0,solidRejections=0,unsafeMissing=0,selectTimes=[Double]()
+        func checkSelection(_ s:CityVehicleSession,_ expected:RecoverySelectionSource,_ label:String)throws->CityRecoveryReceipt?{
+            let before=s.snapshot,tiles=s.tileIDs
+            let excluded=expected.queries.flatMap(\.refs).first(where:{!tiles.contains($0.id)})
+            queryCases+=1
+            if let excluded{
+                for _ in 0..<2{
+                    do{_=try s.recoveryPoint(lease:s.lease);throw Fail(label+" silently accepted missing competitive source \(excluded.kind) \(excluded.id) at \(excluded.x),\(excluded.z)")}
+                    catch CityCheckpointError.missingTerrain{}
+                    try frozen(s,before,label+" missing selection")
+                }
+                missing+=1;if excluded.kind=="center"{missingCenter+=1}else{missingGradient+=1}
+                if label.hasPrefix("checkpoint-unsafe-stored-stop"){
+                    try require(expected.queries.first?.reason=="solid"&&expected.point?.z==0&&excluded.kind=="gradient"&&excluded.z<0&&excluded.id==152,label+" actual source unsafe stored point and missing z−1 gradient")
+                    unsafeMissing+=1
+                }
+                return nil
+            }
+            let begin=DispatchTime.now().uptimeNanoseconds
+            let got:CityRecoveryReceipt?
+            do{got=try s.recoveryPoint(lease:s.lease)}catch{throw Fail(label+" actual source candidate with all physical samples admitted refused: \(error), source queries \(expected.queries)")}
+            selectTimes.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)
+            if let want=expected.point,let got{
+                try require(want.matches(got.selection.point),label+" actual source recovery point \(got.selection.point) != \(want)")
+                try require(got.selection.checked==expected.queries.count,label+" source lazy ordered safety queries \(got.selection.checked)/\(expected.queries.count)")
+                try require(s.acceptsRecovery(got,lease:s.lease),label+" committed selection authority")
+                try require(try s.recoveryPoint(lease:s.lease)==got,label+" identical read-only source selection not stable")
+                success+=1;queryCount+=got.selection.checked;ties+=expected.ties
+                if expected.cached{cached+=1}else{fallback+=1}
+                if want.negativeZeroX||want.negativeZeroZ||want.negativeZeroAzimuth||want.negativeZeroS{signed+=1}
+                solidRejections+=expected.queries.filter{$0.reason=="solid"}.count
+            }else{try require(expected.point==nil&&got==nil,label+" source absent/present point")}
+            try frozen(s,before,label+" read-only selection")
+            return got
+        }
+        var errors=ErrorCounts(),count=0,updates=0,seeded=0,rewards=0,passes=0,npc=0,knocks=0,refused=0,rollback=0,changes=0
+        var times=[Double](),expectedUpdates=[String:[Int]](),stale=0
+        for trace in oracle.traces{
+            let startWest=trace.start == .trafficOncomingPass||trace.start == .towerGraded
+            let initial=startWest ? west:east
+            let session=try owner(trace.start,initial),lease=session.lease
+            let continuous=trace.start == .orbital && trace.name=="checkpoint-orbital-default" ? try owner(trace.start,initial):nil
+            try errors.compare(session.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true)
+            if session.snapshot.checkpointHistory?.point != nil{seeded+=1}
+            guard let initialSelection=trace.initialRecovery else{throw Fail(trace.name+" actual original initial recovery query missing")}
+            var receipt=try checkSelection(session,initialSelection,trace.name+"/initial")
+            if trace.name=="checkpoint-orbital-default",let first=receipt,let continuous{
+                // Read-only receipt revoked by actual pause transition,
+                // replacement residency, new owner, and next physics tick.
+                let a=session.snapshot
+                do{_=try session.recoveryPoint(lease:continuous.lease);throw Fail("foreign recovery query")}catch CitySessionError.unavailableOwner{}
+                try require(!session.acceptsRecovery(first,lease:continuous.lease) && !continuous.acceptsRecovery(first,lease:continuous.lease),"foreign selection accepted")
+                try session.pause(lease:lease)
+                try require(!session.acceptsRecovery(first,lease:lease),"paused authority")
+                do{_=try session.recoveryPoint(lease:lease);throw Fail("paused recovery query")}catch CitySessionError.paused{}
+                try frozen(session,a,"pause query")
+                try session.resume(lease:lease)
+                try require(!session.acceptsRecovery(first,lease:lease),"paused receipt resurrected")
+                guard let renewed=try session.recoveryPoint(lease:lease)else{throw Fail("resumed source selection missing")}
+                try require(renewed.selection==first.selection&&session.acceptsRecovery(renewed,lease:lease),"resume changed source selection")
+                _=try session.admit(Array(east.reversed()),lease:lease)
+                try require(session.acceptsRecovery(renewed,lease:lease),"identical canonical admission revoked current receipt")
+                _=try session.admit(west,lease:lease)
+                try require(!session.acceptsRecovery(renewed,lease:lease),"evicted receipt retained authority")
+                do{_=try session.recoveryPoint(lease:lease);throw Fail("missing actual current pose tile selection accepted")}catch CityCheckpointError.missingTerrain{}
+                try frozen(session,a,"evicted current pose")
+                do{_=try session.admit([169,170,171,187,188],lease:lease);throw Fail("over-cap recovery admission")}catch CityTileError.invalidWindow{}
+                _=try session.admit(east,lease:lease)
+                try require(!session.acceptsRecovery(renewed,lease:lease),"old residency receipt resurrected")
+                let restored=try session.recoveryPoint(lease:lease)
+                try require(restored?.selection==renewed.selection,"re-admitted recovery changed original source selection")
+                receipt=restored;stale+=3
+            }
+            for (i,row) in trace.rows.enumerated(){
+                let label=trace.name+"/"+String(i+1),before=session.snapshot
+                guard let checkpoint=before.checkpointHistory,let stage=row.checkpointStage,let npcStage=row.trafficStage else{throw Fail(label+" source checkpoint stage absent")}
+                let x=before.pose.body.x,wanted=x < -105 ? west:x > -95 ? east:session.tileIDs
+                if session.tileIDs != wanted{
+                    _=try session.admit(wanted,lease:lease);changes+=1
+                    if let receipt{try require(!session.acceptsRecovery(receipt,lease:lease),label+" old window receipt live");stale+=1}
+                    try frozen(session,before,label+" admission")
+                }
+                if let continuous,continuous.tileIDs != wanted{_=try continuous.admit(wanted,lease:continuous.lease)}
+                if trace.name=="checkpoint-orbital-default"&&i==51{
+                    try require(checkpoint.point==nil&&i==51&&stage.history.point != nil,label+" original first source acquisition boundary")
+                    _=try session.admit(west,lease:lease)
+                    for _ in 0..<2{
+                        do{_=try session.step(row.command,lease:lease);throw Fail(label+" missing actual wheel terrain acquired checkpoint")}catch CityTileError.unavailableTile{}
+                        try frozen(session,before,label+" missing acquire")
+                    }
+                    _=try session.admit(wanted,lease:lease);rollback+=1
+                    do{_=try session.step(row.command,lease:lease,dt:1.0/60);throw Fail(label+" variable checkpoint clock accepted")}catch CitySessionError.invalidTime{}
+                    do{_=try session.step(.init(steer:.nan,throttle:1,brake:0,handbrake:0,nitro:false),lease:lease);throw Fail(label+" invalid raw input accepted")}catch CityMotionError.invalidCommand{}
+                    try frozen(session,before,label+" invalid acquire")
+                }
+                if trace.name=="checkpoint-west-traffic-loop"&&i==1324{
+                    try require(before.trafficHistory?.destroyed==3&&wanted==west,label+" actual source prior NPC hits")
+                    _=try session.admit(east,lease:lease)
+                    for _ in 0..<2{
+                        do{_=try session.step(row.command,lease:lease);throw Fail(label+" downstream missing NPC terrain advanced checkpoint")}catch CitySessionError.missingTrafficTerrain{}
+                        try frozen(session,before,label+" downstream missing NPC")
+                    }
+                    _=try session.admit(wanted,lease:lease);rollback+=1
+                }
+                let begin=DispatchTime.now().uptimeNanoseconds
+                let result:CitySessionSnapshot
+                do{result=try session.step(row.command,lease:lease)}catch{throw Fail(label+" unexpected source step refusal: \(error)")}
+                times.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)
+                try errors.compare(result,row.expected,label,tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true);count+=1
+                try frozen(session,result,label+" committed owner")
+                guard let h=result.checkpointHistory else{throw Fail(label+" missing committed checkpoint")}
+                try require(stage.history.matches(h)&&h.clock==result.pose.time&&stage.station==row.expected.pose.s&&stage.body==npcStage.input.support&&stage.ground.support==row.expected.ground.support&&stage.impact==row.expected.wallHistory.impact,label+" original post-wheel/pre-traffic source stage seam")
+                if h.point != checkpoint.point{
+                    guard let next=h.point else{throw Fail(label+" source checkpoint unexpectedly cleared")}
+                    try require(stage.body.v>6&&stage.impact==0&&stage.ground.support.kind == .terrain&&next.x==result.pose.body.x&&next.z==result.pose.body.z&&next.s==result.pose.s,label+" exact source post-WheelContact acquisition")
+                    if let s=checkpoint.point?.s{try require(result.pose.s-s>24,label+" source checkpoint minimum travelled distance")}
+                    updates+=1;expectedUpdates[trace.name,default:[]].append(i+1)
+                }
+                if let oldReceipt=receipt{try require(!session.acceptsRecovery(oldReceipt,lease:lease),label+" previous tick receipt still authoritative");stale+=1;receipt=nil}
+                if let expected=row.recoverySelection{receipt=try checkSelection(session,expected,label+"/select")}
+                if let continuous{
+                    let other=try continuous.step(row.command,lease:continuous.lease)
+                    try require(other==result,label+" retry owner differs from uninterrupted native acquisition")
+                    try frozen(continuous,result,label+" continuous")
+                }
+                try require(session.residentHeightBytes==26896,label+" one bounded active terrain")
+                rewards+=(result.greenStartHistory?.count ?? 0)-(before.greenStartHistory?.count ?? 0)
+                passes+=result.closePasses-before.closePasses;npc+=(result.trafficHistory?.destroyed ?? 0)-(before.trafficHistory?.destroyed ?? 0);knocks+=result.streetEffects.count
+            }
+            if let stop=trace.blocked{
+                let before=session.snapshot
+                try require(before.ticks+1==stop.tick,trace.name+" original unsupported tick")
+                for _ in 0..<2{
+                    do{_=try session.step(stop.command,lease:lease);throw Fail(trace.name+" unsupported source branch accepted")}
+                    catch CityWallError.unsupportedRounded(let serial){try require(stop.reason=="rounded"&&stop.wallIDs==[serial],trace.name+" actual rounded source")}
+                    catch CityMotionError.unsupportedRidge{try require(stop.reason=="ridge"&&stop.sourceRidge>0,trace.name+" actual ridge")}
+                    catch CityMotionError.unsupportedFlight{try require(stop.reason=="flight"&&stop.sourceAirborne,trace.name+" actual flight")}
+                    catch CityControlsError.unsupportedLineLock{try require(stop.reason=="lineLock"&&stop.burn>0,trace.name+" actual line lock")}
+                    catch{throw Fail(trace.name+" expected \(stop.reason), got \(error)")}
+                    try frozen(session,before,trace.name+" unsupported")
+                };refused+=1
+            }
+            let end=session.snapshot
+            _=try session.retire(lease:lease)
+            try require(session.snapshot==end&&session.residentHeightBytes==0,trace.name+" retired immutable history")
+            if let receipt{try require(!session.acceptsRecovery(receipt,lease:lease),trace.name+" retired receipt live");stale+=1}
+            do{_=try session.recoveryPoint(lease:lease);throw Fail(trace.name+" retired recovery query")}catch CitySessionError.unavailableOwner{}
+            do{_=try session.checkpointHistory(lease:lease);throw Fail(trace.name+" retired live checkpoint history")}catch CitySessionError.unavailableOwner{}
+            if let continuous{_=try continuous.retire(lease:continuous.lease)}
+        }
+        // Real source third parked impact plus first street knock, but
+        // street refusal policy. Checkpoint candidate already ran before
+        // traffic/street; nothing from it may be published on this failure.
+        let combined=oracle.traces[4],rejecting=try owner(combined.start,east,street:.refuseContacts)
+        for row in combined.rows.prefix(202){_=try rejecting.step(row.command,lease:rejecting.lease)}
+        let before=rejecting.snapshot
+        try require(before.ticks==202&&before.trafficHistory?.destroyed==2&&before.checkpointHistory?.clock==before.pose.time,"actual prior traffic/checkpoint receipt")
+        for _ in 0..<2{
+            do{_=try rejecting.step(combined.rows[202].command,lease:rejecting.lease);throw Fail("downstream street refusal advanced checkpoint")}
+            catch CitySessionError.unsupportedStreetContact(let id){try require(id==11294,"actual first source prop")}
+            try frozen(rejecting,before,"actual tick203 downstream checkpoint refusal")
+        }
+        _=try rejecting.retire(lease:rejecting.lease)
+        try require(expectedUpdates["checkpoint-orbital-default"]==[52,231]&&expectedUpdates["checkpoint-north-green"]==[220,327,1000,1174],"actual requested source checkpoint updates")
+        try require(count==6979&&updates==15&&seeded==3&&rewards==2&&passes==2&&npc==6&&knocks==4&&refused==4&&rollback==2&&changes==2&&queryCases==145&&success==129&&missing==16&&missingCenter==2&&missingGradient==14&&queryCount==130&&fallback==21&&cached==108&&ties==2&&signed==1&&solidRejections==0&&unsafeMissing==1&&stale==132&&errors.trafficNumbers==17678&&errors.trafficExact==errors.trafficNumbers&&errors.traffic==0&&errors.trafficStateWords==4470444,"missing source witness \(count)/\(updates)/\(seeded)/\(rewards)/\(passes)/\(npc)/\(knocks)/\(refused)/\(rollback)/\(changes)/\(queryCases)/\(success)/\(missing)/\(missingCenter)/\(missingGradient)/\(cached)/\(fallback)/\(ties)/\(signed)/\(stale)")
+        times.sort();selectTimes.sort();func percentile(_ a:[Double],_ f:Double)->Double{a[Int(Double(a.count-1)*f)]}
+        print("\(count) independent real-source native City ticks; \(updates) original checkpoint acquisitions, \(seeded) original travel seeds, \(rewards) GreenStart, \(passes) actual close passes, \(npc) NPC impacts, \(knocks) street knocks, \(changes) active window changes; original checkpoint ticks52/231/220/327/1000/1174 exact")
+        print("\(errors.comparisons) original source physical comparisons/\(errors.exact) exact; max pose \(errors.pose), floor \(errors.ground), controls \(errors.controls), tyres \(errors.tyres), force \(errors.forces), wall \(errors.wall), traffic \(errors.traffic); \(errors.trafficStateWords) exact traffic ledger words, \(errors.trafficNumbers)/\(errors.trafficExact) traffic numeric checks, \(count+oracle.traces.count) exact source checkpoint/green clocks and histories")
+        print("\(queryCases) actual City.recoveryPoint selection witnesses, \(success) matched source points (\(cached) cached, \(fallback) fallback), \(queryCount) exact lazy source safety query counts, \(ties) strict equal-cost tie omissions, \(signed) signed-zero points, \(solidRejections) successful-search unsafe candidate rejections, \(unsafeMissing) actual unsafe cached stop rejected before unavailable fallback; \(missing) exact missing physical queries refused twice (\(missingCenter) center/\(missingGradient) gradient), \(stale) stale receipt rejections; no actual warp")
+        print("Five source ground-ramp expanded extents disjoint; actual missing acquisition52, downstream NPC1325 and street203 atomic, \(refused) unrelated actual source branches refused twice; initial unsafe stored stop is revalidated and missing z−1 floor sample refused; native point receipt is read-only")
+        print("Host p50/p95 step \(percentile(times,0.5))/\(percentile(times,0.95)) ms n=\(times.count); successful recovery search \(percentile(selectTimes,0.5))/\(percentile(selectTimes,0.95)) ms n=\(selectTimes.count); one 26896 B active physical height payload and \(MemoryLayout<CityCheckpointHistory>.stride) B checkpoint history stride, no mobile measurement")
     }
 
     @MainActor private static func greenChecks(archive:CityTileArchive,oracle:Oracle,registry:CityTrafficRegistry,legacyData:Data)throws{

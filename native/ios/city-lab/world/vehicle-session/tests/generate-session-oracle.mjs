@@ -7,11 +7,12 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {greenSnapshot,greenInput,witnesses} from '../../vehicle-green-start/tests/green-start-witnesses.mjs'
+import {checkpointSnapshot,createRecoveryWitness} from '../../vehicle-checkpoint/tests/checkpoint-witnesses.mjs'
 const root=fileURLToPath(new URL('../../../../../../',import.meta.url))
 const pin='9c9b6057e748332cb172de3b7a96a4158debb9c6',tree='b6ee798ba74c022ec92094864d083bbe56fb7cd1'
 const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim()
 assert.equal(git('rev-parse',pin+':src'),tree)
-const output=process.argv[2],towerMode=process.argv[3]==='--tower',westMode=process.argv[3]==='--west',greenMode=process.argv[3]==='--green-start',trafficMode=process.argv[3]==='--traffic'||greenMode,streetMode=process.argv[3]==='--street'||westMode||trafficMode;assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
+const output=process.argv[2],towerMode=process.argv[3]==='--tower',westMode=process.argv[3]==='--west',checkpointMode=process.argv[3]==='--checkpoint',greenMode=process.argv[3]==='--green-start'||checkpointMode,trafficMode=process.argv[3]==='--traffic'||greenMode,streetMode=process.argv[3]==='--street'||westMode||trafficMode;assert(output&&(process.argv.length===3||(towerMode||streetMode)&&process.argv.length===4))
 const work=await mkdtemp(join(tmpdir(),'native-city-session-pin-'))
 const paths=git('ls-tree','-r','--name-only',pin,'--','src').split('\n').filter(p=>/\.(js|json)$/.test(p))
 const load=name=>import(pathToFileURL(join(work,'src',name+'.js')).href)
@@ -20,6 +21,7 @@ try{
  const [drive,blocks,conditions,burnout,walls,streetPlan,footprints,atlas]=await Promise.all(['city/drive','city/blocks','conditions','physics/burnout','city/walls','city/street-plan','city/street-footprints','city/atlas'].map(load))
  const dt=1/120,ids=(westMode||trafficMode)?[169,170,171,187,188,189]:[170,171,188,189],qualified=(x,z)=>ids.includes(blocks.chunkIndex(x,z))
  function city(start){const g=new drive.City(668,31,'sport');conditions.setWeather(g,'clear');if(start)assert(g.travel('orbital',0,start));return g}
+ const recovery=checkpointMode?createRecoveryWitness({drive,blocks,atlas,rampWalls:await load('city/ramp-walls')}):null
  const config=city(),setup=config.setup
  assert(setup.name==='ZXC mobile'&&setup.splitDrift&&!setup.driftPack&&setup.driveFront===0&&setup.turbo===0)
  const command=c=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false,...c})
@@ -59,6 +61,7 @@ try{
      ...(streetMode?{streetHistory:localHistory(g,ticks)}:{}),
      ...(trafficMode?{trafficHistory:trafficSnapshot(g),closePasses:p.closePasses}:{}),
      ...(greenMode?{greenStartHistory:greenSnapshot(g.greenStart,g.trafficFlow.clock)}:{}),
+     ...(checkpointMode?{checkpointHistory:checkpointSnapshot(g)}:{}),
      patch:{words:Array.from(new Uint32Array(g.wheels.patches.buffer)),ready:!!g.wheels.ready,quiet:g.wheels.quiet,time:ticks?g.time:null},
      source:{airborne:p.airborne,airY:p.airY,airV:p.airV,hits:g.hits,streetHits:g.streets.total,ridge:p.ridge,traffic:g.traffic.length,...((westMode||trafficMode)?{trafficDestroyed:g.trafficFlow.destroyed,trafficScored:g.trafficFlow.serial}:{})}}
  }
@@ -76,7 +79,9 @@ try{
    westNorthTower:{x:-132.90557278110646,z:31.63562221173197,azimuth:-Math.PI/2},westSouthTower:{x:-134.08119738311507,z:151.56196394236758,azimuth:-Math.PI/2},
    trafficWestTruck:{x:-85,z:105,azimuth:-Math.PI/2},trafficWestReverse:{x:-85,z:112,azimuth:-Math.PI/2},trafficOncomingPass:{x:-110.5,z:100,azimuth:Math.PI},
    trafficSameDirectionPass:{x:-110.5,z:150,azimuth:0},trafficParked:{x:-40,z:42,azimuth:0},trafficCombined:{x:-48.124472039297025,z:11.959459872832916,azimuth:-3.0090679829596056},
-   signalNorth:{x:0,z:210,azimuth:0},signalAcross:{x:100,z:120,azimuth:-Math.PI/2}}
+   signalNorth:{x:0,z:210,azimuth:0},signalAcross:{x:100,z:120,azimuth:-Math.PI/2},
+   checkpointTie:{x:30,z:150,azimuth:Math.PI/4},checkpointTieMirror:{x:-30,z:150,azimuth:-Math.PI/4},checkpointStreetEdge:{x:8,z:138,azimuth:0},
+   checkpointUnsafeStop:{x:-52,z:7,azimuth:0},checkpointEastOutside:{x:108,z:30,azimuth:0}}
  function fresh(name){const g=city(starts[name]);if(name==='crestWitness'||name==='wallTip'){const p=g.player,speed=name==='crestWitness'?136:90;p.v=speed;p.mx=speed*Math.sin(p.azimuth);p.mz=-speed*Math.cos(p.azimuth);p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=speed}return g}
  const traces=[]
  function trace(name,start,n,recipe,expect=null){const g=fresh(start),initial=snapshot(g,0),rows=[];let blocked=null
@@ -114,7 +119,8 @@ try{
      assert.equal(sim.hits,after.hits);assert.equal(sim.bump,after.bump)
      const r=seq[0];return {ids:seq.map(x=>x.id),candidates:list.length,reason:!r?null:r.kind!=='tower'?'collider':!r.face?'rounded':r.tip?'tip':!qualified(p.x,p.z)||blocks.chunkIndex(pre.player.x,pre.player.z)!==blocks.chunkIndex(p.x,p.z)?'projection':seq.length>1?'multiple':null}
    }
-   function towerTrace(name,start,n,recipe,expect=null){const g=fresh(start),twin=fresh(start),p=twin.player,rows=[],initial=snapshot(g,0);let pre,after,local,npc,signal,blocked=null
+   function towerTrace(name,start,n,recipe,expect=null){const g=fresh(start),twin=fresh(start),p=twin.player,rows=[],initial=snapshot(g,0);let pre,after,local,npc,signal,checkpoint,blocked=null
+     const initialRecovery=checkpointMode?recovery.selection(g):null
      const capture=()=>({player:{...p,dynamics:{...p.dynamics}},hits:twin.hits,bump:twin.bump})
      function watch(key,fn){let old=p[key];Object.defineProperty(p,key,{configurable:true,enumerable:true,get(){return old},set(v){old=v;fn()}})}
      watch('strutRate',()=>{if(!pre)pre=capture()});watch('airY',()=>{if(pre&&!after)after=capture()})
@@ -122,6 +128,7 @@ try{
        const update=twin.trafficFlow.update
        twin.trafficFlow.update=function(game,x,z,step){
          assert.equal(step,dt);npc={input:trafficBody(game),previousX:x,previousZ:z,clock:this.clock}
+         if(checkpointMode)checkpoint={history:checkpointSnapshot(game),body:world(game).body,station:game.player.s,impact:game.player.impact,ground:support(game.ground)}
          update.call(this,game,x,z,step);npc.output=trafficBody(game);npc.history=trafficSnapshot(game)
        }
      }
@@ -139,8 +146,8 @@ try{
      }
      for(let i=0;i<n;i++){
        const raw=command(recipe(i)),oldY=p.altitude-p.kerbLift,burn=burnout.lineLock(g.player,g.player.dynamics,g.surface,raw)
-       const previousX=g.player.x,previousZ=g.player.z,priorTrafficHits=g.trafficHits
-       pre=after=local=npc=signal=null;g.step(dt,raw);twin.step(dt,raw)
+       const previousX=g.player.x,previousZ=g.player.z,priorTrafficHits=g.trafficHits,previousCheckpoint=checkpointMode?checkpointSnapshot(g).point:null
+       pre=after=local=npc=signal=checkpoint=null;g.step(dt,raw);twin.step(dt,raw)
        const row=snapshot(g,i+1);assert.deepEqual(row,snapshot(twin,i+1),`${name}/${i+1} observation changed source`)
        const q=g.player
        if(westMode){assert.equal(g.trafficFlow.destroyed,0,`${name}/${i+1} actual timetable/parked traffic impact outside scope`);assert.equal(g.trafficFlow.serial,0,`${name}/${i+1} actual traffic pass reward outside scope`);assert.equal(twin.trafficFlow.destroyed,0);assert.equal(twin.trafficFlow.serial,0)}
@@ -169,15 +176,62 @@ try{
          npc.outerComboReset=priorTrafficHits!==undefined&&g.hits!==priorTrafficHits
          assert.deepEqual({...npc.history,combo:npc.outerComboReset?0:npc.history.combo},row.trafficHistory,`${name}/${i+1} actual outer traffic combo reset only`);if(!greenMode)assert.equal(g.greenStart.count,0,`${name}/${i+1} other source green-start reward outside scope`)
        }
+       let recoverySelection=null
+       if(checkpointMode){
+         assert(checkpoint);assert.deepEqual(checkpoint.history,row.checkpointHistory)
+         assert.deepEqual(checkpoint.body,npc.input.support);assert.equal(checkpoint.station,row.pose.s)
+         assert.equal(checkpoint.impact,row.wallHistory.impact);assert.deepEqual(checkpoint.ground,row.ground)
+         const changed=JSON.stringify(previousCheckpoint)!==JSON.stringify(checkpoint.history.point)
+         if(changed||i%80===0||i===n-1||[949,2407,202,1324].includes(i))recoverySelection=recovery.selection(g)
+       }
        rows.push({command:raw,expected:row,wallIDs:contact.ids,resampled,different,preWall:{x:pre.player.x,z:pre.player.z,altitude:pre.player.altitude},
          ...(trafficMode?{trafficStage:npc}:{}),
          ...(greenMode?{greenStage:signal}:{}),
+         ...(checkpointMode?{checkpointStage:checkpoint,recoverySelection}:{}),
          ...(streetMode?{streetIDs:local.ids,streetAttempts:local.attempts,preStreet:{support:local.before,yawRate:local.yawRate,airY:0}}:{})})
      }
      assert.equal(blocked?.reason??null,expect,`${name}: ${JSON.stringify(blocked)}`)
-     traces.push({name,start,initial,rows,blocked})
+     traces.push({name,start,initial,rows,blocked,...(checkpointMode?{initialRecovery}:{})})
    }
-   if(greenMode){
+   if(checkpointMode){
+     const recipe=(n,l=948)=>({throttle:n<260||n>=l?1:0,nitro:n<260,brake:n>=260&&n<578?1:0})
+     towerTrace('checkpoint-orbital-default','orbital',480,park)
+     towerTrace('checkpoint-north-green','signalNorth',1180,n=>recipe(n))
+     towerTrace('checkpoint-across-green','signalAcross',2578,n=>n<1458?{}:recipe(n-1458))
+     towerTrace('checkpoint-west-traffic-loop','trafficWestReverse',1500,n=>({throttle:n<345?.55:0,brake:n>=345?.85:0}))
+     towerTrace('checkpoint-traffic-combined','trafficCombined',230,()=>({throttle:.9847524982411414}))
+     towerTrace('checkpoint-tower-graded','towerGraded',260,()=>({throttle:.65}))
+     towerTrace('checkpoint-traffic-pass','trafficOncomingPass',230,n=>({throttle:1,nitro:n<100}))
+     towerTrace('checkpoint-pass-wall-reset','trafficOncomingPass',520,n=>({throttle:n<198?1:.25,nitro:n<100,steer:n>=198&&n<238?-1:0}))
+     towerTrace('checkpoint-actual-tie','checkpointTie',0,()=>({}))
+     towerTrace('checkpoint-actual-mirror','checkpointTieMirror',0,()=>({}))
+     towerTrace('checkpoint-actual-street-edge','checkpointStreetEdge',0,()=>({}))
+     towerTrace('checkpoint-unsafe-stored-stop','checkpointUnsafeStop',0,()=>({}))
+     towerTrace('checkpoint-outside-source-center','checkpointEastOutside',0,()=>({}))
+     towerTrace('checkpoint-line-lock','orbital',2,()=>({throttle:1,brake:1}),'lineLock')
+     towerTrace('checkpoint-rounded','wallRounded',1,()=>({}),'rounded')
+     towerTrace('checkpoint-ridge','ridgeBoundary',20,()=>({throttle:.4}),'ridge')
+     towerTrace('checkpoint-flight','crestWitness',1,()=>({throttle:.5}),'flight')
+     const updates=t=>t.rows.flatMap((r,i)=>{
+       const before=i?t.rows[i-1].expected.checkpointHistory.point:t.initial.checkpointHistory.point
+       return JSON.stringify(before)!==JSON.stringify(r.expected.checkpointHistory.point)?[i+1]:[]
+     })
+     assert.equal(traces[0].initial.checkpointHistory.point,null)
+     assert.deepEqual(traces[0].initialRecovery.point,{x:0,z:127,azimuth:0,s:null,negativeZeroX:false,negativeZeroZ:false,negativeZeroAzimuth:false,negativeZeroS:false})
+     assert.deepEqual(updates(traces[0]),[52,231]);assert.deepEqual(updates(traces[1]),[220,327,1000,1174])
+     assert.equal(traces[1].rows[949].expected.greenStartHistory.count,1);assert.equal(traces[2].rows[2407].expected.greenStartHistory.count,1)
+     assert.equal(traces[8].initialRecovery.point.x,0);assert(traces[8].initialRecovery.ties>0)
+     assert(traces[9].initialRecovery.point.negativeZeroX);assert.equal(traces[10].initial.checkpointHistory.point,null)
+     const unsafe=traces[11].initialRecovery
+     assert(traces[11].initial.checkpointHistory.point);assert.equal(unsafe.queries[0].reason,'solid');assert.equal(unsafe.point.z,0);assert(unsafe.queries.some(q=>q.refs.some(r=>r.z<0&&r.kind==='gradient'&&r.id===152)))
+     const outside=traces[12].initialRecovery
+     assert.equal(outside.queries[0].x,120);assert.equal(outside.queries[0].refs[0].id,172);assert.equal(outside.point.x,120)
+     const combined=traces[4].initialRecovery
+     assert.equal(combined.point.z,0);assert(combined.queries.some(q=>q.refs.some(r=>r.z<0&&r.id===152)))
+     const all=traces.flatMap(t=>t.rows),selections=traces.flatMap(t=>[t.initialRecovery,...t.rows.map(r=>r.recoverySelection).filter(Boolean)])
+     await writeFile(output,JSON.stringify({sourceRevision:pin,sourceTree:tree,traces,probes:[],contactKinds:[],checkpointRamps:recovery.sourceRamps}))
+     console.log('CITY_CHECKPOINT_SOURCE',JSON.stringify({ticks:all.length,updates:traces.map(t=>[t.name,updates(t)]),selections:selections.length,sourceSafetyQueries:selections.reduce((n,r)=>n+r.queries.length,0),traces:traces.map(t=>[t.name,t.rows.length,t.blocked?.reason??null])}))
+   }else if(greenMode){
      const recipe=(n,l=948)=>({throttle:n<260||n>=l?1:0,nitro:n<260,brake:n>=260&&n<578?1:0})
      towerTrace('green-north-reward','signalNorth',1180,n=>recipe(n))
      towerTrace('green-early-launch','signalNorth',1120,n=>recipe(n,943))
