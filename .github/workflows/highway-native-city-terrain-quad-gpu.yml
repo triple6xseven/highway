@@ -1,0 +1,74 @@
+name: Highway City terrain quad derivative actual GPU parity
+on:
+  push:
+    branches: [agent-x/ios-city-terrain-quad-derivatives-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-terrain-quad-derivative-actual-gpu-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 57e33e69cfd62af0e088a5145f851fe5d56e7d4e
+  REVIEWED_TREE: c17d4ffa27c27bca12404e43e66de881a2547f24
+  NATIVE_TREE: ebbdc2e404f18fda0db8fd68c2848b1da5fab309
+  WORKFLOW_FILE: .github/workflows/highway-native-city-terrain-quad-gpu.yml
+  GATE: native/ios/city-lab/stage/tests/verify-city-stage.sh
+  GATE_SHA256: f0a41abb0fd482423b2a3663e9ebcc3218044226003189fdeb89ecad5923135f
+jobs:
+  actual-arm64-metal:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-terrain-quad-derivatives-20261228'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Require exact reviewed source, actual original game source and Apple ARM64 Metal
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$GATE" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(shasum -a 256 native/ios/city-lab/stage/tests/CityStageChaseMetalChecks.swift | cut -d' ' -f1)" = 8216992e80478d8f81111bf2f206de30b15e978d8c2b39cfe9c03c80b48730a6
+          test "$(shasum -a 256 native/ios/city-lab/frame/terrain/metal/CityStockTerrain.metal | cut -d' ' -f1)" = 0639367e521dcaf65acef1701366fd142bc0beaa20f9684922c32b9705bfb96d
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          test "$(node --version)" = v24.24.0
+          test ! -e public
+          test "$(git rev-parse 9c9b6057e748332cb172de3b7a96a4158debb9c6:src)" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -version
+          xcrun --sdk macosx swiftc --version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Actual Apple GPU shared perspective readbacks and old-epoch refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exact original repeat and split controls; no relaxed pixel equality.
+          bash "$GATE" --chase-metal 2>&1 | tee "$RUNNER_TEMP/city-stage-chase-metal.log"
+          grep -E '^CITY_STAGE_ACTUAL_SHARED_CHASE_METAL_PASS sourceView=landscape\+portrait carChangedColorPixels=[1-9][0-9]* carChangedDepthPixels=[1-9][0-9]* samePrivatePair=1 stalePartialUncommitted=1 oneInFlightAcrossLanes=1 actualSharedEncoder=1; offscreen macOS only, not physical iPhone$' "$RUNNER_TEMP/city-stage-chase-metal.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-terrain-quad-gpu-parity-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-stage-chase-metal.log
+          if-no-files-found: warn
+          retention-days: 7
