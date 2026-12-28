@@ -1,0 +1,266 @@
+# Private reviewed candidate; publishing this workflow-only child to the
+# exact branch starts one run. Do not copy to main or a shipping workflow.
+# Exact public test-only source parent verified against REVIEWED_TREE.
+name: Highway City Dev actual iOS 18.5 Simulator touch-only qualification
+on:
+  push:
+    branches: [agent-x/ios-city-dev-composed-touch-ios185-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-dev-simulator-ios185-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '1d6d1000214990f737f2fdb768f72902bf521e5a'
+  REVIEWED_TREE: 'd85a946b96edd2e3e852c24aa64b57c53332a3b0'
+  NATIVE_TREE: '59f4d4f8e76ea6ba8aad8064461d2d3ab147b770'
+  WORKFLOW_FILE: .github/workflows/highway-native-city-dev-simulator-ios185.yml
+  PRODUCER_SOURCE: 11a30ad0df598f514f76ef9c88a600dd213f9d55
+  PRODUCER_TREE: 2cfdbf396e9d5b730fba67c77c122867ed0bc11f
+  ADVANCED_OWNER_TREE: b8e7eb053a67ed9aa4498382dd00087d69a08eed
+  LAB: native/ios/city-lab/dev-app
+  ADVANCED: native/ios/city-lab/package/advanced-v1
+  SMOKE_SHA256: 'd17de382cee47a8df6800b3101816af479acff2d3c44b2d02ac009a552aed798'
+jobs:
+  canonical-physical:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-dev-composed-touch-ios185-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.PRODUCER_SOURCE }}
+          path: _city_producer
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal exact test-only source, generate two canonical physical assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+          test "$(sha256sum "$LAB/tests/verify-simulator-touch-ui.sh" | cut -d' ' -f1)" = "$SMOKE_SHA256"
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          (
+            cd _city_producer
+            test "$(git rev-parse HEAD)" = "$PRODUCER_SOURCE"
+            test "$(git rev-parse HEAD^{tree})" = "$PRODUCER_TREE"
+            test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+            test "$(node --version)" = v24.24.0
+            npm ci --ignore-scripts --no-audit --no-fund
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" prepare "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            git diff --exit-code
+          )
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-dev-ios185-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/CityPracticeAdvancedAssetsV1
+          if-no-files-found: error
+          retention-days: 7
+
+  actual-simulator-touch:
+    needs: canonical-physical
+    # Deliberately different supported OS, compiler and Simulator runtime
+    # from both failed macos-26-intel/Xcode26.6/iOS26.5 attempts.
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - name: Require actual pinned macOS15 Intel, Xcode16.4 and iOS18.5 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            [[ "$REVIEWED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+            test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+            test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+            test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+            test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+            test "$(shasum -a 256 "$LAB/tests/verify-simulator-touch-ui.sh" | cut -d' ' -f1)" = "$SMOKE_SHA256"
+            test "$(uname -s)" = Darwin
+            test "$(uname -m)" = x86_64
+            sw_vers
+            [[ "$(sw_vers -productVersion)" == 15.* ]]
+            printf 'GitHub image: %s %s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+            test -d "$DEVELOPER_DIR"
+            xcodebuild -version
+            test "$(xcodebuild -version)" = "$(printf 'Xcode 16.4\nBuild version 16F6')"
+            test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 18.5
+            xcrun --sdk iphonesimulator metal --version
+            xcrun swiftc --version
+            printf 'SWIFTC=%s\nSWIFT=%s\n' "$(xcrun --find swiftc)" "$(xcrun --find swift)" >> "$GITHUB_ENV"
+          } 2>&1 | tee "$RUNNER_TEMP/city-dev-ios185-profile.log"
+      - name: One actual named iOS18.5 iPhone SE3 boot, no fallback
+        id: boot
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          selector="$RUNNER_TEMP/city-dev-ios185-simulator.py"
+          cat > "$selector" <<'PYSELECTOR'
+          import json, os, re, signal, subprocess, sys, tempfile
+          from pathlib import Path
+          RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-18-5"
+          MODEL = "iPhone SE (3rd generation)"
+          UDID = re.compile(r"[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}")
+          LIST_SECONDS, BOOT_SECONDS, SHUTDOWN_SECONDS = 20, 180, 20
+          RECEIPT = Path(os.environ["RUNNER_TEMP"]) / "city-dev-ios185-attempt.json"
+          def need(ok, message):
+              if not ok: raise RuntimeError(message)
+          def stop_group(process):
+              for action in (signal.SIGTERM, signal.SIGKILL):
+                  try: os.killpg(process.pid, action)
+                  except ProcessLookupError: pass
+                  try:
+                      process.wait(timeout=3)
+                      # Also kill any descendant still in the owned group.
+                  except subprocess.TimeoutExpired:
+                      if action == signal.SIGKILL:
+                          raise RuntimeError("Owned timed-out simctl group did not terminate")
+          def run(args, limit, capture=False):
+              print(f"CITY_DEV_SIMCTL_BEGIN {args[0]} limit={limit}s",flush=True)
+              with tempfile.TemporaryFile() as output:
+                  p=subprocess.Popen(["xcrun","simctl",*args],stdout=output if capture else None,start_new_session=True)
+                  try: code=p.wait(timeout=limit)
+                  except subprocess.TimeoutExpired:
+                      stop_group(p)
+                      raise RuntimeError(f"Actual {args[0]} exceeded {limit}s; no fallback/retry")
+                  print(f"CITY_DEV_SIMCTL_END {args[0]} exit={code}",flush=True)
+                  need(code==0,f"Actual {args[0]} failed: {code}")
+                  if not capture: return None
+                  output.seek(0)
+                  data=output.read(4*1024*1024+1)
+                  need(len(data)<=4*1024*1024,"Unexpectedly large Simulator inventory")
+                  return json.loads(data)
+          def choose(runtime_inventory, device_inventory):
+              runtimes=[r for r in runtime_inventory["runtimes"] if r.get("identifier")==RUNTIME]
+              need(len(runtimes)==1 and runtimes[0].get("version")=="18.5" and runtimes[0].get("isAvailable") is True,
+                   "Exact supported iOS18.5 runtime unavailable; no fallback/download")
+              rows=[d for d in device_inventory["devices"].get(RUNTIME,[]) if d.get("name")==MODEL and d.get("isAvailable") is True]
+              need(len(rows)==1,"Exact available iPhone SE3 identity missing/ambiguous")
+              row=rows[0]
+              need(UDID.fullmatch(row.get("udid","")) is not None and row.get("state") in ("Shutdown","Booted"),
+                   "Selected exact iPhone identity/state unavailable")
+              return dict(runtime=RUNTIME,runtimeVersion="18.5",runtimeBuild=runtimes[0].get("buildversion"),
+                          model=MODEL,udid=row["udid"],initialState=row["state"])
+          def current(receipt):
+              rows=run(["list","devices","available","-j"],LIST_SECONDS,True)["devices"].get(RUNTIME,[])
+              matches=[d for d in rows if d.get("udid")==receipt["udid"] and d.get("name")==MODEL and d.get("isAvailable") is True]
+              need(len(matches)==1,"Original exact Simulator now missing; no alternate device")
+              return matches[0]
+          def boot():
+              receipt=choose(run(["list","runtimes","-j"],LIST_SECONDS,True),run(["list","devices","available","-j"],LIST_SECONDS,True))
+              with RECEIPT.open("x") as f: json.dump(receipt,f,indent=2)
+              print("CITY_DEV_ONE_BOOT_PROFILE",json.dumps(receipt),flush=True)
+              # Must return actual System App readiness, not just state Booted.
+              run(["bootstatus",receipt["udid"],"-b"],BOOT_SECONDS)
+              need(current(receipt).get("state")=="Booted","Exact device did not finish actual boot")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out: out.write("udid="+receipt["udid"]+"\n")
+              print("CITY_DEV_IOS185_BOOT_VERIFIED one actual named runtime/device",flush=True)
+          def cleanup():
+              if not RECEIPT.exists(): return
+              receipt=json.loads(RECEIPT.read_text())
+              need(receipt["runtime"]==RUNTIME and receipt["model"]==MODEL and UDID.fullmatch(receipt["udid"]) is not None,
+                   "Refusing cleanup of unverified device")
+              if receipt["initialState"]=="Booted":
+                  print("Selected Simulator was already booted; leave its original power state")
+                  return
+              need(receipt["initialState"]=="Shutdown","Invalid initial power receipt")
+              if current(receipt).get("state")!="Shutdown":
+                  run(["shutdown",receipt["udid"]],SHUTDOWN_SECONDS)
+              need(current(receipt).get("state")=="Shutdown","Could not confirm selected Simulator shutdown")
+          if __name__=="__main__":
+              need(len(sys.argv)==2 and sys.argv[1] in ("boot","cleanup"),"Unknown operation")
+              {"boot":boot,"cleanup":cleanup}[sys.argv[1]]()
+          PYSELECTOR
+          python3 "$selector" boot 2>&1 | tee "$RUNNER_TEMP/city-dev-ios185-boot.log"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: city-dev-ios185-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: native/ios/city-lab/dev-app/Generated/CityPracticeAdvancedAssetsV1
+      - name: Prepare visual resources and verify both independent seals
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          python3 native/ios/city-lab/package/prepare_city_assets.py prepare "$LAB/Generated/CityPracticeAssets"
+          python3 "$LAB/tests/verify-target.py" --assets "$LAB/Generated/CityPracticeAssets" --advanced-assets "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          git diff --exit-code
+      - name: Actual one native touch/terminal/lifecycle smoke (not displayed-pixel proof)
+        timeout-minutes: 16
+        shell: bash
+        env:
+          SELECTED_SIMULATOR: ${{ steps.boot.outputs.udid }}
+        run: |
+          set -euo pipefail
+          [[ "$SELECTED_SIMULATOR" =~ ^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$ ]]
+          bash "$LAB/tests/verify-simulator-touch-ui.sh" "$SELECTED_SIMULATOR" "$RUNNER_TEMP/CityDevSimulatorTouch.xcresult" 2>&1 | tee "$RUNNER_TEMP/city-dev-ios185-touch.log"
+          grep -Fx 'CITY_DEV_SIMULATOR_TOUCH_UI_PASS 1 actual test, 0 skips; native launch/touch/focus/command terminal qualified; presentation observation UNAVAILABLE, no display/pixel/handset/release claim' "$RUNNER_TEMP/city-dev-ios185-touch.log"
+          git diff --exit-code
+      - name: Bounded cleanup of only the originally selected synthetic device
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          selector="$RUNNER_TEMP/city-dev-ios185-simulator.py"
+          if [[ -f "$selector" ]]; then
+            python3 "$selector" cleanup 2>&1 | tee "$RUNNER_TEMP/city-dev-ios185-cleanup.log"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-dev-ios185-runtime-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-dev-ios185-profile.log
+            ${{ runner.temp }}/city-dev-ios185-attempt.json
+            ${{ runner.temp }}/city-dev-ios185-boot.log
+            ${{ runner.temp }}/city-dev-ios185-touch.log
+            ${{ runner.temp }}/city-dev-ios185-cleanup.log
+            ${{ runner.temp }}/CityDevSimulatorTouch.xcresult
+          if-no-files-found: warn
+          retention-days: 7
