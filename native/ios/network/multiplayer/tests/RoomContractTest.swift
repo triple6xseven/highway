@@ -133,7 +133,7 @@ struct RoomContractTest {
         let raw = prefix + String(repeating:"界",count:8192-prefix.utf16.count-suffix.utf16.count) + suffix
         try check(raw.utf16.count==8192&&raw.utf8.count>8192, "UTF16 source limit is not a UTF8 byte ceiling")
         try check((try RoomPacket(raw)).raw==raw,"exact UTF16 maximum parsed")
-        try check(raw.utf16.count==vectors.lengthWitness[0].chars&&raw.utf8.count==vectors.lengthWitness[0].bytes&&
+        try check(raw.utf16.count==vectors.lengthWitness[0].chars&&raw.utf8.count==vectors.lengthWitness[0].bytes &&
                   vectors.lengthWitness[0].party&&vectors.lengthWitness[0].hotspot,"exact original JS length witness")
         try check(vectors.lengthWitness[1].chars==8193 && !vectors.lengthWitness[1].party && !vectors.lengthWitness[1].hotspot,
                   "both original senders refused next UTF16 unit")
@@ -156,7 +156,7 @@ struct RoomContractTest {
                 let accepted: Bool
                 if case .tandem = found { accepted=true } else { accepted=false }
                 try check(accepted==row.ok,"JS Tandem.receive acceptance: "+row.raw)
-                try check(gate.received==row.received&&gate.confirmed==row.confirmed&&
+                try check(gate.received==row.received&&gate.confirmed==row.confirmed &&
                           gate.pendingInputs.count==row.pending&&gate.peerFinal==row.peerFinal,
                           "ordered input window and ack state")
             }
