@@ -78,13 +78,14 @@ struct PassMotion {
     static let stepSeconds = 1.0 / 120.0
     private let setup: PassMotionProfile
     private let mode: PassMotionMode
+    private let referenceTrig: PassReferenceTrig
     let vehicleID: Int
     var vehicleName: String { setup.name }
 
-    init(vehicleID: Int, mode: PassMotionMode) throws {
+    init(vehicleID: Int, mode: PassMotionMode, referenceTrig: PassReferenceTrig = .platform) throws {
         guard PassMotionData.profiles.indices.contains(vehicleID) else { throw PassMotionError.unknownStockVehicle }
         setup = PassMotionData.profiles[vehicleID]
-        self.vehicleID = vehicleID; self.mode = mode
+        self.vehicleID = vehicleID; self.mode = mode; self.referenceTrig = referenceTrig
     }
 
     private func valid(_ p: PassMotionState) -> Bool {
@@ -145,7 +146,7 @@ struct PassMotion {
         // yaw rate and the new force-integrated yaw rate are distinct.
         let v = state.v, vx = state.vx, yaw = state.yaw
         let previousYawRate = state.yawRate
-        let cs = cos(yaw), sn = sin(yaw)
+        let cs = referenceTrig.cos(yaw), sn = referenceTrig.sin(yaw)
         let u = v * cs + vx * sn
         var p = state
         p.yawRate = after.yawRate
@@ -206,15 +207,15 @@ struct PassMotion {
         let k = after.curvature
         let ds = motionNonnegative(0.5 * (v + forward) * dt / max(0.2, 1 - k * p.x))
         let turn = k * ds
-        let turnCos = cos(turn), turnSin = sin(turn)
+        let turnCos = referenceTrig.cos(turn), turnSin = referenceTrig.sin(turn)
         p.yaw = motionWrap(p.yaw + 0.5 * (previousYawRate + p.yawRate) * dt - turn)
         p.v = motionNonnegative(forward * turnCos + right * turnSin)
         p.vx = right * turnCos - forward * turnSin
         p.x += 0.5 * (vx + p.vx) * dt
         p.s += ds
-        p.heading = atan2(p.vx, p.v)
+        p.heading = referenceTrig.atan2(p.vx, p.v)
         p.slip = motionWrap(p.yaw - p.heading)
-        let endC = cos(p.yaw), endS = sin(p.yaw)
+        let endC = referenceTrig.cos(p.yaw), endS = referenceTrig.sin(p.yaw)
         p.longitudinal = p.v * endC + p.vx * endS
         p.lateral = p.vx * endC - p.v * endS
 
