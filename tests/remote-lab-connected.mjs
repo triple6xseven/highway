@@ -85,29 +85,48 @@ try{
     assert.equal(await el(device,'options').isVisible(),false)
   }
   const output=async()=>JSON.parse(await el(op,'remoteLabResult').textContent())
+  // An aborted/rejected command is a failing result, not a pending
+  // command. Preserve the actual receipt instead of waiting 90 seconds
+  // for a state the device will never reach.
+  async function complete(comparison=false){
+    try{
+      await wait(op,comparison=>comparison?
+        document.getElementById('remoteLabState').textContent.startsWith('Comparison: '):
+        /^Device: (complete|rejected|aborted|duplicate)$/.test(document.getElementById('remoteLabState').textContent),comparison)
+    }catch(error){
+      const read=async p=>await p.evaluate(()=>({
+        state:document.getElementById('remoteLabState').textContent,
+        result:document.getElementById('remoteLabResult').textContent
+      })).catch(()=>null)
+      console.error(JSON.stringify({operator:await read(op),device:await read(device),pageErrors:errors}))
+      throw error
+    }
+    const state=await el(op,'remoteLabState').textContent()
+    assert.equal(state,comparison?'Comparison: complete':'Device: complete',await el(op,'remoteLabResult').textContent())
+  }
   await pair()
   await el(op,'remoteLabMode').selectOption('standalone')
   await el(op,'remoteLabRoute').selectOption('4')
   await el(op,'remoteLabStation').selectOption('1500')
   await el(op,'remoteLabPrepare').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const pose=await output()
   assert.equal(pose.station,1500);assert.equal(pose.orientation,'landscape')
   console.log('Prepared',pose.scenario,pose.resolution)
   await el(op,'remoteLabManual').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const burst=await output()
   assert.equal(burst.kind,'manual-drive');assert.equal(burst.actualTicks,120);assert(burst.meters>0&&burst.outcome==='complete')
   await el(op,'remoteLabPhysicsTest').selectOption('brake')
   await el(op,'remoteLabPhysicsRun').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const braking=await output()
   assert.equal(braking.kind,'physics-test');assert.equal(braking.actualTicks,720)
   assert(braking.phases[1].end.speedMs<braking.phases[1].start.speedMs)
   console.log(JSON.stringify({emulatedManual:burst,emulatedBrake:braking}))
   await el(op,'remoteLabPhysicsTest').selectOption('drift')
   await el(op,'remoteLabPhysicsRun').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const drift=await output()
   assert.equal(drift.test,'drift');assert.equal(drift.actualTicks,810)
   assert(drift.phases.some(p=>p.driftSeconds>0),'Observed sideslip on standalone route')
@@ -119,7 +138,7 @@ try{
     await el(op,'remoteLabMode').selectOption(mode)
     await el(op,'remoteLabRoute').selectOption('5')
     await el(op,'remoteLabSweep').click()
-    await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+    await complete()
     const sweep=await output()
     assert.equal(sweep.kind,'residency-sweep');assert.equal(sweep.scenario.mode,mode)
     assert.deepEqual(sweep.rows.map(r=>r[0]),[220,360,520,720,920,1120,1320,1520,1720,1920,2120,2250,1120,220,2250])
@@ -132,18 +151,18 @@ try{
   await el(op,'remoteLabMode').selectOption('city')
   await el(op,'remoteLabRoute').selectOption('4')
   await el(op,'remoteLabPrepare').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const cityPose=await output()
   assert.equal(cityPose.scenario.mode,'city');assert.equal(cityPose.station,1500)
   await el(op,'remoteLabPhysicsTest').selectOption('city-drift')
   await el(op,'remoteLabPhysicsRun').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Device: complete')
+  await complete()
   const cityDrift=await output()
   assert.equal(cityDrift.test,'city-drift');assert.equal(cityDrift.actualTicks,768)
   assert(cityDrift.phases.some(p=>p.driftSeconds>.15));assert(cityDrift.phases.at(-1).end.slipRad<.18);assert.equal(cityDrift.controlledDrift,true)
   console.log(JSON.stringify({emulatedControlledCityDrift:cityDrift}))
   await el(op,'remoteLabPairRun').click()
-  await wait(op,()=>document.getElementById('remoteLabState').textContent==='Comparison: complete')
+  await complete(true)
   const comparison=await output()
   assert.equal(comparison.kind,'two-mode-comparison')
   assert.deepEqual(comparison.rows.map(r=>r.mode),['city','standalone'])

@@ -431,3 +431,41 @@ allocation churn, neither a hardware FPS prediction nor evidence of an
 iOS system-memory leak. No change to scenery or draw distance. The new
 world-space recovery sprite adds one shared texture and one draw per
 visible active car, with no additional draws outside its short pulse.
+
+### Lossless iOS rotation and City skyline submission
+
+The mobile renderer now coalesces layout resize notifications until the next
+animation frame. During a real size change it retires the previous lens
+framebuffers before requesting the new drawing surface, and shrinks the
+height first if writing width before height would temporarily exceed both
+the old and the final pixel area. This preserves the final resolution,
+quality, anti-aliasing and manual adaptive-quality lock. Repeated identical
+dimensions require no canvas writes. A layout whose width and height are
+both intermediate does not get its own allocation when the final layout
+already arrives before the next paint.
+
+The motivating iPhone trace contained a portrait-to-landscape transition
+with drawing-buffer requests of 1393×3015, 2102×1998 and 2999×1400.
+Writing width before height could temporarily request 6,337,530 pixels
+instead of the selected approximately 4,200,000; a direct portrait-to-
+landscape transition could request 9,041,985. These are requested pixel
+counts, not measurements of actual driver allocations. The same trace
+contained prolonged low callback cadence and a 3.625-second gap; its GPU
+timing was not enabled, so neither the original cause nor the phone's
+thermal state is established. Reproduce the allocation boundary in the
+packaged game with `node tests/ios-rotation-surface-live.mjs --fxaa` and
+the default MSAA run. They check actual WebGL viewport and buffer sizes,
+target retirement and the absence of unnecessary resize writes rather
+than measuring physical iPhone FPS.
+
+The distant City silhouette now rejects a whole building box only when
+even the nearest point of its unshrunk horizontal footprint is beyond the
+shader's dissolve range plus a 5 cm guard. The detailed city, fade band,
+lighting and shadows are unchanged. Over 600 fixed poses this skipped
+7,758 of 49,850 distant-box submissions (15.56% of that layer, not total
+game work). Six paired WebGL frames including 3014×1393 matched all
+5,331,108 pixels exactly. The reference test
+`node tests/city-skyline-shell-render.mjs` requires the original Git blob
+`31dc8dc9fe9ac8eca9b83c3cb7aac9f751444462`; the portable geometry tests
+run in ordinary CI. These changes do not guarantee elimination of
+physical-device stalls.

@@ -21,7 +21,7 @@ try{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     const key='highway.afterglow.v1'
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',music:false,effects:false,quality:'high',graphics:{resolution:100,adaptiveQuality:true}}))
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',music:false,effects:false,quality:'high',graphics:{resolution:100,adaptiveQuality:true,experimental:{fisheye:false,fisheyeOG:false}}}))
   })
   const errors=[]
   async function settings(){
@@ -34,6 +34,7 @@ try{
     return page
   }
   const a=await settings(),b=await settings()
+  for(const tab of [a,b])assert.equal(await tab.locator('[data-experimental="fisheye"]').getAttribute('aria-pressed'),'true','legacy stock inherits Wide')
   await a.locator('#renderOptions summary').tap()
   await a.locator('#adaptiveQuality').tap()
   await a.locator('[data-option="target"] [data-value="60"]').tap()
@@ -50,6 +51,8 @@ try{
       actualAdaptive:r.adaptiveQuality,actualTarget:r.requestedFps}
   })
   console.log(JSON.stringify(result))
-  assert.deepEqual(result,{resolution:90,target:'60',adaptive:false,fisheye:true,aberration:true,actualAdaptive:false,actualTarget:60})
+  assert.deepEqual(result,{resolution:90,target:'60',adaptive:false,fisheye:false,aberration:true,actualAdaptive:false,actualTarget:60})
+  await b.locator('#arcade').tap()
+  await b.waitForFunction(()=>{const r=window.highwayReport?.();return r?.phase==='drive'&&r.draws>0&&r.fisheyeMode==='off'&&r.fisheyeActive===0})
   assert.deepEqual(errors,[])
 }finally{await browser?.close();await server.close()}

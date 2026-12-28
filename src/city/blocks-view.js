@@ -54,7 +54,7 @@ const skyline=environment+`
     return mix(base,haze,mix(facing,1.,smoothstep(.59*reach,horizonRange,d)));
   }
 `
-function distantCity(scene,u){
+export function distantCity(scene,u){
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:`
     varying vec3 v,n;
     void main(){
@@ -103,14 +103,21 @@ function distantCity(scene,u){
       }
     }
     mesh.count=0
-    const inner=(u.reach.value*.55-.05)**2
+    const inner=(u.reach.value*.55-.05)**2,outer=(u.horizonRange.value+.05)**2
     for(const b of queue){
       const dx=wrap(b.x-eye.x),dz=wrap(b.z-eye.z)
       const wx=eye.x+dx,wz=eye.z+dz
       bounds.min.set(wx-b.dx,b.y,wz-b.dz)
       bounds.max.set(wx+b.dx,b.top,wz+b.dz)
       if(!frustum.intersectsBox(bounds))continue
-      const farX=Math.abs(dx)+b.dx,farY=Math.max(eye.y-b.y,b.top-eye.y),farZ=Math.abs(dz)+b.dz
+      // Each skyline instance is an axis-aligned box, not the detailed
+      // building. The unshrunk footprint encloses its .997-scaled sides.
+      // Reject only beyond the nearest footprint point: all fragment
+      // distances (even on a tall roof) are at least this horizontal distance.
+      // Keep a 5 cm float guard, fade band, and original survivor order.
+      const ax=Math.abs(dx),az=Math.abs(dz),nearX=Math.max(0,ax-b.dx),nearZ=Math.max(0,az-b.dz)
+      if(nearX*nearX+nearZ*nearZ>outer)continue
+      const farX=ax+b.dx,farY=Math.max(eye.y-b.y,b.top-eye.y),farZ=az+b.dz
       if(farX*farX+farY*farY+farZ*farZ<inner)continue
       const i=mesh.count++
       if(occupants[i]===b)continue

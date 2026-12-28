@@ -27,7 +27,9 @@ try{
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality:'eco',view:'chase',
       handling:'sport',muted:true,music:false,effects:false,weather:'clear',
-      graphics:{resolution:65,aa:'none',effects:'low',shadows:'off',adaptiveQuality:false,target:'30'}}))
+      // Exercise the authored mounts' base lens and the cycle, independent
+      // of the selectable Wide/OG optical projection.
+      graphics:{resolution:65,aa:'none',effects:'low',shadows:'off',adaptiveQuality:false,target:'30',experimental:{fisheyeMode:'off',fisheye:false,fisheyeOG:false}}}))
   },key)
   const p=await ctx.newPage(),errors=[]
   p.setDefaultTimeout(75000)
