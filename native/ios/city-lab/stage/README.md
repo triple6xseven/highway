@@ -504,3 +504,91 @@ supported landmarks/art, correct HUD/readouts and actual phone pacing,
 thermal/storage/device qualification, with unsupported branches explicitly
 refused. Do not mark the current fixed-sector lab as a complete native City
 or production IPA.
+
+### Bounded real drawable handoff (stage-only, not an app)
+
+The next host can use the existing stage's single 120 Hz clock and
+`advance(seconds:run:sampleInput:)`. The synchronous callback is not
+called until the same clock admits a positive due batch of at most eight
+native ticks. One immutable normalized command supplies the whole batch;
+no per-tick resampling, second accumulator, time debt or reentrant stage
+mutation. A thrown/invalid sample discards the whole uncommitted due batch
+and retires the run to an explicit neutral-resume boundary. Old held-input
+and fixed-sector entry points remain available. No unsupported physical or
+visual branches have been admitted.
+
+For the explicit reduced-motion stock clear no-wall four-tile Chase lane,
+install the real pair through `installChaseMetal(..., drawableLayer: layer)`
+with one actual `.bgra8Unorm_srgb` `CAMetalLayer` on the same Metal device,
+actual size and bounded drawable timeout enabled. The installed owner
+retains that *exact* layer. A different same-sized layer (or offscreen-only
+owner with nil layer) cannot be used for drawable submission; resize the
+same layer only on a fresh qualified view. A replacement owner/layer needs
+retirement and actual old flight drain, not a mutable rebinding.
+
+`submitChaseDrawable` accepts an already current committed stage/camera/pose
+frame, exact current admitted source material and an actual same-device
+single-sample depth texture. Before requesting the target it verifies the
+running phase, stage/frame epoch, actual shared scene/vehicle plan, material,
+installed layer identity/device/extent/format and the common one-flight
+budget. The stage privately calls `nextDrawable()` once with the layer's
+bounded timeout, not a retry loop; that Apple API itself may block. A nil,
+invalid or stale target is not a displayed frame. The actual texture and
+layer are checked again against the same actual joint terrain/Palm/car
+encoder and accepted frame receipt. Only then does the stage privately
+`present` and `commit`. There is no caller-visible drawable, command or
+encoder to separately present, and no new per-frame GPU mesh allocation.
+Old offscreen qualification paths keep their same strict readback rules.
+
+Submission returns immutable identity only (stage, installed resource
+owner, frame epoch, tick, Chase view, command ID, presentation requested).
+The actual Metal terminal handler independently returns the same identity
+and `.completed` or `.failed` once, matched by the actual command object.
+A real positive finite `MTLDrawable.presentedTime` callback, if observed,
+is a separate presentation receipt on that identity. Submitted, terminal,
+and shown are distinct: zero/unknown/missing presentedTime is not proof of
+display or FPS. The stage never manufactures a successful display or a
+physical-device performance measurement.
+
+For a host replacing a stage/surface use `beginRetire(onDrained:)`. Phase
+one retires physical/run/scene/camera admission synchronously. An old
+outstanding actual command owns its resources, including layer, until the
+matched driver terminal event; no synchronous main-actor wait or new GPU
+owner allocation on that stage before the actual gate drains. Phase two
+notifies asynchronously on the MainActor with the exact returned drain ID,
+closing epoch, retired stage ID and original terminal command identity (or
+nil only when there was no retained flight). The host must await that
+receipt before replacing its own actual surface/stage; terminal retirement
+does not imply an old frame was shown. Late callbacks are immutable old
+identities, not authority to change the new stage. Existing offscreen
+`retire()` still retires without an observer. The host owns layer/surface
+lifecycle and explicit input focus/resume; no Xcode app target is activated
+by this source.
+
+`tests/verify-city-stage.sh --drawable-host` runs the existing real fixed,
+tower, pose and shared Chase oracles plus the unchanged platform
+`LandscapeArrowInput` and actual `NativeArrowTouchDispatch`. Synthetic
+virtual identities exercise simultaneous gas+steer, steering-only release,
+remaining held input interruption, stale callback denial, neutral explicit
+resume and fresh throttle. Each committed batch is compared to the same
+independent actual native session. An eight-tick sample, fractional-zero,
+invalid/throwing input and gap behavior, reentrancy, old generation and
+128 concurrent duplicate terminal receipt attempts are checked. The
+optional `--drawable-negative-controls` compiles actual independent
+production-source mutations (premature sampling, reentrant mutation,
+foreign terminal identity) and requires each specific counterexample.
+These are host-side native state/scheduling proofs, not physical touches.
+
+`--ios-sdk` includes the actual drawable code in the existing explicit
+Apple iPhoneOS source/typecheck and three shader compilation gate.
+`--drawable-metal` is a distinct real non-headless macOS WindowServer/
+CAMetalLayer gate: virtual input -> original admitted native pose -> actual
+joint scene/car command -> actual separate shown-time receipt. It exercises
+foreign-layer/extent/format/depth/material and stale/paused/no-flight
+refusals, a genuinely exhausted actual drawable pool and nil timeout,
+real post-scene stale discard with no present, actual shared-event busy
+flight, and old exact terminal/drain on retirement. There is deliberately
+no CPU drawable/display substitute, no fake receipt and no fallback when
+Apple display/GPU is unavailable. Actual Apple SDK, GPU and iPhone host
+qualification are still required; none of these developer-only gates is a
+production City activation or public IPA.

@@ -4,6 +4,7 @@ import CryptoKit
 #endif
 #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
 import Metal
+import QuartzCore
 #endif
 
 /// Developer-only stage contract for the currently qualified fixed-sector
@@ -18,7 +19,51 @@ enum CityStagePhase:Equatable {
 }
 enum CityStageError:Error,Equatable {
     case unsupportedScope,invalidResource,unavailableOwner,invalidTransition,unsupportedRecovery
-    case incompatibleDrawView,gpuBusy,staleSubmission,metalAlreadyInstalled
+    case incompatibleDrawView,gpuBusy,staleSubmission,metalAlreadyInstalled,drawableUnavailable
+}
+/// Immutable submission identity, not GPU or rendering authority. A
+/// resource owner and submitted frame generation remain distinct from the
+/// current stage epoch even if physics ticks or view IDs later repeat.
+struct CityStageCommandIdentity:Equatable,Sendable {
+    let id,stageID,ownerID,frameEpoch:UUID
+    let tick:Int
+    let viewID:UUID?
+    let presentationRequested:Bool
+}
+enum CityStageCommandStatus:Equatable,Sendable {case completed,failed}
+struct CityStageCommandCompletion:Equatable,Sendable {
+    let identity:CityStageCommandIdentity
+    let status:CityStageCommandStatus
+    var id:UUID {identity.id}
+    var tick:Int {identity.tick}
+    var completed:Bool {status == .completed}
+}
+struct CityStageDrainReceipt:Equatable,Sendable {
+    let id,stageID,closingEpoch:UUID
+    /// Nil means no actual submitted flight remained to drain. A failed
+    /// command still reaches terminal status; never infer GPU success.
+    let terminal:CityStageCommandCompletion?
+}
+struct CityStageDrawablePresentation:Equatable,Sendable {
+    let identity:CityStageCommandIdentity
+    /// Actual Metal drawable's monotonic presentedTime, not GPU completion
+    /// or an invented display timestamp. No actual drawable escapes.
+    let presentedTime:Double
+}
+/// Small portable terminal latch. Actual Metal callbacks record immutable
+/// receipts exactly once, then MainActor releases retained GPU resources.
+/// Host tests exercise this state only, never simulate an Apple GPU.
+final class CityStageTerminalLatch:@unchecked Sendable {
+    private let expected:CityStageCommandIdentity
+    private let lock=NSLock()
+    private var result:CityStageCommandCompletion?
+    init(_ identity:CityStageCommandIdentity){expected=identity}
+    @discardableResult func record(_ receipt:CityStageCommandCompletion)->Bool {
+        lock.lock();defer{lock.unlock()}
+        guard receipt.identity==expected,result==nil else{return false}
+        result=receipt;return true
+    }
+    var terminal:CityStageCommandCompletion? {lock.lock();defer{lock.unlock()};return result}
 }
 struct CityStageRun:Equatable {fileprivate let token:UUID}
 struct CityStageReadout:Equatable {
@@ -78,6 +123,7 @@ struct CityStageAssets {
     static let maxTicksPerCallback=8
     static let maxCallbackGap=Double(maxTicksPerCallback)*TickClock.stepSeconds
     private static let neutral=PassAssistCommand(steer:0,throttle:0,brake:0,handbrake:0,nitro:false)
+    private let stageID=UUID()
     private let archive:CityTileArchive
     private let trig:PassReferenceTrig
     private let wallPolicy:CitySessionWallPolicy
@@ -111,11 +157,65 @@ struct CityStageAssets {
         let queue:MTLCommandQueue
         let scene:NativeCityCompositeMetal
         let vehicle:NativeCityVehicleDraw
+        let drawableLayer:CAMetalLayer?
     }
     private var vehicleMetal:VehicleMetalOwners?
-    private var pendingMetal:MTLCommandBuffer?
+    private var pendingMetal:MetalFlight?
+    /// A committed flight retains the actual immutable GPU owners and
+    /// command until a REAL terminal driver receipt arrives. Never synchron-
+    /// ously waits on the main actor or confuses an old generation's callback
+    /// with a later owner. The driver callback holds this object through
+    /// completion even if the enclosing stage is retired/deallocated.
+    @MainActor private final class MetalFlight {
+        let identity:CityStageCommandIdentity
+        private let latch:CityStageTerminalLatch
+        private var command:MTLCommandBuffer?
+        private var retained:VehicleMetalOwners?
+        private var drain:(UUID,UUID,@MainActor @Sendable (CityStageDrainReceipt)->Void)?
+        init(identity:CityStageCommandIdentity,command:MTLCommandBuffer,owners:VehicleMetalOwners) {
+            self.identity=identity;self.command=command;retained=owners;latch=CityStageTerminalLatch(identity)
+        }
+        func attachCompletion(_ completion:@escaping @Sendable (MetalCompletion)->Void) {
+            guard let command else{preconditionFailure("flight without command")}
+            let expected=ObjectIdentifier(command),key=identity,latch=self.latch
+            command.addCompletedHandler{[self] exact in
+                guard ObjectIdentifier(exact)==expected else{return}
+                let status:CityStageCommandStatus
+                switch exact.status {case .completed:status = .completed;case .error:status = .failed;default:return}
+                let receipt=MetalCompletion(identity:key,status:status)
+                guard latch.record(receipt) else{return}
+                // Release on the actual owner actor, independent of any
+                // consumer's completion work. The latch also allows an
+                // immediate next callback to reconcile a real terminal event.
+                Task { @MainActor [self] in _=releaseIfTerminal() }
+                completion(receipt)
+            }
+        }
+        /// True only after the actual completion handler recorded a matching
+        /// terminal receipt, not .scheduled or a guessed wall-clock delay.
+        @discardableResult func releaseIfTerminal()->Bool {
+            guard let terminal=latch.terminal else{return false}
+            command=nil;retained=nil
+            if let d=drain {
+                drain=nil
+                let receipt=CityStageDrainReceipt(id:d.0,stageID:identity.stageID,closingEpoch:d.1,terminal:terminal)
+                let notify=d.2
+                // Always asynchronous (including an already-completed flight)
+                // so beginRetire returns its exact request ID before delivery.
+                Task { @MainActor in notify(receipt) }
+            }
+            return true
+        }
+        func whenDrained(id:UUID,closingEpoch:UUID,onDrained:@escaping @MainActor @Sendable (CityStageDrainReceipt)->Void) {
+            precondition(drain==nil);drain=(id,closingEpoch,onDrained);_=releaseIfTerminal()
+        }
+    }
     #if HIGHWAY_CITY_STAGE_METAL_TEST
     private var invalidateAfterSceneForTest=false
+    #if HIGHWAY_CITY_CHASE_VIEW
+    private(set) var actualDrawableAcquisitionsForTest=0
+    private(set) var actualPresentationRequestsForTest=0
+    #endif
     #endif
     #endif
 
@@ -250,12 +350,13 @@ struct CityStageAssets {
         guard live(request) else{return false}
         freeze(.paused(reason));return true
     }
+    private static func validInput(_ command:PassAssistCommand)->Bool {
+        command.steer.isFinite && (-1...1).contains(command.steer) &&
+        [command.throttle,command.brake,command.handbrake].allSatisfy({$0.isFinite && (0...1).contains($0)})
+    }
     @discardableResult func input(_ command:PassAssistCommand,run request:CityStageRun)->Bool {
         guard live(request) else{return false}
-        guard command.steer.isFinite,(-1...1).contains(command.steer),
-              [command.throttle,command.brake,command.handbrake].allSatisfy({$0.isFinite && (0...1).contains($0)}) else{
-            freeze(.paused(.invalidInput));return false
-        }
+        guard Self.validInput(command) else{freeze(.paused(.invalidInput));return false}
         raw=command;return true
     }
     private func refusal(_ error:Error)->CityStageRefusal {
@@ -283,6 +384,18 @@ struct CityStageAssets {
     /// silently caught up on resume. Valid short slices use the existing
     /// exact TickClock remainder/tolerance, never variable physics dt.
     func advance(seconds:Double,run request:CityStageRun)->CityStageAdvance? {
+        advanceBatch(seconds:seconds,run:request,sampleInput:nil)
+    }
+    /// Read the actual caller's controls exactly once *after* this stage's
+    /// clock has established a positive due batch. No sample for a stale,
+    /// paused, invalid/long or fractional-zero callback. The same immutable
+    /// normalized command is used by every committed tick in that batch.
+    func advance(seconds:Double,run request:CityStageRun,sampleInput:()throws->PassAssistCommand)->CityStageAdvance? {
+        // withoutActuallyEscaping keeps the user callback synchronous even
+        // though the private helper shares the optional held-input path.
+        withoutActuallyEscaping(sampleInput){read in advanceBatch(seconds:seconds,run:request,sampleInput:read)}
+    }
+    private func advanceBatch(seconds:Double,run request:CityStageRun,sampleInput:(()throws->PassAssistCommand)?)->CityStageAdvance? {
         guard live(request) else{return nil}
         guard seconds.isFinite,seconds>=0,seconds<=Self.maxCallbackGap else {
             freeze(.paused(.interruptedGap));return .init(due:0,committed:0,discarded:0,readout:readout)
@@ -291,9 +404,21 @@ struct CityStageAssets {
         guard (0...Self.maxTicksPerCallback).contains(due) else{
             freeze(.paused(.interruptedGap));return .init(due:0,committed:0,discarded:0,readout:readout)
         }
+        if due>0,let sampleInput {
+            // Same synchronous handoff guard used for frame acceptance:
+            // sampling cannot reenter step, input, phase or owner changes.
+            acceptingFrame=true
+            let sampled:PassAssistCommand
+            do{sampled=try sampleInput()}
+            catch{acceptingFrame=false;freeze(.paused(.invalidInput));return .init(due:due,committed:0,discarded:due,readout:readout)}
+            acceptingFrame=false
+            guard live(request),Self.validInput(sampled) else{freeze(.paused(.invalidInput));return .init(due:due,committed:0,discarded:due,readout:readout)}
+            raw=sampled
+        }
+        let batch=raw // one immutable raw value for every due tick
         var done=0
         for _ in 0..<due {
-            do{_=try session.step(raw,lease:session.lease);done+=1}
+            do{_=try session.step(batch,lease:session.lease);done+=1}
             catch{freeze(.refused(refusal(error)));return .init(due:due,committed:done,discarded:due-done,readout:readout)}
         }
         if done>0 {invalidateStageFrame()}
@@ -339,9 +464,11 @@ struct CityStageAssets {
         // Our private binding cannot be encoding under the stage guard.
         let oldPose=vehiclePose;vehiclePose=nil
         #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
-        // A retired stage can never install again. The committed command
-        // and its resource lifetime belong to Metal, not a closed stage.
-        vehicleMetal=nil;pendingMetal=nil
+        // Revoke the installed pair immediately, but the actual outstanding
+        // flight retains its old command/resources until the real driver
+        // terminal event. No blocking wait, new owner, or premature callback.
+        vehicleMetal=nil
+        if pendingMetal?.releaseIfTerminal()==true {pendingMetal=nil}
         #endif
         try oldPose?.retire()
         let visualRetired=binding.worldCache.retire(visualLease)
@@ -608,22 +735,67 @@ struct CityStageAssets {
     #endif
     #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
     struct MetalSubmission {
-        let id,ownerID:UUID
-        let tick:Int
+        let commandIdentity:CityStageCommandIdentity
+        var id:UUID {commandIdentity.id}
+        var ownerID:UUID {commandIdentity.ownerID}
+        var tick:Int {commandIdentity.tick}
         let scene:NativeCityCompositeMetal.Receipt
         let vehicle:NativeCityVehicleDraw.Receipt
         var geometryBytes:Int {scene.geometryBytes+vehicle.actualBufferBytes}
         var constants:Int {scene.constants+vehicle.uniformBytes}
     }
-    struct MetalCompletion:Sendable {let id:UUID;let tick:Int;let completed:Bool}
+    typealias MetalCompletion=CityStageCommandCompletion
+    typealias MetalDrainReceipt=CityStageDrainReceipt
+    typealias MetalPresentation=CityStageDrawablePresentation
 
     private func requireNoPendingMetal()throws {
         if let pending=pendingMetal {
-            switch pending.status {
-            case .completed,.error:pendingMetal=nil
-            default:throw CityStageError.gpuBusy
-            }
+            guard pending.releaseIfTerminal() else{throw CityStageError.gpuBusy}
+            pendingMetal=nil
         }
+    }
+    private func submissionIdentity(_ owner:VehicleMetalOwners,tick:Int,viewID:UUID?,drawable:Bool)->CityStageCommandIdentity {
+        .init(id:UUID(),stageID:stageID,ownerID:owner.identity,frameEpoch:epoch,tick:tick,viewID:viewID,presentationRequested:drawable)
+    }
+    /// Phase one: synchronously retire controls, scene/camera and physics.
+    /// Phase two: async MainActor notification only after the exact real
+    /// outstanding command reaches terminal and retained GPU owners release.
+    /// Even no-flight / already-completed notification is asynchronous.
+    /// The caller must wait for this receipt before replacing its layer or
+    /// allocating another stage's actual GPU owners. Existing offscreen-only
+    /// retire() remains a compatibility path without observer delivery.
+    @discardableResult func beginRetire(onDrained:@escaping @MainActor @Sendable (MetalDrainReceipt)->Void)throws->UUID {
+        let id=UUID(),closing=epoch,old=pendingMetal,owner=stageID
+        try retire()
+        if let old{old.whenDrained(id:id,closingEpoch:closing,onDrained:onDrained)}
+        else{let receipt=MetalDrainReceipt(id:id,stageID:owner,closingEpoch:closing,terminal:nil);Task { @MainActor in onDrained(receipt) }}
+        return id
+    }
+    /// Already fully admitted command only. This is the single private
+    /// terminal tracking/commit point shared by fixed, Chase and drawable.
+    private func commitMetal(_ command:MTLCommandBuffer,owner:VehicleMetalOwners,identity:CityStageCommandIdentity,
+         drawable:CAMetalDrawable?=nil,completion:@escaping @Sendable (MetalCompletion)->Void,
+         presented:(@Sendable (MetalPresentation)->Void)?=nil) {
+        let flight=MetalFlight(identity:identity,command:command,owners:owner)
+        flight.attachCompletion(completion)
+        pendingMetal=flight
+        if let drawable {
+            if let presented {
+                let expected=ObjectIdentifier(drawable)
+                drawable.addPresentedHandler{actual in
+                    // Actual display time only; command completion does not
+                    // prove presentation, and no caller sees this drawable.
+                    let time=actual.presentedTime
+                    guard ObjectIdentifier(actual)==expected,time.isFinite,time>0 else{return}
+                    presented(.init(identity:identity,presentedTime:time))
+                }
+            }
+            command.present(drawable)
+            #if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_CHASE_VIEW
+            actualPresentationRequestsForTest+=1
+            #endif
+        }
+        command.commit()
     }
     /// One actual private pair per pose owner. No Canyon/replay car owner,
     /// free-standing scene owner, or caller-created texture certificate.
@@ -644,7 +816,7 @@ struct CityStageAssets {
             guard let car=try NativeCityVehicleDraw(device:device,library:vehicleLibrary,baseURL:baseURL,sidecarURL:sidecarURL,binding:owner,frame:frame.model),
                   let scenery=try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
                     textures:textures,replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height) else{throw CityStageError.staleSubmission}
-            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car)
+            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car,drawableLayer:nil)
             vehicleMetal=installed;return installed.identity
         }
     }
@@ -683,10 +855,9 @@ struct CityStageAssets {
                      CityVehiclePoseAsset.rearLeft,CityVehiclePoseAsset.rearRight],car.opticalRange==CityVehiclePoseAsset.opticalIndices,
                   car.opaqueDraws==5,car.opticalDraws==1,car.uniformBytes==1056,
                   command.status == .notEnqueued else{throw CityStageError.staleSubmission}
-            let receipt=MetalSubmission(id:UUID(),ownerID:installed.identity,tick:car.tick,scene:scenery,vehicle:car)
-            let id=receipt.id,tick=receipt.tick
-            command.addCompletedHandler{buffer in completion(.init(id:id,tick:tick,completed:buffer.status == .completed))}
-            pendingMetal=command;command.commit();return receipt
+            let key=submissionIdentity(installed,tick:car.tick,viewID:nil,drawable:false)
+            let receipt=MetalSubmission(commandIdentity:key,scene:scenery,vehicle:car)
+            commitMetal(command,owner:installed,identity:key,completion:completion);return receipt
         }
     }
     #if HIGHWAY_CITY_CHASE_VIEW
@@ -694,8 +865,11 @@ struct CityStageAssets {
     /// NativeCityCompositeMetal.Receipt retains its actual encoder for
     /// identity checking; THAT receipt must never escape the stage's pass.
     struct ChaseMetalSubmission {
-        let id,ownerID,viewID:UUID
-        let tick:Int
+        let commandIdentity:CityStageCommandIdentity
+        let viewID:UUID
+        var id:UUID {commandIdentity.id}
+        var ownerID:UUID {commandIdentity.ownerID}
+        var tick:Int {commandIdentity.tick}
         let sceneIdentity:CityCompositeResourceIdentity
         let terrain:NativeCityStockTerrainMetal.Receipt
         let palms:NativePalmDrawReceipt
@@ -709,12 +883,19 @@ struct CityStageAssets {
     /// binding; an already installed fixed-sector pair can also draw Chase.
     func installChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
         device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
-        textureFolder:URL,baseURL:URL,sidecarURL:URL)throws->UUID? {
+        textureFolder:URL,baseURL:URL,sidecarURL:URL,drawableLayer:CAMetalLayer?=nil)throws->UUID? {
         try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,ground,owner,uniform in
             guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
             try requireNoPendingMetal()
             guard queue.device === device,groundLibrary.device === device,palmLibrary.device === device,vehicleLibrary.device === device,
                   device.supportsTextureSampleCount(1) else{throw CityVehicleDrawError.invalidPass}
+            // Install-time ownership of a single actual presentation layer.
+            // Same-layer resizing is allowed on a fresh qualified view; a
+            // different layer requires owner retirement and real drain.
+            if let layer=drawableLayer {
+                guard layer.device === device,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
+                      layer.drawableSize.width==CGFloat(width),layer.drawableSize.height==CGFloat(height) else{throw CityVehicleDrawError.invalidPass}
+            }
             guard try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height,{draw in
                 try Self.checkChaseView(scene,draw,view);return true
             })==true else{throw CityStageError.staleSubmission}
@@ -723,7 +904,7 @@ struct CityStageAssets {
             guard let car=try NativeCityVehicleDraw(device:device,library:vehicleLibrary,baseURL:baseURL,sidecarURL:sidecarURL,binding:owner,frame:view.cameraFrame.pose),
                   let scenery=try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
                     textures:textures,shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height) else{throw CityStageError.staleSubmission}
-            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car)
+            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car,drawableLayer:drawableLayer)
             vehicleMetal=installed;return installed.identity
         }
     }
@@ -735,11 +916,63 @@ struct CityStageAssets {
     /// becomes a submitted command or a synthetic car-only frame.
     func submitChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
         descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (MetalCompletion)->Void)throws->ChaseMetalSubmission? {
+        try submitChaseTransaction(frame,sourceUniform:sourceUniform,width:width,height:height,completion:completion,presented:nil){_ in
+            .init(descriptor:descriptor,drawable:nil,layer:nil)
+        }
+    }
+    private struct ChaseTarget {
+        let descriptor:MTLRenderPassDescriptor
+        let drawable:CAMetalDrawable?
+        let layer:CAMetalLayer?
+    }
+    /// Real runnable-stage drawable submission. The stage privately calls
+    /// CAMetalLayer.nextDrawable exactly once after current authenticated
+    /// frame/material/resource, extent/device and one-flight admission.
+    /// This Apple API itself may block until its configured timeout; do not
+    /// poll/retry or wait for command completion on the main actor. No paused,
+    /// stale, foreign or retired frame can acquire, present or commit.
+    func submitChaseDrawable(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],layer:CAMetalLayer,depthTexture:MTLTexture,
+        completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->ChaseMetalSubmission? {
+        guard phase == .running else{return nil}
+        let width=frame.width,height=frame.height
+        return try submitChaseTransaction(frame,sourceUniform:sourceUniform,width:width,height:height,completion:completion,presented:presented){installed in
+            let device=installed.queue.device
+            guard self.phase == .running,installed.drawableLayer === layer,layer.device === device,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
+                  layer.drawableSize.width==CGFloat(width),layer.drawableSize.height==CGFloat(height),
+                  depthTexture.device === device,depthTexture.textureType == .type2D,depthTexture.pixelFormat == .depth32Float,
+                  depthTexture.sampleCount==1,depthTexture.width==width,depthTexture.height==height,depthTexture.usage.contains(.renderTarget) else{throw CityVehicleDrawError.invalidPass}
+            #if HIGHWAY_CITY_STAGE_METAL_TEST
+            self.actualDrawableAcquisitionsForTest+=1
+            #endif
+            guard let drawable=layer.nextDrawable()else{throw CityStageError.drawableUnavailable}
+            let texture=drawable.texture
+            guard drawable.layer === layer,texture.device === device,texture.textureType == .type2D,
+                  texture.pixelFormat == .bgra8Unorm_srgb,texture.sampleCount==1,texture.width==width,texture.height==height,
+                  texture.usage.contains(.renderTarget) else{throw CityVehicleDrawError.invalidPass}
+            let descriptor=MTLRenderPassDescriptor()
+            descriptor.colorAttachments[0].texture=texture;descriptor.colorAttachments[0].loadAction = .clear;descriptor.colorAttachments[0].storeAction = .store
+            descriptor.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:1)
+            descriptor.depthAttachment.texture=depthTexture;descriptor.depthAttachment.loadAction = .clear;descriptor.depthAttachment.clearDepth=1;descriptor.depthAttachment.storeAction = .dontCare
+            guard descriptor.colorAttachments[0].texture === drawable.texture,descriptor.depthAttachment.texture === depthTexture else{throw CityVehicleDrawError.invalidPass}
+            return .init(descriptor:descriptor,drawable:drawable,layer:layer)
+        }
+    }
+    private func submitChaseTransaction(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?,
+        target:(VehicleMetalOwners)throws->ChaseTarget)throws->ChaseMetalSubmission? {
         try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,uniform in
             guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
             try requireNoPendingMetal()
+            // Authenticate the actual current vehicle draw plan as well as
+            // scenery before a potentially blocking Apple drawable request.
+            guard try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height,{draw in
+                try Self.checkChaseView(scene,draw,view);return true
+            })==true else{throw CityStageError.staleSubmission}
+            // Exactly one target acquisition, after current actual scene,
+            // car and material preflight and busy gate, before encoding.
+            let destination=try target(installed)
             guard let command=installed.queue.makeCommandBuffer()else{throw CityVehicleDrawError.gpu}
-            guard let encoded=try installed.vehicle.encodeChase(command:command,descriptor:descriptor,shared:paired.shared,view:view,width:width,height:height,sceneOpaque:{encoder,accepted in
+            guard let encoded=try installed.vehicle.encodeChase(command:command,descriptor:destination.descriptor,shared:paired.shared,view:view,width:width,height:height,sceneOpaque:{encoder,accepted in
                 guard accepted.id==view.id,accepted.metalClip==scene.projection,let actual=try installed.scene.encodeChase(encoder,shared:paired.shared,view:accepted,sourceUniform:uniform,width:width,height:height),
                       actual.matchesChase(view.id,encoder:encoder),actual.identity==scene.resource,actual.physicalPalmIDs==scene.physicalPalmIDs else{throw CityStageError.staleSubmission}
                 #if HIGHWAY_CITY_STAGE_METAL_TEST
@@ -758,11 +991,21 @@ struct CityStageAssets {
                   car.opaqueRanges==[CityVehiclePoseAsset.bodyIndices,CityVehiclePoseAsset.frontLeft,CityVehiclePoseAsset.frontRight,CityVehiclePoseAsset.rearLeft,CityVehiclePoseAsset.rearRight],
                   car.opticalRange==CityVehiclePoseAsset.opticalIndices,car.opaqueDraws==5,car.opticalDraws==1,car.uniformBytes==1056,
                   command.status == .notEnqueued else{throw CityStageError.staleSubmission}
-            let receipt=ChaseMetalSubmission(id:UUID(),ownerID:installed.identity,viewID:view.id,tick:car.tick,sceneIdentity:scenery.identity,
+            if let drawable=destination.drawable {
+                // Verify the exact privately acquired texture/layer again at
+                // the final accepted epoch. No separately presented target.
+                guard phase == .running,let layer=destination.layer,installed.drawableLayer === layer,drawable.layer === layer,
+                      layer.device === installed.queue.device,layer.pixelFormat == .bgra8Unorm_srgb,
+                      layer.drawableSize.width==CGFloat(width),layer.drawableSize.height==CGFloat(height),
+                      destination.descriptor.colorAttachments[0].texture === drawable.texture,
+                      drawable.texture.width==width,drawable.texture.height==height else{throw CityVehicleDrawError.invalidPass}
+            }
+            let key=submissionIdentity(installed,tick:car.tick,viewID:view.id,drawable:destination.drawable != nil)
+            let receipt=ChaseMetalSubmission(commandIdentity:key,viewID:view.id,sceneIdentity:scenery.identity,
                                             terrain:scenery.terrain,palms:scenery.palms,physicalPalmIDs:scenery.physicalPalmIDs,vehicle:car)
-            let id=receipt.id,tick=receipt.tick
-            command.addCompletedHandler{buffer in completion(.init(id:id,tick:tick,completed:buffer.status == .completed))}
-            pendingMetal=command;command.commit();return receipt
+            // Presentation and commit are exclusively inside this stage and
+            // only after the full actual scene/car/encoder/epoch receipt.
+            commitMetal(command,owner:installed,identity:key,drawable:destination.drawable,completion:completion,presented:presented);return receipt
         }
     }
     #endif
@@ -781,8 +1024,8 @@ struct CityStageAssets {
             catch{encoder.endEncoding();throw error}
             guard let receipt,receipt.matchesChase(view.id,encoder:encoder),receipt.identity==scene.resource else{encoder.endEncoding();throw CityStageError.staleSubmission}
             encoder.endEncoding()
-            command.addCompletedHandler{completion($0.status == .completed)}
-            pendingMetal=command;command.commit();return true
+            let key=submissionIdentity(installed,tick:frame.readout.snapshot.ticks,viewID:view.id,drawable:false)
+            commitMetal(command,owner:installed,identity:key,completion:{completion($0.completed)});return true
         }
     }
     #endif
@@ -804,8 +1047,8 @@ struct CityStageAssets {
             catch{encoder.endEncoding();throw error}
             encoder.endEncoding()
             guard scene != nil else{throw CityStageError.staleSubmission}
-            command.addCompletedHandler{completion($0.status == .completed)}
-            pendingMetal=command;command.commit();return true
+            let key=submissionIdentity(installed,tick:frame.readout.snapshot.ticks,viewID:nil,drawable:false)
+            commitMetal(command,owner:installed,identity:key,completion:{completion($0.completed)});return true
         }
     }
     #endif
