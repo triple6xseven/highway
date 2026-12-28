@@ -592,3 +592,79 @@ no CPU drawable/display substitute, no fake receipt and no fallback when
 Apple display/GPU is unavailable. Actual Apple SDK, GPU and iPhone host
 qualification are still required; none of these developer-only gates is a
 production City activation or public IPA.
+
+### Live source material admission (explicit stage lane)
+
+The original stock terrain ABI still distinguishes the old `.01` legacy
+source-tape constructor from the explicit reviewed clear Helios Chase
+material owner; the latter's exact Float32 upper word is `0x3c8f61fb`.
+The stage's only new app-facing route is
+`sampleLiveChase(frame,displaySeconds:resetView:width:height:)`. It creates
+one actual live source owner from the stage's own *same* private shared
+camera/pose/replay owner. It samples the real camera and actual native pose
+once; the same captured display interval that the camera passed to the
+pose binding is handed to the material owner only after that joined view
+is accepted. No second display clock or stored source fixture enters the
+runtime. A current material receipt is a small immutable observation (IDs,
+tick, original sky inputs and uniform words, source clock and tide time).
+It cannot retain a shared owner/replay authority or be constructed by a
+caller. The enclosing live frame provides only immutable source readouts.
+
+The explicit current `CityStageLiveChaseFrame` is the input to
+`withAcceptedLiveChaseDraw`, `installLiveChaseMetal`,
+`submitLiveChaseMetal` (offscreen qualification), and
+`submitLiveChaseDrawable` (real installed layer). None accepts raw material
+rows or a second camera. They authenticate the current enclosing stage
+epoch, actual shared Chase view, exact material owner/view/tick/eye, and
+actual terrain/Palm/car plan; resource or drawable admission occurs only
+after that current material check. The real joint encoder rechecks that
+same material before its private present and commit. Command, terminal
+and genuine display receipts now include the exact live material ID (nil
+in legacy paths). Repeated inspection/submission and GPU callbacks never
+sample or advance material. The original explicit legacy/raw and fixed
+sector laboratory paths still use their original constructor/threshold;
+once a stage selects the live lane, the raw/fixed lane cannot be a silent
+fallback. A legacy stage cannot silently invent a live clock either. The
+first deliberate live cut uses dt=0. Physical ticks, pause/resume and
+same-tick/cut/resize samples retire old material capabilities; actual
+accepted display deltas retain the same source scene clock. A deliberate
+fresh scene restart or retirement destroys that live owner.
+
+The 125 original source views just above legacy `.01` are now admitted by
+that exact *separate* live owner, not a widened old constructor or a
+claim that the entire four tiles are playable. The actual original
+`east-seam/landscape` tick 401 (`throttle=.55`, steer0) is physically
+committed: the source palette's actual submerged `.0175538472831`
+exceeds the explicit current `.017502776179873857` limit. The material
+owner consumes this genuine display interval once, then refuses without
+uniform, clamping, fallback, or rollback. The stage retires raw run/clock
+and view/material admission, goes `.paused(.materialUnavailable)`, and
+will not accept Resume, retry, stale drawable, raw fallback or invented
+recovery. The exact already committed physical snapshot is preserved;
+only the user's deliberate fresh stock Restart opens a new source scene.
+The app host should hide the rejected live surface/show an explicit
+unavailable/restart UI, not leave the previous displayed image implying
+current accepted material. A previous actual in-flight command remains
+its own immutable old identity and retires under the same actual drain
+contract; no substitute black or fake displayed frame is issued.
+
+`tests/verify-city-stage.sh --live-host` independently regenerates the
+original 2,712 live source rows from the exact pinned original Three/City
+code, palette, mobile fixed Eco graphics/visibility, clear rain path,
+real original car lamps, camera and physical traces; it includes the old
+fixed, host-only tower, vehicle, shared Chase and platform input gates.
+The new test actually drives the stage's 7,311 raw native ticks, compares
+complete physical snapshots with another real native session, checks all
+173,568 source uniform words and 43,392 exact source sky words, same-tick
+redraw, cut/resize, repeated real combined draw-admission without another
+sample, stale and foreign capabilities, raw fallback, and actual tick
+401 boundary/refusal/explicit fresh restart. The optional
+`--live-negative-controls` compiles independent stage mutations that drop
+the actual sampled display delta, remove the mandatory material-refusal
+pause, or bypass live/legacy selection, and requires their precise source
+counterexamples. No source fixtures are read by production sampling.
+`--ios-sdk` includes the actual native live material owner in the existing
+explicit iPhoneOS source/three shader typecheck gate. Linux results are
+not Apple execution, rendered sky, complete City, an Xcode target, a
+signed IPA or physical phone performance. Wider material/region/weather
+admission and the actual GPU/app gates remain separate.

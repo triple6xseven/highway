@@ -9,7 +9,7 @@ import QuartzCore
 
 /// Developer-only stage contract for the currently qualified fixed-sector
 /// grounded native City session. This is not application or camera readiness.
-enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput}
+enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput,materialUnavailable}
 enum CityStageRefusal:Equatable {
     case street(Int),wall,ridge,flight,lineLock,unavailableTile,invalidNativeState
     case wallCollider(Int),wallRounded(Int),wallMultiple(Int,Int),wallTip(Int),wallProjection,wallGeometry(Int)
@@ -29,6 +29,11 @@ struct CityStageCommandIdentity:Equatable,Sendable {
     let tick:Int
     let viewID:UUID?
     let presentationRequested:Bool
+    let materialID:UUID?
+    init(id:UUID,stageID:UUID,ownerID:UUID,frameEpoch:UUID,tick:Int,viewID:UUID?,presentationRequested:Bool,materialID:UUID?=nil) {
+        self.id=id;self.stageID=stageID;self.ownerID=ownerID;self.frameEpoch=frameEpoch;self.tick=tick
+        self.viewID=viewID;self.presentationRequested=presentationRequested;self.materialID=materialID
+    }
 }
 enum CityStageCommandStatus:Equatable,Sendable {case completed,failed}
 struct CityStageCommandCompletion:Equatable,Sendable {
@@ -107,6 +112,30 @@ struct CityStageChaseFrame {
     var width:Int {joined.width}
     var height:Int {joined.height}
 }
+/// Small immutable live source material observation; never retains the
+/// shared owner, replay plan or tile window. Only the stage can mint this.
+struct CityStageLiveMaterialReceipt {
+    fileprivate let source:CityLiveClearMaterialFrame
+    var id:UUID {source.id}
+    var viewID:UUID {source.viewID}
+    var tick:Int {source.tick}
+    var sourceClock:Double {source.sourceClock}
+    var sourceTideTime:Double {source.sourceTideTime}
+    var sky:CityLiveClearSky {source.sky}
+    var uniform:CityStockTerrainUniforms {source.uniform}
+}
+/// Current stage-authorized live joined frame. No raw material input, no
+/// caller-created camera/pose/replay or mutable owner can enter submission.
+struct CityStageLiveChaseFrame {
+    fileprivate let chase:CityStageChaseFrame
+    let material:CityStageLiveMaterialReceipt
+    var readout:CityStageReadout {chase.readout}
+    var camera:CityChaseFrame {chase.camera}
+    var viewID:UUID {chase.viewID}
+    var width:Int {chase.width}
+    var height:Int {chase.height}
+    fileprivate init(chase:CityStageChaseFrame,material:CityLiveClearMaterialFrame){self.chase=chase;self.material = .init(source:material)}
+}
 #endif
 struct CityStageAssets {
     let world,placement,palmDescriptor:Data
@@ -141,9 +170,17 @@ struct CityStageAssets {
     private var raw=CityPracticeStage.neutral
     private var acceptingFrame=false
     #if HIGHWAY_CITY_CHASE_VIEW
+    private enum ChaseLane {case legacy,live}
+    private var chaseLane:ChaseLane?
     private struct ChaseOwners {
         let camera:CityChaseCamera
         let shared:CitySharedChaseViewOwner
+        let material:CityLiveClearMaterialOwner?
+    }
+    private enum ChaseMaterialAuthority {
+        case legacy([[Float]])
+        case live(CityLiveClearMaterialFrame)
+        var materialID:UUID? {if case .live(let receipt)=self{return receipt.id};return nil}
     }
     private var chaseWorld:CityChaseWorld?
     private var chaseOwners:ChaseOwners?
@@ -302,6 +339,11 @@ struct CityStageAssets {
               physicsHeightBytes:session.residentHeightBytes,
               visualHeightBytes:visualWindow?.residentHeightBytes ?? 0)
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    /// Read-only current scene visual clock, including the one consumed
+    /// interval at a genuine unsupported-material boundary. No new sample.
+    var liveMaterialSourceClock:Double? {chaseOwners?.material?.sourceClock}
+    #endif
     private func live(_ request:CityStageRun)->Bool {phase == .running && run==request && !acceptingFrame}
     private func invalidateStageFrame() {
         epoch=UUID()
@@ -310,7 +352,7 @@ struct CityStageAssets {
         // authorization, not damping history, across actual native ticks or
         // pause/resume at the same tick.
         if let joined=chaseOwners {
-            joined.shared.invalidate()
+            joined.material?.invalidateFrame();joined.shared.invalidate()
             do{try joined.camera.invalidateFrame()}
             catch{dropChasePresentation()}
         }
@@ -340,7 +382,7 @@ struct CityStageAssets {
     /// Explicit resume, never automatic after an interruption. Fresh input
     /// starts neutral; a retired touch or timer token must not actuate it.
     func resume()throws->CityStageRun {
-        guard !acceptingFrame,case .paused = phase else{throw CityStageError.invalidTransition}
+        guard !acceptingFrame,case .paused = phase,phase != .paused(.materialUnavailable) else{throw CityStageError.invalidTransition}
         try session.resume(lease:session.lease)
         clearEpoch()
         let next=CityStageRun(token:UUID());run=next;phase = .running
@@ -439,7 +481,7 @@ struct CityStageAssets {
         // Retirement of a visualization cannot retire the physical owner;
         // the real explicit Restart completes its existing native sequence.
         #if HIGHWAY_CITY_CHASE_VIEW
-        dropChasePresentation()
+        dropChasePresentation();chaseLane=nil
         #endif
         try vehiclePose?.retire()
         _=try session.retire(lease:session.lease)
@@ -511,8 +553,12 @@ struct CityStageAssets {
             guard frame.reducedMotion,wallPolicy == .refuseBroadPhase else{throw CityVehiclePoseError.unsupportedPose}
             switch phase {case .running,.paused:break;default:throw CityVehiclePoseError.unsupportedPose}
             guard let owner=vehiclePose else{throw CityVehiclePoseError.unavailableOwner}
+            #if HIGHWAY_CITY_CHASE_VIEW
+            guard chaseLane != .live else{throw CityStageError.unsupportedScope}
+            #endif
             let actual=try owner.sample(session.snapshot,lease:session.lease,displaySeconds:displaySeconds,resetView:resetView)
             #if HIGHWAY_CITY_CHASE_VIEW
+            chaseLane = .legacy
             // Explicit old overhead presentation is a different camera
             // lane. It cannot silently advance the one Chase pose owner
             // while preserving an unobserved Chase boom interval.
@@ -582,9 +628,9 @@ struct CityStageAssets {
     #if HIGHWAY_CITY_CHASE_VIEW
     private func dropChasePresentation() {
         let old=chaseOwners;chaseOwners=nil
-        old?.shared.invalidate();try? old?.camera.retire()
+        old?.material?.retire();old?.shared.invalidate();try? old?.camera.retire()
     }
-    private func openChaseOwners(_ vehicle:CityVehiclePoseBinding)throws->ChaseOwners {
+    private func openChaseOwners(_ vehicle:CityVehiclePoseBinding,lane:ChaseLane)throws->ChaseOwners {
         if let current=chaseOwners{return current}
         guard let window=visualWindow,window.tileIDs==CityTileGrid.scopeIDs,
               window.tileIDs==session.tileIDs,binding.worldCache.accepts(window) else{throw CityChaseError.staleWorld}
@@ -603,7 +649,8 @@ struct CityStageAssets {
         let camera=try CityChaseCamera(binding:vehicle,world:world)
         // Pair only the physical pose, camera and replay this exact stage
         // privately owns, never a numerically matching caller's owner.
-        let joined=ChaseOwners(camera:camera,shared:CitySharedChaseViewOwner(camera:camera,vehicle:vehicle,replay:replay))
+        let shared=CitySharedChaseViewOwner(camera:camera,vehicle:vehicle,replay:replay)
+        let joined=ChaseOwners(camera:camera,shared:shared,material:lane == .live ? CityLiveClearMaterialOwner(shared:shared):nil)
         chaseOwners=joined;return joined
     }
     /// A single actual source Chase presentation sample on one committed
@@ -612,9 +659,21 @@ struct CityStageAssets {
     /// the identical display delta and cut. No extra physics/pose sampling.
     func sampleChase(_ frame:CityStageFrame,displaySeconds:Double,resetView:Bool,width:Int,height:Int,
                      mode:CityChaseMode = .stockReducedNoOptics)throws->CityStageChaseFrame? {
+        try sampleChasePair(frame,displaySeconds:displaySeconds,resetView:resetView,width:width,height:height,mode:mode,lane:.legacy)?.0
+    }
+    /// A genuine live sample uses one actual camera/pose interval and the
+    /// same private joined owner for source material. No raw uniform input.
+    func sampleLiveChase(_ frame:CityStageFrame,displaySeconds:Double,resetView:Bool,width:Int,height:Int)throws->CityStageLiveChaseFrame? {
+        guard let (chase,material)=try sampleChasePair(frame,displaySeconds:displaySeconds,resetView:resetView,width:width,height:height,mode:.stockReducedNoOptics,lane:.live)else{return nil}
+        guard let material else{throw CityStageError.staleSubmission}
+        return .init(chase:chase,material:material)
+    }
+    private func sampleChasePair(_ frame:CityStageFrame,displaySeconds:Double,resetView:Bool,width:Int,height:Int,
+        mode:CityChaseMode,lane:ChaseLane)throws->(CityStageChaseFrame,CityLiveClearMaterialFrame?)? {
         try withBound(frame){_,plan in
             guard frame.reducedMotion,wallPolicy == .refuseBroadPhase,mode == .stockReducedNoOptics else{throw CityChaseError.unsupportedMode}
-            switch phase {case .running,.paused:break;default:throw CityChaseError.unsupportedMode}
+            switch phase {case .paused(.materialUnavailable):throw CityLiveClearMaterialError.unsupportedMaterial;case .running,.paused:break;default:throw CityChaseError.unsupportedMode}
+            guard chaseLane == nil || chaseLane==lane else{throw CityStageError.unsupportedScope}
             guard let owner=vehiclePose else{throw CityVehiclePoseError.unavailableOwner}
             // The currently source-qualified shared perspective is the
             // intact all-owned authored Palm witness, not a caller's
@@ -625,22 +684,65 @@ struct CityStageAssets {
             // Native physics time is not a substitute for display dt.
             guard displaySeconds.isFinite,(0...0.1).contains(displaySeconds),!session.paused || displaySeconds==0 else{throw CityChaseError.invalidView}
             guard resetView || chaseOwners != nil else{throw CityChaseError.resetRequired}
-            let paired=try openChaseOwners(owner)
-            let captured=try paired.camera.sample(displaySeconds:displaySeconds,resetView:resetView,width:width,height:height,mode:mode){dt,reset in
-                // No nested stage capability read, no alternate pose owner.
-                try owner.sample(self.session.snapshot,lease:self.session.lease,displaySeconds:dt,resetView:reset)
+            // Live must have a genuine time-zero initial sample. A malformed
+            // dimension/time never opens or advances the private live owner.
+            if lane == .live {
+                guard (128...16_384).contains(width),(128...16_384).contains(height),(0.4...2.6).contains(Double(width)/Double(height)) else{throw CityChaseError.invalidView}
+                guard chaseOwners != nil || displaySeconds==0 else{throw CityLiveClearMaterialError.invalidSample}
             }
-            guard let captured else{throw CityStageError.staleSubmission}
+            let paired=try openChaseOwners(owner,lane:lane)
+            chaseLane=lane
+            var acceptedDisplay:Double?
+            let captured:CityChaseFrame
+            do {
+                guard let actual=try paired.camera.sample(displaySeconds:displaySeconds,resetView:resetView,width:width,height:height,mode:mode,pose:{dt,reset in
+                    // This is the actual camera's one pose sample interval,
+                    // not a second app clock or caller's later material dt.
+                    acceptedDisplay=dt
+                    return try owner.sample(self.session.snapshot,lease:self.session.lease,displaySeconds:dt,resetView:reset)
+                })else{throw CityStageError.staleSubmission}
+                captured=actual
+            }catch {
+                if lane == .live && acceptedDisplay != nil{freeze(.paused(.materialUnavailable))}
+                throw error
+            }
+            let joined:CitySharedChaseView
             // A late join failure must require a deliberate new source cut;
             // do not preserve boom through an unobserved presentation.
             do {
                 guard let shared=try paired.shared.admit(frame:captured,plan:plan,width:width,height:height),
                       captured.pose.snapshot==frame.readout.snapshot,frame.epoch==epoch else{throw CityStageError.staleSubmission}
-                return .init(stageFrame:frame,joined:shared)
-            }catch{dropChasePresentation();throw error}
+                joined=shared
+            }catch {
+                if lane == .live{freeze(.paused(.materialUnavailable))}else{dropChasePresentation()}
+                throw error
+            }
+            let chase=CityStageChaseFrame(stageFrame:frame,joined:joined)
+            if lane == .legacy{return (chase,nil)}
+            // Genuine source material owner consumes exactly the camera's
+            // successfully joined display interval, including a real
+            // above-cap sample. Failed material publishes no uniform or
+            // old fallback; retire raw run/visual tokens without rollback.
+            do {
+                guard let material=paired.material,let dt=acceptedDisplay,dt==displaySeconds,
+                      let current=try material.sample(view:joined,displaySeconds:dt),
+                      current.viewID==joined.id,current.tick==frame.readout.snapshot.ticks,current.sky.eye==joined.eye else{throw CityStageError.staleSubmission}
+                return (chase,current)
+            }catch{freeze(.paused(.materialUnavailable));throw error}
         }
     }
-    private func withBoundChaseScene<T>(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+    private func resolveChaseMaterial(_ authority:ChaseMaterialAuthority,paired:ChaseOwners,joined:CitySharedChaseView)throws->CityStockTerrainUniforms? {
+        switch authority {
+        case .legacy(let rows):
+            guard chaseLane == .legacy else{return nil}
+            return try CityStockTerrainUniforms(rows)
+        case .live(let receipt):
+            guard chaseLane == .live,let owner=paired.material,receipt.viewID==joined.id,
+                  receipt.tick==joined.cameraFrame.pose.snapshot.ticks,receipt.sky.eye==joined.eye else{return nil}
+            return try owner.withAccepted(receipt){$0.uniform}
+        }
+    }
+    private func withBoundChaseScene<T>(_ frame:CityStageChaseFrame,authority:ChaseMaterialAuthority,width:Int,height:Int,
         _ body:(ChaseOwners,CitySharedChaseView,CityCompositePreparedFrame,CityTerrainPack,CityVehiclePoseBinding,CityStockTerrainUniforms)throws->T)throws->T? {
         let result:T??=try withBound(frame.stageFrame){replay,plan in
             guard frame.stageFrame.reducedMotion,wallPolicy == .refuseBroadPhase,let owner=vehiclePose,let paired=chaseOwners else{return nil}
@@ -651,7 +753,7 @@ struct CityStageAssets {
             guard let joined=try paired.shared.withAccepted(frame.joined,vehicle:owner,replay:replay,width:width,height:height,{$0}),
                   joined.cameraFrame.pose.snapshot==frame.readout.snapshot,joined.plan.pose==plan.pose,
                   joined.plan.tileIDs==plan.tileIDs else{return nil}
-            let uniform=try CityStockTerrainUniforms(sourceUniform)
+            guard let uniform=try resolveChaseMaterial(authority,paired:paired,joined:joined)else{return nil}
             try validateClear(uniform)
             return try CityCompositeAdmission.withAcceptedChase(shared:paired.shared,view:joined,sourceUniform:uniform,width:width,height:height){scene,_,ground in
                 guard scene.palms.count==12,scene.physicalPalmIDs.sorted()==scene.palms.siteIDs.sorted() else{throw CityChaseError.unsupportedMode}
@@ -672,7 +774,16 @@ struct CityStageAssets {
     /// arbitrary material eye, fallback palette or new atmosphere owner.
     func withAcceptedChaseDraw<T>(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
                                   _ body:(CityCompositePreparedFrame,CityVehicleDrawPlan)throws->T)throws->T? {
-        let result:T??=try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,_ in
+        try withAcceptedChaseDrawTransaction(frame,authority:.legacy(sourceUniform),width:width,height:height,body)
+    }
+    /// Inspect only the stage-authenticated current live material/scene/car.
+    func withAcceptedLiveChaseDraw<T>(_ frame:CityStageLiveChaseFrame,
+                              _ body:(CityCompositePreparedFrame,CityVehicleDrawPlan)throws->T)throws->T? {
+        try withAcceptedChaseDrawTransaction(frame.chase,authority:.live(frame.material.source),width:frame.width,height:frame.height,body)
+    }
+    private func withAcceptedChaseDrawTransaction<T>(_ frame:CityStageChaseFrame,authority:ChaseMaterialAuthority,width:Int,height:Int,
+                              _ body:(CityCompositePreparedFrame,CityVehicleDrawPlan)throws->T)throws->T? {
+        let result:T??=try withBoundChaseScene(frame,authority:authority,width:width,height:height){paired,view,scene,_,owner,_ in
             try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height){draw in
                 try Self.checkChaseView(scene,draw,view);return try body(scene,draw)
             }
@@ -754,8 +865,8 @@ struct CityStageAssets {
             pendingMetal=nil
         }
     }
-    private func submissionIdentity(_ owner:VehicleMetalOwners,tick:Int,viewID:UUID?,drawable:Bool)->CityStageCommandIdentity {
-        .init(id:UUID(),stageID:stageID,ownerID:owner.identity,frameEpoch:epoch,tick:tick,viewID:viewID,presentationRequested:drawable)
+    private func submissionIdentity(_ owner:VehicleMetalOwners,tick:Int,viewID:UUID?,drawable:Bool,materialID:UUID?=nil)->CityStageCommandIdentity {
+        .init(id:UUID(),stageID:stageID,ownerID:owner.identity,frameEpoch:epoch,tick:tick,viewID:viewID,presentationRequested:drawable,materialID:materialID)
     }
     /// Phase one: synchronously retire controls, scene/camera and physics.
     /// Phase two: async MainActor notification only after the exact real
@@ -884,7 +995,16 @@ struct CityStageAssets {
     func installChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
         device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
         textureFolder:URL,baseURL:URL,sidecarURL:URL,drawableLayer:CAMetalLayer?=nil)throws->UUID? {
-        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,ground,owner,uniform in
+        try installChaseMetalTransaction(frame,authority:.legacy(sourceUniform),width:width,height:height,device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,vehicleLibrary:vehicleLibrary,textureFolder:textureFolder,baseURL:baseURL,sidecarURL:sidecarURL,drawableLayer:drawableLayer)
+    }
+    func installLiveChaseMetal(_ frame:CityStageLiveChaseFrame,device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
+        textureFolder:URL,baseURL:URL,sidecarURL:URL,drawableLayer:CAMetalLayer?=nil)throws->UUID? {
+        try installChaseMetalTransaction(frame.chase,authority:.live(frame.material.source),width:frame.width,height:frame.height,device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,vehicleLibrary:vehicleLibrary,textureFolder:textureFolder,baseURL:baseURL,sidecarURL:sidecarURL,drawableLayer:drawableLayer)
+    }
+    private func installChaseMetalTransaction(_ frame:CityStageChaseFrame,authority:ChaseMaterialAuthority,width:Int,height:Int,
+        device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
+        textureFolder:URL,baseURL:URL,sidecarURL:URL,drawableLayer:CAMetalLayer?)throws->UUID? {
+        try withBoundChaseScene(frame,authority:authority,width:width,height:height){paired,view,scene,ground,owner,uniform in
             guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
             try requireNoPendingMetal()
             guard queue.device === device,groundLibrary.device === device,palmLibrary.device === device,vehicleLibrary.device === device,
@@ -916,7 +1036,14 @@ struct CityStageAssets {
     /// becomes a submitted command or a synthetic car-only frame.
     func submitChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
         descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (MetalCompletion)->Void)throws->ChaseMetalSubmission? {
-        try submitChaseTransaction(frame,sourceUniform:sourceUniform,width:width,height:height,completion:completion,presented:nil){_ in
+        try submitChaseTransaction(frame,authority:.legacy(sourceUniform),width:width,height:height,completion:completion,presented:nil){_ in
+            .init(descriptor:descriptor,drawable:nil,layer:nil)
+        }
+    }
+    /// Real offscreen live qualification, using the same stage-authenticated
+    /// material and exact actual encoder; no caller raw state or extra sample.
+    func submitLiveChaseMetal(_ frame:CityStageLiveChaseFrame,descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (MetalCompletion)->Void)throws->ChaseMetalSubmission? {
+        try submitChaseTransaction(frame.chase,authority:.live(frame.material.source),width:frame.width,height:frame.height,completion:completion,presented:nil){_ in
             .init(descriptor:descriptor,drawable:nil,layer:nil)
         }
     }
@@ -933,9 +1060,17 @@ struct CityStageAssets {
     /// stale, foreign or retired frame can acquire, present or commit.
     func submitChaseDrawable(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],layer:CAMetalLayer,depthTexture:MTLTexture,
         completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->ChaseMetalSubmission? {
+        try submitChaseDrawableTransaction(frame,authority:.legacy(sourceUniform),layer:layer,depthTexture:depthTexture,completion:completion,presented:presented)
+    }
+    func submitLiveChaseDrawable(_ frame:CityStageLiveChaseFrame,layer:CAMetalLayer,depthTexture:MTLTexture,
+        completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->ChaseMetalSubmission? {
+        try submitChaseDrawableTransaction(frame.chase,authority:.live(frame.material.source),layer:layer,depthTexture:depthTexture,completion:completion,presented:presented)
+    }
+    private func submitChaseDrawableTransaction(_ frame:CityStageChaseFrame,authority:ChaseMaterialAuthority,layer:CAMetalLayer,depthTexture:MTLTexture,
+        completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?)throws->ChaseMetalSubmission? {
         guard phase == .running else{return nil}
         let width=frame.width,height=frame.height
-        return try submitChaseTransaction(frame,sourceUniform:sourceUniform,width:width,height:height,completion:completion,presented:presented){installed in
+        return try submitChaseTransaction(frame,authority:authority,width:width,height:height,completion:completion,presented:presented){installed in
             let device=installed.queue.device
             guard self.phase == .running,installed.drawableLayer === layer,layer.device === device,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
                   layer.drawableSize.width==CGFloat(width),layer.drawableSize.height==CGFloat(height),
@@ -957,10 +1092,10 @@ struct CityStageAssets {
             return .init(descriptor:descriptor,drawable:drawable,layer:layer)
         }
     }
-    private func submitChaseTransaction(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+    private func submitChaseTransaction(_ frame:CityStageChaseFrame,authority:ChaseMaterialAuthority,width:Int,height:Int,
         completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?,
         target:(VehicleMetalOwners)throws->ChaseTarget)throws->ChaseMetalSubmission? {
-        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,uniform in
+        try withBoundChaseScene(frame,authority:authority,width:width,height:height){paired,view,scene,_,owner,uniform in
             guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
             try requireNoPendingMetal()
             // Authenticate the actual current vehicle draw plan as well as
@@ -1000,7 +1135,13 @@ struct CityStageAssets {
                       destination.descriptor.colorAttachments[0].texture === drawable.texture,
                       drawable.texture.width==width,drawable.texture.height==height else{throw CityVehicleDrawError.invalidPass}
             }
-            let key=submissionIdentity(installed,tick:car.tick,viewID:view.id,drawable:destination.drawable != nil)
+            // The exact current stage-owned material is authenticated again
+            // after joint scene/car encoding. No external raw uniform, no
+            // second sample or clock advancement at submit/present/commit.
+            if case .live=authority {
+                guard let current=try resolveChaseMaterial(authority,paired:paired,joined:view),current.vectors==uniform.vectors else{throw CityStageError.staleSubmission}
+            }
+            let key=submissionIdentity(installed,tick:car.tick,viewID:view.id,drawable:destination.drawable != nil,materialID:authority.materialID)
             let receipt=ChaseMetalSubmission(commandIdentity:key,viewID:view.id,sceneIdentity:scenery.identity,
                                             terrain:scenery.terrain,palms:scenery.palms,physicalPalmIDs:scenery.physicalPalmIDs,vehicle:car)
             // Presentation and commit are exclusively inside this stage and
@@ -1015,7 +1156,7 @@ struct CityStageAssets {
     /// No normal application flag or alternate production submission path.
     func sceneryOnlyChaseForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
         descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (Bool)->Void)throws->Bool? {
-        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,_,uniform in
+        try withBoundChaseScene(frame,authority:.legacy(sourceUniform),width:width,height:height){paired,view,scene,_,_,uniform in
             guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
             try requireNoPendingMetal()
             guard let command=installed.queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
