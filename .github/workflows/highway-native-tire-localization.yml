@@ -1,0 +1,23 @@
+name: Highway native tire-localization diagnostic (not solver activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-tire-localization-20261228'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Confirm exact Mac ARM64 source fixture host
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.platform+":"+process.arch+":"+process.version')" = darwin:arm64:v24.24.0
+      - name: Exact source-seeded tire math and force observations
+        run: sh native/ios/core/physics/math/tests/tire-localization/diagnose-tires.sh
