@@ -58,6 +58,15 @@ import QuartzCore
         guard attached,!closing,let root,let layout else{return false}
         return layout.stillAttached(root:root,surface:surface,controls:controls)
     }
+    /// Read-only preparation receipt for the developer's independent UI gate.
+    /// No drawable submission/presentation or readiness of the whole City is implied.
+    var preparedDrawableOwner:UUID? {
+        guard actualFocus,layoutCertified,let layout,let depth,let lib=libraries,
+              configuredExtent==layout.extent,depth.width==layout.extent.width,depth.height==layout.extent.height,
+              depth.device===lib.device,surface.metalLayer.device===lib.device,
+              surface.metalLayer.drawableSize==CGSize(width:CGFloat(depth.width),height:CGFloat(depth.height)) else{return nil}
+        return installedOwner
+    }
     var resourcesDrained:Bool {frames.drained && libraries==nil && depth==nil && surface.superview==nil && controls.superview==nil}
     private var actualFocus:Bool {
         guard focusGranted,!closing,let root,let window=root.window,!root.isHidden,root.alpha>=0.01 else{return false}
