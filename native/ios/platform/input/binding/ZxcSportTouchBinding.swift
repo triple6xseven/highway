@@ -31,10 +31,12 @@ final class ZxcSportTouchBinding {
     private weak var surface: NativeArrowTouchSurface?
     #endif
 
-    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false) throws {
+    // Separate candidate capability; the app must not enable pure roll
+    // until its equipped-geometry contact presentation is also qualified.
+    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false, allowsPracticePureRoll: Bool = false) throws {
         let configuration = try GroundedZxcSportLab.configuration()
         let candidate = try GroundedRideFrameAdapter(vehicleID:GroundedZxcSportLab.vehicleID,
-                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight)
+                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
         let fixedID=GroundedZxcSportLab.vehicleID
         guard StockPassData.profiles.indices.contains(fixedID),
               candidate.vehicleID == fixedID,
