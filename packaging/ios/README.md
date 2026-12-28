@@ -47,3 +47,63 @@ It never rotates or overwrites the original PNG. Genuine portrait state,
 wrong viewport/DPR, incompatible raw dimensions, absent/inconsistent witnesses,
 unready game state, and corrupted PNGs fail. A rotated viewing copy is a
 separate derivative, not a new screenshot or physical-device qualification.
+
+## Installed-app local diagnostics
+
+The full-game IPA now includes anonymous, bounded local technical diagnostics
+in the native wrapper (not in the game bundle, Pages, or experimental Metal
+lab). This captures failures that the web-only ride recorder cannot see; the
+original Settings → Ride telemetry remains available for a detailed drive.
+The same bundle identifier and `capacitor://localhost` local storage remain.
+Keep the same signing identity and install as an update; do not remove the
+installed game or its saves just to install a new IPA.
+
+In the running game, hold four fingers still on the screen for about 1.2
+seconds to open the native system share sheet. Choose Save to Files or your
+preferred destination for `Highway-iOS-Diagnostics.json`; nothing is sent
+until you explicitly choose a destination. The gesture does not cancel game
+touches; use it while parked or paused. It can open even when the web process
+is stuck, as long as the native app can still handle input. A native-app crash
+or operating-system kill may lose the last unsaved events; reopen the app and
+share to get the previous persisted run. The file stays in the application
+sandbox, is excluded from backup, and retains at most 256 records per run and
+one preceding run (maximum 256 KiB combined, usual steady capture about eight
+minutes per run). Old records are removed automatically.
+
+The report embeds the exact public game and wrapper commit SHAs and relative
+monotonic event times, lifecycle, memory warning and thermal state, navigation
+policy callback/start/finish/fail, WebKit termination, coarse fixed error
+categories/codes, and bounded sampled render statistics. Every 2 seconds in a
+foreground active scene it reads the existing `highwayReport()` without
+retaining its private fields, changing game state, enabling GPU timers, or
+adding an animation callback. Parked or hidden views do not report stale drive
+statistics. `frameP50`, `frameP95`, `frameP99`, `frameMax`, `simP95`, `submitP95`,
+`gpuP95` and `reportCost` use hundredths of a millisecond; `fps100` and
+`callbacks100` use hundredths of FPS. `timings` is the underlying rolling game
+window count (≤180), not the number of frames in the entire exported run.
+A sampled maximum is not a continuous freeze count or a causal diagnosis.
+`nativeTimerGap` is a foreground timer interval over 3 s; `webEvalWaiting`
+marks a single still-pending bridge evaluation (rather than stacking more);
+`webEvalSlow` reports IPC/evaluation round trip ≥500 ms, not GPU duration.
+Probe cost ≥8 ms or a slow round trip backs off sampling for 8 seconds.
+Lifecycle changes invalidate stale document/foreground results, WebKit's
+original recovery and navigation/auth policy remain in charge, and a single
+coalescing background writer saves atomically every ten seconds and on notable
+state changes. No exact device model, wall-clock timestamp, user/installation
+ID, peer name/address, raw URL, token, radio data, save contents, or free-form
+errors are written. No telemetry endpoint, background permission, or native
+plugin has been added; the game's separate opt-in networked features do not
+participate in these logs.
+
+Run `bash packaging/ios/test_wrapper_diagnostics.sh` for the Swift/JS data
+model, bounded retention, privacy negative controls and simulator journal
+schema. The original smoke tests remain mandatory. In the actual simulator
+smoke the controller also produces its real `Library/Application Support/
+HighwayWrapperDiagnostics/current.json`; verify this using
+`python3 packaging/ios/verify_wrapper_diagnostics.py <journal> <game SHA> <wrapper SHA>`.
+A passing smoke requires a genuine rendered-menu sample and real navigation
+policy callback, start and finish along with the exact source stamp. The
+unsigned device IPA audit requires both expected revisions via
+`verify_ipa.py --game-revision <game SHA> --wrapper-revision <wrapper SHA>`.
+Simulator readiness and host tests do not establish iPhone heat, freezes,
+actual share-sheet gesture behavior, or sustained performance on hardware.

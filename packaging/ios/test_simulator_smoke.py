@@ -195,10 +195,12 @@ class ConfigAuditTests(unittest.TestCase):
         source=(root/'SimulatorSmoke.swift').read_text()
         self.assertIn('#if DEBUG && targetEnvironment(simulator)',source[:250])
         self.assertTrue(source.rstrip().endswith('#endif'))
-        prepare=(root/'prepare.sh').read_text()
-        self.assertIn('#if DEBUG && targetEnvironment(simulator)', prepare)
-        self.assertIn('if ProcessInfo.processInfo.environment["HIGHWAY_WRAPPER_SMOKE"] == "1"',prepare)
-        self.assertIn('#else\n        window?.rootViewController = CAPBridgeViewController()\n#endif',prepare)
+        from prepare_diagnostics import patch_scene
+        self.assertIn('prepare_diagnostics.py', (root/'prepare.sh').read_text())
+        generated=patch_scene('        window?.rootViewController = CAPBridgeViewController()\n', root)
+        self.assertIn('#if DEBUG && targetEnvironment(simulator)', generated)
+        self.assertIn('if ProcessInfo.processInfo.environment["HIGHWAY_WRAPPER_SMOKE"] == "1"',generated)
+        self.assertIn('#else\n        window?.rootViewController = HighwayDiagnosticController()\n#endif',generated)
 
 
 if __name__ == '__main__':

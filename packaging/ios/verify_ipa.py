@@ -6,6 +6,7 @@ import json
 from pathlib import Path, PurePosixPath
 import plistlib
 import stat
+import re
 import struct
 import zipfile
 
@@ -137,7 +138,7 @@ def verify_wrapper_config(config):
     require(config.get('ios') == {'contentInset': 'never', 'preferredContentMode': 'mobile', 'backgroundColor': '#110c2d'}, 'Unexpected native WebView settings')
 
 
-def inspect_ipa(dist, ipa):
+def inspect_ipa(dist, ipa, game_revision=None, wrapper_revision=None):
     original = source_files(dist)
     with zipfile.ZipFile(ipa) as z:
         infos = z.infolist()
@@ -174,6 +175,12 @@ def inspect_ipa(dist, ipa):
                 info.get('CFBundleSupportedPlatforms') == ['iPhoneOS'] and info.get('UIRequiredDeviceCapabilities') == ['arm64'], 'App identifier/platform changed')
         require(not any(k in info for k in ('NSAppTransportSecurity', 'UIBackgroundModes', 'CFBundleURLTypes', 'LSApplicationQueriesSchemes')), 'Unexpected transport/background/URL permission')
         require(info.get('UIStatusBarHidden') is True and {'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'} <= set(info.get('UISupportedInterfaceOrientations', [])), 'Original native landscape support missing')
+        diagnostic = None
+        if game_revision is not None or wrapper_revision is not None or any(k in info for k in ('HighwayGameRevision','HighwayWrapperRevision')):
+            diagnostic = {'game': info.get('HighwayGameRevision'), 'wrapper': info.get('HighwayWrapperRevision')}
+            require(all(isinstance(v,str) and re.fullmatch(r'[0-9a-f]{40}',v) for v in diagnostic.values()), 'Missing or invalid diagnostic revision stamp')
+            if game_revision is not None or wrapper_revision is not None:
+                require(diagnostic == {'game':game_revision,'wrapper':wrapper_revision}, 'Diagnostic revision stamp differs from the exact qualified source')
         html = {}
         for name in sorted(k for k in public if k.endswith('.html')):
             parser = HtmlAudit(set(public))
@@ -186,6 +193,7 @@ def inspect_ipa(dist, ipa):
                 'officialFrameworkFiles': OFFICIAL_FRAMEWORKS,
                 'localOrigin': 'capacitor://localhost (pinned Capacitor defaults)', 'bundleId': config['appId'],
                 'minimumOS': info['MinimumOSVersion'], 'html': html, 'unsigned': True,
+                'diagnosticRevisions': diagnostic,
                 'note': 'Integrity/structure check only; not a malware-scan verdict or physical-device qualification.'}
 
 
@@ -194,8 +202,10 @@ def main():
     parser.add_argument('dist', type=Path)
     parser.add_argument('ipa', type=Path)
     parser.add_argument('receipt', type=Path, nargs='?')
+    parser.add_argument('--game-revision')
+    parser.add_argument('--wrapper-revision')
     args = parser.parse_args()
-    result = inspect_ipa(args.dist, args.ipa)
+    result = inspect_ipa(args.dist, args.ipa, args.game_revision, args.wrapper_revision)
     data = json.dumps(result, indent=2, sort_keys=True) + '\n'
     if args.receipt:
         args.receipt.write_text(data, encoding='utf-8')

@@ -24,26 +24,10 @@ d["NSLocalNetworkUsageDescription"] = "Join nearby Highway multiplayer rides whe
 d["NSMotionUsageDescription"] = "Use device motion when you choose tilt steering."
 p.write_bytes(plistlib.dumps(d, sort_keys=False))
 PY
-# A DEBUG-only simulator witness is compiled into the existing generated
-# source file; the Release app still creates the original bridge controller.
-python3 - "$app/SceneDelegate.swift" "$wrapper/SimulatorSmoke.swift" <<'PYSMOKE'
-from pathlib import Path
-import sys
-p, smoke = map(Path, sys.argv[1:])
-s = p.read_text()
-old = '        window?.rootViewController = CAPBridgeViewController()'
-assert s.count(old) == 1, 'Unexpected pinned Capacitor SceneDelegate template'
-new = '''#if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.environment["HIGHWAY_WRAPPER_SMOKE"] == "1" {
-            window?.rootViewController = HighwaySimulatorSmokeController()
-        } else {
-            window?.rootViewController = CAPBridgeViewController()
-        }
-#else
-        window?.rootViewController = CAPBridgeViewController()
-#endif'''
-p.write_text(s.replace(old, new) + '\n' + smoke.read_text())
-PYSMOKE
+# Append the production diagnostic controller and the existing DEBUG-only
+# simulator witness to the generated source. Preserve the pinned web assets.
+python3 "$wrapper/prepare_diagnostics.py" "$app/SceneDelegate.swift" "$app/Info.plist" "$wrapper" \
+  "$(git -C "$source_dir" rev-parse HEAD)" "$(git -C "$wrapper" rev-parse HEAD)"
 # Preserve the original icon art; remove the default Capacitor-branded splash.
 node --input-type=module - "$source_dir" "$app" <<'JS'
 import {createRequire} from 'node:module'

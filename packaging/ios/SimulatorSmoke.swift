@@ -3,7 +3,7 @@
 #if DEBUG && targetEnvironment(simulator)
 import WebKit
 
-final class HighwaySimulatorSmokeController: CAPBridgeViewController {
+final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
     private var pollTimer: Timer?
     private var evaluating = false
     private var samples = 0

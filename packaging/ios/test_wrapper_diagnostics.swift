@@ -1,0 +1,50 @@
+import Foundation
+
+@main struct DiagnosticStoreTests {
+    static func main() throws {
+        let revision = HighwayDiagnosticRevision(game: String(repeating:"a",count:40),wrapper:String(repeating:"b",count:40))
+        precondition(revision.valid)
+        precondition(!HighwayDiagnosticRevision.valid("private-token"))
+        let bad: [String:Any] = ["status":"ready","phase":"peer-secret","fps100":5000,"frameP95":1500,
+            "lost":1,"draws":true,"width": Double.infinity,"height":16385,"triangles":3.25,"peer":"secret"]
+        let projected = HighwayDiagnosticWebSample(bad)!
+        precondition(projected.phase == .other && projected.fps100 == nil && projected.frameP95 == nil && projected.lost == nil)
+        precondition(projected.draws == nil && projected.width == nil && projected.height == nil && projected.triangles == nil && projected.valid)
+        let drive = HighwayDiagnosticWebSample(["status":"ready","phase":"drive","timings":180,"lost":false,
+            "fps100":5500,"callbacks100":6000,"frameP50":1666,"frameP95":3333,"frameMax":75000,"simP95":500,
+            "submitP95":300,"gpuP95":400,"draws":71,"triangles":200000,"width":1792,"height":828,"loadLevel":1,
+            "targetFPS":60,"reportCost":20])!
+        precondition(drive.valid && drive.fps100 == 5500 && drive.frameMax == 75000)
+        precondition(HighwayDiagnosticWebSample(["status":"ready","phase":"pause","timings":180,"frameP95":123])!.frameP95 == nil)
+        precondition(HighwayDiagnosticWebSample(["status":"some private error"]) == nil)
+        precondition(HighwayDiagnosticEvent(ms:0,kind:.navigationFailed,value:-999,error:.cancelled).valid)
+        precondition(!HighwayDiagnosticEvent(ms:0,kind:.navigationFailed,value:12,error:.other).valid)
+        var j = HighwayDiagnosticJournal(revision:revision,previous:nil)
+        for i in 0..<1024 { j.current.append(.init(ms:i,kind:.webSample,web:drive)) }
+        precondition(j.current.events.count==256 && j.current.dropped==768 && j.current.events.first!.ms==768)
+        precondition(j.valid)
+        let saved = j.encoded()!
+        precondition(saved.count < HighwayDiagnosticJournal.byteLimit)
+        var restarted = HighwayDiagnosticJournal(revision:revision,previous:saved)
+        precondition(restarted.current.events.isEmpty && restarted.previous?.events.count==256)
+        precondition(HighwayDiagnosticJournal(revision:revision,previous:Data(repeating:1,count:262145)).previous==nil)
+        precondition(HighwayDiagnosticJournal(revision:revision,previous:Data("{broken".utf8)).previous==nil)
+        // Bounded full history with both prior and current process retained.
+        for i in 0..<1024 { restarted.current.append(.init(ms:i,kind:.webSample,web:drive)) }
+        let both = restarted.encoded()!
+        precondition(both.count <= 256 * 1024 && restarted.valid)
+        let text = String(decoding:both,as:UTF8.self)
+        precondition(!text.contains("peer-secret") && !text.contains("private-token"))
+        let menu = HighwayDiagnosticWebSample(["status":"ready","phase":"menu","draws":19,"lost":false,
+            "timings":180,"fps100":99999])!
+        restarted.current.events.removeAll()
+        restarted.current.dropped=0
+        for (i,kind) in [HighwayDiagnosticEventKind.launch,.navigationPolicy,.navigationStart,.active,.navigationFinish].enumerated() {
+            restarted.current.append(.init(ms:i,kind:kind))
+        }
+        restarted.current.append(.init(ms:5,kind:.thermal,value:0))
+        restarted.current.append(.init(ms:6,kind:.webSample,web:menu))
+        try restarted.encoded()!.write(to:URL(fileURLWithPath:CommandLine.arguments[1]))
+        print("Swift store tests passed: 1,024 samples × two processes; \(both.count) bytes max fixture; prior/run separation and privacy controls.")
+    }
+}
