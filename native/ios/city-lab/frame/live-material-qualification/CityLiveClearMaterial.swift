@@ -4,6 +4,12 @@ import Foundation
 /// Inactive original fixed mobile Eco clear, reduced-motion material lane.
 /// No extra sky renderer, physics, state import, climate or quality owner.
 enum CityLiveClearMaterialError:Error,Equatable {case retired,invalidSample,duplicateSample,unsupportedRegion,unsupportedMaterial}
+/// A fresh stage must explicitly select the newly proven region envelope.
+/// The historical finite sampled lane remains the default; no live change
+/// of qualification, automatic fallback, or implicit broader admission.
+enum CityLiveClearMaterialQualification:Equatable {
+    case sampledChase,canonicalFourTileChase
+}
 
 /// These are the *actual source sky inputs*, not an approximation of its
 /// rendered dome, cloud shader, particles, sky geometry or a color texture.
@@ -16,6 +22,7 @@ struct CityLiveClearSky {
 struct CityLiveClearMaterialFrame {
     let id,viewID:UUID
     let tick:Int
+    let qualification:CityLiveClearMaterialQualification
     let sourceClock,sourceTideTime:Double
     let sky:CityLiveClearSky
     let uniform:CityStockTerrainUniforms
@@ -23,9 +30,9 @@ struct CityLiveClearMaterialFrame {
     fileprivate let owner:UUID
     // Copy only the current view ID/tick and small material values. A
     // retained diagnostic receipt does not retain a world window or plan.
-    fileprivate init(id:UUID,view:CitySharedChaseView,owner:UUID,sourceClock:Double,sourceTideTime:Double,sky:CityLiveClearSky,uniform:CityStockTerrainUniforms) {
+    fileprivate init(id:UUID,view:CitySharedChaseView,owner:UUID,qualification:CityLiveClearMaterialQualification,sourceClock:Double,sourceTideTime:Double,sky:CityLiveClearSky,uniform:CityStockTerrainUniforms) {
         self.id=id;self.viewID=view.id;self.owner=owner;self.tick=view.cameraFrame.pose.snapshot.ticks
-        self.sourceClock=sourceClock;self.sourceTideTime=sourceTideTime;self.sky=sky;self.uniform=uniform
+        self.qualification=qualification;self.sourceClock=sourceClock;self.sourceTideTime=sourceTideTime;self.sky=sky;self.uniform=uniform
     }
 }
 
@@ -96,10 +103,11 @@ private enum CityLiveClearPalette {
     // not keep them alive through a copied material receipt or retired lane.
     private weak var shared:CitySharedChaseViewOwner?
     private let id=UUID()
+    let qualification:CityLiveClearMaterialQualification
     private struct Current {let frame:CityLiveClearMaterialFrame;let view:CitySharedChaseView}
     private var clock=0.0,lastView:UUID?,lastTick:Int?,lastPhysicalTime:Double?,current:Current?
     private var retired=false
-    init(shared:CitySharedChaseViewOwner){self.shared=shared}
+    init(shared:CitySharedChaseViewOwner,qualification:CityLiveClearMaterialQualification = .sampledChase){self.shared=shared;self.qualification=qualification}
     var sourceClock:Double {clock}
     func invalidateFrame(){current=nil}
     func retire(){retired=true;current=nil;shared=nil}
@@ -126,7 +134,8 @@ private enum CityLiveClearPalette {
         // GPU submission. Never re-use a rejected source material sample.
         lastView=accepted.id;lastTick=tick;lastPhysicalTime=p.time;clock=nextClock;current=nil
         let colour=try CityLiveClearPalette.sample(x:b.x,z:b.z)
-        guard Float(colour.submerged)<=CityStockTerrainUniforms.maximumClearHeliosChaseSubmerged else{throw CityLiveClearMaterialError.unsupportedMaterial}
+        let maximum=qualification == .canonicalFourTileChase ? CityStockTerrainUniforms.maximumClearHeliosFourTileSubmerged:CityStockTerrainUniforms.maximumClearHeliosChaseSubmerged
+        guard Float(colour.submerged)<=maximum else{throw CityLiveClearMaterialError.unsupportedMaterial}
         let eye=accepted.eye,m=pose.sprung
         // Actual original shape31 `illumination.js::lampAnchor`. The source
         // makeCar neutral body mesh world matrix is exactly identity; the
@@ -148,9 +157,14 @@ private enum CityLiveClearPalette {
             SIMD4(Float(nextClock),Float(tide),Float(colour.submerged),Float(colour.abyss)),
             SIMD4(Float(reach),Float(horizon),Float(colour.twilight),0),SIMD4(0,0,0,38),.zero
         ]
-        let uniform=try CityStockTerrainUniforms.clearHeliosChase(vectors.map{[$0.x,$0.y,$0.z,$0.w]})
+        let words=vectors.map{[$0.x,$0.y,$0.z,$0.w]}
+        let uniform:CityStockTerrainUniforms
+        switch qualification {
+        case .sampledChase:uniform=try CityStockTerrainUniforms.clearHeliosChase(words)
+        case .canonicalFourTileChase:uniform=try CityStockTerrainUniforms.clearHeliosFourTileChase(words,sourceX:b.x,sourceZ:b.z)
+        }
         let sky=CityLiveClearSky(zenith:zenith,haze:haze,accent:accent,groundTint:groundTint,submerged:Float(colour.submerged),abyss:Float(colour.abyss),twilight:Float(colour.twilight),magic:Float(colour.magic),clock:Float(nextClock),tideTime:Float(tide),eye:eye)
-        let frame=CityLiveClearMaterialFrame(id:UUID(),view:accepted,owner:id,sourceClock:nextClock,sourceTideTime:tide,sky:sky,uniform:uniform)
+        let frame=CityLiveClearMaterialFrame(id:UUID(),view:accepted,owner:id,qualification:qualification,sourceClock:nextClock,sourceTideTime:tide,sky:sky,uniform:uniform)
         current = .init(frame:frame,view:accepted);return frame
     }
     /// A retained material frame is not authority after the joined stage
