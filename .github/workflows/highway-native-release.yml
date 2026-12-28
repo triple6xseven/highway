@@ -45,7 +45,9 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Hermetic publisher regression tests
-        run: python3 tests/native-ios-publication-test.py
+        run: |
+          python3 tests/native-ios-publication-test.py
+          python3 tests/native-ios-release-test.py
       - name: Validate explicit source and prior publication identities
         shell: bash
         run: |
@@ -281,3 +283,11 @@ jobs:
             echo "[Download latest verified IPA](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa)"
             echo "Optimized native reverse and crest parity, actual host Metal projection, device arm64 build and actual Release simulator practice controls passed. Physical launch and FPS remain unverified."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish versioned GitHub Release and verify canonical public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/publish-native-release.py \
+            --directory downloads/downloads/ios --source "$SOURCE_SHA"
