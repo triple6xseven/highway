@@ -77,6 +77,17 @@ struct CityWheelSupportPreparation {
     fileprivate let selection:CitySelectedFloor?
     let receipt:CityWheelSupportReceipt
 }
+/// Prepared same-owner source travel reset. The old Float32 words and
+/// original fixed-step time survive; new selected floor belongs to the
+/// actual authenticated recovery target. No writes before commit.
+struct CityWheelRecoveryPreparation {
+    fileprivate let lease:CityTileLease
+    fileprivate let windowRevision,patchRevision:UInt64
+    fileprivate let clock:Double
+    let x,z:Double
+    let ground:CityFloorSupport
+    let snapshot:CityWheelSupportSnapshot
+}
 /// A source next-floor witness selected at the original pre-wall center.
 /// Only this owner can mint it; it expires on history commit or admission.
 struct CitySelectedFloor {
@@ -163,6 +174,34 @@ final class CityVehicleSupportOwner {
     func recoveryInsideSolid(x:Double,y:Double,z:Double,lease:CityTileLease)throws->Bool{
         _=try live(lease)
         return try contact.insideSolid(x:x,y:y,z:z,margin:2.5,lease:lease)
+    }
+    /// Source City.travel calls actual floorAt at the recovery target,
+    /// then WheelContact.clear() at the SAME simulation time. This
+    /// preparation does not reset owner, patch words, clock or residency.
+    func prepareRecovery(x:Double,z:Double,clock:Double,lease:CityTileLease)throws->CityWheelRecoveryPreparation{
+        let w=try live(lease)
+        guard clock.isFinite,clock>=0,patchRevision<UInt64.max,
+              lastTime==clock || (lastTime==nil && clock==0) else{throw CityVehicleSupportError.invalidTime}
+        let floor=try recoveryFloor(x:x,z:z,lease:lease)
+        guard floor.kind == .terrain,try w.streetDistance(x:x,z:z)<=8,
+              try !recoveryInsideSolid(x:x,y:floor.y+0.7,z:z,lease:lease) else{throw CityVehicleSupportError.unsupportedScope}
+        var next=memory;next.clear()
+        // At constructor time there is no previous tick to bind. The
+        // next initial-ground validation resamples this exact target.
+        let patch=CityWheelSupportSnapshot(patchMemory:next,time:lastTime,selectedGround:lastTime == nil ? nil:floor)
+        return .init(lease:lease,windowRevision:w.revision,patchRevision:patchRevision,clock:clock,x:x,z:z,ground:floor,snapshot:patch)
+    }
+    /// The one actual wheel-owner write of an approved recovery. No
+    /// operation which can fail remains after changing the patch history.
+    @discardableResult func commitRecovery(_ proposed:CityWheelRecoveryPreparation,lease:CityTileLease)throws->CityWheelSupportSnapshot{
+        let w=try live(lease)
+        guard proposed.lease==lease,proposed.windowRevision==w.revision,proposed.patchRevision==patchRevision,
+              patchRevision<UInt64.max,proposed.snapshot.time==lastTime,
+              lastTime==proposed.clock || (lastTime==nil && proposed.clock==0) else{throw CityVehicleSupportError.stalePatchPreparation}
+        memory=proposed.snapshot.patchMemory
+        selectedGround=proposed.snapshot.selectedGround.map{(floor:$0,x:proposed.x,z:proposed.z)}
+        patchRevision+=1
+        return proposed.snapshot
     }
     /// Deliberate source retrace/reset of wheel contact only. Prior words
     /// remain for the source fast-path guard; no false falling-edge impulse.
