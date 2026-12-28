@@ -37,11 +37,198 @@ enum ZxcSportTouchBindingChecks {
     }
     static func main() throws {
         try startupAndComposition()
+        try foregroundSchedulerGap()
+        try gapPolicyAdmission()
         try staleLifecycle()
         try collisionAndCoordinates()
         try resetDetachAndFreshOwner()
         try failedAttachmentAndWeakOwner()
-        print("Restricted ZXC Sport touch binding: 5 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
+        print("Restricted ZXC Sport touch binding: 7 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation")
+    }
+
+    // The test uses the same restricted configuration and backing/flight
+    // flags as the actual Practice stage, through the real physical router.
+    static func foregroundSchedulerGap() throws {
+        let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,
+                                            foregroundGapPolicy:.discardForegroundInterval)
+        guard let h=binding.attachForHostTest() else { throw TestFailure(description:"gap attachment") }
+        try makeReady(binding)
+        let l=try lease(binding);var r=Router(handlers:h)
+        var direct=try GroundedCanyonRide(vehicleID:31,configuration:GroundedZxcSportLab.configuration(),
+                                        allowsPracticeBacking:true,allowsPracticeFlight:true)
+        let gasRight=NativeArrowCommand(steer:1,throttle:1,brake:0,handbrake:0,nitro:false)
+        func step(_ at:Double,_ raw:NativeArrowCommand,_ why:String) throws {
+            let f=binding.frame(at:at,lease:l)
+            let receipt=direct.step(PassAssistCommand(steer:raw.steer,throttle:raw.throttle,brake:raw.brake,
+                                                     handbrake:raw.handbrake,nitro:raw.nitro))
+            try require(f.command == raw && f.scheduledTicks == 1 && f.attemptedTicks == 1 &&
+                        f.committedTicks == 1 && f.disposition == .advanced &&
+                        receipt.disposition == .advanced && f.state.ride == direct.snapshot,
+                        why + " must equal exactly one direct physics tick")
+        }
+        var previousTimestamp=0.0
+        func gap(_ at:Double,_ why:String) throws {
+            let before=binding.snapshot, f=binding.frame(at:at,lease:l)
+            try require(f.state.phase == .driving && binding.frameLease == l && h.currentLease() == l,
+                        why + " eligible foreground delay must not manufacture Pause")
+            try require(f.scheduledTicks == 0 && f.attemptedTicks == 0 && f.committedTicks == 0 &&
+                        f.command == nil && f.state.pose == before.pose && f.state.ride == before.ride &&
+                        f.state.input == before.input && f.state.fractionalTicks == 0 &&
+                        f.disposition == .schedulerGap && f.discardedGapSeconds == at-previousTimestamp &&
+                        f.state.discardedForegroundGaps == before.discardedForegroundGaps+1 &&
+                        f.state.interruption == nil && f.state.interruptions == before.interruptions+1 &&
+                        !binding.resume(),why + " must discard all elapsed time without resuming or sampling")
+            previousTimestamp=at
+        }
+        try require(r.begin(1,control:.gas,point:pad) && r.begin(2,control:.right,point:pad),"gap held gas/right")
+        try require(binding.frame(at:0,lease:l).disposition == .baseline,"gap baseline")
+        try step(1.0/120,gasRight,"first held tick")
+        try require(binding.frame(at:1.0/80,lease:l).disposition == .idle && binding.snapshot.fractionalTicks > 0,"gap fraction witness")
+        previousTimestamp=1.0/80
+        try gap(2,"held before long frame")
+        try require(binding.frame(at:2,lease:l).disposition == .idle && binding.snapshot.fractionalTicks == 0,
+                    "must rebase exact late timestamp")
+        r.end(2,terminal:.cancelled,point:nil)
+        try step(2+1.0/120,gas,"surviving held gas after actual cancelled steer")
+        r.end(1,terminal:.ended,point:pad);r.finishPhysicalSequence(terminal:.ended)
+        previousTimestamp=2+1.0/120
+        try gap(4,"released gas")
+        try step(4+1.0/120,.neutral,"released gas cannot resurrect")
+        // A cancelled, never sampled Gas touch never creates a tap.
+        try require(r.begin(3,control:.gas,point:pad),"new unsampled pedal")
+        r.end(3,terminal:.cancelled,point:nil);r.finishPhysicalSequence(terminal:.cancelled)
+        previousTimestamp=4+1.0/120
+        try gap(6,"cancelled unsampled gas")
+        try step(6+1.0/120,.neutral,"cancelled gas not buffered")
+        // One genuinely completed short tap keeps the existing one-sample
+        // reducer contract, with no accumulation of old elapsed ticks.
+        try require(r.begin(4,control:.gas,point:pad),"real completed tap")
+        r.end(4,terminal:.ended,point:pad);r.finishPhysicalSequence(terminal:.ended)
+        previousTimestamp=6+1.0/120
+        try gap(8,"completed tap")
+        try step(8+1.0/120,gas,"completed tap consumed once")
+        try step(8+2.0/120,.neutral,"completed tap not replayed")
+        // A provisional swipe cannot latch merely because time was missed.
+        try require(r.begin(5,control:.gasLock,point:pad),"lock swipe begin")
+        r.move(5,point:swipe,over:nil)
+        previousTimestamp=8+2.0/120
+        try gap(10,"provisional lock")
+        try require(binding.snapshot.input.gasLockArming && !binding.snapshot.input.gasLocked,"gap latched uncompleted lock")
+        r.end(5,terminal:.cancelled,point:nil);r.finishPhysicalSequence(terminal:.cancelled)
+        try step(10+1.0/120,.neutral,"cancelled lock not driving")
+        try require(r.begin(6,control:.gasLock,point:pad),"intentional lock begin")
+        r.move(6,point:swipe,over:nil);r.end(6,terminal:.ended,point:swipe);r.finishPhysicalSequence(terminal:.ended)
+        previousTimestamp=10+1.0/120
+        try gap(12,"intentional same-owner lock")
+        try step(12+1.0/120,gas,"latched throttle remains deliberate")
+        r.begin(7,control:.gasLock,point:pad);r.end(7,terminal:.ended,point:pad);r.finishPhysicalSequence(terminal:.ended)
+        try step(12+2.0/120,.neutral,"unlock after gap")
+
+        // Real lifecycle loss must retire old lease/held contacts, even if
+        // the next delivered timestamp is a perfectly finite forward one.
+        guard let stale=h.begin(.gas,pad,l) else { throw TestFailure(description:"stale receipt setup") }
+        r.interrupt(.focusLost)
+        let paused=binding.snapshot
+        h.end(stale,.ended,pad,l)
+        try require(binding.frame(at:900,lease:l).disposition == .ignored && binding.snapshot == paused &&
+                    binding.frameLease == nil && !binding.resume(),"focus loss must fail closed")
+        binding.focusGained()
+        try require(binding.snapshot.phase == .paused && binding.frameLease == nil && binding.resume(),"focus gain requires deliberate Resume")
+        let fresh=try lease(binding)
+        try require(fresh != l && binding.frame(at:1000,lease:fresh).disposition == .baseline &&
+                    binding.frame(at:1000+1.0/120,lease:fresh).command == .neutral,"stale gas at fresh lease")
+        h.end(stale,.ended,pad,l);h.allEnded(.ended,l)
+        try require(binding.frame(at:1000+2.0/120,lease:fresh).command == .neutral,"old receipt resurrected")
+        r.interrupt(.backgrounded)
+        let background=binding.snapshot
+        try require(binding.frame(at:5000,lease:fresh).disposition == .ignored && binding.snapshot == background &&
+                    !binding.resume(),"background gap did not remain paused")
+        binding.foregrounded();binding.focusGained()
+        try require(binding.frameLease == nil && binding.snapshot.phase == .paused && binding.resume(),"background gain cannot auto-resume")
+        let resumed=try lease(binding)
+        _=binding.frame(at:2000,lease:resumed)
+        let reverse=binding.frame(at:1999,lease:resumed)
+        try require(reverse.disposition == .interrupted && reverse.state.interruption == .reversedTimestamp && binding.frameLease == nil,
+                    "backward timestamp must interrupt even opted in")
+        try require(binding.resume(),"deliberate recovery from reversal")
+        let valid=try lease(binding)
+        let bad=binding.frame(at:.nan,lease:valid)
+        try require(bad.disposition == .interrupted && bad.state.interruption == .invalidTimestamp && binding.frameLease == nil,
+                    "invalid timestamp must interrupt even opted in")
+        try require(bad.state.discardedForegroundGaps == 6 && bad.state.interruptions == 8,
+                    "invalid/reversed callbacks counted as foreground drops")
+        try binding.reset()
+        try require(binding.snapshot.phase == .paused && binding.frameLease == nil &&
+                    binding.snapshot.discardedForegroundGaps == 0 && binding.snapshot.interruptions == 0,
+                    "new explicit ride resets diagnostics but cannot resume paused owner")
+        binding.leave()
+    }
+
+    static func gapPolicyAdmission() throws {
+        let fixed=try GroundedZxcSportLab.configuration()
+        let pro=try GroundedPassConfiguration(handling:"pro",ruleset:GroundedPassConfiguration.ruleset,
+                     scope:"standalone-pass",stock:true,resolvedRailHistory:true)
+        let timed=try GroundedPassConfiguration(handling:"sport",ruleset:GroundedPassConfiguration.ruleset,
+                     scope:"standalone-pass",stock:true,practice:false,resolvedRailHistory:true)
+        let unresolved=try GroundedPassConfiguration(handling:"sport",ruleset:GroundedPassConfiguration.ruleset,
+                     scope:"standalone-pass",stock:true,resolvedRailHistory:false)
+        let adjusted=try GroundedPassConfiguration(handling:"sport",ruleset:GroundedPassConfiguration.ruleset,
+                     scope:"standalone-pass",stock:true,speedAssist:0.5,resolvedRailHistory:true)
+        for (id,config) in [(1,fixed),(31,pro),(31,timed),(31,unresolved),(31,adjusted)] {
+            do {
+                _=try GroundedRideFrameAdapter(vehicleID:id,configuration:config,foregroundGapPolicy:.discardForegroundInterval)
+                throw TestFailure(description:"unqualified mode admitted foreground gap policy")
+            } catch GroundedFrameError.unsupportedGapPolicy { }
+        }
+        // The default binding and generic frame owner are still strict.
+        let (strict,_)=try make();try makeReady(strict)
+        let old=try lease(strict)
+        _=strict.frame(at:0,lease:old)
+        let strictStop=strict.frame(at:1,lease:old)
+        try require(strictStop.disposition == .interrupted && strictStop.state.interruption == .longInterval &&
+                    strictStop.state.discardedForegroundGaps == 0 && strict.frameLease == nil,"default binding must stay strict")
+        strict.leave()
+        // The observed Release UI failure was still at the no-throttle grid.
+        // Establish that exact eligibility state with a real explicit Resume.
+        let grid=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,
+                                        foregroundGapPolicy:.discardForegroundInterval)
+        guard let gh=grid.attachForHostTest() else { throw TestFailure(description:"grid attachment") }
+        try makeReady(grid)
+        let gl=try lease(grid),start=grid.snapshot
+        _=grid.frame(at:0,lease:gl)
+        let delayed=grid.frame(at:1,lease:gl)
+        try require(delayed.disposition == .schedulerGap && delayed.state.phase == .driving &&
+                    delayed.state.ride == start.ride && delayed.state.pose == start.pose &&
+                    delayed.command == nil && grid.frameLease == gl,"eligible grid delay changed mode/physics")
+        let waiting=grid.frame(at:1+1.0/120,lease:gl)
+        try require(waiting.disposition == .waiting && waiting.command == .neutral &&
+                    waiting.committedTicks == 0 && waiting.state.ride == start.ride,"fresh neutral tick must keep grid")
+        var router=Router(handlers:gh)
+        try require(router.begin(1,control:.gas,point:pad),"grid actual gas after delay")
+        let launch=grid.frame(at:1+2.0/120,lease:gl)
+        try require(launch.disposition == .advanced && launch.command == gas && launch.committedTicks == 1,
+                    "grid launches only from actual fresh gas")
+        grid.leave()
+        let a=try GroundedRideFrameAdapter(vehicleID:31,configuration:fixed,foregroundGapPolicy:.discardForegroundInterval)
+        guard let l=a.frameLease else { throw TestFailure(description:"eligible gap test lease") }
+        _=a.frame(at:0,lease:l)
+        let exactly=a.frame(at:0.5,lease:l)
+        try require(exactly.scheduledTicks == 60 && exactly.disposition == .waiting &&
+                    exactly.state.discardedForegroundGaps == 0,"exact original admitted half-second boundary")
+        // Explicit pause and layout invalidation are independent of timing.
+        let held=a.begin(.gas,at:pad,lease:l)
+        try require(held != nil,"held gas before layout")
+        a.layoutChanged(coordinatesInvalidated:true,lease:l)
+        guard let changed=a.frameLease else { throw TestFailure(description:"new layout lease") }
+        try require(changed != l && a.frame(at:100,lease:l).disposition == .ignored,"old layout cannot discard gap")
+        _=a.frame(at:1,lease:changed)
+        a.end(held!,terminal:.ended,at:pad,lease:l)
+        try require(a.frame(at:2,lease:changed).disposition == .schedulerGap &&
+                    a.frame(at:2+1.0/120,lease:changed).command == .neutral,"stale gas not admitted by new gap")
+        a.pause()
+        let paused=a.snapshot
+        try require(a.frame(at:500,lease:changed).disposition == .ignored && a.snapshot == paused &&
+                    a.frameLease == nil,"explicit pause cannot admit foreground gap")
     }
 
     static func startupAndComposition() throws {
