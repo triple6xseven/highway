@@ -164,7 +164,7 @@ struct NativeRoadProfile {
         return tail + stations
     }
 
-    func buildMesh() -> NativeMeshData {
+    func buildMesh(includePreviewRoadside: Bool = true) -> NativeMeshData {
         let rows = renderStations(), w = halfWidth
         var data = NativeMeshData()
         // Linear colour. w is a stable material selector: 0 car, 1 asphalt,
@@ -192,20 +192,29 @@ struct NativeRoadProfile {
             }
         }
         strip(-w, w, 0, 0, asphalt, asphalt)
-        strip(-w-0.8, -w, -0.035, 0, shoulder, shoulder)
-        strip(w, w+0.8, 0, -0.035, shoulder, shoulder)
-        // Preview-only shoulders and low stone barriers. The authoritative
-        // terrain, tunnels, props and whole original canyon art are not ported.
-        strip(-w-6, -w-0.8, -2.0, -0.035, cliff, shoulder)
-        strip(w+0.8, w+6, -0.035, -2.0, shoulder, cliff)
-        for (side, glow) in [(-Float(1), cyan), (Float(1), rose)] {
-            let inside = side*(w+0.40), outside = side*(w+0.62)
-            strip(inside, inside, -0.015, 0.42, rail, railCap)
-            strip(inside, outside, 0.42, 0.42, railCap, railCap)
-            strip(outside, outside, 0.42, -0.015, railCap, rail)
-            let edge = side*(w-0.22)
-            strip(edge-0.045, edge+0.045, 0.014, 0.014, lavender, lavender)
-            strip(min(inside, outside)+0.045, max(inside, outside)-0.045, 0.43, 0.43, glow, glow)
+        if includePreviewRoadside {
+            strip(-w-0.8, -w, -0.035, 0, shoulder, shoulder)
+            strip(w, w+0.8, 0, -0.035, shoulder, shoulder)
+            // Preserve the original Kaido comparison scene; ZXC uses
+            // the authored scenery instead of these preview-only strips.
+            strip(-w-6, -w-0.8, -2.0, -0.035, cliff, shoulder)
+            strip(w+0.8, w+6, -0.035, -2.0, shoulder, cliff)
+            for (side, glow) in [(-Float(1), cyan), (Float(1), rose)] {
+                let inside = side*(w+0.40), outside = side*(w+0.62)
+                strip(inside, inside, -0.015, 0.42, rail, railCap)
+                strip(inside, outside, 0.42, 0.42, railCap, railCap)
+                strip(outside, outside, 0.42, -0.015, railCap, rail)
+                let edge = side*(w-0.22)
+                strip(edge-0.045, edge+0.045, 0.014, 0.014, lavender, lavender)
+                strip(min(inside, outside)+0.045, max(inside, outside)-0.045, 0.43, 0.43, glow, glow)
+            }
+        } else {
+        // Inside-edge paint and the driving ribbon belong to the road,
+        // not to the sourced solid environment.
+            for side in [-Float(1), Float(1)] {
+                let edge = side*(w-0.22)
+                strip(edge-0.045, edge+0.045, 0.014, 0.014, lavender, lavender)
+            }
         }
         // Generate the centre dashes at exact stations. A partial dash is
         // clipped to each source segment; no coarse sample-based on/off pops.
@@ -266,6 +275,10 @@ struct NativeVehiclePresentation {
             low = SIMD3(Swift.min(low.x,p.x), Swift.min(low.y,p.y), Swift.min(low.z,p.z))
             high = SIMD3(Swift.max(high.x,p.x), Swift.max(high.y,p.y), Swift.max(high.z,p.z))
         }
+        try self.init(minimum: low, maximum: high, resource: resource)
+    }
+
+    init(minimum low: SIMD3<Float>, maximum high: SIMD3<Float>, resource: NativeVehicleResource) throws {
         let size = high-low
         guard size.x >= 0.1, size.y >= 0.1, size.z >= 0.1,
               size.x.isFinite, size.y.isFinite, size.z.isFinite else {

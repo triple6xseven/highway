@@ -44,7 +44,7 @@ private final class NativeRenderCompletion: @unchecked Sendable {
         if command.status == .completed {
             if !ready {
                 ready = true
-                log.notice("NATIVE_SLICE_FRAME_READY vehicle=\(vehicleID, privacy: .public)")
+                log.notice("NATIVE_SLICE_FRAME_READY vehicle=\(self.vehicleID, privacy: .public)")
             }
         } else if !warned {
             warned = true
@@ -64,7 +64,9 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
     private let sceneDepth: MTLDepthStencilState
     private let roadProfile: NativeRoadProfile
     private let road: NativeMesh
-    private let car: NativeMesh
+    private let car: NativeMesh?
+    private let authoredScenery: CanyonScenery?
+    private let zxcMaterials: ZxcMaterialMetal?
     private let carShadow: SIMD4<Float>
     private let carShadowReach: Float
     private let playback: Playback
@@ -126,13 +128,45 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
         skyDepth = skyState; sceneDepth = sceneState
         let profile = try NativeRoadProfile(asset.route)
         roadProfile = profile
-        road = try NativeMesh(device: device, label: "Sampled canyon road", data: profile.buildMesh())
-        // Both immutable assets come from the same existing web revision.
-        // Do not silently substitute a generic vehicle if the resource is missing.
-        let body = try loadVehicleMesh(device: device, revision: asset.sourceRevision, resource: resource)
-        car = body.mesh
-        carShadow = body.presentation.shadow
-        carShadowReach = body.presentation.shadowReach
+        let authentic = resource == .zxcMobile
+        road = try NativeMesh(device: device, label: "Sampled canyon road",
+                              data: profile.buildMesh(includePreviewRoadside: !authentic))
+        let presentation: NativeVehiclePresentation
+        if authentic {
+            authoredScenery = try CanyonScenery(device: device, library: library,
+                colorPixelFormat: view.colorPixelFormat, depthPixelFormat: view.depthStencilPixelFormat,
+                sampleCount: view.sampleCount, asset: asset)
+            guard let base = Bundle.main.url(forResource: "ZxcMobile", withExtension: "json"),
+                  let side = Bundle.main.url(forResource: "ZxcMobile.materials", withExtension: "json") else {
+                throw NativeRendererError.missingVehicle("ZxcMobile material sidecar")
+            }
+            let mesh = try ZxcMaterialResource.load(baseURL: base, sidecarURL: side,
+                                                     revision: asset.sourceRevision, vehicleID: resource.rawValue)
+            // Compute the existing artistic contact footprint from the exact
+            // opaque+optical positions, not a second fallback GPU mesh.
+            var low = SIMD3<Float>(repeating: .infinity), high = SIMD3<Float>(repeating: -.infinity)
+            func include(_ position: SIMD4<Float>) {
+                let p = SIMD3(position.x, position.y, position.z)
+                low = SIMD3(min(low.x,p.x),min(low.y,p.y),min(low.z,p.z))
+                high = SIMD3(max(high.x,p.x),max(high.y,p.y),max(high.z,p.z))
+            }
+            for v in mesh.opaqueVertices { include(v.position) }
+            for v in mesh.opticalVertices { include(v.position) }
+            presentation = try NativeVehiclePresentation(minimum: low, maximum: high, resource: resource)
+            zxcMaterials = try ZxcMaterialMetal(device:device,library:library,
+                colorPixelFormat:view.colorPixelFormat,depthPixelFormat:view.depthStencilPixelFormat,
+                sampleCount:view.sampleCount,mesh:mesh)
+            car = nil
+        } else {
+            // Kaido remains the old native comparison scene and static mesh.
+            authoredScenery = nil
+            zxcMaterials = nil
+            let body = try loadVehicleMesh(device: device, revision: asset.sourceRevision, resource: resource)
+            presentation = body.presentation
+            car = body.mesh
+        }
+        carShadow = presentation.shadow
+        carShadowReach = presentation.shadowReach
         playback = Playback(asset: asset)
         let azimuth = profile.stations[0].heading - 0.28
         sunlight = NativeRendererMath.unit(SIMD3(sin(azimuth), 0.20, -cos(azimuth)), fallback: SIMD3(0, 0, -1))
@@ -199,6 +233,8 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
         encoder.setDepthStencilState(skyDepth)
         encoder.setFragmentBytes(&sky, length: MemoryLayout<NativeSkyUniforms>.stride, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        authoredScenery?.drawSkyline(encoder, camera: camera, station: frame.s)
+        encoder.setCullMode(.none)
         encoder.setRenderPipelineState(scenePipeline)
         encoder.setDepthStencilState(sceneDepth)
         // set*Bytes copies a tiny constant snapshot into this submission. No
@@ -206,10 +242,26 @@ final class NativeRenderer: NSObject, MTKViewDelegate {
         encoder.setVertexBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
         encoder.setFragmentBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
         road.draw(encoder)
+        authoredScenery?.drawBody(encoder, camera: camera, drawableHeight: drawable.texture.height)
         scene.model = NativeRendererMath.model(position: position, axes: vehicle)
-        encoder.setVertexBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
-        encoder.setFragmentBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
-        car.draw(encoder)
+        if let materials = zxcMaterials {
+            // This recorded pose fixture does not carry brake pedal values.
+            // Neutral lamp state is explicit, rather than inventing telemetry.
+            let materialFrame = ZxcMaterialFrame(viewProjection: camera.viewProjection,
+                model: scene.model, eye: camera.eye, braking: 0)
+            guard materials.encode(encoder, frame: materialFrame) else {
+                encoder.endEncoding(); return
+            }
+        } else if let car {
+            encoder.setCullMode(.none)
+            encoder.setRenderPipelineState(scenePipeline)
+            encoder.setDepthStencilState(sceneDepth)
+            encoder.setVertexBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
+            encoder.setFragmentBytes(&scene, length: MemoryLayout<NativeSceneUniforms>.stride, index: 1)
+            car.draw(encoder)
+        } else {
+            encoder.endEncoding(); return
+        }
         encoder.endEncoding()
         command.present(drawable)
         let ticket = completion

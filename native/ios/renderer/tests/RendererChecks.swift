@@ -57,7 +57,12 @@ struct RendererChecks {
 
         let roadProfile = try NativeRoadProfile(slice.route)
         let road = roadProfile.buildMesh()
-        require(road.vertices.count < 50_000 && road.indices.count < 150_000, "Bounded road buffers")
+        require(road.vertices.count == 38_470 && road.indices.count == 112_200, "Unchanged Kaido comparison ribbon")
+        let sourcedRoad = roadProfile.buildMesh(includePreviewRoadside: false)
+        require(sourcedRoad.vertices.count == 9_358 && sourcedRoad.indices.count == 24_936,
+                "No duplicated invented shoulders/cliffs/rails in authored ZXC scene")
+        require(road.vertices[0..<2_426].map(\.xyz) == sourcedRoad.vertices[0..<2_426].map(\.xyz),
+                "Identical driving ribbon edges in both scenes")
         let offset = roadProfile.stations.dropLast().filter {
             roadProfile.stations.last!.s - $0.s <= 24
         }.count

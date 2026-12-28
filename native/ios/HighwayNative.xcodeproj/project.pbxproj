@@ -4,6 +4,13 @@
 	classes = {};
 	objectVersion = 56;
 	objects = {
+		0532550978B7E3BBFFF4F763 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/scenery/CanyonScenery.metal";
+			path = "renderer/scenery/CanyonScenery.metal";
+			sourceTree = "<group>";
+		};
 		0B95041796799ECC3326D44F = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.json;
@@ -71,6 +78,17 @@
 			isa = PBXBuildFile;
 			fileRef = C999FF44321C97F5A9E0846E;
 		};
+		409D8B3393BB16B8826A5741 = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			name = "renderer/scenery/CanyonScenery.bin";
+			path = "renderer/scenery/CanyonScenery.bin";
+			sourceTree = "<group>";
+		};
+		47C1AC8E209B401C32A8CB2C = {
+			isa = PBXBuildFile;
+			fileRef = A8FE9A05ADFB6A88EF4A4AAA;
+		};
 		4A5C2E82BED70D45F8500C86 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.metal;
@@ -98,17 +116,35 @@
 			path = "renderer/NativeRenderer.swift";
 			sourceTree = "<group>";
 		};
+		573DB0E819201D49C9A20481 = {
+			isa = PBXBuildFile;
+			fileRef = 6242E619ACC31C355F692F27;
+		};
 		5C2473E515024614E403B8B9 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (37AC70D81DF33A3C4A57344E, 7875C15D1B7C0A6B85EF8A70, 6C8B20F62ED36471BA1A954A, 24E38C1DCAC74E8C1038F7F7,);
+			files = (37AC70D81DF33A3C4A57344E, 7875C15D1B7C0A6B85EF8A70, 6C8B20F62ED36471BA1A954A, 24E38C1DCAC74E8C1038F7F7, D97E399766FA5A9FF8555D0F, C4A42D078A3C589EBFC7D7AA, ED310A1B5A2BAE6E0ADC6975,);
 			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DDB954910A4683B33F9441F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/materials/ZxcMaterialMetal.swift";
+			path = "renderer/materials/ZxcMaterialMetal.swift";
+			sourceTree = "<group>";
 		};
 		6126E8921D7F41079D06C87F = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			name = "renderer/MetalGeometry.swift";
 			path = "renderer/MetalGeometry.swift";
+			sourceTree = "<group>";
+		};
+		6242E619ACC31C355F692F27 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.metal;
+			name = "renderer/materials/ZxcMaterialShaders.metal";
+			path = "renderer/materials/ZxcMaterialShaders.metal";
 			sourceTree = "<group>";
 		};
 		6301BCEDCECB2ADA130C6126 = {
@@ -129,9 +165,23 @@
 			isa = PBXBuildFile;
 			fileRef = 4A98583E9C8346B1C3F441F3;
 		};
+		6DE48D71D314A86BAF0F6E4D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/CanyonSceneryData.swift";
+			path = "renderer/scenery/CanyonSceneryData.swift";
+			sourceTree = "<group>";
+		};
 		7003834C6EF076CA7C1E4DEA = {
 			isa = PBXBuildFile;
 			fileRef = BCAE72FDDB06D958EEC4BEE1;
+		};
+		75F770B735CECF88DBFFC17E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/scenery/CanyonScenery.json";
+			path = "renderer/scenery/CanyonScenery.json";
+			sourceTree = "<group>";
 		};
 		7875C15D1B7C0A6B85EF8A70 = {
 			isa = PBXBuildFile;
@@ -171,6 +221,28 @@
 			path = "renderer/NativeRendererMath.swift";
 			sourceTree = "<group>";
 		};
+		A7B57EA8447E66DCF1517ED9 = {
+			isa = PBXBuildFile;
+			fileRef = F85976782EC3414170CDB9BC;
+		};
+		A8FE9A05ADFB6A88EF4A4AAA = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/scenery/CanyonScenery.swift";
+			path = "renderer/scenery/CanyonScenery.swift";
+			sourceTree = "<group>";
+		};
+		B396055A29657E8A04CC9549 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = "renderer/assets/materials/ZxcMobile.materials.json";
+			path = "renderer/assets/materials/ZxcMobile.materials.json";
+			sourceTree = "<group>";
+		};
+		B4D436D95D61CEA854365FC7 = {
+			isa = PBXBuildFile;
+			fileRef = 6DE48D71D314A86BAF0F6E4D;
+		};
 		B8EB4DC6EE71CC2FBFD201B8 = {
 			isa = XCBuildConfiguration;
 			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "io.github.triple6xseven.highway.nativeprototype"; PRODUCT_NAME = "HighwayNative"; INFOPLIST_FILE = "platform/Info.plist"; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = "1"; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Manual; CODE_SIGNING_REQUIRED = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; };
@@ -181,6 +253,10 @@
 			children = (681C948D238C526E9E3424E0,);
 			name = "Products";
 			sourceTree = "<group>";
+		};
+		BBB8978657CE434652F20312 = {
+			isa = PBXBuildFile;
+			fileRef = 5DDB954910A4683B33F9441F;
 		};
 		BCAE72FDDB06D958EEC4BEE1 = {
 			isa = PBXFileReference;
@@ -200,6 +276,10 @@
 			productReference = 681C948D238C526E9E3424E0;
 			productType = "com.apple.product-type.application";
 		};
+		C4A42D078A3C589EBFC7D7AA = {
+			isa = PBXBuildFile;
+			fileRef = 75F770B735CECF88DBFFC17E;
+		};
 		C58DED08C72E2D1B7E6EF638 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -209,7 +289,7 @@
 		};
 		C69913C7EE4DFDD011BE172F = {
 			isa = PBXGroup;
-			children = (6301BCEDCECB2ADA130C6126, 23F44AA466BD62366D13806A, 2EE9D43BDCA8E77EABF1AAA3, BCAE72FDDB06D958EEC4BEE1, C58DED08C72E2D1B7E6EF638, 6126E8921D7F41079D06C87F, 4E97B18A5837090319A22CDF, A125C763F289251E9F8B5A92, 4A5C2E82BED70D45F8500C86, C999FF44321C97F5A9E0846E, 0B95041796799ECC3326D44F, 4A98583E9C8346B1C3F441F3, 2E43D1B7321585B9F311CF9A, 27BED08CDE9688FD8918B640, B9E7F2871A3402983868AFC8,);
+			children = (6301BCEDCECB2ADA130C6126, 23F44AA466BD62366D13806A, 2EE9D43BDCA8E77EABF1AAA3, BCAE72FDDB06D958EEC4BEE1, C58DED08C72E2D1B7E6EF638, 6126E8921D7F41079D06C87F, 4E97B18A5837090319A22CDF, A125C763F289251E9F8B5A92, 4A5C2E82BED70D45F8500C86, 5DDB954910A4683B33F9441F, F85976782EC3414170CDB9BC, 6242E619ACC31C355F692F27, 0532550978B7E3BBFFF4F763, A8FE9A05ADFB6A88EF4A4AAA, 6DE48D71D314A86BAF0F6E4D, C999FF44321C97F5A9E0846E, 0B95041796799ECC3326D44F, 4A98583E9C8346B1C3F441F3, 2E43D1B7321585B9F311CF9A, B396055A29657E8A04CC9549, 75F770B735CECF88DBFFC17E, 409D8B3393BB16B8826A5741, 27BED08CDE9688FD8918B640, B9E7F2871A3402983868AFC8,);
 			sourceTree = "<group>";
 		};
 		C999FF44321C97F5A9E0846E = {
@@ -234,8 +314,16 @@
 		D626F04DF571B9BB2451CBFE = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (833FB865CFEB6490AC345CBB, 8E8E3B48319754B298F39600, 91173C4C7CA796D3C1842465, 7003834C6EF076CA7C1E4DEA, D2CDDE90C59A1CCAC2590D74, CA46A7B85B118005640D17D2, 900C520359EDB55FE78AA8B2, F47B74A21E1091A8F027BE95, D24401C4C6EBFF2FDC19EE61,);
+			files = (833FB865CFEB6490AC345CBB, 8E8E3B48319754B298F39600, 91173C4C7CA796D3C1842465, 7003834C6EF076CA7C1E4DEA, D2CDDE90C59A1CCAC2590D74, CA46A7B85B118005640D17D2, 900C520359EDB55FE78AA8B2, F47B74A21E1091A8F027BE95, D24401C4C6EBFF2FDC19EE61, BBB8978657CE434652F20312, A7B57EA8447E66DCF1517ED9, 573DB0E819201D49C9A20481, D71536C575B63232C848969D, 47C1AC8E209B401C32A8CB2C, B4D436D95D61CEA854365FC7,);
 			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D71536C575B63232C848969D = {
+			isa = PBXBuildFile;
+			fileRef = 0532550978B7E3BBFFF4F763;
+		};
+		D97E399766FA5A9FF8555D0F = {
+			isa = PBXBuildFile;
+			fileRef = B396055A29657E8A04CC9549;
 		};
 		ECF05C77C52063C1AFBCF77D = {
 			isa = XCConfigurationList;
@@ -243,9 +331,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		ED310A1B5A2BAE6E0ADC6975 = {
+			isa = PBXBuildFile;
+			fileRef = 409D8B3393BB16B8826A5741;
+		};
 		F47B74A21E1091A8F027BE95 = {
 			isa = PBXBuildFile;
 			fileRef = A125C763F289251E9F8B5A92;
+		};
+		F85976782EC3414170CDB9BC = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = "renderer/materials/ZxcMaterialResource.swift";
+			path = "renderer/materials/ZxcMaterialResource.swift";
+			sourceTree = "<group>";
 		};
 	};
 	rootObject = 244210E48437B6556980A702;

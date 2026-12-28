@@ -35,7 +35,9 @@ def source_paths():
 
 def resource_paths():
     required = ("core/Fixtures/Slice.json", "core/Fixtures/ZxcSlice.json",
-                "renderer/assets/Kaido.json", "renderer/assets/ZxcMobile.json")
+                "renderer/assets/Kaido.json", "renderer/assets/ZxcMobile.json",
+                "renderer/assets/materials/ZxcMobile.materials.json",
+                "renderer/scenery/CanyonScenery.json", "renderer/scenery/CanyonScenery.bin")
     for path in required:
         if not (ROOT / path).is_file():
             raise SystemExit("Required reference resource missing: " + path)
@@ -70,7 +72,7 @@ def render():
     for path in sources + resources + ["platform/Info.plist"]:
         ext = Path(path).suffix
         typ = {".swift": "sourcecode.swift", ".metal": "sourcecode.metal",
-               ".json": "text.json", ".plist": "text.plist.xml"}[ext]
+               ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml"}[ext]
         file_id = add("file:" + path, isa="PBXFileReference",
                       lastKnownFileType=typ, name=q(path), path=q(path), sourceTree=q("<group>"))
         file_ids.append(file_id)
