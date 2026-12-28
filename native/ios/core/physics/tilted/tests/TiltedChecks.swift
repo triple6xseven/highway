@@ -90,9 +90,16 @@ enum TiltedChecks {
                      (a.preLanding,b.preLanding),(a.landing,b.landing),(a.support,b.support)]
         for (i,p) in pairs.enumerated(){try cmp.all(p.0,p.1,at+" suspension field \(i)")}
     }
-    static func make() throws -> GroundedCanyonRide {
+    // Explicit test-only choice; the current app/other callers remain on
+    // platform semantics. Never switch profiles by detecting the host OS.
+    nonisolated static var referenceTrig: PassReferenceTrig {
+        ProcessInfo.processInfo.environment["HIGHWAY_TILTED_PINNED_REFERENCE"] == "1"
+            ? .node24LinuxX64 : .platform
+    }
+    static func make(reference: PassReferenceTrig = referenceTrig) throws -> GroundedCanyonRide {
         try GroundedCanyonRide(vehicleID:31,configuration:GroundedZxcSportLab.configuration(),
-                               allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true)
+                               allowsPracticeBacking:true,allowsPracticeFlight:true,allowsPracticePureRoll:true,
+                               referenceTrig:reference)
     }
     static func main() throws {
         let data=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
@@ -103,6 +110,9 @@ enum TiltedChecks {
         try lowSpeedBodyGuard()
         try railScopeGuard()
         let fullStrict=ProcessInfo.processInfo.environment["HIGHWAY_TILTED_FULL_STRICT"]=="1"
+        try require(referenceTrig == .platform || fullStrict,"pinned reference requires full strict gate")
+        try referenceScope()
+        print("NATIVE_TILTED_REFERENCE \(referenceTrig)")
         var cmp=Comparison(),diagnostic=Comparison(),commands=0,strictTicks=0,diagnosticTicks=0,strictAirRail=0,strictBody=0,strictEarly=0,allAirRail=0,allBody=0,allEarly=0
         for trace in oracle.scenarios {
             var ride=try make(),air=0,airRail=0,body=0,early=0,landings=0,maxRoll=0.0
@@ -172,7 +182,53 @@ enum TiltedChecks {
         try hostBinding(oracle.scenarios[6])
         try restrictedScope(oracle.scenarios[1])
         print("NATIVE_TILTED_STRICT_PASS strictTicks=\(strictTicks) strictFields=\(cmp.leaves) strictAirRail=\(strictAirRail) strictBody=\(strictBody) strictEarly=\(strictEarly) maxAbs=\(cmp.maxAbsolute)")
-        print("NATIVE_TILTED_LONG_SCOPE_DIAGNOSTIC commands=\(commands) diagnosticTicks=\(diagnosticTicks) diagnosticFields=\(diagnostic.leaves) airRail=\(allAirRail) body=\(allBody) early=\(allEarly) maxAbs=\(diagnostic.maxAbsolute); not a full-route all-state claim")
+        if diagnosticTicks > 0 { print("NATIVE_TILTED_LONG_SCOPE_DIAGNOSTIC commands=\(commands) diagnosticTicks=\(diagnosticTicks) diagnosticFields=\(diagnostic.leaves) airRail=\(allAirRail) body=\(allBody) early=\(allEarly) maxAbs=\(diagnostic.maxAbsolute); not a full-route all-state claim") }
+        if referenceTrig == .node24LinuxX64 { try profile(oracle.scenarios.last!) }
+    }
+    static func referenceScope() throws {
+        let config=try GroundedZxcSportLab.configuration(), ref=PassReferenceTrig.node24LinuxX64
+        do {_=try GroundedCanyonRide(vehicleID:31,configuration:config,referenceTrig:ref);throw Failure("pinned without pure-roll admitted")}
+        catch GroundedRideError.unsupportedMode {}
+        do {_=try GroundedCanyonRide(vehicleID:31,configuration:config,online:true,allowsPracticeFlight:true,allowsPracticePureRoll:true,referenceTrig:ref);throw Failure("pinned online admitted")}
+        catch GroundedRideError.unsupportedMode {}
+        do {_=try GroundedCanyonRide(vehicleID:31,configuration:config,event:"race",allowsPracticeFlight:true,allowsPracticePureRoll:true,referenceTrig:ref);throw Failure("pinned race admitted")}
+        catch GroundedRideError.unsupportedMode {}
+        do {_=try GroundedCanyonRide(vehicleID:1,configuration:config,allowsPracticeFlight:true,allowsPracticePureRoll:true,referenceTrig:ref);throw Failure("pinned foreign car admitted")}
+        catch GroundedRideError.unsupportedMode {}
+        let foreign=try GroundedPassConfiguration(handling:"pro",ruleset:GroundedPassConfiguration.ruleset,scope:"standalone-pass",stock:true,resolvedRailHistory:true)
+        do {_=try GroundedCanyonRide(vehicleID:31,configuration:foreign,allowsPracticeFlight:true,allowsPracticePureRoll:true,referenceTrig:ref);throw Failure("pinned Pro admitted")}
+        catch GroundedRideError.unsupportedMode {}
+        let restored=try GroundedPassState.fresh(vehicleID:31,handling:"sport")
+        do {_=try GroundedPassSession(vehicleID:31,configuration:config,initial:restored,allowsPracticeFlight:true,allowsPracticePureRoll:true,referenceTrig:ref);throw Failure("pinned restored state admitted")}
+        catch GroundedPassError.unsupportedMode {}
+    }
+    // Same command stream, fresh ride, no reflection or file I/O in timings.
+    // Interleaved order reduces systematic warmup effects. Host CPU wall time
+    // only: no iPhone/GPU/frame rate claim or performance gate.
+    static func profile(_ trace:Scenario) throws {
+        guard ProcessInfo.processInfo.environment["HIGHWAY_TILTED_PROFILE"] == "1" else { return }
+        let commands=trace.rows.map(\.command)
+        func run(_ reference: PassReferenceTrig) throws -> Double {
+            var ride=try make(reference:reference)
+            let start=ProcessInfo.processInfo.systemUptime
+            for cmd in commands {
+                let r=ride.step(cmd)
+                try require(r.disposition == .advanced,"profile incomplete")
+            }
+            let elapsed=ProcessInfo.processInfo.systemUptime-start
+            try require(ride.snapshot.ground.motion.s > 2400,"profile finish")
+            return elapsed*1000
+        }
+        _=try run(.platform);_=try run(.node24LinuxX64)
+        var p=[Double](),r=[Double]()
+        for sample in 0..<20 {
+            if sample.isMultiple(of:2) { p.append(try run(.platform));r.append(try run(.node24LinuxX64)) }
+            else { r.append(try run(.node24LinuxX64));p.append(try run(.platform)) }
+        }
+        for (name,values) in [("platform",p),("node24LinuxX64",r)] {
+            let sorted=values.sorted(),median=(sorted[9]+sorted[10])/2
+            print("NATIVE_TILTED_PROFILE \(name) samples=20 commands=\(commands.count) p50ms=\(median) p95ms=\(sorted[18])")
+        }
     }
     static func componentChecks(_ oracle: Oracle) throws {
         let config=try GroundedZxcSportLab.configuration(), springs=try PassSuspension(vehicleID:31,mode:config.drivetrainMode)
