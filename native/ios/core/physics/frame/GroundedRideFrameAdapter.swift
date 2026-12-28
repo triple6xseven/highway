@@ -43,7 +43,7 @@ struct GroundedRidePose: Equatable {
         let roadGrade = try route.grade(at: motion.s)
         let combined = roadHeading + motion.yaw
         let yaw = atan2(sin(combined), cos(combined))
-        let speed = hypot(motion.v, motion.vx)
+        let speed = snapshot.history.reverseSpeed > 0 ? snapshot.history.reverseSpeed : hypot(motion.v, motion.vx)
         let values = [snapshot.history.time, motion.s, motion.x, point.x, point.y, point.z,
                       yaw, speed, roadHeading, roadGrade, suspension.roll, suspension.pitch]
         guard values.allSatisfy({ $0.isFinite }), snapshot.history.time >= 0,
@@ -97,6 +97,7 @@ struct GroundedRideFrame: Equatable {
 final class GroundedRideFrameAdapter {
     static let maxDeltaSeconds = 0.5 // original TickClock admission limit
     static let maxMonotonicSeconds = 1_000_000_000.0
+    private let allowsPracticeBacking: Bool
     private let configuration: GroundedPassConfiguration
     private let route: CanyonPassRoute
     private var ride: GroundedCanyonRide
@@ -122,12 +123,13 @@ final class GroundedRideFrameAdapter {
               terminal: terminal, fractionalTicks: clock.remainder)
     }
 
-    init(vehicleID: Int, configuration: GroundedPassConfiguration) throws {
+    init(vehicleID: Int, configuration: GroundedPassConfiguration, allowsPracticeBacking: Bool = false) throws {
         // Construct both against the same typed mode; do not silently
         // replace an invalid/unsupported requested configuration.
         let route = try CanyonPassRoute(mode: configuration.drivetrainMode)
-        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration)
+        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking)
         let pose = try GroundedRidePose(route: route, snapshot: ride.snapshot)
+        self.allowsPracticeBacking = allowsPracticeBacking
         self.configuration = configuration; self.route = route
         self.ride = ride; self.pose = pose
         input.beginRide(); frameLease = GroundedFrameLease()
@@ -206,7 +208,7 @@ final class GroundedRideFrameAdapter {
     /// Leaving this owner is permanent; create another owner explicitly.
     func reset() throws {
         guard phase != .inactive else { throw GroundedFrameError.inactiveOwner }
-        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration)
+        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking)
         let nextPose = try GroundedRidePose(route: route, snapshot: next.snapshot)
         let canDrive = foreground && focused && (phase == .driving || phase == .terminal)
         ride = next; pose = nextPose; terminal = nil; interruption = nil
