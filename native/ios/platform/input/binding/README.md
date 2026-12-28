@@ -79,6 +79,17 @@ work and weak ownership. Retired callbacks cannot bind to a different ride.
 the actual frame owner's fresh-session reset contract (not unported hot
 Retry/Recover); it does not resume a paused/interrupted owner.
 
+The actual restricted Practice stage passes
+`foregroundGapPolicy: .discardForegroundInterval` explicitly alongside
+its existing backing/flight flags. All other binding call sites default
+to strict interruption. This opt-in does not bypass eligibility: a
+finite forward scheduler delay on the same live lease rebases without
+sampling, physics, or synthetic resume. Actual focus/background/layout
+loss and old touch receipts remain subject to the same eligibility gate.
+The stage logs the actual discarded callback interval and count (first
+four, then powers of two), and logs invalid/reversed interruption reasons;
+these are not measurements of GPU cost or sustained FPS.
+
 ## Tests and evidence
 
 From the assembled repo root on macOS, compile the actual frame owner,
@@ -89,20 +100,26 @@ layout model, and run independent composition tests:
 sh native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh --ios-sdk
 ```
 
-Five groups cover: refused startup/failed attachment and real HUD geometry
+Seven groups cover: refused startup/failed attachment and real HUD geometry
 certification, six committed native physics ticks with exact direct
 restricted-lab state equality and pressure/steering/transfer/cancel/release
 commands, deliberate Gas Lock/explicit foreground+focus Resume/stale
 leases, identical/moved/covered/recovered/changed coordinate geometry and
 fractional-clock retirement, fresh Reset/capture loss/detach/foreign lease
-and weak retired callback lifetime. The reference lab exists **only** in
+and weak retired callback lifetime. The added foreground scheduler group
+checks the actual backing/flight binding against direct one-tick native
+state, zero elapsed debt, genuine held/cancelled/released/short-tap
+receipts, Gas Lock, stale epochs, and no implicit Resume; the admission
+group retains the strict default, exact half-second bound and rejects
+non-ZXC/non-practice policy requests. The reference lab exists **only** in
 host tests; application initializer creates exactly one frame owner.
 The host synthetic attachment/layout seam compiles out for UIKit. The
 optional SDK typecheck compiles the actual UIKit binding and all its
 app-module dependencies including the surface, **not** the host seam.
 
-These host/SDK gates still require a real macOS/Xcode runner. The Linux
-worker has no Swift toolchain. Static checks do not imply native execution.
+The host-only checks can run on Linux with an available Swift toolchain.
+The actual UIKit SDK gate and simulator input test require macOS/Xcode.
+Host/static checks do not imply native iPhone execution.
 The separately passing frame adapter checks (Mac run `52206987207`,
 job `161441670170`) qualified that owner alone; the previous surface host
 compile failed without explicit CoreGraphics imports, addressed by the

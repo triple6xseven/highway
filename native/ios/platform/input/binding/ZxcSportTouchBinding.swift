@@ -31,10 +31,12 @@ final class ZxcSportTouchBinding {
     private weak var surface: NativeArrowTouchSurface?
     #endif
 
-    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false) throws {
+    init(allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false,
+         foregroundGapPolicy: GroundedForwardGapPolicy = .interrupt) throws {
         let configuration = try GroundedZxcSportLab.configuration()
         let candidate = try GroundedRideFrameAdapter(vehicleID:GroundedZxcSportLab.vehicleID,
-                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight)
+                                                       configuration:configuration, allowsPracticeBacking: allowsPracticeBacking,
+                                                       allowsPracticeFlight: allowsPracticeFlight, foregroundGapPolicy:foregroundGapPolicy)
         let fixedID=GroundedZxcSportLab.vehicleID
         guard StockPassData.profiles.indices.contains(fixedID),
               candidate.vehicleID == fixedID,
