@@ -1,0 +1,18 @@
+name: Highway restricted ZXC Sport input binding (not app activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-zxc-touch-binding-20261228'
+permissions:
+  contents: read
+jobs:
+  binding:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Single owner restricted binding and UIKit SDK typecheck
+        run: sh native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh --ios-sdk
+      - name: Not activated in current replay app
+        run: python3 native/ios/tools/generate_project.py --check
