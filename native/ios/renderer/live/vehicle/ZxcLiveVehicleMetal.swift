@@ -133,6 +133,21 @@ final class ZxcLiveVehicleMetal {
         opticsIndices = try buffer(mesh.opticalIndices, "Live ZXC pane and cover indices")
         paint = SIMD4(mesh.paintLinear.x, mesh.paintLinear.y, mesh.paintLinear.z, 1)
         rim = SIMD4(mesh.rimLinear.x, mesh.rimLinear.y, mesh.rimLinear.z, 1)
+        if projection.requiresContactSupport {
+            guard PassSuspensionData.profiles[asset.vehicle.id].cgHeight == ZxcNativeContactSupport.cgHeight,
+                  mesh.opaqueVertices.count == ZxcNativeContactSupport.bodyCount + ZxcNativeContactSupport.wheelCount,
+                  mesh.opticalVertices.count == ZxcNativeContactSupport.opticsCount else {
+                throw ZxcMaterialError.incompatible("contact support geometry identity")
+            }
+            func xyz(_ p:SIMD4<Float>)->SIMD3<Float> {SIMD3(p.x,p.y,p.z)}
+            let body=mesh.opaqueVertices.prefix(ZxcNativeContactSupport.bodyCount).map{xyz($0.position)}
+            let wheels=mesh.opaqueVertices.dropFirst(ZxcNativeContactSupport.bodyCount).map{xyz($0.position)}
+            let optics=mesh.opticalVertices.map{xyz($0.position)}
+            // No second decoder, duplicate render buffers, re-upload, or
+            // per-frame geometry walk. Both maps use the exact positions
+            // that were just admitted into the actual material buffers.
+            try projection.installContactSupport(ZxcNativeContactSupport(body:body,optics:optics,wheels:wheels))
+        }
     }
 
     /// Read-only preparation useful for acceptance witnesses. Requires a
