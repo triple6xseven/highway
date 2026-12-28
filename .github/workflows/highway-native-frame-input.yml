@@ -1,0 +1,26 @@
+name: Highway native frame and input components (not full ride qualification)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-live-frame-adapter-20261228'
+permissions:
+  contents: read
+jobs:
+  components:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Grounded frame composition and lifecycle component
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/frame/tests/verify-frame.sh
+      - name: UIKit touch surface component and SDK typecheck
+        if: ${{ !cancelled() }}
+        run: sh native/ios/platform/input/surface/tests/verify-touch-surface.sh --ios-sdk
+      - name: Explicitly not linked into replay app
+        if: ${{ !cancelled() }}
+        run: python3 native/ios/tools/generate_project.py --check
