@@ -11,6 +11,7 @@ import Metal
 enum CityStagePause:Equatable {case initial,user,focusLost,interruptedGap,invalidInput}
 enum CityStageRefusal:Equatable {
     case street(Int),wall,ridge,flight,lineLock,unavailableTile,invalidNativeState
+    case wallCollider(Int),wallRounded(Int),wallMultiple(Int,Int),wallTip(Int),wallProjection,wallGeometry(Int)
 }
 enum CityStagePhase:Equatable {
     case paused(CityStagePause),running,refused(CityStageRefusal),retired
@@ -22,6 +23,7 @@ struct CityStageRun:Equatable {fileprivate let token:UUID}
 struct CityStageReadout:Equatable {
     let phase:CityStagePhase
     let snapshot:CitySessionSnapshot
+    let towerContactEnabled:Bool
     // Actual physics and the separate fixed, read-only presentation cache.
     // These are height payload bytes only, not app RAM or GPU resources.
     let physicsHeightBytes,visualHeightBytes:Int
@@ -55,6 +57,7 @@ struct CityStageAssets {
     private static let neutral=PassAssistCommand(steer:0,throttle:0,brake:0,handbrake:0,nitro:false)
     private let archive:CityTileArchive
     private let trig:PassReferenceTrig
+    private let wallPolicy:CitySessionWallPolicy
     private var session:CityVehicleSession
     private let binding:CityFrameBinding
     private let replay:CityVisualReplay
@@ -89,7 +92,7 @@ struct CityStageAssets {
         try checkResources(a,digest:{SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()})
         let terrain=try CityTerrainPack.decode(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                               vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader)
-        return try .init(a,terrain:terrain,start:.orbital,trig:.platform){
+        return try .init(a,terrain:terrain,start:.orbital,trig:.platform,wallPolicy:.refuseBroadPhase){
             try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
         }
     }
@@ -98,21 +101,32 @@ struct CityStageAssets {
     // Only the explicit host gate can request independent developer probe
     // starts and the pinned Linux/V8 trig profile. No app state injection.
     static func openForHost(_ a:CityStageAssets,start:CitySessionStart = .orbital,scope:CityVehicleSupportScope = .stockZxcSportClear,
-                            trig:PassReferenceTrig,streamDigest:NativeAssetCatalog.StreamDigest,digest:(Data)throws->String)throws->CityPracticeStage {
+                            trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,
+                            streamDigest:NativeAssetCatalog.StreamDigest,digest:(Data)throws->String)throws->CityPracticeStage {
         guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
+        if wallPolicy == .qualifiedTowerFaces {
+            // Exact qualified x15 cohort is canonical Node24/Linux x64.
+            // Neither arbitrary platform trig nor another architecture may
+            // silently inherit the tower response from the host fixture.
+            #if os(Linux) && arch(x86_64)
+            guard trig == .node24LinuxX64 else{throw CityStageError.unsupportedScope}
+            #else
+            throw CityStageError.unsupportedScope
+            #endif
+        }
         try checkResources(a,digest:digest)
         let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                                      vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
-        return try .init(a,terrain:terrain,start:start,trig:trig) {
+        return try .init(a,terrain:terrain,start:start,trig:trig,wallPolicy:wallPolicy) {
             try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,
                                                terrain:terrain,streamDigest:streamDigest,digest:digest)
         }
     }
     #endif
-    private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,
+    private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy,
                  install:(CityFrameBinding)throws->CityVisualReplay)throws {
         let archive=try CityTileArchive(data:a.world)
-        let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig)
+        let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig,wallPolicy:wallPolicy)
         try session.pause(lease:session.lease)
         let binding=try CityFrameBinding(archive:archive,placementWitness:a.placement)
         let lease=binding.worldCache.begin()
@@ -124,11 +138,12 @@ struct CityStageAssets {
         guard let physical=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:[:]),
               physical.physicalPalms.count==12 else{throw CityStageError.invalidResource}
         fullVisibility=Dictionary(uniqueKeysWithValues:physical.physicalPalms.map{($0.id,100.0)})
-        self.archive=archive;self.trig=trig;self.session=session
+        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.session=session
         self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
     }
     var readout:CityStageReadout {
-        .init(phase:phase,snapshot:session.snapshot,physicsHeightBytes:session.residentHeightBytes,
+        .init(phase:phase,snapshot:session.snapshot,towerContactEnabled:wallPolicy == .qualifiedTowerFaces,
+              physicsHeightBytes:session.residentHeightBytes,
               visualHeightBytes:visualWindow?.residentHeightBytes ?? 0)
     }
     private func live(_ request:CityStageRun)->Bool {phase == .running && run==request && !acceptingFrame}
@@ -166,6 +181,17 @@ struct CityStageAssets {
         if let e=error as? CityMotionError {
             switch e {case .unsupportedWall:return .wall;case .unsupportedRidge:return .ridge;case .unsupportedFlight:return .flight;default:break}
         }
+        if let e=error as? CityWallError {
+            switch e {
+            case .unsupportedCollider(let serial):return .wallCollider(serial)
+            case .unsupportedRounded(let serial):return .wallRounded(serial)
+            case .unsupportedMultiple(let first,let second):return .wallMultiple(first,second)
+            case .unsupportedTip(let serial):return .wallTip(serial)
+            case .unsupportedProjection:return .wallProjection
+            case .inconsistentGeometry(let serial):return .wallGeometry(serial)
+            default:break
+            }
+        }
         if (error as? CityControlsError) == .unsupportedLineLock{return .lineLock}
         if (error as? CityTileError) == .unavailableTile{return .unavailableTile}
         return .invalidNativeState
@@ -199,7 +225,7 @@ struct CityStageAssets {
     func restart()throws {
         guard !acceptingFrame else{throw CityStageError.invalidTransition}
         switch phase {case .paused,.refused:break;default:throw CityStageError.invalidTransition}
-        let fresh=try CityVehicleSession(archive:archive,referenceTrig:trig)
+        let fresh=try CityVehicleSession(archive:archive,referenceTrig:trig,wallPolicy:wallPolicy)
         try fresh.pause(lease:fresh.lease)
         guard fresh.tileIDs==visualWindow?.tileIDs else{throw CityStageError.invalidResource}
         _=try session.retire(lease:session.lease)
@@ -225,6 +251,9 @@ struct CityStageAssets {
         // Single qualified authored LOD, exactly the existing oracle's
         // all-owned witness size. This is not an estimated projection.
         let visible=showPalms ? fullVisibility:[:]
+        // An admitted static tower contact is already in this same committed
+        // pose and selected floor/patch receipt. It is not a street/Palm
+        // hit and never produces a visual-owner collision or fake hit event.
         guard let frame=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:visible),
               let plan=try replay.plan(frame:frame,sample:.init(tick:pose.tick,time:p.time,hits:[:],reducedMotion:reducedMotion))else{return nil}
         return .init(epoch:epoch,plan:plan,readout:current)
@@ -263,6 +292,9 @@ struct CityStageAssets {
             try validateClear(sourceUniform)
             return try CityCompositeAdmission.withAccepted(replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height){_,_,ground in
                 let textures=try load(ground)
+                // Narrow sealed owner's cheap full descriptor/length
+                // admission; no caller manifest or per-frame rehash.
+                _=try textures.verifiedFields(for:ground)
                 return try body(replay,plan,textures)
             }
         }
@@ -274,7 +306,13 @@ struct CityStageAssets {
     func textureReceiptForHost(_ frame:CityStageFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
                                folder:URL,digest:(Data)throws->String)throws->(ids:[String],digests:[String],bytes:Int)? {
         try withTextureAdmission(frame,sourceUniform:sourceUniform,width:width,height:height,
-            load:{try CityStockTerrainTextures.loadForHost($0,folder:folder,digest:digest)}){_,_,textures in
+            load:{
+                #if canImport(CryptoKit)
+                return try CityStockTerrainTextures.load($0,folder:folder)
+                #else
+                return try CityStockTerrainTextures.loadForHost($0,folder:folder,digest:digest)
+                #endif
+            }){_,_,textures in
                 (ids:textures.fields.map{$0.descriptor.id},digests:textures.fields.map{$0.descriptor.sha256},
                  bytes:textures.fields.reduce(0,{$0+$1.bytes.count}))
             }
