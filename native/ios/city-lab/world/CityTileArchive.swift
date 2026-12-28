@@ -2,8 +2,8 @@ import Foundation
 
 /// Deliberately isolated host candidate, not linked to the active app.
 /// City v4 canonical torus, metres, +X east, +Y up, +Z south.
-/// This lane transfers one original Helios Plaza street apron; elevation
-/// here is the shared base terrain, NOT floorAt's pool/deck/ridge solver.
+/// Legacy Helios Plaza street apron and explicitly source-locked western
+/// expansion. Elevation is base terrain, NOT floorAt's pool/deck/ridge solver.
 enum CityTileError: Error, Equatable {
     case unsupportedSource, invalidPayload, invalidIdentity, invalidGeometry
     case invalidMembership, invalidSeam, invalidCoordinate, unavailableTile
@@ -14,6 +14,7 @@ enum CityTileGrid {
     static let sourceRevision = "9c9b6057e748332cb172de3b7a96a4158debb9c6"
     static let sourceTree = "b6ee798ba74c022ec92094864d083bbe56fb7cd1"
     static let scopeIDs = [170,171,188,189]
+    static let qualifiedWestIDs = [169,170,171,187,188,189]
     static let world = 2160.0, half = 1080.0, block = 120.0, cell = 3.0
     static let columns = 18, side = 41, tileBytes = 41 * 41 * 4
     static let maxCoordinate = 10_000_000.0
@@ -36,7 +37,13 @@ enum CityTileGrid {
     /// The physical street-distance grid is not a shader road material.
     static func streetDistance(_ x:Double,_ z:Double) throws -> Double {
         let p=try canonical(x,z)
-        guard scopeIDs.contains(p.id),abs(wrap(p.x+480))>=180 else {throw CityTileError.unavailableTile}
+        guard scopeIDs.contains(p.id) else {throw CityTileError.unavailableTile}
+        return try admittedStreetDistance(x,z,canonicalX:p.x)
+    }
+    /// Both sealed physical scopes have the same source street grid; the
+    /// separately authenticated window must prove ownership first.
+    fileprivate static func admittedStreetDistance(_ x:Double,_ z:Double,canonicalX:Double)throws->Double{
+        guard abs(wrap(canonicalX+480))>=180 else{throw CityTileError.unavailableTile}
         return min(abs(x-block*floor(x/block+0.5)),abs(z-block*floor(z/block+0.5)))
     }
     static func finite(_ x:Double,_ limit:ClosedRange<Double>) -> Bool { x.isFinite && limit.contains(x) }
@@ -240,8 +247,18 @@ struct CityTileSnapshot {
     }
 }
 
-/// Bounded, immutable archive. Source byte identity is checked by the
-/// deterministic exporter, not a purported cryptographic runtime signature.
+/// Historical schema1 remains the default. Schema2 is independently
+/// source-locked at runtime and explicitly scoped to the six real western
+/// tiles; no caller-provided digest or auto-detection is accepted.
+enum CityPhysicalArchiveScope:Equatable {
+    case legacyFour,qualifiedWest
+    fileprivate var ids:[Int]{self == .legacyFour ? CityTileGrid.scopeIDs:CityTileGrid.qualifiedWestIDs}
+    fileprivate var schema:Int{self == .legacyFour ? 1:2}
+    fileprivate var staticCount:Int{self == .legacyFour ? 38:45}
+    fileprivate var streetCount:Int{self == .legacyFour ? 159:236}
+}
+/// Bounded immutable archive. Legacy identity is checked by its deterministic
+/// exporter as before; the opt-in west archive also checks exact locked bytes.
 final class CityTileArchive {
     static let maxPayloadBytes = 256 * 1024
     private struct Wire: Decodable {
@@ -255,6 +272,7 @@ final class CityTileArchive {
     }
     let spawn:CityOrbitalSpawn
     let inputBytes:Int
+    let scope:CityPhysicalArchiveScope
     private let sealed:[Int:SealedCityTile]
     private let staticRecords:[Int:CityStaticCollider]
     private let streetRecords:[Int:CityStreetCollider]
@@ -263,7 +281,7 @@ final class CityTileArchive {
     var staticCount:Int {staticRecords.count}
     var streetCount:Int {streetRecords.count}
 
-    static func load(from url:URL)throws->CityTileArchive {
+    static func load(from url:URL,scope:CityPhysicalArchiveScope = .legacyFour)throws->CityTileArchive {
         let handle=try FileHandle(forReadingFrom:url)
         defer {try? handle.close()}
         var bytes=Data()
@@ -273,21 +291,26 @@ final class CityTileArchive {
             bytes.append(part)
         }
         guard bytes.count<=maxPayloadBytes else{throw CityTileError.invalidPayload}
-        return try CityTileArchive(data:bytes)
+        return try CityTileArchive(data:bytes,scope:scope)
     }
 
-    init(data:Data)throws {
+    init(data:Data,scope:CityPhysicalArchiveScope = .legacyFour)throws {
         guard !data.isEmpty,data.count<=Self.maxPayloadBytes else {throw CityTileError.invalidPayload}
+        if scope == .qualifiedWest {
+            // Exact source-derived physical projection, not the X18 data-
+            // only ring, a caller hash, a remote patch or an arbitrary tile.
+            guard data.count==129503,CityArchiveDigest.hex(data)=="f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8" else{throw CityTileError.unsupportedSource}
+        }
         let wire:Wire
         do {wire=try JSONDecoder().decode(Wire.self,from:data)}catch{throw CityTileError.invalidPayload}
-        guard wire.schema==1,wire.cityVersion==4,wire.sourceRevision==CityTileGrid.sourceRevision,
+        guard wire.schema==scope.schema,wire.cityVersion==4,wire.sourceRevision==CityTileGrid.sourceRevision,
               wire.sourceTree==CityTileGrid.sourceTree,wire.world==2160,wire.block==120,wire.cell==3,
               wire.xAxis=="east",wire.yAxis=="up",wire.zAxis=="south",wire.units=="metres",wire.heading=="clockwiseFromNorth",
               wire.totalChunks==324,wire.totalStatic==1369,wire.totalStreet==11310,
               wire.spawn==CityOrbitalSpawn(id:"orbital",x:0,z:127,heading:0) else {throw CityTileError.unsupportedSource}
-        guard wire.tiles.map(\.id)==CityTileGrid.scopeIDs,wire.staticRecords.count==38,wire.streetRecords.count==159,
-              CityTileGrid.exactOrder(wire.staticRecords.map(\.serial),limit:1369,maxCount:38),
-              CityTileGrid.exactOrder(wire.streetRecords.map(\.id),limit:11310,maxCount:159) else {throw CityTileError.invalidIdentity}
+        guard wire.tiles.map(\.id)==scope.ids,wire.staticRecords.count==scope.staticCount,wire.streetRecords.count==scope.streetCount,
+              CityTileGrid.exactOrder(wire.staticRecords.map(\.serial),limit:1369,maxCount:scope.staticCount),
+              CityTileGrid.exactOrder(wire.streetRecords.map(\.id),limit:11310,maxCount:scope.streetCount) else {throw CityTileError.invalidIdentity}
         for s in wire.staticRecords{try s.validate()}
         for s in wire.streetRecords{try s.validate()}
         var rawTiles=[Int:SealedCityTile]()
@@ -314,6 +337,10 @@ final class CityTileArchive {
                 abs(CityTileGrid.wrap($0.x-cx))<$0.w*0.5+65 &&
                 abs(CityTileGrid.wrap($0.z-cz))<$0.d*0.5+65
             }
+            // The western expansion has only ordinary source tower faces
+            // and existing known street shapes. No newly admitted deck,
+            // pool, raised route or special wall cohort is implied.
+            if [169,187].contains(t.id){guard nearby.allSatisfy({$0.kind=="tower" && !$0.requiresMouthSolver})else{throw CityTileError.invalidGeometry}}
             guard t.staticOwned==owned,t.staticNearby==nearby.map(\.serial),t.wallRows==Self.wallMask(nearby,cx,cz),
                   t.contactBins.count==36 else{throw CityTileError.invalidMembership}
             let ownSites=try wire.streetRecords.filter{try CityTileGrid.owner($0.x,$0.z)==t.id}.map(\.id)
@@ -324,7 +351,7 @@ final class CityTileArchive {
         }
         guard referencedStatic==Set(wire.staticRecords.map(\.serial)),
               referencedStreet==Set(wire.streetRecords.map(\.id)) else {throw CityTileError.invalidMembership}
-        for id in CityTileGrid.scopeIDs {
+        for id in scope.ids {
             let a=rawTiles[id]!
             if let b=rawTiles[id+1] {for j in 0..<41 {
                 guard a.word(j*41+40)==b.word(j*41) else{throw CityTileError.invalidSeam}
@@ -333,7 +360,7 @@ final class CityTileArchive {
                 guard a.word(40*41+i)==b.word(i) else{throw CityTileError.invalidSeam}
             }}
         }
-        spawn=wire.spawn;inputBytes=data.count;sealed=rawTiles
+        self.scope=scope;spawn=wire.spawn;inputBytes=data.count;sealed=rawTiles
         staticRecords=Dictionary(uniqueKeysWithValues:wire.staticRecords.map{($0.serial,$0)})
         streetRecords=Dictionary(uniqueKeysWithValues:wire.streetRecords.map{($0.id,$0)})
     }
@@ -400,7 +427,7 @@ struct CityTileWindow {
                     0.5*(baseHeight(x:x,z:z+1)-baseHeight(x:x,z:z-1)))
     }
     func streetDistance(x:Double,z:Double)throws->Double {
-        _=try local(x,z);return try CityTileGrid.streetDistance(x,z)
+        let (_,p)=try local(x,z);return try CityTileGrid.admittedStreetDistance(x,z,canonicalX:p.x)
     }
     func nearbyStaticIDs(x:Double,z:Double)throws->[Int] {let (t,_)=try local(x,z);return t.staticNearby}
     func wallCandidateIDs(x:Double,z:Double)throws->[Int]{let (t,p)=try local(x,z);return try t.staticWalls(p)}
@@ -445,7 +472,7 @@ final class CityTileCache {
     @discardableResult func admit(_ requested:[Int],lease candidate:CityTileLease)throws->CityTileWindow? {
         guard lease==candidate else{return nil}
         guard !requested.isEmpty,requested.count<=capacity,Set(requested).count==requested.count,
-              requested.allSatisfy({CityTileGrid.scopeIDs.contains($0)}) else{throw CityTileError.invalidWindow}
+              requested.allSatisfy({archive.scope.ids.contains($0)}) else{throw CityTileError.invalidWindow}
         let ids=requested.sorted()
         if let current,current.tileIDs==ids{return current}
         let revision=current?.revision ?? 0
@@ -473,5 +500,54 @@ final class CityTileCache {
         metrics.retired=overflow ? Int.max:total
         lease=nil;current=nil
         return true
+    }
+}
+
+/// Portable content-identity check for fixed source-locked data packs.
+/// SHA-256 per FIPS 180-4; no provider dependency, external tools, key,
+/// signature or trust in a caller-supplied digest. Test vectors + Node's
+/// independent source SHA-256 qualify the bounded reader. Never per tick.
+enum CityArchiveDigest {
+    private static let k:[UInt32]=[
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]
+    @inline(__always) private static func r(_ x:UInt32,_ n:UInt32)->UInt32{(x>>n)|(x<<(32-n))}
+    static func hex(_ data:Data)->String {
+        var h:[UInt32]=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]
+        var w=[UInt32](repeating:0,count:64)
+        func block(_ buf:UnsafeRawBufferPointer,_ off:Int){
+            for i in 0..<16{w[i]=UInt32(bigEndian:buf.loadUnaligned(fromByteOffset:off+i*4,as:UInt32.self))}
+            for i in 16..<64{
+                let a=w[i-15],b=w[i-2]
+                let s0=r(a,7)^r(a,18)^(a>>3),s1=r(b,17)^r(b,19)^(b>>10)
+                w[i]=w[i-16]&+s0&+w[i-7]&+s1
+            }
+            var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],v=h[7]
+            for i in 0..<64{
+                let s1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^((~e)&g)
+                let t1=v&+s1&+ch&+k[i]&+w[i]
+                let s0=r(a,2)^r(a,13)^r(a,22),maj=(a&b)^(a&c)^(b&c),t2=s0&+maj
+                v=g;g=f;f=e;e=d&+t1;d=c;c=b;b=a;a=t1&+t2
+            }
+            h[0]&+=a;h[1]&+=b;h[2]&+=c;h[3]&+=d;h[4]&+=e;h[5]&+=f;h[6]&+=g;h[7]&+=v
+        }
+        // Seal the content without copying the complete bounded archive.
+        data.withUnsafeBytes{buf in
+            let count=buf.count,full=count & ~63,tail=count-full
+            for i in stride(from:0,to:full,by:64){block(buf,i)}
+            var padding=[UInt8](repeating:0,count:tail<56 ? 64:128)
+            for i in 0..<tail{padding[i]=buf[full+i]}
+            padding[tail]=0x80
+            let bits=UInt64(count)&*8
+            for i in 0..<8{padding[padding.count-1-i]=UInt8(truncatingIfNeeded:bits>>UInt64(i*8))}
+            padding.withUnsafeBytes{last in for i in stride(from:0,to:last.count,by:64){block(last,i)}}
+        }
+        return h.map{String(format:"%08x",$0)}.joined()
     }
 }
