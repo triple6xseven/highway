@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "kind": "highway-city-practice-resource-package",
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "assetBase": "6deffe5917ed7935beb2472097ba144241709c3e",
+  "rootName": "CityPracticeAssets",
+  "payloadBytes": 5719139,
+  "files": [
+    {
+      "path": "world/HeliosOrbitalTiles.json",
+      "source": "native/ios/city-lab/world/fixtures/HeliosOrbitalTiles.json",
+      "bytes": 86421,
+      "sha256": "4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0"
+    },
+    {
+      "path": "world/PalmPlacements.json",
+      "source": "native/ios/city-lab/frame/fixtures/PalmPlacements.json",
+      "bytes": 12995,
+      "sha256": "9ad341764d00b652b0683c414a3f780ed967a5faf7f6342a1408cc791a0b924a"
+    },
+    {
+      "path": "terrain/TerrainManifest.json",
+      "source": "native/ios/city-lab/frame/terrain/fixtures/TerrainManifest.json",
+      "bytes": 9461,
+      "sha256": "7fbf3ea90ba635a4e00fc0503aa1dad2c77ebb733da18b4d76cebd83f7f45871"
+    },
+    {
+      "path": "terrain/TerrainVertices.bin",
+      "source": "native/ios/city-lab/frame/terrain/fixtures/TerrainVertices.bin",
+      "bytes": 63696,
+      "sha256": "aaf7b0e0832e2a1c53734023fd02383329104d042417a3b81e27a6b3b4b9381a"
+    },
+    {
+      "path": "terrain/TerrainIndices.bin",
+      "source": "native/ios/city-lab/frame/terrain/fixtures/TerrainIndices.bin",
+      "bytes": 4812,
+      "sha256": "2dde09e73a021b0407e6359390d7b91cfd2e5f8c1c17ac7383965283d42f087f"
+    },
+    {
+      "path": "terrain/TerrainVertex.glsl",
+      "source": "native/ios/city-lab/frame/terrain/fixtures/TerrainVertex.glsl",
+      "bytes": 1820,
+      "sha256": "f92a0e2dc10879917a6a993d65027287fa06ea006d097dc68241ea4639b65cf5"
+    },
+    {
+      "path": "terrain/TerrainFragment.glsl",
+      "source": "native/ios/city-lab/frame/terrain/fixtures/TerrainFragment.glsl",
+      "bytes": 28162,
+      "sha256": "122e6579da6b5916ec61925a127264346cc24ca43e945c4223b6e4d745b0201d"
+    },
+    {
+      "path": "city/foliage/palm-catalog.v1.json",
+      "source": "native/ios/renderer/assets/contract/palm-pack/palm-catalog.v1.json",
+      "bytes": 4376,
+      "sha256": "f8a99b422ab6b82dcae6b1fc10a8cb0a778652258e83b1d8fcbb89fadac2b8f9"
+    },
+    {
+      "path": "city/foliage/palm.native.bin",
+      "source": "native/ios/renderer/assets/contract/palm-pack/Palm.native.bin",
+      "bytes": 77316,
+      "sha256": "0346dca7d39af6d426dae872dcea8bd548ac73b3cf08467a009a84626b6b5d19"
+    },
+    {
+      "path": "textures/bendField.bin",
+      "sourceTexture": "bendField",
+      "bytes": 2880,
+      "sha256": "2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8"
+    },
+    {
+      "path": "textures/gardens.bin",
+      "sourceTexture": "gardens",
+      "bytes": 36864,
+      "sha256": "59790a051863bedef15a2a70223479bac5169ed77722017b94e3944d8c1adff0"
+    },
+    {
+      "path": "textures/rough.bin",
+      "sourceTexture": "rough",
+      "bytes": 1048576,
+      "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3"
+    },
+    {
+      "path": "textures/cityInk.bin",
+      "sourceTexture": "cityInk",
+      "bytes": 4194304,
+      "sha256": "9ca358007a06222b6d6d1a3042f94d54b0891b2420ce0ab94cf8b3cebc8dd227"
+    },
+    {
+      "path": "textures/tideMap.bin",
+      "sourceTexture": "tideMap",
+      "bytes": 147456,
+      "sha256": "50a4dddd69ce81eaa17fcd3c855b8c6f210fc46eaade0c4a9735efedd9401d06"
+    }
+  ]
+}
