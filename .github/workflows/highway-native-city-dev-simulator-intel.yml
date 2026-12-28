@@ -1,0 +1,103 @@
+name: Highway City Dev Simulator-compatible actual Apple SDK cross-build on Intel
+on:
+  push:
+    branches: [agent-x/ios-city-dev-simulator-presentation-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-dev-simulator-intel-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: ab7b1f6fbbef2caafec281920eb1f4b339f2e40b
+  REVIEWED_TREE: 5dd177a10ee106997a36436aaf5a6f128bd79846
+  NATIVE_TREE: ad8f519fe626e661baceab45d103a127816fa11f
+  WORKFLOW_FILE: .github/workflows/highway-native-city-dev-simulator-intel.yml
+  LAB: native/ios/city-lab/dev-app
+  GATE_SHA256: 53e5fb49f37ad2bfdf9a01e865bd730148c293ef3d453e47608f56ded875ccb3
+jobs:
+  actual-apple-sdk-crossbuild:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-dev-simulator-presentation-20261228'
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Require exact reviewed developer-only app and original source on actual Intel macOS with Apple cross-compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          test "$(node --version)" = v24.24.0
+          test "$(git rev-parse 9c9b6057e748332cb172de3b7a96a4158debb9c6:src)" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Assemble exact original resources and verify isolated target
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$LAB/Generated"
+          python3 native/ios/city-lab/package/prepare_city_assets.py prepare "$LAB/Generated/CityPracticeAssets"
+          python3 "$LAB/tests/verify-target.py" --assets "$LAB/Generated/CityPracticeAssets"
+          bash "$LAB/tests/verify-hud.sh"
+          bash "$LAB/tests/verify-evidence.sh"
+          python3 "$LAB/tests/verify-presentation-sdk-contract.py"
+      - name: Actual separate native City iPhoneOS product cross-build (unsigned, not a release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphoneos 2>&1 | tee "$RUNNER_TEMP/city-dev-iphoneos.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphoneos; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-iphoneos.log"
+      - name: Actual separate native City Simulator product cross-build (unsigned, no runtime claim)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/tests/verify-apple-build.sh" iphonesimulator 2>&1 | tee "$RUNNER_TEMP/city-dev-simulator.log"
+          grep -Fx 'CITY_DEV_ACTUAL_PRODUCT_PASS iphonesimulator; no runtime, frame parity, handset, release or IPA claim' "$RUNNER_TEMP/city-dev-simulator.log"
+          git diff --exit-code
+      - name: Compile real City XCUITest bundle (no simulator boot or runtime claim)
+        shell: bash
+        run: |
+          set -euo pipefail
+          derived="$RUNNER_TEMP/city-dev-ui-build"
+          xcodebuild -project "$LAB/HighwayCityDev.xcodeproj" -scheme HighwayCityDevUITests -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
+            CODE_SIGNING_ALLOWED=NO build-for-testing 2>&1 | tee "$RUNNER_TEMP/city-dev-ui-build.log"
+          xctest=$(find "$derived/Build/Products" -type d -name HighwayCityDevUITests.xctest -print -quit)
+          test -n "$xctest"
+          test -f "$xctest/HighwayCityDevUITests"
+          file "$xctest/HighwayCityDevUITests" | grep 'Mach-O'
+          echo 'CITY_DEV_ACTUAL_XCTEST_COMPILED not executed; no runtime or IPA claim'
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-dev-simulator-intel-sdk-logs-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-dev-iphoneos.log
+            ${{ runner.temp }}/city-dev-simulator.log
+            ${{ runner.temp }}/city-dev-ui-build.log
+          if-no-files-found: warn
+          retention-days: 7
