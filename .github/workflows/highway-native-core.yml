@@ -1,0 +1,33 @@
+name: Highway native core parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-core-*'
+    paths:
+      - 'native/ios/core/**'
+      - '.github/workflows/highway-native-core.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: highway-native-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Pinned physics component parity
+        run: sh native/ios/core/physics/tests/verify-physics.sh
+      - name: Typed garage tuning parity
+        run: sh native/ios/core/tuning/tests/verify-tuning.sh
+      - name: Ensure experimental modules are not linked to the native replay
+        run: python3 native/ios/tools/generate_project.py --check
