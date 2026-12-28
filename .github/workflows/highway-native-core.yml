@@ -9,6 +9,7 @@ on:
       - 'native/ios/core/**'
       - 'native/ios/network/crypto/**'
       - 'native/ios/platform/diagnostics/**'
+      - 'native/ios/platform/input/**'
       - '.github/workflows/highway-native-core.yml'
 
 permissions:
@@ -56,6 +57,18 @@ jobs:
       - name: Exact analytic Canyon road parity
         if: ${{ !cancelled() }}
         run: sh native/ios/core/physics/route/tests/verify-route.sh
+      - name: Cumulative grounded native vehicle parity
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/session/tests/verify-session.sh
+      - name: Exact grounded Canyon rail contacts
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/rail/tests/verify-rail.sh
+      - name: Landscape arrows, multi-touch and Gas Lock parity
+        if: ${{ !cancelled() }}
+        run: sh native/ios/platform/input/tests/verify-input.sh
+      - name: Grounded Canyon full practice and resolved rail parity
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/ride/tests/verify-ride.sh
       - name: Joint portable physics source type check (no app activation)
         if: ${{ !cancelled() }}
         run: |

@@ -28,7 +28,7 @@ def source_paths():
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
-                p.lower() in ("tests", "fixtures", "assets", "tools", "physics", "tuning", "crypto", "diagnostics") for p in rel.parts
+                p.lower() in ("tests", "fixtures", "assets", "tools", "physics", "tuning", "crypto", "diagnostics", "input") for p in rel.parts
             ):
                 result.append(rel.as_posix())
     return sorted(result)
