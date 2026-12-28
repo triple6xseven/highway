@@ -41,7 +41,7 @@ class PublicationTests(unittest.TestCase):
         self.package()
 
     def package(self, *, id=P.BUNDLE_ID, platform=2, minimum=P.MIN_IOS, missing=None,
-                extra=None, cpu=0x0100000C):
+                extra=None, cpu=0x0100000C, stamp=True, stamp_value=None):
         info = {
             "CFBundleIdentifier": id, "MinimumOSVersion": minimum,
             "CFBundleExecutable": "HighwayNative", "CFBundleSupportedPlatforms": ["iPhoneOS"],
@@ -50,6 +50,8 @@ class PublicationTests(unittest.TestCase):
                 "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"
             ],
         }
+        if stamp:
+            info["HighwayNativeSourceRevision"] = self.source if stamp_value is None else stamp_value
         macho = struct.pack("<8I", 0xFEEDFACF, cpu, 0, 2, 1, 24, 0, 0)
         macho += struct.pack("<6I", 0x32, 24, platform, 0x00100000, 0x00120000, 0)
         path = self.artifact / P.ARTIFACT
@@ -113,6 +115,15 @@ class PublicationTests(unittest.TestCase):
         self.rejected(producer_digest="a" * 64)
         (self.artifact / "source-revision.txt").write_text("f" * 40 + "\n")
         self.rejected()
+
+    def test_diagnostics_source_stamp_required_and_exact(self):
+        for mutation in ({"stamp": False}, {"stamp_value": "f" * 40}, {"stamp_value": "unknown"}):
+            with self.subTest(mutation=mutation):
+                self.package(**mutation)
+                self.rejected()
+        self.package()
+        manifest = self.prepare()
+        self.assertEqual(manifest["build"]["HighwayNativeSourceRevision"], self.source)
 
     def test_bad_package_never_changes_alias(self):
         for mutation in (

@@ -64,7 +64,11 @@ jobs:
           # New releases must include all native parity gates. Do not select
           # a weaker qualification via a dispatch option or silently skip a gate.
           for gate in native/ios/core/physics/crest/tests/verify-crest.sh \
-                      native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh; do
+                      native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh \
+                      native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh \
+                      native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh \
+                      native/ios/tools/stamp_native_source.py \
+                      native/ios/tools/test_stamp_native_source.py; do
             if ! git cat-file -e "$SOURCE_SHA:$gate"; then
               echo "Required native release gate missing: $gate" >&2
               exit 1
@@ -112,6 +116,13 @@ jobs:
           bash native/ios/core/physics/reverse/tests/verify-reverse.sh
       - name: Native optimized host crest/landing parity against pinned web oracle
         run: bash native/ios/core/physics/crest/tests/verify-crest.sh
+      - name: Native bounded diagnostic capture, input lifecycle and source stamping tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh
+          bash native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_stamp_native_source.py
       - name: Install pinned source dependencies for native scene oracle
         run: npm ci
       - name: Confirm macOS Metal compiler
@@ -172,7 +183,7 @@ jobs:
           python3 native/ios/tools/generate_project.py --restricted-practice --check
           python3 native/ios/tools/generate_project.py --practice-ui-tests --check
           xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
-      - name: Actual iPhone simulator touch and mode transitions (Release)
+      - name: Actual iPhone simulator touch, mode transitions and diagnostic export (Release)
         shell: bash
         run: |
           set -euo pipefail
@@ -186,15 +197,16 @@ jobs:
             -maximum-concurrent-test-simulator-destinations 1 CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/highway-practice-ui-build" \
             -resultBundlePath "$RUNNER_TEMP/PracticeUI.xcresult" \
-            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions test
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions \
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testNativeDiagnosticsStartsStopsAndExports test
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/PracticeUI.xcresult" > "$RUNNER_TEMP/PracticeUI-summary.json"
           python3 - "$RUNNER_TEMP/PracticeUI-summary.json" <<'PY'
           import json, sys
           with open(sys.argv[1]) as file:
               report = json.load(file)
-          # Fail closed if Xcode silently failed to discover or execute the one
-          # selected real-gesture test, or skipped/expected-failed it.
-          assert report["totalTestCount"] == report["passedTests"] == 1, report
+          # Fail closed unless BOTH exact selected real-gesture and diagnostic
+          # share UI tests executed and passed, with no silent skip.
+          assert report["totalTestCount"] == report["passedTests"] == 2, report
           assert report["failedTests"] == report["skippedTests"] == 0, report
           assert report.get("expectedFailures", 0) == 0, report
           PY
