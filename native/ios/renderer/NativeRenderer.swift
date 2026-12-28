@@ -44,7 +44,7 @@ private final class NativeRenderCompletion: @unchecked Sendable {
         if command.status == .completed {
             if !ready {
                 ready = true
-                log.notice("NATIVE_SLICE_FRAME_READY vehicle=\(vehicleID, privacy: .public)")
+                log.notice("NATIVE_SLICE_FRAME_READY vehicle=\(self.vehicleID, privacy: .public)")
             }
         } else if !warned {
             warned = true
