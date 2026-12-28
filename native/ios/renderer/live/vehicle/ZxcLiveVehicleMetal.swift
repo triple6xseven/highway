@@ -2,12 +2,16 @@ import Foundation
 import Metal
 import simd
 
-/// Three immutable, stack-sized uniform values derived from the exact same
+/// Immutable, stack-sized uniform values derived from the exact same
 /// admitted v2 scene token. Optical geometry is child of the sprung body, so
 /// its transform and optical cues are identical to the shell's.
 struct ZxcLiveVehiclePlan {
     let body: ZxcMaterialUniforms
     let wheels: ZxcMaterialUniforms
+    struct FrontWheelUniforms {
+        let left,right: ZxcMaterialUniforms
+    }
+    let steeredFront: FrontWheelUniforms?
     var optics: ZxcMaterialUniforms { body }
 }
 
@@ -22,11 +26,15 @@ final class ZxcLiveVehicleMetal {
     static let bodyIndices = 0..<45_948
     static let wheelIndices = 45_948..<56_796
     static let opticalIndices = 0..<4_392
+    static let frontLeftIndices = 45_948..<48_660
+    static let frontRightIndices = 48_660..<51_372
+    static let rearIndices = 51_372..<56_796
     static let bodyOffset = 0
     static let wheelOffset = 45_948 * MemoryLayout<UInt32>.stride
     static let opticalOffset = 0
     // Exact packed static buffers: no additional instance meshes, copies,
-    // target textures, or per-frame CPU geometry manipulation.
+    // target textures, or per-frame CPU geometry manipulation. Steered
+    // fronts are separate matrix draws in the same authenticated buffers.
     static let bufferPayloadBytes =
         ZxcMaterialResource.opaqueVertexCount * MemoryLayout<ZxcOpaqueVertex>.stride +
         ZxcMaterialResource.opaqueIndexCount * MemoryLayout<UInt32>.stride +
@@ -136,7 +144,16 @@ final class ZxcLiveVehicleMetal {
         if projection.requiresContactSupport {
             guard PassSuspensionData.profiles[asset.vehicle.id].cgHeight == ZxcNativeContactSupport.cgHeight,
                   mesh.opaqueVertices.count == ZxcNativeContactSupport.bodyCount + ZxcNativeContactSupport.wheelCount,
-                  mesh.opticalVertices.count == ZxcNativeContactSupport.opticsCount else {
+                  mesh.opticalVertices.count == ZxcNativeContactSupport.opticsCount,
+                  !projection.requiresSteeredWheels || (
+                      PassAssistData.profiles[asset.vehicle.id].lock == ZxcNativeWheelRack.sourceLock &&
+                      Self.frontLeftIndices.count == ZxcNativeWheelRack.indicesPerWheel &&
+                      Self.frontRightIndices.count == ZxcNativeWheelRack.indicesPerWheel &&
+                      Self.rearIndices.count == 2*ZxcNativeWheelRack.indicesPerWheel &&
+                      Self.frontLeftIndices.lowerBound == Self.wheelIndices.lowerBound &&
+                      Self.frontLeftIndices.upperBound == Self.frontRightIndices.lowerBound &&
+                      Self.frontRightIndices.upperBound == Self.rearIndices.lowerBound &&
+                      Self.rearIndices.upperBound == Self.wheelIndices.upperBound) else {
                 throw ZxcMaterialError.incompatible("contact support geometry identity")
             }
             func xyz(_ p:SIMD4<Float>)->SIMD3<Float> {SIMD3(p.x,p.y,p.z)}
@@ -144,9 +161,9 @@ final class ZxcLiveVehicleMetal {
             let wheels=mesh.opaqueVertices.dropFirst(ZxcNativeContactSupport.bodyCount).map{xyz($0.position)}
             let optics=mesh.opticalVertices.map{xyz($0.position)}
             // No second decoder, duplicate render buffers, re-upload, or
-            // per-frame geometry walk. Both maps use the exact positions
+            // per-frame geometry walk. All maps use the exact positions
             // that were just admitted into the actual material buffers.
-            try projection.installContactSupport(ZxcNativeContactSupport(body:body,optics:optics,wheels:wheels))
+            try projection.installContactSupport(ZxcNativeContactSupport(body:body,optics:optics,wheels:wheels,steeredWheels:projection.requiresSteeredWheels))
         }
     }
 
@@ -176,7 +193,21 @@ final class ZxcLiveVehicleMetal {
                                       eyeBrake: eyeBrake, paint: paint, rim: rim)
         let wheels = ZxcMaterialUniforms(viewProjection: pose.camera.viewProjection, model: pose.chassisModel,
                                         eyeBrake: eyeBrake, paint: paint, rim: rim)
-        return .init(body: body, wheels: wheels)
+        let steered: ZxcLiveVehiclePlan.FrontWheelUniforms?
+        if let rack=frame.wheelRack, rack.angle != 0 {
+            func matrix(_ t:ZxcNativeWheelTransform)->simd_float4x4 {
+                func f(_ v:SIMD3<Double>,_ w:Float)->SIMD4<Float> {SIMD4(Float(v.x),Float(v.y),Float(v.z),w)}
+                return pose.chassisModel * simd_float4x4(columns:(f(t.axes.right,0),f(t.axes.up,0),f(t.axes.back,0),f(t.translation,1)))
+            }
+            func uniform(_ t:ZxcNativeWheelTransform)->ZxcMaterialUniforms {
+                .init(viewProjection:pose.camera.viewProjection,model:matrix(t),eyeBrake:eyeBrake,paint:paint,rim:rim)
+            }
+            steered = .init(left:uniform(rack.left),right:uniform(rack.right))
+        } else {
+            // Preserve original exact neutral draw and shader input.
+            steered=nil
+        }
+        return .init(body:body,wheels:wheels,steeredFront:steered)
     }
 
     private func opaque(_ e: MTLRenderCommandEncoder, _ plan: ZxcLiveVehiclePlan) {
@@ -187,12 +218,23 @@ final class ZxcLiveVehicleMetal {
         e.setVertexBytes(&body, length: MemoryLayout<ZxcMaterialUniforms>.stride, index: 1)
         e.drawIndexedPrimitives(type: .triangle, indexCount: Self.bodyIndices.count, indexType: .uint32,
                                 indexBuffer: bodyAndWheelIndices, indexBufferOffset: Self.bodyOffset)
-        // Keep all four wheels in ONE contiguous source range at the
-        // ground-aligned chassis transform. No per-wheel allocation/draw.
-        var wheels = plan.wheels
-        e.setVertexBytes(&wheels, length: MemoryLayout<ZxcMaterialUniforms>.stride, index: 1)
-        e.drawIndexedPrimitives(type: .triangle, indexCount: Self.wheelIndices.count, indexType: .uint32,
-                                indexBuffer: bodyAndWheelIndices, indexBufferOffset: Self.wheelOffset)
+        // The two steered front wheels have independent source Ackermann
+        // matrices. The two neutral rears retain a single contiguous draw;
+        // zero-rack and non-opt-in paths retain the original one wheel draw.
+        // No new buffers, instance geometry, texture, shader or mesh upload.
+        func wheel(_ range:Range<Int>,_ uniform:ZxcMaterialUniforms) {
+            var u=uniform
+            e.setVertexBytes(&u,length:MemoryLayout<ZxcMaterialUniforms>.stride,index:1)
+            e.drawIndexedPrimitives(type:.triangle,indexCount:range.count,indexType:.uint32,
+                                    indexBuffer:bodyAndWheelIndices,indexBufferOffset:range.lowerBound*MemoryLayout<UInt32>.stride)
+        }
+        if let fronts=plan.steeredFront {
+            wheel(Self.frontLeftIndices,fronts.left)
+            wheel(Self.frontRightIndices,fronts.right)
+            wheel(Self.rearIndices,plan.wheels)
+        } else {
+            wheel(Self.wheelIndices,plan.wheels)
+        }
     }
 
     private func optical(_ e: MTLRenderCommandEncoder, _ plan: ZxcLiveVehiclePlan) {
