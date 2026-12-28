@@ -29,7 +29,14 @@ def project(m):
         typ = "folder.assetcatalog" if f.endswith(".xcassets") else ("text.json" if f.endswith(".json") else "folder")
         source(f,typ,rf)
     pro = add("product","PBXFileReference",explicitFileType="wrapper.application",includeInIndex=0,path="HighwayCityDev.app",sourceTree="BUILT_PRODUCTS_DIR")
-    products=add("products","PBXGroup",children=[pro],name="Products",sourceTree="<group>")
+    test_product=add("testProduct","PBXFileReference",explicitFileType="wrapper.cfbundle",includeInIndex=0,path="HighwayCityDevUITests.xctest",sourceTree="BUILT_PRODUCTS_DIR")
+    test_files=[]
+    for f in m["uiTests"]:
+        if f in m["swift"]:
+            test_files.append(add("uiBuild/"+f,"PBXBuildFile",fileRef=mark("file/"+f)))
+        else:
+            source(f,"sourcecode.swift",test_files)
+    products=add("products","PBXGroup",children=[pro,test_product],name="Products",sourceTree="<group>")
     main=add("mainGroup","PBXGroup",children=refs+[products],sourceTree="<group>")
     source_phase=add("sources","PBXSourcesBuildPhase",buildActionMask=2147483647,files=sf,runOnlyForDeploymentPostprocessing=0)
     res_phase=add("resources","PBXResourcesBuildPhase",buildActionMask=2147483647,files=rf,runOnlyForDeploymentPostprocessing=0)
@@ -40,7 +47,7 @@ def project(m):
         inputPaths=["$(SRCROOT)/../package/prepare_city_assets.py","$(SRCROOT)/../package/CityPracticeAssets.json","$(SRCROOT)/Generated/CityPracticeAssets"],
         name="Verify exact CityPracticeAssets",outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath="/bin/sh",
         shellScript='set -eu\n/usr/bin/env python3 "$SRCROOT/../package/prepare_city_assets.py" verify "$SRCROOT/Generated/CityPracticeAssets"\n')
-    pc=[];tc=[]
+    pc=[];tc=[];uc=[]
     for config in ["Debug","Release"]:
         pc.append(add("project/"+config, "XCBuildConfiguration", name=config, buildSettings={
             "SDKROOT":"iphoneos","SUPPORTED_PLATFORMS":"iphoneos iphonesimulator","IPHONEOS_DEPLOYMENT_TARGET":"16.0","SWIFT_VERSION":"5.0",
@@ -50,13 +57,26 @@ def project(m):
             "INFOPLIST_FILE":"Info.plist","TARGETED_DEVICE_FAMILY":"1","SUPPORTS_MACCATALYST":"NO","SKIP_INSTALL":"YES",
             "CODE_SIGN_STYLE":"Automatic","ASSETCATALOG_COMPILER_APPICON_NAME":"AppIcon",
             "SWIFT_ACTIVE_COMPILATION_CONDITIONS":"$(inherited) HIGHWAY_CITY_STAGE_METAL HIGHWAY_CITY_CHASE_VIEW"}))
+        uc.append(add("uiTarget/"+config,"XCBuildConfiguration",name=config,buildSettings={
+            "PRODUCT_BUNDLE_IDENTIFIER":"io.github.triple6xseven.highway.city-dev-lab.UITests","PRODUCT_NAME":"HighwayCityDevUITests",
+            "GENERATE_INFOPLIST_FILE":"YES","TARGETED_DEVICE_FAMILY":"1","TEST_TARGET_NAME":"HighwayCityDev",
+            "CODE_SIGN_STYLE":"Manual","CODE_SIGNING_REQUIRED":"NO","SWIFT_VERSION":"5.0","SWIFT_OPTIMIZATION_LEVEL":"-Onone",
+            "LD_RUNPATH_SEARCH_PATHS":"$(inherited) @executable_path/Frameworks @loader_path/Frameworks"}))
     pcid=add("projectConfigs","XCConfigurationList",buildConfigurations=pc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
     tcid=add("targetConfigs","XCConfigurationList",buildConfigurations=tc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
     target=add("target","PBXNativeTarget",buildConfigurationList=tcid,buildPhases=[verify,source_phase,frameworks,res_phase],buildRules=[],dependencies=[],
                name="HighwayCityDev",productName="HighwayCityDev",productReference=pro,productType="com.apple.product-type.application")
-    root=add("project","PBXProject",attributes={"LastSwiftUpdateCheck":"1600","LastUpgradeCheck":"1600"},buildConfigurationList=pcid,
+    uicid=add("uiConfigs","XCConfigurationList",buildConfigurations=uc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
+    ui_phases=[add("uiSources","PBXSourcesBuildPhase",buildActionMask=2147483647,files=test_files,runOnlyForDeploymentPostprocessing=0),
+               add("uiFrameworks","PBXFrameworksBuildPhase",buildActionMask=2147483647,files=[],runOnlyForDeploymentPostprocessing=0),
+               add("uiResources","PBXResourcesBuildPhase",buildActionMask=2147483647,files=[],runOnlyForDeploymentPostprocessing=0)]
+    targetProxy=add("uiAppProxy","PBXContainerItemProxy",containerPortal=mark("project"),proxyType=1,remoteGlobalIDString=target,remoteInfo="HighwayCityDev")
+    dependency=add("uiAppDependency","PBXTargetDependency",target=target,targetProxy=targetProxy)
+    ui=add("uiTarget","PBXNativeTarget",buildConfigurationList=uicid,buildPhases=ui_phases,buildRules=[],dependencies=[dependency],
+           name="HighwayCityDevUITests",productName="HighwayCityDevUITests",productReference=test_product,productType="com.apple.product-type.bundle.ui-testing")
+    root=add("project","PBXProject",attributes={"LastSwiftUpdateCheck":"1600","LastUpgradeCheck":"1600","TargetAttributes":{ui:{"TestTargetID":target}}},buildConfigurationList=pcid,
              compatibilityVersion="Xcode 14.0",developmentRegion="en",hasScannedForEncodings=0,knownRegions=["en","Base"],mainGroup=main,
-             productRefGroup=products,projectDirPath="",projectRoot="",targets=[target])
+             productRefGroup=products,projectDirPath="",projectRoot="",targets=[target,ui])
     def encode(val,depth=0):
         if isinstance(val,int): return str(val)
         if isinstance(val,str): return json.dumps(val)

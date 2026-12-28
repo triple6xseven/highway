@@ -60,7 +60,8 @@
     "city-lab/app/CityPracticeSurface.swift",
     "city-lab/app/CityPracticeStageAdapter.swift",
     "city-lab/dev-app/CityDevApplication.swift",
-    "city-lab/dev-app/CityDevController.swift"
+    "city-lab/dev-app/CityDevController.swift",
+    "city-lab/dev-app/CityDevRuntimeEvidence.swift"
   ],
   "metal": {
     "city-lab/frame/terrain/metal/CityStockTerrain.metal": "-fno-fast-math",
@@ -72,5 +73,9 @@
     "renderer/assets/materials/ZxcMobile.materials.json",
     "platform/assets/NativeAppIcon.xcassets",
     "city-lab/dev-app/Generated/CityPracticeAssets"
+  ],
+  "uiTests": [
+    "city-lab/dev-app/CityDevRuntimeEvidence.swift",
+    "city-lab/dev-app/tests/ui/HighwayCityDevUITests.swift"
   ]
 }

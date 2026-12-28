@@ -27,7 +27,7 @@ requests at game launch. Xcode verifies all 14 files before copying the folder i
 including the relative Palm binary. The original model, material sidecar and icon are
 referenced from existing native resources. The three original Metal sources are compiled
 into the candidate's default library; terrain and Palm require per-file
-`-fno-fast-math`. All 61 Swift files, three Metal files/flags and four resource
+`-fno-fast-math`. All 62 app Swift files, two UI-test Swift files, three Metal files/flags and four resource
 references are enumerated in `TargetInputs.json`. The unmodified production shader
 entry points are selected by each existing owner. `project.py` checks (or, with
 `--write`, regenerates) the static project; XcodeGen, CocoaPods and a new engine are
@@ -54,3 +54,43 @@ constructor explicitly forwards `.canonicalFourTileChase` into `CityPracticeStag
 the shared stage's legacy default is untouched. No release until the outstanding first
 full cold-frame readback discrepancy is understood and the real full-composite GPU,
 simulator input/layout/presentation/drain and physical handset gates pass.
+
+
+## Strict black-box runtime smoke (separate UI-test target)
+
+On a Mac with a real iPhone Simulator destination (not a synthetic host),
+after the product build checks and resource preparation above:
+
+    bash "$lab/tests/verify-evidence.sh"              # host/schema only
+    xcrun simctl list devices available
+    bash "$lab/tests/verify-runtime-ui.sh" '<iPhone Simulator UDID>' '/absolute/new-path/CityRuntime.xcresult'
+
+The **HighwayCityDevUITests** scheme is isolated from shipping, archives,
+and the app-only SDK gate. It runs one black-box test, without launch
+arguments, privileged APIs, synthetic dt, input injection, skipped tests or
+retries. xcresulttool must report exactly one passing test/zero failures
+and skips; inspect the retained JSON attachments.
+
+The observed paused renderer receipt comes from the actual installed owner,
+real layout and matching depth/drawable extent. It proves preparation, not
+presentation. The app records the actual first *submitted* ordinals 0–2,
+not the first three successful/warmed frames: command, stage, epoch, owner,
+view/material IDs, tick, immutable committed pose, terminal outcome and
+positive real presentedTime. Missing completion/presentation at any ordinal
+fails even if later frames succeed. An unsupported simulator's absent
+presentation time is unavailable/fail, never a fake timestamp or skip.
+
+The test compares exact matching neutral ticks across fresh process A,
+stock Restart (replacement GPU owner on the retained layer), and fresh
+process B (new layer/owner); later differing ticks are not retimed.
+Two physical coordinate presses, Gas then Right, must affect the real
+native fixed-tick boost/motion and steering. The sampled tick is the first
+observed committed batch endpoint, not necessarily the exact first tick
+inside that batch. Simultaneous disjoint two-finger holds are **not** claimed
+by this public XCUITest test. Home/activate must leave the stage frozen
+until explicit Resume with a new run and independent actual receipts.
+
+IDs prove which camera/view receipt the stage submitted but do not expose
+or establish camera matrix or pixel equality. The actual cold full-GPU
+readback parity gate remains mandatory and separate. No runtime test has
+been executed on Linux, and no new IPA/release is produced by these gates.
