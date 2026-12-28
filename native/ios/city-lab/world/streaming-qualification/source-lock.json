@@ -1,0 +1,232 @@
+{
+  "schema": 2,
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "oldFourSHA256": "4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0",
+  "packs": [
+    {
+      "pack": "heliosRing",
+      "ids": [
+        151,
+        152,
+        153,
+        154,
+        169,
+        170,
+        171,
+        172,
+        187,
+        188,
+        189,
+        190,
+        205,
+        206,
+        207,
+        208
+      ],
+      "bytes": 421901,
+      "sha256": "28eab4dcfacd70fea26863e26144062618d0d5db7a734a0f512d40d2828d57cb",
+      "heightBytes": 107584,
+      "staticRecords": 95,
+      "streetRecords": 620,
+      "poolIDs": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "rampIDs": [
+        4
+      ],
+      "tileRecords": [
+        {
+          "id": 151,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 64,
+          "heightSHA256": "6537f9e7e2047efbfe2eedd8188290602b9c875a8f3de40eb46535e9b8275485",
+          "metadataSHA256": "5250cf7b3b2a9f6697af14a8c3c54d184fdc89bafb20d94a37e8cd6261c7d70c"
+        },
+        {
+          "id": 152,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 65,
+          "heightSHA256": "e452e5c4fc1666c51f12ecacd61fa372c7fbd5d14c000505a5ab3692cb27c13c",
+          "metadataSHA256": "22fc0b0c6c5204e3c03be3ab6c44b11786a862f48b9afcac532bee3bfeb669fd"
+        },
+        {
+          "id": 153,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 66,
+          "heightSHA256": "4ee679494640d5111cbc718460157c6ff86fcd59d9d9ed304c09861a31da1150",
+          "metadataSHA256": "ce37d751ebb5eea3c9c75546a6f21b94bd296bb19bf5266d75f27bd9f7517027"
+        },
+        {
+          "id": 154,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 67,
+          "heightSHA256": "fdeb62c43b6143d6614a4ba74995329314a9a3f00c9f3c6514a2124eedb84e0e",
+          "metadataSHA256": "c3a3843e759dcfe6ec921db2718c040617042b2b4955c6b3910d440b968f1de9"
+        },
+        {
+          "id": 169,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 76,
+          "heightSHA256": "1471779662cf58d23e0651a5d5985a5390ae783679314f070a492d0b085ca35b",
+          "metadataSHA256": "8a274af08352eb67ca7ec7c737334deb2cf5a92a1f94bc145d3e6ba6c34f9b27"
+        },
+        {
+          "id": 170,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 77,
+          "heightSHA256": "8a173dd6a453d598690e8a7f33cafcc79609bd94934297311301dd5d284eef06",
+          "metadataSHA256": "70bf6275f054c944e7bf7ce102010b5ee46ef6fc593ae0e69d0eaf4359da4bfb"
+        },
+        {
+          "id": 171,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 78,
+          "heightSHA256": "8a6052775dfd35ce5f88c888373df02393caba598f484e45cd1232e943c232a1",
+          "metadataSHA256": "9e252ff8b3b283b8560280fc33ed8b53b6127e265b19e4884f13b37ffd91f694"
+        },
+        {
+          "id": 172,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 79,
+          "heightSHA256": "a242331e8188bec7906c52833c0e975880eb8a5c8b727b10bfa654b726641725",
+          "metadataSHA256": "993631c07b0db7f4dd4947dac0bea59e3f88a07742f8eb7e854a6150007f56b6"
+        },
+        {
+          "id": 187,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 88,
+          "heightSHA256": "183a0c3f6d3340cd066840b733577f5bbd62bc3ab0af6b7297edf0fca9fe4e2b",
+          "metadataSHA256": "b773df0df68cfd59e901e584cad15996f082f595048b4bd474d47dc6b2050bfa"
+        },
+        {
+          "id": 188,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 89,
+          "heightSHA256": "39764f9f01add09f8d98d22c7efef7423ddb231ccde24fc85b5bb3c73e14a4d2",
+          "metadataSHA256": "57cc8ea88cae840516b30b9a07515506cc0bb5cd39468c3b1f6ecc72334711a8"
+        },
+        {
+          "id": 189,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 90,
+          "heightSHA256": "c52c897ef9808801202bc68ee4c40ee440ca933427a0550b892bedb759aed496",
+          "metadataSHA256": "c9fc0dfddd7857516ac4771210436507ad832affd3a5bf91c57fa1c83a942ed5"
+        },
+        {
+          "id": 190,
+          "region": 4,
+          "district": "Helios Plaza",
+          "seed": 91,
+          "heightSHA256": "ac8c1e241edfe3ba95b46a4269b19fd4658f26ed9481f2ab262a140c483d3ed8",
+          "metadataSHA256": "fc68710350177586632e182bc61cdfeb5128ecd17dc00fcbbc64a9ef28760f94"
+        },
+        {
+          "id": 205,
+          "region": 7,
+          "district": "Helios Plaza",
+          "seed": 100,
+          "heightSHA256": "9e39f22a50a1b9f5e38c302ab9a961a66948af3fb3a105e9fdcbd3fd20282e53",
+          "metadataSHA256": "3f71fefddd470a92e08c3a27f7a0af4c6770b25d5d0926a69cfea8ca41c00da0"
+        },
+        {
+          "id": 206,
+          "region": 7,
+          "district": "Helios Plaza",
+          "seed": 101,
+          "heightSHA256": "101bb8fa1751404b521133443df07bdc29edded23f01f4c339f4a2d1d1eaa16a",
+          "metadataSHA256": "19752ffe32c8bfcd34d2ddb5fa1391d1cdedb61957fbd12b8655320d0e719e6d"
+        },
+        {
+          "id": 207,
+          "region": 7,
+          "district": "Helios Plaza",
+          "seed": 102,
+          "heightSHA256": "00b0354cdc6bd53cf58c95a1870c420da5c6b4ddf23aba6f2a68100532460272",
+          "metadataSHA256": "6cd0c2d15b06ea80c89949e531ebbeb287d63c1e58abfc25bc3362216df1dbf4"
+        },
+        {
+          "id": 208,
+          "region": 7,
+          "district": "Helios Plaza",
+          "seed": 103,
+          "heightSHA256": "c665e4e79d6c0982d2daad8c63de7e1ffb2951b7ecfeb6e963c4524cec717d28",
+          "metadataSHA256": "8593138380dfce4cf7b67ed7f0e96ceeeeebd82d190a0c9e64b90ba7a21759e2"
+        }
+      ],
+      "staticSHA256": "eae29b442498ce26447e673b3286c646dcbe718a16d4763ec85227c1d71d544e",
+      "streetSHA256": "42bbfd4d0feb0c25adcb6b6c481ef87af6564b041fe06e29321c99531109006e",
+      "poolSHA256": "9b70b15768094f0d587b84439ede87befe8d6bc6d788c539333ae7706eefa844",
+      "rampSHA256": "5172ec884bf1b5e96f1911caeb177ecdaa0cfd01f44b00bfefa4ea5a710419fe"
+    },
+    {
+      "pack": "torusSeam",
+      "ids": [
+        7,
+        162,
+        179,
+        313
+      ],
+      "bytes": 90576,
+      "sha256": "3abf32fb2dc582999313fb20bb347dc3ed6012b362f758568bea8ec472ebf1ac",
+      "heightBytes": 26896,
+      "staticRecords": 8,
+      "streetRecords": 137,
+      "poolIDs": [],
+      "rampIDs": [],
+      "tileRecords": [
+        {
+          "id": 7,
+          "region": 1,
+          "district": "Abyss Choir",
+          "seed": 151,
+          "heightSHA256": "007c800c0f8dc5fd14e85acc197798ebc08a6eeca2581a87d28241f41320636a",
+          "metadataSHA256": "41c7e8e0b395e78e20a019a45c7dc74ef3bc03026edb6e2780c6f6f01896867d"
+        },
+        {
+          "id": 162,
+          "region": 3,
+          "district": "Opal Garden",
+          "seed": 306,
+          "heightSHA256": "009e8f58ee92f2cc0b4860ba10de2896072799c163f486ed96bc99ea3f5daa66",
+          "metadataSHA256": "8314a5923a1af833edbb1bc5b6c3ae3b9b87b95e6ef00006af5139388980eb7e"
+        },
+        {
+          "id": 179,
+          "region": 5,
+          "district": "Little Giant Wood",
+          "seed": 323,
+          "heightSHA256": "009e8f58ee92f2cc0b4860ba10de2896072799c163f486ed96bc99ea3f5daa66",
+          "metadataSHA256": "7083f152782c40dce4533de629440103440732d70194115f55892eb227ad05d3"
+        },
+        {
+          "id": 313,
+          "region": 7,
+          "district": "Tape Beach",
+          "seed": 457,
+          "heightSHA256": "d9bd13cccae3f0515b0e7bcb8de2c106d4e28afcccc1eda5cfc3a6f3130d74d9",
+          "metadataSHA256": "df553c3c2e51dc635d269b82d1e33a8a8c91eaa95e2a9f6450c70acbaefa8994"
+        }
+      ],
+      "staticSHA256": "eabff8f9fefc0685926cee3f3597ec9f2b1243fd23247fe1ebf0d8ba2d59619e",
+      "streetSHA256": "acda4a42371919326df3c0c4ccc2fa830863e0b3b3ec8ba9211e647f29ddf25c",
+      "poolSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rampSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ]
+}
