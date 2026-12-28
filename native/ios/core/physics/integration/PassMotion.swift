@@ -181,7 +181,9 @@ struct PassMotion {
         p.vx = right * turnCos - forward * turnSin
         p.x += 0.5 * (vx + p.vx) * dt
         p.s += ds
-        p.heading = atan2(p.vx, p.v)
+        // Qualification experiment: reproduce the exact pinned Mac ARM64
+        // V8 heading calculation, without changing any other physical step.
+        p.heading = PinnedV8MacARM64Angles.atan2(p.vx, p.v)
         p.slip = motionWrap(p.yaw - p.heading)
         let endC = cos(p.yaw), endS = sin(p.yaw)
         p.longitudinal = p.v * endC + p.vx * endS

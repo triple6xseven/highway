@@ -1,0 +1,30 @@
+name: Highway native Mac angle heading parity experiment
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-angle-heading-experiment-20261228'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Confirm exact Mac ARM64 Node fixture host
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.platform+":"+process.arch+":"+process.version')" = darwin:arm64:v24.24.0
+      - name: All-nine source-seeded and cumulative diagnostic after heading-only change
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/ride/tests/diagnose-ride-precision.sh --all
+      - name: Original strict entire ride gate, unchanged comparator
+        if: ${{ !cancelled() }}
+        run: sh native/ios/core/physics/ride/tests/verify-ride.sh
+      - name: Do not activate experimental solver in replay app
+        if: ${{ !cancelled() }}
+        run: python3 native/ios/tools/generate_project.py --check

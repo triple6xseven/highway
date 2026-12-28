@@ -11,7 +11,7 @@ swiftc -O -swift-version 5 -parse-as-library \
     "$core/assists/PassAssists.swift" "$core/assists/PassAssistData.generated.swift" \
     "$core/tires/PassTires.swift" "$core/tires/StockPassTireData.generated.swift" \
     "$core/suspension/PassSuspension.swift" "$core/suspension/PassSuspensionData.generated.swift" \
-    "$core/integration/PassMotion.swift" "$core/integration/PassMotionData.generated.swift" \
+    "$core/math/PinnedV8Angles.swift" "$core/integration/PassMotion.swift" "$core/integration/PassMotionData.generated.swift" \
     "$core/route/CanyonPassRoute.swift" "$core/route/CanyonRouteData.generated.swift" \
     "$core/rail/CanyonRailContact.swift" "$core/rail/StockRailData.generated.swift" \
     "$core/session/GroundedPassSession.swift" "$core/session/PassSessionData.generated.swift" \
