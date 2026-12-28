@@ -5,31 +5,18 @@ import Foundation
 /// owns only how an authored body choice maps to one stable logical asset.
 /// No save mutation, fallback geometry, physics or resource allocation.
 enum NativeZxcFrontAssetBinding {
-    enum Failure: Error, Equatable { case unsupportedKey, unexpectedAsset }
-    enum Choice: Equatable { case stock, asset(String) }
+    typealias Failure = NativeZxcBodyAssetBinding.Failure
+    typealias Choice = NativeZxcBodyAssetBinding.Choice
 
     static func choice(for key: NativeBodyPartKey) throws -> Choice {
-        guard key.vehicleID == 31, key.slot == .front,
-              (0...NativeBodySlot.front.maximumPart).contains(key.part)
-        else { throw Failure.unsupportedKey }
-        if key.part == 0 { return .stock }
-        return .asset("vehicle.zxc-mobile.front.part-\(key.part)")
+        guard key.slot == .front else { throw Failure.unsupportedKey }
+        return try NativeZxcBodyAssetBinding.choice(for:key)
     }
 
-    /// Stock is absence of an additive front part, not an asset lookup.
-    /// The base car is independently owned. Missing/invalid choice is an
-    /// error, never a request to change the saved kit or silently use Stock.
     static func select(_ key: NativeBodyPartKey, from catalog: NativeAssetCatalog.Verified,
                        projectedPixels: Double) throws -> NativeAssetCatalog.LODSelection? {
-        guard case let .asset(id) = try choice(for: key) else { return nil }
-        let selection = try catalog.select(id, projectedPixels: projectedPixels)
-        guard selection.asset.id == id, selection.asset.assetClass == .vehicle,
-              selection.asset.legacyRegistryID == nil,
-              selection.asset.collision.mode == .none, selection.asset.collision.reference == nil,
-              selection.asset.deformation == .childTransforms,
-              selection.asset.pivots.contains(where: { $0.id == "root" && $0.position == [0,0,0] })
-        else { throw Failure.unexpectedAsset }
-        return selection
+        guard key.slot == .front else { throw Failure.unsupportedKey }
+        return try NativeZxcBodyAssetBinding.selectAccessory(key,from:catalog,projectedPixels:projectedPixels)
     }
 
     static func nativeLOD(_ key: NativeBodyPartKey, from catalog: NativeAssetCatalog.Verified,

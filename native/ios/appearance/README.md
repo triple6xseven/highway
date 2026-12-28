@@ -54,26 +54,32 @@ synthetic LOD/asset mappings preserve identity, not visual parity. Source
 input is JSON-only and explicitly capped at 128 KiB per subdocument, with
 malformed/oversized input refusing rather than overwriting local state.
 
-## Actual ZXC front authoring pack (inactive)
+
+## Actual ZXC body authoring pack (inactive)
 
 The current source car (registry 31) is exported through its actual
-`makeCar/customize` path. All five non-stock front options (Chin, Blade,
-Attack, Signature and Workshop) preserve the entire original stock mesh
-prefix and append only original source triangles. They retain exact
-positions, float-decoded normals, original finish coefficients and index
-winding across GLTFExporter/GLTFLoader round trips. The custom `_FINISH`
-attribute preserves game material parameters; a generic viewer cannot
-reproduce the legacy finish shader. No invented PBR or replacement model.
-The two pack revisions A/B change vertex ordering and indices, **not the
-art or LOD quality**; their bytes differ while every indexed triangle and
-attribute is identical. They test payload replacement, not richer graphics.
+`makeCar/customize` path. All 28 authored slot choices (including five stock
+choices and explicit Wing None) are mapped. The 22 new accessory meshes use
+only original source triangles. All 5,400 valid combined kits are proved
+against actual source geometry, using the exact oriented triangle multiset
+including duplicate counts. Stock vertex prefix is unchanged, and stock
+indices are unchanged except the exact authored factory-wing cuts.
+
+The GLTFExporter/GLTFLoader round trip preserves exact source positions,
+float-decoded normals, original finish coefficients and index winding.
+The custom `_FINISH` carries game material parameters; a generic viewer
+cannot reproduce the legacy finish shader. No invented PBR or replacement
+model. Two pack revisions A/B change vertex ordering and indices, **not the
+art or LOD quality**; bytes differ while every indexed triangle/attribute
+is identical. The initial five front GLBs remain byte-identical.
 
 The binding uses the existing catalog v1 from exact commit
 `173cf8cc876df05af116f2e11d14b7c6a3e4f092` (both Swift and manifest hash
 pinned). No copy of the catalog source or new format registry is maintained
-here. An additive front part ID is
-`vehicle.zxc-mobile.front.part-<authored number>`, with no legacy registry
-ID or collider. Stock selects no additive asset. Current catalog names
+here. An additive part ID is
+`vehicle.zxc-mobile.<slot>.part-<authored number>`, with no legacy registry
+ID or collider. Stock selects no additive asset; Wing None explicitly
+removes factory wing without adding any geometry. Current catalog names
 its GLB format `blender-glb-v2`; these files are generated game-bake GLB
 authoring inputs, not Blender-created models. The existing base geometry
 and sidecar remain byte-identical with the same independent physics
@@ -88,14 +94,26 @@ sh native/ios/appearance/tests/verify-zxc-front.sh
 
 Actual Mac CI stages both complete catalogs and verifies all files via
 CryptoKit, tests logical asset missing, file missing, byte tampering,
-invalid collider authority, unsupported slots and native import refusal.
-It keeps Stock/undo and saved names unchanged through both resource
-revisions. Workflow output `ashley-zxc-front-authoring-only` contains
-the ten source GLBs, two catalog descriptors and receipt, **not** the
-already-existing base/islands files, a runtime package, a Metal mesh,
-or an IPA. For a full staged catalog use the original assets at their
-catalog package paths. Next: integrate the asset owner's real native
-packed decoder and material pipeline; qualify visual output and body
-attachments separately. Wings require stock-index removal semantics;
-arches require existing visual wheel stance semantics. Do not silently
-treat either as a front-style additive attachment.
+invalid collider authority, unsupported slots, changed base revision and
+native import refusal. The full assembly plan verifies all 5,400 kits in
+both packs; 5,594,040 source accessory triangles per revision. The independent
+source exporter proves the factory wing's two exact half-open ranges in
+the original stock opaque body index buffer: 12198..<12372 and
+25956..<26130 (116 triangles). It maps all 45,948 native body indices to
+actual source positions, after source glyph/degenerate removal. The Swift
+plan admits those ranges only for the exact certified base SHA; future
+base revisions need their own qualified range witness. Arches retain the
+original visual wheel-X stance offsets 0/0.028/0.067/0.073/0.067 metres,
+checked against all four actual source instance transforms at rest. This
+is not a new physics wheel-track setting; dynamic steering remains owned
+by the existing renderer/physics integration.
+
+Stock/undo and saved names stay unchanged through both resource revisions.
+Workflow output `ashley-zxc-body-authoring-only` contains 44 source GLBs,
+two catalog descriptors and receipt, **not** the already-existing
+base/islands files, a runtime package, a Metal mesh, or an IPA.
+For a full staged catalog use the original assets at their catalog package
+paths. Next: integrate the asset owner's real native packed decoder and
+material pipeline; qualify actual visual output, wing index suppression and
+visual wheel transformations in Metal. No renderer, Garage UI, or device
+acceptance is implied by these host tests.

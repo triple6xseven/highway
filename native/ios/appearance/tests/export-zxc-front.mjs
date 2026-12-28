@@ -10,7 +10,7 @@ import * as T from 'three'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {makeCar} from '../../../../src/cars.js'
-import {fitPart,partAt} from '../../../../src/body-kit.js'
+import {fitPart,partAt,kitValue} from '../../../../src/body-kit.js'
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../../..')
 const output=resolve(process.argv[2]), seed=JSON.parse(readFileSync(process.argv[3]))
@@ -22,7 +22,7 @@ assert.equal(sha(readFileSync(join(root,'package-lock.json'))),'d56ae584a1dfb1f7
 assert.equal(T.REVISION,'187')
 assert.equal(seed.assets.find(a=>a.id==='vehicle.zxc-mobile').legacyRegistryID,31)
 assert.equal(seed.assets.find(a=>a.id==='vehicle.zxc-mobile').source.revision,pin)
-const inputs=['src/cars.js','src/body-kit.js','src/body-front.js','src/body-kit-code.js','src/tidal-aero.js','package-lock.json'].map(path=>{
+const inputs=['src/cars.js','src/body-kit.js','src/body-front.js','src/body-kit-code.js','src/tidal-aero.js','src/coachwork-sills.js','src/body-arches.js','src/body-rear.js','src/coachwork-wing.js','package-lock.json'].map(path=>{
   const bytes=readFileSync(join(root,path))
   return {path,sha256:sha(bytes),bytes:bytes.length}
 })
@@ -35,35 +35,103 @@ const arr=(attr,i)=>Array.from({length:attr.itemSize},(_,c)=>Math.fround(attr.ge
 const body=car=>car.children[0].children[0].geometry
 const car=makeCar(0xc2cbd8,'hero',31,{},true)
 const stock=body(car), baseV=stock.attributes.position.count,baseI=stock.index.count
-const rows=[]
+const slots=['front','skirts','arches','rear','wing'],max=[5,4,4,5,5]
+const rows=[],choices=[]
+const expectedCuts=[12312,12486,26184,26358]
+assert.deepEqual(stock.userData.wingCuts,expectedCuts)
+const keptStock=Array.from(stock.index.array).filter((_,i)=>!expectedCuts.some((a,j)=>j%2===0&&i>=a&&i<expectedCuts[j+1]))
+const stockWithoutWing=new stock.index.array.constructor(keptStock)
+const goldenBytes=readFileSync(join(root,'native/ios/renderer/assets/ZxcMobile.json'))
+const golden=JSON.parse(goldenBytes)
+const baseArtifact=seed.artifacts.find(a=>a.id==='zxc.base')
+assert.equal(sha(goldenBytes),baseArtifact.sha256)
+car.userData.drive(0,0,0,0,0,0);car.updateMatrixWorld(true)
+const mesh=car.children[0].children[0]
+const packedCuts=[], sourcePosition=stock.attributes.position,finish=stock.attributes.finish
+let packedIndex=0,omitted=0
+for(let i=0;i<baseI;i+=3){
+  const tri=[0,1,2].map(j=>stock.index.getX(i+j))
+  const tags=tri.map(k=>finish.getW(k)),points=tri.map(k=>new T.Vector3().fromBufferAttribute(sourcePosition,k).applyMatrix4(mesh.matrixWorld))
+  const degenerate=points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).lengthSq()===0
+  if(tags.every(t=>t===4)||degenerate){omitted++;continue}
+  assert(!tags.includes(4))
+  for(let j=0;j<3;j++)assert.deepEqual(golden.vertices[golden.indices[packedIndex+j]].slice(0,3),points[j].toArray().map(Math.fround),'native stock body map')
+  if(expectedCuts.some((a,j)=>j%2===0&&i>=a&&i<expectedCuts[j+1])){
+    if(packedCuts.length&&packedCuts.at(-1)===packedIndex)packedCuts[packedCuts.length-1]+=3
+    else packedCuts.push(packedIndex,packedIndex+3)
+  }
+  packedIndex+=3
+}
+assert.equal(packedIndex,45948);assert.equal(omitted,96)
+assert.deepEqual(packedCuts,[12198,12372,25956,26130])
+const wheels=[]
+car.traverse(o=>{if(o.isInstancedMesh&&o.geometry.attributes.finish)wheels.push(o)})
+assert.equal(wheels.length,1);assert.equal(wheels[0].count,4)
+const matrix=new T.Matrix4()
+const wheelMatrices=()=>Array.from({length:4},(_,i)=>{wheels[0].getMatrixAt(i,matrix);return matrix.toArray()})
+const wheelStock=wheelMatrices()
+const stance=[0,.028,.067,.073,.067]
+const localTuple=(g,i)=>[...arr(g.attributes.position,i),...arr(g.attributes.normal,i),...arr(g.attributes.finish,i)]
+function snapshot(code){
+  car.userData.customize(0xc2cbd8,false,0xffffff,'',code)
+  const actual=body(car),wing=partAt(code,4),arch=partAt(code,2)
+  for(const attr of ['position','normal','finish']){
+    const a=actual.attributes[attr].array,b=stock.attributes[attr].array
+    assert.deepEqual(a.subarray(0,b.length),b)
+  }
+  const prefix=wing===0?stock.index.array:stockWithoutWing
+  assert.deepEqual(actual.index.array.subarray(0,prefix.length),prefix)
+  const count=actual.attributes.position.count-baseV
+  const ix=Array.from(actual.index.array.subarray(prefix.length),v=>v-baseV)
+  assert(count>=0&&count<10000&&ix.length%3===0&&ix.every(v=>v>=0&&v<count))
+  const tuples=Array.from({length:count},(_,i)=>localTuple(actual,baseV+i))
+  // Wheels shift visually only. Original steer/spin zero transforms remain
+  // otherwise identical; the runtime steering solver remains integrator-owned.
+  const observed=wheelMatrices(),offset=stance[arch]
+  const expected=wheelStock.map((m,i)=>m.map((v,k)=>k===12?Math.fround((i<2?.849:.87)+offset)*(i%2===0?-1:1):v))
+  assert.deepEqual(observed,expected,'wheel visual stance '+code)
+  return {tuples,ix,observed}
+}
+const tupleIDs=new Map()
+function ids(tuples,allowNew){
+  return tuples.map(t=>{const key=t.join(',');let id=tupleIDs.get(key);if(id===undefined){
+    assert(allowNew,'unexpected source tuple');id=tupleIDs.size;tupleIDs.set(key,id)
+  }return id})
+}
+const faces=(tuples,ix,allowNew)=>{const a=ids(tuples,allowNew),f=[];for(let i=0;i<ix.length;i+=3)f.push(a[ix[i]]+','+a[ix[i+1]]+','+a[ix[i+2]]);return f}
+const faceByChoice=new Map()
+let compositions=0,triangles=0
 try {
-  for(let part=1;part<=5;part++){
-    const code=fitPart(0,0,part)
-    assert.equal(partAt(code,0),part)
-    car.userData.customize(0xc2cbd8,false,0xffffff,'',code)
-    const actual=body(car)
-    // Original front application only appends; prove the complete stock
-    // vertex/index prefix did not change. Never derive geometry from a box.
-    for(const attr of ['position','normal','finish']){
-      const a=actual.attributes[attr].array,b=stock.attributes[attr].array
-      assert.deepEqual(a.subarray(0,b.length),b)
-    }
-    assert.deepEqual(actual.index.array.subarray(0,baseI),stock.index.array)
-    const count=actual.attributes.position.count-baseV
-    const ix=Array.from(actual.index.array.subarray(baseI),v=>v-baseV)
-    assert(count>0&&count<3000&&ix.length>0&&ix.length%3===0&&ix.every(v=>v>=0&&v<count))
-    const tuples=Array.from({length:count},(_,i)=>[
-      ...arr(actual.attributes.position,baseV+i),...arr(actual.attributes.normal,baseV+i),...arr(actual.attributes.finish,baseV+i)
-    ])
-    assert(tuples.flat().every(Number.isFinite))
+  assert.deepEqual(snapshot(0).observed,wheelStock)
+  for(let slot=0;slot<5;slot++)for(let part=0;part<=max[slot];part++){
+    const code=fitPart(0,slot,part)
+    assert.equal(partAt(code,slot),part)
+    const {tuples,ix,observed}=snapshot(code)
+    const slotName=slots[slot],id=tuples.length?'vehicle.zxc-mobile.'+slotName+'.part-'+part:null
+    choices.push({slot,part,code,assetID:id,removeFactoryWing:slot===4&&part!==0,wheelXMetres:observed.map(m=>m[12])})
+    faceByChoice.set(slot+':'+part,faces(tuples,ix,true))
+    if(!id){assert.equal(ix.length,0);assert(part===0||slot===4&&part===1);continue}
+    assert(tuples.flat().every(Number.isFinite)&&ix.length>0&&tuples.length<3000)
     const bounds={min:[0,1,2].map(k=>Math.min(...tuples.map(t=>t[k]))),max:[0,1,2].map(k=>Math.max(...tuples.map(t=>t[k])))}
-    assert.deepEqual(bounds.min[2]<-1.8,true)
-    rows.push({part,code,tuples,ix,bounds})
+    rows.push({slot,slotName,part,code,tuples,ix,bounds})
+  }
+  // Exhaustive original composition, not a synthetic product assumption:
+  // every authored source kit must equal the multiset of independently
+  // exported triangles (preserve winding and duplicate counts), with the
+  // correct untouched/removed stock prefix and real visual wheel placement.
+  for(let raw=0;raw<0x100000;raw++)if(kitValue(raw)===raw){
+    const {tuples,ix}=snapshot(raw)
+    const expected=slots.flatMap((_,slot)=>faceByChoice.get(slot+':'+partAt(raw,slot))).sort()
+    const actual=faces(tuples,ix,false).sort()
+    assert.deepEqual(actual,expected,'composed body '+raw)
+    compositions++;triangles+=actual.length
   }
   car.userData.customize(0xc2cbd8,false,0xffffff,'',0)
   assert.equal(body(car),stock)
 } finally {car.userData.release()}
-assert.equal(new Set(rows.map(r=>sha(JSON.stringify([r.tuples,r.ix])))).size,5)
+assert.equal(compositions,5400)
+assert.equal(choices.length,28);assert.equal(rows.length,22)
+assert.equal(new Set(rows.map(r=>sha(JSON.stringify([r.tuples,r.ix])))).size,22)
 const summary=[]
 for(const version of ['a','b']){
   const catalog=structuredClone(seed),dir=join(output,version)
@@ -74,7 +142,7 @@ for(const version of ['a','b']){
     mkdirSync(dirname(to),{recursive:true});copyFileSync(from,to)
   }
   for(const r of rows){
-    const id='vehicle.zxc-mobile.front.part-'+r.part,selector='front-part-'+r.part
+    const id='vehicle.zxc-mobile.'+r.slotName+'.part-'+r.part,selector=r.slotName+'-part-'+r.part
     const order=r.tuples.map((_,i)=>version==='a'?i:r.tuples.length-1-i)
     const remap=new Map(order.map((i,j)=>[i,j]))
     const tuples=order.map(i=>r.tuples[i]),indices=r.ix.map(i=>remap.get(i))
@@ -96,17 +164,17 @@ for(const version of ['a','b']){
     // same original triangles, even when vertex order changes completely.
     assert.deepEqual(recovered,tuples)
     assert.deepEqual(indices.map(i=>recovered[i]),r.ix.map(i=>r.tuples[i]))
-    const path='vehicles/zxc-mobile/front/part-'+r.part+'.glb',out=join(dir,path)
+    const path='vehicles/zxc-mobile/'+r.slotName+'/part-'+r.part+'.glb',out=join(dir,path)
     mkdirSync(dirname(out),{recursive:true});writeFileSync(out,Buffer.from(glb))
-    const artifact={id:'zxc.front.part-'+r.part,originPath:path,packagePath:path,format:'blender-glb-v2',sha256:sha(Buffer.from(glb)),bytes:glb.byteLength}
+    const artifact={id:'zxc.'+r.slotName+'.part-'+r.part,originPath:path,packagePath:path,format:'blender-glb-v2',sha256:sha(Buffer.from(glb)),bytes:glb.byteLength}
     catalog.artifacts.push(artifact)
-    const m={id:'front',selector,materialId:'legacy-finish',meshContract:'gltf-node-import-v2',artifactIds:[artifact.id],vertexCount:tuples.length,indexCount:indices.length,vertexStrideBytes:40,indexBytes:2,estimateBasis:'source-decoded',attributes:['position-f32x3','normal-f32x3','finish-f32x4'],restBounds:r.bounds}
+    const m={id:r.slotName,selector,materialId:'legacy-finish',meshContract:'gltf-node-import-v2',artifactIds:[artifact.id],vertexCount:tuples.length,indexCount:indices.length,vertexStrideBytes:40,indexBytes:2,estimateBasis:'source-decoded',attributes:['position-f32x3','normal-f32x3','finish-f32x4'],restBounds:r.bounds}
     catalog.assets.push({id,assetClass:'vehicle',source:{kind:'game-bake',revision:pin,inputs,receipts:[]},deformation:'child-transforms',restBounds:r.bounds,pivots:[{id:'root',position:[0,0,0]}],collision:{mode:'none'},materials:[{id:'legacy-finish',model:'legacy-analytic',alphaMode:'opaque',doubleSided:true,shaderContract:'zxc.dry.opaque',textureBindings:[]}],textures:[],lods:[{id:'authored',minProjectedPixels:0,restBounds:r.bounds,meshes:[m],textureIds:[],budget:{geometryBytes:m.vertexCount*40+m.indexCount*2,textureBytes:0}}]})
-    summary.push({version,part:r.part,code:r.code,id,vertices:m.vertexCount,triangles:m.indexCount/3,sha256:artifact.sha256,bytes:artifact.bytes})
+    summary.push({version,slot:r.slot,part:r.part,code:r.code,id,vertices:m.vertexCount,triangles:m.indexCount/3,sha256:artifact.sha256,bytes:artifact.bytes})
     g.dispose();material.dispose();decoded.dispose()
   }
   writeFileSync(join(dir,'catalog.json'),JSON.stringify(catalog,null,2)+'\n')
 }
-for(let i=0;i<5;i++)assert.notEqual(summary[i].sha256,summary[i+5].sha256)
-writeFileSync(join(output,'receipt.json'),JSON.stringify({sourceRevision:pin,sourceTree:tree,sourceInputs:inputs,rows:summary},null,2)+'\n')
-console.log('ZXC_FRONT_SOURCE_PASS',JSON.stringify(summary))
+for(let i=0;i<rows.length;i++)assert.notEqual(summary[i].sha256,summary[i+rows.length].sha256)
+writeFileSync(join(output,'receipt.json'),JSON.stringify({sourceRevision:pin,sourceTree:tree,sourceInputs:inputs,baseSHA256:baseArtifact.sha256,sourceWingCuts:expectedCuts,packedWingCuts:packedCuts,packedBodyIndexCount:packedIndex,choices,compositions,triangles,rows:summary},null,2)+'\n')
+console.log('ZXC_BODY_SOURCE_PASS',JSON.stringify({choices:choices.length,meshes:rows.length,versions:2,compositions,triangles,packedWingCuts:packedCuts,bytes:summary.reduce((n,r)=>n+r.bytes,0)}))
