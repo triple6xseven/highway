@@ -863,7 +863,10 @@ private final class StageController: UIViewController {
         sheet.addAction(UIAlertAction(title:"Export local logs",style:.default) { [weak self] _ in
             self?.exportDiagnostics()
         })
-        sheet.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        // Popover action sheets may omit a .cancel action (including
+        // landscape iPhone). Keep an ordinary visible dismissal action;
+        // selecting it changes neither capture nor paused driving state.
+        sheet.addAction(UIAlertAction(title:"Done",style:.default))
         sheet.popoverPresentationController?.sourceView=diagnosticsButton
         sheet.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
         host.present(sheet,animated:true)
