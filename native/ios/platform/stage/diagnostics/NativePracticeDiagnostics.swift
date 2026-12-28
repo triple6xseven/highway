@@ -412,7 +412,29 @@ enum NativePracticeShareGate {
         guard attached,foreground,!transitioning,modal == .none else { return .wait }
         return .present
     }
-    static func confirmed(completed:Bool,identity:Bool,attached:Bool,visible:Bool,stable:Bool)->Bool {
-        completed && identity && attached && visible && stable
+    static func owns(_ owner:UUID,current:UUID?,closing:Bool)->Bool {
+        !closing && current==owner
+    }
+    static func confirmed(ownerCurrent:Bool,hostOwned:Bool,completed:Bool,identity:Bool,attached:Bool,visible:Bool,stable:Bool)->Bool {
+        ownerCurrent && hostOwned && completed && identity && attached && visible && stable
+    }
+}
+
+
+/// Separate private path for each explicit export. UIKit may retain a URL
+/// from a retired controller; a new export must not replace that file, and
+/// stale owner completion must never delete the new one. The displayed file
+/// name is unchanged; the random directory is not serialized into the JSON.
+struct NativePracticeExportFile {
+    let owner:UUID
+    let directory,file:URL
+    init(root:URL,owner:UUID) {
+        self.owner=owner
+        directory=root.appendingPathComponent("HighwayNativeExport-"+owner.uuidString,isDirectory:true)
+        file=directory.appendingPathComponent("Highway-Native-Logs.json")
+    }
+    func cleanupDirectory(current:UUID?,closing:Bool,confirmed:Bool)->URL? {
+        guard confirmed,NativePracticeShareGate.owns(owner,current:current,closing:closing) else { return nil }
+        return directory
     }
 }
