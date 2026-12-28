@@ -1,0 +1,33 @@
+name: Ashley native cosmetic selection parity
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/**'
+      - '.github/workflows/highway-ashley-appearance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-appearance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host-parity:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Existing projects are unchanged
+        run: |
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          python3 native/ios/tools/generate_project.py --practice-ui-tests --check
+      - name: Current original garage regression tests
+        run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js
+      - name: Compile and run native cosmetic contract against actual original JS
+        run: sh native/ios/appearance/tests/verify-appearance.sh
