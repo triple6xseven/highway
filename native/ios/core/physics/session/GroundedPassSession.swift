@@ -207,6 +207,43 @@ struct GroundedPassSession {
               f.front.limit >= 0, f.rear.limit >= 0 else { throw GroundedPassError.invalidState }
     }
 
+    /// The original solo driveCourse kinematic reverse branch returns before
+    /// stepVehicle/passCrest. Forward wheel/spring/gear memories must survive
+    /// intact for the first ordinary tick after backing. The outer ride still
+    /// applies arrival curvature/rail contact and commits the same fixed tick.
+    mutating func stepPracticeBacking(speed: Double, steer: Double, curvature: Double) throws {
+        guard configuration.practice, configuration.resolvedRailHistory,
+              configuration.handling == .sport, vehicleID == 31 else { throw GroundedPassError.unsupportedMode }
+        try validateIdentityAndGround(state)
+        let p = state.motion
+        guard speed.isFinite, speed > 0, speed <= 5, sessionRange(steer, -1...1),
+              sessionRange(curvature, -0.1...0.1), p.s.isFinite, p.s > 0,
+              p.x.isFinite, p.yaw.isFinite else { throw GroundedPassError.invalidContext }
+        let ds = -speed * TickClock.stepSeconds
+        let turn = ds * (tan(0.5 * steer) / 2.65 - curvature)
+        let yaw = min(0.95, max(-0.95, p.yaw + turn))
+        let advance = ds * cos(yaw)
+        var next = state
+        if -advance >= p.s {
+            // Clip the projected station displacement, not the tyre's path.
+            let fraction = p.s / -advance
+            next.motion.x += ds * sin(yaw) * fraction
+            next.motion.yaw = min(0.95, max(-0.95, p.yaw + turn * fraction))
+            next.motion.s = 0
+        } else {
+            next.motion.yaw = yaw
+            next.motion.x += ds * sin(yaw)
+            next.motion.s += advance
+        }
+        next.motion.v = 0; next.motion.vx = 0
+        next.motion.heading = 0; next.motion.slip = 0
+        next.motion.longitudinal = 0; next.motion.lateral = 0; next.motion.yawRate = 0
+        next.assists.steer = steer
+        next.tick += 1
+        try validateIdentityAndGround(next)
+        state = next
+    }
+
     /// The outer Canyon practice adapter owns impact, cooldown and hit
     /// history. It projects the exact just-computed body into a rail
     /// state; this method verifies that projection and runs the qualified
