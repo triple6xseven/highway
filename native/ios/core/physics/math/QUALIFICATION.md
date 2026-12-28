@@ -93,3 +93,42 @@ original numeric failure; default strict prefix remained green
 (6,390 ticks, 562,328 numeric leaves). The ordinary platform route,
 tire and motion component gates also passed 10,459 probes, 11,583 ticks,
 and 15,642 rows respectively.
+
+## Cross-host named-reference qualification (inactive)
+
+Do not treat the separately measured Darwin ARM64 JS trajectory as the
+Linux/x64 reference. Actual Apple run #52239597283 used Node v24.24.0 and
+V8 13.6.233.17-node.66, but the first guided state difference at tick 173
+was Darwin JS suspension heaveRate IEEE word `bf4ddc7fc92b72b1` versus
+Apple Swift `bf4ddc7fc92b72b3`. Repeating the actual original JS oracle
+on Linux x64 gives `bf4ddc7fc92b72b3` exactly. Direct Darwin JS sin/cos
+words also differ from the separately rounded Linux profile. The actual
+Darwin full strict gate failed, and this result remains distinct; do not
+claim Darwin Node, Safari or device parity from a Linux-profile check.
+
+The explicitly named `node24LinuxX64` profile must be cross-qualified
+against one immutable *actual original JS* reference, not a new host's
+math. `math/tests/reference_bundle.py` generates the 73,218 direct IEEE
+words and complete unchanged 10,200-command trajectory on exact Linux x64
+Node 24.24.0/V8 13.6.233.17-node.66. Both frozen canonical file hashes
+were observed from the actual JS source generators; no automatic digest
+updates. The read-only qualification workflow passes both independent
+immutable same-run artifact IDs to macOS, checks their official download
+integrity, exact candidate SHA, run/attempt, files/lengths and canonical
+SHA-256 again, then recompiles the actual optimized Swift direct and full
+strict checks using those bytes. The unchanged comparison is still
+`max(1e-7, abs(expected)*2e-10)` for all 897,609 numeric fields; exact
+primitive word checks and all scenario/branch counts remain mandatory.
+No alternate host-generated, truncated or Swift-generated oracle is
+accepted. Default platform invocations remain unchanged.
+
+```sh
+python3 native/ios/core/physics/math/tests/reference_bundle.py generate /tmp/linux-reference-new
+python3 native/ios/core/physics/math/tests/test_reference_bundle.py /tmp/linux-reference-new
+bash native/ios/core/physics/math/tests/verify-strict-reference.sh --canonical-linux /tmp/linux-reference-new
+```
+
+This is strictly a qualification experiment: no pure-roll app activation,
+iOS/Metal rendering, packaging, deployment or cross-browser claim. Apple
+strict parity must still execute successfully on the exact candidate,
+then later independent device/Metal/user-input qualification is required.
