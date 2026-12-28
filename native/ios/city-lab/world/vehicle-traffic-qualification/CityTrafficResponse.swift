@@ -28,6 +28,12 @@ struct CityTrafficHistory:Equatable {
     func resettingComboAfterWallHit()->CityTrafficHistory{
         var next=self;next.combo=0;return next
     }
+    /// Original City.travel clears only combo and until. Reward, serial,
+    /// current clock, destroyed/hidden/cooldown/FIFO/cache state survive.
+    /// The player closePasses readout is separately reset by the session.
+    func resettingComboAfterRecover()->CityTrafficHistory{
+        var next=self;next.combo=0;next.until=0;return next
+    }
 }
 struct CityTrafficReceipt:Equatable {
     let body:CityTrafficVehicleBody
