@@ -278,4 +278,47 @@ final class HighwayNativePracticeUITests: XCTestCase {
         try requireFrozen(Self.grid, inMode: Self.paused, why: "Second explicit practice entry")
         try requireNoError("round-trip mode teardown")
     }
+
+    // Independent local diagnostic UX witness. No synthetic diagnostic
+    // payload, network upload, share recipient or weakening of drive gate.
+    func testNativeDiagnosticsStartsStopsAndExports() throws {
+        try readyRecorded()
+        selector.tap()
+        _=try readyPausedGrid()
+        let logs=app.buttons.matching(identifier:"native.diagnostics").firstMatch
+        try waitFor("Logs must be reachable on the actual paused landscape HUD") {
+            self.hasReadyAction(logs,"Diagnostics and logs") && logs.frame.width>=44 && logs.frame.height>=44
+        }
+        for id in Self.controlIDs {
+            try require(!logs.frame.intersects(drive(id).frame),"Logs overlaps actual driving target \(id)")
+        }
+        func selectLogAction(_ title:String) throws {
+            try waitFor("Logs menu button must remain reachable") {
+                self.hasReadyAction(logs,"Diagnostics and logs")
+            }
+            logs.tap()
+            let action=app.buttons[title].firstMatch
+            try require(action.waitForExistence(timeout:5) && action.isHittable,"Actual local diagnostics action unavailable: \(title)")
+            action.tap()
+            try waitFor("Diagnostics action sheet must dismiss: \(title)",timeout:5) { !action.exists }
+        }
+        try selectLogAction("Start diagnostics")
+        try waitFor("Start changed the actual accessible recording state") {
+            (logs.value as? String) == "Recording local diagnostics"
+        }
+        try selectLogAction("Stop diagnostics")
+        try waitFor("Stop changed the actual accessible recording state") {
+            (logs.value as? String) == "Diagnostics off"
+        }
+        try require(label(mode)==Self.paused && tryGrid() && !drive("gas").isEnabled,
+                    "Local diagnostics cannot resume or drive paused practice")
+        try selectLogAction("Export local logs")
+        // The system share presentation is enough. Never select any export
+        // destination, copy, network service, recipient or account.
+        try waitFor("Expected system share sheet for the local JSON file",timeout:10) {
+            self.item("native.diagnostics.share").exists ||
+            self.app.buttons["Copy"].firstMatch.exists ||
+            self.app.buttons["Save to Files"].firstMatch.exists
+        }
+    }
 }
