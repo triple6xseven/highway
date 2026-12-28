@@ -59,6 +59,16 @@ struct CityGreenStartKernel {
         guard scope == .stockZxcSportClear,referenceTrig == .node24LinuxX64,(0...1).contains(warp) else{throw CityGreenStartError.unsupportedScope}
         trig=referenceTrig;self.warp=warp
     }
+    /// City.travel increments the original warp identity but does not
+    /// rewrite GreenStart.stop/armed/at/until/count. Preserve that ledger;
+    /// only the explicitly authorized live Recover owner advances this
+    /// immutable kernel identity. The next tryAt sees the changed warp.
+    private init(trig:PassReferenceTrig,warp:Int){self.trig=trig;self.warp=warp}
+    var sourceWarp:Int{warp}
+    func advancingRecoveryWarp()throws->CityGreenStartKernel{
+        guard warp<Int.max else{throw CityGreenStartError.invalidClock}
+        return .init(trig:trig,warp:warp+1)
+    }
     static func signalAt(_ time:Double,delay:Double,across:Bool)->CityGreenSignal{
         let t=time-delay,phase=t-period*floor(t/period)
         if across{return phase<12.15 ? .red:phase<16.42 ? .green:phase<17.86 ? .amber:.red}
