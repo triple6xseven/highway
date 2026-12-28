@@ -4,6 +4,9 @@ import CryptoKit
 #endif
 #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
 import Metal
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_CHASE_VIEW
+import simd
+#endif
 #endif
 
 /// Developer-only stage contract for the currently qualified fixed-sector
@@ -784,6 +787,63 @@ struct CityStageAssets {
             command.addCompletedHandler{completion($0.status == .completed)}
             pendingMetal=command;command.commit();return true
         }
+    }
+    /// Only for diagnosing an already-failed real GPU repeat gate. Use the
+    /// exact current authenticated Chase plan, original texture seal and
+    /// original native draw adapter classes on independent diagnostic
+    /// resource instances. Each component pair reuses its one real owner
+    /// and one actual target. No replacement shader, geometry or source
+    /// poses; never part of production submission or owner admission.
+    func splitChaseComponentsForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        descriptor:MTLRenderPassDescriptor,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,textureFolder:URL,
+        capture:(String)throws->Void)throws->Bool? {
+        let result:Bool??=try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,_,uniform in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            let queue=installed.queue,device=queue.device
+            guard groundLibrary.device === device,palmLibrary.device === device,
+                  descriptor.colorAttachments[0].loadAction == .clear,descriptor.colorAttachments[0].storeAction == .store,
+                  descriptor.depthAttachment.loadAction == .clear,descriptor.depthAttachment.storeAction == .store,
+                  descriptor.depthAttachment.clearDepth==1,
+                  let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,
+                  color.device === device,depth.device === device,color.width==width,color.height==height,
+                  depth.width==width,depth.height==height,color.pixelFormat == .bgra8Unorm_srgb,depth.pixelFormat == .depth32Float else{throw CityVehicleDrawError.invalidPass}
+            return try CityCompositeAdmission.withAcceptedChase(shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height){prepared,palm,ground in
+                guard prepared.resource==scene.resource,prepared.projection==scene.projection,prepared.chaseViewID==view.id,
+                      prepared.terrain.patchIDs==scene.terrain.patchIDs,prepared.palms.siteIDs==scene.palms.siteIDs,
+                      prepared.physicalPalmIDs==scene.physicalPalmIDs else{throw CityStageError.staleSubmission}
+                let textures=try CityStockTerrainTextures.load(ground,folder:textureFolder)
+                _=try textures.verifiedFields(for:ground)
+                let groundOwner=try NativeCityStockTerrainMetal(device:device,queue:queue,library:groundLibrary,pack:ground,textures:textures)
+                let palmOwner=try NativePalmMetal(device:device,library:palmLibrary,colorPixelFormat:.bgra8Unorm_srgb,depthPixelFormat:.depth32Float,sampleCount:1,pack:palm)
+                let c=prepared.projection,projection=simd_float4x4(columns:(c[0],c[1],c[2],c[3]))
+                // Separate real draws and reversed actual order. Only repeat
+                // each like-for-like pair; differences BETWEEN components
+                // or between orderings are not mistakes by definition.
+                let lanes:[(String,[Bool])]=[("terrain",[true]),("palm",[false]),("combined",[true,false]),("reverse",[false,true])]
+                for (name,draws) in lanes {for repeatIndex in 1...2 {
+                    guard let command=queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+                    encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(width),height:Double(height),znear:0,zfar:1))
+                    do {
+                        for groundPass in draws {
+                            if groundPass {
+                                let t=try groundOwner.draw(encoder,plan:prepared.terrain)
+                                guard t.patchIDs==prepared.terrain.patchIDs,t.indices==prepared.terrain.indexCount,t.meshBytes==68508,
+                                      t.textureBaseBytes==CityStockTerrainTextures.payloadBytes,t.drawConstantBytes==prepared.terrain.drawConstantBytes else{throw CityStageError.staleSubmission}
+                            }else{
+                                let a=try palmOwner.draw(encoder,projection:projection,parameters:prepared.palmMaterial,batch:prepared.palms,mode:.stock)
+                                guard a.siteIDs==prepared.palms.siteIDs,a.geometryBytes==77188,a.instanceConstantBytes==prepared.palms.instanceConstantBytes,a.drew else{throw CityStageError.staleSubmission}
+                            }
+                        }
+                    }catch{encoder.endEncoding();throw error}
+                    encoder.endEncoding();command.commit();command.waitUntilCompleted() // isolated offscreen diagnostic only
+                    guard command.status == .completed,frame.stageFrame.epoch==epoch,frame.readout==readout else{throw CityStageError.staleSubmission}
+                    try capture("\(name)-\(repeatIndex)")
+                }}
+                return true
+            }
+        }
+        return result ?? nil
     }
     #endif
     #if HIGHWAY_CITY_STAGE_METAL_TEST
