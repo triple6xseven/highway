@@ -12,6 +12,7 @@ import simd
         let ownerID:UUID
         let tick:Int
         let reference:CityVehicleDrawReference
+        let chaseViewID:UUID?
         let opaqueRanges:[Range<Int>]
         let opticalRange:Range<Int>?
         let actualBufferBytes,uniformBytes,opaqueDraws,opticalDraws:Int
@@ -112,7 +113,7 @@ import simd
             encoder.setVertexBuffer(gpu.opticVertex,offset:0,index:0)
             command(plan.optical,index:gpu.opticIndex)
         }
-        return .init(resource:plan.resource,ownerID:id,tick:plan.snapshot.ticks,reference:plan.view.reference,opaqueRanges:plan.opaque.map(\.indices),
+        return .init(resource:plan.resource,ownerID:id,tick:plan.snapshot.ticks,reference:plan.view.reference,chaseViewID:plan.view.chaseViewID,opaqueRanges:plan.opaque.map(\.indices),
                      opticalRange:optic ? plan.optical.indices:nil,actualBufferBytes:gpu.bytes,uniformBytes:(plan.opaque.count+(optic ? 1:0))*176,
                      opaqueDraws:plan.opaque.count,opticalDraws:optic ? 1:0)
     }
@@ -141,6 +142,29 @@ import simd
         guard let receipt=try binding.withAccepted(frame,{_ in draw(encoder,plan:plan,optic:optic)})else{throw CityVehicleDrawError.staleAfterScene}
         return receipt
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    struct ChaseReceipt {
+        let scene:NativeCityCompositeMetal.Receipt
+        let vehicle:Receipt
+    }
+    /// The actual opaque terrain/Palm adapter must accept this exact view
+    /// on the already validated pass before drawing the vehicle and optic
+    /// groups. A nil/stale/mismatched scene receipt is not a car-only frame.
+    func encodeChase(command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor,shared:CitySharedChaseViewOwner,view:CitySharedChaseView,
+                     width:Int,height:Int,sceneOpaque:(MTLRenderCommandEncoder,CitySharedChaseView)throws->NativeCityCompositeMetal.Receipt?)throws->ChaseReceipt? {
+        guard !encoding else{throw CityVehicleDrawError.nestedPass}
+        guard let binding,let prepared=try CityVehicleDrawAdmission.withAcceptedChase(binding:binding,shared:shared,view:view,width:width,height:height,{$0})else{return nil}
+        try validate(command:command,descriptor:descriptor,view:prepared.view)
+        guard let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+        encoding=true;defer{encoder.endEncoding();encoding=false}
+        encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(width),height:Double(height),znear:0,zfar:1))
+        guard let scene=try sceneOpaque(encoder,view),scene.matchesChase(view.id,encoder:encoder) else{throw CityVehicleDrawError.staleAfterScene}
+        guard let receipt=try CityVehicleDrawAdmission.withAcceptedChase(binding:binding,shared:shared,view:view,width:width,height:height,{plan in
+            draw(encoder,plan:plan,optic:true)
+        }),receipt.chaseViewID==scene.chaseViewID else{throw CityVehicleDrawError.staleAfterScene}
+        return .init(scene:scene,vehicle:receipt)
+    }
+    #endif
     #if HIGHWAY_CITY_VEHICLE_DRAW_METAL_TEST
     /// Same actual authenticated buffers/pipeline; test-only negative
     /// control for optical visibility and depth preservation. Never an app

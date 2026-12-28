@@ -1,7 +1,11 @@
 import Foundation
 
 enum CityVehicleDrawError:Error,Equatable {case invalidView,invalidResource,invalidPass,staleAfterScene,nestedPass,gpu}
-enum CityVehicleDrawReference:String,Decodable,CaseIterable {case sectorOverhead,detailWitness}
+enum CityVehicleDrawReference:String,Decodable,CaseIterable {case sectorOverhead,detailWitness
+    #if HIGHWAY_CITY_CHASE_VIEW
+    case qualifiedChase
+    #endif
+}
 
 /// The exact existing stock dry native ZXC material asset, not a second
 /// geometry generation or a caller-provided identity. Apple loader must
@@ -26,6 +30,7 @@ struct CityVehicleDrawView:Equatable {
     let width,height:Int
     let eye:SIMD3<Float>
     let projection:[SIMD4<Float>]
+    let chaseViewID:UUID?
     fileprivate static func make(_ frame:CityVehiclePoseFrame,reference:CityVehicleDrawReference,width:Int,height:Int)throws->Self {
         guard (128...1024).contains(width),height==width else{throw CityVehicleDrawError.invalidView}
         let p=frame.snapshot.pose.body
@@ -36,6 +41,9 @@ struct CityVehicleDrawView:Equatable {
             guard x.isFinite,z.isFinite,abs(x)<=1_000_000,abs(z)<=1_000_000 else{throw CityVehicleDrawError.invalidView}
             eye=SIMD3(x,52,z)
             projection=[SIMD4(Float(1)/120,0,0,0),SIMD4(0,0,-0.01,0),SIMD4(0,-Float(1)/120,0,0),SIMD4(-x/120,z/120,0.5,1)]
+        #if HIGHWAY_CITY_CHASE_VIEW
+        case .qualifiedChase:throw CityVehicleDrawError.invalidView
+        #endif
         case .detailWitness:
             let e=SIMD3(p.x+6,p.altitude+3.5,p.z+7),target=SIMD3(p.x,p.altitude+0.65,p.z)
             guard abs(e.x)<=1_000_000,abs(e.z)<=1_000_000 else{throw CityVehicleDrawError.invalidView}
@@ -52,8 +60,13 @@ struct CityVehicleDrawView:Equatable {
                         f(-dot(right,e)/4,-dot(up,e)/4,(-dot(back,e)+near)*scale,1)]
         }
         guard [eye.x,eye.y,eye.z].allSatisfy(\.isFinite),projection.allSatisfy({[$0.x,$0.y,$0.z,$0.w].allSatisfy(\.isFinite)}) else{throw CityVehicleDrawError.invalidView}
-        return .init(reference:reference,width:width,height:height,eye:eye,projection:projection)
+        return .init(reference:reference,width:width,height:height,eye:eye,projection:projection,chaseViewID:nil)
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    fileprivate static func makeChase(_ accepted:CitySharedChaseView)->Self {
+        .init(reference:.qualifiedChase,width:accepted.width,height:accepted.height,eye:accepted.eye,projection:accepted.metalClip,chaseViewID:accepted.id)
+    }
+    #endif
 }
 
 enum CityVehicleDrawPart:String,CaseIterable {case body,frontLeft,frontRight,rearLeft,rearRight,optics}
@@ -98,4 +111,12 @@ struct CityVehicleDrawPlan {
             return try body(CityVehicleDrawPlan(frame:actual,view:view))
         }
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    static func withAcceptedChase<T>(binding:CityVehiclePoseBinding,shared:CitySharedChaseViewOwner,view:CitySharedChaseView,
+                                     width:Int,height:Int,_ body:(CityVehicleDrawPlan)throws->T)throws->T? {
+        try shared.withAccepted(view,vehicle:binding,width:width,height:height){accepted in
+            try body(CityVehicleDrawPlan(frame:accepted.cameraFrame.pose,view:CityVehicleDrawView.makeChase(accepted)))
+        }
+    }
+    #endif
 }
