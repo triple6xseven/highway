@@ -128,6 +128,74 @@ import CryptoKit
         }
         report("CITY_CHASE_GPU_COMPONENT_OVERLAP fullChanged=\(fullChanges) sameInstalledSceneChanged=\(sceneChanges) independentTerrainChanged=\(terrainChanges) independentPalmChanged=\(palmChanges) independentCombinedChanged=\(combinedChanges) independentReverseChanged=\(reverseChanges) fullOverlapScene=\(overlapScene) fullOverlapTerrain=\(overlapTerrain) fullOverlapPalm=\(overlapPalm) fullOverlapCombined=\(overlapCombined) fullOverlapReverse=\(overlapReverse) sceneOverlapTerrain=\(sceneOverlapTerrain) sceneOverlapPalm=\(sceneOverlapPalm) fullChangedCarInFront=\(fullBehindCar) fullChangedVisiblePalm=\(fullOnPalm) fullChangedVisibleTerrain=\(fullOnTerrain) fullChangedOutsideSource=\(fullOutsideSource) fullChangedDepthSameTerrain=\(fullSameTerrainDepth) fullChangedDepthSameScene=\(fullSameSceneDepth)")
     }
+    /// Residual changed pixels relative to genuine **rendered opaque car
+    /// depth**, not a guessed car bounding box or screenshot. The exact
+    /// Manhattan distance and hypothetical tile co-residency are spatial
+    /// evidence only (the driver does not disclose its actual tile size).
+    static func residualSpatial(_ label:String,_ a:Image,_ b:Image,scenery:Image,repeatScenery:Image,opticalMask:Image?,width:Int,height:Int)throws {
+        let count=width*height,images=[a,b,scenery,repeatScenery]+(opticalMask.map{[$0]} ?? [])
+        try require(count>0 && images.allSatisfy{$0.color.count==count*4 && $0.depth.count==count*4},"actual residual exact pixel grid")
+        let far=width+height+1,sizes=[8,16,32,64],radii=[1,2,4,8,16,32,64,128]
+        var distance=[Int](repeating:far,count:count),tiles=sizes.map{_ in Set<Int>()}
+        var car=0,carMinX=width,carMinY=height,carMaxX = -1,carMaxY = -1,carDepthChanges=0
+        var optical=0,optMinX=width,optMinY=height,optMaxX = -1,optMaxY = -1
+        for i in 0..<count {
+            // Actual optical alpha from the independently rendered
+            // authentic optical pipeline against copied full opaque depth.
+            if let opticalMask,opticalMask.color[i*4+3]>0 {
+                let x=i%width,y=i/width;optical+=1;optMinX=min(optMinX,x);optMinY=min(optMinY,y);optMaxX=max(optMaxX,x);optMaxY=max(optMaxY,y)
+            }
+            let j=i*4,ad=Float(bitPattern:word(a.depth,j)),bd=Float(bitPattern:word(b.depth,j)),sd=Float(bitPattern:word(scenery.depth,j)),rd=Float(bitPattern:word(repeatScenery.depth,j))
+            // Use either genuine full depth mask, never an approximate
+            // transparent optical silhouette. Scene depth must be finite.
+            if ad<sd || bd<rd {
+                let x=i%width,y=i/width;distance[i]=0;car+=1
+                carMinX=min(carMinX,x);carMinY=min(carMinY,y);carMaxX=max(carMaxX,x);carMaxY=max(carMaxY,y)
+                if ad != bd{carDepthChanges+=1}
+                for (k,size) in sizes.enumerated(){tiles[k].insert((y/size)*((width+size-1)/size)+x/size)}
+            }
+        }
+        try require(car>100,"actual opaque car depth mask present")
+        // Zero visible optics is valid evidence for this particular view;
+        // the actual source geometry/pipeline still executed and was depth
+        // tested. Report the observed count, never assume a silhouette.
+        // Exact two-pass L1 distance transform, unit grid edges, no GPU,
+        // geometry, depth, color or stage state modifications.
+        for y in 0..<height {for x in 0..<width {
+            let i=y*width+x;if x>0{distance[i]=min(distance[i],distance[i-1]+1)};if y>0{distance[i]=min(distance[i],distance[i-width]+1)}
+        }}
+        for y in (0..<height).reversed(){for x in (0..<width).reversed(){
+            let i=y*width+x;if x+1<width{distance[i]=min(distance[i],distance[i+1]+1)};if y+1<height{distance[i]=min(distance[i],distance[i+width]+1)}
+        }}
+        var countChanged=0,minDistance=far,maxDistance=0,nearCounts=radii.map{_ in 0},tileCounts=sizes.map{_ in 0}
+        var equalFirst=0,equalSecond=0,equalNeither=0,sceneColorChanged=0,changedDepthSameScene=0,changedDepthDiff=0
+        var firstSameDepthDiff=0,secondSameDepthDiff=0,residualMinX=width,residualMinY=height,residualMaxX = -1,residualMaxY = -1
+        var overlapOptics=0,outsideBothMasks=0,outsideBothBBoxes=0,aboveBoth=0
+        for i in 0..<count {
+            let j=i*4,aw=word(a.color,j),bw=word(b.color,j),sw=word(scenery.color,j),rw=word(repeatScenery.color,j)
+            let ad=word(a.depth,j),bd=word(b.depth,j),sd=word(scenery.depth,j),rd=word(repeatScenery.depth,j)
+            if ad==sd && aw != sw{firstSameDepthDiff+=1};if bd==rd && bw != rw{secondSameDepthDiff+=1}
+            guard aw != bw else{continue}
+            let x=i%width,y=i/width,d=distance[i];countChanged+=1;minDistance=min(minDistance,d);maxDistance=max(maxDistance,d)
+            if let opticalMask {
+                if opticalMask.color[j+3]>0{overlapOptics+=1}else if d>0{outsideBothMasks+=1}
+                let insideCar=x>=carMinX && x<=carMaxX && y>=carMinY && y<=carMaxY,insideOptics=x>=optMinX && x<=optMaxX && y>=optMinY && y<=optMaxY
+                if !insideCar && !insideOptics{outsideBothBBoxes+=1};if y<min(carMinY,optMinY){aboveBoth+=1}
+            }
+            residualMinX=min(residualMinX,x);residualMinY=min(residualMinY,y);residualMaxX=max(residualMaxX,x);residualMaxY=max(residualMaxY,y)
+            for (k,r) in radii.enumerated() where d<=r{nearCounts[k]+=1}
+            for (k,size) in sizes.enumerated() where tiles[k].contains((y/size)*((width+size-1)/size)+x/size){tileCounts[k]+=1}
+            if sw != rw{sceneColorChanged+=1}
+            // Stable scenery color is independent actual GPU readback. A
+            // changed pixel may match first or second, or neither; never
+            // infer a car optical blend solely from matching depth.
+            if aw==sw && sw==rw{equalFirst+=1}else if bw==sw && sw==rw{equalSecond+=1}else{equalNeither+=1}
+            if ad==bd && ad==sd && ad==rd{changedDepthSameScene+=1};if ad != bd{changedDepthDiff+=1}
+        }
+        let nearText=zip(radii,nearCounts).map{String($0.0)+":"+String($0.1)}.joined(separator:",")
+        let tileText=zip(sizes,tileCounts).map{String($0.0)+":"+String($0.1)}.joined(separator:",")
+        report("CITY_CHASE_GPU_RESIDUAL_SPATIAL label=\(label) sourceSceneStable=\(scenery==repeatScenery) colorChanges=\(countChanged) changedBBox=\(residualMinX),\(residualMinY)..\(residualMaxX),\(residualMaxY) carDepthPixels=\(car) carDepthBBox=\(carMinX),\(carMinY)..\(carMaxX),\(carMaxY) carDepthChanged=\(carDepthChanges) actualOpticalAvailable=\(opticalMask != nil) actualOpticalPixels=\(opticalMask == nil ? -1:optical) actualOpticalBBox=\(optMinX),\(optMinY)..\(optMaxX),\(optMaxY) opticalDepthMatchesPair=\(opticalMask?.depth==a.depth && opticalMask?.depth==b.depth) fullResidualOverlapOptical=\(opticalMask == nil ? -1:overlapOptics) fullResidualOutsideBothMasks=\(opticalMask == nil ? -1:outsideBothMasks) fullResidualOutsideBothBBoxes=\(opticalMask == nil ? -1:outsideBothBBoxes) fullResidualAboveBothBBoxes=\(opticalMask == nil ? -1:aboveBoth) minManhattan=\(minDistance) maxManhattan=\(maxDistance) withinRadii=\(nearText) candidateTileCoResidency=\(tileText) firstMatchesStableScene=\(equalFirst) secondMatchesStableScene=\(equalSecond) neitherOrSceneUnstable=\(equalNeither) changedSceneColor=\(sceneColorChanged) changedDepthSameScene=\(changedDepthSameScene) changedDepthDiff=\(changedDepthDiff) firstAllSameDepthColorDiffVsScene=\(firstSameDepthDiff) secondAllSameDepthColorDiffVsScene=\(secondSameDepthDiff)")
+    }
     @MainActor static func main()throws {
         let a=CommandLine.arguments
         try require(a.count==14,"actual world/placement/Palm/terrain/textures/stock/ZXC assets, three metallibs and original shared Chase source")
@@ -153,16 +221,19 @@ import CryptoKit
         func install(_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->UUID? {
             try stage.installChaseMetal(f,sourceUniform:u,width:target.width,height:target.height,device:device,queue:queue,groundLibrary:ground,palmLibrary:palm,vehicleLibrary:vehicle,textureFolder:url(6),baseURL:url(8),sidecarURL:url(9))
         }
-        func render(_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->(Image,CityPracticeStage.ChaseMetalSubmission) {
-            let before=stage.readout,box=Completion<CityPracticeStage.MetalCompletion>()
-            let r=try need(stage.submitChaseMetal(f,sourceUniform:u,width:target.width,height:target.height,descriptor:target.descriptor,completion:box.set),"actual stage perspective scene+car command")
+        func renderOn(_ actual:CityPracticeStage,_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->(Image,CityPracticeStage.ChaseMetalSubmission) {
+            let before=actual.readout,box=Completion<CityPracticeStage.MetalCompletion>()
+            let r=try need(actual.submitChaseMetal(f,sourceUniform:u,width:target.width,height:target.height,descriptor:target.descriptor,completion:box.set),"actual stage perspective scene+car command")
             let c=try box.wait()
             try require(c.completed && c.id==r.id && c.tick==r.tick && r.tick==before.snapshot.ticks,"actual separate GPU completion of exact submitted frame")
             try require(r.viewID==f.viewID && r.vehicle.chaseViewID==f.viewID && r.vehicle.reference == .qualifiedChase && r.geometryBytes==1561024 && r.vehicle.actualBufferBytes==1415328 && r.vehicle.uniformBytes==1056 &&
                         r.terrain.textureBaseBytes==5430080 && r.terrain.patchIDs.count==16 && r.physicalPalmIDs.count==12 && r.palms.siteIDs.count==12 && r.vehicle.opaqueDraws==5 && r.vehicle.opticalDraws==1,
                         "actual matched source scene/car receipts, copied values not escaping encoder")
-            try require(stage.readout==before,"actual GPU command/readback never updates native physics")
+            try require(actual.readout==before,"actual GPU command/readback never updates native physics")
             return (try readback(target,device:device,queue:queue),r)
+        }
+        func render(_ f:CityStageChaseFrame,_ target:Target,_ u:[[Float]])throws->(Image,CityPracticeStage.ChaseMetalSubmission) {
+            try renderOn(stage,f,target,u)
         }
         func stale(_ f:CityStageChaseFrame,_ target:Target)throws {
             let box=Completion<CityPracticeStage.MetalCompletion>(),before=stage.readout
@@ -197,9 +268,9 @@ import CryptoKit
             // terrain/Palm owners once, actual plan/texture/geometry, with a
             // separate target so prior production target readback stays real.
             let diagnostic=try Target(device:device,width:landscape.width,height:landscape.height),before=stage.readout
-            func sameInstalledScene()throws->Image {
+            func sameInstalledScene(matchFullPreViewport:Bool=false)throws->Image {
                 let done=Completion<Bool>()
-                try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:diagnostic.width,height:diagnostic.height,descriptor:diagnostic.descriptor,completion:done.set)==true && done.wait(),"same installed actual scene completed")
+                try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:diagnostic.width,height:diagnostic.height,descriptor:diagnostic.descriptor,matchFullPreViewport:matchFullPreViewport,completion:done.set)==true && done.wait(),"same installed actual scene completed")
                 return try readback(diagnostic,device:device,queue:queue)
             }
             let scene1=try sameInstalledScene(),scene2=try sameInstalledScene()
@@ -226,6 +297,66 @@ import CryptoKit
             readbackDifference("same-installed-vs-independent-combined-color",scene1.color,combined.color,width:diagnostic.width,height:diagnostic.height,depth:false)
             readbackDifference("combined-vs-reverse-depth",combined.depth,reverse.depth,width:diagnostic.width,height:diagnostic.height,depth:true)
             report("CITY_CHASE_GPU_COMPONENT_SUMMARY unstable=\(unstable.joined(separator:",")) sameInstalledScene=1 independentlyAllocatedExactOwners=1 originalStrictGateUnchanged=1")
+            // Original full repeat is immutable evidence. This new matrix
+            // changes actual target residency and pre-scene viewport state,
+            // not source view/material/geometry or the strict first gate.
+            var opticalMask:Image?
+            do {
+                // A failed driver depth-to-depth copy remains an explicit
+                // diagnostic failure, not a synthetic mask and not a
+                // reason to suppress the distinct real target matrix.
+                let opticalTarget=try Target(device:device,width:landscape.width,height:landscape.height)
+                opticalTarget.descriptor.depthAttachment.loadAction = .load
+                var opticalReadbacks=[String:Image]()
+                try require(try stage.opticalDepthMaskChaseForMetalTest(initialView,sourceUniform:uniform,width:opticalTarget.width,height:opticalTarget.height,sourceDepth:landscape.depth,descriptor:opticalTarget.descriptor,vehicleLibrary:vehicle,baseURL:url(8),sidecarURL:url(9),capture:{name in
+                    opticalReadbacks[name]=try readback(opticalTarget,device:device,queue:queue)
+                })==true && opticalReadbacks.count==2,"actual authored optical draw onto copied original full opaque depth")
+                let mask1=try need(opticalReadbacks["optical-depth-mask-1"],"optical mask first"),mask2=try need(opticalReadbacks["optical-depth-mask-2"],"optical mask second")
+                readbackDifference("actual-authored-optical-coverage-color",mask1.color,mask2.color,width:landscape.width,height:landscape.height,depth:false)
+                readbackDifference("actual-authored-optical-copied-depth",mask1.depth,repeatImage.depth,width:landscape.width,height:landscape.height,depth:true)
+                try require(mask1.depth==repeatImage.depth && mask2.depth==repeatImage.depth,"actual copied original opaque depth preserved by genuine optical draw")
+                let opticalCoverageChanges=stride(from:3,to:mask1.color.count,by:4).reduce(0){$0+((mask1.color[$1]>0) != (mask2.color[$1]>0) ? 1:0)}
+                report("CITY_CHASE_GPU_OPTICAL_COVERAGE actualCopiedDepth=1 originalOpticalPipeline=1 coverageChangedPixels=\(opticalCoverageChanges) sourceFullDepthExact=1")
+                if mask1 != mask2{unstable.append("actual-optical-mask-repeat")}
+                opticalMask=mask1
+            }catch{
+                report("CITY_CHASE_GPU_OPTICAL_COVERAGE_FAILED actualMaskUnavailable=1 error=\(error)")
+                unstable.append("actual-optical-mask-unavailable")
+            }
+            try residualSpatial("original-reused",full,repeatImage,scenery:scene1,repeatScenery:scene2,opticalMask:opticalMask,width:landscape.width,height:landscape.height)
+            let redundant1=try sameInstalledScene(matchFullPreViewport:true),redundant2=try sameInstalledScene(matchFullPreViewport:true)
+            func matrixPair(_ label:String,_ x:Image,_ y:Image,fullPair:Bool)throws {
+                readbackDifference("residual-"+label+"-color",x.color,y.color,width:landscape.width,height:landscape.height,depth:false)
+                readbackDifference("residual-"+label+"-depth",x.depth,y.depth,width:landscape.width,height:landscape.height,depth:true)
+                if fullPair{try residualSpatial(label,x,y,scenery:scene1,repeatScenery:scene2,opticalMask:opticalMask,width:landscape.width,height:landscape.height)}
+                if x != y{unstable.append(label)}
+            }
+            try matrixPair("same-installed-redundant-viewport",redundant1,redundant2,fullPair:false)
+            try matrixPair("scene-vs-redundant-viewport",scene2,redundant1,fullPair:false)
+            let (afterScene1,afterReceipt1)=try render(initialView,diagnostic,uniform),(afterScene2,afterReceipt2)=try render(initialView,diagnostic,uniform)
+            try require(afterReceipt1.ownerID==owner && afterReceipt2.ownerID==owner && afterReceipt1.vehicle.ownerID==first.vehicle.ownerID && afterReceipt2.vehicle.ownerID==first.vehicle.ownerID,"same actual installed full owner on prior scenery target")
+            try matrixPair("full-after-scene",afterScene1,afterScene2,fullPair:true)
+            let targetA=try Target(device:device,width:landscape.width,height:landscape.height),targetB=try Target(device:device,width:landscape.width,height:landscape.height)
+            try require(targetA.color !== targetB.color && targetA.depth !== targetB.depth && targetA.color !== landscape.color && targetB.color !== diagnostic.color,"independent actual fresh attachment identities")
+            let (a1,ra1)=try render(initialView,targetA,uniform),(b1,rb1)=try render(initialView,targetB,uniform)
+            let (a2,ra2)=try render(initialView,targetA,uniform),(b2,rb2)=try render(initialView,targetB,uniform)
+            try require([ra1,rb1,ra2,rb2].allSatisfy{$0.ownerID==owner && $0.vehicle.ownerID==first.vehicle.ownerID && $0.viewID==initialView.viewID && $0.tick==first.tick} && Set([ra1.id,rb1.id,ra2.id,rb2.id]).count==4,"same exact real full owner and new command identities, independently allocated actual targets")
+            report("CITY_CHASE_GPU_RESIDUAL_TARGETS owner=\(owner) originalColor=\(ObjectIdentifier(landscape.color)) diagnosticColor=\(ObjectIdentifier(diagnostic.color)) newColorA=\(ObjectIdentifier(targetA.color)) newColorB=\(ObjectIdentifier(targetB.color)) originalDepth=\(ObjectIdentifier(landscape.depth)) newDepthA=\(ObjectIdentifier(targetA.depth)) newDepthB=\(ObjectIdentifier(targetB.depth)) colorStorageMode=\(targetA.color.storageMode.rawValue) depthStorageMode=\(targetA.depth.storageMode.rawValue) firstUseA/BThenAlternatingReuse=1")
+            try matrixPair("fresh-target-cross",a1,b1,fullPair:true)
+            try matrixPair("reuse-target-A",a1,a2,fullPair:true)
+            try matrixPair("reuse-target-B",b1,b2,fullPair:true)
+            try matrixPair("same-owner-target-cross-vs-after-scene",a1,afterScene1,fullPair:true)
+            // A second genuine full stage/resource pair at the exact same
+            // original boot pose. Different actual owner/targets, not a
+            // replacement geometry/pipeline; no scene or material import.
+            let cold=try Target(device:device,width:landscape.width,height:landscape.height)
+            try require(foreign.readout.snapshot==initialView.readout.snapshot && foreign.camera.view.metalClip==initialView.camera.view.metalClip,"independent exact same source pose/clip")
+            let otherOwner=try need(other.installChaseMetal(foreign,sourceUniform:uniform,width:cold.width,height:cold.height,device:device,queue:queue,groundLibrary:ground,palmLibrary:palm,vehicleLibrary:vehicle,textureFolder:url(6),baseURL:url(8),sidecarURL:url(9)),"fresh independent actual complete pair")
+            let (cold1,coldReceipt1)=try renderOn(other,foreign,cold,uniform),(cold2,coldReceipt2)=try renderOn(other,foreign,cold,uniform)
+            try require(otherOwner != owner && coldReceipt1.ownerID==otherOwner && coldReceipt2.ownerID==otherOwner && coldReceipt1.vehicle.ownerID != first.vehicle.ownerID && coldReceipt1.vehicle.ownerID==coldReceipt2.vehicle.ownerID,"fresh independent actual same-source full resource pair")
+            try matrixPair("fresh-independent-full-owner",cold1,cold2,fullPair:true)
+            try matrixPair("fresh-owner-vs-original-owner-fresh-target",cold1,a1,fullPair:true)
+            report("CITY_CHASE_GPU_RESIDUAL_MATRIX unstable=\(unstable.joined(separator:",")) actualIndependentTargetPair=1 actualAlternatingReuse=1 sameInstalledScenePreViewport=1 actualFreshFullOwner=1 unchangedOriginalFirstTwo=1")
             if !unstable.isEmpty{componentFailure="actual component repeat instability: \(unstable.joined(separator:","))"}
         }catch{componentFailure="actual component diagnostic failed: \(error)";report("CITY_CHASE_GPU_COMPONENT_FAILED \(componentFailure!)")}
         try require(full==repeatImage && first.ownerID==owner && repeatReceipt.ownerID==owner && first.vehicle.ownerID==repeatReceipt.vehicle.ownerID && first.id != repeatReceipt.id,"same source joint perspective repeated actual readback and GPU owner")
