@@ -1,0 +1,28 @@
+name: Highway native offline networking and diagnostics (not app activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-offline-platform-components-20261228'
+permissions:
+  contents: read
+jobs:
+  components:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Original room protocol and bounded receipt queue
+        if: ${{ !cancelled() }}
+        run: bash native/ios/network/multiplayer/tests/verify-room.sh
+      - name: Local bounded diagnostic capture and SDK typecheck
+        if: ${{ !cancelled() }}
+        run: sh native/ios/platform/diagnostics/capture/tests/verify-native-lab-diagnostics.sh --ios-sdk
+      - name: Neither component linked into current replay app
+        if: ${{ !cancelled() }}
+        run: python3 native/ios/tools/generate_project.py --check

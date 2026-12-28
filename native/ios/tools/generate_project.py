@@ -27,6 +27,10 @@ def source_paths():
     for owner in ("core", "renderer", "network", "platform"):
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
+            # Offline protocol contracts are not linked to the replay app
+            # until actual transport and world validators are qualified.
+            if rel.parts[:2] == ("network", "multiplayer"):
+                continue
             if path.is_file() and path.suffix in (".swift", ".metal") and not any(
                 p.lower() in ("tests", "fixtures", "assets", "tools", "physics", "tuning", "crypto", "diagnostics", "input") for p in rel.parts
             ):
