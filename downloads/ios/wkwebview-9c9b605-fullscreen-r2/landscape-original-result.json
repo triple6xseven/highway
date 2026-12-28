@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "islands.glb": "ready",
+    "ride-city.webp": "ready",
+    "ride-highway.webp": "ready",
+    "ride-touge.webp": "ready",
+    "road.wasm": "ready",
+    "zxc.webp": "ready"
+  },
+  "build": "9c9b6057e7",
+  "cssInsets": {
+    "bottom": 20,
+    "left": 62,
+    "right": 62,
+    "top": 0
+  },
+  "detail": "Screenshot does not confirm landscape",
+  "draws": 21,
+  "nativeInsets": {
+    "bottom": 20,
+    "left": 62,
+    "right": 62,
+    "top": 0
+  },
+  "resolution": [
+    1530,
+    704
+  ],
+  "samples": 66,
+  "screenshotPixels": [
+    1206,
+    2622
+  ],
+  "seconds": 163.6137409580001,
+  "standalone": false,
+  "state": "wrong-screenshot-orientation"
+}
