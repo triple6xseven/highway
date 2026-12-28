@@ -21,7 +21,13 @@ try {
  const [drive,blocks,conditions,walls,burnout]=await Promise.all(['src/city/drive.js','src/city/blocks.js','src/conditions.js','src/city/walls.js','src/physics/burnout.js'].map(load))
  // Reuse the exact existing independent source receipt serializer, not a
  // parallel native state extractor, and refuse a changed extraction source.
- const exporter=await readFile(join(root,'native/ios/city-lab/world/vehicle-session/tests/generate-session-oracle.mjs'),'utf8')
+ // X24 added independent traffic/Recover modes to the working-tree
+ // exporter, including a different serializer's lexical environment.
+ // This legacy four-tile witness must still execute the EXACT reviewed
+ // historical serializer, not a local replacement, retagged exporter or
+ // new mode. Keep the existing hash AND all initial/row identity checks.
+ const historical='639b6b61391acd40fee18a27c89dfce8ce0398e8:native/ios/city-lab/world/vehicle-session/tests/generate-session-oracle.mjs'
+ const exporter=execFileSync('git',['-C',root,'show',historical],{encoding:'utf8'})
  assert.equal(createHash('sha256').update(exporter).digest('hex'),'2aa139d563666805b39b3de4cec082afac086d6391ec0c6a9de1647c3221250d')
  const start=exporter.indexOf(' const state='),end=exporter.indexOf(' const starts=',start);assert(start>=0&&end>start)
  const g=new drive.City(668,31,'sport');conditions.setWeather(g,'clear');assert(g.travel('orbital',0,{x:-.5,z:116,azimuth:Math.PI/2}))
