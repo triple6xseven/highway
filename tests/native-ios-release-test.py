@@ -91,7 +91,7 @@ class NativeReleaseTests(unittest.TestCase):
             "versioned_file": f"Highway-Native-Lab-Practice-{self.sha}-unsigned.ipa",
             "qualification": R.QUALIFICATION, "bundle_id": "io.github.triple6xseven.highway.nativeprototype",
             "minimum_ios": "16.0", "signed": False,
-            "build": {"HighwayNativeSourceRevision": self.sha},
+            "build": {"HighwayNativeSourceRevision": self.sha, "CFBundleIconName": "AppIcon", "AppIconAssetsSHA256": "d" * 64},
             "ci": "https://github.com/triple6xseven/highway/actions/runs/123/attempts/1",
         }
         (self.dir / R.MANIFEST).write_text(json.dumps(self.manifest))
@@ -246,7 +246,9 @@ class NativeReleaseTests(unittest.TestCase):
     def test_release_refuses_missing_or_wrong_diagnostic_provenance(self):
         path = self.dir / R.MANIFEST
         original = json.loads(path.read_bytes())
-        for build in ({}, {"HighwayNativeSourceRevision": self.prior}):
+        for build in ({}, {**original["build"], "HighwayNativeSourceRevision": self.prior},
+                      {**original["build"], "CFBundleIconName": "Wrong"},
+                      {**original["build"], "AppIconAssetsSHA256": "invalid"}):
             with self.subTest(build=build):
                 path.write_text(json.dumps({**original, "build": build}))
                 with self.assertRaisesRegex(ValueError, "scope or identity"):

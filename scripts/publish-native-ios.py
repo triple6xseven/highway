@@ -24,7 +24,7 @@ BASE_URL = "https://raw.githubusercontent.com/triple6xseven/highway/ios-download
 TABLE_HEADER = "| File | Source and status |\n| --- | --- |\n"
 MAX_IPA = 95 * 1024 * 1024  # GitHub's 100 MiB file limit, with headroom.
 RESOURCES = (
-    "Info.plist", "HighwayNative", "default.metallib", "Slice.json", "Kaido.json",
+    "Info.plist", "HighwayNative", "Assets.car", "default.metallib", "Slice.json", "Kaido.json",
     "ZxcSlice.json", "ZxcMobile.json", "ZxcMobile.materials.json", "CanyonScenery.json",
     "CanyonScenery.bin", "CanyonFullScenery.json", "CanyonFullScenery.bin",
 )
@@ -105,8 +105,13 @@ def validate_ipa(path, expected_source):
         require(all(plist.get(k) == v for k, v in expected.items()), "Native package identity/platform/orientation mismatch")
         require(plist.get("HighwayNativeSourceRevision") == expected_source,
                 "Missing or wrong diagnostic build source stamp")
+        primary_icon = plist.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+        require(primary_icon.get("CFBundleIconName") == "AppIcon", "Missing native primary AppIcon")
+        compiled_icon = archive.read(APP + "Assets.car")
+        require(len(compiled_icon) > 64, "Missing compiled native asset catalog")
         validate_macho(archive.read(APP + "HighwayNative"))
-        return {key: plist[key] for key in ("CFBundleVersion", "CFBundleShortVersionString", "HighwayNativeSourceRevision")}
+        identity = {key: plist[key] for key in ("CFBundleVersion", "CFBundleShortVersionString", "HighwayNativeSourceRevision")}
+        return {**identity, "CFBundleIconName": "AppIcon", "AppIconAssetsSHA256": digest(compiled_icon)}
 
 
 def parse_sums(text):
@@ -158,7 +163,7 @@ def prepare(directory, artifact, source, source_ref, previous, prior_digest, pro
     ci_url = ci_prefix + attempt
     row = (
         f"| [Highway Native Lab — restricted interactive practice]({versioned}) | "
-        f"Native source `{source}`; [reverse/crest parity, bounded diagnostics, actual host Metal projection, arm64 device and actual simulator touch/mode-transition CI]({ci_url}) "
+        f"Native source `{source}`; [reverse/crest parity, bounded diagnostics, compiled native AppIcon, actual host Metal projection, arm64 device and actual simulator touch/mode-transition CI]({ci_url}) "
         "passed. Separate restricted practice app, not full game or online parity. Physical iPhone launch, "
         "sustained performance and endpoint clearance not yet verified. |\n"
     )
@@ -167,7 +172,7 @@ def prepare(directory, artifact, source, source_ref, previous, prior_digest, pro
         "previous_source_sha": previous, "previous_ipa_sha256": prior_digest,
         "sha256": sha, "bytes": len(blob), "versioned_file": versioned, "alias": ALIAS,
         "bundle_id": BUNDLE_ID, "minimum_ios": MIN_IOS, "build": identity,
-        "ci": ci_url, "qualification": "reverse-crest-diagnostics-host-metal-device-arm64-and-simulator-restricted-practice-ui",
+        "ci": ci_url, "qualification": "reverse-crest-diagnostics-appicon-host-metal-device-arm64-and-simulator-restricted-practice-ui",
         "physical_device_verified": False, "signed": False,
     }
     old = None

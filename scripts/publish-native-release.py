@@ -20,7 +20,7 @@ ALIAS = "Highway-Native-Lab-ZXC-latest-unsigned.ipa"
 MANIFEST = "native-latest.json"
 SUMS = "SHA256SUMS.txt"
 MAX_IPA = 95 * 1024 * 1024
-QUALIFICATION = "reverse-crest-diagnostics-host-metal-device-arm64-and-simulator-restricted-practice-ui"
+QUALIFICATION = "reverse-crest-diagnostics-appicon-host-metal-device-arm64-and-simulator-restricted-practice-ui"
 
 
 def require(ok, message):
@@ -143,6 +143,8 @@ def release_files(directory, expected_sha):
     require(sha == expected_sha and manifest["alias"] == ALIAS
             and manifest["qualification"] == QUALIFICATION
             and manifest.get("build", {}).get("HighwayNativeSourceRevision") == sha
+            and manifest.get("build", {}).get("CFBundleIconName") == "AppIcon"
+            and re.fullmatch(r"[0-9a-f]{64}", manifest.get("build", {}).get("AppIconAssetsSHA256", "")) is not None
             and manifest["bundle_id"] == "io.github.triple6xseven.highway.nativeprototype"
             and manifest["minimum_ios"] == "16.0" and manifest["signed"] is False,
             "Release manifest source, scope or identity mismatch")
@@ -166,7 +168,7 @@ def release_identity(manifest, files):
         f"IPA SHA-256: `{manifest['sha256']}`\n\n"
         f"Manifest SHA-256: `{digest(files[MANIFEST])}`\n\n"
         "iOS 16+, arm64, personal signing required. Reverse/crest parity, actual host Metal, "
-        "arm64 build, bounded local diagnostics and actual Release simulator practice controls qualified. "
+        "arm64 build, compiled native AppIcon, bounded local diagnostics and actual Release simulator practice controls qualified. "
         "Physical iPhone launch, performance and endpoint clearance are not verified. "
         "Not the full bundled game or online parity.\n"
     )

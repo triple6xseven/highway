@@ -41,7 +41,7 @@ class PublicationTests(unittest.TestCase):
         self.package()
 
     def package(self, *, id=P.BUNDLE_ID, platform=2, minimum=P.MIN_IOS, missing=None,
-                extra=None, cpu=0x0100000C, stamp=True, stamp_value=None):
+                extra=None, cpu=0x0100000C, stamp=True, stamp_value=None, icon=True, icon_name="AppIcon"):
         info = {
             "CFBundleIdentifier": id, "MinimumOSVersion": minimum,
             "CFBundleExecutable": "HighwayNative", "CFBundleSupportedPlatforms": ["iPhoneOS"],
@@ -50,6 +50,8 @@ class PublicationTests(unittest.TestCase):
                 "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"
             ],
         }
+        if icon:
+            info["CFBundleIcons"] = {"CFBundlePrimaryIcon": {"CFBundleIconName": icon_name, "CFBundleIconFiles": ["AppIcon60x60"]}}
         if stamp:
             info["HighwayNativeSourceRevision"] = self.source if stamp_value is None else stamp_value
         macho = struct.pack("<8I", 0xFEEDFACF, cpu, 0, 2, 1, 24, 0, 0)
@@ -58,7 +60,7 @@ class PublicationTests(unittest.TestCase):
         with zipfile.ZipFile(path, "w") as archive:
             for name in P.RESOURCES:
                 if name != missing:
-                    body = plistlib.dumps(info) if name == "Info.plist" else macho if name == "HighwayNative" else b"fixture"
+                    body = plistlib.dumps(info) if name == "Info.plist" else macho if name == "HighwayNative" else b"fixture" * 16 if name == "Assets.car" else b"fixture"
                     archive.writestr(P.APP + name, body)
             if extra:
                 archive.writestr(extra, b"unexpected")
@@ -124,6 +126,16 @@ class PublicationTests(unittest.TestCase):
         self.package()
         manifest = self.prepare()
         self.assertEqual(manifest["build"]["HighwayNativeSourceRevision"], self.source)
+
+    def test_compiled_app_icon_required_before_promotion(self):
+        for mutation in ({"icon": False}, {"icon_name": "Wrong"}, {"missing": "Assets.car"}):
+            with self.subTest(mutation=mutation):
+                self.package(**mutation)
+                self.rejected()
+        self.package()
+        manifest = self.prepare()
+        self.assertEqual(manifest["build"]["CFBundleIconName"], "AppIcon")
+        self.assertEqual(manifest["build"]["AppIconAssetsSHA256"], P.digest(b"fixture" * 16))
 
     def test_bad_package_never_changes_alias(self):
         for mutation in (
