@@ -6,9 +6,11 @@ stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay
 physics="$city/../core/physics";renderer="$city/../renderer";assets="$renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal";pose="$frame/vehicle-pose";draw="$frame/vehicle-draw";chase="$frame/chase-camera"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
-mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--drawable-host|--drawable-negative-controls|--live-host|--live-negative-controls|--four-tile-live-host|--four-tile-live-negative-controls|--ios-sdk|--metal|--chase-metal|--drawable-metal) ;; *) exit 2;; esac
+mode=${1:---host};case "$mode" in --host|--negative-controls|--pose-negative-controls|--draw-negative-controls|--chase-host|--chase-negative-controls|--drawable-host|--drawable-negative-controls|--live-host|--live-negative-controls|--four-tile-live-host|--four-tile-live-negative-controls|--qualified-recover-host|--qualified-recover-negative-controls|--ios-sdk|--metal|--chase-metal|--drawable-metal) ;; *) exit 2;; esac
 swift=${SWIFTC:-swiftc}
-sourceFiles=("$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
+sourceFiles=("$world/vehicle-recover-transition/CityRecoverTransition.swift" "$world/vehicle-checkpoint/CityCheckpoint.swift"
+ "$world/vehicle-green-start/CityGreenStart.swift" "$world/vehicle-traffic-qualification/CityTrafficRegistry.swift" "$world/vehicle-traffic-qualification/CityTrafficResponse.swift"
+ "$world/vehicle-street-response/CityStreetResponse.swift" "$world/vehicle-wall-response/CityGroundedWallResponse.swift" "$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
  "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
  "$world/vehicle-session/CityVehicleSession.swift" "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift"
  "$physics/assists/PassAssists.swift" "$physics/assists/PassAssistData.generated.swift" "$physics/PassDrivetrain.swift" "$physics/StockPassData.generated.swift" "$physics/TickClock.swift"
@@ -25,6 +27,47 @@ liveMaterial="$frame/live-material-qualification"
 chaseFiles=("$chase/CityChaseWorld.swift" "$chase/CityChaseCamera.swift" "$composite/CitySharedChaseView.swift" "$liveMaterial/CityLiveClearMaterial.swift")
 metalFiles=("$stock/NativeCityStockTerrainMetal.swift" "$palm/NativePalmMetal.swift" "$composite/NativeCityCompositeMetal.swift"
  "$renderer/materials/ZxcMaterialResource.swift" "$renderer/materials/ZxcMaterialMetal.swift" "$draw/NativeCityVehicleDraw.swift")
+if [[ "$mode" == --qualified-recover-host || "$mode" == --qualified-recover-negative-controls ]];then
+    # Consume the exact X25 Linux-produced canonical evidence, on Linux or
+    # actual Darwin. No Apple regeneration or substituted source controls.
+    [[ $# == 3 ]]; bundle=$(CDPATH= cd -- "$2" && pwd); authority=$3
+    # Separate actual X26 source oracle, not included in the X25 bundle.
+    python3 - "$authority" <<'PY_GATE'
+import hashlib,pathlib,sys
+p=pathlib.Path(sys.argv[1])
+if p.is_symlink() or not p.is_file() or p.stat().st_size != 2944919 or hashlib.sha256(p.read_bytes()).hexdigest() != '1c834ed255f2042715a00be41d157e0b865a468bf4fe98de38588517e1a8474b':
+    raise SystemExit('invalid exact X26 authority source fixture')
+PY_GATE
+    python3 "$world/platform-qualification/qualify.py" verify-bundle "$bundle"
+    mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/city/foliage/palm.native.bin"
+    if [[ "$(uname -s)" == Darwin ]];then swift=$(xcrun --sdk macosx -f swiftc);elif [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]];then exit 2;fi
+    compileQualified() {
+        "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+          -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
+          -D HIGHWAY_STOCK_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_STAGE_HOST_ONLY -D HIGHWAY_CITY_CHASE_VIEW -D HIGHWAY_CITY_CHASE_HOST_ONLY \
+          "${sourceFiles[@]}" "${visualFiles[@]}" "${chaseFiles[@]}" "$2" "$here/CityStageQualifiedRecoveryChecks.swift" -o "$1"
+    }
+    runQualified() {
+        "$1" "$bundle/terrain-legacy.json" "$bundle/terrain-west.json" "$bundle/traffic-registry.json" "$bundle/oracle-recover.json" \
+          "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$authority"
+    }
+    compileQualified "$tmp/recovery" "$stage/CityPracticeStage.swift"
+    runQualified "$tmp/recovery"
+    if [[ "$mode" == --qualified-recover-negative-controls ]];then
+        mutateQualified() {
+            name=$1;edit=$2;witness=$3
+            sed "$edit" "$stage/CityPracticeStage.swift" >"$tmp/$name.swift"; ! cmp -s "$stage/CityPracticeStage.swift" "$tmp/$name.swift"
+            compileQualified "$tmp/$name" "$tmp/$name.swift"
+            if runQualified "$tmp/$name" >"$tmp/$name.log" 2>&1;then echo "Unexpected qualified recovery mutant green: $name" >&2;exit 1;fi
+            grep -Fq "$witness" "$tmp/$name.log" || { cat "$tmp/$name.log" >&2;exit 1; }
+            echo "CITY_STAGE_QUALIFIED_RECOVERY_MUTANT_REJECTED $name: $witness"
+        }
+        mutateQualified missingWestAdmission 's/if wanted != session.tileIDs/if false/' 'actual physical residency'
+        mutateQualified missingRunCut 's/freeze(.paused(.recovered))/invalidateStageFrame()/' 'Recover must pause and revoke run'
+        mutateQualified legacyVisualLeak 's/return .unavailableAdvancedDynamics/return .qualifiedFourTile/' 'advanced has no qualified visible frame'
+    fi
+    exit 0
+fi
 if [[ "$mode" == --ios-sdk ]]; then
     sdk=$(xcrun --sdk iphoneos --show-sdk-path)
     xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-ios16.0 -sdk "$sdk" -module-cache-path "$tmp/iosmodules" \
