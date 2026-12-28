@@ -14,9 +14,9 @@ PIN = {"renderer/assets/ZxcMobile.json":"3f818304af4fea4e524cf86d69e5c8757aaf7b4
        "platform/assets/NativeAppIcon.xcassets/AppIcon.appiconset/AppIcon.png":"f00af2252b294b67ceb52d55ec8726f7b30d4fae836a28f60a7f387d612acaa3"}
 def require(cond, msg):
     if not cond: raise ValueError(msg)
-def audit(data, manifest, app, adapter, scheme):
+def audit(data, manifest, app, adapter, scheme, ui_scheme):
     o = data["objects"]; p = o[data["rootObject"]]
-    require(len(p["targets"]) == 1, "not one target")
+    require(len(p["targets"]) == 2, "wrong target count")
     t = o[p["targets"][0]]
     require(t["productType"]=="com.apple.product-type.application" and t["name"]=="HighwayCityDev" and not t["dependencies"], "wrong target")
     for reference in scheme.iter("BuildableReference"):
@@ -43,8 +43,24 @@ def audit(data, manifest, app, adapter, scheme):
     assembled={x:("sourcecode.swift","") for x in manifest["swift"]}
     assembled.update({x:("sourcecode.metal",flags) for x,flags in manifest["metal"].items()})
     require(src==assembled,"source graph mismatch")
-    require(len(src)==64 and len(manifest["swift"])==61 and all((IOS/f).is_file() for f in src),"missing real sources")
+    require(len(src)==65 and len(manifest["swift"])==62 and all((IOS/f).is_file() for f in src),"missing real sources")
     require(not any("/tests/" in f or f.endswith("/HighwayNativeApp.swift") for f in src),"test or shipping source")
+    ui=o[p["targets"][1]]
+    require(ui["name"]=="HighwayCityDevUITests" and ui["productType"]=="com.apple.product-type.bundle.ui-testing","wrong UI test target")
+    require(len(ui["dependencies"])==1 and o[ui["dependencies"][0]]["target"]==p["targets"][0],"UI wrong app dependency")
+    for configuration in o[ui["buildConfigurationList"]]["buildConfigurations"]:
+        bs=o[configuration]["buildSettings"]
+        require(bs["TEST_TARGET_NAME"]==t["name"] and bs["PRODUCT_BUNDLE_IDENTIFIER"]==BUNDLE+".UITests","wrong UI host")
+    ui_phases=[o[x] for x in ui["buildPhases"]]
+    require([v["isa"] for v in ui_phases]==["PBXSourcesBuildPhase","PBXFrameworksBuildPhase","PBXResourcesBuildPhase"],"wrong UI phases")
+    require(refs(ui_phases[0])=={f:("sourcecode.swift","") for f in manifest["uiTests"]} and len(manifest["uiTests"])==2 and all((IOS/f).is_file() for f in manifest["uiTests"]),"UI test wiring")
+    require(not ui_phases[2]["files"],"UI tests may not copy resources")
+    testables=list(ui_scheme.iter("TestableReference"))
+    require(len(testables)==1 and testables[0].get("skipped")=="NO" and testables[0].get("parallelizable")=="NO" and
+            testables[0].find("BuildableReference").get("BlueprintIdentifier")==p["targets"][1],"skipped or wrong UI test")
+    require(all(b.get("buildForArchiving")=="NO" for b in ui_scheme.iter("BuildActionEntry")),"UI archive activation")
+    require(all(x.get("ReferencedContainer")=="container:HighwayCityDev.xcodeproj" for x in ui_scheme.iter("BuildableReference")),"external test scheme")
+
     for f in ["city-lab/frame/terrain/metal/CityStockTerrain.metal","renderer/assets/contract/palm-pack/metal/PalmMaterial.metal"]:
         require(src[f][1]=="-fno-fast-math","wrong Metal precision")
     require(src["renderer/materials/ZxcMaterialShaders.metal"][1]=="","wrong stock vehicle options")
@@ -78,10 +94,11 @@ def main():
     for f,expected in PIN.items(): require(hashlib.sha256((IOS/f).read_bytes()).hexdigest()==expected,"wrong source asset "+f)
     app=(HERE/"CityDevController.swift").read_text();adapter=(IOS/"city-lab/app/CityPracticeStageAdapter.swift").read_text()
     scheme=ET.parse(source.parent/"xcshareddata/xcschemes/HighwayCityDev.xcscheme")
-    audit(graph,manifest,app,adapter,scheme)
+    ui_scheme=ET.parse(source.parent/"xcshareddata/xcschemes/HighwayCityDevUITests.xcscheme")
+    audit(graph,manifest,app,adapter,scheme,ui_scheme)
     def mutant(why,edit):
         data=copy.deepcopy(graph);text,old=edit(data,app,adapter)
-        try: audit(data,manifest,text,old,scheme)
+        try: audit(data,manifest,text,old,scheme,ui_scheme)
         except ValueError as ex:
             if str(ex)!=why: raise
         else: raise SystemExit("surviving negative control: "+why)
@@ -90,13 +107,19 @@ def main():
     def flattened(data,app,adapter):
         flip(data,"Generated/CityPracticeAssets","path","Generated");return app,adapter
     def shipping(data,app,adapter):
-        cfg=next(o["buildSettings"] for o in data["objects"].values() if "PRODUCT_BUNDLE_IDENTIFIER" in o.get("buildSettings",{}))
+        objects=data["objects"];project=objects[data["rootObject"]]
+        target=objects[project["targets"][0]]
+        cfg=objects[objects[target["buildConfigurationList"]]["buildConfigurations"][0]]["buildSettings"]
         cfg["PRODUCT_BUNDLE_IDENTIFIER"]="io.github.triple6xseven.highway";return app,adapter
     mutant("flattened or wrong resource path",flattened)
     mutant("shipping target",shipping)
     mutant("implicit material scope",lambda d,a,b:(a.replace(".canonicalFourTileChase",".sampledChase"),b))
     mutant("implicit material scope",lambda d,a,b:(a,b.replace(",liveMaterialQualification:liveMaterialQualification)",")")))
+    def wrong_ui_target(data,app,adapter):
+        ui=next(o for o in data["objects"].values() if o.get("name")=="HighwayCityDevUITests" and o.get("isa")=="PBXNativeTarget")
+        ui["dependencies"]=[];return app,adapter
+    mutant("UI wrong app dependency",wrong_ui_target)
     if opt.assets: verify_folder(opt.assets)
     if opt.built_app: built_bundle(opt.built_app)
-    print("CITY_DEV_TARGET_HOST_PASS: 1 isolated target, 61 Swift, 3 original Metal, 4 resource references, 4 rejected mutations; SDK/GPU separate")
+    print("CITY_DEV_TARGET_HOST_PASS: 1 isolated app + 1 UI test target, 62 app Swift, 3 original Metal, 4 resource references, 5 rejected mutations; SDK/GPU separate")
 if __name__=="__main__": main()
