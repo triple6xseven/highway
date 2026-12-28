@@ -312,28 +312,30 @@ final class HighwayNativePracticeUITests: XCTestCase {
         }
         try require(label(mode)==Self.paused && tryGrid() && !drive("gas").isEnabled,
                     "Local diagnostics cannot resume or drive paused practice")
-        try selectLogAction("Export local logs")
-        // A real UIKit attachment is the witness, not an export attempt or
-        // merely the presence of a generic Copy action. iOS26 can host the
-        // activity UI outside the app's AX tree; the actual settled modal
-        // records a persistent product status which also survives dismissal.
-        let confirmed = { self.item("native.diagnostics.share").exists ||
-            (logs.exists && (logs.value as? String) == "Local share sheet opened") }
-        let first = XCTWaiter.wait(for:[XCTNSPredicateExpectation(predicate:NSPredicate { _,_ in confirmed() },object:nil)],timeout:20)
-        if first != .completed && !confirmed() {
-            if logs.exists,let value=logs.value as? String,value.contains("Could not") || value.contains("No saved") {
-                try fail("Actual share presentation failed: \(value)")
+        // A genuine system Files destination picker receives the actual
+        // typed JSON archive. Exercise Cancel twice through its real button
+        // and require exact delegate callbacks for the TWO separate copies.
+        // Never tap Save or any user/provider destination in an automated test.
+        let files=XCUIApplication(bundleIdentifier:"com.apple.DocumentsApp")
+        for ordinal in 1...2 {
+            try selectLogAction("Export local logs")
+            var cancel:XCUIElement?
+            try waitFor("Real Files picker must expose Cancel for local JSON (\(ordinal))",timeout:20) {
+                for surface in [self.app,files] where surface.state == .runningForeground {
+                    let candidate=surface.buttons["Cancel"].firstMatch
+                    if candidate.exists && candidate.isHittable { cancel=candidate;return true }
+                }
+                return false
             }
-            // Never press an unlabeled share coordinate or any destination.
-            // Some system activity sheets expose Close/Cancel; if none is
-            // visible, a system Home/activate round trip can reveal the app's
-            // persistent actual-attachment status without selecting an item.
-            let close = self.app.buttons["Close"].firstMatch
-            let cancel = self.app.buttons["Cancel"].firstMatch
-            if close.exists && close.isHittable { close.tap() }
-            else if cancel.exists && cancel.isHittable { cancel.tap() }
-            else { XCUIDevice.shared.press(.home); self.app.activate() }
-            try waitFor("Expected actual UIKit share attachment after safe return",timeout:8,condition:confirmed)
+            guard let cancel else { try fail("No actual Files Cancel control") }
+            cancel.tap()
+            try waitFor("Exact current document-picker delegate cancellation \(ordinal)",timeout:15) {
+                self.hasReadyAction(logs,"Diagnostics and logs") &&
+                (logs.value as? String) == "Files export cancelled (\(ordinal))" &&
+                self.label(self.mode)==Self.paused
+            }
+            try require(tryGrid() && !drive("gas").isEnabled,
+                        "Files picker cancellation cannot resume or drive paused practice")
         }
 
     }
