@@ -11,10 +11,32 @@ The oracle imports the original `Duel.pose`/`Duel.receive`, City `readPose`/
 revision is `2bb35b1ea71b80acae63d5effbf8e616adc08274`; `PoseVectors.json`
 and `PoseSource.json` record the source tree ID and 26 exact checked source
 blobs. The independent manifest also pins the geometry resource. The
-generator refuses modified inputs and regenerates byte-for-byte before
-native tests; it verifies the historical Git object when present, and in a
-shallow checkout checks the actual working blobs against the same manifest
-without fetching history.
+generator refuses modified inputs; it verifies the historical Git object
+when present, and in a shallow checkout checks the actual working blobs
+against the same manifest without fetching history. The canonical Linux
+x64 Node24.24.0 fixture remains immutable (1,340,780 bytes, SHA-256
+`3acd5b2dc8135d61564ead2826d5e4e1310803c981a06c82368a1c9235845c1d`).
+The exact F32 table and generated Swift metadata are byte-identical across
+both hosts; the canonical Linux fixture is also checked byte-for-byte on
+Linux.
+
+The initial macOS arm64 Node24.24.0 CI byte comparison reported final-digit
+differences adjacent to the analytic bank witness fields. The numerical
+comparison diagnoses the exact paths instead of assuming their cause. Only
+on that explicitly qualified comparison host
+can the regenerated **expected geometry** differ by <=1e-10 absolute
+metres/radians (the existing native numeric gate and independent Python
+model audit use this bound, ten million times smaller than a 1 mm wire
+step). The comparison allows only the enumerated derived location
+`along/side/floor`, Cathedral corridor `min/max`, and Orbital analytic
+`bank` fields; finite values, schema/keys, every raw input byte, integer-
+derived pose word, acceptance/malformed result, exact sequence/warp and
+corridor lane/split and all deferred effect keys must match exactly. It
+logs counted differences, exact first paths and max absolute delta. A
+non-finite value, unsupported host difference, unlisted value change or
+out-of-bound geometry drift fails rather than updating the reference.
+The host oracle is written only to a new temporary file, and the same
+native executable is run against both independent source oracles.
 
 - Road: keep the original Number.isFinite/clamp/quantization semantics instead
   of rejecting out-of-range numeric car words, including JS negative ties,
@@ -87,7 +109,10 @@ and no live integration.
 bash native/ios/network/pose/tests/verify-pose.sh
 ```
 
-Generation executes the real original JS source against 49 Road samples,
+First six dedicated cross-host comparator tests prove the immutable pin,
+allowed numeric witness and precise path, plus more than 20 negative
+mutations (including sub-tolerance raw/discrete changes and invalid bank
+witnesses). Generation executes the real original JS source against 49 Road samples,
 2,561 City primary packets (2,337 geometry proposals, 1,236 wrapped raw
 centres, 108 explicit torus-seam neighbours), and 21 ordered City receives.
 Every one of 17 routes has positive and rejected location probes; banked

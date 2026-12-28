@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync,spawnSync} from 'node:child_process'
 import {readFile,writeFile} from 'node:fs/promises'
+import {qualifyPoseOracle,requireExactBytes,verifyPinnedBytes} from './compare-pose-oracles.mjs'
 import {Duel,pose} from '../../../../../src/duel.js'
 import {CityMatch,readPose,snapshot,cityProtocol} from '../../../../../src/city/session.js'
 import {climbs,end,approach,crest,sideAt} from '../../../../../src/city/climbs.js'
@@ -255,10 +256,23 @@ assert.deepEqual(cityOrder[1].rows.map(r=>r.accepted),[false,true,true,true,fals
 const byRoute=Object.fromEntries(gates.map(g=>[g.pose,0]));for(const row of city){if(row.expected?.ridge)byRoute[row.expected.ridge]++}
 assert(wrapped>0&&seamProbes>0);assert(Object.values(byRoute).every(n=>n>0));assert(city.some(r=>r.expected?.banked===true));assert(city.some(r=>r.label.includes('Cathedral void')&&r.expected===null))
 const vectors={source,srcTree,blobs,sha256:sha,byteCount:table.length,geometry:{routes:routes.length,rowCount,stride,routeProbes,wrapped,seamProbes,validByRoute:byRoute},road,city,cityOrder}
-const outputs=[['../RidgeRows.f32',table],['../GeneratedRidgeContract.swift',Buffer.from(generated)],['./PoseVectors.json',Buffer.from(JSON.stringify(vectors)+'\n')]]
-for(const [path,data] of outputs){
-  const target=new URL(path,import.meta.url)
-  if(process.argv.includes('--check'))assert.deepEqual(await readFile(target),data,'stale generated '+path)
-  else await writeFile(target,data)
+const fixture=Buffer.from(JSON.stringify(vectors)+'\n')
+const outputs=[['../RidgeRows.f32',table],['../GeneratedRidgeContract.swift',Buffer.from(generated)]]
+const args=process.argv.slice(2),check=args.includes('--check'),at=args.indexOf('--candidate')
+assert(args.length===0||args.join(' ')==='--check'||(args.length===3&&args[0]==='--check'&&at===1&&args[2]),'usage: [--check [--candidate NEW_TEMP_FILE]]')
+if(check){
+  for(const [path,data] of outputs)requireExactBytes(await readFile(new URL(path,import.meta.url)),data,path)
+  const pinned=await readFile(new URL('./PoseVectors.json',import.meta.url))
+  const receipt=qualifyPoseOracle(pinned,fixture,manifest.fixture)
+  console.log('Pose oracle comparison '+JSON.stringify(receipt))
+  if(at!==-1)await writeFile(args[at+1],fixture,{flag:'wx'}) // never overwrite canonical or any pre-existing file
+}else{
+  // Re-generation may recreate only the immutable reference bytes on the
+  // reference host; updating a source/fixture pin requires deliberate review.
+  const ref=manifest.fixture.referenceHost
+  assert(process.platform===ref.platform&&process.arch===ref.arch&&process.version===ref.node,'reference regeneration is Linux x64 Node24.24.0 only')
+  verifyPinnedBytes(fixture,manifest.fixture)
+  for(const [path,data] of outputs)await writeFile(new URL(path,import.meta.url),data)
+  await writeFile(new URL('./PoseVectors.json',import.meta.url),fixture)
 }
 console.log(`Pinned ${Object.keys(blobs).length} JS blobs; ${table.length} bytes / ${routes.length} routes; ${road.length} road, ${city.length} City primary (${routeProbes} ridge, ${wrapped} wrapped-centre proposals, ${seamProbes} seam-neighbour probes), ${cityOrder.reduce((n,r)=>n+r.rows.length,0)} ordered cases; ${sha}`)

@@ -36,5 +36,19 @@
     "routes": 17,
     "rowCount": 1284,
     "stride": 5
+  },
+  "fixture": {
+    "sha256": "3acd5b2dc8135d61564ead2826d5e4e1310803c981a06c82368a1c9235845c1d",
+    "byteCount": 1340780,
+    "referenceHost": {
+      "platform": "linux",
+      "arch": "x64",
+      "node": "v24.24.0"
+    },
+    "comparisonHost": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v24.24.0"
+    }
   }
 }
