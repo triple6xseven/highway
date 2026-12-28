@@ -5,7 +5,7 @@ import Foundation
 enum CityVehicleSupportScope:Equatable {
     case stockZxcSportClear,otherVehicle,otherPreset,adrenaline,looseTrail,prototype,ridge,online
 }
-enum CityVehicleSupportError:Error,Equatable {case unsupportedScope,inactiveOwner,invalidBody,invalidTime,unclearedLift,inconsistentGround}
+enum CityVehicleSupportError:Error,Equatable {case unsupportedScope,inactiveOwner,invalidBody,invalidTime,unclearedLift,inconsistentGround,stalePatchPreparation}
 enum CitySupportDisposition:String,Equatable,Codable {case clear,farClear,sampled}
 struct CitySupportVehicleBody: Codable,Equatable {
     var x,z,altitude,mx,mz,v,vx,azimuth:Double
@@ -64,6 +64,14 @@ struct CityWheelSupportReceipt {
     /// These are curb contact samples, NOT four fabricated terrain supports.
     let samples:[CityWheelPatch]
 }
+/// A pure proposed patch effect, bound to the exact active tile window,
+/// patch history and owner. No source wheel state changes until commit.
+struct CityWheelSupportPreparation {
+    fileprivate let lease:CityTileLease
+    fileprivate let windowRevision,patchRevision:UInt64
+    fileprivate let time:Double
+    let receipt:CityWheelSupportReceipt
+}
 struct CityGroundLoadContext {
     let ground:CityFloorSupport
     let travelSpeed,slope,crossSlope,verges,grip,normalAccel,launch:Double
@@ -103,13 +111,14 @@ final class CityVehicleSupportOwner {
     private var current:CityTileWindow?
     private var memory=CityWheelPatchMemory()
     private var lastTime:Double?
+    private var patchRevision:UInt64=0
     init(archive:CityTileArchive,capacity:Int=2,scope:CityVehicleSupportScope = .stockZxcSportClear)throws{
         guard scope == .stockZxcSportClear else{throw CityVehicleSupportError.unsupportedScope}
         contact=try CityContactOwner(archive:archive,capacity:capacity)
     }
     @discardableResult func begin()->CityTileLease{
         let lease=contact.begin()
-        activeLease=lease;current=nil;memory=CityWheelPatchMemory();lastTime=nil
+        activeLease=lease;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0
         return lease
     }
     @discardableResult func admit(_ ids:[Int],lease:CityTileLease)throws->CityTileWindow?{
@@ -120,7 +129,7 @@ final class CityVehicleSupportOwner {
     }
     @discardableResult func retire(_ lease:CityTileLease)->Bool{
         guard contact.retire(lease)else{return false}
-        activeLease=nil;current=nil;memory=CityWheelPatchMemory();lastTime=nil
+        activeLease=nil;current=nil;memory=CityWheelPatchMemory();lastTime=nil;patchRevision=0
         return true
     }
     private func live(_ lease:CityTileLease)throws->CityTileWindow{
@@ -135,7 +144,8 @@ final class CityVehicleSupportOwner {
     /// remain for the source fast-path guard; no false falling-edge impulse.
     func clearWheelContact(lease:CityTileLease)throws{
         _=try live(lease)
-        memory.clear()
+        guard patchRevision<UInt64.max else{throw CityVehicleSupportError.stalePatchPreparation}
+        memory.clear();patchRevision+=1
     }
 
     /// Original City groundLoad on the actual source floor at this pose.
@@ -207,7 +217,17 @@ final class CityVehicleSupportOwner {
     /// The actual application motion, flight, body wall response and
     /// subsequent street contacts are still outside this component.
     func wheelContact(_ input:CitySupportVehicleBody,time:Double,lease:CityTileLease)throws->CityWheelSupportReceipt{
+        let proposed=try prepareWheelContact(input,time:time,lease:lease)
+        return try commitWheelContact(proposed,lease:lease)
+    }
+
+    /// Separate candidate and commit for the City session. The source
+    /// caller's selected next floor must match BEFORE any patch state can
+    /// advance; a newly exposed deck after height adjustment is a refusal.
+    func prepareWheelContact(_ input:CitySupportVehicleBody,time:Double,lease:CityTileLease,
+                             expectedGround:CityFloorSupport?=nil)throws->CityWheelSupportPreparation{
         let window=try live(lease)
+        guard patchRevision<UInt64.max else{throw CityVehicleSupportError.stalePatchPreparation}
         try input.validate()
         guard input.kerbLift==0 else{throw CityVehicleSupportError.unclearedLift}
         guard time.isFinite,time>=0,time<=1_000_000_000,
@@ -215,7 +235,7 @@ final class CityVehicleSupportOwner {
         let ground=try contact.floor(x:input.x,z:input.z,altitude:input.altitude,lease:lease)
         // Do not silently run support at a pose whose prior flight/floor
         // owner has not settled the center. Airborne clear needs no settle.
-        guard input.airborne || input.altitude==ground.y else{throw CityVehicleSupportError.inconsistentGround}
+        guard (input.airborne || input.altitude==ground.y),expectedGround.map({$0==ground}) ?? true else{throw CityVehicleSupportError.inconsistentGround}
         var next=memory,p=input
         let disposition:CitySupportDisposition
         var samples=[CityWheelPatch]()
@@ -274,7 +294,17 @@ final class CityVehicleSupportOwner {
         try p.validate()
         guard next.words.count==4,next.words.allSatisfy({Float(bitPattern:$0).isFinite}),
               next.quiet.isFinite else{throw CityVehicleSupportError.invalidBody}
-        memory=next;lastTime=time
-        return .init(disposition:disposition,ground:ground,body:p,memory:next,samples:samples)
+        return .init(lease:lease,windowRevision:window.revision,patchRevision:patchRevision,time:time,
+                     receipt:.init(disposition:disposition,ground:ground,body:p,memory:next,samples:samples))
+    }
+
+    /// Exactly one commit. A replaced window/owner or a reset/advanced
+    /// patch history cannot reuse a previously calculated candidate.
+    @discardableResult func commitWheelContact(_ proposed:CityWheelSupportPreparation,lease:CityTileLease)throws->CityWheelSupportReceipt{
+        let window=try live(lease)
+        guard proposed.lease==lease,proposed.windowRevision==window.revision,proposed.patchRevision==patchRevision,
+              patchRevision<UInt64.max,lastTime.map({proposed.time>$0}) ?? true else{throw CityVehicleSupportError.stalePatchPreparation}
+        memory=proposed.receipt.memory;lastTime=proposed.time;patchRevision+=1
+        return proposed.receipt
     }
 }

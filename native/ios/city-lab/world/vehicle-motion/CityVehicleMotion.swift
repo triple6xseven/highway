@@ -52,6 +52,15 @@ struct CitySettledMotion:Equatable {
     let altitude,airY,airV,grade,bank,airPitch,v,vx,heading,yaw,slip:Double
 }
 
+struct CityGroundedSupportChannels {
+    let deflection,heaveRate,pitchRate,rollRate:Double
+}
+struct CityGroundedCommitCandidate {
+    fileprivate let prepared:CityMotionPrepared
+    let settled:CitySettledMotion
+    let wheel:CityWheelSupportPreparation
+}
+
 /// The two boundaries share the same live City support/cache owner. There is
 /// no secondary terrain, mutable simulation clock, scoring, drive state or
 /// automatic admission. Returned candidates cannot commit wheel history.
@@ -220,4 +229,33 @@ final class CityVehicleMotionBridge {
         return .init(free:p,ground:next,altitude:next.y,airY:0,airV:0,grade:grade,bank:bank,airPitch:pitch,v:v,
                      vx:probe.vx,heading:heading,yaw:p.azimuth,slip:slip)
     }
+    /// Real initial floor, obtained from the same registered support owner.
+    /// Only the surrounding session owns which validated source spawn to use.
+    func initialGround(_ body:CitySupportVehicleBody,lease token:CityTileLease)throws->CityFloorSupport{
+        _=try live(token)
+        return try support.groundLoad(body,lease:token).ground
+    }
+
+    /// Complete grounded movement and calculate the authentic WheelContact
+    /// effect without committing patch history. The caller must validate
+    /// later street/traffic scope and the entire player candidate first.
+    func prepareGroundedCommit(_ prepared:CityMotionPrepared,after:PassMotionAfterForces,
+                               channels:CityGroundedSupportChannels)throws->CityGroundedCommitCandidate{
+        let settled=try settleGrounded(prepared,after:after)
+        var body=prepared.stripped
+        let p=settled.free
+        body.x=p.x;body.z=p.z;body.mx=p.mx;body.mz=p.mz;body.azimuth=p.azimuth
+        body.v=settled.v;body.vx=settled.vx;body.altitude=settled.altitude
+        body.deflection=channels.deflection;body.heaveRate=channels.heaveRate
+        body.strut=channels.deflection;body.strutRate=channels.heaveRate
+        body.pitchRate=channels.pitchRate;body.rollRate=channels.rollRate
+        let wheel=try support.prepareWheelContact(body,time:prepared.time,lease:prepared.lease,expectedGround:settled.ground)
+        return .init(prepared:prepared,settled:settled,wheel:wheel)
+    }
+
+    @discardableResult func commitGrounded(_ proposed:CityGroundedCommitCandidate)throws->CityWheelSupportReceipt{
+        _=try live(proposed.prepared)
+        return try support.commitWheelContact(proposed.wheel,lease:proposed.prepared.lease)
+    }
+
 }
