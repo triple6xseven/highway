@@ -1,0 +1,74 @@
+#!/bin/bash
+# Actual original source/host integration; separate Apple SDK typecheck.
+set -euo pipefail
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+stage="$here/..";city="$stage/..";world="$city/world";frame="$city/frame";replay="$city/visual-replay";terrain="$frame/terrain";stock="$terrain/metal";composite="$frame/composite-metal"
+physics="$city/../core/physics";assets="$city/../renderer/assets/contract";pack="$assets/palm-pack";palm="$pack/metal"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM;ulimit -c 0 || true
+mode=${1:---host};case "$mode" in --host|--negative-controls|--ios-sdk) ;; *) exit 2;; esac
+swift=${SWIFTC:-swiftc}
+sourceFiles=("$world/CityTileArchive.swift" "$world/contact/CityContact.swift" "$world/vehicle-support/CityVehicleSupport.swift"
+ "$world/vehicle-motion/CityVehicleMotion.swift" "$world/vehicle-controls/CityVehicleControls.swift" "$world/vehicle-tyres/CityVehicleTyres.swift"
+ "$world/vehicle-session/CityVehicleSession.swift" "$physics/math/PassReferenceTrig.swift" "$physics/integration/PassMotion.swift" "$physics/integration/PassMotionData.generated.swift"
+ "$physics/assists/PassAssists.swift" "$physics/assists/PassAssistData.generated.swift" "$physics/PassDrivetrain.swift" "$physics/StockPassData.generated.swift" "$physics/TickClock.swift"
+ "$physics/tires/PassTires.swift" "$physics/tires/StockPassTireData.generated.swift" "$physics/suspension/PassSuspension.swift" "$physics/suspension/PassSuspensionData.generated.swift"
+ "$physics/session/GroundedPassSession.swift" "$physics/session/PassSessionData.generated.swift" "$physics/route/CanyonPassRoute.swift" "$physics/route/CanyonRouteData.generated.swift"
+ "$physics/rail/CanyonRailContact.swift" "$physics/rail/StockRailData.generated.swift")
+visualFiles=("$assets/NativeAssetCatalog.swift" "$frame/CityFrameBinding.swift" "$terrain/CityTerrainPack.swift"
+ "$pack/NativePalmPack.swift" "$pack/NativePalmInstance.swift" "$palm/NativePalmDrawContract.swift" "$replay/CityVisualReplay.swift"
+ "$stock/CityStockTerrainContract.swift" "$composite/CityCompositeAdmission.swift")
+if [[ "$mode" == --ios-sdk ]]; then
+    sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+    xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-ios16.0 -sdk "$sdk" -module-cache-path "$tmp/iosmodules" \
+      -D HIGHWAY_CITY_STAGE_METAL "${sourceFiles[@]}" "${visualFiles[@]}" "$stage/CityPracticeStage.swift" \
+      "$stock/NativeCityStockTerrainMetal.swift" "$palm/NativePalmMetal.swift" "$composite/NativeCityCompositeMetal.swift"
+    echo 'CITY_STAGE_IOS_SDK_PASS actual Apple source typecheck only; no app or GPU execution'
+    exit 0
+fi
+# Reuse untouched, full original JS source tapes and real terrain material.
+# JS is exclusively an independent build/test oracle, never app runtime.
+node "$world/vehicle-session/tests/generate-session-oracle.mjs" "$tmp/session.json"
+node "$frame/tests/palm-source-witness.mjs" --check
+node "$terrain/tests/source-terrain.mjs" --check "$tmp/terrain.json"
+node "$stock/tests/stock-source-oracle.mjs" "$tmp/textures" "$tmp/stock.json"
+mkdir -p "$tmp/package/city/foliage";cp "$pack/Palm.native.bin" "$tmp/package/city/foliage/palm.native.bin"
+# Exact unchanged x13 entry point on this same composition and source trace.
+"$swift" -O -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library "${sourceFiles[@]}" "$world/vehicle-session/tests/CityVehicleSessionChecks.swift" -o "$tmp/session-checks"
+"$tmp/session-checks" "$world/fixtures/HeliosOrbitalTiles.json" "$tmp/session.json"
+compile() {
+    "$swift" -O -whole-module-optimization -module-cache-path "$tmp/modules" -swift-version 5 -parse-as-library \
+      -D HIGHWAY_ASSET_CONTRACT_HOST_ONLY -D HIGHWAY_PALM_PACK_HOST_ONLY -D HIGHWAY_CITY_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY \
+      -D HIGHWAY_STOCK_TERRAIN_HOST_ONLY -D HIGHWAY_CITY_STAGE_HOST_ONLY \
+      "${sourceFiles[@]}" "${visualFiles[@]}" "$stock/tests/StockTerrainFixture.swift" "$2" "$here/CityStageChecks.swift" -o "$1"
+}
+run() {
+    "$1" "$world/fixtures/HeliosOrbitalTiles.json" "$frame/fixtures/PalmPlacements.json" "$pack/palm-catalog.v1.json" "$tmp/package" "$terrain/fixtures" "$tmp/session.json" "$tmp/stock.json" "$tmp/textures"
+}
+compile "$tmp/checks" "$stage/CityPracticeStage.swift"
+run "$tmp/checks"
+if [[ "$mode" == --negative-controls ]];then
+    mutate() {
+        local name="$1" edit="$2" witness="$3"
+        sed "$edit" "$stage/CityPracticeStage.swift" >"$tmp/$name.swift"
+        ! cmp -s "$tmp/$name.swift" "$stage/CityPracticeStage.swift"
+        compile "$tmp/$name" "$tmp/$name.swift"
+        if run "$tmp/$name" >"$tmp/$name.log" 2>&1;then echo "Unexpected mutant green: $name" >&2;exit 1;fi
+        if ! grep -Fq "$witness" "$tmp/$name.log";then
+            echo "Mutant $name failed via unexpected predicate:" >&2
+            head -8 "$tmp/$name.log" >&2
+            exit 1
+        fi
+        echo "CITY_STAGE_MUTANT_REJECTED $name: $witness"
+    }
+    mutate oldInput 's/phase == .running \&\& run==request \&\& !acceptingFrame/phase == .running \&\& !acceptingFrame/' 'stale old run must not accept input'
+    mutate oldFrame 's/frame.epoch==epoch,frame.readout==readout/true/' 'old refusal frame not accepted after restart'
+    mutate noGap 's/seconds<=Self.maxCallbackGap/seconds<=0.5/;s/(0...Self.maxTicksPerCallback).contains(due)/(0...60).contains(due)/' 'long callback must freeze without catch-up'
+    mutate noSourceDigest 's/try digest(bytes)==sha/true/' 'unexpected admission same-length changed original placement'
+    mutate wrongHeading 's/heading:b.azimuth)/heading:b.azimuth+0.01)/g' 'actual frame must use committed body pose'
+fi
+# New lab does not activate any package/app/source target.
+root=$(CDPATH= cd -- "$stage/../../../.." && pwd)
+for f in "$root"/native/ios/HighwayNative{,Practice,PracticeUITest}.xcodeproj/project.pbxproj; do
+    ! grep -q 'city-lab/stage/' "$f"
+done
