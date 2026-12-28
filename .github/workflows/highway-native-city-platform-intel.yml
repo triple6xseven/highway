@@ -1,0 +1,116 @@
+name: Highway City original physics Apple Intel host and SDK qualification
+on:
+  push:
+    branches: [agent-x/ios-city-platform-qualification-20261228]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-platform-qualification-intel-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 3745480cf1df41cdf4efe57a51b758db7f7cc274
+  REVIEWED_TREE: ce81f4651f02e7a6ad2898165129d20a9c29233e
+  NATIVE_TREE: dabac81c2f30e102a1f88fbf2a536f22256ffada
+  WORKFLOW_FILE: .github/workflows/highway-native-city-platform-intel.yml
+  QUALIFY: native/ios/city-lab/world/platform-qualification/qualify.py
+  QUALIFY_SHA256: 8a2b8f08118bb3d1ad3646f8fa62762efa295ff6fb4454f4dc7491d98c70c15b
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal exact original Linux x64 source witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(sha256sum "$QUALIFY" | cut -d' ' -f1)" = "$QUALIFY_SHA256"
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 "$QUALIFY" prepare "$RUNNER_TEMP/city-canonical" | tee "$RUNNER_TEMP/city-profile-source.log"
+          grep -F 'CITY_PROFILE_CANONICAL_BUNDLE_PASS 12 original fixed hashes; 258736214 bytes' "$RUNNER_TEMP/city-profile-source.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-profile-canonical-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-canonical
+          if-no-files-found: error
+          retention-days: 7
+  actual-apple-intel:
+    needs: source
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/download-artifact@v4
+        with:
+          name: city-profile-canonical-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-canonical
+      - name: Authenticate exact source and actual Intel Apple Swift
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(shasum -a 256 "$QUALIFY" | cut -d' ' -f1)" = "$QUALIFY_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          xcrun --sdk macosx swiftc --version
+          python3 "$QUALIFY" verify-bundle "$RUNNER_TEMP/city-canonical"
+      - name: Actual optimized native Mac Intel host source parity (not iPhone)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$QUALIFY" host-apple "$RUNNER_TEMP/city-canonical" 2>&1 | tee "$RUNNER_TEMP/city-profile-apple-host.log"
+          grep -F 'CITY_PROFILE_HOST_PASS Darwin x86_64' "$RUNNER_TEMP/city-profile-apple-host.log"
+      - name: Actual Apple SDK typecheck for iPhone arm64 and both Simulator architectures
+        if: ${{ always() && steps.identity.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$QUALIFY" sdk 2>&1 | tee "$RUNNER_TEMP/city-profile-apple-sdk.log"
+          grep -Fx 'CITY_PROFILE_APPLE_SDK_TYPECHECK_PASS iphoneos arm64-apple-ios18.0; compile-time only' "$RUNNER_TEMP/city-profile-apple-sdk.log"
+          grep -Fx 'CITY_PROFILE_APPLE_SDK_TYPECHECK_PASS iphonesimulator arm64-apple-ios18.0-simulator; compile-time only' "$RUNNER_TEMP/city-profile-apple-sdk.log"
+          grep -Fx 'CITY_PROFILE_APPLE_SDK_TYPECHECK_PASS iphonesimulator x86_64-apple-ios18.0-simulator; compile-time only' "$RUNNER_TEMP/city-profile-apple-sdk.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: city-profile-apple-intel-receipts-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/city-profile-apple-host.log
+            ${{ runner.temp }}/city-profile-apple-sdk.log
+          if-no-files-found: warn
+          retention-days: 7
