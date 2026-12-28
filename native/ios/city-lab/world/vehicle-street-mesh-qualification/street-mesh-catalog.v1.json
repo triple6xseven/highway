@@ -1,0 +1,706 @@
+{
+  "schema": 1,
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "threeRevision": 187,
+  "sourceFiles": {
+    "street-view.js": "83520a7d0fd9ba0e61ee3507266d12e73c8deea42182073b46f531842fd00cb1",
+    "street-plan.js": "06df30b40a82d2f08d9084a3b43f8e17957fe4cc7f4f2794e6c1bb680d5b6180",
+    "street-models.js": "050b94daa2f96159e831fcb329307335944d9828cb69cdee9bd6e1b0c6647c7a",
+    "prop-geometry.js": "8a3cfd83ee27efaf3537882b547ab3f4fd2cdf82f932aa07b9f69893f1dfc367",
+    "street.js": "cd0c0ca86c7649a76c95110b215c9a729083e9efe4e63c2d831c85718147c028",
+    "street-footprints.js": "9b4ab9eea660f2ea1a90a7afd8cb02ca04e9dbc6abc79d0c5a8c75be1cc702e4",
+    "signals.js": "2feaf5c941b9d216a1c6108d721f7fd7144b30a2abf3635d610f39852dd018f8",
+    "nightlife.js": "6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e",
+    "glow-window.js": "812594058c23f9dd3d80b4bf539ed4ff25246b6a9e4819214bb59f37c3699b8c",
+    "paving.js": "c3770d2665b8d207ad711841694759bce4375e0f164db9c2fd3c56b6e53ecba8",
+    "ocean.js": "0b2955de35225331cb22346bd54e2b587c9317c6ce97961947b0238d9b483d5d"
+  },
+  "visualScope": {
+    "tileIDs": [
+      170,
+      171,
+      188,
+      189
+    ],
+    "ownedStreetIDs": 157,
+    "visualPropIDs": 140,
+    "palmIDs": 12,
+    "invisiblePostIDs": 5,
+    "paletteSHA256": "d7d7e7086e37bcc2aa5f9e04a30212b993fdf241a0dbafdaef643bd0906a7138",
+    "glowPointIDs": 40,
+    "glowPointSHA256": "2b87807957fc4ec893b76aa65ceb5dc68fd5a1fee34f4612b28f5ad7b06b0680"
+  },
+  "geometry": {
+    "vertexStride": 32,
+    "indexStride": 2,
+    "vertexCount": 8880,
+    "indexCount": 13320,
+    "vertexByteCount": 284160,
+    "indexByteOffset": 284160,
+    "indexByteCount": 26640,
+    "byteCount": 310800,
+    "sha256": "2aa88fbf684a26f8e40b99bfa295e912d21ba474fc5575769abc6bc676ee4078"
+  },
+  "material": {
+    "byteCount": 7786,
+    "sha256": "4eb21234d8f515d545e2592dfddebab91ea6eec23f1a9672c074e5cce03f7c00",
+    "shaders": [
+      {
+        "name": "streetVertex",
+        "byteOffset": 0,
+        "byteCount": 2483,
+        "sha256": "2eccf18dd93df086c892b5325c96a1cf8338b126e17b57d10154b04866b077bb"
+      },
+      {
+        "name": "streetFragment",
+        "byteOffset": 2483,
+        "byteCount": 4282,
+        "sha256": "34f639426f775100e55212fb479c255af5b176ac06dc0291f6efd568885c7ffc"
+      },
+      {
+        "name": "glowVertex",
+        "byteOffset": 6765,
+        "byteCount": 837,
+        "sha256": "2d27a3c556fc92900d34dc420427c5cd52f0a98696c751d3997752fd8f05a163"
+      },
+      {
+        "name": "glowFragment",
+        "byteOffset": 7602,
+        "byteCount": 184,
+        "sha256": "cfe0770a44eace10149f3b4139f7a2a8d02b4921f4be2834c5534284bfd197ec"
+      }
+    ],
+    "streetFlags": {
+      "type": "ShaderMaterial",
+      "side": 2,
+      "transparent": false,
+      "depthWrite": true,
+      "depthTest": true,
+      "blending": 1,
+      "vertexColors": false,
+      "toneMapped": true,
+      "alphaTest": 0,
+      "premultipliedAlpha": false,
+      "wireframe": false,
+      "polygonOffset": false,
+      "fog": false,
+      "lights": false,
+      "glslVersion": null
+    },
+    "glowFlags": {
+      "type": "ShaderMaterial",
+      "side": 0,
+      "transparent": true,
+      "depthWrite": false,
+      "depthTest": true,
+      "blending": 2,
+      "vertexColors": false,
+      "toneMapped": true,
+      "alphaTest": 0,
+      "premultipliedAlpha": false,
+      "wireframe": false,
+      "polygonOffset": false,
+      "fog": false,
+      "lights": false,
+      "glslVersion": null
+    },
+    "geometryTintNormalized": false,
+    "glowTintNormalized": true,
+    "sourceDeclaredTextures": [
+      "adverts",
+      "rough",
+      "tideMap"
+    ],
+    "advertSource": "nightlife.js:lightbox (DOM CanvasTexture; no bitmap in this pack)",
+    "vertexLayout": [
+      "position.float32x3@0",
+      "hinge.float32x4@12",
+      "tint.rawUInt8x4@28"
+    ],
+    "indexLayout": "local.uint16le; baseVertex multiple of4",
+    "materialBinding": "original GLSL source identity only; no native shader/texture/pipeline qualification"
+  },
+  "models": [
+    {
+      "assetID": "city.street.shelter",
+      "kind": "shelter",
+      "siteKind": "shelter",
+      "capacity": 70,
+      "firstVertex": 0,
+      "vertexCount": 432,
+      "firstIndex": 0,
+      "indexCount": 648,
+      "bounds": [
+        -2.799999952316284,
+        0,
+        -1.024999976158142,
+        2.799999952316284,
+        3.009999990463257,
+        1.065000057220459
+      ],
+      "hingeParts": 4,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "83223a4ea97109b6aeda65bafb61d22545e81e40de5e3e5ce7e0e5df3a65d804",
+        "hinge": "5813de481b309b9dfbd95ed85946c4b5b88eff008387eb3ea8d9aba67feb4ded",
+        "tint": "e1bcd16775d4694759ad5a8edc648daa24e64c75497653a83725b9a13956d1fe",
+        "index": "6e7333c7bb31601b7a056d5026f8e4034d0312bdb34e92120faba14410ee36a1"
+      }
+    },
+    {
+      "assetID": "city.street.phone",
+      "kind": "phone",
+      "siteKind": "phone",
+      "capacity": 70,
+      "firstVertex": 432,
+      "vertexCount": 360,
+      "firstIndex": 648,
+      "indexCount": 540,
+      "bounds": [
+        -0.6549999713897705,
+        0,
+        -0.6549999713897705,
+        0.6549999713897705,
+        2.5299999713897705,
+        0.6600000262260437
+      ],
+      "hingeParts": 4,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1
+      ],
+      "sourceAttributes": {
+        "position": "d050c1f7d72d4fc5f1c5a3d70baaa63d044c8aa945b7e8c367cd796c4849c971",
+        "hinge": "50ae517b3e0b1d2f15bd1cdf1dd2c0827dbedbd69a39865ecf857949ae8f8a42",
+        "tint": "d0935382df6887a48251fdaf7bb7e9ef7a54da9a4bb994b52555c0c9d4b3f986",
+        "index": "2a53728c0a05f21c2802bb2b25ce32266979bba7e232c677e1b5c9ba91c520fd"
+      }
+    },
+    {
+      "assetID": "city.street.fountain",
+      "kind": "fountain",
+      "siteKind": "fountain",
+      "capacity": 70,
+      "firstVertex": 792,
+      "vertexCount": 736,
+      "firstIndex": 1188,
+      "indexCount": 1104,
+      "bounds": [
+        -2.299999952316284,
+        0,
+        -2.2423341274261475,
+        2.299999952316284,
+        2.869999885559082,
+        2.2423341274261475
+      ],
+      "hingeParts": 9,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2,
+        5
+      ],
+      "sourceAttributes": {
+        "position": "44a620759d4220c84107b580449ec229ef7f588f6ffd696d562dbf8d59b84f46",
+        "hinge": "95d9e68b5ca089ee9c43fba613a5a4d1de41003861219228f5ca73318536cb2f",
+        "tint": "e9fb12efa08e7f0e9cff5ed70355f8baf5e508d8cd25c840ae59fbeb6d3e1594",
+        "index": "9c1ad8f0d0e52dcfa4cf8b14bbd1ffc61d59a563619edca003294556336c5556"
+      }
+    },
+    {
+      "assetID": "city.street.hedge",
+      "kind": "hedge",
+      "siteKind": "hedge",
+      "capacity": 70,
+      "firstVertex": 1528,
+      "vertexCount": 384,
+      "firstIndex": 2292,
+      "indexCount": 576,
+      "bounds": [
+        -1.9700000286102295,
+        0,
+        -0.6299999952316284,
+        1.9700000286102295,
+        1.3973395824432373,
+        0.6299999952316284
+      ],
+      "hingeParts": 6,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "5b097b0448e0fd50741e27e4bc633b7c308ee8e79f4ba6024879388652d47be1",
+        "hinge": "a31db0b40e0d113b00cdb92701cd2b2019bb485914e54962aa5d883cedd8697b",
+        "tint": "c8246471b01b529b1e00a4ba8eaf7af1c07cd51880aceb6b934a5b2a49638861",
+        "index": "3f0e47c989c3c9469e5631dd15dcb20fec0e851addcdcfe2597f6af53cdee929"
+      }
+    },
+    {
+      "assetID": "city.street.railing",
+      "kind": "railing",
+      "siteKind": "railing",
+      "capacity": 70,
+      "firstVertex": 1912,
+      "vertexCount": 456,
+      "firstIndex": 2868,
+      "indexCount": 684,
+      "bounds": [
+        -2.299999952316284,
+        0,
+        -0.10499999672174454,
+        2.299999952316284,
+        1.159999966621399,
+        0.11500000208616257
+      ],
+      "hingeParts": 5,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "e464261e71ccd51313aae1c696b27116b48d723e0e744ab267b5eeaf1b6c47fb",
+        "hinge": "60006df1c9c3fbd963024583dd5f5438185f491d87384d0e10162fa9b49fd274",
+        "tint": "ef0915a283eba654452e8e727267f882e26f75addfdc409efbe8f77af9eb4419",
+        "index": "30e4d09cc89b1f0407a24a68d454dbdfd7591367b061fa12279acfba3278104a"
+      }
+    },
+    {
+      "assetID": "city.street.timber",
+      "kind": "timber",
+      "siteKind": "timber",
+      "capacity": 70,
+      "firstVertex": 2368,
+      "vertexCount": 192,
+      "firstIndex": 3552,
+      "indexCount": 288,
+      "bounds": [
+        -2.299999952316284,
+        0,
+        -0.10499999672174454,
+        2.299999952316284,
+        1.159999966621399,
+        0.11500000208616257
+      ],
+      "hingeParts": 5,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "df205e9b5bcb43325597b6c82d7fb44b0842df27d97d96d7297c8bbe01c33346",
+        "hinge": "1b75722bfc6a6a9f7a1c961e7aff61d1e37b43a24cfee3433772b06fada46743",
+        "tint": "9a130b7080098f51d115ee35ae14648a2bdc48a01de2367e4b041236dce6e9ee",
+        "index": "25fa9e28f43008f67f7be5251a5ca0fb3fa796736bdf127215209ea75428f22f"
+      }
+    },
+    {
+      "assetID": "city.street.bench",
+      "kind": "bench",
+      "siteKind": "bench",
+      "capacity": 70,
+      "firstVertex": 2560,
+      "vertexCount": 432,
+      "firstIndex": 3840,
+      "indexCount": 648,
+      "bounds": [
+        -1.3200000524520874,
+        -0.005016935057938099,
+        -0.4682728052139282,
+        1.3200000524520874,
+        1.1950000524520874,
+        0.38499999046325684
+      ],
+      "hingeParts": 9,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "d5a7ec50bad434100f5d1727006b91f068f231eb65db9b0c250d8e348cee5824",
+        "hinge": "8eb048627f1424f5cc583c5613ed6e92e08170c52497f5f308c20d31fec83535",
+        "tint": "74911b0de99b6ad88f1711e7e8728652a25e3715435af742e4fbb0c42e5e85f6",
+        "index": "6e7333c7bb31601b7a056d5026f8e4034d0312bdb34e92120faba14410ee36a1"
+      }
+    },
+    {
+      "assetID": "city.street.bin",
+      "kind": "bin",
+      "siteKind": "bin",
+      "capacity": 70,
+      "firstVertex": 2992,
+      "vertexCount": 392,
+      "firstIndex": 4488,
+      "indexCount": 588,
+      "bounds": [
+        -0.4300000071525574,
+        0.03999999910593033,
+        -0.40895429253578186,
+        0.4300000071525574,
+        1.1339999437332153,
+        0.40895429253578186
+      ],
+      "hingeParts": 2,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "38ab7e7a9b3d7f3b16a36dea264624f025774c085a0672d812e71e4286d8085f",
+        "hinge": "2a82502b6e69a96b4c57a451c6fb33fb47cae4a3a34527ce8aa27c16edc6e6ed",
+        "tint": "2a8509768ddee8e9d9999e5425f397ee9fb1a2c1d979ebb795600828efe94a75",
+        "index": "14c19153b4b64ce28aed6a8ee42c111bcaa591ce9beedb20d636bf7dc30dbc02"
+      }
+    },
+    {
+      "assetID": "city.street.pot",
+      "kind": "pot",
+      "siteKind": "pot",
+      "capacity": 130,
+      "firstVertex": 3384,
+      "vertexCount": 384,
+      "firstIndex": 5076,
+      "indexCount": 576,
+      "bounds": [
+        -0.6899999976158142,
+        0,
+        -0.7471234798431396,
+        0.7161016464233398,
+        1.7522553205490112,
+        0.7157137989997864
+      ],
+      "hingeParts": 17,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "c99cbe757fce8047cc076e1a6a77a3853c409c7619763cc3374c404c1c08335d",
+        "hinge": "8cf9add9ebdb17915099bf5634a4c2d6575df7334bd3b388ec8d5a57df650dbb",
+        "tint": "cf52301c29fda4932b13dfe17f07dcc6d51b8d8edc5534289be85fe65e2628dd",
+        "index": "3f0e47c989c3c9469e5631dd15dcb20fec0e851addcdcfe2597f6af53cdee929"
+      }
+    },
+    {
+      "assetID": "city.street.kiosk",
+      "kind": "kiosk",
+      "siteKind": "kiosk",
+      "capacity": 70,
+      "firstVertex": 3768,
+      "vertexCount": 1276,
+      "firstIndex": 5652,
+      "indexCount": 1914,
+      "bounds": [
+        -0.8600000143051147,
+        0,
+        -0.5049999952316284,
+        0.8600000143051147,
+        2.4170000553131104,
+        0.5580000281333923
+      ],
+      "hingeParts": 29,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sourceAttributes": {
+        "position": "49e239b73a1bf08756db815d7be7d3bf3cf55f9ffdbbe01bd8dbe4a76a218cb0",
+        "hinge": "f0c14d7433bda81e71c0ed0f4ef5a9f8043c64b66bea351f0a13d639b97a6f1c",
+        "tint": "7d13d690939bf0389b202a37f8f2616f4a358a589f14d61ce7267749338b163b",
+        "index": "b12d575311d8896365a2b32d1b93cff7bf508f89a6030c9046c10788859a05e2"
+      }
+    },
+    {
+      "assetID": "city.street.table",
+      "kind": "table",
+      "siteKind": "table",
+      "capacity": 70,
+      "firstVertex": 5044,
+      "vertexCount": 1008,
+      "firstIndex": 7566,
+      "indexCount": 1512,
+      "bounds": [
+        -1.9806251525878906,
+        0,
+        -1.9806251525878906,
+        1.9806251525878906,
+        3.0399999618530273,
+        1.9806251525878906
+      ],
+      "hingeParts": 17,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        1,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "951fae853d69c9914df06bfeee80b4f39109ef000a9cd91d167d2bedcc747fcd",
+        "hinge": "3a157b6cea3fed351548fab09075ba843fce321e769bc09060696fbdda7c3196",
+        "tint": "3271ea664c1781b0ff8525d11f926017c53a4a6319925d70c791345c584b4bdf",
+        "index": "2ea52d979b555638041a456d1c0c865c7a3c4d96f2264ca04026c88be3f99a17"
+      }
+    },
+    {
+      "assetID": "city.street.board",
+      "kind": "board",
+      "siteKind": "board",
+      "capacity": 70,
+      "firstVertex": 6052,
+      "vertexCount": 336,
+      "firstIndex": 9078,
+      "indexCount": 504,
+      "bounds": [
+        -0.5249999761581421,
+        -0.013317151926457882,
+        -0.5301234722137451,
+        0.5249999761581421,
+        1.3730000257492065,
+        0.5301234722137451
+      ],
+      "hingeParts": 2,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "f621c80167091cd1a71ae2fe2febd5837ce66ab099870c38947f9826a42cf095",
+        "hinge": "de88be1e37cb11a98fa3bd240faed35c969d6cd12759ae57e405ada1061f65df",
+        "tint": "14ae9093c5db8bebae86ba2e9c61d07e1cae5b4e26553e12e74e31b8f438d1ee",
+        "index": "bba13194b364cf63c5880ef2ad2d9d0c312b57a5ab41a6dc982ded6cf5b46cc4"
+      }
+    },
+    {
+      "assetID": "city.street.lamp",
+      "kind": "lamp",
+      "siteKind": "lamp",
+      "capacity": 130,
+      "firstVertex": 6388,
+      "vertexCount": 512,
+      "firstIndex": 9582,
+      "indexCount": 768,
+      "bounds": [
+        -0.5099999904632568,
+        0.006000000052154064,
+        -0.3423803448677063,
+        0.5099999904632568,
+        5.334499835968018,
+        1.8416728973388672
+      ],
+      "hingeParts": 4,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "c9247cb6ae07030baa3818d68fbcfe3d32d3d80fc5740bf409f621bcea1eca7b",
+        "hinge": "35995bd4e80ad1773b015a7116e88d74a158fdb8f3e32bd809a2e11484291c0d",
+        "tint": "2982e814e4abf50a5734becc7f5cbf5a73f69ff1b75ca893658940bc2b529454",
+        "index": "81b9f2bdde78febc7b72638b8c3d01f9d28d996b4f1844605ac36335821c73c5"
+      }
+    },
+    {
+      "assetID": "city.street.urn",
+      "kind": "urn",
+      "siteKind": "urn",
+      "capacity": 70,
+      "firstVertex": 6900,
+      "vertexCount": 384,
+      "firstIndex": 10350,
+      "indexCount": 576,
+      "bounds": [
+        -0.7749621272087097,
+        0,
+        -0.5506617426872253,
+        0.7749621272087097,
+        1.8869999647140503,
+        0.5506617426872253
+      ],
+      "hingeParts": 10,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "959cb6d1bb617d42fc055110d2b1db9b7942171217c2bc68577741b829e2ed5b",
+        "hinge": "d762eb1b86f82469336bdac4cfd5fd34f5182551a896905f0a71d5f581ba8827",
+        "tint": "b4b4bd0c822bbf8037bd271ae68ef56f683f73246deabbe8a4e9208b744df0a4",
+        "index": "3f0e47c989c3c9469e5631dd15dcb20fec0e851addcdcfe2597f6af53cdee929"
+      }
+    },
+    {
+      "assetID": "city.street.cone",
+      "kind": "cone",
+      "siteKind": "cone",
+      "capacity": 70,
+      "firstVertex": 7284,
+      "vertexCount": 168,
+      "firstIndex": 10926,
+      "indexCount": 252,
+      "bounds": [
+        -0.3174999952316284,
+        0.024000000208616257,
+        -0.3174999952316284,
+        0.3174999952316284,
+        0.8679999709129333,
+        0.3174999952316284
+      ],
+      "hingeParts": 2,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "c8e7264200ef2aec46788980c74b3c5a85f25913ba9f15fe0aa035249c9fcaca",
+        "hinge": "970cc42b158595cb93bb0b735e488b8afe7f0d02aaef9f10525a171bd81c121c",
+        "tint": "43e97d437e72f3611f15c9b94a9da8ea9175a9ee4d051c5c2c2497ced0abfa59",
+        "index": "ed2b2f2f8b8d4dd2970485e0170bea69174a5e2655c34bec6d1cf42f7698063b"
+      }
+    },
+    {
+      "assetID": "city.street.bollard",
+      "kind": "bollard",
+      "siteKind": "bollard",
+      "capacity": 70,
+      "firstVertex": 7452,
+      "vertexCount": 96,
+      "firstIndex": 11178,
+      "indexCount": 144,
+      "bounds": [
+        -0.3449999988079071,
+        0,
+        -0.3449999988079071,
+        0.3449999988079071,
+        2.1600000858306885,
+        0.3449999988079071
+      ],
+      "hingeParts": 3,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "969b42528d4012e968f5f437e104fd329f89bfc3b563bb44c5fd56c242658f66",
+        "hinge": "b0582a7ad5c4f47f718651ed1eb9a2e2fd116e79c50b059526f2f4a82a5b2b0a",
+        "tint": "00ae5275bb48a46273ef5d52ae3281b77702b5840d8b92643e423c4c626957b8",
+        "index": "15660fa1ff4b0bde8e2ed963bf6905396e912dfa7997b5b12a5e0c8540949ace"
+      }
+    },
+    {
+      "assetID": "city.street.crates",
+      "kind": "crates",
+      "siteKind": "crates",
+      "capacity": 70,
+      "firstVertex": 7548,
+      "vertexCount": 624,
+      "firstIndex": 11322,
+      "indexCount": 936,
+      "bounds": [
+        -0.796500027179718,
+        0.03999999910593033,
+        -0.4205000102519989,
+        0.7864999771118164,
+        1.5199999809265137,
+        0.4205000102519989
+      ],
+      "hingeParts": 3,
+      "mastVertices": 0,
+      "tintModes": [
+        0
+      ],
+      "sourceAttributes": {
+        "position": "ee3eacfd79d7b110036c3be5a0920f8b57836091d53b221958625f8c1e6d1db8",
+        "hinge": "4fc7ed7bf8c07fdf49073c7573e7a2a686ea1ea614e92cd0238abf752c8c5a29",
+        "tint": "ce3da631efe82f454bc985732ba40e48cdb45ed990859411289b7f9d3c51a268",
+        "index": "9ce4bfafb3b3a46f7a0fb4a08d6322b136c1eef532c8ef14d502bb6567c4f70b"
+      }
+    },
+    {
+      "assetID": "city.street.signal",
+      "kind": "signal",
+      "siteKind": "signal",
+      "capacity": 70,
+      "firstVertex": 8172,
+      "vertexCount": 608,
+      "firstIndex": 12258,
+      "indexCount": 912,
+      "bounds": [
+        -6.65500020980835,
+        0.03500000014901161,
+        -0.33000001311302185,
+        0.33000001311302185,
+        6.429999828338623,
+        0.7350000143051147
+      ],
+      "hingeParts": 8,
+      "mastVertices": 204,
+      "tintModes": [
+        0,
+        2,
+        6,
+        7,
+        8,
+        9
+      ],
+      "sourceAttributes": {
+        "position": "993692f38deb357b6f87c78c629025b877a88774ed68c66ade7b65f6b54de445",
+        "hinge": "6dea724f2113d999fbe1dc4d827db7692aec14a553ae1f513cb3b951f33cb10f",
+        "tint": "7eef7ad3e11b17d41c93d8989e9bd3ccd50c54f5a8ab114786739cfe0e88e1d4",
+        "index": "d15b100b8f2caf55ed7dea9d1da2d88e3df4d8765b352c6fb29afd6ef886c079"
+      }
+    },
+    {
+      "assetID": "city.street.farLamp",
+      "kind": "farLamp",
+      "siteKind": "lamp",
+      "capacity": 130,
+      "firstVertex": 8780,
+      "vertexCount": 100,
+      "firstIndex": 13170,
+      "indexCount": 150,
+      "bounds": [
+        -0.5099999904632568,
+        0,
+        -0.2800000011920929,
+        0.5099999904632568,
+        5.334499835968018,
+        1.909999966621399
+      ],
+      "hingeParts": 1,
+      "mastVertices": 0,
+      "tintModes": [
+        0,
+        2
+      ],
+      "sourceAttributes": {
+        "position": "754062e360901695ac7fe812a313706edf1c70c1786a3545a0d831265e218a93",
+        "hinge": "e61f41d57db208c5f92a35c4ce7198570924a3fc87eeba83441fceee5d6a2865",
+        "tint": "2f8eb64559f9d0195a9b7eebf7ad8aacd5f1ce6ad9479ce8fb897bcce4add1d2",
+        "index": "2053ab55a69865ba3a85c3cdd9594f6651b8d356d1868c64c509955420a53737"
+      }
+    }
+  ]
+}
