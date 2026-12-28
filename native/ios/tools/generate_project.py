@@ -125,6 +125,9 @@ def render(practice=False, ui_tests=False):
     if ui_tests and not (ROOT / PRACTICE_UI_SOURCE).is_file():
         raise SystemExit("Missing actual UI test source: " + PRACTICE_UI_SOURCE)
     sources, resources = source_paths(practice), resource_paths(practice)
+    info_plist = "platform/PracticeInfo.plist" if practice else "platform/Info.plist"
+    if not (ROOT / info_plist).is_file():
+        raise SystemExit("Missing selected application Info.plist: " + info_plist)
     if not any(path.endswith("HighwayNativeApp.swift") for path in sources):
         raise SystemExit("Missing native app entry point")
     if not any(path.endswith(".metal") for path in sources):
@@ -149,7 +152,7 @@ def render(practice=False, ui_tests=False):
         return "{ " + " ".join(f"{k} = {v};" for k, v in fields.items()) + " }"
 
     file_ids, source_ids, resource_ids = [], [], []
-    for path in sources + resources + ["platform/Info.plist"]:
+    for path in sources + resources + [info_plist]:
         ext = Path(path).suffix
         typ = {".swift": "sourcecode.swift", ".metal": "sourcecode.metal",
                ".json": "text.json", ".bin": "file", ".plist": "text.plist.xml",
@@ -195,7 +198,7 @@ def render(practice=False, ui_tests=False):
                                 buildSettings=mapping(common), name=q(config)))
         target = dict(
             PRODUCT_BUNDLE_IDENTIFIER=q("io.github.triple6xseven.highway.nativeprototype"),
-            PRODUCT_NAME=q("HighwayNative"), INFOPLIST_FILE=q("platform/Info.plist"),
+            PRODUCT_NAME=q("HighwayNative"), INFOPLIST_FILE=q(info_plist),
             ASSETCATALOG_COMPILER_APPICON_NAME=q("AppIcon"),
             GENERATE_INFOPLIST_FILE="NO", TARGETED_DEVICE_FAMILY=q("1"),
             MARKETING_VERSION="0.1.0", CURRENT_PROJECT_VERSION="1",
