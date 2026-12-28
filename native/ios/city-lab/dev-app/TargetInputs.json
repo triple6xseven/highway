@@ -61,7 +61,14 @@
     "city-lab/app/CityPracticeStageAdapter.swift",
     "city-lab/dev-app/CityDevApplication.swift",
     "city-lab/dev-app/CityDevController.swift",
-    "city-lab/dev-app/CityDevRuntimeEvidence.swift"
+    "city-lab/dev-app/CityDevRuntimeEvidence.swift",
+    "city-lab/world/vehicle-recover-transition/CityRecoverTransition.swift",
+    "city-lab/world/vehicle-checkpoint/CityCheckpoint.swift",
+    "city-lab/world/vehicle-green-start/CityGreenStart.swift",
+    "city-lab/world/vehicle-traffic-qualification/CityTrafficRegistry.swift",
+    "city-lab/world/vehicle-traffic-qualification/CityTrafficResponse.swift",
+    "city-lab/world/vehicle-street-response/CityStreetResponse.swift",
+    "city-lab/package/advanced-v1/CityPracticeAdvancedResourcesV1.swift"
   ],
   "metal": {
     "city-lab/frame/terrain/metal/CityStockTerrain.metal": "-fno-fast-math",
@@ -72,7 +79,8 @@
     "renderer/assets/ZxcMobile.json",
     "renderer/assets/materials/ZxcMobile.materials.json",
     "platform/assets/NativeAppIcon.xcassets",
-    "city-lab/dev-app/Generated/CityPracticeAssets"
+    "city-lab/dev-app/Generated/CityPracticeAssets",
+    "city-lab/dev-app/Generated/CityPracticeAdvancedAssetsV1"
   ],
   "uiTests": [
     "city-lab/dev-app/CityDevRuntimeEvidence.swift",

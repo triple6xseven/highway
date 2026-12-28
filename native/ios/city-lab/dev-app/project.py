@@ -26,6 +26,14 @@ def package_inputs():
     return ["$(SRCROOT)/../package/prepare_city_assets.py","$(SRCROOT)/../package/CityPracticeAssets.json",root] + [
         root+"/"+rel for rel in sorted(dirs)+sorted(leaves)
     ]
+def advanced_package_inputs():
+    manifest=json.loads((HERE.parent/"package/advanced-v1/CityPracticeAdvancedAssetsV1.json").read_text())
+    leaves=[row["path"] for row in manifest["files"]]
+    if manifest["rootName"]!="CityPracticeAdvancedAssetsV1" or len(leaves)!=2 or set(leaves)!={"terrain-west.json","traffic-registry.json"}:
+        raise ValueError("wrong fixed advanced sandbox membership")
+    root="$(SRCROOT)/Generated/CityPracticeAdvancedAssetsV1"
+    return ["$(SRCROOT)/../package/advanced-v1/prepare_advanced_city_assets.py",
+            "$(SRCROOT)/../package/advanced-v1/CityPracticeAdvancedAssetsV1.json",root] + [root+"/"+leaf for leaf in sorted(leaves)]
 def project(m):
     objects = {}
     def add(key, isa, **fields):
@@ -68,6 +76,13 @@ def project(m):
         inputPaths=package_inputs(),
         name="Verify exact CityPracticeAssets",outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath="/bin/sh",
         shellScript='set -eu\n/usr/bin/env python3 "$SRCROOT/../package/prepare_city_assets.py" verify "$SRCROOT/Generated/CityPracticeAssets"\n')
+    # Deliberately separate fixed physical source package. On an Apple
+    # runner VERIFY transferred canonical Linux bytes; never regenerate
+    # its original V8 oracle or read the visual package from this phase.
+    verify_advanced=add("verifyAdvanced","PBXShellScriptBuildPhase",alwaysOutOfDate=1,buildActionMask=2147483647,files=[],
+        inputPaths=advanced_package_inputs(),
+        name="Verify exact CityPracticeAdvancedAssetsV1",outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath="/bin/sh",
+        shellScript='set -eu\n/usr/bin/env python3 "$SRCROOT/../package/advanced-v1/prepare_advanced_city_assets.py" verify "$SRCROOT/Generated/CityPracticeAdvancedAssetsV1"\n')
     pc=[];tc=[];uc=[]
     for config in ["Debug","Release"]:
         pc.append(add("project/"+config, "XCBuildConfiguration", name=config, buildSettings={
@@ -85,7 +100,7 @@ def project(m):
             "LD_RUNPATH_SEARCH_PATHS":"$(inherited) @executable_path/Frameworks @loader_path/Frameworks"}))
     pcid=add("projectConfigs","XCConfigurationList",buildConfigurations=pc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
     tcid=add("targetConfigs","XCConfigurationList",buildConfigurations=tc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
-    target=add("target","PBXNativeTarget",buildConfigurationList=tcid,buildPhases=[verify,source_phase,frameworks,res_phase],buildRules=[],dependencies=[],
+    target=add("target","PBXNativeTarget",buildConfigurationList=tcid,buildPhases=[verify,verify_advanced,source_phase,frameworks,res_phase],buildRules=[],dependencies=[],
                name="HighwayCityDev",productName="HighwayCityDev",productReference=pro,productType="com.apple.product-type.application")
     uicid=add("uiConfigs","XCConfigurationList",buildConfigurations=uc,defaultConfigurationIsVisible=0,defaultConfigurationName="Debug")
     ui_phases=[add("uiSources","PBXSourcesBuildPhase",buildActionMask=2147483647,files=test_files,runOnlyForDeploymentPostprocessing=0),
