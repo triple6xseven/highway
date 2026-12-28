@@ -53,3 +53,49 @@ insert/delete transitions and 27,000 derived stable key witnesses. Alternate
 synthetic LOD/asset mappings preserve identity, not visual parity. Source
 input is JSON-only and explicitly capped at 128 KiB per subdocument, with
 malformed/oversized input refusing rather than overwriting local state.
+
+## Actual ZXC front authoring pack (inactive)
+
+The current source car (registry 31) is exported through its actual
+`makeCar/customize` path. All five non-stock front options (Chin, Blade,
+Attack, Signature and Workshop) preserve the entire original stock mesh
+prefix and append only original source triangles. They retain exact
+positions, float-decoded normals, original finish coefficients and index
+winding across GLTFExporter/GLTFLoader round trips. The custom `_FINISH`
+attribute preserves game material parameters; a generic viewer cannot
+reproduce the legacy finish shader. No invented PBR or replacement model.
+The two pack revisions A/B change vertex ordering and indices, **not the
+art or LOD quality**; their bytes differ while every indexed triangle and
+attribute is identical. They test payload replacement, not richer graphics.
+
+The binding uses the existing catalog v1 from exact commit
+`173cf8cc876df05af116f2e11d14b7c6a3e4f092` (both Swift and manifest hash
+pinned). No copy of the catalog source or new format registry is maintained
+here. An additive front part ID is
+`vehicle.zxc-mobile.front.part-<authored number>`, with no legacy registry
+ID or collider. Stock selects no additive asset. Current catalog names
+its GLB format `blender-glb-v2`; these files are generated game-bake GLB
+authoring inputs, not Blender-created models. The existing base geometry
+and sidecar remain byte-identical with the same independent physics
+reference. A catalog import descriptor is **not** a native runtime mesh:
+the catalog deliberately rejects these GLBs for native admission, even
+if the caller claims import capability. No fallback or implicit save write.
+
+```sh
+git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
+sh native/ios/appearance/tests/verify-zxc-front.sh
+```
+
+Actual Mac CI stages both complete catalogs and verifies all files via
+CryptoKit, tests logical asset missing, file missing, byte tampering,
+invalid collider authority, unsupported slots and native import refusal.
+It keeps Stock/undo and saved names unchanged through both resource
+revisions. Workflow output `ashley-zxc-front-authoring-only` contains
+the ten source GLBs, two catalog descriptors and receipt, **not** the
+already-existing base/islands files, a runtime package, a Metal mesh,
+or an IPA. For a full staged catalog use the original assets at their
+catalog package paths. Next: integrate the asset owner's real native
+packed decoder and material pipeline; qualify visual output and body
+attachments separately. Wings require stock-index removal semantics;
+arches require existing visual wheel stance semantics. Do not silently
+treat either as a front-style additive attachment.

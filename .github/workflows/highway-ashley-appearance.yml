@@ -31,3 +31,12 @@ jobs:
         run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js
       - name: Compile and run native cosmetic contract against actual original JS
         run: sh native/ios/appearance/tests/verify-appearance.sh
+      - name: Fetch exact independent asset catalog contract
+        run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
+      - name: Actual ZXC front GLB export and catalog admission
+        run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-front-authoring"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-zxc-front-authoring-only
+          path: ${{ runner.temp }}/zxc-front-authoring
+          if-no-files-found: error
