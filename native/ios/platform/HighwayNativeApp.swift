@@ -3,6 +3,9 @@ import MetalKit
 import os
 import SwiftUI
 import UIKit
+#if HIGHWAY_RESTRICTED_PRACTICE
+import QuartzCore
+#endif
 
 @main
 struct HighwayNativeApp: App {
@@ -23,7 +26,11 @@ private struct NativeStage: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: StageController, context: Context) {
+        #if HIGHWAY_RESTRICTED_PRACTICE
+        controller.setScenePhase(scenePhase)
+        #else
         controller.setSceneActive(scenePhase == .active)
+        #endif
     }
 
     static func dismantleUIViewController(_ controller: StageController, coordinator: ()) {
@@ -52,6 +59,818 @@ private final class TelemetrySlot {
     }
 }
 
+#if HIGHWAY_RESTRICTED_PRACTICE
+// Qualification-only draft. The shipping/default target does not define
+// HIGHWAY_RESTRICTED_PRACTICE. This branch is linked only by the explicit
+// restricted native lab build after its source/scene/input gates qualify.
+@MainActor
+private final class StageController: UIViewController {
+    // Opaque process-wide permit: SwiftUI may recreate a controller while
+    // its old renderer is still draining. No controller is retained here.
+    // Release only after actual matching terminal/drain/resource evidence.
+    private static var allocationPermit: NativeStageResource?
+
+    @MainActor
+    private final class ResourceSlot {
+        let generation: NativeStageResource
+        var permitHeld=false
+        var prepareSettled=false, cancellationRequested=false
+        var retirement: NativeStageRetirement?
+        var renderer: NativeRenderer?
+        var metal: MTKView?
+        var binding: ZxcSportTouchBinding?
+        var controls: NativeArrowTouchSurface?
+        var replayDuration=0.0, replayInitialSpeed=0.0
+        // Read-only actual fresh stock grid witness, not a second solver or
+        // restored-state selector. Used to verify explicit running reset.
+        var initialPracticeRide: GroundedRideSnapshot?, initialPracticePose: GroundedRidePose?
+        var routeName="", vehicleName=""
+        var mailbox: TelemetrySlot?
+        var frozenRequest: UUID?
+        var lastFrozen: FrozenStamp?
+        var callbacksRetiredObserved=false, bindingRetiredObserved=false
+        init(_ generation:NativeStageResource) { self.generation=generation }
+    }
+    private struct FrozenStamp: Equatable {
+        let pose: GroundedRidePose
+        let bounds: CGRect
+    }
+    private struct LayoutStamp: Equatable {
+        let generation: NativeStageResource
+        let bounds, margins, surfaceBounds: CGRect
+        let localInsets, windowInsets: UIEdgeInsets
+        let chrome: [CGRect?]
+    }
+    private struct LockDisplay: Equatable {
+        let locked, arming: Bool
+        let progress: Int
+        init(_ input:GroundedRideFrameInput) {
+            locked=input.gasLocked;arming=input.gasLockArming
+            progress=input.gasLockProgress.isFinite ? Int((min(1,max(0,input.gasLockProgress))*10).rounded()) : 0
+        }
+    }
+    // The CPU clock is explicitly independent from MTKView.draw. The link
+    // retains only this weak proxy and the original stage run, not a mutable
+    // "current" run or a cached old physics lease.
+    @MainActor
+    private final class TickProxy: NSObject {
+        weak var owner: StageController?
+        let run: NativeStageRun
+        init(owner:StageController,run:NativeStageRun) { self.owner=owner;self.run=run;super.init() }
+        @objc func tick(_ link:CADisplayLink) { owner?.practiceTick(link,run:run) }
+    }
+
+    @MainActor
+    private final class HUDProxy: NSObject {
+        weak var owner: StageController?
+        let run: NativeStageRun
+        init(owner:StageController,run:NativeStageRun) { self.owner=owner;self.run=run;super.init() }
+        @objc func tick(_ timer:Timer) { owner?.hudTick(run) }
+    }
+
+    private let coordinator=NativeStageModeCoordinator(practiceAdmission:.qualifiedRestrictedZxcSport)
+    private var slot: ResourceSlot?
+    private var lifecycle=NativeStageLifecycle()
+    private var swiftUIPhase: ScenePhase = .inactive
+    private var processForeground=false, processActive=false, visible=false
+    private var sceneForeground: Bool?, sceneActiveOverride: Bool?
+    private var closing=false
+    private var scheduledRun: NativeStageRun?
+    private var displayLink: CADisplayLink?, tickProxy: TickProxy?
+    private var hudTimer: Timer?, hudProxy: HUDProxy?
+    private var lastLayout: LayoutStamp?, lastLayoutCertified=false, measuring=false
+    private var lastLock: LockDisplay?
+    private var selectorSafe=false, lastPresentation: NativeStagePresentation?
+    private var preparationNote: String?
+    private var hudWitnessGeneration: NativeStageResource?, practiceWitnessGeneration: NativeStageResource?
+    private let route=UILabel(),vehicle=UILabel(),telemetry=UILabel(),mode=UILabel(),issue=UILabel()
+    private let playPause=UIButton(type:.system),restart=UIButton(type:.system),modeSelector=UIButton(type:.system)
+    private var heading:UIStackView!,badge:UIStackView!,metrics:UIStackView!,actions:UIStackView!
+    private var headingWidth:NSLayoutConstraint?
+    private var lastDecisecond = -1,lastKmh = -1
+    private let layoutLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"layout")
+    // Recorded branch uses the same native visual language/label sizes.
+    private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
+    private let ink=UIColor(red:0.98,green:0.95,blue:0.99,alpha:1)
+    private let accent=UIColor(red:0.51,green:0.97,blue:0.92,alpha:1)
+    override var prefersStatusBarHidden:Bool { true }
+    override var prefersHomeIndicatorAutoHidden:Bool { true }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor=UIColor(red:0.06,green:0.035,blue:0.12,alpha:1)
+        view.insetsLayoutMarginsFromSafeArea=false
+        installChrome()
+        synchronizeProcess()
+        let center=NotificationCenter.default
+        center.addObserver(self,selector:#selector(resign),name:UIApplication.willResignActiveNotification,object:nil)
+        center.addObserver(self,selector:#selector(activate),name:UIApplication.didBecomeActiveNotification,object:nil)
+        center.addObserver(self,selector:#selector(background),name:UIApplication.didEnterBackgroundNotification,object:nil)
+        center.addObserver(self,selector:#selector(foreground),name:UIApplication.willEnterForegroundNotification,object:nil)
+        center.addObserver(self,selector:#selector(sceneResigned(_:)),name:UIScene.willDeactivateNotification,object:nil)
+        center.addObserver(self,selector:#selector(sceneActivated(_:)),name:UIScene.didActivateNotification,object:nil)
+        center.addObserver(self,selector:#selector(sceneBackgrounded(_:)),name:UIScene.didEnterBackgroundNotification,object:nil)
+        center.addObserver(self,selector:#selector(sceneForegrounded(_:)),name:UIScene.willEnterForegroundNotification,object:nil)
+        synchronizeLifecycle()
+        apply(coordinator.start())
+    }
+    override func viewDidAppear(_ animated:Bool) {
+        super.viewDidAppear(animated)
+        visible=true;synchronizeProcess()
+        if let scene=view.window?.windowScene {
+            sceneForeground=scene.activationState != .background && scene.activationState != .unattached
+            sceneActiveOverride=scene.activationState == .foregroundActive
+        }
+        updateChromeInsets();synchronizeLifecycle();view.setNeedsLayout()
+    }
+    override func viewWillDisappear(_ animated:Bool) {
+        super.viewWillDisappear(animated);visible=false;synchronizeLifecycle()
+    }
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange();updateChromeInsets();view.setNeedsLayout()
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateChromeInsets()
+        guard !closing else { return }
+        measureChrome()
+        measurePracticeLayout()
+        if let current=slot { requestFrozenFrame(current) }
+    }
+    func setScenePhase(_ phase:ScenePhase) {
+        swiftUIPhase=phase
+        guard isViewLoaded else { return }
+        synchronizeLifecycle()
+    }
+    private func synchronizeProcess() {
+        let state=UIApplication.shared.applicationState
+        processForeground=state != .background;processActive=state == .active
+    }
+    private var actualLifecycle:NativeStageLifecycle {
+        let app=UIApplication.shared.applicationState,scene=viewIfLoaded?.window?.windowScene?.activationState
+        let inForeground=processForeground && app != .background && swiftUIPhase != .background &&
+            sceneForeground != false && scene != .background && scene != .unattached
+        let activeScene=swiftUIPhase == .active && scene == .foregroundActive && sceneActiveOverride != false
+        return NativeStageLifecycle(foreground:inForeground,processActive:processActive && app == .active,
+                                    sceneActive:activeScene,visible:visible && viewIfLoaded?.window != nil)
+    }
+    private func synchronizeLifecycle() {
+        guard !closing else { return }
+        let actual=actualLifecycle
+        guard actual != lifecycle else { return }
+        lifecycle=actual
+        apply(coordinator.updateLifecycle(actual))
+        if actual.practiceFocused { view.setNeedsLayout() }
+    }
+    @objc private func resign() { processActive=false;synchronizeLifecycle() }
+    @objc private func activate() { processForeground=true;processActive=true;synchronizeLifecycle() }
+    @objc private func background() { processForeground=false;processActive=false;synchronizeLifecycle() }
+    @objc private func foreground() { processForeground=true;processActive=false;synchronizeLifecycle() }
+    private func currentScene(_ note:Notification)->Bool {
+        guard let scene=viewIfLoaded?.window?.windowScene,let sender=note.object as? UIScene else { return false }
+        return scene === sender
+    }
+    @objc private func sceneResigned(_ note:Notification) { if currentScene(note) { sceneActiveOverride=false;synchronizeLifecycle() } }
+    @objc private func sceneActivated(_ note:Notification) {
+        if currentScene(note) { sceneForeground=true;sceneActiveOverride=true;synchronizeLifecycle() }
+    }
+    @objc private func sceneBackgrounded(_ note:Notification) {
+        if currentScene(note) { sceneForeground=false;sceneActiveOverride=false;synchronizeLifecycle() }
+    }
+    @objc private func sceneForegrounded(_ note:Notification) {
+        if currentScene(note) { sceneForeground=true;sceneActiveOverride=false;synchronizeLifecycle() }
+    }
+
+    func close() {
+        guard !closing else { return }
+        closing=true;visible=false
+        NotificationCenter.default.removeObserver(self)
+        apply(coordinator.close())
+        // Defensive only: no scheduling remains while old allocation permit
+        // is held. The async resource drain retains its slot, not controller.
+        if let slot { stopScheduler(slot) }
+    }
+
+    // Effects execute on main in their original order. Only actual renderer
+    // drain is asynchronous; current slot remains the old generation until
+    // independent retirement evidence has been established.
+    private func apply(_ effects:[NativeStageEffect]) {
+        for effect in effects {
+            switch effect {
+            case .prepare(let generation): prepare(generation)
+            case .cancelPreparation(let generation): cancelPreparation(generation)
+            case .retire(let ticket): retire(ticket)
+            case .drawing(let generation,let run):
+                guard let current=slot,current.generation==generation else { continue }
+                if let run,coordinator.accepts(run) { startScheduler(current,run:run) }
+                else if run==nil { stopScheduler(current) }
+            case .practiceLifecycle(let generation,let foreground,let focused):
+                guard let current=slot,current.generation==generation,coordinator.isReady(generation),let binding=current.binding else { continue }
+                // A frozen one-shot GPU request has no active stage run;
+                // actual lifecycle loss must stop it too, not only CPU ticks.
+                if !focused { stopScheduler(current);current.lastFrozen=nil }
+                if foreground { binding.foregrounded() } else { binding.backgrounded() }
+                if focused { binding.focusGained() } else { binding.focusLost() }
+                binding.refreshPresentation()
+            case .pausePractice(let generation):
+                guard let current=slot,current.generation==generation,coordinator.isReady(generation),let binding=current.binding else { continue }
+                stopScheduler(current);binding.pause();binding.refreshPresentation()
+            case .resumePractice(let op): resumePractice(op)
+            case .resetPractice(let op,let preserve): resetPractice(op,preserveRunning:preserve)
+            case .resetRecorded(let op): resetRecorded(op)
+            }
+        }
+        refreshChrome()
+    }
+
+    private static func acquirePermit(_ generation:NativeStageResource)->Bool {
+        guard allocationPermit==nil else { return false }
+        allocationPermit=generation;return true
+    }
+    private func prepare(_ generation:NativeStageResource) {
+        guard coordinator.permitsPreparation(generation) else { return }
+        // The pure coordinator cannot authorize a second allocation while
+        // an actual old resource remains. Also refuse across SwiftUI owners.
+        guard slot==nil else {
+            preparationNote="Previous native resources not released. Retry cleanup."
+            apply(coordinator.prepared(generation,result:.failed(.preparationFailed)))
+            return
+        }
+        let candidate=ResourceSlot(generation);slot=candidate
+        preparationNote=nil;selectorSafe=false;lastLayout=nil;lastLayoutCertified=false;lastLock=nil
+        lastDecisecond = -1;lastKmh = -1;telemetry.text="No active run"
+        guard Self.acquirePermit(generation) else {
+            preparationNote="Previous native stage still closing. Retry."
+            settle(candidate,.failed(.preparationFailed));return
+        }
+        candidate.permitHeld=true
+        guard let device=MTLCreateSystemDefaultDevice() else {
+            preparationNote="Metal is unavailable on this device."
+            settle(candidate,.failed(.unavailableMetal));return
+        }
+        let asset:SliceAsset
+        do { asset=try SliceAsset.load() }
+        catch { preparationNote="Bundled native scene unavailable.";settle(candidate,.failed(.invalidScene));return }
+        do {
+            let metal=MTKView(frame:.zero,device:device)
+            metal.isPaused=true;metal.isUserInteractionEnabled=false;metal.isAccessibilityElement=false
+            candidate.metal=metal
+            view.insertSubview(metal,at:0);pinToStage(metal)
+            candidate.routeName=asset.route.name;candidate.vehicleName=asset.vehicle.name
+            candidate.replayDuration=asset.frames.last?.t ?? 0;candidate.replayInitialSpeed=asset.frames.first?.speed ?? 0
+            if generation.mode == .zxcSportPractice {
+                let binding=try ZxcSportTouchBinding();candidate.binding=binding
+                guard asset.vehicle.id==binding.vehicleID,asset.vehicle.name==binding.vehicleName else { throw StageSetupFailure.wrongPracticeAsset }
+                let controls=NativeArrowTouchSurface(frame:.zero);candidate.controls=controls
+                view.insertSubview(controls,aboveSubview:metal);pinToStage(controls)
+                guard binding.attach(controls,to:view) else { throw StageSetupFailure.bindingUnavailable }
+                candidate.renderer=try NativeRenderer(view:metal,asset:asset,mode:.restrictedLive(binding))
+                guard binding.snapshot.phase == .paused,binding.frameLease==nil,metal.isPaused else { throw StageSetupFailure.liveOwnerNotPaused }
+                candidate.vehicleName="\(binding.vehicleName) · Sport"
+                let initial=binding.snapshot
+                candidate.initialPracticeRide=initial.ride;candidate.initialPracticePose=initial.pose
+                updateTelemetry(seconds:initial.pose.t,speed:initial.pose.speed)
+            } else {
+                candidate.renderer=try NativeRenderer(view:metal,asset:asset)
+                guard metal.isPaused,candidate.replayDuration>0 else { throw StageSetupFailure.rendererUnavailable }
+                candidate.renderer?.reset()
+                updateTelemetry(seconds:0,speed:candidate.replayInitialSpeed)
+            }
+            route.text=candidate.routeName;vehicle.text=candidate.vehicleName;updateHeadingWidth()
+            settle(candidate,.readyPaused)
+        } catch {
+            // Every partially created view/binding/renderer stays in this
+            // slot until the coordinator's real retirement receipt.
+            preparationNote=generation.mode == .zxcSportPractice ? "Restricted practice resources unavailable.":"Native preview unavailable."
+            settle(candidate,.failed(.preparationFailed))
+        }
+    }
+    private enum StageSetupFailure:Error { case wrongPracticeAsset,bindingUnavailable,liveOwnerNotPaused,rendererUnavailable }
+    private func pinToStage(_ item:UIView) {
+        item.translatesAutoresizingMaskIntoConstraints=false
+        NSLayoutConstraint.activate([item.leadingAnchor.constraint(equalTo:view.leadingAnchor),item.trailingAnchor.constraint(equalTo:view.trailingAnchor),
+            item.topAnchor.constraint(equalTo:view.topAnchor),item.bottomAnchor.constraint(equalTo:view.bottomAnchor)])
+    }
+    private func settle(_ current:ResourceSlot,_ result:NativeStagePrepareResult) {
+        guard slot === current,!current.prepareSettled else { return }
+        current.prepareSettled=true
+        // A cancellation request is not a terminal result until the actual
+        // synchronous resource construction above has settled.
+        let reported:NativeStagePrepareResult=current.cancellationRequested ? .cancelled:result
+        apply(coordinator.prepared(current.generation,result:reported))
+        view.setNeedsLayout()
+    }
+    private func cancelPreparation(_ generation:NativeStageResource) {
+        guard coordinator.permitsCancellation(generation) else { return }
+        if let current=slot,current.generation==generation {
+            current.cancellationRequested=true
+            if current.prepareSettled { apply(coordinator.prepared(generation,result:.cancelled)) }
+            return
+        }
+        // If a prepare effect was canceled before it ever acquired a slot,
+        // prove no construction started, not a fabricated old drain.
+        guard slot==nil else { return }
+        let neverStarted=ResourceSlot(generation);slot=neverStarted;neverStarted.cancellationRequested=true
+        settle(neverStarted,.cancelled)
+    }
+
+    private func retire(_ ticket:NativeStageRetirement) {
+        guard coordinator.permitsRetirement(ticket) else { return }
+        guard let current=slot,current.generation==ticket.resource,current.prepareSettled,current.retirement==nil else {
+            apply(coordinator.retired(ticket,result:.blocked));return
+        }
+        current.retirement=ticket
+        stopScheduler(current)
+        current.renderer?.beginRetirement()
+        current.renderer?.onTelemetry=nil;current.renderer?.onRestrictedLiveFailure=nil
+        // beginRetirement detaches only its actual old delegate. Never clear
+        // or pause a replacement delegate merely because an old receipt
+        // arrives; a non-nil unexpected delegate blocks our drain proof.
+        if current.metal?.delegate==nil { current.metal?.isPaused=true }
+        current.binding?.leave()
+        current.controls?.detach();current.controls?.removeFromSuperview()
+        let controlsRemoved=current.controls?.superview==nil
+        current.controls=nil
+        if current.metal?.delegate==nil { current.metal?.removeFromSuperview() }
+        current.callbacksRetiredObserved=scheduledRun==nil && displayLink==nil && tickProxy==nil && hudTimer==nil &&
+            hudProxy==nil && current.mailbox==nil && current.frozenRequest==nil && (current.renderer?.onTelemetry==nil) &&
+            (current.renderer?.onRestrictedLiveFailure==nil) && current.metal?.delegate==nil
+        current.bindingRetiredObserved=controlsRemoved && (current.binding.map{ $0.snapshot.phase == .inactive && $0.frameLease==nil } ?? true)
+        // Do not retain the old controller in a global registry or wait for
+        // GPU on main. The old SLOT survives SwiftUI dismantle until the
+        // actual renderer drain returns. A new stage sees the opaque permit.
+        Task { @MainActor [weak self,current] in
+            let receipt=await Self.drainRenderer(current)
+            guard current.retirement==ticket else { return }
+            let evidence=Self.finishDrain(current,receipt:receipt)
+            current.retirement=nil
+            self?.retirementFinished(current,ticket:ticket,evidence:evidence)
+        }
+    }
+    private static func drainRenderer(_ current:ResourceSlot) async -> NativeRendererRetirementReceipt? {
+        guard let renderer=current.renderer else { return nil }
+        return await renderer.drainRetirement()
+        // No local strong renderer escapes this helper when replacement
+        // preparation is subsequently authorized.
+    }
+    private static func finishDrain(_ current:ResourceSlot,receipt:NativeRendererRetirementReceipt?) -> NativeStageDrainEvidence {
+        let hadRenderer=current.renderer != nil
+        let callbacks=current.callbacksRetiredObserved && current.metal?.delegate==nil &&
+            (hadRenderer ? (receipt?.admissionClosed==true && receipt?.delegateDetached==true && receipt?.callbacksDetached==true) : receipt==nil)
+        let binding=current.bindingRetiredObserved && current.controls==nil &&
+            (current.binding.map{ $0.snapshot.phase == .inactive && $0.frameLease==nil } ?? true)
+        let submitted:Bool
+        let releasedByRenderer:Bool
+        if let receipt,hadRenderer {
+            submitted=receipt.inFlightFrames==0 && receipt.admittedFrames>=0 && receipt.completedGPUFrames>=0 &&
+                receipt.completedGPUFrames<=receipt.admittedFrames && receipt.abandonedFrames>=0 &&
+                receipt.abandonedFrames==receipt.admittedFrames-receipt.completedGPUFrames &&
+                receipt.failedGPUFrames>=0 && receipt.failedGPUFrames<=receipt.completedGPUFrames
+            releasedByRenderer=receipt.fullyRetired && receipt.modeResourcesReleased
+        } else {
+            // No renderer was ever successfully constructed in this slot;
+            // no command buffer could have been submitted by that candidate.
+            submitted = !hadRenderer && receipt==nil
+            releasedByRenderer = !hadRenderer && receipt==nil
+        }
+        let permitVerified=current.permitHeld ? allocationPermit==current.generation :
+            (!hadRenderer && current.metal==nil && current.binding==nil && current.controls==nil)
+        let mayRelease=current.prepareSettled && callbacks && binding && submitted && releasedByRenderer &&
+            permitVerified && current.metal?.superview==nil
+        var ownedReleased=false
+        if mayRelease {
+            current.renderer=nil;current.binding=nil;current.metal=nil;current.controls=nil;current.mailbox=nil
+            current.initialPracticeRide=nil;current.initialPracticePose=nil;current.lastFrozen=nil
+            ownedReleased=current.renderer==nil && current.binding==nil && current.metal==nil && current.controls==nil
+            if current.permitHeld && ownedReleased && allocationPermit==current.generation {
+                allocationPermit=nil;current.permitHeld=false
+            }
+        }
+        return NativeStageDrainEvidence(preparationSettled:current.prepareSettled,callbacksRetired:callbacks,
+            bindingRetired:binding,submittedWorkDrained:submitted,ownedResourcesReleased:ownedReleased)
+    }
+    private func retirementFinished(_ current:ResourceSlot,ticket:NativeStageRetirement,evidence:NativeStageDrainEvidence) {
+        guard slot === current,coordinator.permitsRetirement(ticket) else { return }
+        let fully=evidence.preparationSettled && evidence.callbacksRetired && evidence.bindingRetired &&
+            evidence.submittedWorkDrained && evidence.ownedResourcesReleased
+        if fully { slot=nil;lastLayout=nil;lastLayoutCertified=false;lastLock=nil;selectorSafe=false }
+        else { preparationNote="Previous native resources not verified released. Retry cleanup." }
+        apply(coordinator.retired(ticket,result:.drained(evidence)))
+    }
+
+    // Drawing effects control scheduling ONLY. For a live voluntary
+    // Restart the actual binding may remain driving until reset supplies a
+    // fresh lease; only Pause/lifecycle/retire effects change its intent.
+    private func startScheduler(_ current:ResourceSlot,run:NativeStageRun) {
+        guard slot === current,coordinator.accepts(run) else { return }
+        guard let renderer=current.renderer else { apply(coordinator.frameResourceFailed(run,reason:.preparationFailed));return }
+        stopScheduler(current)
+        scheduledRun=run;current.frozenRequest=nil;current.lastFrozen=nil
+        let hud=HUDProxy(owner:self,run:run)
+        let timer=Timer(timeInterval:0.25,target:hud,selector:#selector(HUDProxy.tick(_:)),userInfo:nil,repeats:true)
+        timer.tolerance=0.05;RunLoop.main.add(timer,forMode:.common);hudTimer=timer;hudProxy=hud
+        if current.generation.mode == .recordedPreview {
+            let inbox=TelemetrySlot();current.mailbox=inbox
+            renderer.onTelemetry={ [weak inbox] seconds,speed in inbox?.submit(seconds,speed) }
+        } else {
+            guard current.binding?.frameLease != nil else {
+                // Actual binding eligibility disappeared before effect
+                // execution. Report the owner, never start phantom physics.
+                if let binding=current.binding { apply(coordinator.practiceFrameObserved(run,observation(binding))) }
+                else { apply(coordinator.frameResourceFailed(run,reason:.ownerLost)) }
+                return
+            }
+            let generation=current.generation
+            renderer.onRestrictedLiveFailure={ [weak self] _ in self?.rendererFailed(generation,run:run,frozen:nil) }
+            let proxy=TickProxy(owner:self,run:run)
+            let link=CADisplayLink(target:proxy,selector:#selector(TickProxy.tick(_:)))
+            tickProxy=proxy;displayLink=link;link.add(to:.main,forMode:.common)
+            current.binding?.refreshPresentation()
+        }
+        renderer.setActive(true);hudTick(run)
+    }
+    private func stopScheduler(_ current:ResourceSlot) {
+        guard slot === current else { return }
+        displayLink?.invalidate();displayLink=nil;tickProxy=nil
+        hudTimer?.invalidate();hudTimer=nil;hudProxy=nil;scheduledRun=nil
+        current.mailbox=nil;current.frozenRequest=nil
+        current.renderer?.onTelemetry=nil;current.renderer?.onRestrictedLiveFailure=nil
+        current.renderer?.setActive(false)
+        lastLock=nil
+    }
+    private func practiceTick(_ link:CADisplayLink,run:NativeStageRun) {
+        guard link === displayLink,scheduledRun==run,coordinator.accepts(run),let current=slot,current.generation==run.resource,
+              let binding=current.binding else { return }
+        synchronizeLifecycle()
+        guard coordinator.accepts(run),scheduledRun==run else { return }
+        guard let lease=binding.frameLease else {
+            apply(coordinator.practiceFrameObserved(run,observation(binding)))
+            binding.refreshPresentation();requestFrozenFrame(current);return
+        }
+        // Capture at this actual CPU display-link dispatch, not at a prior
+        // event and never inside draw(). Stage and binding each independently
+        // reject stale epochs. Real renderer backpressure cannot swallow a
+        // touch release or skip the physics/input owner clock.
+        let frame=binding.frame(at:link.timestamp,lease:lease)
+        // Healthy committed/idle ticks already passed the binding's actual
+        // eligibility check. Only changed owner phase or ignored dispatch
+        // requires a stage transition observation; no per-frame duplicate
+        // UIKit layout measurements or HUD refresh churn.
+        let effects:[NativeStageEffect]
+        if frame.state.phase != .driving || frame.disposition == .ignored {
+            effects=coordinator.practiceFrameObserved(run,observation(binding,state:frame.state))
+        } else { effects=[] }
+        let lock=LockDisplay(frame.state.input)
+        if lock != lastLock { lastLock=lock;binding.refreshPresentation() }
+        if !effects.isEmpty {
+            apply(effects);binding.refreshPresentation()
+            updateTelemetry(seconds:frame.state.pose.t,speed:frame.state.pose.speed)
+            requestFrozenFrame(current)
+        }
+    }
+    private func hudTick(_ run:NativeStageRun) {
+        guard scheduledRun==run,coordinator.accepts(run),let current=slot,current.generation==run.resource else { return }
+        if current.generation.mode == .recordedPreview {
+            guard let point=current.mailbox?.read() else { return }
+            updateTelemetry(seconds:point.seconds,speed:point.speed)
+            // Original renderer reports its exact recorded endpoint on the
+            // submitted endpoint frame; no inferred speed-based completion.
+            if point.seconds >= current.replayDuration { apply(coordinator.recordedFinished(run)) }
+        } else if let binding=current.binding {
+            let state=binding.snapshot
+            updateTelemetry(seconds:state.pose.t,speed:state.pose.speed)
+            binding.refreshPresentation()
+        }
+    }
+
+    private func observation(_ binding:ZxcSportTouchBinding,state:GroundedRideFrameState?=nil)->NativeStagePracticeObservation {
+        let actual=state ?? binding.snapshot
+        let phase:NativeStagePracticeOwnerPhase
+        switch actual.phase {
+        case .paused:phase = .paused
+        case .driving:phase = .driving
+        case .inactive:phase = .inactive
+        case .interrupted:
+            switch actual.interruption {
+            case .invalidTimestamp?:phase = .interrupted(.invalidTimestamp)
+            case .reversedTimestamp?:phase = .interrupted(.reversedTimestamp)
+            case .longInterval?:phase = .interrupted(.longInterval)
+            case nil:phase = .inactive // inconsistent owner evidence, retire rather than invent a receipt
+            }
+        case .terminal:
+            switch actual.terminal {
+            case .invalidPose?:phase = .terminal(.invalidPose)
+            case .ride(let receipt)?:
+                switch receipt.disposition {
+                case .unsupportedReverse:phase = .terminal(.unsupportedReverse)
+                case .unsupportedTakeoff:phase = .terminal(.unsupportedTakeoff)
+                case .unsupportedComponent:phase = .terminal(.unsupportedComponent)
+                case .invalidCommand:phase = .terminal(.invalidCommand)
+                case .waiting,.advanced:phase = .inactive
+                }
+            case nil:phase = .inactive
+            }
+        }
+        return NativeStagePracticeObservation(phase:phase,layoutCertified:binding.hasCertifiedLayout,hasFrameLease:binding.frameLease != nil)
+    }
+    private func resumePractice(_ op:NativeStageOperation) {
+        guard coordinator.permitsOperation(op),let current=slot,current.generation==op.resource else { return }
+        guard let binding=current.binding else {
+            let missing=NativeStagePracticeObservation(phase:.inactive,layoutCertified:false,hasFrameLease:false)
+            apply(coordinator.practiceResumed(op,result:NativeStagePracticeResumeResult(resumed:false,observation:missing)));return
+        }
+        let success=binding.resume()
+        let actual=observation(binding)
+        apply(coordinator.practiceResumed(op,result:NativeStagePracticeResumeResult(resumed:success,observation:actual)))
+        binding.refreshPresentation()
+    }
+    private func resetPractice(_ op:NativeStageOperation,preserveRunning:Bool) {
+        guard coordinator.permitsOperation(op),let current=slot,current.generation==op.resource else { return }
+        guard let binding=current.binding else {
+            let missing=NativeStagePracticeObservation(phase:.inactive,layoutCertified:false,hasFrameLease:false)
+            apply(coordinator.practiceReset(op,result:NativeStagePracticeResetResult(resetSucceeded:false,atFreshGrid:false,freshDrivingLease:false,observation:missing)));return
+        }
+        let oldLease=binding.frameLease
+        var success=false
+        do { try binding.reset();success=true } catch { success=false }
+        var state=binding.snapshot
+        let freshGrid=success && current.initialPracticeRide==state.ride && current.initialPracticePose==state.pose &&
+            !state.ride.history.started && state.ride.history.ticks==0 && state.ride.history.time==0 && state.pose.t==0 && state.pose.speed==0 &&
+            state.input.liveCount==0 && !state.input.gasLocked && !state.input.gasLockArming
+        let newLease=binding.frameLease
+        let freshLease=oldLease != nil && newLease != nil && oldLease != newLease
+        let preserve=preserveRunning && freshGrid && freshLease && state.phase == .driving && binding.hasCertifiedLayout && actualLifecycle.practiceFocused
+        // A terminal/paused restart explicitly returns to a paused fresh
+        // grid. A deliberate running reset keeps running only with actual
+        // fresh grid+lease evidence; no extra pause when proof exists.
+        if !preserve { binding.pause();state=binding.snapshot }
+        lastDecisecond = -1;lastKmh = -1
+        updateTelemetry(seconds:state.pose.t,speed:state.pose.speed)
+        apply(coordinator.practiceReset(op,result:NativeStagePracticeResetResult(resetSucceeded:success,atFreshGrid:freshGrid,
+            freshDrivingLease:freshLease,observation:observation(binding,state:state))))
+        binding.refreshPresentation();requestFrozenFrame(current,force:true)
+    }
+    private func resetRecorded(_ op:NativeStageOperation) {
+        guard coordinator.permitsOperation(op),let current=slot,current.generation==op.resource else { return }
+        guard let renderer=current.renderer else { apply(coordinator.recordedReset(op,succeeded:false));return }
+        renderer.reset();lastDecisecond = -1;lastKmh = -1
+        updateTelemetry(seconds:0,speed:current.replayInitialSpeed)
+        apply(coordinator.recordedReset(op,succeeded:true))
+    }
+    private func rendererFailed(_ generation:NativeStageResource,run:NativeStageRun?,frozen:UUID?) {
+        guard !closing,let current=slot,current.generation==generation,coordinator.isReady(generation) else { return }
+        if let run {
+            guard scheduledRun==run,coordinator.accepts(run) else { return }
+            preparationNote="Restricted practice renderer unavailable."
+            apply(coordinator.frameResourceFailed(run,reason:.invalidScene))
+        } else if let frozen,current.frozenRequest==frozen,scheduledRun==nil,let binding=current.binding {
+            // Frozen renderer failure is a real generation failure but has
+            // no active stage run. Retire the ACTUAL binding, report its
+            // inactive owner and allow explicit Recorded/Retry, never fake
+            // a driving receipt or silently fall back to replay.
+            preparationNote="Restricted practice renderer unavailable."
+            binding.leave()
+            apply(coordinator.practiceLayoutObserved(generation,observation(binding)))
+        }
+    }
+    private func requestFrozenFrame(_ current:ResourceSlot,force:Bool=false) {
+        guard slot === current,coordinator.isReady(current.generation),coordinator.activeRun==nil,scheduledRun==nil,
+              current.generation.mode == .zxcSportPractice,actualLifecycle.practiceFocused,let binding=current.binding,
+              binding.hasCertifiedLayout,let renderer=current.renderer,let metal=current.metal else { return }
+        let snapshot=binding.snapshot
+        guard snapshot.phase != .driving,snapshot.phase != .inactive else { return }
+        let stamp=FrozenStamp(pose:snapshot.pose,bounds:metal.bounds)
+        guard force || current.lastFrozen != stamp else { return }
+        current.lastFrozen=stamp
+        let ticket=UUID();current.frozenRequest=ticket
+        let generation=current.generation
+        renderer.onRestrictedLiveFailure={ [weak self] _ in self?.rendererFailed(generation,run:nil,frozen:ticket) }
+        // Live renderer presents exactly one immutable non-driving pose
+        // then self-pauses. No CADisplayLink/physics tick/automatic Resume.
+        renderer.setActive(true)
+    }
+
+    private var chrome:[UIView] { [heading,badge,metrics,actions,issue,modeSelector] }
+    private func measurePracticeLayout(force:Bool=false) {
+        guard !measuring,!closing,let current=slot,coordinator.isReady(current.generation),let binding=current.binding,
+              let controls=current.controls,let window=view.window else { return }
+        let frames=chrome.map { item -> CGRect? in item.isHidden ? nil:item.convert(item.bounds,to:view) }
+        let stamp=LayoutStamp(generation:current.generation,bounds:view.bounds,margins:view.layoutMarginsGuide.layoutFrame,
+                              surfaceBounds:controls.bounds,localInsets:view.safeAreaInsets,windowInsets:window.safeAreaInsets,chrome:frames)
+        guard force || stamp != lastLayout || (lastLayoutCertified && !binding.hasCertifiedLayout) else { return }
+        measuring=true;defer { measuring=false }
+        lastLayout=stamp
+        // All actual direct full HUD siblings, not fabricated rectangles or
+        // partial labels. The binding independently proves safe insets,
+        // same-window attachment, visible siblings and all 44pt controls.
+        let certified=binding.updateLayout(occupiedHUD:chrome,heading:heading)
+        lastLayoutCertified=certified
+        apply(coordinator.practiceLayoutObserved(current.generation,observation(binding)))
+        if certified && practiceWitnessGeneration != current.generation {
+            practiceWitnessGeneration=current.generation
+            layoutLog.notice("NATIVE_RESTRICTED_PRACTICE_LAYOUT_READY certified_controls=7 min_target=44")
+        }
+        if certified { requestFrozenFrame(current) }
+    }
+    private func measureChrome() {
+        guard let currentStatus=lastPresentation else { return }
+        let safe=view.layoutMarginsGuide.layoutFrame.insetBy(dx:-1,dy:-1)
+        let selectorBox=modeSelector.convert(modeSelector.bounds,to:view)
+        let base:[UIView]=[heading,badge,metrics,actions,issue]
+        let obstacles=base.compactMap { item -> CGRect? in
+            item.isHidden ? nil:item.convert(item.bounds,to:view)
+        }
+        let allowed=currentStatus.canSelectMode && selectorAvailable(currentStatus.status) && view.window != nil &&
+            view.bounds.width>view.bounds.height && selectorBox.width>=44 && selectorBox.height>=44 && safe.contains(selectorBox) &&
+            !obstacles.contains(where:{ $0.intersects(selectorBox) })
+        if selectorSafe != allowed { selectorSafe=allowed;renderSelector(currentStatus) }
+        if let current=slot,coordinator.isReady(current.generation),hudWitnessGeneration != current.generation,
+           route.bounds.width+0.5>=route.intrinsicContentSize.width,vehicle.bounds.width+0.5>=vehicle.intrinsicContentSize.width,
+           !playPause.isHidden,!restart.isHidden,playPause.bounds.width>=44,playPause.bounds.height>=44,
+           restart.bounds.width>=44,restart.bounds.height>=44,obstacles.allSatisfy({ safe.contains($0) }),selectorSafe {
+            hudWitnessGeneration=current.generation
+            layoutLog.notice("NATIVE_HUD_LAYOUT_READY full_route=1 full_vehicle=1 touch_targets=44")
+        }
+    }
+    private func selectorAvailable(_ status:NativeStageStatus)->Bool {
+        switch status {
+        case .recordedPlaying,.recordedPaused,.recordedWaiting,.recordedComplete,.practiceWaiting,.practicePaused,
+             .practiceRunning,.practiceInterrupted,.practiceTerminal,.unavailable: return true
+        default:return false
+        }
+    }
+    private func renderSelector(_ p:NativeStagePresentation) {
+        let shown=selectorSafe && p.canSelectMode && selectorAvailable(p.status)
+        modeSelector.isHidden = !shown;modeSelector.isEnabled=shown
+    }
+    private func refreshChrome() {
+        guard isViewLoaded else { return }
+        let p=coordinator.presentation
+        guard p != lastPresentation else { return }
+        let prior=lastPresentation;lastPresentation=p
+        mode.text=p.message
+        if prior?.mode != p.mode || p.status == .preparing || p.status == .switching {
+            if slot?.generation.mode != p.mode || p.status == .preparing {
+                route.text=p.title;vehicle.text=p.mode == .zxcSportPractice ? "ZXC mobile · Sport":"Recorded run";updateHeadingWidth()
+                telemetry.text="No active run";lastDecisecond = -1;lastKmh = -1
+            }
+            selectorSafe=false
+        }
+        let ready=slot.map{ coordinator.isReady($0.generation) } ?? false
+        // Keep a stable bottom action plate through Resume/Reset and
+        // terminal state; changing button availability must not move held
+        // pedals or cause layout-driven pauses.
+        playPause.isHidden = !ready
+        playPause.isEnabled=ready && p.canPlayPause
+        let playTitle=p.playPauseTitle ?? (p.mode == .zxcSportPractice ? "Resume":"Play")
+        configure(playPause,title:playTitle,primary:true);playPause.accessibilityLabel="\(playTitle) \(p.mode == .recordedPreview ? "recorded run":"offline practice")"
+        restart.isHidden = !(ready || p.canRetryPreparation || p.canRetryCleanup)
+        restart.isEnabled=p.canRestart || p.canRetryPreparation || p.canRetryCleanup
+        let retry=p.canRetryPreparation || p.canRetryCleanup
+        configure(restart,title:retry ? "Retry":"Restart",primary:retry)
+        restart.accessibilityLabel=p.canRetryCleanup ? "Retry resource cleanup":p.canRetryPreparation ? "Retry selected mode":"Restart selected mode"
+        actions.isHidden=playPause.isHidden && restart.isHidden
+        configure(modeSelector,title:p.mode == .recordedPreview ? "Practice":"Recorded",primary:false)
+        modeSelector.accessibilityLabel=p.mode == .recordedPreview ? "Select ZXC Sport offline practice":"Select recorded preview"
+        renderSelector(p)
+        switch p.status {
+        case .unavailable,.cleanupBlocked:
+            issue.text=preparationNote ?? p.message;issue.isHidden=false
+        default:issue.text=nil;issue.isHidden=true
+        }
+        view.setNeedsLayout()
+    }
+
+    @objc private func toggleMode() {
+        guard selectorSafe,modeSelector.isEnabled else { return }
+        apply(coordinator.select(coordinator.currentMode == .recordedPreview ? .zxcSportPractice:.recordedPreview))
+    }
+    @objc private func togglePlayback() {
+        synchronizeLifecycle()
+        switch coordinator.presentation.status {
+        case .recordedPlaying,.recordedWaiting,.practiceRunning:
+            apply(coordinator.userPause());if let current=slot { requestFrozenFrame(current) }
+        case .recordedPaused:
+            apply(coordinator.userResume())
+        case .practicePaused,.practiceInterrupted:
+            guard revalidateActualPracticeFocus() else { return }
+            apply(coordinator.userResume())
+        default:break
+        }
+    }
+    @objc private func restartMode() {
+        let p=coordinator.presentation
+        if p.canRetryCleanup { apply(coordinator.retryCleanup());return }
+        if p.canRetryPreparation { apply(coordinator.retryPreparation());return }
+        guard p.canRestart else { return }
+        if coordinator.currentMode == .zxcSportPractice {
+            guard revalidateActualPracticeFocus() else { return }
+        }
+        apply(coordinator.userRestart())
+    }
+    private func revalidateActualPracticeFocus()->Bool {
+        // Genuine control activation on the actual visible window; verify
+        // fresh OS lifecycle and full certified HUD before restoring only
+        // eligibility. The following explicit user action is separate.
+        synchronizeLifecycle()
+        guard let current=slot,coordinator.isReady(current.generation),let binding=current.binding,actualLifecycle.practiceFocused else { return false }
+        view.layoutIfNeeded();measurePracticeLayout(force:true)
+        let actual=actualLifecycle
+        guard coordinator.isReady(current.generation),binding.hasCertifiedLayout,actual.practiceFocused else { return false }
+        lifecycle=actual
+        apply(coordinator.updateLifecycle(actual))
+        apply(coordinator.revalidatePracticeFocus(current.generation,actual:actual))
+        return coordinator.isReady(current.generation) && binding.hasCertifiedLayout
+    }
+
+    private func updateHeadingWidth() {
+        headingWidth?.constant=ceil(max(route.intrinsicContentSize.width,vehicle.intrinsicContentSize.width))+22
+        view.setNeedsLayout()
+    }
+    private func updateChromeInsets() {
+        guard isViewLoaded else { return }
+        let local=view.safeAreaInsets,window=view.window?.safeAreaInsets ?? .zero
+        let inset=UIEdgeInsets(top:max(local.top,window.top)+8,left:max(local.left,window.left)+12,
+            bottom:max(local.bottom,window.bottom)+8,right:max(local.right,window.right)+12)
+        if view.layoutMargins != inset { view.layoutMargins=inset }
+    }
+    private func updateTelemetry(seconds:Double,speed:Double) {
+        guard seconds.isFinite,(0...86400).contains(seconds),speed.isFinite,abs(speed)<1000 else { return }
+        let ds=Int(seconds*10),kmh=Int((abs(speed)*3.6).rounded())
+        guard ds != lastDecisecond || kmh != lastKmh else { return }
+        lastDecisecond=ds;lastKmh=kmh
+        telemetry.text=String(format:"%d:%02d.%d   ·   %d km/h",ds/600,ds/10%60,ds%10,kmh)
+    }
+    private func configure(_ button:UIButton,title:String,primary:Bool) {
+        var c=UIButton.Configuration.filled()
+        c.title=title;c.baseBackgroundColor=primary ? accent:panelColor
+        c.baseForegroundColor=primary ? UIColor(red:0.07,green:0.075,blue:0.13,alpha:1):ink
+        c.cornerStyle = .medium
+        c.contentInsets=NSDirectionalEdgeInsets(top:6,leading:14,bottom:6,trailing:14)
+        button.configuration=c
+    }
+    private func label(_ item:UILabel,id:String,size:CGFloat,weight:UIFont.Weight,color:UIColor) {
+        item.accessibilityIdentifier=id;item.font = .systemFont(ofSize:size,weight:weight)
+        item.textColor=color;item.lineBreakMode = .byTruncatingTail
+        item.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
+    }
+    private func plate(_ items:[UIView])->UIStackView {
+        let stack=UIStackView(arrangedSubviews:items);stack.axis = .vertical;stack.spacing=2
+        stack.isLayoutMarginsRelativeArrangement=true
+        stack.directionalLayoutMargins=NSDirectionalEdgeInsets(top:6,leading:11,bottom:6,trailing:11)
+        stack.backgroundColor=panelColor;stack.layer.cornerRadius=9;stack.translatesAutoresizingMaskIntoConstraints=false
+        view.addSubview(stack);return stack
+    }
+    private func installChrome() {
+        label(route,id:"native.route",size:16,weight:.semibold,color:ink)
+        label(vehicle,id:"native.vehicle",size:12,weight:.medium,color:accent)
+        label(mode,id:"native.mode",size:12,weight:.medium,color:accent)
+        label(telemetry,id:"native.telemetry",size:14,weight:.medium,color:ink)
+        telemetry.font = .monospacedDigitSystemFont(ofSize:14,weight:.medium)
+        mode.text="Native iOS preview";route.text="Highway Afterglow";vehicle.text="Downhill";telemetry.text="0:00.0   ·   0 km/h"
+        heading=plate([route,vehicle]);badge=plate([mode]);metrics=plate([telemetry])
+        route.setContentCompressionResistancePriority(.defaultHigh,for:.horizontal)
+        vehicle.setContentCompressionResistancePriority(.defaultHigh,for:.horizontal)
+        for item in [route,vehicle,mode,telemetry] { item.adjustsFontSizeToFitWidth=true;item.minimumScaleFactor=0.8 }
+        mode.numberOfLines=2
+        let minTitle=heading.widthAnchor.constraint(greaterThanOrEqualToConstant:0);minTitle.priority=UILayoutPriority(999);minTitle.isActive=true;headingWidth=minTitle
+        updateHeadingWidth()
+        actions=UIStackView(arrangedSubviews:[restart,playPause]);actions.axis = .horizontal;actions.spacing=8;actions.translatesAutoresizingMaskIntoConstraints=false
+        view.addSubview(actions)
+        modeSelector.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(modeSelector)
+        modeSelector.accessibilityIdentifier="native.modeSelector";modeSelector.isHidden=true;modeSelector.isEnabled=false
+        modeSelector.addTarget(self,action:#selector(toggleMode),for:.touchUpInside)
+        let margins=view.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            heading.leadingAnchor.constraint(equalTo:margins.leadingAnchor),heading.topAnchor.constraint(equalTo:margins.topAnchor),
+            heading.trailingAnchor.constraint(lessThanOrEqualTo:badge.leadingAnchor,constant:-8),
+            badge.trailingAnchor.constraint(equalTo:margins.trailingAnchor),badge.topAnchor.constraint(equalTo:margins.topAnchor),
+            badge.widthAnchor.constraint(equalToConstant:220),badge.heightAnchor.constraint(equalToConstant:44),
+            modeSelector.trailingAnchor.constraint(equalTo:margins.trailingAnchor),modeSelector.topAnchor.constraint(equalTo:badge.bottomAnchor,constant:6),
+            modeSelector.widthAnchor.constraint(equalToConstant:106),modeSelector.heightAnchor.constraint(equalToConstant:44),
+            metrics.leadingAnchor.constraint(equalTo:margins.leadingAnchor),metrics.bottomAnchor.constraint(equalTo:margins.bottomAnchor),
+            metrics.trailingAnchor.constraint(lessThanOrEqualTo:actions.leadingAnchor,constant:-8),
+            actions.trailingAnchor.constraint(equalTo:margins.trailingAnchor),actions.bottomAnchor.constraint(equalTo:margins.bottomAnchor)
+        ])
+        // Stable full telemetry/action envelopes: a changing number or
+        // Pause/Resume label cannot relocate touch pedals mid-ride.
+        let envelope=ceil(("1440:00.0   ·   3600 km/h" as NSString).size(withAttributes:[.font:telemetry.font!]).width)+22
+        let metricWidth=metrics.widthAnchor.constraint(equalToConstant:envelope);metricWidth.priority=UILayoutPriority(999);metricWidth.isActive=true
+        for button in [restart,playPause] {
+            button.heightAnchor.constraint(equalToConstant:44).isActive=true
+            button.widthAnchor.constraint(equalToConstant:96).isActive=true
+        }
+        playPause.accessibilityIdentifier="native.playPause";restart.accessibilityIdentifier="native.restart"
+        playPause.addTarget(self,action:#selector(togglePlayback),for:.touchUpInside)
+        restart.addTarget(self,action:#selector(restartMode),for:.touchUpInside)
+        label(issue,id:"native.error",size:15,weight:.medium,color:ink)
+        issue.numberOfLines=0;issue.textAlignment = .center;issue.isHidden=true;issue.translatesAutoresizingMaskIntoConstraints=false
+        view.addSubview(issue)
+        NSLayoutConstraint.activate([issue.centerYAnchor.constraint(equalTo:margins.centerYAnchor),
+            issue.leadingAnchor.constraint(equalTo:margins.leadingAnchor,constant:12),issue.trailingAnchor.constraint(equalTo:margins.trailingAnchor,constant:-12)])
+    }
+}
+#else
 private final class StageController: UIViewController {
     private var gate = PlaybackGate()
     private var drawing = false
@@ -383,3 +1202,4 @@ private final class StageController: UIViewController {
         ])
     }
 }
+#endif
