@@ -2,12 +2,14 @@ import Foundation
 
 /// Fresh, developer-only stock local City starts. The actual Orbital
 /// registry spawn is the default; others are explicit source-travel test
-/// starts in the same four admitted chunks, not a player checkpoint API.
+/// starts in the existing apron or explicitly source-locked western scope,
+/// not a player checkpoint API.
 enum CitySessionStart:String,Decodable,CaseIterable {
     case orbital,eastSeam,curbApproach,gradedCurb,streetBoundary,wallBoundary,ridgeBoundary,crestWitness
     case towerEast,towerNorth,towerWest,towerSouth,towerGraded
     case wallRounded,wallMultiple,wallTip,wallCollider
     case streetPalm,streetSignal,streetTable,streetRailing,streetFountain,streetWallBoard,streetWallLamp,streetMulti
+    case westNorthCross,westSouthCross,westCrossroads,westNorthTower,westSouthTower
     fileprivate func pose(_ archive:CityTileArchive)->(x:Double,z:Double,a:Double,speed:Double){
         switch self{
         case .orbital:return (archive.spawn.x,archive.spawn.z,archive.spawn.heading,0)
@@ -37,6 +39,12 @@ enum CitySessionStart:String,Decodable,CaseIterable {
         case .streetWallBoard:return (-103.54159052308648,215.2807544239331,0.39630345729829264,0)
         case .streetWallLamp:return (-108.01392756786197,210.46129950811155,1.029524546001184,0)
         case .streetMulti:return (-44.880400601634754,106.46069466259331,-Double.pi/2,0)
+        // Exact fresh source-travel qualification starts, not checkpoints.
+        case .westNorthCross:return (-85,120,-Double.pi/2,0)
+        case .westSouthCross:return (-85,132,-Double.pi/2,0)
+        case .westCrossroads:return (-85,120.5,-Double.pi/2,0)
+        case .westNorthTower:return (-132.90557278110646,31.63562221173197,-Double.pi/2,0)
+        case .westSouthTower:return (-134.08119738311507,151.56196394236758,-Double.pi/2,0)
         }
     }
 }
@@ -155,6 +163,14 @@ final class CityVehicleSession {
     init(archive:CityTileArchive,start:CitySessionStart = .orbital,tiles:[Int]=CityTileGrid.scopeIDs,capacity:Int=4,
          scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform,
          wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,streetPolicy:CitySessionStreetPolicy = .refuseContacts)throws{
+        // New developer starts exist only under the fixed six-tile archive
+        // and the canonical reference profile. Legacy starts remain exact.
+        switch start {
+        case .westNorthCross,.westSouthCross,.westCrossroads,.westNorthTower,.westSouthTower:
+            guard archive.scope == .qualifiedWest,referenceTrig == .node24LinuxX64 else{throw CityTileError.unsupportedSource}
+        default:break
+        }
+        if archive.scope == .qualifiedWest,referenceTrig != .node24LinuxX64 {throw CityTileError.unsupportedSource}
         bridge=try CityVehicleMotionBridge(archive:archive,capacity:capacity,scope:scope,referenceTrig:referenceTrig)
         controls=try CityVehicleControls(scope:scope,referenceTrig:referenceTrig)
         tyres=try CityVehicleTyres(scope:scope,referenceTrig:referenceTrig)
