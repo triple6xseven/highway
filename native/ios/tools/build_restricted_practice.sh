@@ -6,6 +6,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:?pass an output directory}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+source="$(git -C "$root" rev-parse HEAD)"
+[[ "$source" =~ ^[0-9a-f]{40}$ ]]
+git -C "$root" diff --quiet HEAD --
 python3 "$root/tools/generate_project.py" --check --restricted-practice
 xcodebuild -version
 xcodebuild -project "$root/HighwayNativePractice.xcodeproj" -target HighwayNative \
@@ -29,10 +32,23 @@ cmp "$root/renderer/scenery/full/CanyonFullScenery.bin" "$app/CanyonFullScenery.
 # Validate the actual executable before calling it a device app.
 test "$(lipo -archs "$app/HighwayNative")" = arm64
 /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx io.github.triple6xseven.highway.nativeprototype
+# Never merge stale contents into an apparently fresh stamped archive.
+# CI always supplies a new output directory; ask local invocations to do likewise.
+for artifact in "$out/ipa" "$out/Highway-Native-Practice-unsigned.ipa"; do
+  if [[ -e "$artifact" || -L "$artifact" ]]; then
+    echo "Refusing to reuse prior staging output: $artifact" >&2
+    exit 1
+  fi
+done
 mkdir -p "$out/ipa/Payload"
 ditto "$app" "$out/ipa/Payload/HighwayNative.app"
+# Stamp the staged unsigned bundle only, never modify the original built product.
+# A stale or dirty source cannot acquire another build's provenance.
+test "$(git -C "$root" rev-parse HEAD)" = "$source"
+git -C "$root" diff --quiet HEAD --
+python3 "$root/tools/stamp_native_source.py" "$out/ipa/Payload/HighwayNative.app/Info.plist" "$source"
 (cd "$out/ipa" && ditto -c -k --keepParent Payload "$out/Highway-Native-Practice-unsigned.ipa")
-python3 - "$out/Highway-Native-Practice-unsigned.ipa" <<'PYZIP'
+python3 - "$out/Highway-Native-Practice-unsigned.ipa" "$source" <<'PYZIP'
 import plistlib, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names = set(z.namelist())
@@ -42,9 +58,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert not any(n.endswith(".html") or "capacitor" in n.lower() for n in names)
     p = plistlib.loads(z.read(root + "Info.plist"))
     assert p["CFBundleIdentifier"] == "io.github.triple6xseven.highway.nativeprototype"
+    assert p["HighwayNativeSourceRevision"] == sys.argv[2]
     assert p["MinimumOSVersion"] == "16.0"
     assert p["UISupportedInterfaceOrientations"] == ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
     print("Restricted practice IPA structure, platform, full resources and landscape verified")
 PYZIP
 (cd "$out" && shasum -a 256 Highway-Native-Practice-unsigned.ipa > SHA256.txt)
-git -C "$root" rev-parse HEAD > "$out/source-revision.txt"
+printf '%s\n' "$source" > "$out/source-revision.txt"
