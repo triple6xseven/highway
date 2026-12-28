@@ -402,7 +402,7 @@ final class NativePracticeLogStore: @unchecked Sendable {
 /// The local export worker and UIKit's originating action-sheet dismissal
 /// complete independently. Admit presentation only in a stable, attached
 /// foreground presenter. Never turn a presentation attempt into success.
-/// UIKit stays the authority for actual activity-controller attachment.
+/// UIKit is the authority for actual document-picker outcomes.
 enum NativePracticeShareGate {
     enum Modal { case none, originatingAlert, unrelated }
     enum Admission { case wait, present, fail }
@@ -415,8 +415,21 @@ enum NativePracticeShareGate {
     static func owns(_ owner:UUID,current:UUID?,closing:Bool)->Bool {
         !closing && current==owner
     }
-    static func confirmed(ownerCurrent:Bool,hostOwned:Bool,completed:Bool,identity:Bool,attached:Bool,visible:Bool,stable:Bool)->Bool {
-        ownerCurrent && hostOwned && completed && identity && attached && visible && stable
+    // A supported system document picker may host its controls in a remote
+    // Files presentation, transferring active focus away from the calling
+    // scene. Observe the actual UIKit modal relationship/transition; this
+    // is only picker admission, NEVER evidence that a file was saved.
+    static func pickerObserved(ownerCurrent:Bool,hostOwned:Bool,relationship:Bool,completed:Bool,attached:Bool,stable:Bool)->Bool {
+        ownerCurrent && hostOwned && relationship && (completed || attached) && stable
+    }
+    enum FilesOutcome { case cancelled, saved, invalidSelection }
+    // Only the exact document-picker delegate callback for the current
+    // owner can confirm a user cancellation or Save. No UI/AX heuristic
+    // or presentation callback is allowed to claim an export outcome.
+    static func filesOutcome(ownerCurrent:Bool,pickerIdentity:Bool,cancelled:Bool,destinationCount:Int)->FilesOutcome? {
+        guard ownerCurrent,pickerIdentity else { return nil }
+        if cancelled { return destinationCount == 0 ? .cancelled:.invalidSelection }
+        return destinationCount == 1 ? .saved:.invalidSelection
     }
 }
 

@@ -14,13 +14,14 @@ network protocol, score or Web/PWA code is changed.
    practice run. The button marks recording with “Logs •” and the accessible
    recording state. Capture is **off by default on every app launch**.
 3. Use **Logs → Stop diagnostics**, then **Logs → Export local logs**. The
-   local JSON is offered through the iOS share sheet; choose Save to Files
-   or a recipient yourself. The app does not upload, contact Cloudflare,
+   local JSON is offered through the iOS Files destination picker. Choose a
+   location and Save, then open Files to share the saved JSON yourself. The
+   app does not upload, contact Cloudflare,
    attach raw system logs, or select a service/recipient.
 
 The diagnostics button is a fixed measured sibling HUD obstacle, not a
 driving target. It is hidden if its safe landscape rectangle is not verified.
-Capture start/stop, title changes and the share sheet do not move the
+Capture start/stop, title changes and the Files picker do not move the
 certified driving controls or re-enable a paused input owner.
 
 ## What the receipt actually contains
@@ -82,7 +83,9 @@ bounded report schema; malformed files are not attached.
 Each persisted report has a 128 KiB hard ceiling; the archive of at most two
 reports is capped at 257 KiB. File I/O is outside the frame callback.
 Export creates one private temporary JSON file only after explicit user
-action, and the share completion cleans it up. No personal data is requested.
+action. The exact current Files picker Save or Cancel callback cleans up
+that request’s private copy. A failed presentation keeps local checkpoints.
+No personal data is requested.
 
 ## Verification
 
@@ -97,8 +100,8 @@ and measured seven-control placement around the Logs obstacle.
 
 The separate actual UIKit XCUITest
 `testNativeDiagnosticsStartsStopsAndExports` checks landscape accessible
-button, Start/Stop and system share-sheet presentation without selecting
-any recipient/service. Existing physical touch/mode-transition test is
+button, Start/Stop and two real Files picker cancellations, each requiring
+the current document-picker delegate callback; no user destination is selected. Existing physical touch/mode-transition test is
 unchanged. Host tests and source syntax are not a physical iPhone test;
-actual SDK, share presentation, resource availability and diagnostic overhead
+actual SDK, Files picker presentation, resource availability and diagnostic overhead
 must still be checked in native/device qualification.
