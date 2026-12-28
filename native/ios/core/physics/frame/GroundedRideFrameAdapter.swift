@@ -35,7 +35,7 @@ enum GroundedFrameError: Error, Equatable { case invalidPose, inactiveOwner }
 struct GroundedRidePose: Equatable {
     let t, s, lateral, x, y, z, yaw, speed: Double
     let roadHeading, roadGrade, relativeRoll, relativePitch: Double
-    let groundY, airY, airPitch: Double
+    let groundY, airY, airPitch, rigidRoll: Double
     let airborne: Bool
 
     fileprivate init(route: CanyonPassRoute, snapshot: GroundedRideSnapshot) throws {
@@ -47,13 +47,13 @@ struct GroundedRidePose: Equatable {
         let yaw = atan2(sin(combined), cos(combined))
         let speed = snapshot.history.reverseSpeed > 0 ? snapshot.history.reverseSpeed : hypot(motion.v, motion.vx)
         let height = snapshot.crest?.airY ?? 0
-        let values = [height, point.y + height, suspension.airPitch, snapshot.history.time, motion.s, motion.x, point.x, point.y, point.z,
+        let values = [height, point.y + height, suspension.airPitch, suspension.tumbleRoll, snapshot.history.time, motion.s, motion.x, point.x, point.y, point.z,
                       yaw, speed, roadHeading, roadGrade, suspension.roll, suspension.pitch]
         guard values.allSatisfy({ $0.isFinite }), snapshot.history.time >= 0,
               motion.s >= 0, speed >= 0, height >= 0 else { throw GroundedFrameError.invalidPose }
         t = snapshot.history.time; s = motion.s; lateral = motion.x
         x = point.x; y = point.y + height; z = point.z
-        groundY = point.y; airY = height; airPitch = suspension.airPitch
+        groundY = point.y; airY = height; airPitch = suspension.airPitch; rigidRoll = suspension.tumbleRoll
         airborne = snapshot.crest?.airborne ?? false; self.yaw = yaw; self.speed = speed
         self.roadHeading = roadHeading; self.roadGrade = roadGrade
         relativeRoll = suspension.roll; relativePitch = suspension.pitch
@@ -104,6 +104,7 @@ final class GroundedRideFrameAdapter {
     static let maxMonotonicSeconds = 1_000_000_000.0
     private let allowsPracticeBacking: Bool
     private let allowsPracticeFlight: Bool
+    private let allowsPracticePureRoll: Bool
     private let configuration: GroundedPassConfiguration
     private let route: CanyonPassRoute
     private var ride: GroundedCanyonRide
@@ -129,14 +130,15 @@ final class GroundedRideFrameAdapter {
               terminal: terminal, fractionalTicks: clock.remainder)
     }
 
-    init(vehicleID: Int, configuration: GroundedPassConfiguration, allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false) throws {
+    init(vehicleID: Int, configuration: GroundedPassConfiguration, allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false, allowsPracticePureRoll: Bool = false) throws {
         // Construct both against the same typed mode; do not silently
         // replace an invalid/unsupported requested configuration.
         let route = try CanyonPassRoute(mode: configuration.drivetrainMode)
-        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight)
+        let ride = try GroundedCanyonRide(vehicleID: vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
         let pose = try GroundedRidePose(route: route, snapshot: ride.snapshot)
         self.allowsPracticeBacking = allowsPracticeBacking
         self.allowsPracticeFlight = allowsPracticeFlight
+        self.allowsPracticePureRoll = allowsPracticePureRoll
         self.configuration = configuration; self.route = route
         self.ride = ride; self.pose = pose
         input.beginRide(); frameLease = GroundedFrameLease()
@@ -215,7 +217,7 @@ final class GroundedRideFrameAdapter {
     /// Leaving this owner is permanent; create another owner explicitly.
     func reset() throws {
         guard phase != .inactive else { throw GroundedFrameError.inactiveOwner }
-        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight)
+        let next = try GroundedCanyonRide(vehicleID: ride.vehicleID, configuration: configuration, allowsPracticeBacking: allowsPracticeBacking, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
         let nextPose = try GroundedRidePose(route: route, snapshot: next.snapshot)
         let canDrive = foreground && focused && (phase == .driving || phase == .terminal)
         ride = next; pose = nextPose; terminal = nil; interruption = nil
