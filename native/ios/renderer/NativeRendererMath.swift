@@ -1,4 +1,5 @@
 import Foundation
+#if canImport(simd) && !HIGHWAY_CONTACT_SUPPORT_HOST_ONLY
 import simd
 
 // Shared by the road pose, the camera and the shader uniforms. Source units
@@ -86,6 +87,8 @@ enum NativeRendererMath {
     }
 }
 
+#endif
+
 // A deterministic monotonic presentation clock; native screen/app suspension
 // does not become recorded drive time. Keep this independent of Metal.
 struct NativeReplayClock {
@@ -114,5 +117,167 @@ struct NativeReplayClock {
 
     mutating func finish(duration: Double) {
         cursor = duration; finished = true
+    }
+}
+
+// Pure CPU component, also compiled in a Linux Swift host gate without
+// Metal/simd APIs. Source contactLift's unnormalised tangent-plane normal
+// and CG pivot are retained; support is calculated for the actual native
+// equipped geometry (static neutral wheels, rendered shell and optics),
+// NOT the browser's dynamic rack/continuous wheel outline or physics hull.
+enum NativeContactSupportError: Error, Equatable {
+    case incompatibleGeometry, invalidPose
+}
+
+struct NativeContactAxes: Equatable {
+    // Native car-local +X right, +Y up, +Z backward. The existing camera
+    // uses -back as forward; visual contact never changes camera axes.
+    let right, up, back: SIMD3<Double>
+}
+
+struct NativeContactExtremum: Equatable {
+    let value: Double
+    let verticesVisited, occupiedCells: Int
+}
+
+/// The exact split used by the real ZxcLiveVehicleMetal material owner.
+/// The already authenticated decoder supplies these immutable positions,
+/// not a second file loader or approximate vehicle dimensions. An 8^3
+/// occupied-cell map is built once. AABB minima only reject cells; actual
+/// vertices, not AABB corners or a proxy volume, determine final support.
+struct ZxcNativeContactSupport {
+    static let bodyCount = 19_024
+    static let opticsCount = 903
+    static let wheelCount = 4_460
+    static let cgHeight = 0.445 // pinned stock ZXC, checked at live binding
+    private let sprung, unsprung: NativeContactMap
+
+    init(body: [SIMD3<Float>], optics: [SIMD3<Float>], wheels: [SIMD3<Float>]) throws {
+        guard body.count == Self.bodyCount, optics.count == Self.opticsCount,
+              wheels.count == Self.wheelCount else { throw NativeContactSupportError.incompatibleGeometry }
+        sprung = try NativeContactMap(body + optics)
+        unsprung = try NativeContactMap(wheels)
+    }
+
+    /// Separate exact support minima are needed because the spring's local
+    /// matrix applies to body AND optical geometry, not to the four wheels.
+    func extrema(sprungNormal: SIMD3<Double>, wheelNormal: SIMD3<Double>) throws -> (body:NativeContactExtremum,wheels:NativeContactExtremum) {
+        guard contactNormal(sprungNormal), contactNormal(wheelNormal) else { throw NativeContactSupportError.invalidPose }
+        return (sprung.minimum(sprungNormal),unsprung.minimum(wheelNormal))
+    }
+
+    struct Projection: Equatable {
+        let axes: NativeContactAxes
+        let cgDelta, correction: SIMD3<Double>
+        let bodyMinimum, wheelMinimum, clearance: Double
+        let verticesVisited: Int
+    }
+
+    /// Visual root correction only, relative to the committed terrain +
+    /// air height. n=(-gx,1,-gz) is deliberately unnormalised so the dot
+    /// product is vertical clearance in metres. gx,gz are the same source
+    /// centreline grade plane expressed in native world axes. This is not
+    /// a swept collision or a proof concerning curved ribbon triangles.
+    ///
+    /// Caller activates this query only for actual candidate rigid roll or
+    /// a residual real airPitch. The latter is a native mesh-clearance
+    /// extension after roll settles, not a claim of browser visual parity.
+    func project(axes: NativeContactAxes, rigidRoll a: Double, springPitch: Double,
+                 springRoll: Double, travel: Double, airY: Double,
+                 gx: Double, gz: Double) throws -> Projection {
+        guard a.isFinite,springPitch.isFinite,springRoll.isFinite,travel.isFinite,airY.isFinite,gx.isFinite,gz.isFinite,
+              (-Double.pi...Double.pi).contains(a),
+              abs(springPitch)<=100, abs(springRoll)<=100, (-0.131...0.081).contains(travel),
+              (0...500).contains(airY), abs(gx)<=4, abs(gz)<=4,
+              contactOrthonormal(axes) else { throw NativeContactSupportError.invalidPose }
+        let c=cos(a), s=sin(a)
+        let rolled = a==0 ? axes : NativeContactAxes(right:axes.right*c+axes.up*s,
+            up:axes.up*c-axes.right*s,back:axes.back)
+        // Source centerRollXZ holds the same centre of mass fixed while the
+        // local roll rotates the root's up axis. The Y component is the CG
+        // pivot floor, not another displacement to add AFTER contact lift.
+        let delta = (axes.up - rolled.up) * Self.cgHeight
+        let normal = SIMD3<Double>(-gx,1,-gz)
+        let rootNormal = SIMD3(contactDot(normal,rolled.right),contactDot(normal,rolled.up),contactDot(normal,rolled.back))
+        // Exact native sprung hierarchy Rx(pitch)*Rz(roll), neutral baked
+        // shell pivot .347 and travel. No wheel/rack rotation or spring
+        // transform is applied twice to the unsprung vertices.
+        let cp=cos(springPitch), sp=sin(springPitch), cr=cos(springRoll), sr=sin(springRoll)
+        let right=SIMD3<Double>(cr,cp*sr,sp*sr), up=SIMD3<Double>(-sr,cp*cr,sp*cr), back=SIMD3<Double>(0,-sp,cp)
+        let translation=SIMD3<Double>(0,0.347+travel,0)-up*0.347
+        let shellNormal=SIMD3(contactDot(rootNormal,right),contactDot(rootNormal,up),contactDot(rootNormal,back))
+        let support=try extrema(sprungNormal:shellNormal,wheelNormal:rootNormal)
+        let bodyBottom=support.body.value+contactDot(rootNormal,translation), wheelBottom=support.wheels.value
+        let bottom=min(bodyBottom,wheelBottom)
+        let planeShift=gx*delta.x+gz*delta.z
+        // Exact least vertical displacement consistent with the pivot AND
+        // nonpenetration of the actually rendered native mesh against the
+        // tangent plane. Unlike a source coarse far-air shortcut, this
+        // exact minimum can always be queried (normally pivot dominates).
+        let lift=max(delta.y,planeShift-airY-bottom)
+        let correction=SIMD3<Double>(delta.x,lift,delta.z)
+        let clearance=airY+lift-planeShift+bottom
+        guard contactFinite(correction), clearance.isFinite else { throw NativeContactSupportError.invalidPose }
+        return .init(axes:rolled,cgDelta:delta,correction:correction,
+                     bodyMinimum:bodyBottom,wheelMinimum:wheelBottom,clearance:clearance,
+                     verticesVisited:support.body.verticesVisited+support.wheels.verticesVisited)
+    }
+}
+
+private func contactDot(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { a.x*b.x+a.y*b.y+a.z*b.z }
+private func contactDot(_ a: SIMD3<Double>, _ b: SIMD3<Float>) -> Double { a.x*Double(b.x)+a.y*Double(b.y)+a.z*Double(b.z) }
+private func contactFinite(_ a: SIMD3<Double>) -> Bool { a.x.isFinite && a.y.isFinite && a.z.isFinite }
+private func contactNormal(_ a: SIMD3<Double>) -> Bool {contactFinite(a)&&abs(a.x)<=16&&abs(a.y)<=16&&abs(a.z)<=16}
+private func contactOrthonormal(_ a: NativeContactAxes) -> Bool {
+    let r=a.right,u=a.up,b=a.back,eps=0.00002 // input may be existing Float renderer axes
+    guard contactFinite(r),contactFinite(u),contactFinite(b),
+          abs(contactDot(r,r)-1)<eps,abs(contactDot(u,u)-1)<eps,abs(contactDot(b,b)-1)<eps,
+          abs(contactDot(r,u))<eps,abs(contactDot(r,b))<eps,abs(contactDot(u,b))<eps else {return false}
+    let cross=SIMD3(r.y*u.z-r.z*u.y,r.z*u.x-r.x*u.z,r.x*u.y-r.y*u.x)
+    return contactDot(cross,b)>1-eps
+}
+
+private struct NativeContactMap {
+    private struct Cell {
+        let points: [SIMD3<Float>]
+        let low, high: SIMD3<Float>
+    }
+    private let cells: [Cell]
+    private let first: SIMD3<Float>
+
+    init(_ points: [SIMD3<Float>]) throws {
+        guard let first=points.first,points.allSatisfy({p in
+            p.x.isFinite&&p.y.isFinite&&p.z.isFinite&&abs(p.x)<20&&abs(p.y)<20&&abs(p.z)<20
+        }) else {throw NativeContactSupportError.incompatibleGeometry}
+        self.first=first
+        var buckets=[[SIMD3<Float>]](repeating:[],count:512)
+        func bin(_ x:Float,_ scale:Double,_ origin:Double)->Int {min(7,max(0,Int(Double(x)*scale+origin)))}
+        // The material mesh intentionally contains coincident authored
+        // corner vertices for normals/finish seams. Remove duplicate XYZ
+        // from the CPU support map only; the rendered buffers are unchanged.
+        var seen=Set<SIMD3<Float>>();seen.reserveCapacity(points.count)
+        for p in points where seen.insert(p).inserted {
+            buckets[bin(p.x,3.4,4)+8*bin(p.y,4,0)+64*bin(p.z,1.66,4)].append(p)
+        }
+        cells=buckets.compactMap{points in
+            guard let start=points.first else {return nil}
+            var lo=start,hi=start
+            for p in points {
+                lo=SIMD3(min(lo.x,p.x),min(lo.y,p.y),min(lo.z,p.z));hi=SIMD3(max(hi.x,p.x),max(hi.y,p.y),max(hi.z,p.z))
+            }
+            return Cell(points:points,low:lo,high:hi)
+        }
+    }
+
+    func minimum(_ n: SIMD3<Double>) -> NativeContactExtremum {
+        var best=contactDot(n,first),visited=1
+        for cell in cells {
+            let bound=contactDot(n,SIMD3(n.x<0 ? cell.high.x:cell.low.x,
+                                        n.y<0 ? cell.high.y:cell.low.y,
+                                        n.z<0 ? cell.high.z:cell.low.z))
+            if bound>=best {continue}
+            for point in cell.points {best=min(best,contactDot(n,point));visited+=1}
+        }
+        return .init(value:best,verticesVisited:visited,occupiedCells:cells.count)
     }
 }
