@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import CryptoKit
 
 /// Real Mac offscreen perspective stage, using exact original source
 /// boot uniforms and real three native libraries. No CPU substitute.
@@ -64,6 +65,38 @@ import Metal
         precondition(a.count==b.count)
         return stride(from:0,to:a.count,by:4).reduce(0){n,i in n+((0..<4).contains(where:{a[i+$0] != b[i+$0]}) ? 1:0)}
     }
+    // First actual Apple GPU repeat gate diagnostic only. Render/readback
+    // bytes and strict acceptance predicate are not changed. Always write to
+    // stderr because an uncaught Swift test failure can truncate stdout.
+    static func report(_ line:String) {FileHandle.standardError.write(Data((line+"\n").utf8))}
+    static func sha(_ bytes:Data)->String {SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()}
+    static func word(_ bytes:Data,_ i:Int)->UInt32 {
+        UInt32(bytes[i]) | UInt32(bytes[i+1])<<8 | UInt32(bytes[i+2])<<16 | UInt32(bytes[i+3])<<24
+    }
+    static func readbackDifference(_ name:String,_ a:Data,_ b:Data,width:Int,height:Int,depth:Bool) {
+        guard a.count==width*height*4,b.count==a.count else{report("CITY_CHASE_GPU_REPEAT_DIAGNOSTIC name=\(name) invalid lengths=\(a.count)/\(b.count) expected=\(width*height*4)");return}
+        var pixels=0,bytes=0,minX=width,maxX = -1,minY=height,maxY = -1,maxByte=0
+        var finiteA=0,finiteB=0,clearDepthA=0,clearDepthB=0,coveredA=0,coveredB=0,maxDepthDelta=0.0,depthAbove=0,depthBelow=0
+        var samples=[String]()
+        for i in stride(from:0,to:a.count,by:4) {
+            let aw=word(a,i),bw=word(b,i),x=(i/4)%width,y=(i/4)/width
+            if depth {
+                let fa=Float(bitPattern:aw),fb=Float(bitPattern:bw)
+                if fa.isFinite{finiteA+=1};if fb.isFinite{finiteB+=1}
+                if fa==1{clearDepthA+=1};if fb==1{clearDepthB+=1}
+                if fa.isFinite && fa<1{coveredA+=1};if fb.isFinite && fb<1{coveredB+=1}
+                if fa.isFinite && fb.isFinite {maxDepthDelta=max(maxDepthDelta,abs(Double(fa)-Double(fb)));if fa>fb{depthAbove+=1};if fa<fb{depthBelow+=1}}
+            }else{if a[i+3]>0{coveredA+=1};if b[i+3]>0{coveredB+=1}}
+            guard aw != bw else{continue}
+            pixels+=1;minX=min(minX,x);maxX=max(maxX,x);minY=min(minY,y);maxY=max(maxY,y)
+            for k in 0..<4{let delta=abs(Int(a[i+k])-Int(b[i+k]));if delta != 0{bytes+=1;maxByte=max(maxByte,delta)}}
+            if samples.count<8 {
+                if depth{samples.append("\(x),\(y):\(String(aw,radix:16))/\(String(bw,radix:16))=\(Float(bitPattern:aw))/\(Float(bitPattern:bw))")}
+                else{samples.append("\(x),\(y):\(Array(a[i..<(i+4)]))/\(Array(b[i..<(i+4)]))")}
+            }
+        }
+        report("CITY_CHASE_GPU_REPEAT_DIAGNOSTIC name=\(name) size=\(width)x\(height) equal=\(a==b) shaA=\(sha(a)) shaB=\(sha(b)) changedPixels=\(pixels) changedBytes=\(bytes) maxByteDelta=\(maxByte) bbox=\(minX),\(minY)..\(maxX),\(maxY) covered=\(coveredA)/\(coveredB) finiteDepth=\(finiteA)/\(finiteB) clearDepth=\(clearDepthA)/\(clearDepthB) maxDepthDelta=\(maxDepthDelta) depthAboveBelow=\(depthAbove)/\(depthBelow) samples=\(samples.joined(separator:";"))")
+    }
     @MainActor static func main()throws {
         let a=CommandLine.arguments
         try require(a.count==14,"actual world/placement/Palm/terrain/textures/stock/ZXC assets, three metallibs and original shared Chase source")
@@ -109,6 +142,23 @@ import Metal
         let owner=try need(install(initialView,landscape,uniform),"one actual private pair")
         do{_=try install(initialView,landscape,uniform);throw Failure("duplicate GPU pair allocated")}catch CityStageError.metalAlreadyInstalled{}
         let (full,first)=try render(initialView,landscape,uniform),(repeatImage,repeatReceipt)=try render(initialView,landscape,uniform)
+        // Preserve the actual two original render calls and the exact
+        // previous conjunction. Inspect each component on real GPU bytes;
+        // never tolerate a changed pixel or retry a failed render as success.
+        report("CITY_CHASE_GPU_REPEAT_RECEIPTS device=\(device.name) unifiedMemory=\(device.hasUnifiedMemory) colorEqual=\(full.color==repeatImage.color) depthEqual=\(full.depth==repeatImage.depth) installedOwner=\(owner) firstOwner=\(first.ownerID) secondOwner=\(repeatReceipt.ownerID) firstOwnerMatch=\(first.ownerID==owner) secondOwnerMatch=\(repeatReceipt.ownerID==owner) firstCarOwner=\(first.vehicle.ownerID) secondCarOwner=\(repeatReceipt.vehicle.ownerID) carOwnerMatch=\(first.vehicle.ownerID==repeatReceipt.vehicle.ownerID) firstID=\(first.id) secondID=\(repeatReceipt.id) distinctSubmission=\(first.id != repeatReceipt.id) firstView=\(first.viewID) secondView=\(repeatReceipt.viewID) initialView=\(initialView.viewID) currentTick=\(stage.readout.snapshot.ticks) rowBytes=\(landscape.rowBytes)")
+        readbackDifference("first-vs-second-color",full.color,repeatImage.color,width:landscape.width,height:landscape.height,depth:false)
+        readbackDifference("first-vs-second-depth",full.depth,repeatImage.depth,width:landscape.width,height:landscape.height,depth:true)
+        if full != repeatImage {
+            // No third draw and no modification of the failed images: a
+            // second blit of the exact current target distinguishes unstable
+            // readback from a real repeat-render difference. Even identical
+            // reread never rescues the original strict failed comparison.
+            do {
+                let reread=try readback(landscape,device:device,queue:queue)
+                readbackDifference("second-vs-reread-color",repeatImage.color,reread.color,width:landscape.width,height:landscape.height,depth:false)
+                readbackDifference("second-vs-reread-depth",repeatImage.depth,reread.depth,width:landscape.width,height:landscape.height,depth:true)
+            }catch{report("CITY_CHASE_GPU_REPEAT_DIAGNOSTIC reread failed=\(error)")}
+        }
         try require(full==repeatImage && first.ownerID==owner && repeatReceipt.ownerID==owner && first.vehicle.ownerID==repeatReceipt.vehicle.ownerID && first.id != repeatReceipt.id,"same source joint perspective repeated actual readback and GPU owner")
         let sceneOnly=Completion<Bool>()
         try require(try stage.sceneryOnlyChaseForMetalTest(initialView,sourceUniform:uniform,width:landscape.width,height:landscape.height,descriptor:landscape.descriptor,completion:sceneOnly.set)==true,"actual same private scene-only control")
