@@ -149,7 +149,7 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot "$EVIDENCE/launch.png"
           test -s "$EVIDENCE/launch.png"
           if test -s "$WITNESS"; then cp "$WITNESS" "$EVIDENCE/witness.json"; fi
-          python3 verify_simulator_smoke.py "$EVIDENCE/witness.json" "${GAME_REVISION:0:10}" --screenshot "$EVIDENCE/launch.png" | tee "$EVIDENCE/result.json"
+          python3 verify_simulator_smoke.py "$EVIDENCE/witness.json" "${GAME_REVISION:0:10}" --screenshot "$EVIDENCE/launch.png" --before-witness "$EVIDENCE/witness-before-screenshot.json" --landscape-right-framebuffer | tee "$EVIDENCE/result.json"
           # A slow screenshot may finish after the bounded readiness window.
           # Never reclassify a timed-out/failed smoke as success silently.
           test "$state" = ready

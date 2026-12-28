@@ -31,3 +31,19 @@ The workflow polls for readiness for at most 120 seconds after launch and
 retains the last measurements plus actual screenshot on success or failure.
 A browser shell/PID or unavailable simulator WebGL is not marked as a rendered
 playable game. This diagnostic is not physical-device performance evidence.
+
+The LandscapeRight-only DEBUG fixture may produce a `simctl` PNG encoded as
+its physical portrait framebuffer, with the landscape UI rotated clockwise.
+That is a capture-encoding distinction, not a second portrait UI. The smoke
+verifier first requires the unmodified game-readiness/asset/status/safe-area
+checks. It then verifies complete PNG chunk CRCs and the immutable raw SHA-256,
+computes exact expected physical pixels from matching native/CSS landscape
+point dimensions × DPR at scale 1, and accepts a transposed physical
+framebuffer only when the explicit LandscapeRight fixture is selected and
+both fully ready pre/post capture witnesses have identical dimensions and
+ordered sample times. The receipt includes raw pixels, expected/normalized
+landscape pixels and the lossless 90° counterclockwise viewing transform.
+It never rotates or overwrites the original PNG. Genuine portrait state,
+wrong viewport/DPR, incompatible raw dimensions, absent/inconsistent witnesses,
+unready game state, and corrupted PNGs fail. A rotated viewing copy is a
+separate derivative, not a new screenshot or physical-device qualification.

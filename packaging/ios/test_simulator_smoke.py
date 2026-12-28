@@ -1,12 +1,14 @@
 import copy
+import hashlib
 import json
 from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zlib
 
 from verify_ipa import verify_wrapper_config
-from verify_simulator_smoke import classify, screenshot_size
+from verify_simulator_smoke import classify, screenshot_size, screenshot_evidence, verify_capture
 
 BUILD = '9c9b6057e7'
 
@@ -23,7 +25,7 @@ def ready():
                       'safeInsets':insets,'windowInsets':dict(insets)},
             'samples':7,'seconds':14,
             'page':{'origin':'capacitor://localhost','hidden':False,'report':{'build':BUILD,'phase':'menu','draws':145,'lost':False,'resolution':[1800,828]},
-                    'viewport':{'width':900,'height':414,'scale':1},'assets':assets,'eventsDisabled':False,'label':'Events',
+                    'viewport':{'width':900,'height':414,'scale':1,'dpr':3},'assets':assets,'eventsDisabled':False,'label':'Events',
                     'cards':[{'id':k,'background':'url("capacitor://localhost/'+v+'")','disabled':False} for k,v in (('arcade','ride-highway.webp'),('city','ride-city.webp'),('downhill','ride-touge.webp'))],
                     'headers':headers,'cssInsets':insets,'standalone':False}}
 
@@ -87,6 +89,85 @@ class SmokeClassifyTests(unittest.TestCase):
             path=Path(temp)/'fixture.png';path.write_bytes(b'\x89PNG\r\n\x1a\n'+struct.pack('>I',13)+b'IHDR'+struct.pack('>II',1206,2622))
             self.assertEqual(screenshot_size(path),(1206,2622))
             path.write_bytes(b'not png');self.assertRaises(ValueError,screenshot_size,path)
+
+
+class FramebufferCaptureTests(unittest.TestCase):
+    @staticmethod
+    def capture(pixels):
+        return {'pixels': list(pixels), 'bytes': 80, 'sha256': 'raw-png-sha'}
+
+    def test_exact_native_landscape_or_known_transposed_physical_framebuffer(self):
+        first = ready(); after = copy.deepcopy(first); after['samples'] = 8; after['seconds'] = 16
+        summary = classify(after, BUILD)
+        direct = verify_capture(summary, after, self.capture((2700,1242)), BUILD, first, True)
+        self.assertEqual(direct['state'], 'ready')
+        self.assertEqual(direct['screenshotEncoding'], 'landscape-pixel-buffer')
+        self.assertEqual(direct['screenshotCounterClockwiseRotationDegrees'], 0)
+        swapped = verify_capture(summary, after, self.capture((1242,2700)), BUILD, first, True)
+        self.assertEqual(swapped['state'], 'ready')
+        self.assertEqual(swapped['screenshotEncoding'], 'portrait-physical-framebuffer-landscape-right')
+        self.assertEqual(swapped['screenshotPixels'], [1242,2700])
+        self.assertEqual(swapped['normalizedScreenshotPixels'], [2700,1242])
+        self.assertEqual(swapped['screenshotSHA256'], 'raw-png-sha')
+        self.assertEqual(swapped['screenshotCounterClockwiseRotationDegrees'], 90)
+        unknown = verify_capture(summary, after, self.capture((1242,2700)), BUILD, first, False)
+        self.assertEqual(unknown['state'], 'wrong-screenshot-orientation')
+        no_before = verify_capture(summary, after, self.capture((1242,2700)), BUILD, None, True)
+        self.assertEqual(no_before['state'], 'unmatched-screenshot-witness')
+
+    def test_exact_dimensions_and_stable_ready_landscape_witnesses_remain_required(self):
+        after = ready(); summary = classify(after,BUILD)
+        for pixels in [(1242,2699),(1241,2700),(2701,1242),(1800,828),(1206,2622),(2700,1243)]:
+            with self.subTest(pixels=pixels):
+                self.assertEqual(verify_capture(summary,after,self.capture(pixels),BUILD,ready(),True)['state'],'wrong-screenshot-dimensions')
+        for mutate in [
+            lambda d:d['native'].update(landscape=False),
+            lambda d:d['page']['viewport'].update(width=414,height=900),
+            lambda d:d['native'].update(width=414,height=900),
+            lambda d:d['page']['viewport'].update(dpr=2),
+            lambda d:d['page']['viewport'].update(scale=1.005),
+            lambda d:d['page']['report'].update(draws=0),
+            lambda d:d['page']['report'].update(build='other'),
+            lambda d:d['page']['assets']['road.wasm'].update(state='error'),
+            lambda d:d.update(seconds=18,samples=10),
+        ]:
+            first=ready();mutate(first)
+            with self.subTest(first=first):
+                self.assertEqual(verify_capture(summary,after,self.capture((1242,2700)),BUILD,first,True)['state'], 'unmatched-screenshot-witness')
+        # CSS/native mismatch is not repaired by noticing a landscape PNG.
+        for mutate in [lambda d:d['native'].update(width=899), lambda d:d['page']['viewport'].update(scale=1.005),
+                       lambda d:d['page']['viewport'].update(dpr=True),lambda d:d['page']['viewport'].pop('dpr')]:
+            doc=ready();mutate(doc)
+            self.assertEqual(verify_capture(classify(doc,BUILD),doc,self.capture((1242,2700)),BUILD,ready(),True)['state'],'wrong-screenshot-dimensions')
+
+    def test_portrait_or_failed_actual_game_never_receives_capture_exception(self):
+        for mutate, expected in [
+            (lambda d:d['native'].update(landscape=False),'waiting-landscape'),
+            (lambda d:d['page']['report'].update(draws=0),'pending'),
+            (lambda d:d['page']['report'].update(lost=True),'graphics-lost'),
+            (lambda d:d['native'].update(statusHidden=False),'status-bar-visible'),
+            (lambda d:d['page']['headers'][-1].update(right=890),'unsafe-header'),
+            (lambda d:d['page']['assets']['zxc.webp'].update(state='error'),'resource-failure'),
+            (lambda d:d['page']['report'].update(build='old'),'wrong-build'),
+        ]:
+            doc=ready();mutate(doc)
+            self.assertEqual(verify_capture(classify(doc,BUILD),doc,self.capture((1242,2700)),BUILD,ready(),True)['state'],expected)
+
+    def test_complete_png_crc_and_raw_hash_without_rewriting(self):
+        def chunk(name, data):
+            payload=name+data
+            return struct.pack('>I',len(data))+payload+struct.pack('>I',zlib.crc32(payload)&0xffffffff)
+        w,h=2,3
+        raw=(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+
+             chunk(b'IDAT',zlib.compress(bytes(h*(1+w*4))))+chunk(b'IEND',b''))
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/'fixture.png';path.write_bytes(raw)
+            evidence=screenshot_evidence(path)
+            self.assertEqual(evidence,{'pixels':[2,3],'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)})
+            self.assertEqual(path.read_bytes(),raw)
+            for broken in [raw[:-1],raw[:24],raw+b'extra',raw[:30]+bytes([raw[30]^1])+raw[31:]]:
+                path.write_bytes(broken)
+                with self.assertRaises(ValueError):screenshot_evidence(path)
 
 
 class ConfigAuditTests(unittest.TestCase):

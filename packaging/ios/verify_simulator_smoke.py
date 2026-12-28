@@ -1,9 +1,11 @@
 """Classify the DEBUG-only startup witness, not physical iPhone graphics."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
 import struct
+import zlib
 
 ASSETS = {'zxc.webp', 'ride-highway.webp', 'ride-city.webp', 'ride-touge.webp', 'road.wasm', 'islands.glb'}
 ART = {'arcade': 'ride-highway.webp', 'city': 'ride-city.webp', 'downhill': 'ride-touge.webp'}
@@ -105,12 +107,106 @@ def screenshot_size(path):
     return struct.unpack('>II', header[16:24])
 
 
+def screenshot_evidence(path):
+    # Preserve the original simctl PNG. Check complete chunk CRCs and record
+    # its immutable digest; the orientation receipt never rewrites pixels.
+    size_on_disk = path.stat().st_size
+    if not 33 <= size_on_disk <= 64 * 1024 * 1024:
+        raise ValueError('Missing valid bounded simulator PNG')
+    raw = path.read_bytes()
+    if len(raw) != size_on_disk or raw[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('Missing valid bounded simulator PNG')
+    offset, dimensions, data_seen, finished = 8, None, False, False
+    while offset + 12 <= len(raw):
+        size = struct.unpack_from('>I', raw, offset)[0]
+        end = offset + size + 12
+        if end > len(raw):
+            raise ValueError('Truncated simulator PNG chunk')
+        kind = raw[offset+4:offset+8]
+        if (zlib.crc32(raw[offset+4:end-4]) & 0xffffffff) != struct.unpack_from('>I', raw, end-4)[0]:
+            raise ValueError('Simulator PNG CRC mismatch')
+        if offset == 8:
+            if kind != b'IHDR' or size != 13:
+                raise ValueError('Missing simulator PNG IHDR')
+            dimensions = struct.unpack_from('>II', raw, offset+8)
+            if not all(0 < value <= 16384 for value in dimensions):
+                raise ValueError('Invalid simulator PNG dimensions')
+        elif kind == b'IHDR':
+            raise ValueError('Duplicate simulator PNG IHDR')
+        if kind == b'IDAT' and size > 0:
+            data_seen = True
+        if kind == b'IEND':
+            if size or end != len(raw):
+                raise ValueError('Invalid simulator PNG terminal chunk')
+            finished = True
+            break
+        offset = end
+    if not finished or not data_seen or dimensions is None:
+        raise ValueError('Incomplete simulator PNG')
+    return {'pixels': list(dimensions), 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
+
+
+def expected_framebuffer(witness):
+    native = witness.get('native', {})
+    viewport = witness.get('page', {}).get('viewport', {})
+    nw, nh, vw, vh, scale, dpr = (native.get('width'), native.get('height'), viewport.get('width'),
+                                    viewport.get('height'), viewport.get('scale'), viewport.get('dpr'))
+    if (native.get('landscape') is not True or not all(number(v) and v > 0 for v in (nw, nh, vw, vh, scale, dpr)) or
+            nw != vw or nh != vh or nw <= nh or scale != 1 or dpr > 4):
+        return None
+    pw, ph = nw * dpr, nh * dpr
+    if not all(number(v) and 0 < v <= 16384 and v == int(v) for v in (pw, ph)):
+        return None
+    return {'signature': (nw, nh, vw, vh, scale, dpr), 'pixels': [int(pw), int(ph)]}
+
+
+def verify_capture(summary, after, capture, build, before=None, landscape_right_framebuffer=False):
+    # App readiness, asset/decode/draw, status and safe-area gates remain in
+    # classify(). Only the encoding of an already ready screenshot is normalized.
+    result = dict(summary, screenshotPixels=capture['pixels'], screenshotSHA256=capture['sha256'], screenshotBytes=capture['bytes'])
+    if summary['state'] != 'ready':
+        return result
+    def reject(state, detail):
+        return dict(result, state=state, detail=detail)
+    expected = expected_framebuffer(after)
+    if expected is None:
+        return reject('wrong-screenshot-dimensions', 'Cannot prove exact native/CSS landscape viewport × DPR')
+    result['expectedLandscapePixels'] = expected['pixels']
+    if landscape_right_framebuffer and before is None:
+        return reject('unmatched-screenshot-witness', 'Known LandscapeRight capture requires ready witnesses both before and after screenshot')
+    if before is not None:
+        first = expected_framebuffer(before)
+        timestamps = [before.get('seconds'), after.get('seconds')]
+        samples = [before.get('samples'), after.get('samples')]
+        if (classify(before, build)['state'] != 'ready' or first is None or first['signature'] != expected['signature'] or
+                not all(number(v) and v >= 0 for v in timestamps) or timestamps[0] > timestamps[1] or
+                not all(type(v) is int and v > 0 for v in samples) or samples[0] > samples[1]):
+            return reject('unmatched-screenshot-witness', 'Pre/post screenshot readiness, orientation, viewport, DPR or sample order differs')
+    if capture['pixels'] == expected['pixels']:
+        return dict(result, screenshotEncoding='landscape-pixel-buffer', normalizedScreenshotPixels=expected['pixels'],
+                    screenshotCounterClockwiseRotationDegrees=0)
+    if capture['pixels'] != expected['pixels'][::-1]:
+        return reject('wrong-screenshot-dimensions', 'Raw PNG does not match exact landscape or transposed physical framebuffer dimensions')
+    # simctl on this DEBUG LandscapeRight-only fixture may emit the physical
+    # portrait framebuffer with the rendered landscape app rotated clockwise.
+    # This representation must be explicitly permitted by the known fixture,
+    # and ready landscape witnesses on BOTH sides of capture must agree.
+    # Swapping dimensions without these independent gates is never enough.
+    if not landscape_right_framebuffer or before is None:
+        return reject('wrong-screenshot-orientation', 'Transposed physical framebuffer requires explicit LandscapeRight fixture and ready pre/post witnesses')
+    return dict(result, detail=summary['detail']+'; portrait physical framebuffer for explicit LandscapeRight capture',
+                screenshotEncoding='portrait-physical-framebuffer-landscape-right',
+                normalizedScreenshotPixels=expected['pixels'], screenshotCounterClockwiseRotationDegrees=90)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('witness', type=Path)
     parser.add_argument('build')
     parser.add_argument('--state-only', action='store_true')
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--before-witness', type=Path, help='Ready witness immediately before screenshot')
+    parser.add_argument('--landscape-right-framebuffer', action='store_true', help='Known DEBUG LandscapeRight-only simctl physical framebuffer capture')
     args = parser.parse_args()
     doc = json.loads(args.witness.read_text()) if args.witness.exists() and args.witness.stat().st_size else None
     summary = classify(doc, args.build)
@@ -118,10 +214,8 @@ def main():
         print(summary['state'])
         return
     if args.screenshot:
-        w, h = screenshot_size(args.screenshot)
-        summary['screenshotPixels'] = [w,h]
-        if w <= h and summary['state'] == 'ready':
-            summary.update(state='wrong-screenshot-orientation', detail='Screenshot does not confirm landscape')
+        before = json.loads(args.before_witness.read_text()) if args.before_witness and args.before_witness.exists() and args.before_witness.stat().st_size else None
+        summary = verify_capture(summary, doc, screenshot_evidence(args.screenshot), args.build, before, args.landscape_right_framebuffer)
     print(json.dumps(summary, indent=2, sort_keys=True))
     if summary['state'] != 'ready':
         raise SystemExit(1)
