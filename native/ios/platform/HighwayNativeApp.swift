@@ -145,10 +145,20 @@ private final class StageController: UIViewController {
     private var hudWitnessGeneration: NativeStageResource?, practiceWitnessGeneration: NativeStageResource?
     private let route=UILabel(),vehicle=UILabel(),telemetry=UILabel(),mode=UILabel(),issue=UILabel()
     private let playPause=UIButton(type:.system),restart=UIButton(type:.system),modeSelector=UIButton(type:.system)
+    private let diagnosticsButton=UIButton(type:.system)
     private var heading:UIStackView!,badge:UIStackView!,metrics:UIStackView!,actions:UIStackView!
     private var headingWidth:NSLayoutConstraint?
     private var lastDecisecond = -1,lastKmh = -1, lastBacking = false
     private let layoutLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"layout")
+    private let clockLog=Logger(subsystem:"io.github.triple6xseven.highway.nativeprototype",category:"practice-clock")
+    // One process-local serial store retains sanitized checkpoints, never
+    // a controller/renderer. Capture is off on launch until the user opts in.
+    private static let diagnosticStore:NativePracticeLogStore? =
+        FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first
+        .map { NativePracticeLogStore(folder:$0.appendingPathComponent("HighwayNativeDiagnostics",isDirectory:true)) }
+    private var practiceDiagnostics:NativePracticeDiagnostics?,diagnosticToken:UUID?
+    private var diagnosticThermalObserver:NSObjectProtocol?
+    private var diagnosticExporting=false
     // Recorded branch uses the same native visual language/label sizes.
     private let panelColor=UIColor(red:0.075,green:0.055,blue:0.14,alpha:0.87)
     private let ink=UIColor(red:0.98,green:0.95,blue:0.99,alpha:1)
@@ -218,9 +228,18 @@ private final class StageController: UIViewController {
         guard !closing else { return }
         let actual=actualLifecycle
         guard actual != lifecycle else { return }
+        let prior=lifecycle
+        if actual.foreground != prior.foreground { diagnosticEvent(actual.foreground ? .foreground:.background) }
+        if actual.practiceFocused != prior.practiceFocused { diagnosticEvent(actual.practiceFocused ? .focusGained:.focusLost) }
+        if actual.visible != prior.visible { diagnosticEvent(actual.visible ? .stageVisible:.stageHidden) }
         lifecycle=actual
         apply(coordinator.updateLifecycle(actual))
+        if !actual.practiceFocused { checkpointDiagnostics(force:true) }
         if actual.practiceFocused { view.setNeedsLayout() }
+    }
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        diagnosticEvent(.memoryWarning);checkpointDiagnostics(force:true)
     }
     @objc private func resign() { processActive=false;synchronizeLifecycle() }
     @objc private func activate() { processForeground=true;processActive=true;synchronizeLifecycle() }
@@ -243,6 +262,7 @@ private final class StageController: UIViewController {
 
     func close() {
         guard !closing else { return }
+        finishDiagnostics()
         closing=true;visible=false
         NotificationCenter.default.removeObserver(self)
         apply(coordinator.close())
@@ -319,7 +339,9 @@ private final class StageController: UIViewController {
             candidate.routeName=asset.route.name;candidate.vehicleName=asset.vehicle.name
             candidate.replayDuration=asset.frames.last?.t ?? 0;candidate.replayInitialSpeed=asset.frames.first?.speed ?? 0
             if generation.mode == .zxcSportPractice {
-                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true);candidate.binding=binding
+                let binding=try ZxcSportTouchBinding(allowsPracticeBacking:true,allowsPracticeFlight:true,
+                                                     foregroundGapPolicy:.discardForegroundInterval);candidate.binding=binding
+                attachDiagnosticInput(binding)
                 guard asset.vehicle.id==binding.vehicleID,asset.vehicle.name==binding.vehicleName else { throw StageSetupFailure.wrongPracticeAsset }
                 let controls=NativeArrowTouchSurface(frame:.zero);candidate.controls=controls
                 view.insertSubview(controls,aboveSubview:metal);pinToStage(controls)
@@ -488,9 +510,14 @@ private final class StageController: UIViewController {
             current.binding?.refreshPresentation()
         }
         renderer.setActive(true);hudTick(run)
+        if current.generation.mode == .zxcSportPractice {
+            practiceDiagnostics?.active(true,at:CACurrentMediaTime())
+        }
     }
     private func stopScheduler(_ current:ResourceSlot) {
         guard slot === current else { return }
+        practiceDiagnostics?.active(false,at:CACurrentMediaTime())
+        checkpointDiagnostics(force:true)
         displayLink?.invalidate();displayLink=nil;tickProxy=nil
         hudTimer?.invalidate();hudTimer=nil;hudProxy=nil;scheduledRun=nil
         current.mailbox=nil;current.frozenRequest=nil
@@ -504,6 +531,7 @@ private final class StageController: UIViewController {
         synchronizeLifecycle()
         guard coordinator.accepts(run),scheduledRun==run else { return }
         guard let lease=binding.frameLease else {
+            diagnosticEvent(.ownerUnavailable)
             apply(coordinator.practiceFrameObserved(run,observation(binding)))
             binding.refreshPresentation();requestFrozenFrame(current);return
         }
@@ -511,9 +539,16 @@ private final class StageController: UIViewController {
         // event and never inside draw(). Stage and binding each independently
         // reject stale epochs. Real renderer backpressure cannot swallow a
         // touch release or skip the physics/input owner clock.
+        let callbackAt=practiceDiagnostics == nil ? nil:CACurrentMediaTime()
         let frame=binding.frame(at:link.timestamp,lease:lease)
-        // Healthy committed/idle ticks already passed the binding's actual
-        // eligibility check. Only changed owner phase or ignored dispatch
+        if let callbackAt,let diagnostics=practiceDiagnostics {
+            diagnostics.frame(callbackAt:callbackAt,finishedAt:CACurrentMediaTime(),kind:diagnosticFrame(frame.disposition),
+                              scheduledTicks:frame.scheduledTicks,attemptedTicks:frame.attemptedTicks,
+                              committedTicks:frame.committedTicks,observedContacts:frame.state.input.liveCount)
+        }
+        logPracticeClockEvent(frame)
+        // Healthy committed/idle and discarded foreground intervals already
+        // passed the binding's actual eligibility check. Only changed owner phase or ignored dispatch
         // requires a stage transition observation; no per-frame duplicate
         // UIKit layout measurements or HUD refresh churn.
         let effects:[NativeStageEffect]
@@ -528,6 +563,22 @@ private final class StageController: UIViewController {
             requestFrozenFrame(current)
         }
     }
+    private func logPracticeClockEvent(_ frame:GroundedRideFrame) {
+        if frame.disposition == .schedulerGap,let gap=frame.discardedGapSeconds {
+            let count=frame.state.discardedForegroundGaps
+            // First four and powers of two bound log output. This interval
+            // measures callback lateness, not GPU cost, FPS or its cause.
+            if count > 0 && (count <= 4 || count.nonzeroBitCount == 1) {
+                let milliseconds=Int(gap*1000),ticks=frame.state.ride.history.ticks
+                clockLog.notice("NATIVE_RESTRICTED_PRACTICE_SCHEDULER_GAP discarded_ms=\(milliseconds, privacy: .public) count=\(count, privacy: .public) committed_ticks=\(ticks, privacy: .public)")
+            }
+        } else if frame.disposition == .interrupted,let interruption=frame.state.interruption {
+            // A true invalid/reversed callback revoked its lease; only one
+            // such event per interruption, not every subsequent display tick.
+            let reason=String(describing:interruption)
+            clockLog.error("NATIVE_RESTRICTED_PRACTICE_CLOCK_INTERRUPTED reason=\(reason, privacy: .public)")
+        }
+    }
     private func hudTick(_ run:NativeStageRun) {
         guard scheduledRun==run,coordinator.accepts(run),let current=slot,current.generation==run.resource else { return }
         if current.generation.mode == .recordedPreview {
@@ -540,6 +591,10 @@ private final class StageController: UIViewController {
             let state=binding.snapshot
             updateTelemetry(seconds:state.pose.t,speed:state.pose.speed,backing:state.ride.history.reverseSpeed > 0)
             binding.refreshPresentation()
+            practiceDiagnostics?.sampleIfDue(at:CACurrentMediaTime()) {
+                NativePracticeDeviceSampler.sample(device:current.metal?.device)
+            }
+            checkpointDiagnostics()
         }
     }
 
@@ -576,10 +631,12 @@ private final class StageController: UIViewController {
     private func resumePractice(_ op:NativeStageOperation) {
         guard coordinator.permitsOperation(op),let current=slot,current.generation==op.resource else { return }
         guard let binding=current.binding else {
+            diagnosticEvent(.resumeRefused)
             let missing=NativeStagePracticeObservation(phase:.inactive,layoutCertified:false,hasFrameLease:false)
             apply(coordinator.practiceResumed(op,result:NativeStagePracticeResumeResult(resumed:false,observation:missing)));return
         }
         let success=binding.resume()
+        diagnosticEvent(success ? .resumeAccepted:.resumeRefused)
         let actual=observation(binding)
         apply(coordinator.practiceResumed(op,result:NativeStagePracticeResumeResult(resumed:success,observation:actual)))
         binding.refreshPresentation()
@@ -587,6 +644,7 @@ private final class StageController: UIViewController {
     private func resetPractice(_ op:NativeStageOperation,preserveRunning:Bool) {
         guard coordinator.permitsOperation(op),let current=slot,current.generation==op.resource else { return }
         guard let binding=current.binding else {
+            diagnosticEvent(.restartRefused)
             let missing=NativeStagePracticeObservation(phase:.inactive,layoutCertified:false,hasFrameLease:false)
             apply(coordinator.practiceReset(op,result:NativeStagePracticeResetResult(resetSucceeded:false,atFreshGrid:false,freshDrivingLease:false,observation:missing)));return
         }
@@ -600,6 +658,7 @@ private final class StageController: UIViewController {
         let newLease=binding.frameLease
         let freshLease=oldLease != nil && newLease != nil && oldLease != newLease
         let preserve=preserveRunning && freshGrid && freshLease && state.phase == .driving && binding.hasCertifiedLayout && actualLifecycle.practiceFocused
+        diagnosticEvent(success && freshGrid ? .restartAccepted:.restartRefused)
         // A terminal/paused restart explicitly returns to a paused fresh
         // grid. A deliberate running reset keeps running only with actual
         // fresh grid+lease evidence; no extra pause when proof exists.
@@ -621,9 +680,11 @@ private final class StageController: UIViewController {
         guard !closing,let current=slot,current.generation==generation,coordinator.isReady(generation) else { return }
         if let run {
             guard scheduledRun==run,coordinator.accepts(run) else { return }
+            diagnosticEvent(.liveRendererFailed);checkpointDiagnostics(force:true)
             preparationNote="Restricted practice renderer unavailable."
             apply(coordinator.frameResourceFailed(run,reason:.invalidScene))
         } else if let frozen,current.frozenRequest==frozen,scheduledRun==nil,let binding=current.binding {
+            diagnosticEvent(.frozenRendererFailed);checkpointDiagnostics(force:true)
             // Frozen renderer failure is a real generation failure but has
             // no active stage run. Retire the ACTUAL binding, report its
             // inactive owner and allow explicit Recorded/Retry, never fake
@@ -650,7 +711,188 @@ private final class StageController: UIViewController {
         renderer.setActive(true)
     }
 
-    private var chrome:[UIView] { [heading,badge,metrics,actions,issue,modeSelector] }
+    // MARK: - Explicit local diagnostics
+    private func diagnosticEvent(_ event:PracticeDiagnosticEvent) {
+        practiceDiagnostics?.event(event,at:CACurrentMediaTime())
+    }
+    private func diagnosticFrame(_ frame:GroundedFrameDisposition)->PracticeDiagnosticFrame {
+        switch frame {
+        case .baseline:return .baseline
+        case .idle:return .idle
+        case .waiting:return .waiting
+        case .advanced:return .advanced
+        case .ignored:return .ignored
+        case .interrupted:return .interrupted
+        case .terminal:return .terminal
+        case .schedulerGap:return .schedulerGap
+        }
+    }
+    private func diagnosticStatus(_ status:NativeStageStatus) {
+        switch status {
+        case .recordedPlaying:diagnosticEvent(.recordedPlaying)
+        case .recordedPaused:diagnosticEvent(.recordedPaused)
+        case .recordedComplete:diagnosticEvent(.recordedComplete)
+        case .practicePaused,.practiceWaiting:diagnosticEvent(.practicePaused)
+        case .practiceRunning:diagnosticEvent(.practiceRunning)
+        case .practiceInterrupted(let reason):
+            switch reason {
+            case .invalidTimestamp:diagnosticEvent(.clockInvalid)
+            case .reversedTimestamp:diagnosticEvent(.clockReversed)
+            case .longInterval:diagnosticEvent(.clockInterrupted)
+            }
+        case .practiceTerminal(let stop):
+            switch stop {
+            case .unsupportedReverse:diagnosticEvent(.stoppedReverse)
+            case .unsupportedTakeoff:diagnosticEvent(.stoppedTakeoff)
+            case .unsupportedComponent:diagnosticEvent(.stoppedComponent)
+            case .invalidCommand:diagnosticEvent(.stoppedCommand)
+            case .invalidPose:diagnosticEvent(.stoppedPose)
+            }
+        case .unavailable(let reason):
+            switch reason {
+            case .unavailableMetal:diagnosticEvent(.unavailableMetal)
+            case .invalidScene:diagnosticEvent(.invalidScene)
+            case .ownerLost:diagnosticEvent(.ownerUnavailable)
+            default:diagnosticEvent(.preparationFailed)
+            }
+        case .cleanupBlocked:diagnosticEvent(.cleanupBlocked)
+        default:break
+        }
+    }
+    private func attachDiagnosticInput(_ binding:ZxcSportTouchBinding) {
+        guard practiceDiagnostics != nil,let token=diagnosticToken else { binding.onDiagnosticInput=nil;return }
+        binding.onDiagnosticInput={ [weak self,weak binding] kind in
+            // Typed fixed-category counters only; no coordinates, control
+            // names, touch identity, receipt or key content is passed.
+            if let self,let binding,self.diagnosticToken==token,self.slot?.binding === binding,
+               let value=PracticeDiagnosticInput(rawValue:kind.rawValue) {
+                self.practiceDiagnostics?.input(value,at:CACurrentMediaTime())
+            }
+        }
+    }
+    private func diagnosticThermalChanged() {
+        guard practiceDiagnostics != nil else { return }
+        switch NativePracticeDeviceSampler.thermal() {
+        case .nominal?:diagnosticEvent(.thermalNominal)
+        case .fair?:diagnosticEvent(.thermalFair)
+        case .serious?:diagnosticEvent(.thermalSerious)
+        case .critical?:diagnosticEvent(.thermalCritical)
+        case nil:diagnosticEvent(.thermalUnknown)
+        }
+    }
+    private func beginDiagnostics() {
+        guard practiceDiagnostics==nil,Self.diagnosticStore != nil,!closing else { return }
+        let now=CACurrentMediaTime()
+        guard let capture=NativePracticeDiagnostics(at:now,
+            sourceRevision:Bundle.main.object(forInfoDictionaryKey:"HighwayNativeSourceRevision") as? String,
+            physicsReferenceRevision:GroundedPassConfiguration.sourceRevision) else { return }
+        let token=UUID()
+        practiceDiagnostics=capture;diagnosticToken=token
+        configure(diagnosticsButton,title:"Logs •",primary:false)
+        diagnosticsButton.accessibilityValue="Recording local diagnostics"
+        diagnosticEvent(coordinator.currentMode == .zxcSportPractice ? .practiceSelected:.recordedSelected)
+        diagnosticEvent(lifecycle.foreground ? .foreground:.background)
+        diagnosticEvent(lifecycle.practiceFocused ? .focusGained:.focusLost)
+        diagnosticEvent(lifecycle.visible ? .stageVisible:.stageHidden)
+        diagnosticStatus(coordinator.presentation.status)
+        if let binding=slot?.binding { attachDiagnosticInput(binding) }
+        diagnosticThermalChanged()
+        diagnosticThermalObserver=NotificationCenter.default.addObserver(
+            forName:ProcessInfo.thermalStateDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self,self.diagnosticToken==token else { return }
+                    self.diagnosticThermalChanged()
+                }
+            }
+        checkpointDiagnostics(force:true)
+    }
+    private func checkpointDiagnostics(force:Bool=false) {
+        guard let capture=practiceDiagnostics,let token=diagnosticToken,let store=Self.diagnosticStore else { return }
+        let now=CACurrentMediaTime()
+        guard force || capture.checkpointDue(at:now) else { return }
+        if force { _=capture.checkpointDue(at:now) }
+        store.checkpoint(token:token,report:capture.report(at:now))
+    }
+    private func finishDiagnostics() {
+        guard let capture=practiceDiagnostics else { return }
+        capture.stop(at:CACurrentMediaTime());checkpointDiagnostics(force:true)
+        if let observer=diagnosticThermalObserver { NotificationCenter.default.removeObserver(observer) }
+        diagnosticThermalObserver=nil
+        slot?.binding?.onDiagnosticInput=nil;practiceDiagnostics=nil;diagnosticToken=nil
+        configure(diagnosticsButton,title:"Logs",primary:false)
+        diagnosticsButton.accessibilityValue="Diagnostics off"
+    }
+    @objc private func showDiagnostics() {
+        guard !closing,diagnosticsButton.isEnabled,presentedViewController==nil else { return }
+        synchronizeLifecycle()
+        // The user's explicit Logs action pauses actual drawing. Never
+        // resume implicitly after dismissing the menu or share sheet.
+        switch coordinator.presentation.status {
+        case .practiceRunning,.recordedPlaying,.recordedWaiting:
+            apply(coordinator.userPause());if let current=slot { requestFrozenFrame(current) }
+        default:break
+        }
+        let running=practiceDiagnostics != nil
+        let sheet=UIAlertController(title:"Native diagnostics",message:running ?
+            "Recording local practice diagnostics. No network upload." :
+            "Off by default. Start a local capture, or export the last saved checkpoints.",preferredStyle:.actionSheet)
+        sheet.addAction(UIAlertAction(title:running ? "Stop diagnostics":"Start diagnostics",style:.default) { [weak self] _ in
+            if running { self?.finishDiagnostics() } else { self?.beginDiagnostics() }
+        })
+        sheet.addAction(UIAlertAction(title:"Export local logs",style:.default) { [weak self] _ in
+            self?.exportDiagnostics()
+        })
+        sheet.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        sheet.popoverPresentationController?.sourceView=diagnosticsButton
+        sheet.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
+        present(sheet,animated:true)
+    }
+    private func exportDiagnostics() {
+        guard !diagnosticExporting,let store=Self.diagnosticStore else { return }
+        diagnosticExporting=true;checkpointDiagnostics(force:true)
+        // Fixed private temporary file, replaced only on explicit export;
+        // no path or identifier is serialized in the report.
+        let file=FileManager.default.temporaryDirectory.appendingPathComponent("Highway-Native-Logs.json")
+        store.export(to:file) { [weak self] success in
+            Task { @MainActor [weak self] in
+                guard let self else { if success { try? FileManager.default.removeItem(at:file) };return }
+                self.presentDiagnosticExport(file,success:success)
+            }
+        }
+    }
+    private func presentDiagnosticExport(_ file:URL,success:Bool,attempt:Int=0) {
+        // A slow simulator/device can finish the local file before the
+        // originating UIAlert has finished dismissing. Wait only for that
+        // bounded explicit presentation transition, not for rendering.
+        if !closing,presentedViewController is UIAlertController,attempt<20 {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { [weak self] in
+                guard let self else { if success { try? FileManager.default.removeItem(at:file) };return }
+                self.presentDiagnosticExport(file,success:success,attempt:attempt+1)
+            }
+            return
+        }
+        guard !closing,presentedViewController==nil else {
+            if success { try? FileManager.default.removeItem(at:file) }
+            diagnosticExporting=false;return
+        }
+        guard success else {
+            diagnosticExporting=false
+            let alert=UIAlertController(title:"No saved diagnostics",message:"Start and stop a local capture, then export again.",
+                                        preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"OK",style:.default));present(alert,animated:true);return
+        }
+        let share=UIActivityViewController(activityItems:[file],applicationActivities:nil)
+        share.view.accessibilityIdentifier="native.diagnostics.share"
+        share.popoverPresentationController?.sourceView=diagnosticsButton
+        share.popoverPresentationController?.sourceRect=diagnosticsButton.bounds
+        share.completionWithItemsHandler={ [weak self] _,_,_,_ in
+            try? FileManager.default.removeItem(at:file)
+            Task { @MainActor [weak self] in self?.diagnosticExporting=false }
+        }
+        present(share,animated:true)
+    }
+
+    private var chrome:[UIView] { [heading,badge,metrics,actions,issue,modeSelector,diagnosticsButton] }
     private func measurePracticeLayout(force:Bool=false) {
         guard !measuring,!closing,let current=slot,coordinator.isReady(current.generation),let binding=current.binding,
               let controls=current.controls,let window=view.window else { return }
@@ -659,12 +901,15 @@ private final class StageController: UIViewController {
                               surfaceBounds:controls.bounds,localInsets:view.safeAreaInsets,windowInsets:window.safeAreaInsets,chrome:frames)
         guard force || stamp != lastLayout || (lastLayoutCertified && !binding.hasCertifiedLayout) else { return }
         measuring=true;defer { measuring=false }
+        let firstMeasurement=lastLayout==nil
         lastLayout=stamp
         // All actual direct full HUD siblings, not fabricated rectangles or
         // partial labels. The binding independently proves safe insets,
         // same-window attachment, visible siblings and all 44pt controls.
+        let wasCertified=lastLayoutCertified
         let certified=binding.updateLayout(occupiedHUD:chrome,heading:heading)
         lastLayoutCertified=certified
+        if firstMeasurement || certified != wasCertified { diagnosticEvent(certified ? .layoutCertified:.layoutRefused) }
         apply(coordinator.practiceLayoutObserved(current.generation,observation(binding)))
         if certified && practiceWitnessGeneration != current.generation {
             practiceWitnessGeneration=current.generation
@@ -677,9 +922,18 @@ private final class StageController: UIViewController {
         let safe=view.layoutMarginsGuide.layoutFrame.insetBy(dx:-1,dy:-1)
         let selectorBox=modeSelector.convert(modeSelector.bounds,to:view)
         let base:[UIView]=[heading,badge,metrics,actions,issue]
-        let obstacles=base.compactMap { item -> CGRect? in
+        var obstacles=base.compactMap { item -> CGRect? in
             item.isHidden ? nil:item.convert(item.bounds,to:view)
         }
+        // Stable measured HUD envelope in landscape. No change in Logs
+        // geometry for capture on/off or Pause/Resume.
+        let logsBox=diagnosticsButton.convert(diagnosticsButton.bounds,to:view)
+        let logsSafe=view.window != nil && view.bounds.width>view.bounds.height &&
+            logsBox.width>=44 && logsBox.height>=44 && safe.contains(logsBox) &&
+            !selectorBox.intersects(logsBox) && !obstacles.contains(where:{ $0.intersects(logsBox) })
+        if diagnosticsButton.isHidden == logsSafe { diagnosticsButton.isHidden = !logsSafe }
+        if diagnosticsButton.isEnabled != logsSafe { diagnosticsButton.isEnabled=logsSafe }
+        if logsSafe { obstacles.append(logsBox) }
         let allowed=currentStatus.canSelectMode && selectorAvailable(currentStatus.status) && view.window != nil &&
             view.bounds.width>view.bounds.height && selectorBox.width>=44 && selectorBox.height>=44 && safe.contains(selectorBox) &&
             !obstacles.contains(where:{ $0.intersects(selectorBox) })
@@ -708,6 +962,8 @@ private final class StageController: UIViewController {
         let p=coordinator.presentation
         guard p != lastPresentation else { return }
         let prior=lastPresentation;lastPresentation=p
+        if prior?.mode != p.mode { diagnosticEvent(p.mode == .zxcSportPractice ? .practiceSelected:.recordedSelected) }
+        if prior?.status != p.status { diagnosticStatus(p.status) }
         mode.text=p.message
         if prior?.mode != p.mode || p.status == .preparing || p.status == .switching {
             if slot?.generation.mode != p.mode || p.status == .preparing {
@@ -738,6 +994,7 @@ private final class StageController: UIViewController {
             issue.text=preparationNote ?? p.message;issue.isHidden=false
         default:issue.text=nil;issue.isHidden=true
         }
+        if prior?.status != p.status { checkpointDiagnostics(force:true) }
         view.setNeedsLayout()
     }
 
@@ -840,6 +1097,13 @@ private final class StageController: UIViewController {
         modeSelector.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(modeSelector)
         modeSelector.accessibilityIdentifier="native.modeSelector";modeSelector.isHidden=true;modeSelector.isEnabled=false
         modeSelector.addTarget(self,action:#selector(toggleMode),for:.touchUpInside)
+        diagnosticsButton.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(diagnosticsButton)
+        configure(diagnosticsButton,title:"Logs",primary:false)
+        diagnosticsButton.accessibilityIdentifier="native.diagnostics"
+        diagnosticsButton.accessibilityLabel="Diagnostics and logs"
+        diagnosticsButton.accessibilityValue="Diagnostics off"
+        diagnosticsButton.isHidden=true;diagnosticsButton.isEnabled=false
+        diagnosticsButton.addTarget(self,action:#selector(showDiagnostics),for:.touchUpInside)
         let margins=view.layoutMarginsGuide
         NSLayoutConstraint.activate([
             heading.leadingAnchor.constraint(equalTo:margins.leadingAnchor),heading.topAnchor.constraint(equalTo:margins.topAnchor),
@@ -848,6 +1112,9 @@ private final class StageController: UIViewController {
             badge.widthAnchor.constraint(equalToConstant:220),badge.heightAnchor.constraint(equalToConstant:44),
             modeSelector.trailingAnchor.constraint(equalTo:margins.trailingAnchor),modeSelector.topAnchor.constraint(equalTo:badge.bottomAnchor,constant:6),
             modeSelector.widthAnchor.constraint(equalToConstant:106),modeSelector.heightAnchor.constraint(equalToConstant:44),
+            diagnosticsButton.trailingAnchor.constraint(equalTo:modeSelector.leadingAnchor,constant:-8),
+            diagnosticsButton.topAnchor.constraint(equalTo:modeSelector.topAnchor),
+            diagnosticsButton.widthAnchor.constraint(equalToConstant:92),diagnosticsButton.heightAnchor.constraint(equalToConstant:44),
             metrics.leadingAnchor.constraint(equalTo:margins.leadingAnchor),metrics.bottomAnchor.constraint(equalTo:margins.bottomAnchor),
             metrics.trailingAnchor.constraint(lessThanOrEqualTo:actions.leadingAnchor,constant:-8),
             actions.trailingAnchor.constraint(equalTo:margins.trailingAnchor),actions.bottomAnchor.constraint(equalTo:margins.bottomAnchor)
