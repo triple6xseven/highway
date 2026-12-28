@@ -1,0 +1,49 @@
+{
+  "assets": {
+    "islands.glb": "ready",
+    "ride-city.webp": "ready",
+    "ride-highway.webp": "ready",
+    "ride-touge.webp": "ready",
+    "road.wasm": "ready",
+    "zxc.webp": "ready"
+  },
+  "build": "9c9b6057e7",
+  "cssInsets": {
+    "bottom": 20,
+    "left": 62,
+    "right": 62,
+    "top": 0
+  },
+  "detail": "Local assets, actual menu draw, landscape, hidden status bar and header bounds verified; portrait physical framebuffer for explicit LandscapeRight capture",
+  "draws": 21,
+  "expectedLandscapePixels": [
+    2622,
+    1206
+  ],
+  "nativeInsets": {
+    "bottom": 20,
+    "left": 62,
+    "right": 62,
+    "top": 0
+  },
+  "normalizedScreenshotPixels": [
+    2622,
+    1206
+  ],
+  "resolution": [
+    1530,
+    704
+  ],
+  "samples": 66,
+  "screenshotBytes": 4110209,
+  "screenshotCounterClockwiseRotationDegrees": 90,
+  "screenshotEncoding": "portrait-physical-framebuffer-landscape-right",
+  "screenshotPixels": [
+    1206,
+    2622
+  ],
+  "screenshotSHA256": "5e99cb26cdc240e5fcb5468f3807133b5bc322c8283b2bf8a33a0701f8fb6f3f",
+  "seconds": 163.6137409580001,
+  "standalone": false,
+  "state": "ready"
+}
