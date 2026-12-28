@@ -71,7 +71,14 @@ The custom `_FINISH` carries game material parameters; a generic viewer
 cannot reproduce the legacy finish shader. No invented PBR or replacement
 model. Two pack revisions A/B change vertex ordering and indices, **not the
 art or LOD quality**; bytes differ while every indexed triangle/attribute
-is identical. The initial five front GLBs remain byte-identical.
+is identical. **Supersedes earlier authoring artifacts:** Three r187
+`Float16BufferAttribute.getComponent` returns raw half words rather than
+shader-facing values; the original GLB exporter inadvertently serialized
+those words as float numbers. This revision uses original getX/Y/Z/W
+accessors, compares every individual part against independent half-float
+decoding, and verifies valid stock shader finish ranges. Geometry/indices
+and durable selections are unchanged, but GLB digests intentionally change.
+Do not use the older authoring packs for material rendering.
 
 The binding uses the existing catalog v1 from exact commit
 `173cf8cc876df05af116f2e11d14b7c6a3e4f092` (both Swift and manifest hash
@@ -109,11 +116,45 @@ is not a new physics wheel-track setting; dynamic steering remains owned
 by the existing renderer/physics integration.
 
 Stock/undo and saved names stay unchanged through both resource revisions.
-Workflow output `ashley-zxc-body-authoring-only` contains 44 source GLBs,
-two catalog descriptors and receipt, **not** the already-existing
-base/islands files, a runtime package, a Metal mesh, or an IPA.
+Workflow output `ashley-zxc-body-native-pack-candidate` contains 44 corrected
+source GLBs, 44 native packed candidates, four catalog descriptors and
+receipts, **not** the already-existing base/islands files or an IPA.
 For a full staged catalog use the original assets at their catalog package
-paths. Next: integrate the asset owner's real native packed decoder and
-material pipeline; qualify actual visual output, wing index suppression and
-visual wheel transformations in Metal. No renderer, Garage UI, or device
-acceptance is implied by these host tests.
+paths. Next: qualify actual visual output, wing index suppression and visual
+wheel transformations in Metal. No renderer, Garage UI or device acceptance
+is implied by these host tests.
+
+## Native packed accessory candidate
+
+Reuses the existing 128-byte `HWNMESH1` v1 envelope used by Palm layout 1
+and Helios pool layout 2 (verified neighboring source commits
+`e465364` and `47bbd4a`). The latest City tower branch `77140fa` uses
+separate position/tint/UV buffers, not a new envelope layout. The current
+chase-stage branch `257e958` has the same exact ZXC material Swift/shader
+files as the Ashley source. Main `4305507` is the release/workflow branch,
+not the composed City runtime; do not merge its web tree over this lane.
+
+Candidate namespaced layout ID `0x5a584301`, flags 4: Float32 position3,
+normal3 and raw decoded signed finish4, disk stride 40, UInt16 indices;
+root zero, bounds and originating GLB SHA in the existing header. No shared
+layout registration has been made; the integrator must approve the ID.
+The existing catalog `native-mesh-v1` identifies the packed artifact.
+The source GLB digest remains separately recorded as a provenance receipt.
+Both revisions use the same stable component IDs; 44 exact payloads.
+
+At admission the Swift decoder validates actual catalog/material/mesh
+capabilities, payload size/hash, envelope, source hash, layout, offsets,
+bounds, finite values, signed finish and index ranges. It expands once to
+the *existing* `ZxcOpaqueVertex` (48 bytes, field offsets 0/16/32), not a
+second vertex struct or a raw 40-byte binding to the shader. MAC host
+tests compare the exact expanded buffer bytes and UInt16 indices to
+independent authoring-side SHA-256 receipts and reject nine deliberately
+authenticated bad payloads plus a post-admission tamper. No GPU draw claim
+follows from the host ABI test.
+
+Integration gate: actual Metal upload/readback and draw using the existing
+material shader; cache filtered 45,600 stock body indices for Wing None,
+leaving wheels and optical groups unchanged. Nonzero cosmetic stance must
+move each visual wheel outward at neutral and nonzero rack; keep stock
+fast path and the existing stock-only contact support under roll/pitch.
+No physical width/rack, simulation, common renderer, or Xcode edits here.

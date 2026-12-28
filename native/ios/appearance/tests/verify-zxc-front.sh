@@ -14,16 +14,27 @@ swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$h
 "$tmp/asset-checks" "$tmp/pack"
 swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" "$here/ZxcBodyAssetChecks.swift" -o "$tmp/body-asset-checks"
 "$tmp/body-asset-checks" "$tmp/pack"
+node "$here/pack-zxc-body.mjs" "$tmp/pack" "$tmp/native-pack"
+resource="$root/native/ios/renderer/materials/ZxcMaterialResource.swift"
+shader="$root/native/ios/renderer/materials/ZxcMaterialShaders.metal"
+printf '%s  %s\n' ff7c4e89bf699f3f4f878b7ee304154752cce6e6bcb170a8fdc949783796796d "$resource" 067de9093b9f774a296d8b3549dd804fe7b3bfc6dcb8e19a1a3c143b85aeb659 "$shader" | shasum -a 256 -c
+swiftc -O -swift-version 5 -parse-as-library "$tmp/NativeAssetCatalog.swift" "$resource" "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" "$here/../ZxcAccessoryNativePack.swift" "$here/ZxcNativePackChecks.swift" -o "$tmp/native-pack-checks"
+"$tmp/native-pack-checks" "$tmp/native-pack"
+
 # Save only tested authoring inputs and receipt. Stock catalog files already
 # exist elsewhere; no duplicate game binaries or unqualified runtime bundle.
 if [ "$#" -eq 1 ]; then
   mkdir -p "$1"
   cp "$tmp/pack/receipt.json" "$1/"
+  cp "$tmp/native-pack/native-receipt.json" "$1/"
   for revision in a b; do
     mkdir -p "$1/$revision/vehicles/zxc-mobile"
     cp "$tmp/pack/$revision/catalog.json" "$1/$revision/"
+    mkdir -p "$1/native/$revision/vehicles/zxc-mobile"
+    cp "$tmp/native-pack/$revision/catalog.json" "$1/native/$revision/"
     for slot in front skirts arches rear wing; do
       cp -R "$tmp/pack/$revision/vehicles/zxc-mobile/$slot" "$1/$revision/vehicles/zxc-mobile/"
+      cp -R "$tmp/native-pack/$revision/vehicles/zxc-mobile/$slot" "$1/native/$revision/vehicles/zxc-mobile/"
     done
   done
 fi

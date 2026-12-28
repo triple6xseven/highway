@@ -31,7 +31,11 @@ const inputs=['src/cars.js','src/body-kit.js','src/body-front.js','src/body-kit-
 globalThis.FileReader=class {
   readAsArrayBuffer(blob){blob.arrayBuffer().then(result=>{this.result=result;this.onloadend?.()})}
 }
-const arr=(attr,i)=>Array.from({length:attr.itemSize},(_,c)=>Math.fround(attr.getComponent(i,c)))
+// Float16BufferAttribute.getComponent exposes raw half words on Three r187.
+// The shader-facing getX/Y/Z/W methods decode them, as the original material
+// exporter does. Never upload half bit patterns as numeric float finish.
+const getters=['getX','getY','getZ','getW']
+const arr=(attr,i)=>Array.from({length:attr.itemSize},(_,c)=>Math.fround(attr[getters[c]](i)))
 const body=car=>car.children[0].children[0].geometry
 const car=makeCar(0xc2cbd8,'hero',31,{},true)
 const stock=body(car), baseV=stock.attributes.position.count,baseI=stock.index.count
@@ -71,8 +75,16 @@ const matrix=new T.Matrix4()
 const wheelMatrices=()=>Array.from({length:4},(_,i)=>{wheels[0].getMatrixAt(i,matrix);return matrix.toArray()})
 const wheelStock=wheelMatrices()
 const stance=[0,.028,.067,.073,.067]
-const localTuple=(g,i)=>[...arr(g.attributes.position,i),...arr(g.attributes.normal,i),...arr(g.attributes.finish,i)]
-function snapshot(code){
+const localTuple=(g,i,verifyHalf)=>{
+  const finish=g.attributes.finish,channels=arr(finish,i)
+  if(verifyHalf){
+    assert(finish.isFloat16BufferAttribute)
+    assert.deepEqual(channels,Array.from({length:4},(_,k)=>Math.fround(T.DataUtils.fromHalfFloat(finish.array[i*4+k]))))
+    assert(channels.slice(0,3).every(v=>v>=0&&v<=2)&&((channels[3]>=-2&&channels[3]<=3)||channels[3]===6),'invalid shader finish')
+  }
+  return [...arr(g.attributes.position,i),...arr(g.attributes.normal,i),...channels]
+}
+function snapshot(code,verifyHalf=false){
   car.userData.customize(0xc2cbd8,false,0xffffff,'',code)
   const actual=body(car),wing=partAt(code,4),arch=partAt(code,2)
   for(const attr of ['position','normal','finish']){
@@ -84,7 +96,7 @@ function snapshot(code){
   const count=actual.attributes.position.count-baseV
   const ix=Array.from(actual.index.array.subarray(prefix.length),v=>v-baseV)
   assert(count>=0&&count<10000&&ix.length%3===0&&ix.every(v=>v>=0&&v<count))
-  const tuples=Array.from({length:count},(_,i)=>localTuple(actual,baseV+i))
+  const tuples=Array.from({length:count},(_,i)=>localTuple(actual,baseV+i,verifyHalf))
   // Wheels shift visually only. Original steer/spin zero transforms remain
   // otherwise identical; the runtime steering solver remains integrator-owned.
   const observed=wheelMatrices(),offset=stance[arch]
@@ -106,7 +118,7 @@ try {
   for(let slot=0;slot<5;slot++)for(let part=0;part<=max[slot];part++){
     const code=fitPart(0,slot,part)
     assert.equal(partAt(code,slot),part)
-    const {tuples,ix,observed}=snapshot(code)
+    const {tuples,ix,observed}=snapshot(code,true)
     const slotName=slots[slot],id=tuples.length?'vehicle.zxc-mobile.'+slotName+'.part-'+part:null
     choices.push({slot,part,code,assetID:id,removeFactoryWing:slot===4&&part!==0,wheelXMetres:observed.map(m=>m[12])})
     faceByChoice.set(slot+':'+part,faces(tuples,ix,true))
