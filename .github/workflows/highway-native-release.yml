@@ -1,0 +1,257 @@
+name: Publish Highway Native iOS
+run-name: Native iOS qualification and release ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Native source branch (full refs/heads/... name)
+        required: true
+        type: string
+      source_sha:
+        description: Exact reviewed native source commit (40 lowercase hex digits)
+        required: true
+        type: string
+      previous_source_sha:
+        description: Exact native source currently served by latest alias
+        required: true
+        type: string
+      previous_ipa_sha256:
+        description: SHA-256 of currently served native latest IPA (64 lowercase hex digits)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: highway-native-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_REF: ${{ inputs.source_ref }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  PREVIOUS_SHA: ${{ inputs.previous_source_sha }}
+  PREVIOUS_DIGEST: ${{ inputs.previous_ipa_sha256 }}
+
+jobs:
+  identity:
+    if: github.ref == 'refs/heads/main' && github.repository == 'triple6xseven/highway'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Hermetic publisher regression tests
+        run: python3 tests/native-ios-publication-test.py
+      - name: Validate explicit source and prior publication identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REF" =~ ^refs/heads/[A-Za-z0-9._/-]+$ ]]
+          git check-ref-format "$SOURCE_REF"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PREVIOUS_DIGEST" =~ ^[0-9a-f]{64}$ && "$SOURCE_SHA" != "$PREVIOUS_SHA" ]]
+          repo="https://github.com/triple6xseven/highway.git"
+          git init -q "$RUNNER_TEMP/source-history"
+          cd "$RUNNER_TEMP/source-history"
+          git fetch --no-tags --filter=blob:none "$repo" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          git fetch --no-tags --filter=blob:none "$repo" "$PREVIOUS_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$PREVIOUS_SHA"
+          git merge-base "$SOURCE_SHA" "$PREVIOUS_SHA" >/dev/null
+          # Independent native agent branches can diverge legitimately. An explicitly
+          # reviewed newer head may replace the old one; an ancestor or older head cannot.
+          if git merge-base --is-ancestor "$SOURCE_SHA" "$PREVIOUS_SHA"; then
+            echo "Refusing an older native source"
+            exit 1
+          else
+            test "$?" = 1
+          fi
+          test "$(git show -s --format=%ct "$SOURCE_SHA")" -gt "$(git show -s --format=%ct "$PREVIOUS_SHA")"
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/SHA256SUMS.txt \
+            | grep -Fx "$PREVIOUS_DIGEST  Highway-Native-Lab-ZXC-latest-unsigned.ipa"
+
+  device:
+    needs: identity
+    runs-on: macos-26
+    timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+      artifact_name: ${{ steps.package.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Native optimized host reverse parity against pinned web oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git cat-file -e '2bb35b1ea71b80acae63d5effbf8e616adc08274^{commit}'
+          bash native/ios/core/physics/reverse/tests/verify-reverse.sh
+      - name: Compile explicit restricted practice arm64 candidate (unsigned)
+        shell: bash
+        id: package
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          bash native/ios/tools/build_restricted_practice.sh "$RUNNER_TEMP/highway-practice-device"
+          git diff --exit-code
+          cd "$RUNNER_TEMP/highway-practice-device"
+          test "$(cat source-revision.txt)" = "$SOURCE_SHA"
+          shasum -a 256 -c SHA256.txt
+          sha="$(shasum -a 256 Highway-Native-Practice-unsigned.ipa | cut -d' ' -f1)"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=highway-native-practice-device-$SOURCE_SHA-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/highway-practice-device/Highway-Native-Practice-unsigned.ipa
+            ${{ runner.temp }}/highway-practice-device/SHA256.txt
+            ${{ runner.temp }}/highway-practice-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  ui:
+    needs: identity
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Confirm exact source and projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          python3 native/ios/tools/generate_project.py --practice-ui-tests --check
+          xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
+      - name: Actual iPhone simulator touch and mode transitions (Release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD/native/ios"
+          udid="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for _,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and x["name"].startswith("iPhone")))' )"
+          trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild -project "$root/HighwayNativePracticeUITest.xcodeproj" -scheme HighwayNativePracticeUITest \
+            -configuration Release -destination "id=$udid" -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/highway-practice-ui-build" \
+            -resultBundlePath "$RUNNER_TEMP/PracticeUI.xcresult" \
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions test
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/PracticeUI.xcresult" > "$RUNNER_TEMP/PracticeUI-summary.json"
+          python3 - "$RUNNER_TEMP/PracticeUI-summary.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as file:
+              report = json.load(file)
+          # Fail closed if Xcode silently failed to discover or execute the one
+          # selected real-gesture test, or skipped/expected-failed it.
+          assert report["totalTestCount"] == report["passedTests"] == 1, report
+          assert report["failedTests"] == report["skippedTests"] == 0, report
+          assert report.get("expectedFailures", 0) == 0, report
+          PY
+      - name: Retain actual XCTest result and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-practice-ui-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/PracticeUI.xcresult
+            ${{ runner.temp }}/PracticeUI-summary.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    needs: [device, ui]
+    if: github.ref == 'refs/heads/main' && github.repository == 'triple6xseven/highway'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    # GitHub records this environment deployment against the trusted workflow
+    # revision on main. The immutable native source SHA is in the run and release manifest.
+    environment:
+      name: ios-native
+      url: https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa
+    steps:
+      - name: Trusted publication code only (never native source branch)
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Fresh current downloads branch
+        uses: actions/checkout@v6
+        with:
+          ref: ios-downloads
+          path: downloads
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.device.outputs.artifact_name }}
+          path: ${{ runner.temp }}/native-artifact
+      - name: Verify package identity, source and current alias; stage intended files
+        env:
+          PRODUCER_SHA256: ${{ needs.device.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C trusted rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git -C downloads status --porcelain)"
+          python3 trusted/scripts/publish-native-ios.py prepare \
+            --directory downloads/downloads/ios --artifact "$RUNNER_TEMP/native-artifact" \
+            --source "$SOURCE_SHA" --source-ref "$SOURCE_REF" --previous "$PREVIOUS_SHA" \
+            --prior-digest "$PREVIOUS_DIGEST" --producer-digest "$PRODUCER_SHA256" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Commit and publish exact native candidate without force
+        working-directory: downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa \
+            "downloads/ios/Highway-Native-Lab-Practice-$SOURCE_SHA-unsigned.ipa" \
+            downloads/ios/README.md downloads/ios/SHA256SUMS.txt downloads/ios/native-latest.json
+          # A failed public verification may be retried with "Re-run failed jobs".
+          # prepare permits this only for the exact existing receipt from this run.
+          if git diff --cached --quiet; then
+            echo "Exact release already committed; reverify without writing"
+            exit 0
+          fi
+          local_head="$(git rev-parse HEAD)"
+          test "$(git ls-remote --exit-code origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE_SHA" "$SOURCE_REF")"
+          test "$(git ls-remote --exit-code origin refs/heads/ios-downloads)" = "$(printf '%s\t%s' "$local_head" refs/heads/ios-downloads)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish qualified native iOS practice $SOURCE_SHA"
+          # A concurrent publisher advancing ios-downloads will reject this normal push.
+          git push origin HEAD:refs/heads/ios-downloads
+      - name: Verify plain public latest URL, immutable IPA and manifests before deployment success
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/publish-native-ios.py verify-public downloads/downloads/ios/native-latest.json
+          {
+            echo "### Qualified unsigned Highway Native Lab"
+            printf 'Native source: `%s`\n' "$SOURCE_SHA"
+            printf 'Downloads commit: `%s`\n' "$(git -C downloads rev-parse HEAD)"
+            echo "[Download latest verified IPA](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa)"
+            echo "Device arm64 build and actual Release simulator practice controls passed. Physical launch and FPS remain unverified."
+          } >> "$GITHUB_STEP_SUMMARY"
