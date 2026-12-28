@@ -770,6 +770,35 @@ struct CityStageAssets {
     }
     #endif
     #if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_CHASE_VIEW
+    /// Genuine separate cold-order experiment: allocate the same actual
+    /// authenticated scenery/terrain/Palm owner (including its synchronous
+    /// texture mip generation) BEFORE the actual ZXC owner. The normal
+    /// install method and normal command/encoder remain unchanged. No
+    /// raster pass or ignored warm-up image exists in this path. This
+    /// test-only alternate initialization must still pass the original
+    /// exact first full render gate; it is not a production fallback.
+    func installChaseSceneThenVehicleForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
+        textureFolder:URL,baseURL:URL,sidecarURL:URL)throws->UUID? {
+        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,ground,owner,uniform in
+            guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
+            try requireNoPendingMetal()
+            guard queue.device === device,groundLibrary.device === device,palmLibrary.device === device,vehicleLibrary.device === device,
+                  device.supportsTextureSampleCount(1) else{throw CityVehicleDrawError.invalidPass}
+            guard try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height,{draw in
+                try Self.checkChaseView(scene,draw,view);return true
+            })==true else{throw CityStageError.staleSubmission}
+            let textures=try CityStockTerrainTextures.load(ground,folder:textureFolder)
+            _=try textures.verifiedFields(for:ground)
+            // Same actual owner constructors, same verified inputs and
+            // resource identities; this is ONLY the opposite order.
+            guard let scenery=try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
+                    textures:textures,shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height),
+                  let car=try NativeCityVehicleDraw(device:device,library:vehicleLibrary,baseURL:baseURL,sidecarURL:sidecarURL,binding:owner,frame:view.cameraFrame.pose) else{throw CityStageError.staleSubmission}
+            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car)
+            vehicleMetal=installed;return installed.identity
+        }
+    }
     /// Dedicated actual offscreen negative control, using the SAME installed
     /// scenery resources and same admitted perspective; absent car only.
     /// No normal application flag or alternate production submission path.
