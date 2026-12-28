@@ -58,6 +58,15 @@ struct CityStageDrainReceipt:Equatable,Sendable {
     let terminal:CityStageCommandCompletion?
 }
 struct CityStageDrawablePresentation:Equatable,Sendable {
+    /// SDK capability only. Even on supported builds, a presentation is
+    /// proven solely by the actual drawable's positive callback time.
+    static var observationAvailableOnCurrentBuild:Bool {
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && !targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
     let identity:CityStageCommandIdentity
     /// Actual Metal drawable's monotonic presentedTime, not GPU completion
     /// or an invented display timestamp. No actual drawable escapes.
@@ -909,6 +918,7 @@ struct CityStageAssets {
         flight.attachCompletion(completion)
         pendingMetal=flight
         if let drawable {
+            #if !targetEnvironment(simulator)
             if let presented {
                 let expected=ObjectIdentifier(drawable)
                 drawable.addPresentedHandler{actual in
@@ -919,6 +929,13 @@ struct CityStageAssets {
                     presented(.init(identity:identity,presentedTime:time))
                 }
             }
+            #else
+            // The Simulator SDK has no drawable presentation observer.
+            // Request actual presentation and retain real GPU completion,
+            // but never manufacture a shown receipt or timestamp. The
+            // strict device-display evidence gate remains unavailable here.
+            _ = presented
+            #endif
             command.present(drawable)
             #if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_CHASE_VIEW
             actualPresentationRequestsForTest+=1
