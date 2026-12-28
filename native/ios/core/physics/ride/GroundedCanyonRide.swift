@@ -74,6 +74,7 @@ struct GroundedCanyonRide {
     let vehicleID: Int
     private let allowsPracticeBacking: Bool
     private let allowsPracticeFlight: Bool
+    private let allowsPracticePureRoll: Bool
     private let route: CanyonPassRoute
     private let rail: CanyonRailContact
     private var session: GroundedPassSession
@@ -84,7 +85,9 @@ struct GroundedCanyonRide {
 
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
          event: String = "practice", forecast: String = "clear", online: Bool = false,
-         allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false) throws {
+         allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false,
+         allowsPracticePureRoll: Bool = false) throws {
+        guard !allowsPracticePureRoll || allowsPracticeFlight else { throw GroundedRideError.unsupportedMode }
         guard !(allowsPracticeBacking || allowsPracticeFlight) || (vehicleID == 31 && configuration.handling == .sport
               && configuration.assistMode.speedAssist == 1 && configuration.assistMode.lockAssist == 1
               && configuration.assistMode.counterAssist == 1),
@@ -95,10 +98,11 @@ struct GroundedCanyonRide {
         else { throw GroundedRideError.unsupportedMode }
         self.allowsPracticeBacking = allowsPracticeBacking
         self.allowsPracticeFlight = allowsPracticeFlight
+        self.allowsPracticePureRoll = allowsPracticePureRoll
         self.vehicleID = vehicleID
         route = try CanyonPassRoute(mode: configuration.drivetrainMode)
         rail = try CanyonRailContact(vehicleID: vehicleID, mode: configuration.drivetrainMode)
-        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration, allowsPracticeFlight: allowsPracticeFlight)
+        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
         guard session.vehicleName == rail.vehicleName else { throw GroundedRideError.unsupportedMode }
     }
 
@@ -113,7 +117,7 @@ struct GroundedCanyonRide {
         return .init(body: .init(s: p.s, x: p.x, v: p.v, vx: p.vx, yaw: p.yaw, heading: p.heading, slip: p.slip,
                      rollRate: q.rollRate, pitchRate: q.pitchRate, impact: outer.impact, impactSpeed: outer.impactSpeed,
                      railGap: outer.railGap, airborne: airborne, prototype: false,
-                     bodyContact: q.tumbleRoll != 0 || q.bankRate != 0, tumbleRoll: q.tumbleRoll, tumblePitch: q.tumblePitch),
+                     bodyContact: !airborne && (q.tumbleRoll != 0 || q.bankRate != 0), tumbleRoll: q.tumbleRoll, tumblePitch: q.tumblePitch),
                      dynamics: .init(yawRate: p.yawRate, longitudinal: p.longitudinal, lateral: p.lateral,
                                      frontFlex: d.frontFlex, rearFlex: d.rearFlex),
                      chain: .init(chain: 0, comboTime: 0, grace: 0, entry: 0, links: 0, direction: 0, multiplier: 1, drifting: false),
@@ -155,7 +159,7 @@ struct GroundedCanyonRide {
             // actual pre-motion vehicle physics. Weather is clear grip=1.
             let airborne = next.crest?.airborne ?? false
             var clock = project(next.state, outer, airborne: airborne)
-            try rail.advanceImpactClock(state: &clock, dt: dt, allowsUprightAirborne: allowsPracticeFlight)
+            try rail.advanceImpactClock(state: &clock, dt: dt, allowsUprightAirborne: allowsPracticeFlight, allowsPureRoll: allowsPracticePureRoll)
             outer.cooldown = clock.cooldown; outer.impact = clock.body.impact
 
             let before = next.state.motion
@@ -189,14 +193,15 @@ struct GroundedCanyonRide {
                                            impact: outer.impact, railGap: outer.railGap, airborne: airborne)
                 _ = try next.step(command: command, road: road, dt: dt)
                 // Current source passCrest() predicate uses post-motion v and
-                // departure derivative/load state. Only the explicit upright
-                // practice slice may lift; real rigid roll is still refused.
+                // departure derivative/load state. The original upright-only
+                // capability still refuses roll initiation; the separate
+                // pure-roll capability admits it without clearing momentum.
                 let speed = next.state.motion.v, support = next.state.suspension.support
                 let wouldLift = !airborne && speed > 19 && roadContext.vertical * speed * speed < -1.08 * PassSuspension.gravity && support < 0.3
                 let lifting = GroundedRideTakeoffWitness(speed: speed, departureVertical: roadContext.vertical,
                                                           support: support, wouldLiftOff: wouldLift)
                 takeoff = lifting
-                if wouldLift && (!allowsPracticeFlight || next.state.suspension.rollRate != 0) {
+                if wouldLift && (!allowsPracticeFlight || (!allowsPracticePureRoll && next.state.suspension.rollRate != 0)) {
                     let stopped = receipt(.unsupportedTakeoff, attempted: attempted, departure: departure,
                                           reverse: reverse, takeoff: takeoff)
                     stopReceipt = stopped; return stopped
