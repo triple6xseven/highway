@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "coordinates": {
+    "units": "metres",
+    "handedness": "right",
+    "positiveX": "right",
+    "positiveY": "up",
+    "forward": "-z"
+  },
+  "artifacts": [
+    {
+      "id": "city.palm.native",
+      "originPath": "native/ios/renderer/assets/contract/palm-pack/Palm.native.bin",
+      "packagePath": "city/foliage/palm.native.bin",
+      "format": "native-mesh-v1",
+      "sha256": "0346dca7d39af6d426dae872dcea8bd548ac73b3cf08467a009a84626b6b5d19",
+      "bytes": 77316
+    }
+  ],
+  "assets": [
+    {
+      "id": "city.foliage.palm",
+      "assetClass": "foliage",
+      "source": {
+        "kind": "blender",
+        "revision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+        "inputs": [
+          {
+            "path": "scripts/islands.py",
+            "sha256": "bc60cf84d1f512cb2ab67a247eb984e8a412a2336e20d76ee787ecf19c139c13",
+            "bytes": 3924
+          },
+          {
+            "path": "src/island-assets.js",
+            "sha256": "7fc2aa729ce1f8c00fb3852a39c72694172dbeed81d9fa74dfb00472d1f877fb",
+            "bytes": 728
+          },
+          {
+            "path": "src/city/nightlife.js",
+            "sha256": "6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e",
+            "bytes": 11019
+          },
+          {
+            "path": "src/city/street-plan.js",
+            "sha256": "06df30b40a82d2f08d9084a3b43f8e17957fe4cc7f4f2794e6c1bb680d5b6180",
+            "bytes": 10799
+          },
+          {
+            "path": "src/city/leaf-light.js",
+            "sha256": "4ea8c7e6e0962f7b577f0cc98de8461e9e6d3c980cbe1c493fbb7452082ab1e5",
+            "bytes": 8566
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b",
+            "bytes": 61934
+          },
+          {
+            "path": "public/islands.glb",
+            "sha256": "76fd5761deea3b84b820663d5f41f97208d60b6f6c7ffe627020df8f56e68e51",
+            "bytes": 183380
+          }
+        ],
+        "receipts": []
+      },
+      "deformation": "rigid",
+      "restBounds": {
+        "min": [
+          -2.4004924297332764,
+          0,
+          -3.7661025524139404
+        ],
+        "max": [
+          5.022391319274902,
+          9.595664978027344,
+          3.8154354095458984
+        ]
+      },
+      "pivots": [
+        {
+          "id": "root",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "collision": {
+        "mode": "external",
+        "reference": "city.street-plan.palm"
+      },
+      "materials": [
+        {
+          "id": "vertex-color",
+          "model": "legacy-vertex-color",
+          "alphaMode": "opaque",
+          "doubleSided": true,
+          "shaderContract": "city.palm.vertex-color",
+          "textureBindings": []
+        }
+      ],
+      "textures": [],
+      "lods": [
+        {
+          "id": "authored",
+          "minProjectedPixels": 0,
+          "restBounds": {
+            "min": [
+              -2.4004924297332764,
+              0,
+              -3.7661025524139404
+            ],
+            "max": [
+              5.022391319274902,
+              9.595664978027344,
+              3.8154354095458984
+            ]
+          },
+          "meshes": [
+            {
+              "id": "body",
+              "selector": "Palm",
+              "meshContract": "native-mesh-v1",
+              "artifactIds": [
+                "city.palm.native"
+              ],
+              "materialId": "vertex-color",
+              "vertexCount": 3356,
+              "indexCount": 5034,
+              "vertexStrideBytes": 20,
+              "indexBytes": 2,
+              "estimateBasis": "native-packed",
+              "attributes": [
+                "position-f32x3",
+                "color-unorm16x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -2.4004924297332764,
+                  0,
+                  -3.7661025524139404
+                ],
+                "max": [
+                  5.022391319274902,
+                  9.595664978027344,
+                  3.8154354095458984
+                ]
+              }
+            }
+          ],
+          "textureIds": [],
+          "budget": {
+            "geometryBytes": 77188,
+            "textureBytes": 0
+          }
+        }
+      ]
+    }
+  ]
+}
