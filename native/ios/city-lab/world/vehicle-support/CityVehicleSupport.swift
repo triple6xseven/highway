@@ -154,6 +154,16 @@ final class CityVehicleSupportOwner {
         _=try live(lease)
         return .init(patchMemory:memory,time:lastTime,selectedGround:selectedGround?.floor)
     }
+    /// Original recoveryPoint floorAt(x,z,elevation(x,z)) and margin
+    /// occupancy through this SAME live contact/cache/lease. Read only.
+    func recoveryFloor(x:Double,z:Double,lease:CityTileLease)throws->CityFloorSupport{
+        let w=try live(lease),base=try w.baseHeight(x:x,z:z)
+        return try contact.floor(x:x,z:z,altitude:base,lease:lease)
+    }
+    func recoveryInsideSolid(x:Double,y:Double,z:Double,lease:CityTileLease)throws->Bool{
+        _=try live(lease)
+        return try contact.insideSolid(x:x,y:y,z:z,margin:2.5,lease:lease)
+    }
     /// Deliberate source retrace/reset of wheel contact only. Prior words
     /// remain for the source fast-path guard; no false falling-edge impulse.
     func clearWheelContact(lease:CityTileLease)throws{
