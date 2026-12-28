@@ -39,8 +39,8 @@ enum GroundedFullSceneProjectionChecks {
     // Test-only actual pinned analogue source commands. This is separate
     // from the actual physical arrow binding and never added to its API.
     static func sourceCoverage(asset: SliceAsset,source: Source,sceneryDir: URL) throws {
-        try require(source.sourceRevision==GroundedPassConfiguration.sourceRevision&&source.ruleset==GroundedPassConfiguration.ruleset&&
-            source.vehicleID==31&&source.handling=="sport"&&source.poses.count==960&&source.sourceRecovered==471&&source.sourceProjections==2880&&
+        try require(source.sourceRevision==GroundedPassConfiguration.sourceRevision&&source.ruleset==GroundedPassConfiguration.ruleset &&
+            source.vehicleID==31&&source.handling=="sport"&&source.poses.count==960&&source.sourceRecovered==471&&source.sourceProjections==2880 &&
             source.missing==["15:-1","16:-1","17:-1","18:-1"]&&source.previousLapBoundaryDraws==5&&source.nextLapBoundaryDraws==6&&source.transformLanes==15_360,
             "exact original ZXC grounded rail evidence")
         let old=try CanyonSceneryData.decode(manifest:Data(contentsOf:sceneryDir.appendingPathComponent("CanyonScenery.json")),
@@ -92,7 +92,7 @@ enum GroundedFullSceneProjectionChecks {
         let negative=full.bodies.filter{rearView.cycle(section:$0.section)==(-1)&&full.selection(body:$0,frustum:CanyonFrustum(camera:rear),frame:rearView) != nil}
         let positive=full.bodies.filter{nextView.cycle(section:$0.section)==1&&full.selection(body:$0,frustum:CanyonFrustum(camera:next),frame:nextView) != nil}
         try require(!negative.isEmpty && !positive.isEmpty,"both actual v2 translated scene lap boundaries")
-        try require(fullRoad.sections.contains(where:{$0.firstStation < -120 && CanyonFullRibbonFrustum(camera:rear).visible($0.bounds)})&&
+        try require(fullRoad.sections.contains(where:{$0.firstStation < -120 && CanyonFullRibbonFrustum(camera:rear).visible($0.bounds)}) &&
             fullRoad.sections.contains(where:{$0.firstStation >= 2400 && CanyonFullRibbonFrustum(camera:next).visible($0.bounds)}),"both exact full ribbon translated lap boundaries")
         print("NATIVE_ZXC_V2_SOURCE_COVERAGE_PASS originalRecovered=\(source.sourceRecovered) nativeRecovered=\(recovered) projections=\(projections) rail=\(railFrames) previousLap=\(negative.count) nextLap=\(positive.count) original sections=\(missing.sorted())")
     }
@@ -111,7 +111,7 @@ enum GroundedFullSceneProjectionChecks {
     }
     static func same(_ a: GroundedFullSceneFrame,_ b: GroundedFullSceneFrame)->Bool {
         let x=a.pose,y=b.pose
-        return x.committedTick==y.committedTick&&x.time==y.time&&x.station==y.station&&x.lateral==y.lateral&&x.position==y.position&&x.worldYaw==y.worldYaw&&x.speed==y.speed&&x.braking==y.braking&&
+        return x.committedTick==y.committedTick&&x.time==y.time&&x.station==y.station&&x.lateral==y.lateral&&x.position==y.position&&x.worldYaw==y.worldYaw&&x.speed==y.speed&&x.braking==y.braking &&
             equal(x.chassisModel,y.chassisModel)&&equal(x.sprungModel,y.sprungModel)&&equal(x.camera.viewProjection,y.camera.viewProjection)
     }
     static func check(_ f: GroundedFullSceneFrame,_ state: GroundedRideFrameState)throws {
@@ -230,7 +230,7 @@ enum GroundedFullSceneProjectionChecks {
         _=binding.frame(at:100_000,lease:active);let again=try frame(projection)
         try require(same(terminal,again) && !binding.resume(),"terminal remains frozen after stale callback")
         let portrait=try frame(projection,width:414,height:896)
-        try require(portrait.pose.position==terminal.pose.position&&equal(portrait.pose.chassisModel,terminal.pose.chassisModel)&&
+        try require(portrait.pose.position==terminal.pose.position&&equal(portrait.pose.chassisModel,terminal.pose.chassisModel) &&
                     !equal(portrait.pose.camera.viewProjection,terminal.pose.camera.viewProjection),"actual drawable rotation only camera projection")
         try binding.reset();let fresh=try frame(projection)
         try require(fresh.pose.phase == .driving&&same(fresh,grid),"explicit bound owner reset")
