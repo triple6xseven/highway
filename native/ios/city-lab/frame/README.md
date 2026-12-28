@@ -69,8 +69,8 @@ check alone is not a cryptographic proof of the original City JSON.
 Run from the checkout (Swift 5 language mode, Foundation host):
 
 ```sh
-native/ios/city-lab/frame/tests/verify-city-frame.sh
-native/ios/city-lab/frame/tests/negative-controls.sh
+sh native/ios/city-lab/frame/tests/verify-city-frame.sh
+sh native/ios/city-lab/frame/tests/negative-controls.sh
 ```
 
 The first command checks source byte equality, 84 exact model-matrix words
