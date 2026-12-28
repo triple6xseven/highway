@@ -86,7 +86,8 @@ struct GroundedCanyonRide {
     init(vehicleID: Int, configuration: GroundedPassConfiguration,
          event: String = "practice", forecast: String = "clear", online: Bool = false,
          allowsPracticeBacking: Bool = false, allowsPracticeFlight: Bool = false,
-         allowsPracticePureRoll: Bool = false) throws {
+         allowsPracticePureRoll: Bool = false, referenceTrig: PassReferenceTrig = .platform) throws {
+        guard referenceTrig == .platform || allowsPracticePureRoll else { throw GroundedRideError.unsupportedMode }
         guard !allowsPracticePureRoll || allowsPracticeFlight else { throw GroundedRideError.unsupportedMode }
         guard !(allowsPracticeBacking || allowsPracticeFlight) || (vehicleID == 31 && configuration.handling == .sport
               && configuration.assistMode.speedAssist == 1 && configuration.assistMode.lockAssist == 1
@@ -100,9 +101,9 @@ struct GroundedCanyonRide {
         self.allowsPracticeFlight = allowsPracticeFlight
         self.allowsPracticePureRoll = allowsPracticePureRoll
         self.vehicleID = vehicleID
-        route = try CanyonPassRoute(mode: configuration.drivetrainMode)
+        route = try CanyonPassRoute(mode: configuration.drivetrainMode, referenceTrig: referenceTrig)
         rail = try CanyonRailContact(vehicleID: vehicleID, mode: configuration.drivetrainMode)
-        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll)
+        session = try GroundedPassSession(vehicleID: vehicleID, configuration: configuration, allowsPracticeFlight: allowsPracticeFlight, allowsPracticePureRoll: allowsPracticePureRoll, referenceTrig: referenceTrig)
         guard session.vehicleName == rail.vehicleName else { throw GroundedRideError.unsupportedMode }
     }
 
