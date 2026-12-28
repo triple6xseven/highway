@@ -98,6 +98,21 @@ final class CityVehicleMotionBridge {
         guard current.revision==prepared.revision else{throw CityMotionError.stalePreparation}
         return current
     }
+    /// Recovery queries cannot acquire another owner or admit terrain.
+    func recoveryFloor(x:Double,z:Double,lease token:CityTileLease)throws->CityFloorSupport{
+        _=try live(token);return try support.recoveryFloor(x:x,z:z,lease:token)
+    }
+    func recoveryInsideSolid(x:Double,y:Double,z:Double,lease token:CityTileLease)throws->Bool{
+        _=try live(token);return try support.recoveryInsideSolid(x:x,y:y,z:z,lease:token)
+    }
+    /// Same owner and current source terrain. A game-level authenticated
+    /// Recover receipt may select this pure reset, not a second bridge.
+    func prepareRecovery(x:Double,z:Double,clock:Double,lease token:CityTileLease)throws->CityWheelRecoveryPreparation{
+        _=try live(token);return try support.prepareRecovery(x:x,z:z,clock:clock,lease:token)
+    }
+    @discardableResult func commitRecovery(_ proposed:CityWheelRecoveryPreparation,lease token:CityTileLease)throws->CityWheelSupportSnapshot{
+        _=try live(token);return try support.commitRecovery(proposed,lease:token)
+    }
     private static let dt=1.0/120.0
     private func inRange(_ n:Double,_ range:ClosedRange<Double>)->Bool {n.isFinite&&range.contains(n)}
     private func unit(_ n:Double)->Bool{inRange(n,0...1)}
