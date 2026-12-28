@@ -1,0 +1,546 @@
+{
+  "schemaVersion": 1,
+  "coordinates": {
+    "units": "metres",
+    "handedness": "right",
+    "positiveX": "right",
+    "positiveY": "up",
+    "forward": "-z"
+  },
+  "artifacts": [
+    {
+      "id": "zxc.base",
+      "originPath": "native/ios/renderer/assets/ZxcMobile.json",
+      "packagePath": "vehicles/zxc-mobile/geometry.json",
+      "format": "zxc-base-json-v1",
+      "sha256": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca",
+      "bytes": 3034087
+    },
+    {
+      "id": "zxc.materials",
+      "originPath": "native/ios/renderer/assets/materials/ZxcMobile.materials.json",
+      "packagePath": "vehicles/zxc-mobile/materials.json",
+      "format": "zxc-materials-json-v1",
+      "sha256": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd",
+      "bytes": 2891837
+    },
+    {
+      "id": "islands.blender-glb",
+      "originPath": "public/islands.glb",
+      "packagePath": "imports/islands.glb",
+      "format": "blender-glb-v2",
+      "sha256": "76fd5761deea3b84b820663d5f41f97208d60b6f6c7ffe627020df8f56e68e51",
+      "bytes": 183380
+    }
+  ],
+  "assets": [
+    {
+      "id": "vehicle.zxc-mobile",
+      "assetClass": "vehicle",
+      "legacyRegistryID": 31,
+      "source": {
+        "kind": "game-bake",
+        "revision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+        "inputs": [
+          {
+            "path": "src/cars.js",
+            "sha256": "2d6b60722de347e592a389118e8d3ae48a3707bdce4400ebba9350f3f48b1f33",
+            "bytes": 116472
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b",
+            "bytes": 61934
+          }
+        ],
+        "receipts": [
+          {
+            "path": "native/ios/renderer/assets/ZxcMobile.provenance.json",
+            "sha256": "ca54b9af30b8647d911e2467cdac308ec3bb31515ffcb020902f1f68740c0a02",
+            "bytes": 12726
+          },
+          {
+            "path": "native/ios/renderer/assets/materials/ZxcMobile.materials.provenance.json",
+            "sha256": "494665dd5758401e8acf13a9a1b43a1a8a190884b43fd7249f44346eddbad6bc",
+            "bytes": 11385
+          }
+        ]
+      },
+      "deformation": "child-transforms",
+      "restBounds": {
+        "min": [
+          -1.1540000438690186,
+          0.0009999871253967285,
+          -2.2980000972747803
+        ],
+        "max": [
+          1.1540000438690186,
+          1.2979999780654907,
+          2.2829999923706055
+        ]
+      },
+      "pivots": [
+        {
+          "id": "root",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "sprung-body",
+          "position": [
+            0,
+            0.347,
+            0
+          ]
+        },
+        {
+          "id": "front-left-wheel",
+          "position": [
+            -0.849,
+            0.339,
+            -1.38
+          ]
+        },
+        {
+          "id": "front-right-wheel",
+          "position": [
+            0.849,
+            0.339,
+            -1.38
+          ]
+        },
+        {
+          "id": "rear-left-wheel",
+          "position": [
+            -0.87,
+            0.339,
+            1.38
+          ]
+        },
+        {
+          "id": "rear-right-wheel",
+          "position": [
+            0.87,
+            0.339,
+            1.38
+          ]
+        }
+      ],
+      "collision": {
+        "mode": "external",
+        "reference": "physics.vehicle-registry.31"
+      },
+      "materials": [
+        {
+          "id": "dry-opaque",
+          "model": "legacy-analytic",
+          "alphaMode": "opaque",
+          "doubleSided": true,
+          "shaderContract": "zxc.dry.opaque",
+          "textureBindings": []
+        },
+        {
+          "id": "windows",
+          "model": "legacy-analytic",
+          "alphaMode": "blend",
+          "doubleSided": false,
+          "shaderContract": "zxc.dry.windows",
+          "textureBindings": []
+        },
+        {
+          "id": "headlight-covers",
+          "model": "legacy-analytic",
+          "alphaMode": "blend",
+          "doubleSided": false,
+          "shaderContract": "zxc.dry.headlight-covers",
+          "textureBindings": []
+        }
+      ],
+      "textures": [],
+      "lods": [
+        {
+          "id": "authored",
+          "minProjectedPixels": 0,
+          "restBounds": {
+            "min": [
+              -1.1540000438690186,
+              0.0009999871253967285,
+              -2.2980000972747803
+            ],
+            "max": [
+              1.1540000438690186,
+              1.2979999780654907,
+              2.2829999923706055
+            ]
+          },
+          "meshes": [
+            {
+              "id": "opaque",
+              "selector": "opaque-prefix",
+              "meshContract": "zxc-opaque-v1",
+              "artifactIds": [
+                "zxc.base",
+                "zxc.materials"
+              ],
+              "materialId": "dry-opaque",
+              "vertexCount": 23484,
+              "indexCount": 56796,
+              "vertexStrideBytes": 48,
+              "indexBytes": 4,
+              "estimateBasis": "native-packed",
+              "attributes": [
+                "position-f32x4",
+                "normal-f32x4",
+                "finish-f32x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -1.1540000438690186,
+                  0.0009999871253967285,
+                  -2.2980000972747803
+                ],
+                "max": [
+                  1.1540000438690186,
+                  1.2979999780654907,
+                  2.2829999923706055
+                ]
+              }
+            },
+            {
+              "id": "windows",
+              "selector": "windows",
+              "meshContract": "zxc-optics-v1",
+              "artifactIds": [
+                "zxc.materials"
+              ],
+              "materialId": "windows",
+              "vertexCount": 567,
+              "indexCount": 2736,
+              "vertexStrideBytes": 48,
+              "indexBytes": 4,
+              "estimateBasis": "native-packed",
+              "attributes": [
+                "position-f32x4",
+                "normal-f32x4",
+                "optical-f32x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -0.8519140481948853,
+                  0.846768856048584,
+                  -0.7860000133514404
+                ],
+                "max": [
+                  0.8519140481948853,
+                  1.2533841133117676,
+                  1.6970000267028809
+                ]
+              }
+            },
+            {
+              "id": "headlight-covers",
+              "selector": "headlight-covers",
+              "meshContract": "zxc-optics-v1",
+              "artifactIds": [
+                "zxc.materials"
+              ],
+              "materialId": "headlight-covers",
+              "vertexCount": 336,
+              "indexCount": 1656,
+              "vertexStrideBytes": 48,
+              "indexBytes": 4,
+              "estimateBasis": "native-packed",
+              "attributes": [
+                "position-f32x4",
+                "normal-f32x4",
+                "optical-f32x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -0.8489760160446167,
+                  0.5718437433242798,
+                  -2.190676689147949
+                ],
+                "max": [
+                  0.8489760160446167,
+                  0.7027212381362915,
+                  -2.068953037261963
+                ]
+              }
+            }
+          ],
+          "textureIds": [],
+          "budget": {
+            "geometryBytes": 1415328,
+            "textureBytes": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "city.foliage.palm",
+      "assetClass": "foliage",
+      "source": {
+        "kind": "blender",
+        "revision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+        "inputs": [
+          {
+            "path": "scripts/islands.py",
+            "sha256": "bc60cf84d1f512cb2ab67a247eb984e8a412a2336e20d76ee787ecf19c139c13",
+            "bytes": 3924
+          },
+          {
+            "path": "src/island-assets.js",
+            "sha256": "7fc2aa729ce1f8c00fb3852a39c72694172dbeed81d9fa74dfb00472d1f877fb",
+            "bytes": 728
+          },
+          {
+            "path": "src/city/nightlife.js",
+            "sha256": "6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e",
+            "bytes": 11019
+          },
+          {
+            "path": "src/city/street-plan.js",
+            "sha256": "06df30b40a82d2f08d9084a3b43f8e17957fe4cc7f4f2794e6c1bb680d5b6180",
+            "bytes": 10799
+          },
+          {
+            "path": "src/city/leaf-light.js",
+            "sha256": "4ea8c7e6e0962f7b577f0cc98de8461e9e6d3c980cbe1c493fbb7452082ab1e5",
+            "bytes": 8566
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b",
+            "bytes": 61934
+          }
+        ],
+        "receipts": []
+      },
+      "deformation": "rigid",
+      "restBounds": {
+        "min": [
+          -2.4004924297332764,
+          0,
+          -3.7661025524139404
+        ],
+        "max": [
+          5.022391319274902,
+          9.595664978027344,
+          3.8154354095458984
+        ]
+      },
+      "pivots": [
+        {
+          "id": "root",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "collision": {
+        "mode": "external",
+        "reference": "city.street-plan.palm"
+      },
+      "materials": [
+        {
+          "id": "vertex-color",
+          "model": "legacy-vertex-color",
+          "alphaMode": "opaque",
+          "doubleSided": true,
+          "shaderContract": "city.palm.vertex-color",
+          "textureBindings": []
+        }
+      ],
+      "textures": [],
+      "lods": [
+        {
+          "id": "authored",
+          "minProjectedPixels": 0,
+          "restBounds": {
+            "min": [
+              -2.4004924297332764,
+              0,
+              -3.7661025524139404
+            ],
+            "max": [
+              5.022391319274902,
+              9.595664978027344,
+              3.8154354095458984
+            ]
+          },
+          "meshes": [
+            {
+              "id": "body",
+              "selector": "Palm",
+              "meshContract": "gltf-node-import-v2",
+              "artifactIds": [
+                "islands.blender-glb"
+              ],
+              "materialId": "vertex-color",
+              "vertexCount": 3356,
+              "indexCount": 5034,
+              "vertexStrideBytes": 20,
+              "indexBytes": 2,
+              "estimateBasis": "source-decoded",
+              "attributes": [
+                "position-f32x3",
+                "color-unorm16x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -2.4004924297332764,
+                  0,
+                  -3.7661025524139404
+                ],
+                "max": [
+                  5.022391319274902,
+                  9.595664978027344,
+                  3.8154354095458984
+                ]
+              }
+            }
+          ],
+          "textureIds": [],
+          "budget": {
+            "geometryBytes": 77188,
+            "textureBytes": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "city.fauna.manta",
+      "assetClass": "fauna",
+      "source": {
+        "kind": "blender",
+        "revision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+        "inputs": [
+          {
+            "path": "scripts/islands.py",
+            "sha256": "bc60cf84d1f512cb2ab67a247eb984e8a412a2336e20d76ee787ecf19c139c13",
+            "bytes": 3924
+          },
+          {
+            "path": "src/island-assets.js",
+            "sha256": "7fc2aa729ce1f8c00fb3852a39c72694172dbeed81d9fa74dfb00472d1f877fb",
+            "bytes": 728
+          },
+          {
+            "path": "src/city/tide.js",
+            "sha256": "bebb1aad79f1aea4f6b4dbc32fbf60afedeb3de725acca163c8302bf471e3e5f",
+            "bytes": 9218
+          },
+          {
+            "path": "src/city/reef-wildlife.js",
+            "sha256": "5e9d96fc070a36c160befd6bddc5a0b4105e04680fcaaceb82870e438869fd52",
+            "bytes": 1332
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "d56ae584a1dfb1f743fa39e8b6eb91e8e43081081ae04bcea1bfbcc517a22f2b",
+            "bytes": 61934
+          }
+        ],
+        "receipts": []
+      },
+      "deformation": "shader-deformed",
+      "restBounds": {
+        "min": [
+          -5,
+          -0.433055579662323,
+          -2.119999885559082
+        ],
+        "max": [
+          5,
+          0.3850097358226776,
+          6.360000133514404
+        ]
+      },
+      "pivots": [
+        {
+          "id": "root",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "collision": {
+        "mode": "none"
+      },
+      "materials": [
+        {
+          "id": "vertex-color",
+          "model": "legacy-vertex-color",
+          "alphaMode": "opaque",
+          "doubleSided": true,
+          "shaderContract": "city.manta.vertex-color",
+          "textureBindings": []
+        }
+      ],
+      "textures": [],
+      "lods": [
+        {
+          "id": "authored",
+          "minProjectedPixels": 0,
+          "restBounds": {
+            "min": [
+              -5,
+              -0.433055579662323,
+              -2.119999885559082
+            ],
+            "max": [
+              5,
+              0.3850097358226776,
+              6.360000133514404
+            ]
+          },
+          "meshes": [
+            {
+              "id": "body",
+              "selector": "Manta",
+              "meshContract": "gltf-node-import-v2",
+              "artifactIds": [
+                "islands.blender-glb"
+              ],
+              "materialId": "vertex-color",
+              "vertexCount": 4552,
+              "indexCount": 6828,
+              "vertexStrideBytes": 20,
+              "indexBytes": 2,
+              "estimateBasis": "source-decoded",
+              "attributes": [
+                "position-f32x3",
+                "color-unorm16x4"
+              ],
+              "restBounds": {
+                "min": [
+                  -5,
+                  -0.433055579662323,
+                  -2.119999885559082
+                ],
+                "max": [
+                  5,
+                  0.3850097358226776,
+                  6.360000133514404
+                ]
+              }
+            }
+          ],
+          "textureIds": [],
+          "budget": {
+            "geometryBytes": 104696,
+            "textureBytes": 0
+          }
+        }
+      ]
+    }
+  ]
+}
