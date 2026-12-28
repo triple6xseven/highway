@@ -128,7 +128,11 @@ enum FullSceneLoaderChecks {
     }
     static func pixelsDifferent(_ a: Data,_ b: Data)->Int {
         precondition(a.count==b.count&&a.count%4==0);var n=0
-        for i in stride(from:0,to:a.count,by:4) where a[i]!=b[i]||a[i+1]!=b[i+1]||a[i+2]!=b[i+2]||a[i+3]!=b[i+3] {n+=1}
+        for i in stride(from: 0, to: a.count, by: 4) {
+            if a[i] != b[i] || a[i+1] != b[i+1] || a[i+2] != b[i+2] || a[i+3] != b[i+3] {
+                n += 1
+            }
+        }
         return n
     }
     static func distinctColors(_ bytes: Data)->Int {
