@@ -203,25 +203,35 @@ jobs:
 
   ui:
     needs: identity
-    # The previous exact run was cancelled after 15 min without an ARM
-    # runner. Keep the two real UI tests on the available Intel pool.
-    runs-on: macos-26-intel
+    # Two actual Intel executions stalled in CoreSimulator before XCTest
+    # (including bounded bootstatus then list timeout). Use the genuine
+    # standard Apple ARM64 pool, not another retry on that Intel path.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.source_sha }}
           persist-credentials: false
-      - name: Confirm exact source and projects
+      - name: Confirm exact source, genuine ARM64 Simulator SDK and projects
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          # Fail closed on an unexpected runner/SDK rather than allowing a
+          # nominal Apple job or another Intel pool to stand in for ARM64.
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          test -d "$simulator_sdk"
+          xcrun --sdk iphonesimulator --show-sdk-version
+          test -x "$(xcrun --sdk iphonesimulator --find swiftc)"
+          xcrun --sdk iphonesimulator swiftc --version
           python3 native/ios/tools/generate_project.py --check
           python3 native/ios/tools/generate_project.py --restricted-practice --check
           python3 native/ios/tools/generate_project.py --practice-ui-tests --check
           xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
-      - name: Confirm simulator Metal compiler on the Intel runner
+      - name: Confirm simulator Metal compiler on the ARM64 runner
         shell: bash
         run: |
           set -euo pipefail
