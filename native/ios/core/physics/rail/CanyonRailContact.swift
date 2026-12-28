@@ -75,6 +75,7 @@ struct CanyonRailContact {
     private static let maxCounter = 9_007_199_254_740_991 // JS safe integer
     let vehicleID: Int
     private let setup: StockRailProfile
+    private let allowsPureRollScope: Bool
     var vehicleName: String { setup.name }
 
     init(vehicleID: Int, mode: StockPassMode, index: Int = 0, layout: Int = 1,
@@ -85,11 +86,20 @@ struct CanyonRailContact {
         guard StockRailData.profiles.indices.contains(vehicleID) else { throw PassRailError.unknownStockVehicle }
         self.vehicleID = vehicleID
         self.setup = StockRailData.profiles[vehicleID]
+        allowsPureRollScope = vehicleID == 31 && mode.handling == .sport
     }
 
-    private func checkGround(_ p: PassRailBody, allowsUprightAirborne: Bool = false) throws {
-        guard (!p.airborne || allowsUprightAirborne), !p.prototype, !p.bodyContact,
-              p.tumbleRoll == 0, p.tumblePitch == 0 else { throw PassRailError.unsupportedBody }
+    private func checkGround(_ p: PassRailBody, allowsUprightAirborne: Bool = false,
+                             allowsPureRoll: Bool = false) throws {
+        if allowsPureRoll {
+            guard allowsPureRollScope, allowsUprightAirborne, !p.prototype, p.tumblePitch == 0,
+                  railRange(p.tumbleRoll, -Double.pi...Double.pi),
+                  !p.airborne || !p.bodyContact,
+                  p.airborne || p.bodyContact || p.tumbleRoll == 0 else { throw PassRailError.unsupportedBody }
+        } else {
+            guard (!p.airborne || allowsUprightAirborne), !p.prototype, !p.bodyContact,
+                  p.tumbleRoll == 0, p.tumblePitch == 0 else { throw PassRailError.unsupportedBody }
+        }
     }
 
     private func valid(_ state: PassRailState) -> Bool {
@@ -112,8 +122,8 @@ struct CanyonRailContact {
         return body && impact && dynamics && chain
     }
 
-    private func validate(_ state: PassRailState, allowsUprightAirborne: Bool = false) throws {
-        try checkGround(state.body, allowsUprightAirborne: allowsUprightAirborne)
+    private func validate(_ state: PassRailState, allowsUprightAirborne: Bool = false, allowsPureRoll: Bool = false) throws {
+        try checkGround(state.body, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
         guard valid(state) else { throw PassRailError.invalidState }
     }
 
@@ -124,13 +134,13 @@ struct CanyonRailContact {
     /// Original Drift.step's pre-motion cooldown/visual impact fade. This
     /// is deliberately a separate stage: call once BEFORE motion, then
     /// resolve() after motion and recomputing route curvature.
-    func advanceImpactClock(state: inout PassRailState, dt: Double = TickClock.stepSeconds, allowsUprightAirborne: Bool = false) throws {
+    func advanceImpactClock(state: inout PassRailState, dt: Double = TickClock.stepSeconds, allowsUprightAirborne: Bool = false, allowsPureRoll: Bool = false) throws {
         guard dt == TickClock.stepSeconds else { throw PassRailError.invalidInput }
-        try validate(state, allowsUprightAirborne: allowsUprightAirborne)
+        try validate(state, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
         var next = state
         next.cooldown = max(0, next.cooldown - dt)
         next.body.impact = max(0, next.body.impact - next.impactPeak * dt / 0.32)
-        try validate(next, allowsUprightAirborne: allowsUprightAirborne)
+        try validate(next, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
         state = next
     }
 
@@ -138,11 +148,11 @@ struct CanyonRailContact {
     /// divided/sloped rail branches consciously omitted for Canyon. Exact
     /// tangency is contact. An inward-moving scrape still corrects geometry
     /// and resets cooldown, but has no invented impulse or second bounce.
-    func resolve(state: inout PassRailState, input: PassRailInput, allowsUprightAirborne: Bool = false) throws -> PassRailResolution {
+    func resolve(state: inout PassRailState, input: PassRailInput, allowsUprightAirborne: Bool = false, allowsPureRoll: Bool = false) throws -> PassRailResolution {
         guard railRange(input.fromX, -10_000...10_000), railRange(input.curvature, -1...1) else {
             throw PassRailError.invalidInput
         }
-        try validate(state, allowsUprightAirborne: allowsUprightAirborne)
+        try validate(state, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
         var next = state, p = state.body, d = state.dynamics
         let side = p.x > 0 ? 1.0 : p.x < 0 ? -1.0 : p.x
         let c = cos(p.yaw), s = sin(p.yaw)
@@ -151,14 +161,14 @@ struct CanyonRailContact {
         p.railGap = max(0, -depth)
         if depth < 0 {
             next.body = p
-            try validate(next, allowsUprightAirborne: allowsUprightAirborne)
+            try validate(next, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
             state = next
             return PassRailResolution(touched: false, newHit: false)
         }
-        // The restricted upright flight owner can measure the exact free
-        // rail gap, but an actual airborne rail impulse would initiate rigid
-        // body roll on the next free-roll step. Refuse atomically.
-        guard !p.airborne else { throw PassRailError.unsupportedBody }
+        // Upright-only flight still refuses an actual airborne rail impulse.
+        // The separate pure-roll capability preserves these real spring
+        // roll/pitch rates; the subsequent freeRoll consumes them once.
+        guard !p.airborne || allowsPureRoll else { throw PassRailError.unsupportedBody }
         let inv = 1 / setup.mass
         let front = Self.length * side * s / sqrt(s * s + 0.0019)
         let across = Self.width * side * c / sqrt(c * c + 0.0019)
@@ -192,7 +202,7 @@ struct CanyonRailContact {
         p.pitchRate -= railClamp(drag * inv * 0.11, -0.62, 0.62)
         next.cooldown = 0.62
         next.body = p; next.dynamics = d
-        try validate(next, allowsUprightAirborne: allowsUprightAirborne)
+        try validate(next, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
         state = next
         return PassRailResolution(touched: true, newHit: newHit)
     }
