@@ -1,0 +1,40 @@
+{
+  "source": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "srcTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "protocol": "cg4-a41",
+  "blobs": {
+    "src/duel.js": "98f73bd04381d4571830f58a705db6c8a6a2baec",
+    "src/city/session.js": "ceed5c549c320066516068e4bc57d0f21bb3a5b0",
+    "src/city/ridge-road.js": "9f71ff18736373251215b8ecfb6936426bbf7f36",
+    "src/city/climbs.js": "f0411f74a2efe1e3fc8a980afef57c066e4549b9",
+    "src/city/atlas.js": "1b0bb1011f8626b2b3f56802ab8363fbde595287",
+    "src/city/grid.js": "5b03a66a8ce1e40811dfe663e45f214036076c4b",
+    "src/city/trails.js": "703c256661387a307f5610a57e2091048c87a5ab",
+    "src/city/biomes.js": "e4e7ba99b8f0c3bf84f9ea99dcb8e42f424b8300",
+    "src/city/keep-plan.js": "d171f74bc395116b65cb757754810956bf2a0f11",
+    "src/city/gallery-lamps.js": "dd4c43b41f9db11fdd2e7c12ee53d9a4c5cdc5fa",
+    "src/city/test-rides.js": "4f6aea826328f6fba08ca44848d53345c2e4c2c5",
+    "src/city/record-format.js": "0f6597278d398689caea2cd067792154d62037ea",
+    "src/city/ridge-surface.js": "817161e49aa8f545182dc3e1b89ac7338e4036f1",
+    "src/city/eclipse-ridge-topology.js": "5a3c85e1406cee72ddab1da8b8b5020c9df7a632",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/course-design/saltglass.js": "8d80c7650261549ce0686bf15816f20dd65e1582",
+    "src/course-design/kestrel.js": "ce199e80431b982248f9725b47451735ae5a4dda",
+    "src/course-design/vesper.js": "705b624ed748e0af216839f385890f875b4cf3f4",
+    "src/course-design/sunline.js": "5003dd8052050d83e34b1288d28bb25668c44cc1",
+    "src/course-design/lantern-rest.js": "2db1d41014ad65e49ad112e093dabf17597c975d",
+    "src/course-design/black-sun.js": "259ee313229eb1d7d2153f826907e802659d536e",
+    "src/course-design/orbital-descent.js": "b8acc9a1aa77e21e491b08d6432409ca54e61b4b",
+    "src/course-design/bassline-highway.js": "0792450bb510977cb8cf4d12af6356d5ea329ce2",
+    "src/course-design/eclipse-cathedral.js": "bd83a4f06a3b2a967775cca90734663f7a3b15a0",
+    "src/course-design/eclipse-cathedral-contract.js": "a56f35b38579b7adfb5b30b3ccc684acf513fe9f"
+  },
+  "geometry": {
+    "sha256": "97dfa3eb9de51449dfe13fb19aec0d574dcb02eb3d879d61bc83a580ec534a38",
+    "byteCount": 436560,
+    "routes": 17,
+    "rowCount": 1284,
+    "stride": 5
+  }
+}
