@@ -258,6 +258,150 @@ or allocate. Actual accepted paused draws have zero presentation dt.
 No Apple GPU, full City camera, live landmark rendering, physical phone,
 app activation or release result is inferred from host proof.
 
+## Stage-owned shared stock Chase (inactive, additional proof lane)
+
+Exact integration source: public shared-camera commit
+`2496f9661c7c56f55758dc0bce6c19c279640a5b`, tree
+`7e98aa24298a1f457197344b6356407f98fd7588`. Its independent verified
+`CityChaseCamera`, `CitySharedChaseViewOwner`, vehicle draw, composite
+rendering and all physical/source owners are consumed unchanged. The stage
+owns only this directory. The old fixed-sector host gate and fixed-metal
+API remain independent; `HIGHWAY_CITY_CHASE_VIEW` explicitly enables this
+additional qualification path. This is not a shipping app mode.
+
+Only the original four-tile stock ZXC Sport/clear, intact all-owned Palm
+witness, reduced-motion Chase with no alternate optics/mount or walls is
+admitted. Host x15 tower contact, original refused street contact, west
+archive, arbitrary frustum/cull policy, normal motion, cockpit, reverse
+view/glance, ridge, cinematic and fisheye remain unqualified. The separate
+qualified west source/archive work does not authorize an expanded camera
+or renderer in this stage. No visibility assessment or original dynamic
+atmosphere owner is fabricated.
+
+### One actual stage sample and camera capability
+
+The caller captures a real `frame(reducedMotion:true)` and calls
+`sampleChase(frame,displaySeconds:resetView:width:height:)`. The stage first
+checks its own current epoch, phase and the authenticated original scene.
+It constructs its private `CityChaseWorld` lazily from the **same** private
+stage visual cache/window and genuine archive; the existing camera pin
+loader hashes those immutable four tile receipts once. No additional cache,
+physical owner, pose owner or source observation is introduced. It joins
+only its own actual `CityChaseCamera`, existing `CityVehiclePoseBinding`
+and actual `CityVisualReplay`. The actual camera invokes the SAME stage
+pose binding once with the exact source display dt and cut. The stage
+never substitutes physics dt, samples pose from encoding, or computes a
+second camera. Current source display delta is finite and bounded 0…100ms,
+zero while paused. Physical TickClock remains independently 120Hz.
+
+The returned `CityStageChaseFrame` is immutable evidence with its actual
+camera and view ID. The private stage epoch and joined capability never
+escape. Each `withAcceptedChaseDraw` checks both current actual stage and
+shared camera/pose/replay owner generations, then checks the raw source
+material through **unchanged** `CityStockTerrainUniforms` and original
+shared source composite admission. The actual eye, brake, clip, drawable
+dimensions and complete committed pose must agree exactly for terrain,
+original Palm rows and ZXC. No caller-supplied projection, scene owner or
+new simulation can enter. Repeated readback does not resample.
+
+The current stock material lane expressly rejects the source's 125
+submerged-range rows (>0.01; source max ~0.017503, abyss zero). No clamp,
+wet/squall/foreign-eye/brake substitution, widened material initializer or
+new named material lane is included. Raw malformed material cannot be
+inspected by stale/foreign/retired view admission. These are deliberately
+rejected from the draw boundary, not erased from source camera coverage.
+The original `CityChaseCamera` real missing-tile branch refuses that view
+and requires a later explicit source cut; it does not pause or change
+physics itself. A wrong early dimension/mode/dt does not retire a still
+legitimate prior frame.
+
+Every native tick/phase epoch transition invalidates the current joined
+view and camera authorization while retaining actual camera boom and pose
+phase history. A new accepted same-tick presentation sample retires the
+old camera/view ID. A successful old fixed-sector presentation explicitly
+retires the prior Chase sampling interval; returning to Chase must reset
+its actual mount (no hidden boom history across an unobserved presentation).
+The single shared pose binding remains the only source of body/axle phase.
+Explicit restart retires the old camera/shared/pose owner and lazily creates
+one fresh real camera on a deliberate cut. Stage retirement invalidates
+all capabilities and releases the camera's immutable world borrow before
+the actual visual cache retires. There is no new camera cache decode per
+frame, implicit resume, second physics owner or owner exposed to a caller.
+
+### Actual shared Metal transaction and bounded completion
+
+`installChaseMetal` creates the **same** existing private terrain/Palm and
+four-buffer ZXC pair used by `installVehicleMetal`. The stage allows only
+one installed pair per actual pose binding, across fixed-sector and Chase
+paths, even when changing drawable aspect. Both paths use the one shared
+in-flight command gate; restart drain and retirement are unchanged. Textures
+and car data are admitted from the exact original checked bytes at install;
+no per-frame GPU mesh/texture allocation or asset read/hash/upload. Existing
+small source CPU plans/uniforms and actual command buffer/encoder resources
+remain per submission; this is not an allocation-free Swift or FPS claim.
+
+`submitChaseMetal` takes the caller's valid attachment descriptor and actual
+current material rows, not a command, encoder, scene callback or independent
+owner. The private real car owner opens one validated BGRA8 sRGB/depth32
+sample1 pass; the stage's private terrain+Palm callback draws from the exact
+same shared view and returns a real original composite receipt. BOTH the
+stage and actual car owner check the view ID and actual encoder object
+identity **before** the car opaque and original optical draws. The same
+shared owner is rechecked and the enclosing stage epoch and actual source
+scene/car receipts are verified before synchronous private commit. A stale
+or failed partial pass cannot be committed by any caller. The stage returns
+only copied immutable source scene/vehicle receipts; the underlying actual
+composite receipt privately retains an encoder for identity proof and never
+escapes. Completion carries only immutable actual submission ID/tick/status.
+No external raw command, actual encoder, renderer or drawable present is
+released. Actual screen presentation, live UI and phone scheduling remain
+future app work.
+
+The `--chase-host` gate compares the original 2,712 camera samples (including
+125 explicitly refused material rows), actual source models, real terrain
+patches and original intact Palm matrices through this **actual stage**.
+The old fixed host gate also runs in this composition. Independent actual
+camera source tests regenerate original 13,680 clearance rays; staged
+samples retain original timing/pose/resize continuity and source mode
+refusals. Additional negative controls check true late/early failure,
+foreign/same-tick/stale view, fixed→Chase reset, restart/retire, original
+street refusal and host-only tower refusal. `--chase-negative-controls`
+compiles actual wrong display delta, lost fixed cut and material-before-
+current-owner mutants; compiler failure does not count as detection.
+`--ios-sdk` includes the explicit actual camera/shared view and real owner
+Swift files plus actual Apple shader compilation for both stage paths.
+`--chase-metal` is a distinct actual offscreen Mac gate: original landscape
+and portrait cuts, repeat color/depth readback, same installed scene-only
+control versus source car composition, actual post-scene stale discard,
+bad attachment, same pair across real fixed and Chase submits, deterministic
+one-in-flight across lanes and explicit restart drain. Test-only controls
+are excluded from normal builds. It requires actual Apple SDK and GPU
+hardware; no physical iPhone, simulator launch, expanded City or full
+source shader/pixel-parity claim.
+
+Actual canonical host proof (Swift 6.1.3, Node 24.24/Linux x86_64):
+
+* Stage's same exact old fixed-sector test with Chase flag enabled:
+  2,437 no-wall and 3,484 tower-only source ticks, 204 actual scene plans
+  including 125 same-tick wall/curb witness frames, and 902 fixed view
+  source draw plans with 5,412 original models. Existing lifecycle unchanged.
+  The old no-Chase source list also typechecked independently.
+* Independent actual camera owner: 2,712 source poses and 13,680 original
+  clearance rays, max ray error zero; source init hashes four tiles, no
+  per-frame hash/decode. Actual independent partial-world camera miss and
+  explicit recut negatives remain green. All 2,712 qualified four-tile
+  source camera trajectory views happen to be permitted (no synthetic
+  missing-camera case inserted into them). The separate west seam fixture
+  retains actual unsupported camera-neighbor refusals outside this lane.
+* New actual stage Chase: 7,311 raw native ticks, 2,712 source camera views,
+  435 same-tick samples, 57 dimensions changes, 73,224 source camera/clip
+  comparisons (max camera absolute 1.421e-14, clip 2.842e-13), 16,236 actual
+  model comparisons (max 2.842e-14), 41,392 exact admitted terrain rows and
+  31,044 exact original Palm matrices. All 2,587 valid old material rows
+  admitted and all 125 genuine out-of-scope material rows refused. 12,610
+  stale/sized refusals, one owner and preserved source timing/lifecycle.
+  No physical-device performance claim.
+
 ## Test entrypoints
 
 ```sh
@@ -265,8 +409,11 @@ bash native/ios/city-lab/stage/tests/verify-city-stage.sh --host
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --pose-negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --draw-negative-controls
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --chase-host
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --chase-negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --ios-sdk
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --metal
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --chase-metal
 ```
 
 With the repository's existing Node 24.24/V8 source oracle dependencies

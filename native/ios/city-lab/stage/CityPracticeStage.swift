@@ -50,6 +50,19 @@ struct CityStageVehicleFrame {
     let model:CityVehiclePoseFrame
     var readout:CityStageReadout {stageFrame.readout}
 }
+#if HIGHWAY_CITY_CHASE_VIEW
+/// Immutable public inspection values only. The actual joined capability
+/// and encompassing stage epoch remain fileprivate, never renderer owners.
+struct CityStageChaseFrame {
+    fileprivate let stageFrame:CityStageFrame
+    fileprivate let joined:CitySharedChaseView
+    var readout:CityStageReadout {stageFrame.readout}
+    var camera:CityChaseFrame {joined.cameraFrame}
+    var viewID:UUID {joined.id}
+    var width:Int {joined.width}
+    var height:Int {joined.height}
+}
+#endif
 struct CityStageAssets {
     let world,placement,palmDescriptor:Data
     let palmPackageRoot:URL
@@ -81,6 +94,15 @@ struct CityStageAssets {
     private var clock=TickClock()
     private var raw=CityPracticeStage.neutral
     private var acceptingFrame=false
+    #if HIGHWAY_CITY_CHASE_VIEW
+    private struct ChaseOwners {
+        let camera:CityChaseCamera
+        let shared:CitySharedChaseViewOwner
+    }
+    private var chaseWorld:CityChaseWorld?
+    private var chaseOwners:ChaseOwners?
+    private let chaseDigest:(Data)throws->String
+    #endif
     #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
     // Exactly one privately installed scene/car pair and one in-flight
     // command. Never expose a mutable renderer or an uncommitted command.
@@ -115,10 +137,11 @@ struct CityStageAssets {
     #if canImport(CryptoKit)
     static func open(_ a:CityStageAssets,scope:CityVehicleSupportScope = .stockZxcSportClear)throws->CityPracticeStage {
         guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
-        try checkResources(a,digest:{SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()})
+        let digest:(Data)throws->String={SHA256.hash(data:$0).map{String(format:"%02x",$0)}.joined()}
+        try checkResources(a,digest:digest)
         let terrain=try CityTerrainPack.decode(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                               vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader)
-        return try .init(a,terrain:terrain,start:.orbital,trig:.platform,wallPolicy:.refuseBroadPhase){
+        return try .init(a,terrain:terrain,start:.orbital,trig:.platform,wallPolicy:.refuseBroadPhase,chaseDigest:digest){
             try CityVisualReplay.install(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain)
         }
     }
@@ -128,7 +151,7 @@ struct CityStageAssets {
     // starts and the pinned Linux/V8 trig profile. No app state injection.
     static func openForHost(_ a:CityStageAssets,start:CitySessionStart = .orbital,scope:CityVehicleSupportScope = .stockZxcSportClear,
                             trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,
-                            streamDigest:NativeAssetCatalog.StreamDigest,digest:(Data)throws->String)throws->CityPracticeStage {
+                            streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping (Data)throws->String)throws->CityPracticeStage {
         guard scope == .stockZxcSportClear else{throw CityStageError.unsupportedScope}
         if wallPolicy == .qualifiedTowerFaces {
             // Exact qualified x15 cohort is canonical Node24/Linux x64.
@@ -143,14 +166,14 @@ struct CityStageAssets {
         try checkResources(a,digest:digest)
         let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
                                                      vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
-        return try .init(a,terrain:terrain,start:start,trig:trig,wallPolicy:wallPolicy) {
+        return try .init(a,terrain:terrain,start:start,trig:trig,wallPolicy:wallPolicy,chaseDigest:digest) {
             try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,
                                                terrain:terrain,streamDigest:streamDigest,digest:digest)
         }
     }
     #endif
     private init(_ a:CityStageAssets,terrain:CityTerrainPack,start:CitySessionStart,trig:PassReferenceTrig,wallPolicy:CitySessionWallPolicy,
-                 install:(CityFrameBinding)throws->CityVisualReplay)throws {
+                 chaseDigest:@escaping (Data)throws->String,install:(CityFrameBinding)throws->CityVisualReplay)throws {
         let archive=try CityTileArchive(data:a.world)
         let session=try CityVehicleSession(archive:archive,start:start,referenceTrig:trig,wallPolicy:wallPolicy)
         try session.pause(lease:session.lease)
@@ -170,6 +193,9 @@ struct CityStageAssets {
         let vehicle=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:session,lease:session.lease):nil
         self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.session=session;self.vehiclePose=vehicle
         self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
+        #if HIGHWAY_CITY_CHASE_VIEW
+        self.chaseDigest=chaseDigest
+        #endif
     }
     var readout:CityStageReadout {
         .init(phase:phase,snapshot:session.snapshot,towerContactEnabled:wallPolicy == .qualifiedTowerFaces,
@@ -179,6 +205,16 @@ struct CityStageAssets {
     private func live(_ request:CityStageRun)->Bool {phase == .running && run==request && !acceptingFrame}
     private func invalidateStageFrame() {
         epoch=UUID()
+        #if HIGHWAY_CITY_CHASE_VIEW
+        // A stage epoch is shorter than boom history. Retire only current
+        // authorization, not damping history, across actual native ticks or
+        // pause/resume at the same tick.
+        if let joined=chaseOwners {
+            joined.shared.invalidate()
+            do{try joined.camera.invalidateFrame()}
+            catch{dropChasePresentation()}
+        }
+        #endif
         // The real pose binding retains axle/bearing history while
         // invalidating its current authorization. Same-tick pause→resume
         // is not visible in pose snapshots, so explicitly invalidate on
@@ -186,7 +222,11 @@ struct CityStageAssets {
         // restore physics; retire the unavailable visualization instead.
         if let owner=vehiclePose {
             do{try owner.invalidateFrame()}
-            catch{try? owner.retire();vehiclePose=nil}
+            catch{try? owner.retire();vehiclePose=nil
+                #if HIGHWAY_CITY_CHASE_VIEW
+                dropChasePresentation()
+                #endif
+            }
         }
     }
     private func clearEpoch() {
@@ -273,6 +313,9 @@ struct CityStageAssets {
         let freshPose=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:fresh,lease:fresh.lease):nil
         // Retirement of a visualization cannot retire the physical owner;
         // the real explicit Restart completes its existing native sequence.
+        #if HIGHWAY_CITY_CHASE_VIEW
+        dropChasePresentation()
+        #endif
         try vehiclePose?.retire()
         _=try session.retire(lease:session.lease)
         session=fresh;vehiclePose=freshPose;clearEpoch();phase = .paused(.initial)
@@ -286,6 +329,12 @@ struct CityStageAssets {
     func retire()throws {
         guard !acceptingFrame,phase != .retired else{throw CityStageError.invalidTransition}
         clearEpoch();phase = .retired;visualWindow=nil
+        #if HIGHWAY_CITY_CHASE_VIEW
+        // The camera world strongly borrows the immutable accepted window.
+        // Retiring it also releases that borrow; do not retain hidden height
+        // payloads after the real stage retires its own cache lease.
+        dropChasePresentation();chaseWorld=nil
+        #endif
         // A stage always invalidates its opaque epoch before retirement.
         // Our private binding cannot be encoding under the stage guard.
         let oldPose=vehiclePose;vehiclePose=nil
@@ -336,6 +385,12 @@ struct CityStageAssets {
             switch phase {case .running,.paused:break;default:throw CityVehiclePoseError.unsupportedPose}
             guard let owner=vehiclePose else{throw CityVehiclePoseError.unavailableOwner}
             let actual=try owner.sample(session.snapshot,lease:session.lease,displaySeconds:displaySeconds,resetView:resetView)
+            #if HIGHWAY_CITY_CHASE_VIEW
+            // Explicit old overhead presentation is a different camera
+            // lane. It cannot silently advance the one Chase pose owner
+            // while preserving an unobserved Chase boom interval.
+            dropChasePresentation()
+            #endif
             return .init(stageFrame:frame,model:actual)
         }
     }
@@ -397,6 +452,107 @@ struct CityStageAssets {
         }
         return result ?? nil
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    private func dropChasePresentation() {
+        let old=chaseOwners;chaseOwners=nil
+        old?.shared.invalidate();try? old?.camera.retire()
+    }
+    private func openChaseOwners(_ vehicle:CityVehiclePoseBinding)throws->ChaseOwners {
+        if let current=chaseOwners{return current}
+        guard let window=visualWindow,window.tileIDs==CityTileGrid.scopeIDs,
+              window.tileIDs==session.tileIDs,binding.worldCache.accepts(window) else{throw CityChaseError.staleWorld}
+        // The existing camera borrows the *same* private stage replay
+        // cache, never a second renderer cache or reconstructed collider map.
+        let world:CityChaseWorld
+        if let current=chaseWorld {guard current.accepted else{throw CityChaseError.staleWorld};world=current}
+        else {
+            #if canImport(CryptoKit)
+            world=try CityChaseWorld.open(archive:archive,cache:binding.worldCache,window:window)
+            #else
+            world=try CityChaseWorld.openForHost(archive:archive,cache:binding.worldCache,window:window,digest:chaseDigest)
+            #endif
+            chaseWorld=world
+        }
+        let camera=try CityChaseCamera(binding:vehicle,world:world)
+        // Pair only the physical pose, camera and replay this exact stage
+        // privately owns, never a numerically matching caller's owner.
+        let joined=ChaseOwners(camera:camera,shared:CitySharedChaseViewOwner(camera:camera,vehicle:vehicle,replay:replay))
+        chaseOwners=joined;return joined
+    }
+    /// A single actual source Chase presentation sample on one committed
+    /// stage scene. The camera owns its existing source boom history; it
+    /// invokes the SAME stage-owned vehicle pose binding exactly once with
+    /// the identical display delta and cut. No extra physics/pose sampling.
+    func sampleChase(_ frame:CityStageFrame,displaySeconds:Double,resetView:Bool,width:Int,height:Int,
+                     mode:CityChaseMode = .stockReducedNoOptics)throws->CityStageChaseFrame? {
+        try withBound(frame){_,plan in
+            guard frame.reducedMotion,wallPolicy == .refuseBroadPhase,mode == .stockReducedNoOptics else{throw CityChaseError.unsupportedMode}
+            switch phase {case .running,.paused:break;default:throw CityChaseError.unsupportedMode}
+            guard let owner=vehiclePose else{throw CityVehiclePoseError.unavailableOwner}
+            // The currently source-qualified shared perspective is the
+            // intact all-owned authored Palm witness, not a caller's
+            // unqualified frustum/cull prediction. Old fixed cull control
+            // remains available only through the old fixed-sector gate.
+            guard replay.withAcceptedDraws(plan,{draws,_,_ in draws.palms.count==12 && draws.palms.siteIDs.sorted()==frame.physicalPalmIDs.sorted()})==true else{throw CityChaseError.unsupportedMode}
+            // Refuse malformed/paused timing before opening a fresh camera.
+            // Native physics time is not a substitute for display dt.
+            guard displaySeconds.isFinite,(0...0.1).contains(displaySeconds),!session.paused || displaySeconds==0 else{throw CityChaseError.invalidView}
+            guard resetView || chaseOwners != nil else{throw CityChaseError.resetRequired}
+            let paired=try openChaseOwners(owner)
+            let captured=try paired.camera.sample(displaySeconds:displaySeconds,resetView:resetView,width:width,height:height,mode:mode){dt,reset in
+                // No nested stage capability read, no alternate pose owner.
+                try owner.sample(self.session.snapshot,lease:self.session.lease,displaySeconds:dt,resetView:reset)
+            }
+            guard let captured else{throw CityStageError.staleSubmission}
+            // A late join failure must require a deliberate new source cut;
+            // do not preserve boom through an unobserved presentation.
+            do {
+                guard let shared=try paired.shared.admit(frame:captured,plan:plan,width:width,height:height),
+                      captured.pose.snapshot==frame.readout.snapshot,frame.epoch==epoch else{throw CityStageError.staleSubmission}
+                return .init(stageFrame:frame,joined:shared)
+            }catch{dropChasePresentation();throw error}
+        }
+    }
+    private func withBoundChaseScene<T>(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        _ body:(ChaseOwners,CitySharedChaseView,CityCompositePreparedFrame,CityTerrainPack,CityVehiclePoseBinding,CityStockTerrainUniforms)throws->T)throws->T? {
+        let result:T??=try withBound(frame.stageFrame){replay,plan in
+            guard frame.stageFrame.reducedMotion,wallPolicy == .refuseBroadPhase,let owner=vehiclePose,let paired=chaseOwners else{return nil}
+            switch phase {case .running,.paused:break;default:return nil}
+            // Inspect the exact joined capability before raw material rows
+            // or drawable dimensions are consumed by any owner. A stale
+            // frame cannot fail via malformed source material or allocate.
+            guard let joined=try paired.shared.withAccepted(frame.joined,vehicle:owner,replay:replay,width:width,height:height,{$0}),
+                  joined.cameraFrame.pose.snapshot==frame.readout.snapshot,joined.plan.pose==plan.pose,
+                  joined.plan.tileIDs==plan.tileIDs else{return nil}
+            let uniform=try CityStockTerrainUniforms(sourceUniform)
+            try validateClear(uniform)
+            return try CityCompositeAdmission.withAcceptedChase(shared:paired.shared,view:joined,sourceUniform:uniform,width:width,height:height){scene,_,ground in
+                guard scene.palms.count==12,scene.physicalPalmIDs.sorted()==scene.palms.siteIDs.sorted() else{throw CityChaseError.unsupportedMode}
+                return try body(paired,joined,scene,ground,owner,uniform)
+            }
+        }
+        return result ?? nil
+    }
+    private static func checkChaseView(_ scene:CityCompositePreparedFrame,_ draw:CityVehicleDrawPlan,_ view:CitySharedChaseView)throws {
+        let eye=scene.terrain.uniform.vectors[0],palmEye=scene.palmMaterial.eyeReach,car=draw.view
+        guard scene.chaseViewID==view.id,car.chaseViewID==view.id,car.reference == .qualifiedChase,
+              draw.snapshot==view.cameraFrame.pose.snapshot,car.width==scene.width,car.height==scene.height,
+              car.projection==scene.projection,car.projection==scene.terrain.clip,car.projection==view.metalClip,
+              car.eye==view.eye,car.eye==SIMD3(eye.x,eye.y,eye.z),car.eye==SIMD3(palmEye.x,palmEye.y,palmEye.z) else{throw CityStageError.incompatibleDrawView}
+    }
+    /// Immutable inspection only. Current source material is the legacy dry
+    /// terrain contract (including its real submerged threshold). No clamp,
+    /// arbitrary material eye, fallback palette or new atmosphere owner.
+    func withAcceptedChaseDraw<T>(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+                                  _ body:(CityCompositePreparedFrame,CityVehicleDrawPlan)throws->T)throws->T? {
+        let result:T??=try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,_ in
+            try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height){draw in
+                try Self.checkChaseView(scene,draw,view);return try body(scene,draw)
+            }
+        }
+        return result ?? nil
+    }
+    #endif
     private func validateClear(_ uniform:CityStockTerrainUniforms)throws {
         // This is the existing fixed reference overhead view, not a live
         // weather/camera owner. Reject wet/storm input on the clear lane.
@@ -533,6 +689,103 @@ struct CityStageAssets {
             pendingMetal=command;command.commit();return receipt
         }
     }
+    #if HIGHWAY_CITY_CHASE_VIEW
+    /// Copy only immutable source receipts into the returned observation.
+    /// NativeCityCompositeMetal.Receipt retains its actual encoder for
+    /// identity checking; THAT receipt must never escape the stage's pass.
+    struct ChaseMetalSubmission {
+        let id,ownerID,viewID:UUID
+        let tick:Int
+        let sceneIdentity:CityCompositeResourceIdentity
+        let terrain:NativeCityStockTerrainMetal.Receipt
+        let palms:NativePalmDrawReceipt
+        let physicalPalmIDs:[Int]
+        let vehicle:NativeCityVehicleDraw.Receipt
+        var geometryBytes:Int {terrain.meshBytes+palms.geometryBytes+vehicle.actualBufferBytes}
+        var constants:Int {terrain.drawConstantBytes+palms.instanceConstantBytes+vehicle.uniformBytes}
+    }
+    /// The fixed-sector and Chase paths share this *same* private pair and
+    /// same pending command gate. Install once for the current actual pose
+    /// binding; an already installed fixed-sector pair can also draw Chase.
+    func installChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        device:MTLDevice,queue:MTLCommandQueue,groundLibrary:MTLLibrary,palmLibrary:MTLLibrary,vehicleLibrary:MTLLibrary,
+        textureFolder:URL,baseURL:URL,sidecarURL:URL)throws->UUID? {
+        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,ground,owner,uniform in
+            guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
+            try requireNoPendingMetal()
+            guard queue.device === device,groundLibrary.device === device,palmLibrary.device === device,vehicleLibrary.device === device,
+                  device.supportsTextureSampleCount(1) else{throw CityVehicleDrawError.invalidPass}
+            guard try CityVehicleDrawAdmission.withAcceptedChase(binding:owner,shared:paired.shared,view:view,width:width,height:height,{draw in
+                try Self.checkChaseView(scene,draw,view);return true
+            })==true else{throw CityStageError.staleSubmission}
+            let textures=try CityStockTerrainTextures.load(ground,folder:textureFolder)
+            _=try textures.verifiedFields(for:ground)
+            guard let car=try NativeCityVehicleDraw(device:device,library:vehicleLibrary,baseURL:baseURL,sidecarURL:sidecarURL,binding:owner,frame:view.cameraFrame.pose),
+                  let scenery=try NativeCityCompositeMetal(device:device,queue:queue,groundLibrary:groundLibrary,palmLibrary:palmLibrary,
+                    textures:textures,shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height) else{throw CityStageError.staleSubmission}
+            let installed=VehicleMetalOwners(identity:UUID(),queue:queue,scene:scenery,vehicle:car)
+            vehicleMetal=installed;return installed.identity
+        }
+    }
+    /// Real shared perspective pass, no caller encoder or drawable present.
+    /// The actual vehicle owner checks its own exact same-encoder receipt
+    /// from our private scenery callback before issuing any car command.
+    /// Then the real shared generation and enclosing stage epoch are checked
+    /// again before private synchronous commit. A partial stale scene never
+    /// becomes a submitted command or a synthetic car-only frame.
+    func submitChaseMetal(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (MetalCompletion)->Void)throws->ChaseMetalSubmission? {
+        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,owner,uniform in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            guard let command=installed.queue.makeCommandBuffer()else{throw CityVehicleDrawError.gpu}
+            guard let encoded=try installed.vehicle.encodeChase(command:command,descriptor:descriptor,shared:paired.shared,view:view,width:width,height:height,sceneOpaque:{encoder,accepted in
+                guard accepted.id==view.id,accepted.metalClip==scene.projection,let actual=try installed.scene.encodeChase(encoder,shared:paired.shared,view:accepted,sourceUniform:uniform,width:width,height:height),
+                      actual.matchesChase(view.id,encoder:encoder),actual.identity==scene.resource,actual.physicalPalmIDs==scene.physicalPalmIDs else{throw CityStageError.staleSubmission}
+                #if HIGHWAY_CITY_STAGE_METAL_TEST
+                if self.invalidateAfterSceneForTest {
+                    self.invalidateAfterSceneForTest=false;paired.shared.invalidate();try paired.camera.invalidateFrame();try owner.invalidateFrame()
+                }
+                #endif
+                return actual
+            })else{throw CityStageError.staleSubmission}
+            let scenery=encoded.scene,car=encoded.vehicle
+            guard frame.stageFrame.epoch==epoch,frame.readout==readout,
+                  try paired.shared.withAccepted(view,vehicle:owner,replay:replay,width:width,height:height,{$0.cameraFrame.pose.snapshot==frame.readout.snapshot})==true,
+                  scenery.chaseViewID==view.id,car.chaseViewID==view.id,scenery.identity==scene.resource,scenery.physicalPalmIDs==scene.physicalPalmIDs,
+                  car.tick==frame.readout.snapshot.ticks,car.reference == .qualifiedChase,car.resource == .stock,
+                  car.actualBufferBytes==CityVehicleDrawResource.stock.bufferBytes,
+                  car.opaqueRanges==[CityVehiclePoseAsset.bodyIndices,CityVehiclePoseAsset.frontLeft,CityVehiclePoseAsset.frontRight,CityVehiclePoseAsset.rearLeft,CityVehiclePoseAsset.rearRight],
+                  car.opticalRange==CityVehiclePoseAsset.opticalIndices,car.opaqueDraws==5,car.opticalDraws==1,car.uniformBytes==1056,
+                  command.status == .notEnqueued else{throw CityStageError.staleSubmission}
+            let receipt=ChaseMetalSubmission(id:UUID(),ownerID:installed.identity,viewID:view.id,tick:car.tick,sceneIdentity:scenery.identity,
+                                            terrain:scenery.terrain,palms:scenery.palms,physicalPalmIDs:scenery.physicalPalmIDs,vehicle:car)
+            let id=receipt.id,tick=receipt.tick
+            command.addCompletedHandler{buffer in completion(.init(id:id,tick:tick,completed:buffer.status == .completed))}
+            pendingMetal=command;command.commit();return receipt
+        }
+    }
+    #endif
+    #if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_CHASE_VIEW
+    /// Dedicated actual offscreen negative control, using the SAME installed
+    /// scenery resources and same admitted perspective; absent car only.
+    /// No normal application flag or alternate production submission path.
+    func sceneryOnlyChaseForMetalTest(_ frame:CityStageChaseFrame,sourceUniform:[[Float]],width:Int,height:Int,
+        descriptor:MTLRenderPassDescriptor,completion:@escaping @Sendable (Bool)->Void)throws->Bool? {
+        try withBoundChaseScene(frame,sourceUniform:sourceUniform,width:width,height:height){paired,view,scene,_,_,uniform in
+            guard let installed=vehicleMetal else{throw CityStageError.unavailableOwner}
+            try requireNoPendingMetal()
+            guard let command=installed.queue.makeCommandBuffer(),let encoder=command.makeRenderCommandEncoder(descriptor:descriptor)else{throw CityVehicleDrawError.gpu}
+            let receipt:NativeCityCompositeMetal.Receipt?
+            do{receipt=try installed.scene.encodeChase(encoder,shared:paired.shared,view:view,sourceUniform:uniform,width:width,height:height)}
+            catch{encoder.endEncoding();throw error}
+            guard let receipt,receipt.matchesChase(view.id,encoder:encoder),receipt.identity==scene.resource else{encoder.endEncoding();throw CityStageError.staleSubmission}
+            encoder.endEncoding()
+            command.addCompletedHandler{completion($0.status == .completed)}
+            pendingMetal=command;command.commit();return true
+        }
+    }
+    #endif
     #if HIGHWAY_CITY_STAGE_METAL_TEST
     // Actual offscreen test-only controls. Never available to an app, not an
     // alternate car/material/scenery owner. Force the real pose generation
