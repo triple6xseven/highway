@@ -1,0 +1,87 @@
+name: Highway City x11 seam binary64 diagnostic only
+on:
+  push:
+    branches: [agent-x/ios-native-city-x11-seam-probe-20261228]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-x11-seam-probe-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  linux-oracle:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-city-x11-seam-probe-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Produce authentic canonical Linux x64 source word oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          test "$(node -p 'process.platform+"/"+process.arch')" = linux/x64
+          node --version
+          mkdir -p "$RUNNER_TEMP/city-x11-linux"
+          bash native/ios/city-lab/qualification/seam-probe/verify-seam-probe.sh generate "$RUNNER_TEMP/city-x11-linux/linux.json"
+          (cd "$RUNNER_TEMP/city-x11-linux" && sha256sum linux.json > linux.sha256 && cat linux.sha256)
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: highway-city-x11-linux-oracle-${{ github.sha }}
+          path: ${{ runner.temp }}/city-x11-linux/
+          if-no-files-found: error
+          retention-days: 7
+  apple-probe:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-city-x11-seam-probe-20261228'
+    needs: linux-oracle
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: highway-city-x11-linux-oracle-${{ github.sha }}
+          path: ${{ runner.temp }}/city-x11-linux
+      - name: Compare exact canonical and actual Darwin ARM64 source words using actual Swift x10 seam
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git cat-file -e "$pin^{commit}" 2>/dev/null || git fetch --no-tags origin "$pin"
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.platform+"/"+process.arch')" = darwin/arm64
+          (cd "$RUNNER_TEMP/city-x11-linux" && shasum -a 256 -c linux.sha256)
+          mkdir -p "$RUNNER_TEMP/city-x11-apple"
+          node --version; swiftc --version; xcodebuild -version
+          bash native/ios/city-lab/qualification/seam-probe/verify-seam-probe.sh generate "$RUNNER_TEMP/city-x11-apple/apple.json"
+          (cd "$RUNNER_TEMP/city-x11-apple" && shasum -a 256 apple.json > apple.sha256 && cat apple.sha256)
+          bash native/ios/city-lab/qualification/seam-probe/verify-seam-probe.sh run "$RUNNER_TEMP/city-x11-linux/linux.json" "$RUNNER_TEMP/city-x11-apple/apple.json" 2>&1 | tee "$RUNNER_TEMP/city-x11-apple/diagnostic.log"
+          grep -F 'CITY_X11_SEAM_DIAGNOSTIC_COMPLETE no thresholds changed; no release/runtime parity claim' "$RUNNER_TEMP/city-x11-apple/diagnostic.log"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: highway-city-x11-apple-diagnostic-${{ github.sha }}
+          path: ${{ runner.temp }}/city-x11-apple/
+          if-no-files-found: warn
+          retention-days: 7
