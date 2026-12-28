@@ -107,3 +107,33 @@ unsigned device IPA audit requires both expected revisions via
 `verify_ipa.py --game-revision <game SHA> --wrapper-revision <wrapper SHA>`.
 Simulator readiness and host tests do not establish iPhone heat, freezes,
 actual share-sheet gesture behavior, or sustained performance on hardware.
+
+### Simulator probe ownership and startup failure evidence
+
+The installed wrapper and its DEBUG simulator witness share one native `WKWebView`
+evaluation admission lane. Before a genuine rendered menu report exists, the
+simulator uses only its original smoke probe cadence; the installed diagnostic
+timer still records native scheduling/lifecycle but does not queue a competing
+WebKit call. After the smoke reads actual positive menu draws and no graphics
+loss, it requests the exact installed production projection on the same lane.
+The ordinary smoke continues to provide its capture witnesses, and the same
+independent journal gate still requires the actual installed sample. Release
+uses its one normal periodic sampler and backs off to eight seconds while the
+game report is still being initialized. Reload/background invalidation and
+WebKit process termination reject stale evaluation results; no old completion
+can release a successor's outstanding slot.
+
+The disposable DEBUG simulator startup witness now also records fixed error
+categories from the existing game's caught `console.error` calls (for example,
+WebGL context creation, graphics setup, asset/model, WebAssembly, owner abort,
+JavaScript error, or platform), a bounded ring of up to eight such events with
+up to three exact local bundle module/line/column locations, and creation/loss
+counts for the actual game canvas. It never writes raw error text, stack text,
+URLs, credentials, or arbitrary error names. The original console call is
+forwarded unchanged and the hook is removed at readiness or startup failure.
+The independent post-failure GPU capability probe cannot overwrite this
+startup evidence. This is diagnostic evidence, not an exception handler or
+workaround that would turn a failed game into a passing smoke. A previously
+failed simulator startup alone does not establish a graphics cause or prove
+that overlapping probes caused it; qualification still requires a genuine
+new successful run.

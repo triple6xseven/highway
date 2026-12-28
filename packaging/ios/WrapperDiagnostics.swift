@@ -69,6 +69,12 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
     private var generation: UInt64 = 0
     private var requestSerial: UInt64 = 0
     private var pendingRequest: Request?
+    private var evaluationLane = HighwayDiagnosticEvaluationLane()
+
+    // DEBUG smoke owns the startup probe cadence. Production samples are
+    // explicitly requested after a real ready smoke read; Release uses the
+    // ordinary single timer. Both execute the same sampleScript and store.
+    var automaticWebDiagnosticSamples: Bool { true }
     private var lastSave = -Double.infinity
     private var writing = false
     private var pendingWrite: HighwayDiagnosticJournal?
@@ -231,6 +237,7 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
             // old callback is rejected by its unique serial.
             generation &+= 1
             pendingRequest = nil
+            evaluationLane.terminatedProcess()
             nextSample = now
             activeSince = now
             lastWebStatus = nil
@@ -251,7 +258,7 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
     }
 
     private func tick() {
-        guard active, !exportOpen, let webView = webView else { return }
+        guard active, !exportOpen, webView != nil else { return }
         // An app deactivation can arrive while a queued timer callback runs.
         guard view.window?.windowScene?.activationState == .foregroundActive else { leaveActive(); return }
         let t = now
@@ -267,16 +274,40 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
             }
             return
         }
+        if automaticWebDiagnosticSamples { requestWebDiagnosticSample() }
+    }
+
+    // Shared by real Release sampling and the original DEBUG smoke witness.
+    // Do not queue a second evaluation while the process is still evaluating
+    // the first. Navigations invalidate results; process termination retires
+    // the whole lane, and a late old completion cannot release its successor.
+    @discardableResult
+    func evaluateWrapperProbe(_ script: String, owner: HighwayDiagnosticEvaluationLane.Owner,
+                              completion: @escaping (Any?, Error?, Bool) -> Void) -> Bool {
+        guard let webView = webView, let token = evaluationLane.admit(owner) else { return false }
+        let admittedGeneration = generation
+        webView.evaluateJavaScript(script) { [weak self] value, error in
+            guard let self = self, self.evaluationLane.finish(token) else { return }
+            completion(value, error, admittedGeneration == self.generation)
+        }
+        return true
+    }
+
+    func requestWebDiagnosticSample() {
+        guard active, !exportOpen, pendingRequest == nil, evaluationLane.current == nil,
+              view.window?.windowScene?.activationState == .foregroundActive,
+              let webView = webView else { return }
+        let t = now
         guard t >= nextSample, let url = webView.url, url.scheme == "capacitor", url.host == "localhost",
               url.port == nil || url.port == 0, url.user == nil, url.password == nil else { return }
         requestSerial &+= 1
         let request = Request(serial: requestSerial, generation: generation, began: t)
         pendingRequest = request
         nextSample = t + 1.75 // 2-second timer, allowing bounded timer coalescing
-        webView.evaluateJavaScript(Self.sampleScript) { [weak self] value, error in
+        let admitted = evaluateWrapperProbe(Self.sampleScript, owner: .production) { [weak self] value, error, current in
             guard let self = self, request.serial == self.pendingRequest?.serial else { return }
             self.pendingRequest = nil
-            guard self.active, request.generation == self.generation, !self.exportOpen,
+            guard current, self.active, request.generation == self.generation, !self.exportOpen,
                   self.view.window?.windowScene?.activationState == .foregroundActive else { return }
             let duration = self.now - request.began
             if duration >= 0.5 {
@@ -287,7 +318,9 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
                 let c = self.classify(error)
                 self.record(.webEvalFailed, value: c.1, error: c.0, persist: true)
             } else if let sample = HighwayDiagnosticWebSample(value) {
-                if (sample.reportCost ?? 0) >= 800 { self.nextSample = self.now + 8 }
+                // Release has only this one periodic probe. Avoid repeatedly
+                // waking the JavaScript process while it assembles the world.
+                if sample.status == .starting || (sample.reportCost ?? 0) >= 800 { self.nextSample = self.now + 8 }
                 let changed = self.lastWebStatus != sample.status
                 self.lastWebStatus = sample.status
                 self.record(.webSample, web: sample, persist: changed || (sample.frameMax ?? 0) >= 10_000 || sample.lost == true)
@@ -295,6 +328,7 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
                 self.record(.webEvalFailed, error: .other, persist: true)
             }
         }
+        if !admitted { pendingRequest = nil }
     }
 
     private func record(_ kind: HighwayDiagnosticEventKind, value: Int? = nil,

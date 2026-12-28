@@ -39,6 +39,11 @@ def patch_scene(scene, wrapper):
     controller = controller.replace(placeholder, '\n'.join('    ' + line for line in sample.splitlines()))
     store = (wrapper / 'WrapperDiagnosticStore.swift').read_text()
     smoke = (wrapper / 'SimulatorSmoke.swift').read_text()
+    failure = (wrapper / 'WrapperStartupFailureEvidence.js').read_text().rstrip()
+    marker = '          /* HIGHWAY_SMOKE_STARTUP_EVIDENCE */'
+    if smoke.count(marker) != 1 or '"""#' in failure or r'\#(' in failure:
+        raise ValueError('Unexpected DEBUG startup evidence substitution')
+    smoke = smoke.replace(marker, '\n'.join('          ' + line for line in failure.splitlines()))
     if smoke.count('class HighwaySimulatorSmokeController: HighwayDiagnosticController') != 1:
         raise ValueError('Simulator smoke must exercise the installed diagnostic controller')
     return '\n'.join((scene.replace(old, new), store, controller, smoke))

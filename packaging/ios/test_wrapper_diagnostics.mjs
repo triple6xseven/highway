@@ -32,3 +32,31 @@ test('parked data, malformed values, exceptions, zero samples and unknown phase'
   assert.equal(probe(()=>({...fixture,phase:'private-token'})).result.phase,'other');
   assert.equal(probe(()=>({...fixture,timingSamples:0})).result.frameP95,null);
 });
+
+const failureScript=readFileSync(new URL('./WrapperStartupFailureEvidence.js',import.meta.url),'utf8');
+test('caught startup error has fixed category + bounded exact local frame, no raw strings and original console intact',()=>{
+  const state={},listeners=new Map(),calls=[];
+  const consoleFixture={error:function(...args){calls.push([this,args]);return 47}};
+  const original=consoleFixture.error;
+  vm.runInNewContext(failureScript,{state,console:consoleFixture,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}});
+  const value={name:'Error',message:'Error creating WebGL context. https://private.test/?token=secret',stack:'f@capacitor://localhost/assets/three-B1A8aE1Z.js:1:12345\ng@https://private.test/assets/index-ABC.js:50:30\nprivate-secret'};
+  assert.equal(consoleFixture.error(value),47);assert.equal(calls.length,1);assert.equal(calls[0][0],consoleFixture);assert.equal(calls[0][1][0],value);
+  const first=JSON.parse(JSON.stringify(state.startupEvidence.recent[0]));
+  assert.deepEqual(first,{category:'context-creation',type:'Error',frames:[{module:'three',line:1,column:12345}]});
+  assert.ok(!JSON.stringify(state.startupEvidence).includes('secret'));assert.equal(state.startupEvidence.consoleHookInstalled,true);
+  for(let i=0;i<20;i++) consoleFixture.error({name:'private-name',message:'private text',stack:'https://remote.test/assets/index-C.js:5:6'});
+  assert.equal(state.startupEvidence.recent.length,8);assert.equal(state.startupEvidence.consoleErrors,21);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.startupEvidence.recent.at(-1))),{category:'unknown',type:'other',frames:[]});
+  listeners.get('webglcontextcreationerror')({target:{id:'probe'}});listeners.get('webglcontextcreationerror')({target:{id:'canvas'}});
+  listeners.get('webglcontextlost')({target:{id:'canvas'}});
+  assert.equal(state.startupEvidence.contextCreationErrors,1);assert.equal(state.startupEvidence.contextLosses,1);
+  state.finishStartupEvidence();assert.equal(consoleFixture.error,original);assert.equal(listeners.size,0);assert.equal(state.startupEvidence.consoleHookActiveAtStop,true);
+  consoleFixture.error('private text after ready');assert.equal(state.startupEvidence.consoleErrors,21);
+});
+test('unknown exception getters cannot disrupt original console',()=>{
+  const state={},consoleFixture={error:()=>123};
+  vm.runInNewContext(failureScript,{state,console:consoleFixture,addEventListener(){},removeEventListener(){}});
+  const exotic={get name(){throw Error('private')},get type(){throw Error('private')}};
+  assert.equal(consoleFixture.error(exotic),123);
+  assert.ok(!JSON.stringify(state.startupEvidence).includes('private'));
+});

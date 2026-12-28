@@ -22,6 +22,17 @@ class WrapperPackagingTests(unittest.TestCase):
         self.assertEqual(patch_revision({'CFBundleIdentifier':'unchanged'},GAME,BUILD),{'CFBundleIdentifier':'unchanged','HighwayGameRevision':GAME,'HighwayWrapperRevision':BUILD})
         with self.assertRaises(ValueError): patch_revision({},'abc123',BUILD)
 
+    def test_debug_startup_has_only_one_owner_and_shared_production_lane(self):
+        generated=patch_scene(SCENE, WRAPPER)
+        self.assertIn('override var automaticWebDiagnosticSamples: Bool { false }', generated)
+        self.assertIn('if automaticWebDiagnosticSamples { requestWebDiagnosticSample() }', generated)
+        self.assertIn('evaluateWrapperProbe(Self.readState, owner: .smoke)', generated)
+        self.assertIn('evaluateWrapperProbe(Self.sampleScript, owner: .production)', generated)
+        self.assertEqual(generated.count('webView.evaluateJavaScript('),1)
+        self.assertIn('self.requestWebDiagnosticSample()', generated)
+        self.assertNotIn('/* HIGHWAY_SMOKE_STARTUP_EVIDENCE */',generated)
+        self.assertLess(generated.index('#if DEBUG && targetEnvironment(simulator)',generated.index('class HighwayDiagnosticController')), generated.index('const evidence = state.startupEvidence'))
+
     def test_navigation_changed_dependency_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)/'node_modules/@capacitor/ios/Capacitor/Capacitor';root.mkdir(parents=True)

@@ -48,8 +48,12 @@ class SmokeClassifyTests(unittest.TestCase):
     def test_failure_diagnosis_is_not_assumed_gpu(self):
         doc = ready(); doc['page']['assets']['zxc.webp']['state']='error'
         self.assertEqual(classify(doc, BUILD)['state'], 'resource-failure')
-        doc = ready(); doc['page'].update(report=None,label='Reload',gpuAfterFailure='available')
-        self.assertEqual(classify(doc, BUILD)['state'], 'startup-failure')
+        doc = ready(); evidence={'consoleHookInstalled':True,'consoleHookActiveAtStop':True,'consoleErrors':1,'contextCreationErrors':1,'contextLosses':0,'recent':[{'type':'Error','category':'context-creation','frames':[]}]}
+        doc['page'].update(report=None,label='Reload',gpuAfterFailure='available',startupEvidence=evidence)
+        failed=classify(doc, BUILD)
+        self.assertEqual(failed['state'], 'startup-failure')
+        self.assertEqual(failed['startupEvidence'], evidence)
+        self.assertNotIn('startupEvidence',classify(ready(),BUILD))
         doc['page']['gpuAfterFailure']='unavailable'
         self.assertEqual(classify(doc, BUILD)['state'], 'gpu-unavailable')
         doc = ready(); doc['page']['report']['lost']=True

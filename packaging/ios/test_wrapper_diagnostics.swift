@@ -2,6 +2,22 @@ import Foundation
 
 @main struct DiagnosticStoreTests {
     static func main() throws {
+        // Original red: independent smoke evaluating flag and production
+        // pending-request slot both admit during startup. The shared lane
+        // enforces exactly one physical evaluateJavaScript across both.
+        var lane = HighwayDiagnosticEvaluationLane()
+        let first = lane.admit(.smoke)!
+        precondition(lane.admit(.production) == nil && lane.admit(.smoke) == nil)
+        precondition(lane.finish(first) && !lane.finish(first))
+        let old = lane.admit(.production)!
+        lane.terminatedProcess()
+        let successor = lane.admit(.smoke)!
+        precondition(!lane.finish(old) && lane.current == successor)
+        precondition(lane.admit(.production) == nil && lane.finish(successor))
+        for i in 0..<10_000 {
+            let token = lane.admit(i % 2 == 0 ? .smoke : .production)!
+            precondition(lane.admit(.production) == nil && lane.finish(token))
+        }
         let revision = HighwayDiagnosticRevision(game: String(repeating:"a",count:40),wrapper:String(repeating:"b",count:40))
         precondition(revision.valid)
         precondition(!HighwayDiagnosticRevision.valid("private-token"))

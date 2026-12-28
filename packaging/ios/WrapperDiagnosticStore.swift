@@ -190,3 +190,32 @@ struct HighwayDiagnosticJournal: Codable {
         return bytes
     }
 }
+
+// A single main-actor-owned admission lane for all wrapper WebKit probes.
+// Tokens distinguish a retired content process from a successor, even if an
+// old asynchronous completion arrives after WebKit has already recovered.
+struct HighwayDiagnosticEvaluationLane {
+    enum Owner { case production, smoke }
+    struct Token: Equatable {
+        fileprivate let serial: UInt64
+        let owner: Owner
+    }
+    private var next: UInt64 = 0
+    private(set) var current: Token?
+
+    mutating func admit(_ owner: Owner) -> Token? {
+        guard current == nil else { return nil }
+        next &+= 1
+        let token = Token(serial: next, owner: owner)
+        current = token
+        return token
+    }
+
+    mutating func finish(_ token: Token) -> Bool {
+        guard current == token else { return false }
+        current = nil
+        return true
+    }
+
+    mutating func terminatedProcess() { current = nil }
+}

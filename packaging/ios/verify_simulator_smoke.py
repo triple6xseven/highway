@@ -33,7 +33,8 @@ def classify(witness, build):
     if page.get('label') == 'Reload':
         gpu = page.get('gpuAfterFailure')
         return result('gpu-unavailable' if gpu == 'unavailable' else 'startup-failure',
-                      'Game reported startup failure', gpuAfterFailure=gpu, notice=page.get('notice'), errors=page.get('errors'))
+                      'Game reported startup failure', gpuAfterFailure=gpu, notice=page.get('notice'), errors=page.get('errors'),
+                      startupEvidence=page.get('startupEvidence'))
     if report.get('lost') is True:
         return result('graphics-lost', 'Game reports context loss')
     if report and report.get('build') != build:

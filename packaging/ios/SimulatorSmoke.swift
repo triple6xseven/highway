@@ -5,7 +5,7 @@ import WebKit
 
 final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
     private var pollTimer: Timer?
-    private var evaluating = false
+    override var automaticWebDiagnosticSamples: Bool { false }
     private var samples = 0
     private let began = ProcessInfo.processInfo.systemUptime
 
@@ -18,14 +18,15 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
           if (location.protocol !== 'capacitor:' || location.host !== 'localhost') return;
           const state = {errors: [], assets: {}, gpuAfterFailure: null};
           window.__highwayWrapperSmoke = state;
+          /* HIGHWAY_SMOKE_STARTUP_EVIDENCE */
           const note = value => {
             if (state.errors.length < 16) state.errors.push(String(value).slice(0,240));
           };
           addEventListener('error', event => {
-            if (event.message) note(event.message);
-            else if (event.target && event.target !== window) note('resource ' + (event.target.src || event.target.href || event.target.tagName));
+            if (event.message) note('global-error:' + state.safeError(event.error || event.message).category);
+            else if (event.target && event.target !== window) note('resource-error');
           }, true);
-          addEventListener('unhandledrejection', event => note('rejection ' + (event.reason?.message || event.reason)));
+          addEventListener('unhandledrejection', event => note('rejection:' + state.safeError(event.reason).category));
           addEventListener('DOMContentLoaded', () => {
             for (const name of ['zxc.webp','ride-highway.webp','ride-city.webp','ride-touge.webp']) {
               const result = state.assets[name] = {state:'pending'};
@@ -34,7 +35,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
                 try {
                   if (image.decode) await image.decode();
                   Object.assign(result, {state:image.naturalWidth>0&&image.naturalHeight>0?'ready':'error', width:image.naturalWidth, height:image.naturalHeight});
-                } catch(error) {Object.assign(result,{state:'error',error:String(error).slice(0,160)});}
+                } catch(error) {Object.assign(result,{state:'error',error:state.safeError(error).category});}
               };
               image.onerror = () => Object.assign(result,{state:'error',error:'image load failed'});
               image.src = './' + name;
@@ -45,7 +46,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
                 const bytes = new Uint8Array(await response.arrayBuffer());
                 const head = Array.from(bytes.slice(0,4),b=>b.toString(16).padStart(2,'0')).join('');
                 Object.assign(result,{state:response.ok&&head===magic?'ready':'error',status:response.status,bytes:bytes.length,mime:response.headers.get('Content-Type'),head});
-              }).catch(error=>Object.assign(result,{state:'error',error:String(error).slice(0,160)}));
+              }).catch(error=>Object.assign(result,{state:'error',error:state.safeError(error).category}));
             }
           }, {once:true});
         })();
@@ -82,7 +83,8 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
           const r = window.highwayReport();
           report = {build:r.build,phase:r.phase,draws:r.draws,lost:r.lost,resolution:r.resolution};
         }
-      } catch(error) { reportError=String(error).slice(0,200); }
+      } catch(error) { reportError='report-error'; }
+      if (label === 'Reload' || typeof window.highwayReport === 'function') state.finishStartupEvidence?.();
       // A detached one-shot capability probe is permitted ONLY after the
       // real game explicitly failed startup, never during its preparation.
       if (label === 'Reload' && !report && state.gpuAfterFailure == null) {
@@ -90,7 +92,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
           const probe=document.createElement('canvas'), gl=probe.getContext('webgl2');
           state.gpuAfterFailure=gl?'available':'unavailable';
           gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        } catch(error) {state.gpuAfterFailure='error: '+String(error).slice(0,120);}
+        } catch(error) {state.gpuAfterFailure='probe-failed';}
       }
       const probe=document.createElement('div');
       probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -106,30 +108,61 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
         installed:document.documentElement.classList.contains('installed'),edgePhone:document.documentElement.classList.contains('edgePhone'),
         viewport:{width:innerWidth,height:innerHeight,scale:visualViewport?.scale||1,dpr:devicePixelRatio},cssInsets:insets,
         headers,cards,canvas:canvas?{width:canvas.width,height:canvas.height}:null,
-        assets:state.assets,errors:state.errors,gpuAfterFailure:state.gpuAfterFailure,
-        label,eventsDisabled:event?.disabled??null,notice:notice&&!notice.hidden?notice.textContent.slice(0,200):null,
+        assets:state.assets,errors:state.errors,gpuAfterFailure:state.gpuAfterFailure,startupEvidence:state.startupEvidence,
+        label,eventsDisabled:event?.disabled??null,notice:notice&&!notice.hidden?"notice-visible":null,
         report,reportError});
     })()
     """#
 
+    // Defense in depth: even the synthetic local page must not be able to
+    // inject a URL, free-form error, or extra field into an uploaded witness.
+    private func boundedStartupEvidence(_ value: Any?) -> [String: Any]? {
+        guard let d = value as? [String: Any],
+              let hook = HighwayDiagnosticWebSample.boolean(d["consoleHookInstalled"]),
+              let hookAtStop = HighwayDiagnosticWebSample.boolean(d["consoleHookActiveAtStop"]),
+              let count = HighwayDiagnosticWebSample.integer(d["consoleErrors"], 65535),
+              let creations = HighwayDiagnosticWebSample.integer(d["contextCreationErrors"], 65535),
+              let losses = HighwayDiagnosticWebSample.integer(d["contextLosses"], 65535),
+              let recent = d["recent"] as? [[String: Any]], recent.count <= 8 else { return nil }
+        let categories = Set(["unknown","memory","context-lost","context-creation","graphics-setup","wasm","model","texture","resource","owner-abort","javascript","platform","resource-event"])
+        let types = Set(["other","Error","TypeError","RangeError","ReferenceError","SyntaxError","CompileError","LinkError","RuntimeError","AbortError","SecurityError","NetworkError","InvalidStateError","QuotaExceededError","NotSupportedError"])
+        let modules = Set(["index","graphics","three","view","bundler","rolldown-runtime","split-screen","mountain-contract"])
+        var clean: [[String: Any]] = []
+        for item in recent {
+            guard let category = item["category"] as? String, categories.contains(category),
+                  let type = item["type"] as? String, types.contains(type),
+                  let frames = item["frames"] as? [[String: Any]], frames.count <= 3 else { return nil }
+            var cleanFrames: [[String: Any]] = []
+            for frame in frames {
+                guard let module = frame["module"] as? String, modules.contains(module),
+                      let line = HighwayDiagnosticWebSample.integer(frame["line"], 9_999_999),
+                      let column = HighwayDiagnosticWebSample.integer(frame["column"], 9_999_999) else { return nil }
+                cleanFrames.append(["module": module,"line": line,"column": column])
+            }
+            clean.append(["category": category,"type": type,"frames": cleanFrames])
+        }
+        return ["consoleHookInstalled": hook,"consoleHookActiveAtStop": hookAtStop,"consoleErrors": count,"contextCreationErrors": creations,"contextLosses": losses,"recent": clean]
+    }
+
     private func sample() {
-        guard !evaluating, samples < 90, let webView = webView else {
+        guard samples < 90, let webView = webView else {
             if samples >= 90 { pollTimer?.invalidate(); pollTimer = nil }
             return
         }
-        evaluating = true
-        samples += 1
-        webView.evaluateJavaScript(Self.readState) { [weak self] value, error in
-            guard let self = self else { return }
-            self.evaluating = false
+        let sampleNumber = samples + 1
+        let admitted = evaluateWrapperProbe(Self.readState, owner: .smoke) { [weak self] value, error, current in
+            guard let self = self, current else { return }
             var page: [String: Any] = [:]
             if let raw = value as? String, let data = raw.data(using: .utf8),
                data.count <= 64 * 1024,
                let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 page = object
             } else if let error = error {
-                page["evaluationError"] = String(error.localizedDescription.prefix(240))
+                let e = error as NSError
+                page["evaluationError"] = e.domain == WKError.errorDomain ? "webkit" : e.domain == NSURLErrorDomain ? "network" : "other"
             }
+            if let evidence = self.boundedStartupEvidence(page["startupEvidence"]) { page["startupEvidence"] = evidence }
+            else { page.removeValue(forKey: "startupEvidence") }
             func insets(_ i: UIEdgeInsets) -> [String: Double] {
                 ["top": Double(i.top), "right": Double(i.right), "bottom": Double(i.bottom), "left": Double(i.left)]
             }
@@ -142,7 +175,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
                 "safeInsets": insets(webView.safeAreaInsets),
                 "windowInsets": insets(self.view.window?.safeAreaInsets ?? .zero)
             ]
-            let receipt: [String: Any] = ["samples": self.samples, "seconds": ProcessInfo.processInfo.systemUptime - self.began,
+            let receipt: [String: Any] = ["samples": sampleNumber, "seconds": ProcessInfo.processInfo.systemUptime - self.began,
                                          "native": native, "page": page]
             guard let bytes = try? JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys]),
                   let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
@@ -152,8 +185,18 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try bytes.write(to: folder.appendingPathComponent("HighwayWrapperSmoke.json"), options: .atomic)
             }
-            catch { NSLog("Highway simulator witness write: %@", error.localizedDescription) }
+            catch { NSLog("Highway simulator witness write failed") }
+            // Only after the actual game has produced its real ready report
+            // do we sample the identical production projection. It uses the
+            // shared WebKit lane, not a second concurrent startup timer. The
+            // original smoke keeps polling for capture readiness.
+            if let report = page["report"] as? [String: Any],
+               report["phase"] as? String == "menu", report["lost"] as? Bool == false,
+               let draws = report["draws"] as? NSNumber, draws.doubleValue > 0 {
+                self.requestWebDiagnosticSample()
+            }
         }
+        if admitted { samples = sampleNumber }
     }
 }
 #endif
