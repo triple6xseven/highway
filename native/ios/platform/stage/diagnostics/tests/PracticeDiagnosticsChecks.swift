@@ -131,9 +131,50 @@ enum PracticeDiagnosticsChecks {
         let exported=try String(contentsOf:share,encoding:.utf8)
         try require(rows.count==1 && rows[0].sourceRevision==physics && !exported.contains("PRIVATE-FILE-PATH"),
                     "corrupt private file must not be forwarded")
+        // Genuine typed archive exports owned by separate controller tokens.
+        // A retired completion must not delete or overwrite another receipt.
+        let oldOwner=UUID(),newOwner=UUID()
+        let oldFile=NativePracticeExportFile(root:root,owner:oldOwner),newFile=NativePracticeExportFile(root:root,owner:newOwner)
+        try require(oldFile.directory != newFile.directory && oldFile.file != newFile.file &&
+                    oldFile.file.lastPathComponent==newFile.file.lastPathComponent,"distinct owner paths, same public filename")
+        for lease in [oldFile,newFile] {
+            try FileManager.default.createDirectory(at:lease.directory,withIntermediateDirectories:false)
+            let reports=try export(second,lease.file)
+            try require(reports.count==1 && reports[0].stopped,"actual typed JSON exported to owner path")
+        }
+        try require(oldFile.cleanupDirectory(current:newOwner,closing:false,confirmed:true)==nil &&
+                    oldFile.cleanupDirectory(current:oldOwner,closing:true,confirmed:true)==nil &&
+                    newFile.cleanupDirectory(current:newOwner,closing:false,confirmed:false)==nil,
+                    "stale/closing/unconfirmed completion cannot delete any export")
+        try require(FileManager.default.fileExists(atPath:oldFile.file.path) && FileManager.default.fileExists(atPath:newFile.file.path),"both independently owned JSON files retained")
+        let cleanup=newFile.cleanupDirectory(current:newOwner,closing:false,confirmed:true)!
+        try FileManager.default.removeItem(at:cleanup)
+        try require(FileManager.default.fileExists(atPath:oldFile.file.path) && !FileManager.default.fileExists(atPath:newFile.file.path),"confirmed completion deletes only its own export")
+    }
+    static func sharePresentation()throws {
+        // Previously a nil presentedViewController could submit during the
+        // automatic alert dismissal or while its SwiftUI child was detached.
+        let q=NativePracticeShareGate.self
+        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:true,transitioning:true,modal:.none) == .wait,"nil modal during dismissal is not stable")
+        try require(q.admit(now:1,deadline:20,closing:false,attached:false,foreground:true,transitioning:false,modal:.none) == .wait,"detached presenter cannot present")
+        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:false,transitioning:false,modal:.none) == .wait,"inactive scene cannot present")
+        try require(q.admit(now:1,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.originatingAlert) == .wait,"origin alert must dismiss")
+        try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .present,"stable original window admits sharing")
+        try require(q.admit(now:2,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.unrelated) == .fail,"never dismiss unrelated modal")
+        try require(q.admit(now:20,deadline:20,closing:false,attached:true,foreground:true,transitioning:false,modal:.none) == .fail,"finite export deadline")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:false,attached:true,visible:true,stable:true),"completion without actual controller not a witness")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:false,visible:true,stable:true),"unattached activity UI not a witness")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:false,stable:true),"hidden activity UI not a witness")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:false,identity:true,attached:true,visible:true,stable:true),"attempt alone not a witness")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:false),"unsettled activity UI not a witness")
+        let old=UUID(),new=UUID()
+        try require(!q.owns(old,current:new,closing:false) && !q.owns(old,current:old,closing:true) && !q.owns(old,current:nil,closing:false),"retired callback cannot act on new/closing/no owner")
+        try require(!q.confirmed(ownerCurrent:false,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:true),"retired owner cannot confirm otherwise visible modal")
+        try require(!q.confirmed(ownerCurrent:true,hostOwned:false,completed:true,identity:true,attached:true,visible:true,stable:true),"detached original presenter cannot confirm modal")
+        try require(q.confirmed(ownerCurrent:true,hostOwned:true,completed:true,identity:true,attached:true,visible:true,stable:true),"actual attached activity confirmation")
     }
     static func main()throws {
-        try cadence();try provenanceAndResources();try bounds();try persistence()
-        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export")
+        try cadence();try provenanceAndResources();try bounds();try persistence();try sharePresentation()
+        print("PASS native stage diagnostics: cadence/lifecycle + input/provenance + resource/bounds + atomic local checkpoint/reopen/export + bounded actual share admission")
     }
 }
