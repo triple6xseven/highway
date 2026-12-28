@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <!-- Native app counterpart to public/icon.svg: the same road-and-sunset
+       motif, with a colder night palette and a deliberately large N badge. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#0c1033"/><stop offset=".61" stop-color="#271550"/><stop offset="1" stop-color="#090d29"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffd5ab"/><stop offset=".47" stop-color="#f578aa"/><stop offset="1" stop-color="#b736e4"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#17173b"/><stop offset="1" stop-color="#060a22"/>
+    </linearGradient>
+    <clipPath id="sunBars"><path d="M0 0H512V191H0ZM0 202H512V222H0ZM0 234H512V254H0ZM0 267H512V282H0ZM0 295H512V306H0Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- A crisp large horizon, with subdued violet echo instead of tiny detail. -->
+  <circle cx="256" cy="189" r="153" fill="none" stroke="#5d367d" stroke-width="2.5"/>
+  <circle cx="256" cy="189" r="140" fill="url(#sun)" clip-path="url(#sunBars)"/>
+  <path fill="#1f1b45" d="M0 309L98 269l64 29 54 -16 47 15 71 -28 66 28 112 -14v229H0Z"/>
+  <path fill="#100c2d" d="M0 379l208-62h96l208 62v133H0Z"/>
+  <path fill="url(#road)" d="M0 474l231-158h50l231 158v38H0Z"/>
+  <path fill="#493c89" d="M0 454l220-138h13L24 512H0ZM512 454L292 316h-13l209 196h24Z"/>
+  <path fill="#60ffec" d="M0 486l231-170h8L20 512H0ZM512 486L281 316h-8l219 196h20Z"/>
+  <path fill="#f2f6ff" d="M254 324h4l2 27h-8Zm-3 47h10l4 44h-18Zm-9 78h28l6 63h-40Z"/>
+  <!-- Large optical device badge; no font dependency, no translucent pixels. -->
+  <rect x="350" y="61" width="109" height="109" rx="25" fill="#10183d" stroke="#60ffec" stroke-width="5"/>
+  <path d="M380 140V90l49 50V90" fill="none" stroke="#f2f6ff" stroke-width="10.5" stroke-linecap="square" stroke-linejoin="bevel"/>
+</svg>
