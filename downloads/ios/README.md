@@ -4,6 +4,8 @@ These are unsigned arm64 device IPA packages (iOS 16+). Sign using your own
 authorized iOS development/sideloading setup, not an App Store distribution.
 Neither file contains the owner's signing credentials.
 
+[**Latest qualified Native Lab IPA**](Highway-Native-Lab-ZXC-latest-unsigned.ipa) is a moving alias of the latest verified recorded or interactive test build listed below. Use the versioned filename and checksum if you need immutable bytes.
+
 | File | Source and status |
 | --- | --- |
 | [Highway Afterglow — bundled web app](Highway-Afterglow-WKWebView-2bb35b1-unsigned.ipa) | Web source `2bb35b1ea71b80acae63d5effbf8e616adc08274`; Capacitor/WKWebView wrapper `70a6e96d2721ba3260edbbb11438ce9dd820987c`; owner confirmed physical iPhone launch. This is the existing full web game packaged locally, not the native Metal engine. |
