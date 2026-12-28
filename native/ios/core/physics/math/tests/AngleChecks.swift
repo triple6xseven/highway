@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /// Standalone native bit gate for the unlinked, pinned V8 angle proposal.
 /// This is deliberately separate from cumulative solver parity. A platform
@@ -8,7 +13,8 @@ import Foundation
 enum AngleChecks {
     struct Failure: Error, CustomStringConvertible {
         let description: String
-        init(_ text: String) { description = text }
+        let code: Int32
+        init(_ text: String, code: Int32 = 2) { description = text; self.code = code }
     }
     struct Header: Decodable {
         let node, v8, sourceRevision: String
@@ -26,7 +32,42 @@ enum AngleChecks {
         guard let bits = UInt64(expected, radix: 16) else { return false }
         return value.bitPattern == bits
     }
-    static func main() throws {
+    // Explicit FileHandle writes survive a failing gate on a CI pipe. In
+    // particular, Swift's top-level fatal error discarded the buffered
+    // print diagnostics in the first failed native run.
+    static func report(_ line: String) {
+        FileHandle.standardError.write(Data((line + "\n").utf8))
+    }
+    static func hex(_ x: Double) -> String {
+        let s = String(x.bitPattern, radix: 16)
+        return String(repeating: "0", count: max(0, 16 - s.count)) + s
+    }
+    static func classification(_ x: Double) -> String {
+        let sign = x.sign == .minus ? "-" : "+"
+        if x.isNaN { return "nan" }
+        if x.isInfinite { return sign + "inf" }
+        if x == 0 { return sign + "zero" }
+        if x.isSubnormal { return sign + "subnormal" }
+        return sign + "normal"
+    }
+    static func gap(_ actual: Double, _ expected: Substring) -> String {
+        guard let bits = UInt64(expected, radix: 16) else { return "NaN-class" }
+        let target = Double(bitPattern: bits)
+        guard actual.isFinite, target.isFinite, actual.sign == target.sign else { return "class/sign" }
+        let a = actual.bitPattern
+        return String(a >= bits ? a - bits : bits - a)
+    }
+    static func main() {
+        do { try run() }
+        catch let failure as Failure {
+            report("ANGLE GATE FAILED: \(failure.description)")
+            exit(failure.code)
+        } catch {
+            report("ANGLE GATE ERROR: \(error)")
+            exit(2)
+        }
+    }
+    static func run() throws {
         try require(CommandLine.arguments.count == 2, "usage: angle-checks angles.tsv")
         let url = URL(fileURLWithPath: CommandLine.arguments[1])
         let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? -1
@@ -43,6 +84,8 @@ enum AngleChecks {
                     "angle vector identity/coverage")
         var counters: [String: Counts] = [:], sites: [String: Int] = [:]
         var total = Counts(), witness = false, details: [String] = []
+        var firstByGroup: [String: String] = [:], mismatchClasses: [String: Int] = [:]
+        var mismatchOperations: [String: Int] = [:]
         for (i,line) in lines.dropFirst().enumerated() {
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
             guard fields.count == 5, let aBits = UInt64(fields[2], radix: 16),
@@ -63,7 +106,7 @@ enum AngleChecks {
                 try require(aBits == 0x3f6500be016eb68c && bBits == 0x401a45dab1d65c8e &&
                             expected == "3f3994cca08d1e21", "exact command133 witness identity")
                 witness = true
-                print("command133 actual=\(String(actual.bitPattern, radix:16)) platform=\(String(platform.bitPattern, radix:16)) expected=\(expected)")
+                report("command133 actual=\(hex(actual)) platform=\(hex(platform)) ratio=\(hex(ratio)) expected=\(expected)")
             }
             let bad = exact(actual, expected) ? 0 : 1
             let systemBad = exact(platform, expected) ? 0 : 1
@@ -72,18 +115,37 @@ enum AngleChecks {
             c.rows += 1; c.candidateMismatches += bad; c.platformMismatches += systemBad; c.ratioMismatches += ratioBad
             counters[group] = c
             total.rows += 1; total.candidateMismatches += bad; total.platformMismatches += systemBad; total.ratioMismatches += ratioBad
-            if bad > 0 && details.count < 8 {
-                details.append("\(op) \(group) a=\(fields[2]) b=\(fields[3]) expected=\(expected) actual=\(String(actual.bitPattern, radix: 16))")
+            if bad > 0 {
+                let expectedClass = expected == "nan" ? "nan" : classification(Double(bitPattern: UInt64(expected, radix: 16)!))
+                let cls = "\(op):\(classification(a))/\(classification(b))->\(expectedClass)/\(classification(actual))"
+                mismatchClasses[cls, default: 0] += 1
+                mismatchOperations[String(op), default: 0] += 1
+                // For an admitted ordinary atan2 branch, these expose the
+                // independently rounded division and unary kernel result.
+                // They are diagnostics, not alternate accepted answers.
+                let unaryArg = op == "A" ? a : abs(a / b)
+                let unary = PinnedV8Angles.atan(unaryArg)
+                let detail = "row=\(i + 1) op=\(op) group=\(group) a=\(fields[2]) b=\(fields[3]) expected=\(expected) actual=\(hex(actual)) platform=\(hex(platform)) atanRatio=\(hex(ratio)) unaryArg=\(hex(unaryArg)) pinnedUnary=\(hex(unary)) class=\(cls) bitGap=\(gap(actual,expected))"
+                if details.count < 16 { details.append(detail) }
+                if firstByGroup[group] == nil { firstByGroup[group] = detail; report("FIRST MISMATCH \(detail)") }
             }
         }
         try require(witness && sites == header.sites && sites.values.reduce(0,+) == header.sourceCalls && total.rows == header.rows,
                     "missing exact source sites/witness")
         for key in counters.keys.sorted() {
             let c = counters[key, default: Counts()]
-            print("\(key): rows=\(c.rows), candidate=\(c.candidateMismatches), platform=\(c.platformMismatches), atan-ratio=\(c.ratioMismatches)")
+            report("\(key): rows=\(c.rows), candidate=\(c.candidateMismatches), platform=\(c.platformMismatches), atan-ratio=\(c.ratioMismatches)")
         }
-        for detail in details { print("MISMATCH \(detail)") }
-        try require(total.candidateMismatches == 0, "native pinned angle bit mismatches: \(total.candidateMismatches)")
-        print("PASS \(total.rows) exact V8 angles; platform differences \(total.platformMismatches), atan-ratio differences \(total.ratioMismatches)")
+        for key in mismatchOperations.keys.sorted() { report("MISMATCH OP \(key): \(mismatchOperations[key]!)") }
+        for key in mismatchClasses.keys.sorted() { report("MISMATCH CLASS \(key): \(mismatchClasses[key]!)") }
+        for detail in details { report("MISMATCH \(detail)") }
+        report("TOTAL rows=\(total.rows) candidate=\(total.candidateMismatches) platform=\(total.platformMismatches) atan-ratio=\(total.ratioMismatches)")
+        // Nonzero is still failure. Code 3 distinguishes a completed exact
+        // bit mismatch from malformed/absent data and tool errors; only a
+        // completed mismatch merits the diagnostic second compiler mode.
+        guard total.candidateMismatches == 0 else {
+            throw Failure("native pinned angle bit mismatches: \(total.candidateMismatches)", code: 3)
+        }
+        report("PASS \(total.rows) exact V8 angles; platform differences \(total.platformMismatches), atan-ratio differences \(total.ratioMismatches)")
     }
 }

@@ -130,11 +130,59 @@ TSV SHA-256 is `f400f695e579fdfc23e7bd4a9ce63d47b0c008677916a8980956d8f806fc691f
 
 The actual Swift host checks require **all** bit results, NaN classes and
 source counts to match, separately report platform libm and ratio baseline
-differences, and verify the exact command133 witness. Swift/Xcode are
-unavailable in this Linux environment; this candidate is source-level
-only until the Mac bit gate passes. No native solver compilation, coupled
-trajectory, app activation or physical device evidence is established by
-this patch.
+differences, and verify the exact command133 witness. The first actual Mac
+arm64 optimized run (workflow `52207849291`, job `161444434818`, checkout
+`80aa7986a1cc6ef0c9c0030336f7a39ba16864c7`) compiled and generated the exact
+338,234-row/35,176-source-call coverage, but **failed with 231 bit
+mismatches**. An uncaught Swift top-level error discarded its stdout pipe
+buffer, so the exact mismatch rows/class/site distribution were not
+available in the log. This is a real native negative result; the module
+is unqualified. Swift/Xcode remain unavailable on the Linux development
+host. No native coupled trajectory, app activation or device evidence is
+established by this patch.
+
+### Failure localization (diagnostic-only, no math change)
+
+- A separate operation-order transcription of the Swift module using
+  binary64 Python and the *actual constants parsed from the Swift file*
+  matches all 338,234 Linux V8 rows. That rules out a straightforward
+  arithmetic/constant transcription mismatch in this model, not an actual
+  Swift/ARM compiler issue. The exact upstream C++ with forced GCC
+  `-ffp-contract=fast -mfma` instead of `-ffp-contract=off` differs at 115
+  rows (including 73 moderate pairs), demonstrating that contraction can
+  create this class of error. **It does not identify the Mac cause**; its
+  mismatch count differs and its compiler/architecture is different.
+- The generator now reports a stable fixed-synthetic diagnostic separately
+  from actual source trajectories. Linux x64 had 303,058 synthetic rows,
+  302,735 with finite operands. SHA-256 of those finite inputs
+  `4e91d134d732dfef888b85f398ce2a3e5856aab24f25e576c459c2d7a2f9124e`
+  and finite-operand result rows
+  `88e05d960b9ada430e8a3f5226669622ffa97f8c8dd1fa55bc17bf0376633aeb`.
+  The diagnostic also prints three exact known contraction-sensitive input
+  pairs and the actual V8 bits, alongside the strict/contracted Linux
+  source results. Equal finite inputs but different actual result digest
+  would show that the V8 oracle itself has architecture-specific angle
+  results (not just changed source trajectory inputs/NaN payloads).
+  The normal TSV header/rows/expected results are unchanged.
+- Every mismatch site's first witness and the first 16 mismatches overall
+  are written directly to stderr via `FileHandle`, with exact a/b/expected,
+  candidate, platform, ratio, unary-kernel and reduction operand bits,
+  class/sign and finite same-sign bit distance. Group, operation, class,
+  total counts and command133 are likewise unbuffered. Error exit 3 means
+  a completed bit mismatch; malformed inputs/tool errors use exit 2.
+- Only if the required optimized exact gate actually completes and fails
+  with code 3, the script builds **the same unchanged module** with
+  `-Onone` and runs it against **the same vector file**. This diagnoses an
+  optimization-specific native difference without regenerating the oracle
+  or weakening the acceptance criterion. Even a debug PASS leaves the
+  required optimized run failed. A mock shell fixture independently
+  checked optimized 0/2/3 propagation and debug-only-on-3 behaviour.
+- Separate scope: no candidate arithmetic, solver site, source pin, test
+  count, bit acceptance or application/workflow was modified by these
+  diagnostics. Read the actual Mac unbuffered witness/digests before
+  deciding whether the issue is intermediate rounding, V8's native build,
+  Swift optimization, or another cause. Do not select fused operations
+  merely because a single synthetic sentinel happens to match.
 
 ## Minimal proposed next experiment (integrator-owned)
 

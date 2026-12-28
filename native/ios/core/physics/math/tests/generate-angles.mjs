@@ -3,6 +3,7 @@
 // observer did not change its physical/judge state. No production edits.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {mkdtemp,readFile,rm,writeFile,stat} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -73,6 +74,34 @@ const wx=fromBits(0x401a45dab1d65c8en),wy=fromBits(0x3f6500be016eb68cn)
 assert.equal(hex(origAtan2(wy,wx)),'3f3994cca08d1e21')
 assert.equal(hex(origAtan(wy/wx)),'3f3994cca08d1e21')
 B('command133',wy,wx);A('command133',wy/wx)
+// Fixed synthetic rows identify V8's actual architecture-dependent math
+// independently of source trajectories (sin/cos can also differ). Record,
+// don't assert, the digest: a different Mac value is diagnostic evidence.
+const syntheticRows=rows.length
+const syntheticSHA256=createHash('sha256').update(rows.join('')).digest('hex')
+// NaN bit payloads are not promised by JS (even when reading input bits).
+// Hash fixed *finite* operands separately and then their finite-result rows,
+// so a NaN quieting/payload difference can't masquerade as arithmetic drift.
+let finiteSyntheticRows=0
+const syntheticFiniteInputs=createHash('sha256'),syntheticFiniteResults=createHash('sha256')
+const finiteBits=text=>(BigInt('0x'+text)&0x7ff0000000000000n)!==0x7ff0000000000000n
+for(const row of rows){
+  const fields=row.trimEnd().split('\t')
+  if(finiteBits(fields[2])&&finiteBits(fields[3])){
+    finiteSyntheticRows++;syntheticFiniteInputs.update(fields.slice(0,4).join('\t')+'\n');syntheticFiniteResults.update(row)
+  }
+}
+const syntheticFiniteInputsSHA256=syntheticFiniteInputs.digest('hex'),syntheticFiniteResultsSHA256=syntheticFiniteResults.digest('hex')
+// These inputs were observed to differ under explicit C++ -ffp-contract=fast
+// -mfma versus strict upstream source on Linux. They already exist in the
+// unchanged corpus; print the actual V8 bits as cross-platform sentinels.
+const contractionSentinels=[
+  {op:'B',a:'c03349fd74afe4b8',b:'4058433d3b56f38e',separate:'bfc91ceeed1de547',fused:'bfc91ceeed1de548'},
+  {op:'B',a:'40432f4e2982a6ac',b:'4057ce78d8e6f298',separate:'3fd883931a133327',fused:'3fd883931a133326'},
+  {op:'A',a:'3fd8f394d0483860',b:'0000000000000000',separate:'3fd7ca9948890653',fused:'3fd7ca9948890652'}
+].map(s=>({...s,actual:hex(s.op==='A'?origAtan(fromBits(BigInt('0x'+s.a))):origAtan2(fromBits(BigInt('0x'+s.a)),fromBits(BigInt('0x'+s.b))))}))
+console.error(JSON.stringify({diagnostic:'fixed-synthetic-v8-bits',arch:process.arch,platform:process.platform,
+  syntheticRows,syntheticSHA256,finiteSyntheticRows,syntheticFiniteInputsSHA256,syntheticFiniteResultsSHA256,contractionSentinels}))
 const dir=await mkdtemp(join(tmpdir(),'grounded-angle-oracle-'))
 let commandCount=0,sourceCalls=0
 try{
