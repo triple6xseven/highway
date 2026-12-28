@@ -26,8 +26,27 @@ def classify(witness, build):
     def result(state, detail, **extra):
         return {'state': state, 'detail': detail, 'samples': witness.get('samples'), 'seconds': witness.get('seconds'),
                 'assets': {name: row.get('state') for name, row in assets.items()}, **extra}
-    if page.get('originMismatch') or page.get('origin') not in {None, 'capacitor://localhost'}:
-        return result('wrong-origin', 'Unexpected WebView start origin')
+    # New simulator receipts require an actually completed local native
+    # navigation before even evaluating JavaScript. Never classify initial
+    # about:blank as external; never admit it to a ready state either.
+    navigation = witness.get('navigation') or {}
+    admission = navigation.get('admission')
+    if admission == 'wrong-origin' or page.get('originMismatch') or page.get('origin') not in {None, 'capacitor://localhost'}:
+        return result('wrong-origin', 'Unexpected actual WebView origin after native navigation admission', navigation=navigation)
+    if admission == 'navigation-failed' or (type(navigation.get('failures')) is int and navigation['failures'] > 0):
+        return result('startup-failure', 'Native WebView navigation failed', navigation=navigation)
+    if admission != 'evaluate':
+        return result('pending', 'Waiting for completed native local navigation', navigation=navigation,
+                      originState=page.get('originState'), nativePolls=witness.get('nativePolls'))
+    if navigation.get('phase') != 'localFinished' or navigation.get('origin') != 'local' or not all(
+            type(navigation.get(k)) is int and navigation[k] > 0 for k in ('localPolicies', 'starts', 'localFinishes')) or not all(
+            navigation.get(k) is True for k in ('controllerDidLoad', 'bridgeReady', 'webViewPresent', 'observerInstalled')):
+        return result('wrong-origin', 'Inconsistent completed local navigation receipt', navigation=navigation)
+    if page.get('originState') == 'initial-blank':
+        return result('wrong-origin', 'Blank JavaScript document after completed native local navigation', navigation=navigation)
+    if page.get('originState') != 'local-document' or page.get('origin') != 'capacitor://localhost':
+        return result('pending', 'Waiting for local JavaScript document witness', navigation=navigation,
+                      originState=page.get('originState'), evaluationError=page.get('evaluationError'))
     if failures:
         return result('resource-failure', 'Exact local game resource failed load/decode', failedAssets=failures)
     if page.get('label') == 'Reload':

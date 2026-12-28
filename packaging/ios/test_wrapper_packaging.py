@@ -33,6 +33,14 @@ class WrapperPackagingTests(unittest.TestCase):
         self.assertNotIn('/* HIGHWAY_SMOKE_STARTUP_EVIDENCE */',generated)
         self.assertLess(generated.index('#if DEBUG && targetEnvironment(simulator)',generated.index('class HighwayDiagnosticController')), generated.index('const evidence = state.startupEvidence'))
 
+    def test_native_navigation_admission_precedes_smoke_probe(self):
+        generated=patch_scene(SCENE, WRAPPER)
+        self.assertIn('guard navigationAdmission == .evaluate else',generated)
+        self.assertIn('guard self.navigationAdmission == .evaluate else',generated)
+        self.assertIn('"navigation": navigationReceipt',generated)
+        self.assertIn("originState:'initial-blank'",generated)
+        self.assertIn("originMismatch:true,originState:'foreign-document'",generated)
+
     def test_navigation_changed_dependency_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)/'node_modules/@capacitor/ios/Capacitor/Capacitor';root.mkdir(parents=True)

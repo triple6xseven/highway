@@ -7,6 +7,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
     private var pollTimer: Timer?
     override var automaticWebDiagnosticSamples: Bool { false }
     private var samples = 0
+    private var nativePolls = 0
     private let began = ProcessInfo.processInfo.systemUptime
 
     override func capacitorDidLoad() {
@@ -15,7 +16,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
         // input, storage, network service requests or game mutation.
         let source = #"""
         (() => {
-          if (location.protocol !== 'capacitor:' || location.host !== 'localhost') return;
+          if (location.protocol !== 'capacitor:' || location.host !== 'localhost' || location.port || location.username || location.password) return;
           const state = {errors: [], assets: {}, gpuAfterFailure: null};
           window.__highwayWrapperSmoke = state;
           /* HIGHWAY_SMOKE_STARTUP_EVIDENCE */
@@ -72,7 +73,13 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
 
     private static let readState = #"""
     (() => {
-      if (location.protocol !== 'capacitor:' || location.host !== 'localhost') return JSON.stringify({originMismatch:true});
+      // about:blank is only a pending initial document; the native receipt
+      // determines whether a completed local navigation unexpectedly became
+      // blank. Never send a URL or treat a foreign origin as pending.
+      if (location.protocol === 'about:' && location.pathname === 'blank' && !location.search && !location.hash)
+        return JSON.stringify({originState:'initial-blank'});
+      if (location.protocol !== 'capacitor:' || location.host !== 'localhost' || location.port || location.username || location.password)
+        return JSON.stringify({originMismatch:true,originState:'foreign-document'});
       const state = window.__highwayWrapperSmoke || {assets:{},errors:[]};
       const get = id=>document.getElementById(id);
       const notice = get('notice'), event = get('events'), canvas = get('canvas');
@@ -103,7 +110,7 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
       const rect = element => {const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};};
       const headers = Array.from(document.querySelectorAll('#menu>header>button')).filter(e=>!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>({id:e.id,...rect(e)}));
       const cards = ['arcade','city','downhill'].map(id=>({id,background:getComputedStyle(get(id),'::before').backgroundImage,disabled:get(id).disabled}));
-      return JSON.stringify({origin:location.protocol+'//'+location.host,readyState:document.readyState,hidden:document.hidden,
+      return JSON.stringify({origin:'capacitor://localhost',originState:'local-document',readyState:document.readyState,hidden:document.hidden,
         standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,
         installed:document.documentElement.classList.contains('installed'),edgePhone:document.documentElement.classList.contains('edgePhone'),
         viewport:{width:innerWidth,height:innerHeight,scale:visualViewport?.scale||1,dpr:devicePixelRatio},cssInsets:insets,
@@ -144,14 +151,52 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
         return ["consoleHookInstalled": hook,"consoleHookActiveAtStop": hookAtStop,"consoleErrors": count,"contextCreationErrors": creations,"contextLosses": losses,"recent": clean]
     }
 
+    private func writeWitness(_ raw: [String: Any], sampleNumber: Int) {
+        var page = raw
+        if let evidence = boundedStartupEvidence(page["startupEvidence"]) { page["startupEvidence"] = evidence }
+        else { page.removeValue(forKey: "startupEvidence") }
+        func insets(_ i: UIEdgeInsets) -> [String: Double] {
+            ["top": Double(i.top), "right": Double(i.right), "bottom": Double(i.bottom), "left": Double(i.left)]
+        }
+        let scene = view.window?.windowScene
+        let native: [String: Any] = [
+            "width": Double(webView?.bounds.width ?? 0), "height": Double(webView?.bounds.height ?? 0),
+            "landscape": scene?.interfaceOrientation.isLandscape ?? false,
+            "statusHidden": scene?.statusBarManager?.isStatusBarHidden ?? false,
+            "prefersStatusHidden": prefersStatusBarHidden,
+            "safeInsets": insets(webView?.safeAreaInsets ?? .zero),
+            "windowInsets": insets(view.window?.safeAreaInsets ?? .zero)
+        ]
+        let receipt: [String: Any] = ["samples": sampleNumber, "nativePolls": nativePolls,
+                                     "seconds": ProcessInfo.processInfo.systemUptime - began,
+                                     "native": native, "navigation": navigationReceipt, "page": page]
+        guard let bytes = try? JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys]),
+              let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try bytes.write(to: folder.appendingPathComponent("HighwayWrapperSmoke.json"), options: .atomic)
+        } catch { NSLog("Highway simulator witness write failed") }
+    }
+
     private func sample() {
-        guard samples < 90, let webView = webView else {
-            if samples >= 90 { pollTimer?.invalidate(); pollTimer = nil }
+        guard nativePolls < 90 else { pollTimer?.invalidate(); pollTimer = nil; return }
+        nativePolls += 1
+        // The simulator can spend several minutes starting its system app;
+        // never enqueue JS on its initial blank document. Native observations
+        // still produce a pending/failure witness inside the existing timeout.
+        guard navigationAdmission == .evaluate else {
+            writeWitness(["originState":"waiting-native-navigation"], sampleNumber: samples)
             return
         }
         let sampleNumber = samples + 1
         let admitted = evaluateWrapperProbe(Self.readState, owner: .smoke) { [weak self] value, error, current in
             guard let self = self, current else { return }
+            // Recheck the native document after the asynchronous IPC returns.
+            // A superseded or still blank page never reaches readiness.
+            guard self.navigationAdmission == .evaluate else {
+                self.writeWitness(["originState":"waiting-native-navigation"], sampleNumber: sampleNumber)
+                return
+            }
             var page: [String: Any] = [:]
             if let raw = value as? String, let data = raw.data(using: .utf8),
                data.count <= 64 * 1024,
@@ -161,36 +206,9 @@ final class HighwaySimulatorSmokeController: HighwayDiagnosticController {
                 let e = error as NSError
                 page["evaluationError"] = e.domain == WKError.errorDomain ? "webkit" : e.domain == NSURLErrorDomain ? "network" : "other"
             }
-            if let evidence = self.boundedStartupEvidence(page["startupEvidence"]) { page["startupEvidence"] = evidence }
-            else { page.removeValue(forKey: "startupEvidence") }
-            func insets(_ i: UIEdgeInsets) -> [String: Double] {
-                ["top": Double(i.top), "right": Double(i.right), "bottom": Double(i.bottom), "left": Double(i.left)]
-            }
-            let scene = self.view.window?.windowScene
-            let native: [String: Any] = [
-                "width": Double(webView.bounds.width), "height": Double(webView.bounds.height),
-                "landscape": scene?.interfaceOrientation.isLandscape ?? false,
-                "statusHidden": scene?.statusBarManager?.isStatusBarHidden ?? false,
-                "prefersStatusHidden": self.prefersStatusBarHidden,
-                "safeInsets": insets(webView.safeAreaInsets),
-                "windowInsets": insets(self.view.window?.safeAreaInsets ?? .zero)
-            ]
-            let receipt: [String: Any] = ["samples": sampleNumber, "seconds": ProcessInfo.processInfo.systemUptime - self.began,
-                                         "native": native, "page": page]
-            guard let bytes = try? JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys]),
-                  let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
-            // Atomic, bounded single local file harvested from the simulator's
-            // sandbox. No upload, credentials, personal records or release code.
-            do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try bytes.write(to: folder.appendingPathComponent("HighwayWrapperSmoke.json"), options: .atomic)
-            }
-            catch { NSLog("Highway simulator witness write failed") }
-            // Only after the actual game has produced its real ready report
-            // do we sample the identical production projection. It uses the
-            // shared WebKit lane, not a second concurrent startup timer. The
-            // original smoke keeps polling for capture readiness.
-            if let report = page["report"] as? [String: Any],
+            self.writeWitness(page, sampleNumber: sampleNumber)
+            if page["originState"] as? String == "local-document",
+               let report = page["report"] as? [String: Any],
                report["phase"] as? String == "menu", report["lost"] as? Bool == false,
                let draws = report["draws"] as? NSNumber, draws.doubleValue > 0 {
                 self.requestWebDiagnosticSample()

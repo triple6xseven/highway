@@ -21,10 +21,10 @@ def ready():
                for i,name in enumerate(('partyInvite','menuVhs','sound','settings'))]
     # Last button: 855. Right safe boundary is 900-42=858.
     insets = {'top':0,'left':42,'right':42,'bottom':21}
-    return {'native':{'width':900,'height':414,'landscape':True,'statusHidden':True,'prefersStatusHidden':True,
+    return {'navigation':{'phase':'localFinished','origin':'local','admission':'evaluate','localPolicies':1,'starts':1,'localFinishes':1,'controllerDidLoad':True,'bridgeReady':True,'webViewPresent':True,'observerInstalled':True},'native':{'width':900,'height':414,'landscape':True,'statusHidden':True,'prefersStatusHidden':True,
                       'safeInsets':insets,'windowInsets':dict(insets)},
             'samples':7,'seconds':14,
-            'page':{'origin':'capacitor://localhost','hidden':False,'report':{'build':BUILD,'phase':'menu','draws':145,'lost':False,'resolution':[1800,828]},
+            'page':{'origin':'capacitor://localhost','originState':'local-document','hidden':False,'report':{'build':BUILD,'phase':'menu','draws':145,'lost':False,'resolution':[1800,828]},
                     'viewport':{'width':900,'height':414,'scale':1,'dpr':3},'assets':assets,'eventsDisabled':False,'label':'Events',
                     'cards':[{'id':k,'background':'url("capacitor://localhost/'+v+'")','disabled':False} for k,v in (('arcade','ride-highway.webp'),('city','ride-city.webp'),('downhill','ride-touge.webp'))],
                     'headers':headers,'cssInsets':insets,'standalone':False}}
@@ -87,6 +87,30 @@ class SmokeClassifyTests(unittest.TestCase):
                 doc=ready();mutate(doc);self.assertEqual(classify(doc, BUILD)['state'],expected)
         doc=ready();doc['page']['cssInsets']={'top':0,'right':0,'left':0,'bottom':0};doc['page']['headers'][-1]['right']=880
         self.assertEqual(classify(doc, BUILD)['state'],'unsafe-header')
+
+    def test_initial_blank_pending_and_actual_foreign_or_post_finish_blank_fail(self):
+        doc=ready();doc['page']={'originState':'initial-blank'};doc['navigation']={'phase':'waiting','origin':'blank','admission':'pending','localPolicies':0,'starts':0,'localFinishes':0};doc['samples']=0
+        result=classify(doc,BUILD)
+        self.assertEqual(result['state'],'pending');self.assertEqual(result['navigation']['origin'],'blank')
+        # Even a ready-looking stale report is never admitted before a local completion.
+        ready_page=ready()['page'];doc['page']=ready_page
+        self.assertEqual(classify(doc,BUILD)['state'],'pending')
+        doc=ready();doc['page']={'originState':'initial-blank'}
+        self.assertEqual(classify(doc,BUILD)['state'],'wrong-origin')
+        doc=ready();doc['navigation'].update(origin='foreign',admission='wrong-origin');doc['page']={}
+        self.assertEqual(classify(doc,BUILD)['state'],'wrong-origin')
+        doc=ready();doc['navigation'].update(admission='navigation-failed',phase='failed',errorCategory='webKit',errorCode=2)
+        self.assertEqual(classify(doc,BUILD)['state'],'startup-failure')
+        doc=ready();doc.pop('navigation')
+        self.assertEqual(classify(doc,BUILD)['state'],'pending')
+        doc=ready();doc['navigation']['localFinishes']=0
+        self.assertEqual(classify(doc,BUILD)['state'],'wrong-origin')
+        doc=ready();doc['navigation']['observerInstalled']=False
+        self.assertEqual(classify(doc,BUILD)['state'],'wrong-origin')
+        doc=ready();doc['navigation']['failures']=1
+        self.assertEqual(classify(doc,BUILD)['state'],'startup-failure')
+        doc=ready();doc['page']['originState']='foreign-document';doc['page']['originMismatch']=True
+        self.assertEqual(classify(doc,BUILD)['state'],'wrong-origin')
 
     def test_png_orientation_not_inferred_from_javascript(self):
         with tempfile.TemporaryDirectory() as temp:

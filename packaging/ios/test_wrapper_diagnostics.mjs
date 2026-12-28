@@ -60,3 +60,20 @@ test('unknown exception getters cannot disrupt original console',()=>{
   assert.equal(consoleFixture.error(exotic),123);
   assert.ok(!JSON.stringify(state.startupEvidence).includes('private'));
 });
+
+test('smoke distinguishes initial about:blank from genuine nonlocal documents without raw URL',()=>{
+  const swift=readFileSync(new URL('./SimulatorSmoke.swift',import.meta.url),'utf8');
+  const body=swift.match(/private static let readState = #"""\n([\s\S]*?)\n    """#/)[1];
+  const read=location=>JSON.parse(vm.runInNewContext(body,{location}));
+  assert.deepEqual(read({protocol:'about:',pathname:'blank',search:'',hash:'',host:''}),{originState:'initial-blank'});
+  for(const origin of [
+    {protocol:'https:',host:'localhost'},
+    {protocol:'capacitor:',host:'localhost.evil'},
+    {protocol:'capacitor:',host:'localhost:444',port:'444'},
+    {protocol:'capacitor:',host:'localhost',username:'private'},
+    {protocol:'about:',pathname:'blank',search:'?private',hash:''},
+    {protocol:'about:',pathname:'srcdoc',search:'',hash:''}
+  ]) {
+    const r=read(origin); assert.deepEqual(r,{originMismatch:true,originState:'foreign-document'});assert.ok(!JSON.stringify(r).includes('private'));
+  }
+});

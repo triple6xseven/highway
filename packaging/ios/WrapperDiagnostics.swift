@@ -10,16 +10,16 @@ import WebKit
 // bridge message handling and scroll delegation are never replaced.
 @MainActor private final class HighwayDiagnosticNavigationProxy: NSObject, WKNavigationDelegate {
     private let downstream: WebViewDelegationHandler
-    private let observe: @MainActor (HighwayDiagnosticEventKind, Error?) -> Void
+    private let observe: @MainActor (HighwayDiagnosticEventKind, HighwayWrapperOrigin, Error?) -> Void
 
-    init(downstream: WebViewDelegationHandler, observe: @escaping @MainActor (HighwayDiagnosticEventKind, Error?) -> Void) {
+    init(downstream: WebViewDelegationHandler, observe: @escaping @MainActor (HighwayDiagnosticEventKind, HighwayWrapperOrigin, Error?) -> Void) {
         self.downstream = downstream
         self.observe = observe
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == true { observe(.navigationPolicy, nil) }
+        if navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == true { observe(.navigationPolicy, HighwayWrapperOrigin.classify(navigationAction.request.url), nil) }
         downstream.webView(webView, decidePolicyFor: navigationAction, decisionHandler: decisionHandler)
     }
 
@@ -29,27 +29,27 @@ import WebKit
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        observe(.navigationStart, nil)
+        observe(.navigationStart, HighwayWrapperOrigin.classify(webView.url), nil)
         downstream.webView(webView, didStartProvisionalNavigation: navigation)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        observe(.navigationFinish, nil)
+        observe(.navigationFinish, HighwayWrapperOrigin.classify(webView.url), nil)
         downstream.webView(webView, didFinish: navigation)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        observe(.navigationFailed, error)
+        observe(.navigationFailed, HighwayWrapperOrigin.classify(webView.url), error)
         downstream.webView(webView, didFail: navigation, withError: error)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        observe(.provisionalFailed, error)
+        observe(.provisionalFailed, HighwayWrapperOrigin.classify(webView.url), error)
         downstream.webView(webView, didFailProvisionalNavigation: navigation, withError: error)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        observe(.webProcessTerminated, nil)
+        observe(.webProcessTerminated, HighwayWrapperOrigin.classify(webView.url), nil)
         downstream.webViewWebContentProcessDidTerminate(webView)
     }
 }
@@ -70,6 +70,18 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
     private var requestSerial: UInt64 = 0
     private var pendingRequest: Request?
     private var evaluationLane = HighwayDiagnosticEvaluationLane()
+    private var navigationWitness = HighwayWrapperNavigationWitness()
+    private var controllerDidLoad = false
+    var currentWrapperOrigin: HighwayWrapperOrigin { HighwayWrapperOrigin.classify(webView?.url) }
+    var navigationAdmission: HighwayWrapperNavigationWitness.Admission { navigationWitness.admission(for: currentWrapperOrigin) }
+    var navigationReceipt: [String: Any] {
+        var receipt = navigationWitness.receipt(origin: currentWrapperOrigin, loading: webView?.isLoading ?? false)
+        receipt["controllerDidLoad"] = controllerDidLoad
+        receipt["bridgeReady"] = bridge != nil
+        receipt["webViewPresent"] = webView != nil
+        receipt["observerInstalled"] = navigationProxy != nil && (webView?.navigationDelegate as? HighwayDiagnosticNavigationProxy) === navigationProxy
+        return receipt
+    }
 
     // DEBUG smoke owns the startup probe cadence. Production samples are
     // explicitly requested after a real ready smoke read; Release uses the
@@ -122,8 +134,8 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
         record(.thermal, value: thermalValue, persist: true)
 
         if let downstream = webView.navigationDelegate as? WebViewDelegationHandler {
-            let proxy = HighwayDiagnosticNavigationProxy(downstream: downstream) { [weak self] event, error in
-                self?.navigation(event, error: error)
+            let proxy = HighwayDiagnosticNavigationProxy(downstream: downstream) { [weak self] event, origin, error in
+                self?.navigation(event, origin: origin, error: error)
             }
             navigationProxy = proxy
             webView.navigationDelegate = proxy
@@ -153,6 +165,13 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
         gesture.delaysTouchesEnded = false
         gesture.delegate = self
         view.addGestureRecognizer(gesture)
+    }
+
+    override func viewDidLoad() {
+        // Observe entry to Capacitor's existing loader. Never substitute the
+        // URL, call load again, or alter the original navigation policy.
+        controllerDidLoad = true
+        super.viewDidLoad()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -223,7 +242,9 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
         record(.inactive, persist: true)
     }
 
-    private func navigation(_ event: HighwayDiagnosticEventKind, error: Error?) {
+    private func navigation(_ event: HighwayDiagnosticEventKind, origin: HighwayWrapperOrigin, error: Error?) {
+        let classification = error.map { classify($0) }
+        navigationWitness.observe(event, origin: origin, error: classification)
         switch event {
         case .navigationStart:
             // Reject stale callbacks from previous document generations. Keep
@@ -243,8 +264,7 @@ class HighwayDiagnosticController: CAPBridgeViewController, UIGestureRecognizerD
             lastWebStatus = nil
         default: break
         }
-        if let error = error {
-            let description = classify(error)
+        if let description = classification {
             record(event, value: description.1, error: description.0, persist: true)
         } else { record(event, persist: event != .navigationPolicy) }
     }

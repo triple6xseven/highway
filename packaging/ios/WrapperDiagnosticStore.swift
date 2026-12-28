@@ -219,3 +219,87 @@ struct HighwayDiagnosticEvaluationLane {
 
     mutating func terminatedProcess() { current = nil }
 }
+
+// Native URL evidence is categorical. Never serialize a URL, path, host,
+// credentials, query, or WebKit's localized error. about:blank is not an
+// external document, but only the pre-navigation/recovery blank may wait.
+enum HighwayWrapperOrigin: String {
+    case missing, blank, local, foreign
+
+    static func classify(_ url: URL?) -> Self {
+        guard let url = url else { return .missing }
+        if url.absoluteString == "about:blank" { return .blank }
+        if url.scheme == "capacitor", url.host == "localhost", url.port == nil,
+           url.user == nil, url.password == nil { return .local }
+        return .foreign
+    }
+}
+
+struct HighwayWrapperNavigationWitness {
+    enum Phase: String { case waiting, provisional, localFinished, nonlocalFinished, failed, terminated }
+    enum Admission: String { case pending, evaluate, wrongOrigin = "wrong-origin", navigationFailed = "navigation-failed" }
+    private(set) var phase: Phase = .waiting
+    private(set) var target: HighwayWrapperOrigin = .missing
+    private var hasLocalFinish = false
+    private var recovering = false
+    private(set) var localPolicies = 0
+    private(set) var foreignPolicies = 0
+    private(set) var starts = 0
+    private(set) var localFinishes = 0
+    private(set) var blankFinishes = 0
+    private(set) var failures = 0
+    private(set) var terminations = 0
+    private(set) var errorCategory: HighwayDiagnosticErrorCategory?
+    private(set) var errorCode: Int?
+
+    mutating func observe(_ event: HighwayDiagnosticEventKind, origin: HighwayWrapperOrigin,
+                          error: (HighwayDiagnosticErrorCategory, Int?)? = nil) {
+        func inc(_ n: Int) -> Int { min(65535,n+1) }
+        switch event {
+        case .navigationPolicy:
+            target = origin
+            if origin == .local { localPolicies = inc(localPolicies) }
+            if origin == .foreign { foreignPolicies = inc(foreignPolicies) }
+        case .navigationStart:
+            starts = inc(starts)
+            phase = .provisional
+            errorCategory = nil; errorCode = nil
+        case .navigationFinish:
+            if origin == .local {
+                localFinishes = inc(localFinishes)
+                phase = .localFinished; hasLocalFinish = true; recovering = false
+            } else if origin == .foreign || (hasLocalFinish && !recovering) {
+                phase = .nonlocalFinished
+            } else {
+                // A fresh WKWebView or a recovered content process can finish
+                // its initial blank before the real local request is issued.
+                blankFinishes = inc(blankFinishes)
+                phase = .waiting
+            }
+        case .navigationFailed, .provisionalFailed:
+            phase = .failed; failures = inc(failures)
+            errorCategory = error?.0 ?? .other; errorCode = error?.1
+        case .webProcessTerminated:
+            phase = .terminated; terminations = inc(terminations)
+            recovering = true; target = .missing
+        default: break
+        }
+    }
+
+    func admission(for origin: HighwayWrapperOrigin) -> Admission {
+        if origin == .foreign || phase == .nonlocalFinished { return .wrongOrigin }
+        if phase == .failed { return .navigationFailed }
+        if phase == .localFinished { return origin == .local ? .evaluate : .wrongOrigin }
+        return .pending
+    }
+
+    func receipt(origin: HighwayWrapperOrigin, loading: Bool) -> [String: Any] {
+        var result: [String: Any] = ["phase":phase.rawValue,"origin":origin.rawValue,"target":target.rawValue,
+            "admission":admission(for:origin).rawValue,"loading":loading,"localPolicies":localPolicies,
+            "foreignPolicies":foreignPolicies,"starts":starts,"localFinishes":localFinishes,
+            "blankFinishes":blankFinishes,"failures":failures,"terminations":terminations]
+        if let category = errorCategory { result["errorCategory"] = category.rawValue }
+        if let code = errorCode { result["errorCode"] = code }
+        return result
+    }
+}

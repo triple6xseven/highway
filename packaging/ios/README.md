@@ -137,3 +137,25 @@ workaround that would turn a failed game into a passing smoke. A previously
 failed simulator startup alone does not establish a graphics cause or prove
 that overlapping probes caused it; qualification still requires a genuine
 new successful run.
+
+### Native-first simulator origin admission
+
+A slow simulator boot can leave an initial `about:blank` or missing native
+WebKit URL before Capacitor's local navigation completes. The smoke no longer
+queues WebKit JS against that initial document or labels every blank document
+as an external website. It first emits a bounded native-only waiting receipt
+with fixed origin/target classes, native navigation phase, counters for
+policy/start/local finish/blank finish/failure/termination, whether the actual
+Capacitor loader was entered, bridge/WebView existence, whether the original
+navigation proxy is installed, and WebKit's loading flag. It never writes the
+actual URL or auth/query data. It requires the real installed observer and
+completed *local* original navigation before a JS evaluation; the JS witness
+then independently verifies the same exact local origin. A genuine external
+origin, blank document after completed local navigation, inconsistent local
+completion, or native navigation failure still fails. Initial blank or a
+potential recovery remains pending only within the original CI deadline and
+never constitutes readiness. No additional navigation, reload, runtime flag,
+timeout increase or fallback origin has been added. Only actual evaluation
+admissions count as `samples`; `nativePolls` separately counts observations
+while loading. Successful smoke results and the ordinary device diagnostic
+journal retain their original publication schema.
