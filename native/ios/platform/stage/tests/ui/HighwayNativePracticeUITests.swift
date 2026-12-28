@@ -349,9 +349,10 @@ final class HighwayNativePracticeUITests: XCTestCase {
             let marker="Last verified export \(ordinal): Highway-Native-Logs.json"
             let detail=app.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS %@ OR value CONTAINS %@",marker,marker)).firstMatch
             try require(detail.waitForExistence(timeout:5),"User-visible receipt must describe the actual verified Documents file")
-            let cancel=app.buttons["Cancel"].firstMatch
-            try require(cancel.waitForExistence(timeout:5) && cancel.isHittable,"Actual in-app diagnostics menu dismiss")
-            cancel.tap()
+            let done=app.buttons["Done"].firstMatch
+            try require(done.waitForExistence(timeout:5) && done.isHittable,"Actual visible in-app diagnostics Done action")
+            done.tap()
+            try waitFor("Done dismisses the actual diagnostics receipt menu",timeout:5) { !done.exists && !detail.exists }
             try waitFor("Return to frozen native HUD after viewing receipt") {
                 self.hasReadyAction(logs,"Diagnostics and logs") && self.label(self.mode)==Self.paused
             }
