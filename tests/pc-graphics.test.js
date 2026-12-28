@@ -115,7 +115,7 @@ test('experimental groups persist across PC, stock and custom presets and saniti
   assert.equal(defaults.heatHaze,false);assert.equal(defaults.playerShadow,false);assert.equal(defaults.saturation,undefined)
   assert.equal(normalizeExperimentalGraphics().saturation,undefined)
   assert.equal(normalizeExperimentalGraphics().filmic,undefined)
-  assert.equal(normalizeExperimentalGraphics().fisheye,false)
+  assert.equal(normalizeExperimentalGraphics().fisheye,true)
   assert.equal(normalizeExperimentalGraphics().aberration,false)
 })
 test('experimental select gates are independent and cannot unlock desktop passes on compact',()=>{
@@ -133,7 +133,7 @@ test('experimental select gates are independent and cannot unlock desktop passes
 test('optics persist but retired colour overrides never return',()=>{
   let e=normalizeExperimentalGraphics({filmic:true,saturation:85})
   assert.equal(e.filmic,undefined);assert.equal(e.saturation,undefined)
-  assert.equal(e.fisheye,false);assert.equal(e.aberration,false)
+  assert.equal(e.fisheye,true);assert.equal(e.aberration,false)
   e=normalizeExperimentalGraphics({...e,filmic:true,fisheye:true,aberration:true,saturation:70})
   assert.equal(e.filmic,undefined);assert.equal(e.saturation,undefined)
   assert.equal(e.fisheye,true);assert.equal(e.aberration,true)

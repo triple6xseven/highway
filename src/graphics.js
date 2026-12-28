@@ -20,7 +20,7 @@ export const experimentalGraphicsDefaults=Object.freeze({
   surfaceMaps:true,normalMap:true,roughnessMap:true,materialAO:true,parallax:true,facadeDetail:true,carFinish:true,fresnel:true,metalFlakes:true,foliage:true,ssao:true,
   sunShadows:true,playerShadow:false,water:true,ripples:true,caustics:true,planarReflection:true,dynamicReflections:true,
   fog:true,aerialDepth:true,godRays:true,lampScattering:true,directLighting:true,headlightSurfaces:true,volumetricSmoke:true,heatHaze:false,motionBlur:true,
-  bloom:true,fisheye:false,fisheyeOG:false,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE,fisheyeStrength:DEFAULT_FISHEYE,aberration:false,rideVhs:false
+  bloom:true,fisheyeMode:'wide',fisheye:true,fisheyeOG:false,fisheyeWideStrength:DEFAULT_WIDE_FISHEYE,fisheyeStrength:DEFAULT_FISHEYE,aberration:false,rideVhs:false
 })
 const experimentalLabels={
   surfaceMaps:'Procedural surface maps (master)',normalMap:'Normal mapping',roughnessMap:'Roughness map',materialAO:'Material ambient occlusion',parallax:'Parallax occlusion',facadeDetail:'Façade relief (desktop)',carFinish:'Car clearcoat (master)',fresnel:'Fresnel rim light',metalFlakes:'Metallic flakes',
@@ -29,14 +29,21 @@ const experimentalLabels={
   fog:'Volumetric fog',aerialDepth:'Layered aerial depth (requires fog)',godRays:'Daylight god rays (requires fog)',lampScattering:'City lamp scattering (requires fog)',directLighting:'City direct material lighting',headlightSurfaces:'Vehicle headlight surfaces',volumetricSmoke:'Volumetric tyre smoke',
   heatHaze:'Exhaust heat distortion',motionBlur:'Per-object motion blur',bloom:'Emissive bloom',fisheye:'Fisheye lens',fisheyeOG:'OG fisheye',aberration:'Chromatic aberration',rideVhs:'VHS effect'
 }
+// One persisted choice distinguishes a deliberate Off from the two false flags
+// written by every untouched legacy profile. Keep the two renderer flags as
+// projections, not independent sources of truth after an explicit selection.
+export function selectFisheyeMode(options,mode){
+  return {...options,fisheyeMode:mode,fisheye:mode==='wide',fisheyeOG:mode==='og'}
+}
 export function normalizeExperimentalGraphics(source){
   const out={...experimentalGraphicsDefaults}
   for(const key of Object.keys(experimentalLabels))if(typeof source?.[key]==='boolean')out[key]=source[key]
   out.fisheyeStrength=normalizeFisheye(source?.fisheyeStrength)
   out.fisheyeWideStrength=normalizeWideFisheye(source?.fisheyeWideStrength)
-  if(out.fisheyeOG)out.fisheye=false
-  // Deliberately discard the retired colour grade, including saved overrides.
-  return out
+  const mode=source?.fisheyeMode
+  // OG had to be selected by hand. Preserve it and both saved strengths;
+  // old stock profiles inherit Wide without any startup storage write.
+  return selectFisheyeMode(out,mode==='off'||mode==='wide'||mode==='og'?mode:out.fisheyeOG?'og':'wide')
 }
 export function normalizeGraphics(source){
   const g={...defaults,experimental:normalizeExperimentalGraphics(source?.experimental)}
@@ -364,7 +371,7 @@ export function installGraphics(saved,device,apply){
   optics.id='opticsOptions'
   optics.innerHTML='<small>Camera optics</small><div class="switches">'+['fisheye','fisheyeOG','aberration','rideVhs'].map(key=>
     '<button type="button" data-experimental="'+key+'" aria-pressed="false">'+experimentalLabels[key]+'</button>').join('')+
-     '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Both are off by default, even in PC. VHS grades the ride, including City and Downhill, separately from the title demo. Text and controls stay sharp.</p>'
+     '</div><label class="fish-strength" for="fisheyeWideStrength">Wide camera angle <output for="fisheyeWideStrength"></output><input id="fisheyeWideStrength" type="range" min="0" max="100" step="1"><small>0 stock · 100 full wide angle</small></label><label class="fish-strength" for="fisheyeStrength">OG strength <output for="fisheyeStrength"></output><input id="fisheyeStrength" type="range" min="'+(-MAX_FISHEYE*100)+'" max="'+(MAX_FISHEYE*100)+'" step="5"><small>− inverse · 0 neutral · + barrel</small></label><button id="fisheyeReset" type="button">Reset lens strength</button><p>Wide camera changes the real field of view. OG retains the original extreme lens. Wide is on by default while driving. Turn it off for the stock camera, or select OG instead. VHS grades the ride, including City and Downhill, separately from the title demo. Text and controls stay sharp.</p>'
   get('advancedGraphics').after(optics)
   const fishRange=get('fisheyeStrength'),fishValue=fishRange.previousElementSibling
   const wideRange=get('fisheyeWideStrength'),wideValue=wideRange.previousElementSibling
@@ -378,10 +385,10 @@ export function installGraphics(saved,device,apply){
   const experimentalButtons=[...experimental.querySelectorAll('[data-experimental]'),...optics.querySelectorAll('[data-experimental]')]
   for(const button of experimentalButtons)button.onclick=()=>{
     const key=button.dataset.experimental,previous=saved.graphics.experimental??experimentalGraphicsDefaults
-    const next={...previous,[key]:!previous[key]}
-    if(next[key]&&key==='fisheye')next.fisheyeOG=false
-    if(next[key]&&key==='fisheyeOG')next.fisheye=false
-    saved.graphics.experimental=next;apply()
+    saved.graphics.experimental=key==='fisheye'||key==='fisheyeOG'
+      ? selectFisheyeMode(previous,previous[key]?'off':key==='fisheye'?'wide':'og')
+      : {...previous,[key]:!previous[key]}
+    apply()
   }
   get('experimentalReset').onclick=()=>{saved.graphics.experimental=normalizeExperimentalGraphics();apply()}
 

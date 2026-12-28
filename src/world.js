@@ -1,3 +1,4 @@
+import {sizeDrawingSurface,coalesceSurfaceResize} from './ios-drawing-surface.js'
 import {basslineRide} from './pass-audio-route.js'
 import {localLightUniforms} from './pc-local-light.js'
 import {headlightSurfaceUniforms,updateHeadlightSurface,roadHeadlightPower} from './pc-headlight-surface.js'
@@ -390,7 +391,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     updateWideRelief()
     const ratio=budget.scale(maximum())
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
-    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
     const pressure=budget.level>=2
     lightFx=plan.lowFx||pressure
     const pc=pcEffectBudget(plan,budget.level)
@@ -445,6 +445,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     lens.setOptics({fisheye:e.fisheye,fisheyeOG:e.fisheyeOG,fisheyeWideStrength:e.fisheyeWideStrength,fisheyeStrength:e.fisheyeStrength,aberration:e.aberration})
     renderAA=sceneAA(plan,device,devicePixelRatio,w,h,singleView,width,height,pressure)
     lens.resize(width,height,pressure||plan.eco?'eco':quality,renderAA,!!u.pcEffects.value,pc.ambientOcclusion,{bloom:e.bloom,depthHeat:pc.desktopFull&&e.heatHaze,depthSmoke:pc.illuminatedSmoke})
+    // Lens targets drop their old attachments synchronously; Three creates
+    // replacements on draw. Release them before asking for the new canvas.
+    sizeDrawingSurface(renderer,canvas,width,height,device.ios)
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -1254,7 +1257,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     dirty=true
   }
   const {signal}=lifetime
-  window.addEventListener('resize',resize,{signal})
+  const layoutResize=device.ios?coalesceSurfaceResize(resize,fn=>requestAnimationFrame(fn),id=>cancelAnimationFrame(id)):null
+  const onResize=layoutResize?.request??resize
+  if(layoutResize)signal.addEventListener('abort',layoutResize.close,{once:true})
+  window.addEventListener('resize',onResize,{signal})
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
   canvas.addEventListener('webglcontextlost',()=>{pcAir.dispose();sky.releasePc();clearPcMotion();pcShadows.dispose();pcEnvironment.dispose();releaseCityPc()},{signal})
   canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
@@ -1269,7 +1275,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     rainWarm.reset()
     if(gl.isContextLost())rain.releaseGPU()
   },{signal})
-  const observer=window.ResizeObserver?new ResizeObserver(resize):null
+  const observer=window.ResizeObserver?new ResizeObserver(onResize):null
   if(observer){
     // Register the inverse first: an observe failure still owns a watcher.
     signal.addEventListener('abort',()=>observer.disconnect(),{once:true})

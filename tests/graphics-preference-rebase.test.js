@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadPreferences,preferenceKey,rememberPreferenceDefaults,writePreferences} from '../src/preferences.js'
-import {normalizeGraphics,renderPlan,selectProfile} from '../src/graphics.js'
+import {normalizeGraphics,renderPlan,selectProfile,selectFisheyeMode} from '../src/graphics.js'
 
 function profile(graphics={}){
   let raw=JSON.stringify({thumbDefaultsRevision:1,quality:'high',drawDistance:'auto',graphics})
@@ -20,14 +20,14 @@ test('stale tab changing camera optics does not reactivate auto quality or reset
     graphics.graphics.resolution=90
     graphics.graphics.adaptiveQuality=false
     graphics.graphics.target='60'
-    optics.graphics.experimental={...optics.graphics.experimental,fisheye:true,fisheyeStrength:.35,aberration:true}
+    optics.graphics.experimental={...selectFisheyeMode(optics.graphics.experimental,'off'),fisheyeStrength:.35,aberration:true}
     for(const s of first==='graphics'?[graphics,optics]:[optics,graphics])assert.equal(p.write(s),true)
     const info=p.load(),g=info.graphics,plan=renderPlan(iphone,info.quality,g)
     assert.equal(g.resolution,90)
     assert.equal(g.adaptiveQuality,false)
     assert.equal(plan.target,60)
     assert.equal(plan.resolution,.9)
-    assert.equal(g.experimental.fisheye,true)
+    assert.equal(g.experimental.fisheye,false)
     assert.equal(g.experimental.fisheyeStrength,.35)
     assert.equal(g.experimental.aberration,true)
     // Saving must not adopt a newer tab's state into the running ride.
