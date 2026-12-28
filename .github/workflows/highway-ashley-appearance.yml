@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   host-parity:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -26,7 +26,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(uname -s)" = Darwin
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           xcodebuild -version
           test -d "$(xcrun --sdk iphoneos --show-sdk-path)"
           if ! xcrun --sdk macosx metal --version || ! xcrun --sdk iphoneos metal --version; then
@@ -47,12 +47,37 @@ jobs:
         run: sh native/ios/appearance/tests/verify-zxc-body-presentation.sh
       - name: Fetch exact independent asset catalog contract
         run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
-      - name: Actual ZXC body GLB, native packed admission and Metal A/B
-        env:
-          ZXC_ACCESSORY_METAL: "1"
+      - name: Actual ZXC body GLB and native packed admission
         run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-body-authoring"
+      - name: Native accessory Apple SDK and complete GPU harness typecheck
+        run: sh native/ios/appearance/tests/verify-zxc-metal.sh --sdk
       - uses: actions/upload-artifact@v4
         with:
           name: ashley-zxc-body-native-pack-candidate
           path: ${{ runner.temp }}/zxc-body-authoring
           if-no-files-found: error
+
+  actual-metal:
+    needs: host-parity
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify genuine Apple ARM Metal toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Fetch exact independent asset catalog contract
+        run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashley-zxc-body-native-pack-candidate
+          path: ${{ runner.temp }}/zxc-body-authoring
+      - name: Actual Metal draw and whole-kit GPU qualification
+        run: sh native/ios/appearance/tests/verify-zxc-metal.sh --render "${{ runner.temp }}/zxc-body-authoring"

@@ -169,7 +169,7 @@ synchronization on the encode path. It takes the caller's existing sprung
 uniforms; it neither samples nor updates physics or cameras. The candidate
 is not part of the shared Xcode project yet.
 
-The ARM Mac CI gate requires an actual Metal device and shader library:
+The separate ARM Mac CI gate requires an actual Metal device and shader library:
 44 GPU blits of uploaded vertex/index data to independent SHA-256 receipts;
 22 accessories × two deterministic views/poses; exact repeat A/A and
 equivalent-revision A/B for each pose; visible non-flat pixels, coat response
@@ -212,3 +212,18 @@ poses, transactional failure on a tampered last part, and rejection of
 foreign prepared snapshots. No shared Xcode/renderer changes. Physical
 iPhone validation and integration of the cache with the live frame owner
 remain separate.
+
+
+## Independent Apple qualification and artifact handoff
+
+The hosted ARM runner cancelled before executing any step in run
+52304693610. The Intel macOS host/SDK and actual Apple ARM Metal jobs
+are therefore separate: the former verifies the source oracle, Swift
+host, full offscreen test typecheck and iPhoneOS shader compilation;
+the latter remains a mandatory real-device Metal readback gate. It
+runs only after host parity succeeds, downloads the exact same-run
+qualified artifact and restores existing pinned stock files from the
+checkout (SHA-256 and length checked). It does not re-export or change
+the meshes. The restoration witness independently refuses tampered,
+missing and unlisted payloads before the artifact is published.
+Host/SDK success is not Metal execution; neither is physical iPhone proof.
