@@ -82,15 +82,26 @@ struct CityStockTerrainTextures {
 /// refuses unqualified underwater, squall, desktop and outer-dissolve modes.
 struct CityStockTerrainUniforms {
     static let vectorCount=16,byteCount=256
+    // Largest exact uploaded Float32 original clear Helios Chase source
+    // atmosphere sample (raw source Double: 0.017502776179873857). Not an
+    // underwater/caustic/weather expansion and not a rounded-up limit.
+    static let maximumClearHeliosChaseSubmerged=Float(bitPattern:0x3c8f61fb)
     let vectors:[SIMD4<Float>]
-    init(_ values:[[Float]])throws {
+    init(_ values:[[Float]])throws {try self.init(values,clearHeliosChase:false)}
+    /// Explicit separately qualified source lane. The stage must already
+    /// own the genuine current clear atmosphere and camera receipt; this
+    /// constructor only checks the bounded stock material ABI. No clamping,
+    /// new field, state or implicit widening of the legacy initializer.
+    static func clearHeliosChase(_ values:[[Float]])throws->Self {try .init(values,clearHeliosChase:true)}
+    private init(_ values:[[Float]],clearHeliosChase:Bool)throws {
         guard values.count==Self.vectorCount,values.allSatisfy({$0.count==4 && $0.allSatisfy{$0.isFinite}})else{throw CityStockTerrainError.uniform}
         let w=values.map{SIMD4<Float>($0)}
         guard w[0].x.magnitude<=10_000_000,w[0].z.magnitude<=10_000_000,w[0].y.magnitude<=100_000,
               (1...5).allSatisfy({i in (0..<3).allSatisfy{(0...1).contains(w[i][$0])}}),
               (0..<4).allSatisfy({(0...1).contains(w[10][$0])}),w[11] == .zero,
               (0...1_000_000).contains(w[12].x),(0...1_000_000).contains(w[12].y),
-              (0...0.01).contains(w[12].z),w[12].w==0,
+              (0...(clearHeliosChase ? Self.maximumClearHeliosChaseSubmerged:0.01)).contains(w[12].z),w[12].w==0,
+              !clearHeliosChase || w[10] == .zero,
               (1...2160).contains(w[13].x),(1...2160).contains(w[13].y),(0...1).contains(w[13].z),w[13].w==0,
               (0...1).contains(w[14].x),(0...100).contains(w[14].y),(0...1).contains(w[14].z),(0...2160).contains(w[14].w),
               (0...1).contains(w[15].x),(0...1).contains(w[15].y),w[15].z==0,w[15].w==0,
