@@ -170,3 +170,123 @@ final class HighwayCityDevUITests: XCTestCase {
         // UUIDs/times and pose do not certify rendered pixel/camera parity.
     }
 }
+
+// Separate developer smoke for the real Simulator SDK's unavailable drawable
+// observation. This does NOT replace the strict first-display XCTest above.
+extension HighwayCityDevUITests {
+    private func requireSimulatorNoDisplayClaim(_ row: CityDevRuntimeEvidence, label: String) throws {
+        // The script checks the exact stage SDK-capability contract first:
+        // targetEnvironment(simulator) has no real addPresentedHandler API.
+        // Independently require the actual installed app not to fabricate it.
+        try require(row.latestShownTick == nil && !row.coldPrefixShown &&
+                    row.first.allSatisfy { $0.presentedTime == nil && !$0.genuinelyShown } &&
+                    status.label.contains("not shown"), label+" unexpectedly claimed a displayed drawable")
+    }
+
+    private func simulatorNeutralTerminal(from initial: CityDevRuntimeEvidence, label: String, expectNeutralBeforeTouch: Bool = true) throws -> CityDevRuntimeEvidence {
+        try require(resume.isHittable && resume.isEnabled && resume.label == "Resume", label+" actual Resume unavailable")
+        resume.tap()
+        let row = try waitFor(label+" no real native ticks / successful first command terminal (not presentation)", timeout: 15) {
+            $0.phase == "running" && $0.issue == nil && $0.run == initial.run+1 && $0.tick > initial.tick &&
+            $0.submissions > 0 && $0.first.first?.completed == true
+        }
+        guard let first = row.first.first else { try fail(label+" missing first actual submitted command") }
+        try require(row.process == initial.process && row.owner == initial.owner &&
+                    first.ordinal == 0 && first.key.owner == initial.owner && first.key.presentationRequested &&
+                    first.key.view != nil && first.key.material != nil && first.key.tick == initial.tick && first.pose == initial.pose,
+                    label+" first actual terminal does not belong to the same prepared owner / zero-elapsed committed pose")
+        if expectNeutralBeforeTouch {
+            try require(row.firstBoostTick == nil && row.firstSteerTick == nil, label+" non-neutral before real touch")
+        }
+        try requireSimulatorNoDisplayClaim(row,label:label)
+        try record(row,label+" — actual command terminal only, not displayed")
+        return row
+    }
+
+    func testSimulatorLaunchAndNativeTouchWithoutDisplayClaim() throws {
+        continueAfterFailure = false
+        #if !targetEnvironment(simulator)
+        try fail("This separate non-presentation smoke requires the actual iPhone Simulator SDK; not a device test or a skip")
+        #else
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launch()
+        defer { app.terminate() }
+        let initial = try ready("Simulator cold launch")
+        try assertFresh(initial)
+        try require(initial.pose?.v == 0 && initial.pose?.steer == 0 && initial.pose?.boost == 0,
+                    "Actual fresh Simulator pose must be neutral")
+        try requireSimulatorNoDisplayClaim(initial,label:"Fresh actual app")
+        try record(initial,"Actual prepared Simulator owner; no drawable presentation claimed")
+
+        let neutral = try simulatorNeutralTerminal(from:initial,label:"Initial explicit running")
+        let paused = try pause()
+        try require(paused.run == neutral.run && paused.tick >= neutral.tick && !drive("gas").isEnabled && !drive("right").isEnabled,
+                    "Actual user Pause must freeze native controls without changing run")
+        try frozen(paused,why:"User-paused Simulator advanced")
+        try requireSimulatorNoDisplayClaim(paused,label:"Actual paused app")
+        let resumed = try simulatorNeutralTerminal(from:paused,label:"Explicit Pause→Resume")
+        try require(resumed.first.first?.key.command != neutral.first.first?.key.command,
+                    "Explicit Resume reused the prior actual command identity")
+
+        // The existing certified physical touch regions, not accessibility
+        // activation, app launch flags, fake dt or injected native commands.
+        try require(drive("gas").isEnabled && drive("gas").isHittable && drive("right").isEnabled && drive("right").isHittable &&
+                    !drive("gas").frame.intersects(drive("right").frame), "Actual separate drive targets unavailable")
+        let gas = try coordinate(drive("gas")), steer = try coordinate(drive("right"))
+        gas.press(forDuration: 0.40)
+        let throttle = try waitFor("Physical Simulator gas touch never reached committed native 120Hz state") {
+            $0.phase == "running" && $0.run == resumed.run && $0.tick > resumed.tick &&
+            ($0.firstBoostTick ?? -1) > resumed.tick && ($0.pose?.v ?? 0) > 0
+        }
+        try require(throttle.firstSteerTick == nil && throttle.owner == resumed.owner,"Gas introduced steering or changed actual owner")
+        try requireSimulatorNoDisplayClaim(throttle,label:"Actual gas committed state")
+        try record(throttle,"Physical Simulator Gas committed native state; no display claim")
+        steer.press(forDuration: 0.30)
+        let steering = try waitFor("Physical Simulator Right touch never reached committed native 120Hz state") {
+            $0.phase == "running" && $0.run == throttle.run && $0.tick > throttle.tick &&
+            ($0.firstSteerTick ?? -1) > throttle.tick && $0.pose != throttle.pose
+        }
+        try require(steering.owner == throttle.owner,"Steering changed actual native owner")
+        try requireSimulatorNoDisplayClaim(steering,label:"Actual steer committed state")
+        try record(steering,"Physical Simulator Right committed native state; no display claim")
+        let surface = XCTAttachment(screenshot: app.screenshot())
+        surface.name = "Actual Simulator UI surface only — NOT Metal presentation/readback proof"
+        surface.lifetime = .keepAlways; add(surface)
+
+        // Observe an actual OS background state, dwell longer than a legal
+        // stage callback gap, then return. Activate is not a new Resume.
+        XCUIDevice.shared.press(.home)
+        let hidden = NSPredicate { _, _ in
+            self.app.state == .runningBackground || self.app.state == .runningBackgroundSuspended
+        }
+        try require(XCTWaiter.wait(for:[XCTNSPredicateExpectation(predicate:hidden,object:nil)],timeout:10) == .completed,
+                    "Actual Simulator app did not enter background")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.75))
+        try require(app.state == .runningBackground || app.state == .runningBackgroundSuspended,
+                    "Actual Simulator background dwell was interrupted")
+        app.activate()
+        let returned = try ready("Actual Simulator background/foreground")
+        try require(returned.process == steering.process && returned.owner == steering.owner && returned.run == steering.run &&
+                    returned.tick >= steering.tick && status.label.contains("Paused: focusLost") &&
+                    !drive("gas").isEnabled && !drive("right").isEnabled,
+                    "Actual focus-loss pause missing, owner changed, or foreground implicitly resumed")
+        try frozen(returned,why:"Returned Simulator advanced without explicit Resume")
+        try requireSimulatorNoDisplayClaim(returned,label:"Actual focus-loss paused state")
+        // Preserve actual filtered physical steering/boost state from the
+        // previous ride. This is not a fresh stock reset; the first pose
+        // must exactly match the pause, not erase legitimate inertia.
+        let foreground = try simulatorNeutralTerminal(from:returned,label:"Explicit foreground Resume",expectNeutralBeforeTouch:false)
+        // The actual first submitted zero-elapsed pose/tick above is equal
+        // to the observed focus-loss paused state, not hidden catch-up.
+        try require(foreground.first.first?.key.command != resumed.first.first?.key.command,
+                    "Foreground overwrote old actual run identity")
+        let final = try pause()
+        try frozen(final,why:"Final Simulator Pause advanced")
+        try requireSimulatorNoDisplayClaim(final,label:"Final actual paused state")
+        let capability = XCTAttachment(string:"SIMULATOR_PRESENTATION_OBSERVATION_UNAVAILABLE: genuine Simulator SDK build + actual app nil presentedTime/latestShownTick; real successful command terminal is not display proof. Strict first-display/pixel/handset gates remain separate.")
+        capability.name = "Simulator presentation capability unavailable — actual terminal only"
+        capability.lifetime = .keepAlways; add(capability)
+        print("CITY_DEV_SIMULATOR_NATIVE_TOUCH_PASS realLaunch=1 realPauseResume=1 realGas=1 realSteer=1 realFocusLost=1 realTerminal=1 presentationObservation=unavailable displayClaim=0")
+        #endif
+    }
+}
