@@ -69,7 +69,7 @@ struct GroundedFullSceneFrame {
 }
 
 enum GroundedFullSceneError: Error, Equatable {
-    case nestedFrame, staleFrame, generationExhausted, unqualifiedDrivingView
+    case nestedFrame, staleFrame, generationExhausted, unqualifiedDrivingView, missingContactSupport, contactSupportAlreadyInstalled
 }
 
 /// Inactive v2 live path, bound only to the actual @MainActor fixed ZXC
@@ -84,14 +84,30 @@ final class GroundedFullSceneProjection {
     private let projectionID=UUID()
     private var generation: UInt64=0
     private var activeGeneration: UInt64?
+    // Separate candidate presentation; current app's constructor defaults
+    // to the existing upright path. No rolled admission without the exact
+    // material owner's once-decoded, immutable equipped support geometry.
+    let requiresContactSupport: Bool
+    private var contactSupport: ZxcNativeContactSupport?
 
-    init(binding: ZxcSportTouchBinding,asset: CanyonFullSceneryAsset) throws {
+    init(binding: ZxcSportTouchBinding,asset: CanyonFullSceneryAsset,
+         requiresContactSupport: Bool = false) throws {
         guard binding.vehicleID == GroundedZxcSportLab.vehicleID,
               binding.vehicleID == asset.vehicleID,binding.vehicleName == asset.vehicleName,
               asset.sourceRevision == GroundedPassConfiguration.sourceRevision else {
             throw GroundedSceneProjectionError.incompatibleOwnerOrAsset
         }
-        self.binding=binding;self.asset=asset
+        self.binding=binding;self.asset=asset;self.requiresContactSupport=requiresContactSupport
+    }
+
+    // Called only during the actual ZXC material owner's successful setup,
+    // with support built from its already authenticated draw vertices. No
+    // replacement after a frame, no runtime fallback or mutable mesh cache.
+    func installContactSupport(_ support: ZxcNativeContactSupport) throws {
+        guard requiresContactSupport, contactSupport==nil, generation==0, activeGeneration==nil else {
+            throw GroundedFullSceneError.contactSupportAlreadyInstalled
+        }
+        contactSupport=support
     }
 
     // Call once for the admitted drawable, AFTER the independent binding
@@ -105,8 +121,9 @@ final class GroundedFullSceneProjection {
                       _ render: (GroundedFullSceneFrame)throws->T) throws -> T? {
         guard activeGeneration==nil else { throw GroundedFullSceneError.nestedFrame }
         guard generation<UInt64.max else { throw GroundedFullSceneError.generationExhausted }
+        guard let binding else { generation+=1; return nil }
+        guard !requiresContactSupport || contactSupport != nil else { throw GroundedFullSceneError.missingContactSupport }
         generation+=1
-        guard let binding else { return nil }
         let state=binding.snapshot  // the ONE owner read for this presentation
         guard state.phase != .inactive else { return nil }
         guard drawableWidth>0,drawableHeight>0,drawableWidth<=16_384,drawableHeight<=16_384 else {
@@ -129,7 +146,9 @@ final class GroundedFullSceneProjection {
               p.airborne==(state.ride.crest?.airborne ?? false),p.y==p.groundY+p.airY,
               p.airY.isFinite,p.airY>=0,p.airPitch.isFinite,abs(p.airPitch)<=4,
               (state.ride.crest != nil || (p.airY==0 && p.airPitch==0 && !p.airborne)),
-              q.suspension.tumbleRoll==0,q.suspension.tumblePitch==0,q.suspension.bankRate==0,q.suspension.endRate==0,
+              p.rigidRoll==q.suspension.tumbleRoll,p.rigidRoll.isFinite,abs(p.rigidRoll)<=Double.pi,
+              q.suspension.tumblePitch==0,q.suspension.endRate==0,q.suspension.bankRate.isFinite,
+              (requiresContactSupport || (p.rigidRoll==0 && q.suspension.bankRate==0)),
               p.x.isFinite,p.y.isFinite,p.z.isFinite,p.yaw.isFinite,p.roadHeading.isFinite,p.roadGrade.isFinite,
               p.speed.isFinite,p.t.isFinite,p.s.isFinite,p.lateral.isFinite,roll.isFinite,pitch.isFinite,travel.isFinite,brake.isFinite,
               (0...1).contains(brake),(-0.131...0.081).contains(travel),p.t>=0,p.speed>=0,
@@ -151,7 +170,23 @@ final class GroundedFullSceneProjection {
         let a=Float(p.airPitch), c=cos(a), s=sin(a)
         let chassisAxes=a==0 ? ground : NativeRendererMath.Axes(right:ground.right,up:ground.up*c-ground.forward*s,
                                                forward:ground.forward*c+ground.up*s)
-        let chassis=NativeRendererMath.model(position:position,axes:chassisAxes)
+        var visualAxes=chassisAxes,visualPosition=position
+        if requiresContactSupport && (p.rigidRoll != 0 || p.airPitch != 0) {
+            guard let support=contactSupport else { throw GroundedFullSceneError.missingContactSupport }
+            func wide(_ v:SIMD3<Float>)->SIMD3<Double> {SIMD3(Double(v.x),Double(v.y),Double(v.z))}
+            func narrow(_ v:SIMD3<Double>)->SIMD3<Float> {SIMD3(Float(v.x),Float(v.y),Float(v.z))}
+            let baseAxes=NativeContactAxes(right:wide(chassisAxes.right),up:wide(chassisAxes.up),back:wide(-chassisAxes.forward))
+            // Source unbanked pass plane: local gradient (0,-grade) becomes
+            // (grade*sin(heading),-grade*cos(heading)) in native world XZ.
+            let corrected=try support.project(axes:baseAxes,rigidRoll:p.rigidRoll,springPitch:pitch,
+                springRoll:roll,travel:travel,airY:p.airY,gx:p.roadGrade*sin(p.roadHeading),gz:-p.roadGrade*cos(p.roadHeading))
+            visualAxes=NativeRendererMath.Axes(right:narrow(corrected.axes.right),up:narrow(corrected.axes.up),forward:-narrow(corrected.axes.back))
+            visualPosition=narrow(SIMD3<Double>(p.x,p.y,p.z)+corrected.correction)
+        }
+        // Presentation-only correction: physical root, shadow center and
+        // road-aligned camera remain at `position`. Apply the lift to the
+        // actual wheels/sprung/optical matrices together, never to physics.
+        let chassis=NativeRendererMath.model(position:visualPosition,axes:visualAxes)
         let sprung=GroundedSceneProjection.sprung(chassis:chassis,pitch:Float(pitch),roll:Float(roll),travel:Float(travel))
         let pose=GroundedSceneFrame(phase:state.phase,committedTick:q.tick,time:p.t,station:p.s,lateral:p.lateral,
             speed:p.speed,worldYaw:yaw,position:position,camera:sceneView.camera,chassisModel:chassis,sprungModel:sprung,
