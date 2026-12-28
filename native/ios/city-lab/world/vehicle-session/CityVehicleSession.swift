@@ -10,6 +10,7 @@ enum CitySessionStart:String,Decodable,CaseIterable {
     case wallRounded,wallMultiple,wallTip,wallCollider
     case streetPalm,streetSignal,streetTable,streetRailing,streetFountain,streetWallBoard,streetWallLamp,streetMulti
     case westNorthCross,westSouthCross,westCrossroads,westNorthTower,westSouthTower
+    case trafficWestTruck,trafficWestReverse,trafficOncomingPass,trafficSameDirectionPass,trafficParked,trafficCombined
     fileprivate func pose(_ archive:CityTileArchive)->(x:Double,z:Double,a:Double,speed:Double){
         switch self{
         case .orbital:return (archive.spawn.x,archive.spawn.z,archive.spawn.heading,0)
@@ -45,6 +46,13 @@ enum CitySessionStart:String,Decodable,CaseIterable {
         case .westCrossroads:return (-85,120.5,-Double.pi/2,0)
         case .westNorthTower:return (-132.90557278110646,31.63562221173197,-Double.pi/2,0)
         case .westSouthTower:return (-134.08119738311507,151.56196394236758,-Double.pi/2,0)
+        // Actual source fresh travel starts for the traffic qualification.
+        case .trafficWestTruck:return (-85,105,-Double.pi/2,0)
+        case .trafficWestReverse:return (-85,112,-Double.pi/2,0)
+        case .trafficOncomingPass:return (-110.5,100,Double.pi,0)
+        case .trafficSameDirectionPass:return (-110.5,150,0,0)
+        case .trafficParked:return (-40,42,0,0)
+        case .trafficCombined:return (-48.124472039297025,11.959459872832916,-3.0090679829596056,0)
         }
     }
 }
@@ -54,7 +62,11 @@ enum CitySessionWallPolicy {case refuseBroadPhase,qualifiedTowerFaces}
 /// A separate local-only candidate. Enabling this never authorizes tower
 /// walls, challenge gates, remote events or fractured static shelters.
 enum CitySessionStreetPolicy {case refuseContacts,qualifiedLocalProps}
-enum CitySessionError:Error,Equatable {case unavailableOwner,paused,invalidTime,unsupportedInitialFloor,unsupportedStreetContact(Int),invalidCandidate}
+/// The old test lane historically omitted dynamic traffic rather than
+/// asserting that the source world has none. Preserve that default; the
+/// new opt-in has an immutable authenticated timetable and a real ledger.
+enum CitySessionTrafficPolicy {case legacyOmitted,qualifiedLocal(CityTrafficRegistry)}
+enum CitySessionError:Error,Equatable {case unavailableOwner,paused,invalidTime,unsupportedInitialFloor,unsupportedStreetContact(Int),invalidCandidate,missingTrafficTerrain}
 struct CitySessionSnapshot:Equatable {
     let ticks:Int
     let pose:CityMotionPose
@@ -68,12 +80,16 @@ struct CitySessionSnapshot:Equatable {
     let wallStrike:CityWallStrike?
     let streetHistory:CityStreetHistory
     let streetEffects:[CityStreetEffect]
+    let trafficHistory:CityTrafficHistory?
+    let closePasses:Int
     init(ticks:Int,pose:CityMotionPose,ground:CityFloorSupport,controls:CityControlsState,tyres:CityTyreState,
          ax:Double,ay:Double,forces:PassTireForces?,patch:CityWheelSupportSnapshot,wallHistory:CityWallHistory = .fresh,wallStrike:CityWallStrike?=nil,
-         streetHistory:CityStreetHistory = .init(),streetEffects:[CityStreetEffect]=[]){
+         streetHistory:CityStreetHistory = .init(),streetEffects:[CityStreetEffect]=[],
+         trafficHistory:CityTrafficHistory?=nil,closePasses:Int=0){
         self.ticks=ticks;self.pose=pose;self.ground=ground;self.controls=controls;self.tyres=tyres
         self.ax=ax;self.ay=ay;self.forces=forces;self.patch=patch;self.wallHistory=wallHistory;self.wallStrike=wallStrike
         self.streetHistory=streetHistory;self.streetEffects=streetEffects
+        self.trafficHistory=trafficHistory;self.closePasses=closePasses
     }
 }
 
@@ -121,10 +137,10 @@ struct CityStreetContactGuard {
         let u=max(0,abs(x*o.cs-z*o.sn)-o.w),v=max(0,abs(x*o.sn+z*o.cs)-o.d)
         return u*u+v*v<=0.88
     }
-    /// Original StreetState.tick runs AFTER WheelContact. Its source speed
-    /// threshold and altitude/range tests therefore use the proposed wheel
-    /// receipt, not the pre-curb pose. Bare local practice has no challenge
-    /// gate events or traffic objects. Real touches stop atomically.
+    /// Original StreetState.tick runs AFTER WheelContact and TrafficPasses.
+    /// Its speed/altitude/range tests use the actual preceding candidate,
+    /// not the pre-curb pose. This bare local lane excludes challenge
+    /// gates; opted-in traffic is already applied. Real touches stop atomically.
     func firstTouch(_ p:CitySupportVehicleBody,window:CityTileWindow)throws->Int?{
         if p.v<1.6{return nil}
         let f=trig.sin(p.azimuth),c=trig.cos(p.azimuth),reach=1.41+min(0.65,p.v*(1.0/120.0)*0.5)
@@ -152,6 +168,7 @@ final class CityVehicleSession {
     private let street:CityStreetContactGuard
     private let wall:CityGroundedWallResponseKernel?
     private let streetKernel:CityStreetResponseKernel?
+    private let trafficKernel:CityTrafficResponseKernel?
     let lease:CityTileLease
     private var window:CityTileWindow?
     private var active=true
@@ -162,12 +179,15 @@ final class CityVehicleSession {
 
     init(archive:CityTileArchive,start:CitySessionStart = .orbital,tiles:[Int]=CityTileGrid.scopeIDs,capacity:Int=4,
          scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform,
-         wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,streetPolicy:CitySessionStreetPolicy = .refuseContacts)throws{
+         wallPolicy:CitySessionWallPolicy = .refuseBroadPhase,streetPolicy:CitySessionStreetPolicy = .refuseContacts,
+         trafficPolicy:CitySessionTrafficPolicy = .legacyOmitted)throws{
         // New developer starts exist only under the fixed six-tile archive
         // and the canonical reference profile. Legacy starts remain exact.
         switch start {
         case .westNorthCross,.westSouthCross,.westCrossroads,.westNorthTower,.westSouthTower:
             guard archive.scope == .qualifiedWest,referenceTrig == .node24LinuxX64 else{throw CityTileError.unsupportedSource}
+        case .trafficWestTruck,.trafficWestReverse,.trafficOncomingPass,.trafficSameDirectionPass,.trafficParked,.trafficCombined:
+            guard archive.scope == .qualifiedWest,referenceTrig == .node24LinuxX64,case .qualifiedLocal=trafficPolicy else{throw CityTrafficError.unsupportedScope}
         default:break
         }
         if archive.scope == .qualifiedWest,referenceTrig != .node24LinuxX64 {throw CityTileError.unsupportedSource}
@@ -185,6 +205,12 @@ final class CityVehicleSession {
         case .refuseContacts:streetKernel=nil
         case .qualifiedLocalProps:streetKernel=try CityStreetResponseKernel(archive:archive,scope:scope,referenceTrig:referenceTrig)
         }
+        switch trafficPolicy {
+        case .legacyOmitted:trafficKernel=nil
+        case .qualifiedLocal(let registry):
+            guard archive.scope == .qualifiedWest else{throw CityTrafficError.unsupportedScope}
+            trafficKernel=try CityTrafficResponseKernel(registry:registry,scope:scope,referenceTrig:referenceTrig)
+        }
         let token=bridge.begin();lease=token
         guard let admitted=try bridge.admit(tiles,lease:token)else{throw CitySessionError.unavailableOwner}
         window=admitted
@@ -197,7 +223,7 @@ final class CityVehicleSession {
         let initial=CityMotionPose(body:body,time:0,s:0,heading:a,yaw:a,slip:0,grade:0,bank:0,airPitch:0,landAt:-12,gear:1,recovering:false,
             rearWheel:speed,frontWheel:speed,longitudinal:speed,lateral:0,yawRate:0,reverse:false,backTimer:0,tumbleRoll:0,tumblePitch:0,bankRate:0,endRate:0)
         var tyre=CityTyreState();tyre.tyres.front.wheel=speed;tyre.tyres.rear.wheel=speed
-        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token),wallHistory:.fresh,wallStrike:nil)
+        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token),wallHistory:.fresh,wallStrike:nil,trafficHistory:trafficKernel == nil ? nil:CityTrafficHistory())
     }
     private func live(_ token:CityTileLease)throws{
         guard active && token==lease else{throw CitySessionError.unavailableOwner}
@@ -216,6 +242,11 @@ final class CityVehicleSession {
     /// immutable snapshots are historical values, not collision authority.
     func streetHistory(lease token:CityTileLease)throws->CityStreetHistory{
         try live(token);return snapshot.streetHistory
+    }
+    /// Only the one live vehicle owner's committed local timetable history
+    /// is authoritative. A historical snapshot cannot restart it.
+    func trafficHistory(lease token:CityTileLease)throws->CityTrafficHistory?{
+        try live(token);return snapshot.trafficHistory
     }
     func pause(lease token:CityTileLease)throws{try live(token);paused=true}
     func resume(lease token:CityTileLease)throws{try live(token);paused=false}
@@ -247,24 +278,53 @@ final class CityVehicleSession {
             candidate=try bridge.prepareGroundedCommit(prepared,after:force.motion,channels:channels);response=nil
         }
         let w=candidate.wheel.receipt,settled=candidate.settled,frame=settled.free.frame
-        // Original local StreetState runs after walls/flight, authentic
-        // WheelContact and the empty traffic stage in this scoped ride.
-        // It receives the SAME active tile window and post-wheel value.
-        // Only a pure candidate ledger exists before the final commit.
+        // Original TrafficPasses follows actual WheelContact and wall
+        // response, and precedes StreetState. Only the original prior
+        // committed center and local fixed-step clock authorize it. The
+        // source reads post-wall invulnerability and pre-traffic tank.
+        // Do not advance the old patch, traffic ledger or controls yet.
+        let wallNow=response?.state.history ?? history
+        var nextControls=control.state
+        let traffic:CityTrafficReceipt?,afterTraffic:CitySupportVehicleBody,trafficYaw:Double,closePasses:Int
+        if let trafficKernel{
+            guard let before=old.trafficHistory else{throw CitySessionError.invalidCandidate}
+            let input=CityTrafficVehicleBody(support:w.body,invulnerable:wallNow.invulnerable,tank:control.state.assists.tank,
+                empty:control.state.assists.empty,closePasses:old.closePasses,yawRate:frame.yawRate)
+            let receipt:CityTrafficReceipt
+            do{receipt=try trafficKernel.candidate(input,previousX:old.pose.body.x,previousZ:old.pose.body.z,history:before,
+                                                  clock:prepared.time,dt:dt,window:activeWindow)}
+            catch CityTileError.unavailableTile{throw CitySessionError.missingTrafficTerrain}
+            guard receipt.history.clock==prepared.time else{throw CitySessionError.invalidCandidate}
+            // The outer original City step clears only combo if its
+            // counted wall hits changed from the last completed tick.
+            // On fresh first tick priorHits is the current hit count.
+            let resetCombo=old.ticks>0 && wallNow.gameHits != old.wallHistory.gameHits
+            traffic = .init(body:receipt.body,history:resetCombo ? receipt.history.resettingComboAfterWallHit():receipt.history)
+            afterTraffic=receipt.body.support;trafficYaw=receipt.body.yawRate;closePasses=receipt.body.closePasses
+            // Traffic grants fuel after motion/drivetrain. Persist only the
+            // actual post-pass tank and rearm, not a second force step.
+            nextControls.assists.tank=receipt.body.tank;nextControls.assists.empty=receipt.body.empty
+        }else{
+            guard old.trafficHistory==nil,old.closePasses==0 else{throw CitySessionError.invalidCandidate}
+            traffic=nil;afterTraffic=w.body;trafficYaw=frame.yawRate;closePasses=old.closePasses
+        }
+        // Original StreetState consumes the ACTUAL post-traffic body and
+        // the SAME active tile window. A downstream refusal still rolls
+        // back the entire preceding candidate, including traffic.
         let local:CityStreetReceipt?,body:CitySupportVehicleBody,yawRate:Double
         if let streetKernel{
-            let receipt=try streetKernel.candidate(.init(support:w.body,yawRate:frame.yawRate,airY:settled.airY),history:old.streetHistory,time:prepared.time,dt:dt,window:activeWindow)
+            let receipt=try streetKernel.candidate(.init(support:afterTraffic,yawRate:trafficYaw,airY:settled.airY),history:old.streetHistory,time:prepared.time,dt:dt,window:activeWindow)
             guard receipt.history.time==prepared.time else{throw CitySessionError.invalidCandidate}
             local=receipt;body=receipt.body.support;yawRate=receipt.body.yawRate
         }else{
-            if let site=try street.firstTouch(w.body,window:activeWindow){throw CitySessionError.unsupportedStreetContact(site)}
-            local=nil;body=w.body;yawRate=frame.yawRate
+            if let site=try street.firstTouch(afterTraffic,window:activeWindow){throw CitySessionError.unsupportedStreetContact(site)}
+            local=nil;body=afterTraffic;yawRate=trafficYaw
         }
         // Authoritative wheel speed is the *post-motion* frame, not the
         // earlier tyre force receipt: the source stationary return zeros it.
         var nextTyres=force.state
         nextTyres.tyres.front.wheel=frame.frontWheel;nextTyres.tyres.rear.wheel=frame.rearWheel
-        // Street contacts update heave and pitch/roll rates, but the
+        // Traffic and street contacts update heave and pitch/roll rates, but the
         // completed WheelContact strutRate and drivetrain frame stay
         // unchanged. Feed the genuine suspension rate into next motion.
         nextTyres.suspension.deflection=body.deflection;nextTyres.suspension.heaveRate=body.heaveRate
@@ -276,10 +336,11 @@ final class CityVehicleSession {
             reverse:prepared.pedals.reverse,backTimer:prepared.pedals.backTimer,tumbleRoll:q.tumbleRoll,tumblePitch:q.tumblePitch,bankRate:q.bankRate,endRate:q.endRate)
         guard w.ground==settled.ground,prepared.time>old.pose.time,settled.free.s>=old.pose.s,!body.airborne,
               nextPose.tumbleRoll==0,nextPose.tumblePitch==0,nextPose.bankRate==0,nextPose.endRate==0 else{throw CitySessionError.invalidCandidate}
-        let next=CitySessionSnapshot(ticks:old.ticks+1,pose:nextPose,ground:settled.ground,controls:control.state,tyres:nextTyres,
+        let next=CitySessionSnapshot(ticks:old.ticks+1,pose:nextPose,ground:settled.ground,controls:nextControls,tyres:nextTyres,
             ax:force.forces.ax,ay:force.forces.ay,forces:force.forces,patch:.init(patchMemory:w.memory,time:prepared.time,selectedGround:wall != nil ? settled.ground:nil),
-            wallHistory:response?.state.history ?? history,wallStrike:response?.strike,
-            streetHistory:local?.history ?? old.streetHistory,streetEffects:local?.effects ?? [])
+            wallHistory:wallNow,wallStrike:response?.strike,
+            streetHistory:local?.history ?? old.streetHistory,streetEffects:local?.effects ?? [],
+            trafficHistory:traffic?.history,closePasses:closePasses)
         // The only write to patch history. No operation that may throw or
         // refuse remains after this success; all other effects are values.
         _=try bridge.commitGrounded(candidate)
