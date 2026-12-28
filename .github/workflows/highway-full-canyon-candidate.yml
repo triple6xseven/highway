@@ -1,0 +1,30 @@
+name: Highway complete Canyon geometry candidate (not app activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-canyon-full-coverage-20261228'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node native/ios/renderer/scenery/full/export-canyon-full.mjs --check
+      - run: node --test native/ios/renderer/scenery/full/canyon-full.test.mjs
+  ribbon:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Native CPU old and full ribbon geometry
+        run: sh native/ios/renderer/scenery/full/tests/verify-full-ribbon.sh
+      - name: Not activated in current replay app
+        run: python3 native/ios/tools/generate_project.py --check
