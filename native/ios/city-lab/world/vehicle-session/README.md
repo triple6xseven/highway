@@ -32,9 +32,15 @@ Local bare original City, clear weather, stock ZXC31 Sport/default analog
 assist, no tuning, traffic, event gates, arena/extra solo nitro, wet/loose
 trails or network roles. Standard nitro, steering, braking, reverse and
 real suspension/curb effects remain live in the accepted grounded lane.
-An original positive line-lock, free flight/crest, body contact, ridge
-handoff, possible static wall, actual street prop touch or absent required
-tile is refused before committing any part of the attempted tick. The
+The default `.refuseBroadPhase` lane refuses an original positive line-lock,
+free flight/crest, body contact, ridge handoff, possible static wall,
+actual street prop touch or absent required tile before committing any
+part of the attempted tick. An explicit separate host-lab
+`.qualifiedTowerFaces` policy is described in the [wall response
+qualification](../vehicle-wall-response/README.md); it admits only the
+authenticated single upright non-tipping tower-face cohort and preserves
+original selected pre-wall ground across corrected wheel patch/next motion.
+No production activation or default policy change. The
 remaining actual City modes, collisions, traffic, street destruction,
 recovery, events, scoring, rendering, app UI and Apple hardware are
 explicitly outside this qualification.

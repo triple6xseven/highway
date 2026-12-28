@@ -5,6 +5,8 @@ import Foundation
 /// starts in the same four admitted chunks, not a player checkpoint API.
 enum CitySessionStart:String,Decodable,CaseIterable {
     case orbital,eastSeam,curbApproach,gradedCurb,streetBoundary,wallBoundary,ridgeBoundary,crestWitness
+    case towerEast,towerNorth,towerWest,towerSouth,towerGraded
+    case wallRounded,wallMultiple,wallTip,wallCollider
     fileprivate func pose(_ archive:CityTileArchive)->(x:Double,z:Double,a:Double,speed:Double){
         switch self{
         case .orbital:return (archive.spawn.x,archive.spawn.z,archive.spawn.heading,0)
@@ -17,9 +19,21 @@ enum CitySessionStart:String,Decodable,CaseIterable {
         // Actual source crest boundary probe, seeded only at initial state,
         // not an ordinary road launch or input/restore API.
         case .crestWitness:return (-100,20,Double.pi/4,136)
+        case .towerEast:return (-12,156,-Double.pi/2,0)
+        case .towerNorth:return (-32,138,Double.pi,0)
+        case .towerWest:return (-55,156,Double.pi/2,0)
+        case .towerSouth:return (-32,175,0,0)
+        case .towerGraded:return (-108.76226019638125,69.32498697794239,Double.pi/2,0)
+        case .wallRounded:return (-103.06726019638126,65.11538562866768,0,0)
+        case .wallMultiple:return (51.65588470636867,199.41325886722444,Double.pi/2,0)
+        case .wallTip:return (-65.98345210432603,85.2563337068563,-0.8,90)
+        case .wallCollider:return (51.71588470636867,207.22375642076508,Double.pi/2,0)
         }
     }
 }
+/// Default historical no-wall scope is unchanged. The separate developer
+/// tower candidate is not an entitlement to rails, tipping or other walls.
+enum CitySessionWallPolicy {case refuseBroadPhase,qualifiedTowerFaces}
 enum CitySessionError:Error,Equatable {case unavailableOwner,paused,invalidTime,unsupportedInitialFloor,unsupportedStreetContact(Int),invalidCandidate}
 struct CitySessionSnapshot:Equatable {
     let ticks:Int
@@ -30,6 +44,13 @@ struct CitySessionSnapshot:Equatable {
     let ax,ay:Double
     let forces:PassTireForces?
     let patch:CityWheelSupportSnapshot
+    let wallHistory:CityWallHistory
+    let wallStrike:CityWallStrike?
+    init(ticks:Int,pose:CityMotionPose,ground:CityFloorSupport,controls:CityControlsState,tyres:CityTyreState,
+         ax:Double,ay:Double,forces:PassTireForces?,patch:CityWheelSupportSnapshot,wallHistory:CityWallHistory = .fresh,wallStrike:CityWallStrike?=nil){
+        self.ticks=ticks;self.pose=pose;self.ground=ground;self.controls=controls;self.tyres=tyres
+        self.ax=ax;self.ay=ay;self.forces=forces;self.patch=patch;self.wallHistory=wallHistory;self.wallStrike=wallStrike
+    }
 }
 
 /// The exact *read-only* original streetTouches negative geometry gate.
@@ -105,6 +126,7 @@ final class CityVehicleSession {
     private let controls:CityVehicleControls
     private let tyres:CityVehicleTyres
     private let street:CityStreetContactGuard
+    private let wall:CityGroundedWallResponseKernel?
     let lease:CityTileLease
     private var window:CityTileWindow?
     private var active=true
@@ -114,11 +136,18 @@ final class CityVehicleSession {
     var residentHeightBytes:Int{window?.residentHeightBytes ?? 0}
 
     init(archive:CityTileArchive,start:CitySessionStart = .orbital,tiles:[Int]=CityTileGrid.scopeIDs,capacity:Int=4,
-         scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform)throws{
+         scope:CityVehicleSupportScope = .stockZxcSportClear,referenceTrig:PassReferenceTrig = .platform,
+         wallPolicy:CitySessionWallPolicy = .refuseBroadPhase)throws{
         bridge=try CityVehicleMotionBridge(archive:archive,capacity:capacity,scope:scope,referenceTrig:referenceTrig)
         controls=try CityVehicleControls(scope:scope,referenceTrig:referenceTrig)
         tyres=try CityVehicleTyres(scope:scope,referenceTrig:referenceTrig)
         street=CityStreetContactGuard(archive:archive,referenceTrig:referenceTrig)
+        switch wallPolicy{
+        case .refuseBroadPhase:wall=nil
+        case .qualifiedTowerFaces:
+            guard referenceTrig == .node24LinuxX64 else{throw CityWallError.unsupportedScope}
+            wall=try CityGroundedWallResponseKernel(archive:archive,scope:scope,referenceTrig:referenceTrig)
+        }
         let token=bridge.begin();lease=token
         guard let admitted=try bridge.admit(tiles,lease:token)else{throw CitySessionError.unavailableOwner}
         window=admitted
@@ -131,7 +160,7 @@ final class CityVehicleSession {
         let initial=CityMotionPose(body:body,time:0,s:0,heading:a,yaw:a,slip:0,grade:0,bank:0,airPitch:0,landAt:-12,gear:1,recovering:false,
             rearWheel:speed,frontWheel:speed,longitudinal:speed,lateral:0,yawRate:0,reverse:false,backTimer:0,tumbleRoll:0,tumblePitch:0,bankRate:0,endRate:0)
         var tyre=CityTyreState();tyre.tyres.front.wheel=speed;tyre.tyres.rear.wheel=speed
-        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token))
+        snapshot = .init(ticks:0,pose:initial,ground:ground,controls:.init(),tyres:tyre,ax:0,ay:0,forces:nil,patch:try bridge.supportSnapshot(lease:token),wallHistory:.fresh,wallStrike:nil)
     }
     private func live(_ token:CityTileLease)throws{
         guard active && token==lease else{throw CitySessionError.unavailableOwner}
@@ -159,12 +188,22 @@ final class CityVehicleSession {
         guard let activeWindow=window else{throw CitySessionError.unavailableOwner}
         let old=snapshot
         guard dt==1.0/120.0,old.ticks<Int.max else{throw CitySessionError.invalidTime}
-        let prepared=try bridge.prepare(old.pose,prior:old.ground,command:command,lease:token,dt:dt)
+        // Decay at the real outer source clock before motion/force, not
+        // after a fresh strike. This remains a value until final commit.
+        let history=try wall?.decayHistory(old.wallHistory,dt:dt) ?? old.wallHistory
+        let prepared=try bridge.prepare(old.pose,prior:old.ground,command:command,lease:token,dt:dt,usesSelectedPriorFloor:wall != nil)
         let prior=old.tyres.suspension
         let control=try controls.candidate(state:old.controls,input:.init(prepared:prepared,axPrevious:old.ax,ayPrevious:old.ay,frontLoad:prior.frontLoad,rearLoad:prior.rearLoad),dt:dt)
-        let force=try tyres.candidate(state:old.tyres,input:.init(prepared:prepared,controls:control,axPrevious:old.ax,ayPrevious:old.ay,impact:0),dt:dt)
+        let force=try tyres.candidate(state:old.tyres,input:.init(prepared:prepared,controls:control,axPrevious:old.ax,ayPrevious:old.ay,impact:history.impact),dt:dt)
         let q=force.state.suspension
-        let candidate=try bridge.prepareGroundedCommit(prepared,after:force.motion,channels:.init(deflection:q.deflection,heaveRate:q.heaveRate,pitchRate:q.pitchRate,rollRate:q.rollRate))
+        let channels=CityGroundedSupportChannels(deflection:q.deflection,heaveRate:q.heaveRate,pitchRate:q.pitchRate,rollRate:q.rollRate)
+        let candidate:CityGroundedCommitCandidate,response:CityWallReceipt?
+        if let wall{
+            let (proposed,contact)=try bridge.prepareGroundedTowerCommit(prepared,after:force.motion,channels:channels,wall:wall,history:history)
+            candidate=proposed;response=contact
+        }else{
+            candidate=try bridge.prepareGroundedCommit(prepared,after:force.motion,channels:channels);response=nil
+        }
         let w=candidate.wheel.receipt,settled=candidate.settled,frame=settled.free.frame
         if let site=try street.firstTouch(w.body,window:activeWindow){throw CitySessionError.unsupportedStreetContact(site)}
         // Authoritative wheel speed is the *post-motion* frame, not the
@@ -181,7 +220,8 @@ final class CityVehicleSession {
         guard w.ground==settled.ground,prepared.time>old.pose.time,settled.free.s>=old.pose.s,!w.body.airborne,
               nextPose.tumbleRoll==0,nextPose.tumblePitch==0,nextPose.bankRate==0,nextPose.endRate==0 else{throw CitySessionError.invalidCandidate}
         let next=CitySessionSnapshot(ticks:old.ticks+1,pose:nextPose,ground:settled.ground,controls:control.state,tyres:nextTyres,
-            ax:force.forces.ax,ay:force.forces.ay,forces:force.forces,patch:.init(patchMemory:w.memory,time:prepared.time))
+            ax:force.forces.ax,ay:force.forces.ay,forces:force.forces,patch:.init(patchMemory:w.memory,time:prepared.time,selectedGround:wall != nil ? settled.ground:nil),
+            wallHistory:response?.state.history ?? history,wallStrike:response?.strike)
         // The only write to patch history. No operation that may throw or
         // refuse remains after this success; all other effects are values.
         _=try bridge.commitGrounded(candidate)
