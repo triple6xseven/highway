@@ -100,11 +100,33 @@ struct PassMotion {
 
     func step(state: inout PassMotionState, after: PassMotionAfterForces,
               dt: Double = PassMotion.stepSeconds) throws {
+        try integrate(state:&state, after:after, dt:dt, allowPureRoll:false, contact:nil)
+    }
+
+    /// Restricted pure-roll seam. The session keeps the original suspension
+    /// owner, and supplies its exact body contact operation only when the
+    /// actual entry predicate is true. Standalone motion cannot fabricate
+    /// body impulses through its original grounded step API.
+    func stepPracticePureRoll(state: inout PassMotionState, after: PassMotionAfterForces,
+                              dt: Double = PassMotion.stepSeconds,
+                              contact: (Double, Double) throws -> (u:Double,w:Double)) throws {
+        guard vehicleID == 31, mode.handling == .sport else { throw PassMotionError.unsupportedMode }
+        try withoutActuallyEscaping(contact) { resolver in
+            try integrate(state:&state, after:after, dt:dt, allowPureRoll:true, contact:resolver)
+        }
+    }
+
+    private func integrate(state: inout PassMotionState, after: PassMotionAfterForces,
+                           dt: Double, allowPureRoll: Bool,
+                           contact: ((Double, Double) throws -> (u:Double,w:Double))?) throws {
         guard valid(state) else { throw PassMotionError.invalidState }
         // Exclude the full original body's support-dependent scraper and
         // contact impulse path, and the separate line-lock force path.
-        guard after.modernDeflection, !after.bodyContact, !after.prototype,
-              after.tumbleRoll == 0, after.tumblePitch == 0, after.burn == 0
+        guard after.modernDeflection, !after.prototype, after.tumblePitch == 0, after.burn == 0,
+              allowPureRoll ? (!after.bodyContact || !after.airborne) &&
+                  motionRange(after.tumbleRoll, -Double.pi...Double.pi) &&
+                  (after.airborne || after.bodyContact || after.tumbleRoll == 0)
+                : (!after.bodyContact && after.tumbleRoll == 0)
         else { throw PassMotionError.unsupportedMode }
         guard dt == Self.stepSeconds,
               motionRange(after.ax, -1000...1000), motionRange(after.ay, -1000...1000),
@@ -139,7 +161,7 @@ struct PassMotion {
         // Original current-rule catch: a travelling grounded car can clear
         // the stalled-spin latch on either a straight or a qualified
         // shallow slide. A glancing scrape or high yaw velocity cannot.
-        if p.recovering && !after.airborne && after.frontLoad > 0 && after.rearLoad > 0 &&
+        if p.recovering && !after.bodyContact && !after.airborne && after.frontLoad > 0 && after.rearLoad > 0 &&
             u > 5 && v > 5 && abs(p.yawRate) < 0.35 {
             let straight = abs(p.yaw) < 0.30 && abs(p.slip) < 0.08
             let controlled = abs(p.yaw) < 0.60 && abs(p.slip) < 0.42 &&
@@ -151,7 +173,7 @@ struct PassMotion {
         // This is the original stationary early return, not a new brake
         // or reset. It zeros contact-wheel memory, heading and yaw rate.
         // Position/arc station do not change while held.
-        if !after.airborne && speed < 0.28 {
+        if !after.bodyContact && !after.airborne && speed < 0.28 {
             if p.recovering || (after.boost < 0.01 &&
                 (after.brake > 0.03 || after.handbrake > 0.03 || speed < 0.05)) {
                 p.v = 0; p.vx = 0; p.heading = 0
@@ -168,10 +190,19 @@ struct PassMotion {
             }
         }
 
-        let forward = v * keep + dt * (after.ax * cs - after.ay * sn + after.gradeForce / setup.mass)
+        var forward = v * keep + dt * (after.ax * cs - after.ay * sn + after.gradeForce / setup.mass)
         // The current modern airborne contact path removes bank entirely.
         let bank = after.airborne ? 0 : after.crossSlope
-        let right = vx * keep + dt * (after.ay * cs + after.ax * sn - bank * 9.81)
+        var right = vx * keep + dt * (after.ay * cs + after.ax * sn - bank * 9.81)
+        // Pure roll is the only supported body path. It cannot reach the
+        // separate dual-axis bodyScrub branch. Convert to old yaw tangent,
+        // resolve the actual body contact, then rotate back exactly once.
+        if after.bodyContact {
+            guard let contact else { throw PassMotionError.unsupportedMode }
+            let skid = try contact(forward * cs + right * sn, right * cs - forward * sn)
+            forward = skid.u * cs - skid.w * sn
+            right = skid.w * cs + skid.u * sn
+        }
         let k = after.curvature
         let ds = motionNonnegative(0.5 * (v + forward) * dt / max(0.2, 1 - k * p.x))
         let turn = k * ds
