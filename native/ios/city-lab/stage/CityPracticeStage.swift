@@ -35,10 +35,19 @@ struct CityStageAdvance {
 struct CityStageFrame {
     fileprivate let epoch:UUID
     fileprivate let plan:CityVisualReplayPlan
+    fileprivate let reducedMotion:Bool
     let readout:CityStageReadout
     var pose:CityFramePose {plan.pose}
     var tileIDs:[Int] {plan.tileIDs}
     var physicalPalmIDs:[Int] {plan.physicalPalms.map{$0.id.sourceID}}
+}
+/// A separate explicit vehicle presentation sample on the same committed
+/// stage frame. Immutable values may be retained by a caller, but only
+/// the current stage epoch plus current real pose binding can accept them.
+struct CityStageVehicleFrame {
+    fileprivate let stageFrame:CityStageFrame
+    let model:CityVehiclePoseFrame
+    var readout:CityStageReadout {stageFrame.readout}
 }
 struct CityStageAssets {
     let world,placement,palmDescriptor:Data
@@ -59,6 +68,7 @@ struct CityStageAssets {
     private let trig:PassReferenceTrig
     private let wallPolicy:CitySessionWallPolicy
     private var session:CityVehicleSession
+    private var vehiclePose:CityVehiclePoseBinding?
     private let binding:CityFrameBinding
     private let replay:CityVisualReplay
     private let visualLease:CityTileLease
@@ -138,7 +148,11 @@ struct CityStageAssets {
         guard let physical=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:[:]),
               physical.physicalPalms.count==12 else{throw CityStageError.invalidResource}
         fullVisibility=Dictionary(uniqueKeysWithValues:physical.physicalPalms.map{($0.id,100.0)})
-        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.session=session
+        // The vehicle projection source oracle is the original no-wall
+        // lane only. No pose binding for the host-only x15 tower policy,
+        // even at a seemingly clear pre-contact tick.
+        let vehicle=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:session,lease:session.lease):nil
+        self.archive=archive;self.trig=trig;self.wallPolicy=wallPolicy;self.session=session;self.vehiclePose=vehicle
         self.binding=binding;self.replay=replay;visualLease=lease;visualWindow=window
     }
     var readout:CityStageReadout {
@@ -147,8 +161,20 @@ struct CityStageAssets {
               visualHeightBytes:visualWindow?.residentHeightBytes ?? 0)
     }
     private func live(_ request:CityStageRun)->Bool {phase == .running && run==request && !acceptingFrame}
+    private func invalidateStageFrame() {
+        epoch=UUID()
+        // The real pose binding retains axle/bearing history while
+        // invalidating its current authorization. Same-tick pause→resume
+        // is not visible in pose snapshots, so explicitly invalidate on
+        // EVERY stage epoch change. Visual failures never step/pause or
+        // restore physics; retire the unavailable visualization instead.
+        if let owner=vehiclePose {
+            do{try owner.invalidateFrame()}
+            catch{try? owner.retire();vehiclePose=nil}
+        }
+    }
     private func clearEpoch() {
-        raw=Self.neutral;run=nil;clock.reset();epoch=UUID()
+        raw=Self.neutral;run=nil;clock.reset();invalidateStageFrame()
     }
     private func freeze(_ next:CityStagePhase) {
         clearEpoch()
@@ -214,7 +240,7 @@ struct CityStageAssets {
             do{_=try session.step(raw,lease:session.lease);done+=1}
             catch{freeze(.refused(refusal(error)));return .init(due:due,committed:done,discarded:due-done,readout:readout)}
         }
-        if done>0 {epoch=UUID()}
+        if done>0 {invalidateStageFrame()}
         return .init(due:due,committed:done,discarded:0,readout:readout)
     }
     /// The current source lane cannot recover a genuine collision, flight,
@@ -228,12 +254,20 @@ struct CityStageAssets {
         let fresh=try CityVehicleSession(archive:archive,referenceTrig:trig,wallPolicy:wallPolicy)
         try fresh.pause(lease:fresh.lease)
         guard fresh.tileIDs==visualWindow?.tileIDs else{throw CityStageError.invalidResource}
+        let freshPose=wallPolicy == .refuseBroadPhase ? try CityVehiclePoseBinding(session:fresh,lease:fresh.lease):nil
+        // Retirement of a visualization cannot retire the physical owner;
+        // the real explicit Restart completes its existing native sequence.
+        try vehiclePose?.retire()
         _=try session.retire(lease:session.lease)
-        session=fresh;clearEpoch();phase = .paused(.initial)
+        session=fresh;vehiclePose=freshPose;clearEpoch();phase = .paused(.initial)
     }
     func retire()throws {
         guard !acceptingFrame,phase != .retired else{throw CityStageError.invalidTransition}
         clearEpoch();phase = .retired;visualWindow=nil
+        // A stage always invalidates its opaque epoch before retirement.
+        // Our private binding cannot be encoding under the stage guard.
+        let oldPose=vehiclePose;vehiclePose=nil
+        try oldPose?.retire()
         let visualRetired=binding.worldCache.retire(visualLease)
         _=try session.retire(lease:session.lease)
         guard visualRetired else{throw CityStageError.unavailableOwner}
@@ -256,7 +290,7 @@ struct CityStageAssets {
         // hit and never produces a visual-owner collision or fake hit event.
         guard let frame=try binding.frame(window:window,generation:replay.generation,pose:pose,visibleProjectedPixels:visible),
               let plan=try replay.plan(frame:frame,sample:.init(tick:pose.tick,time:p.time,hits:[:],reducedMotion:reducedMotion))else{return nil}
-        return .init(epoch:epoch,plan:plan,readout:current)
+        return .init(epoch:epoch,plan:plan,reducedMotion:reducedMotion,readout:current)
     }
     private func withBound<T>(_ frame:CityStageFrame,_ body:(CityVisualReplay,CityVisualReplayPlan)throws->T)throws->T? {
         // Old readouts are immutable evidence, never authority after a tick,
@@ -264,6 +298,39 @@ struct CityStageAssets {
         guard !acceptingFrame,phase != .retired,frame.epoch==epoch,frame.readout==readout else{return nil}
         acceptingFrame=true;defer{acceptingFrame=false}
         return try replay.withAcceptedDraws(frame.plan){_,_,_ in try body(replay,frame.plan)}
+    }
+    /// One actual reduced-motion stock City presentation sample. Capturing
+    /// scenery, encoding or rereading a frame is not sampling. Even two
+    /// deliberate samples on the same physics tick can have different
+    /// source Chase damping and therefore different pose generations.
+    func sampleVehiclePose(_ frame:CityStageFrame,displaySeconds:Double,resetView:Bool=false)throws->CityStageVehicleFrame? {
+        try withBound(frame){_,_ in
+            guard frame.reducedMotion,wallPolicy == .refuseBroadPhase else{throw CityVehiclePoseError.unsupportedPose}
+            switch phase {case .running,.paused:break;default:throw CityVehiclePoseError.unsupportedPose}
+            guard let owner=vehiclePose else{throw CityVehiclePoseError.unavailableOwner}
+            let actual=try owner.sample(session.snapshot,lease:session.lease,displaySeconds:displaySeconds,resetView:resetView)
+            return .init(stageFrame:frame,model:actual)
+        }
+    }
+    /// Synchronously admit both the actual scenery plan and the current
+    /// vehicle projection. No draw is made and no pose/binding/lease
+    /// authority escapes here. The future renderer must use distinct
+    /// source rear wheel draw ranges; this is not GPU readiness.
+    func withAcceptedVehicleComposite<T>(_ frame:CityStageVehicleFrame,sourceUniform:CityStockTerrainUniforms,width:Int,height:Int,
+                                         _ body:(CityCompositePreparedFrame,NativePalmPack,CityTerrainPack,CityVehiclePoseFrame)throws->T)throws->T? {
+        let result:T??=try withBound(frame.stageFrame){replay,plan in
+            guard frame.stageFrame.reducedMotion,wallPolicy == .refuseBroadPhase,
+                  let owner=vehiclePose else{return nil}
+            let accepted:T??=try owner.withAccepted(frame.model){actual in
+                guard actual.snapshot==frame.readout.snapshot else{return nil}
+                try validateClear(sourceUniform)
+                return try CityCompositeAdmission.withAccepted(replay:replay,plan:plan,sourceUniform:sourceUniform,width:width,height:height){
+                    prepared,palm,ground in try body(prepared,palm,ground,actual)
+                }
+            }
+            return accepted ?? nil
+        }
+        return result ?? nil
     }
     private func validateClear(_ uniform:CityStockTerrainUniforms)throws {
         // This is the existing fixed reference overhead view, not a live

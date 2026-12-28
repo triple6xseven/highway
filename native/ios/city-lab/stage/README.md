@@ -23,6 +23,13 @@ subtrees, not any shared application or world logic:
   `34de48bcce832a4fda3cd0c34dcb4953813c5bc3` (stock terrain Metal subtree
   `479339f7fc5a4c419a615ab7c3063e7adf3d013c`).
 
+The next stage-only composition starts at reviewed remote wall/seal stage
+`6167c3adc5a2587ce3f793d1a168568dc61cc7b2`, restores only the five new
+separately reviewed vehicle-pose owner paths from
+`b7427c556d0ce703f26f96a9a24209382e096d2b` (vehicle-pose subtree
+`d07ea56967a475ca1c22a654fc904ae8389c7340`). No changes to the existing
+`NativeRendererMath.swift`, physical or visual owner code are copied.
+
 The stage owns **only** files in this directory. The native session,
 controls, tyres, suspension, motion, contact, original assets, visual replay,
 and composite Metal owners are reused, not copied. The normal stage
@@ -129,20 +136,80 @@ pause, restart or retire. Actual command-buffer completion, attachment
 lifetime, scheduling, touch binding, rotation/focus and drain remain the
 app integrator's job.
 
+
+## Explicit reduced-motion vehicle sample (no app draw)
+
+A private `CityVehiclePoseBinding` belongs to the stage's **actual same**
+`CityVehicleSession` and physical patch lease, not an external snapshot
+or another simulated player. It is installed only on the already
+source-qualified original no-wall policy, regardless of whether a host
+tower-mode sample would happen to be before a collision. The positive
+x15 host tower session remains a scenery/readout qualification only;
+no unqualified contacted car pose is rendered. The stock reduced-motion
+source oracle does not qualify the original normal-motion mount,
+camera eye/aim/boom/projection, cinematic, flight, or contacted-tower
+presentation.
+
+The caller first captures the immutable current scenery frame with
+`frame(reducedMotion:true)`, then explicitly calls
+`sampleVehiclePose(frame,displaySeconds:resetView:)`. The actual owner
+samples current committed simulation time and axle/wheel/rack/spring
+state; display time is the original source presentation delta (0...100ms,
+exact zero while paused). The caller may deliberately reselect the
+reduced stock Chase view with `resetView`; this resets only source visual
+phase, never physics. Merely capturing scenery, reading a receipt,
+re-encoding or attempting another draw does not sample the pose. A
+new explicit source presentation sample on the same physics tick can
+invalidate a prior pose generation even if the native frame epoch and
+clock did not advance.
+
+`CityStageVehicleFrame` couples that real binding sample to the exact
+immutable stage epoch and readout. `withAcceptedVehicleComposite`
+rechecks **both** the existing authenticated scenery/replay lease and
+the real current vehicle-pose generation/physical owner; rejects old,
+foreign, retired or refused samples before material or view inspection;
+and supplies the real accepted scene and immutable pose values to a
+single synchronous read-only consumer. No actor, binding, simulation
+mutation or usable rendering command escapes. Nested sampling/physics,
+pause/restart/retire are refused by the existing stage admission guard.
+
+Every stage epoch change explicitly invalidates the vehicle binding's
+frame (including pause/resume with no committed tick), preserving
+the last actual visual axle and bearing phase. A fresh paused redraw
+at zero display time is valid, never the old running receipt. Refusal
+allows scenery evidence only. Explicit Restart retires the old pose
+owner and constructs a fresh actual orbital owner/lease with no old
+visual phase; retirement refuses all later visual admission. If the
+visual generation becomes unavailable, fail closed for visualization
+only, never step/pause or restore physics on its behalf.
+
+The actual model receipt includes native body/optics spring transform,
+the distinct four wheel shaft/rack/spin transforms and source reduced
+Chase direction/bearing/vertical base. Neutral authored asset ranges
+are those independently verified in the pose owner (body 0..<45,948,
+front wheel ranges 45,948..<48,660..<51,372, distinct rear ranges
+51,372..<54,084..<56,796, optics 0..<4,392). The existing renderer's
+contiguous neutral rear path is **not** authorized to fake two moving
+rear wheels. An actual separate car renderer, all camera parameters,
+GPU draws/completion and production activation remain pending.
+
 ## Test entrypoints
 
 ```sh
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --host
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --negative-controls
+bash native/ios/city-lab/stage/tests/verify-city-stage.sh --pose-negative-controls
 bash native/ios/city-lab/stage/tests/verify-city-stage.sh --ios-sdk
 ```
 
 With the repository's existing Node 24.24/V8 source oracle dependencies
 and Swift 5 language mode, the canonical Linux x86_64 host gate regenerates
 the untouched original x13 and separate explicit x15 tower source tapes,
-exact terrain/stock material and original Palm placement witness. It runs
-the actual complete native session oracle in both default and tower modes
-on this same composition before the stage acceptance test. The stage
+exact terrain/stock material, original Palm placement witness and
+original reduced-motion vehicle pose/neutral asset oracle. It runs
+the actual complete native session oracle in both default and tower
+modes and the separate actual pose owner gate on this same composition
+before the stage acceptance test. The stage
 feeds **only actual raw commands** from these trajectories and independently
 checks full snapshots against a separately stepped x13 native owner plus
 original source pose and clock. Real composite plans are consumed through
@@ -172,14 +239,27 @@ Canonical host evidence from this composition:
   private constructor compile-time negative and 1,000 reuse admissions
   with no extra hash. This is host-only, not production GPU or iPhone proof.
 
+The vehicle stage compares all 902 actual original no-wall pose
+samples across 2,437 raw native ticks, including 145 same-tick redraws,
+5,412 original model matrices, 6,314 scalar values and all 2,376 actual
+source indexed wheel corners, against the independently generated
+Three/source oracle. The neutral geometry oracle separately compares
+61,188 existing original indexed corner positions. Combined stage
+scenery/vehicle readbacks do not change the actual native snapshot.
+In-app lifecycle is not yet a physical-device test.
+
 The optional mutation gate also rejects silently dropping the explicit
 tower policy and offsetting a real post-contact committed pose during
 visual handoff, alongside the original stale-input/frame, source-pin,
-long-gap and heading controls.
+long-gap and heading controls. The new targeted pose mutation mode also
+compiles independent dropped display-time, lost visual-history, stale
+same-tick pose-generation, unsupported normal-motion and tower vehicle
+admission mutations; none can be counted as a valid source sample.
 
 The optional Apple SDK mode compiles the actual stage plus its explicit
 Metal adapter and all actual native source dependency files, including
-the x15 wall kernel and sealed terrain owner. The ordinary Apple path
+the x15 wall kernel, sealed terrain owner, actual vehicle pose owner
+and existing `NativeRendererMath.swift` rack dependency. The ordinary Apple path
 remains no-wall; this typecheck never qualifies tower response outside
 its canonical Linux host cohort. It is not a simulator test or a real
 device/graphics throughput measurement. It does not activate
