@@ -145,7 +145,7 @@ enum AssistsChecks {
             try reject(.unknownStockVehicle, "vehicle \(id)") { _ = try PassAssists(vehicleID: id, mode: supported) }
         }
         let a = try PassAssists(vehicleID: 31, mode: supported)
-        let o = observation(), c = command(-1, .7, .1, .25, false)
+        let o = observation(), c = command(-1, 0.7, 0.1, 0.25, false)
         let invalidStates: [(String, (inout PassAssistState) -> Void)] = [
             ("angle", {$0.wheelAngle = 3.14}), ("NaN angle", {$0.wheelAngle = .nan}),
             ("steer outside normalized", {$0.steer = 1.1}), ("boost negative", {$0.boost = -0.01}),

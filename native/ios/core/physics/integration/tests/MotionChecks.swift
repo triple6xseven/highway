@@ -163,13 +163,13 @@ enum MotionChecks {
         let badForces = [forces(ax: .nan), forces(ay: 1001), forces(gradeForce: .infinity),
             forces(frontLoad: -1), forces(rearLoad: .nan), forces(yawRate: 121), forces(frontWheel: .nan),
             forces(rearWheel: -1001), forces(boost: 1.01), forces(brake: -.infinity), forces(handbrake: -0.1),
-            forces(curvature: .101), forces(crossSlope: 1.1), forces(impact: 1.1), forces(railGap: -.infinity)]
+            forces(curvature: 0.101), forces(crossSlope: 1.1), forces(impact: 1.1), forces(railGap: -.infinity)]
         for bad in badForces {
             try reject(.invalidInput, "malformed post-force input") { try a.step(state: &state, after: bad) }
             try require(state == before, "malformed post-force input mutated state")
         }
         let unsupported = [forces(bodyContact: true), forces(prototype: true), forces(modernDeflection: false),
-            forces(tumbleRoll: .01), forces(tumblePitch: -.01), forces(burn: .1)]
+            forces(tumbleRoll: 0.01), forces(tumblePitch: -0.01), forces(burn: 0.1)]
         for bad in unsupported {
             try reject(.unsupportedMode, "unsupported force path") { try a.step(state: &state, after: bad) }
             try require(state == before, "unsupported path mutated state")
