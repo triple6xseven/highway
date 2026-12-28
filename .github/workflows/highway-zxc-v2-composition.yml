@@ -1,0 +1,28 @@
+name: Highway restricted ZXC v2 live scene composition (not app activation)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dot/ios-zxc-v2-composed-20261228'
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Restricted binding and complete scene actual host Metal frame
+        if: ${{ !cancelled() }}
+        run: sh native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh
+      - name: Actual iOS SDK typecheck, no app execution
+        if: ${{ !cancelled() }}
+        run: sh native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh --ios-sdk
+      - name: Existing replay remains unchanged
+        if: ${{ !cancelled() }}
+        run: python3 native/ios/tools/generate_project.py --check
