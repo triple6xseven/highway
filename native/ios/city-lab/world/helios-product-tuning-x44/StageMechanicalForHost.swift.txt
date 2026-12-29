@@ -1,0 +1,44 @@
+
+#if HIGHWAY_CITY_STAGE_HOST_ONLY
+@MainActor extension CityPracticeStage {
+    enum MechanicalPhysicalX44 {
+        case west(CityStageQualifiedRecoveryAssets)
+        case expanded(terrain:Data,registry:Data,ground:CityTrafficOnlyTerrain)
+    }
+    /// A named test candidate only. Do not bind a new mechanical profile
+    /// to a still-live owner. No drain or receipt is fabricated. A fresh
+    /// standalone host test can open with no predecessor. Actual product
+    /// integration still requires its real controller/terminal GPU drain.
+    static func openMechanicalForHostX44(_ a:CityStageAssets,physical:MechanicalPhysicalX44,start:CitySessionStart,
+                    request:CityMechanicalRequestX44,after previous:CityPracticeStage?,
+                    streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityPracticeStage{
+        if let p=previous{
+            let read=p.readout
+            guard read.phase == .retired,read.physicsHeightBytes==0,read.visualHeightBytes==0,p.run==nil,!p.acceptingFrame else{throw CityMechanicalErrorX44.ownerNotDrained}
+            #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+            guard p.pendingMetal==nil else{throw CityMechanicalErrorX44.ownerNotDrained}
+            #endif
+        }
+        // Request may still be saved-for-qualification; no installation
+        // status if its exact branch, hardware or physical invariants fail.
+        let m=try CityMechanicalQualifiedX44.prepare(request)
+        try checkResources(a,digest:digest)
+        let recovery:RecoveryResources
+        switch physical{
+        case .west(let w):recovery=try RecoveryResources(w)
+        case .expanded(let terrain,let registry,let ground):recovery=try RecoveryResources(helios:terrain,registry:registry,ground:ground)
+        }
+        let terrain=try CityTerrainPack.decodeForHost(manifest:a.terrainManifest,vertices:a.terrainVertices,indices:a.terrainIndices,
+             vertexShader:a.terrainVertexShader,fragmentShader:a.terrainFragmentShader,digest:digest)
+        return try .init(a,terrain:terrain,start:start,trig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,liveMaterialQualification:.sampledChase,recoveryResources:recovery,mechanical:m,chaseDigest:digest){
+            try CityVisualReplay.installForHost(binding:$0,palmDescriptor:a.palmDescriptor,packageRoot:a.palmPackageRoot,terrain:terrain,streamDigest:streamDigest,digest:digest)
+        }
+    }
+    /// Observe actual admitted kernel projections and lease; never expose
+    /// an installation capability or a mutable physical owner.
+    func mechanicalEvidenceForHostX44()throws->CityMechanicalKernelEvidenceX44{
+        guard phase != .retired,!acceptingFrame else{throw CityMechanicalErrorX44.unqualifiedOwner}
+        return try session.mechanicalEvidenceForHostX44(lease:session.lease)
+    }
+}
+#endif

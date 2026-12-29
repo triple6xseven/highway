@@ -1,0 +1,153 @@
+
+private struct MechanicalTrace:Decodable{let name,preset:String,start:CitySessionStart,initial:Expected,rows:[Row]}
+private struct MechanicalTape:Decodable{
+    struct Setup:Decodable{let name:String,vehicle:Int,revision:UInt64,selection,normalized:TuningSelection?,setup:TuningSetup,changed:[String],driverSport:Bool,roadVersion:String}
+    let sourceRevision,sourceTree,tuningRevision:String,setups:[Setup],traces:[MechanicalTrace]
+}
+@main struct MechanicalChecksX44 {
+    @MainActor static func main(){do{try run()}catch{print("X44_MECHANICAL_FAIL \(error)");exit(1)}}
+    @MainActor private static func run()throws{
+        let a=CommandLine.arguments
+        try require(a.count==11,"source, legacy, expanded, registry, npc, placement, descriptor, pack, terrain, west")
+        func bytes(_ p:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:p))}
+        func terrain(_ name:String)throws->Data{try bytes(URL(fileURLWithPath:a[9]).appendingPathComponent(name).path)}
+        let raw=try bytes(a[1]);try require(CityArchiveDigest.hex(raw)=="47e42b4ce3fdcbf0f9639f14817ebc215307ef5cd8a7630b454e979155643f07","actual source tape seal")
+        let t=try JSONDecoder().decode(MechanicalTape.self,from:raw)
+        try require(t.sourceRevision==CityTileGrid.sourceRevision&&t.sourceTree==CityTileGrid.sourceTree&&t.tuningRevision==NativeTuning.sourceRevision&&t.setups.count==7&&t.traces.count==22,"source pin")
+        let assets=try CityStageAssets(world:bytes(a[2]),placement:bytes(a[6]),palmDescriptor:bytes(a[7]),palmPackageRoot:URL(fileURLWithPath:a[8]),
+            terrainManifest:terrain("TerrainManifest.json"),terrainVertices:terrain("TerrainVertices.bin"),terrainIndices:terrain("TerrainIndices.bin"),terrainVertexShader:terrain("TerrainVertex.glsl"),terrainFragmentShader:terrain("TerrainFragment.glsl"))
+        let expanded=try bytes(a[3]),registry=try bytes(a[4]),ground=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[5])),west=try bytes(a[10])
+        let factory=try TuningSelection(),stockSetup=try NativeTuning.setup(vehicleID:31)
+        func digest(_ d:Data)throws->String{CityArchiveDigest.hex(d)}
+        func stream(_ read:((Data)throws->Void)throws->Void)throws->String{var d=Data();try read{d.append($0)};return try digest(d)}
+        var inputs=[String:CityMechanicalRequestX44](),refusals=0,projections=0,blockedSourceTicks=0
+        for s in t.setups{
+            let choice=s.selection ?? factory,revision=s.name=="stock" ? 0:s.revision
+            let record=try CityMechanicalRequestX44(vehicleID:s.vehicle,revision:revision,selection:choice,sourceRevision:t.tuningRevision,ruleset:s.roadVersion)
+            try require(record.calculated==s.setup&&s.selection==s.normalized,"\(s.name) exact original source setup/normalization")
+            inputs[s.name]=record
+            if s.name=="raw"{
+                try require(!s.driverSport&&s.setup.splitDrift==nil&&s.changed==["drift","splitDrift"],"RAW exact source family")
+                do{_=try CityMechanicalQualifiedX44.prepare(record);throw Fail("RAW stock branch accepted")}
+                catch CityMechanicalErrorX44.rawBranch{refusals+=1}
+            }else if s.name=="hardware"{
+                try require(s.driverSport&&s.setup.mass != stockSetup.mass&&s.setup.inertia != stockSetup.inertia&&s.setup.compoundRear != nil&&s.setup.frontTireRate != nil,"hardware exact source fields")
+                do{_=try CityMechanicalQualifiedX44.prepare(record);throw Fail("workshop stock branch accepted")}
+                catch CityMechanicalErrorX44.workshop{refusals+=1}
+            }else{
+                let m=try CityMechanicalQualifiedX44.prepare(record)
+                try require(m.request==record&&s.driverSport&&m.projection.count==62,"\(s.name) exact projection")
+                projections+=1
+            }
+        }
+        let req=inputs["stock"]!,drift=inputs["drift"]!
+        do{_=try CityMechanicalRequestX44(vehicleID:31,revision:0,selection:drift.selection,sourceRevision:t.tuningRevision,ruleset:req.ruleset);throw Fail("absent nonfactory record accepted")}catch CityMechanicalErrorX44.record{refusals+=1}
+        do{_=try CityMechanicalRequestX44(vehicleID:31,revision:1,selection:factory,sourceRevision:t.tuningRevision,ruleset:"wrong");throw Fail("wrong ruleset accepted")}catch CityMechanicalErrorX44.source{refusals+=1}
+        let foreign=try CityMechanicalRequestX44(vehicleID:30,revision:1,selection:factory,sourceRevision:t.tuningRevision,ruleset:req.ruleset)
+        do{_=try CityMechanicalQualifiedX44.prepare(foreign);throw Fail("foreign vehicle accepted")}catch CityMechanicalErrorX44.vehicle{refusals+=1}
+        let custom=try factory.selecting(.custom,vehicleID:31),c=try CityMechanicalRequestX44(vehicleID:31,revision:4,selection:custom,sourceRevision:t.tuningRevision,ruleset:req.ruleset)
+        do{_=try CityMechanicalQualifiedX44.prepare(c);throw Fail("untested custom accepted")}catch CityMechanicalErrorX44.custom{refusals+=1}
+        let parked=try TuningSelection(version:2,preset:.zxcRaw,parts:.init(engine:.three),advanced:try .init(frontResponse:15))
+        let parkedRaw=try CityMechanicalRequestX44(vehicleID:31,revision:4,selection:parked,sourceRevision:t.tuningRevision,ruleset:req.ruleset)
+        try require(parkedRaw.calculated==inputs["raw"]!.calculated,"raw parked source hardware")
+        do{_=try CityMechanicalQualifiedX44.prepare(parkedRaw);throw Fail("parked raw parts accepted")}catch CityMechanicalErrorX44.rawBranch{refusals+=1}
+        let legacy=CityStageQualifiedRecoveryAssets(world:west,trafficRegistry:registry)
+        func physical(_ start:CitySessionStart)->CityPracticeStage.MechanicalPhysicalX44{
+            start == .helios134 ? .expanded(terrain:expanded,registry:registry,ground:ground):.west(legacy)
+        }
+        var last:CityPracticeStage?,counts=ErrorCounts(),commits=0,stockExact=0,restarts=0,windowChanges=0,npc=0,street=0,wall=0,recoveries=0,restartTicks=0,routePass=0
+        for r in t.traces{
+            let request=inputs[r.preset]!
+            if ["raw","hardware"].contains(r.preset){
+                let base=t.traces.first{$0.preset=="stock"&&$0.start==r.start}!
+                try require(r.rows.count==120&&zip(r.rows,base.rows).allSatisfy{$0.0.command==$0.1.command},"blocked source comparator inputs")
+                let different=zip(r.rows,base.rows).enumerated().first(where:{$0.element.0.expected.controls != $0.element.1.expected.controls || $0.element.0.expected.pose != $0.element.1.expected.pose || $0.element.0.expected.tyres != $0.element.1.expected.tyres})?.offset
+                try require(different != nil,"blocked real source did not diverge")
+                do{_=try CityPracticeStage.openMechanicalForHostX44(assets,physical:physical(r.start),start:r.start,request:request,after:last,streamDigest:stream,digest:digest);throw Fail("blocked mode constructed an owner")}
+                catch CityMechanicalErrorX44.rawBranch{try require(r.preset=="raw","raw rejection class");refusals+=1}
+                catch CityMechanicalErrorX44.workshop{try require(r.preset=="hardware","hardware rejection class");refusals+=1}
+                print("X44_MECHANICAL_BLOCKED \(r.preset) original source ticks=\(r.rows.count) firstStockDivergence=\(different!)")
+                blockedSourceTicks+=r.rows.count;continue
+            }
+            let stage=try CityPracticeStage.openMechanicalForHostX44(assets,physical:physical(r.start),start:r.start,request:request,after:last,streamDigest:stream,digest:digest)
+            try require(stage.readout.phase == .paused(.initial),r.name+" new owner starts paused")
+            let evidence=try stage.mechanicalEvidenceForHostX44()
+            try require(evidence.request==request&&evidence.owner==stage.physicalOwnerForHost&&evidence.lease==stage.physicalLeaseForHost&&evidence.actual==(try CityMechanicalQualifiedX44.prepare(request)).projection,r.name+" actual fresh projection")
+            let baseStage:CityPracticeStage?
+            if ["stock","street"].contains(r.preset){
+                if r.start == .helios134{baseStage=try CityPracticeStage.openExpandedHeliosForHost(assets,helios:expanded,registry:registry,ground:ground,start:r.start,streamDigest:stream,digest:digest)}
+                else{baseStage=try CityPracticeStage.openQualifiedLocalRecoveryForHost(assets,recoveryAssets:legacy,start:r.start,streamDigest:stream,digest:digest)}
+                try require(stage.readout.snapshot==baseStage!.readout.snapshot,r.name+" original stock initial")
+                do{_=try baseStage!.mechanicalEvidenceForHostX44();throw Fail("existing stock owner fabricated installed evidence")}catch CityMechanicalErrorX44.unqualifiedOwner{refusals+=1}
+            }else{baseStage=nil}
+            let baselineRun=try baseStage?.resume(),run=try stage.resume()
+            try require(try stage.mechanicalEvidenceForHostX44()==evidence,r.name+" resume changed installed configuration")
+            try counts.compare(stage.readout.snapshot,r.initial,r.name+" initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+            for (i,row) in r.rows.enumerated(){
+                let before=stage.readout,step=stage.advance(seconds:1/120,run:run){row.command},label=r.name+"/\(i+1)"
+                try require(step?.due==1&&step?.committed==1&&step?.discarded==0,label+" actual Stage refusal \(stage.readout.phase)")
+                let now=stage.readout
+                try require(try stage.mechanicalEvidenceForHostX44()==evidence,label+" changed configured physical owner")
+                try counts.compare(now.snapshot,row.expected,label,tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                if let b=baseStage,let br=baselineRun{
+                    let o=b.advance(seconds:1/120,run:br){row.command}
+                    try require(o?.committed==1&&b.readout.snapshot==now.snapshot&&b.readout.physicsTileIDs==now.physicsTileIDs,label+" original stock bit exact")
+                    stockExact+=1
+                }
+                if before.physicsTileIDs != now.physicsTileIDs{windowChanges+=1}
+                if (before.snapshot.trafficHistory?.destroyed ?? 0)<(now.snapshot.trafficHistory?.destroyed ?? 0){npc+=1}
+                if now.snapshot.streetHistory.total>before.snapshot.streetHistory.total{street+=1}
+                if now.snapshot.wallHistory.gameHits>before.snapshot.wallHistory.gameHits{wall+=1}
+                commits+=1
+            }
+            try baseStage?.retire()
+            let before=stage.readout
+            // Explicit new tune is a new drained owner; cannot swap the
+            // live, or merely paused, lease. No save mutation is in scope.
+            do{_=try CityPracticeStage.openMechanicalForHostX44(assets,physical:physical(r.start),start:r.start,request:drift,after:stage,streamDigest:stream,digest:digest);throw Fail("running owner replaced")}
+            catch CityMechanicalErrorX44.ownerNotDrained{refusals+=1}
+            try require(stage.readout==before&&stage.pause(run:run),r.name+" old owner changed by denied handoff")
+            do{_=try CityPracticeStage.openMechanicalForHostX44(assets,physical:physical(r.start),start:r.start,request:drift,after:stage,streamDigest:stream,digest:digest);throw Fail("paused owner replaced")}
+            catch CityMechanicalErrorX44.ownerNotDrained{refusals+=1}
+            try require(try stage.mechanicalEvidenceForHostX44()==evidence,r.name+" pause changed config")
+            // The product's actual X41 expanded owner keeps its named
+            // start on Restart. Mirror that in this disposable X38 lane
+            // for the NEW tuned owner only. Legacy restarts still Orbital.
+            // Every fresh actual owner must keep the original config,
+            // regardless of the other request presented above.
+            do{
+                let restartStart:CitySessionStart=r.start == .helios134 ? .helios134:.orbital
+                let restartSource=t.traces.first{$0.preset==r.preset&&$0.start==restartStart}!
+                try stage.restart();let next=try stage.mechanicalEvidenceForHostX44()
+                try require(next.owner != evidence.owner&&next.lease != evidence.lease&&next.request==evidence.request&&next.actual==evidence.actual,r.name+" Restart reloaded or changed setup")
+                try counts.compare(stage.readout.snapshot,restartSource.initial,r.name+" restarted initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                let nr=try stage.resume();try require(stage.advance(seconds:1/120,run:run)==nil,r.name+" old run revived")
+                for (i,row) in restartSource.rows.prefix(24).enumerated(){
+                    try require(stage.advance(seconds:1/120,run:nr){row.command}?.committed==1,r.name+" restart step")
+                    try counts.compare(stage.readout.snapshot,row.expected,r.name+" restart/\(i+1)",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                    restartTicks+=1
+                }
+                restarts+=1
+                // Real previously qualified recovery operation, no setup
+                // replacement or implicit Resume. This check is lifecycle
+                // identity only; not a new tuned-physical Recover oracle.
+                if r.start == .orbital {
+                    guard let point=try stage.recoveryPoint(run:nr)else{throw Fail(r.name+" actual recovery selection absent")}
+                    _=try stage.recover(point,run:nr)
+                    let recovered=try stage.mechanicalEvidenceForHostX44()
+                    try require(stage.readout.phase == .paused(.recovered) && recovered==next,r.name+" Recover changed setup/lease")
+                    recoveries+=1
+                }
+            }
+            try stage.retire();last=stage
+            do{_=try stage.mechanicalEvidenceForHostX44();throw Fail("retired owner evidence")}
+            catch CityMechanicalErrorX44.unqualifiedOwner{refusals+=1}
+            try require(stage.readout.physicsHeightBytes==0&&stage.readout.visualHeightBytes==0,r.name+" drained resource ownership")
+            routePass+=1
+            print("X44_MECHANICAL_ROUTE \(r.name) actualStage=\(r.rows.count) source NPC=\(before.snapshot.trafficHistory!.destroyed) street=\(before.snapshot.streetHistory.total)")
+        }
+        print("X44_MECHANICAL_COUNTS routes=\(routePass) ticks=\(commits) exactStock=\(stockExact) restarts=\(restarts) restartTicks=\(restartTicks) windows=\(windowChanges) NPC=\(npc) street=\(street) wall=\(wall) recoveries=\(recoveries)")
+        try require(projections==5&&routePass==20&&commits==8000&&stockExact==3200&&restarts==20&&restartTicks==480&&windowChanges>=10&&npc==6&&street==5&&wall==5&&recoveries==5&&blockedSourceTicks==240,"required source and ownership coverage")
+        print("X44_MECHANICAL_PASS routes=\(routePass) ticks=\(commits) exactStock=\(stockExact) namedProjections=\(projections) actualRestarts=\(restarts) restartTicks=\(restartTicks) windows=\(windowChanges) NPC=\(npc) street=\(street) wall=\(wall) recoveries=\(recoveries) blockedSourceTicks=\(blockedSourceTicks) refusals=\(refusals) comparisons=\(counts.comparisons) exact=\(counts.exact) maxPose=\(counts.pose) maxControl=\(counts.controls) maxTyre=\(counts.tyres) maxForce=\(counts.forces)")
+    }
+}
