@@ -1,0 +1,37 @@
+    @MainActor static func run(_ archive:CityTileArchive,_ data:Data)throws{
+        try require(CityArchiveDigest.hex(data)=="012737290bbb8244b6502b3df695f5b8db5643e1196a46660cfeccbae135a149","source wall lock")
+        let oracle=try JSONDecoder().decode(Oracle.self,from:data)
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"source identity")
+        let owner=try CityGroundedWallResponseOwner(archive:archive,referenceTrig:.node24LinuxX64),lease=owner.begin()
+        var resident:[Int]=[]
+        var e=E(),counts=[String:Int](),ids=Set<Int>()
+        for (i,row) in oracle.direct.enumerated(){
+            let label="asterion/"+String(i+1),p=row.input.body
+            let need=try Set([(p.x,p.z),(p.x-1,p.z),(p.x+1,p.z),(p.x,p.z-1),(p.x,p.z+1)].map{try CityTileGrid.owner($0.0,$0.1)}).sorted()
+            try require(need.allSatisfy{archive.tileIDs.contains($0)},label+" unsupported source probe gradient")
+            if need != resident{_=try owner.admit(need,lease:lease);resident=need}
+            do{
+                let r=try owner.candidate(row.input,previousY:row.previousY,lease:lease)
+                try require(row.reason==nil,label+" unsupported original branch accepted")
+                try e.answer(r,row,label)
+                let kind=r.strike==nil ? "clear":row.projectOnly ? "projectionOnly":"strike"
+                counts[kind,default:0]+=1
+                if let s=r.strike{ids.insert(s.serial)}
+            }catch let error as CityWallError{
+                var reason:String
+                switch error{
+                case .unsupportedRounded:reason="rounded"
+                case .unsupportedTip:reason="tip"
+                case .unsupportedMultiple:reason="multiple"
+                case .unsupportedProjection:reason="projection"
+                case .unsupportedCollider:reason="collider"
+                default:throw error
+                }
+                try require(row.reason==reason,label+" unexpected actual refusal \(error), source \(String(describing:row.reason))")
+                counts[reason,default:0]+=1
+            }
+        }
+        try require(counts==oracle.coverage&&oracle.direct.count==25800&&ids==Set(CityTileGrid.asterionStaticIDs),"genuine source branch coverage")
+        try require(owner.retire(lease)&&owner.residentHeightBytes==0,"marble owner retired")
+        print("X44_WALL_RESPONSE_PASS counts=\(counts) exact=\(e.exact)/\(e.comparisons) maxGeometry=\(e.geometry) maxBody=\(e.body) maxHistory=\(e.history)")
+    }

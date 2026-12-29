@@ -1,0 +1,21 @@
+    @MainActor static func run(_ archive:CityTileArchive,_ data:Data)throws{
+        try require(CityArchiveDigest.hex(data)=="d55dfa4fa8ab7dc716f894edd654485d1e30809275bd03b31e16b5e72aa307ac","source street lock")
+        let oracle=try JSONDecoder().decode(Oracle.self,from:data)
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"source identity")
+        let cache=try CityTileCache(archive:archive,capacity:4),token=cache.begin()
+        var w:CityTileWindow?
+        let kernel=try CityStreetResponseKernel(archive:archive,referenceTrig:.node24LinuxX64)
+        var e=Errors(),multi=0,low=0,negative=0,kinds=Set<String>(),ids=Set<Int>()
+        for (i,row) in oracle.direct.enumerated(){
+            let p=row.input.support,id=try CityTileGrid.owner(p.x,p.z)
+            if w?.tileIDs != [id]{w=try cache.admit([id],lease:token)}
+            let r=try kernel.candidate(row.input,history:CityStreetHistory(),time:row.time,window:w!)
+            try e.compare(r,row,"street/"+String(i+1))
+            if r.effects.count>1{multi+=1;if row.input.support.v==1.6{low+=1}}
+            for hit in r.effects{ids.insert(hit.id);kinds.insert(archive.streetCollider(hit.id)!.kind)}
+            if r.history.queue.contains(where:{$0.vx==0&&$0.vx.sign == .minus || $0.vz==0&&$0.vz.sign == .minus}){negative+=1}
+        }
+        try require(oracle.direct.count==34087&&multi==855&&low==260&&negative==3836&&kinds.sorted()==oracle.coverage.kinds&&ids.contains(2249),"actual ordered street and signed-zero coverage")
+        try require(cache.accepts(w!)&&cache.retire(token),"street owner retired")
+        print("X44_STREET_RESPONSE_PASS 34087 actual source probes, 855 ordered multi-contacts, 260 low speed multi, 3836 signed-zero events, kinds=\(kinds.sorted()), exact=\(e.exact)/\(e.comparisons), max=\(e.maximum)")
+    }

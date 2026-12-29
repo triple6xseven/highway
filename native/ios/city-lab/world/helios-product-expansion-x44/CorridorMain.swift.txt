@@ -1,0 +1,48 @@
+        // Actual native 36-owner Stage; same original named start and
+        // real touch pressure. Exact source comparator never drives input.
+        let west=try open(.heliosOuterWest),westInitial=west.readout
+        let wh=try attach(west),wr=try west.resume(),wid=west.physicalOwnerForHost
+        var wt=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:wh),wide=ErrorCounts()
+        let c=corridor.traces[0]
+        try require(wt.begin(31,control:.left,point:point)&&wt.begin(32,control:.gas,point:point),"actual long corridor touch")
+        wt.move(32,point:.init(x:100,y:64),over:.gas)
+        try require(try need(west.advance(at:40,run:wr),"corridor first").due==0,"corridor started nonzero")
+        try wide.compare(west.readout.snapshot,c.initial,"corridor/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        var owners=[133],crossings=[Int](),windows=Set<[Int]>(),peak=0
+        for(i,row) in c.rows.enumerated(){
+            if i==170{wt.end(31,terminal:.ended,point:point)}
+            let step=try need(west.advance(at:40+Double(i+1)*dt,run:wr),"actual long corridor callback")
+            try require(step.due==1 && step.committed==1 && step.discarded==0,"long corridor failed tick \(i+1) phase \(step.readout.phase)")
+            let r=step.readout,p=r.snapshot.pose.body,id=try CityTileGrid.owner(p.x,p.z)
+            if owners.last != id{owners.append(id);crossings.append(i+1)}
+            windows.insert(r.physicsTileIDs);peak=max(peak,r.physicsTileIDs.count)
+            try require(r.physicsTileIDs.count<=4 && r.physicsHeightBytes==r.physicsTileIDs.count*CityTileGrid.tileBytes &&
+                        r.physicsTileIDs.contains(id)&&west.physicalOwnerForHost==wid && !west.presentationAvailable,"bounded actual owner")
+            for dx in [-9.0,9.0]{for dz in [-9.0,9.0]{
+                try require(try r.physicsTileIDs.contains(CityTileGrid.owner(p.x+dx,p.z+dz)),"physical corridor footprint escaped")
+            }}
+            try wide.compare(r.snapshot,row.expected,"corridor/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        }
+        try require(owners==[133,132,131,130,129,128,127,126]&&crossings==[166,734,1074,1370,1650,1943,2229]&&peak<=4&&windows.count>6,"actual seven source crossings")
+        let westBefore=west.readout,seamPose=westBefore.snapshot.pose.body
+        try require(seamPose.x < -1063 && seamPose.x >= -1071 && (try CityTileGrid.owner(seamPose.x-17,seamPose.z))==143 && (try CityTileGrid.owner(seamPose.x-9,seamPose.z))==126,"genuine warm seam owner143")
+        let wrapRefusal=try need(west.advance(at:40+2461*dt,run:wr),"actual source warm-boundary")
+        try require(wrapRefusal.due==1 && wrapRefusal.committed==0 && wrapRefusal.discarded==1 && wrapRefusal.readout.phase == .refused(.unavailableTile) &&
+                    wrapRefusal.readout.snapshot==westBefore.snapshot && wrapRefusal.readout.physicsTileIDs==westBefore.physicsTileIDs &&
+                    west.physicalOwnerForHost==wid && west.activeRun==nil && wh.currentLease()==nil &&
+                    !west.inputStatus.accepting && west.inputStatus.liveContacts==0 && !west.inputStatus.gasLocked,"wrap extrapolated or partial state")
+        wt.end(32,terminal:.cancelled,point:nil);wt.finishPhysicalSequence(terminal:.cancelled)
+        try require(west.advance(at:100,run:wr)==nil&&west.readout==wrapRefusal.readout,"stale wrapped callback")
+        do{_=try west.resume();throw Fail("wrapped refusal resumed")}catch CityHeliosProductBindingX44.Failure.ineligible{}
+        try west.restart();try require(west.readout==westInitial&&west.physicalOwnerForHost != wid,"fresh named 133 restart")
+        try west.retire();try require(west.resourcesRetired,"corridor retired resources")
+        // Real cache does not admit missing special owner148,166,167,181,184;
+        // the adjacent sealed connected region never implies its holes.
+        let cache=try CityTileCache(archive:archive,capacity:4),lease=cache.begin(),stable=try need(cache.admit([130,131],lease:lease),"stable negative control cache")
+        for missing in [148,166,167,181,184,143]{
+            do{_=try cache.admit([missing],lease:lease);throw Fail("excluded owner admitted")}catch CityTileError.invalidWindow{}
+            try require(cache.accepts(stable),"rejected excluded owner changed cache")
+        }
+        try require(cache.retire(lease),"cache negative retirement")
+        print("X44_PRODUCT_CORRIDOR_PASS 2460 actual source ticks, seven crossings into 126, unchanged warm/refusal owner143@2461; actual windows",windows.count,"peak resident",peak,"exact",wide.exact,"/",wide.comparisons,"traffic state",wide.trafficStateWords,"max pose",wide.pose,"force",wide.forces)
+        print("X44_PHYSICAL_PASS 1800 prior original ticks, 706 old-scope boundary ticks, 2460 actual broad source corridor ticks; no visual activation")

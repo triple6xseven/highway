@@ -1,0 +1,100 @@
+import Foundation
+private struct GFailure:Error,CustomStringConvertible{let description:String;init(_ d:String){description=d}}
+private func gcheck(_ ok:Bool,_ message:String)throws{if !ok{throw GFailure(message)}}
+private struct GeometryOracle:Decodable{
+    struct Point:Decodable{
+        let x,z,elevation,gx,gz,altitude,floorY,floorGX,floorGZ,street,curb:Double
+        let serial:Int?,owner:Int,resident:[Int],gradientAvailable:Bool
+    }
+    struct Bins:Decodable{let id:Int,wall,street:[[Int]]}
+    struct Floor:Decodable{let x,z,altitude,y,gx,gz:Double;let serial:Int?,resident:[Int],gradientAvailable:Bool}
+    struct Volume:Decodable{let x,z,y,margin:Double;let hit:Bool,owner:Int}
+    let pin,tree:String,positions:[Point],bins:[Bins],floors:[Floor],volumes:[Volume]
+}
+@MainActor private enum GChecks{
+    static func unavailable(_ action:()throws->Void)throws{
+        do{try action();throw GFailure("unavailable gradient accepted")}catch CityTileError.unavailableTile{}
+    }
+    static func run(_ archive:CityTileArchive,_ data:Data,_ old:Data,_ new:Data)throws{
+        try gcheck(CityArchiveDigest.hex(data)=="53048848dc0c82851ea0fa69443c3f31eb6e0ad9ae916bc0b37994fe23f9d95a","source geometry seal")
+        let tape=try JSONDecoder().decode(GeometryOracle.self,from:data)
+        try gcheck(tape.pin==CityTileGrid.sourceRevision&&tape.tree==CityTileGrid.sourceTree&&archive.tileIDs.count==36&&archive.staticCount==142&&archive.streetCount==1340,"exact scope")
+        let prior=try CityTileArchive(data:old,scope:.qualifiedHelios132X42)
+        try gcheck(prior.tileIDs==CityTileGrid.qualifiedHelios132X42IDs,"old scope")
+        do{_=try CityTileArchive(data:old,scope:.qualifiedAsterionX44);throw GFailure("old archive accepted as new")}catch CityTileError.unsupportedSource{}
+        do{_=try CityTileArchive(data:new,scope:.qualifiedHelios132X42);throw GFailure("new archive accepted as old")}catch CityTileError.invalidPayload{}
+        var mutant=new;mutant[0]^=1
+        do{_=try CityTileArchive(data:mutant,scope:.qualifiedAsterionX44);throw GFailure("mutated archive accepted")}catch CityTileError.unsupportedSource{}
+        let c=try CityContactOwner(archive:archive,capacity:4),lease=c.begin(),s=try CityVehicleSupportOwner(archive:archive,capacity:4),sl=s.begin()
+        var window:CityTileWindow?,sw:CityTileWindow?
+        func w(_ ids:[Int])throws->CityTileWindow{
+            if let window,window.tileIDs==ids{return window}
+            window=try c.admit(ids,lease:lease)
+            guard let window else{throw GFailure("lost actual contact lease")}
+            try gcheck(window.residentHeightBytes<=4*CityTileGrid.tileBytes&&c.accepts(window),"bounded contact cache")
+            return window
+        }
+        let stable=try w([130,131])
+        for bad in [148,166,167,181,184,143]{
+            do{_=try c.admit([bad],lease:lease);throw GFailure("absent physical owner admitted")}catch CityTileError.invalidWindow{}
+            try gcheck(c.accepts(stable),"failed admission changed cached owner")
+        }
+        var maxError=0.0,missing=0,positive=0,seams=0,bincount=0,roofs=0,hits=0
+        func close(_ a:Double,_ b:Double,_ label:String)throws{
+            maxError=max(maxError,abs(a-b));try gcheck(abs(a-b)<=1e-12,label+" numeric mismatch")
+        }
+        func floor(_ x:Double,_ z:Double,_ altitude:Double,_ y:Double,_ gx:Double,_ gz:Double,_ serial:Int?,_ gradient:Bool)throws {
+            if serial==nil && !gradient{
+                try unavailable{_=try c.floor(x:x,z:z,altitude:altitude,lease:lease)}
+                return
+            }
+            let f=try c.floor(x:x,z:z,altitude:altitude,lease:lease)
+            try gcheck(f.kind==(serial.map{CitySupportKind.solid($0)} ?? .terrain),"exact source floor identity")
+            try close(f.y,y,"floor y");try close(f.gx,gx,"floor gx");try close(f.gz,gz,"floor gz")
+        }
+        for p in tape.positions{
+            let local=try w(p.resident)
+            try close(local.baseHeight(x:p.x,z:p.z),p.elevation,"base")
+            try close(local.streetDistance(x:p.x,z:p.z),p.street,"street")
+            if sw?.tileIDs != [p.owner]{sw=try s.admit([p.owner],lease:sl)}
+            try close(s.curbHeight(x:p.x,z:p.z,lease:sl),p.curb,"curb")
+            if p.curb>0{positive+=1}
+            if p.gradientAvailable{
+                let g=try local.baseGradient(x:p.x,z:p.z);try close(g.gx,p.gx,"gx");try close(g.gz,p.gz,"gz")
+                if p.resident.count>1{seams+=1}
+            }else{try unavailable{_=try local.baseGradient(x:p.x,z:p.z)};missing+=1}
+            try floor(p.x,p.z,p.altitude,p.floorY,p.floorGX,p.floorGZ,p.serial,p.gradientAvailable)
+        }
+        for p in tape.bins{
+            let a=try w([p.id]),(x,z)=CityTileGrid.origin(p.id)
+            for k in 0..<256{try gcheck(try a.wallCandidateIDs(x:x+(Double(k%16)+0.5)*7.5,z:z+(Double(k/16)+0.5)*7.5)==p.wall[k],"ordered wall bins");bincount+=1}
+            for k in 0..<36{try gcheck(try a.streetCandidateIDs(x:x+(Double(k%6)+0.5)*20,z:z+(Double(k/6)+0.5)*20)==p.street[k],"ordered street bins");bincount+=1}
+        }
+        for p in tape.floors{
+            _=try w(p.resident)
+            try floor(p.x,p.z,p.altitude,p.y,p.gx,p.gz,p.serial,p.gradientAvailable)
+            if p.serial != nil{roofs+=1}
+        }
+        for p in tape.volumes{
+            _=try w([p.owner])
+            let hit=try c.insideSolid(x:p.x,y:p.y,z:p.z,margin:p.margin,lease:lease)
+            try gcheck(hit==p.hit,"actual solid margin contact")
+            if hit{hits+=1}
+        }
+        try gcheck(missing==3478&&positive==11430&&seams==7907&&bincount==6716&&roofs==828&&hits==4500,"source coverage")
+        try gcheck(c.retire(lease)&&s.retire(sl),"physical owners retired")
+        print("X44_GEOMETRY_PASS",tape.positions.count,"terrain/street/curb, missing gradients",missing,"positive curbs",positive,"shared gradients",seams,"bins",bincount,"floor probes",tape.floors.count,"roof",roofs,"volume probes",tape.volumes.count,"hit",hits,"max",maxError)
+    }
+}
+@main private enum Checks{
+    @MainActor static func main(){
+        do{
+            let a=CommandLine.arguments;try gcheck(a.count==6,"actual archive, old archive, source geometry, wall, street")
+            func bytes(_ p:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:p))}
+            let data=try bytes(a[1]),archive=try CityTileArchive(data:data,scope:.qualifiedAsterionX44)
+            try GChecks.run(archive,bytes(a[3]),bytes(a[2]),data)
+            try WallParity.run(archive,bytes(a[4]))
+            try StreetParity.run(archive,bytes(a[5]))
+        }catch{FileHandle.standardError.write(Data(("X44_COMPONENT_FAIL "+String(describing:error)+"\n").utf8));exit(1)}
+    }
+}
