@@ -1,0 +1,37 @@
+@main private struct AppleStagesMain {
+    static func log(_ text:String){FileHandle.standardError.write(Data((text+"\n").utf8))}
+    static func main(){do{try run()}catch{log("X43_NATIVE_STAGES_FAILURE \(error)");exit(1)}}
+    static func run()throws {
+        let a=CommandLine.arguments;guard a.count==5 else{throw X40RasterError.layout}
+        let root=URL(fileURLWithPath:a[2]),resource=try CityTerrainVisualResource.load(contextRoot:root.appendingPathComponent("CityTerrainVisualContextV1"),cityAssetsRoot:root.appendingPathComponent("CityPracticeAssets"))
+        let fixture=try X40RasterFixture.load(URL(fileURLWithPath:a[1])),pair=try X43Stages.load(URL(fileURLWithPath:a[4])),lib=URL(fileURLWithPath:a[3]),gpu=try RasterGPU(resource,original:lib,negative:lib)
+        var total=0,maxWorld=0.0,maxDepth=0.0,worldFailures=0
+        for row in pair.frames {
+            guard let f=fixture.frames.first(where:{$0.frame==row.frame}),f.source.probes.count==row.probes.count else{throw X40RasterError.source}
+            let bins=try X40RasterFixture.selection(f,resource:resource)
+            var oldDepth:Data?
+            for (stage,name) in pair.stages.enumerated(){try autoreleasepool{
+                log("X43_NATIVE_STAGE_BEGIN frame=\(f.frame) stage=\(name)")
+                let a=try gpu.render(f,bins:bins,control:false,stage:UInt32(stage));guard a.color.count==f.w*f.height*16,a.depth.count==f.w*f.height*4 else{throw X40RasterError.layout}
+                if let old=oldDepth{guard old==a.depth else{throw X40RasterError.parity}}else{oldDepth=a.depth}
+                let words=a.color.withUnsafeBytes{Array($0.bindMemory(to:Float.self))},depth=a.depth.withUnsafeBytes{Array($0.bindMemory(to:Float.self))}
+                var mesa:Float=0,swift:Float=0
+                for p in row.probes{
+                    let i=p.y*f.w+p.x,j=i*4,values=Array(words[j..<j+4]);guard values.allSatisfy(\.isFinite),depth[i].isFinite else{throw X40RasterError.numeric}
+                    for k in 0..<4{mesa=max(mesa,abs(values[k]-p.mesa[stage][k]));swift=max(swift,abs(values[k]-p.swiftshader[stage][k]))}
+                    if p.reported{log("X43_NATIVE_STAGE_POINT frame=\(f.frame) stage=\(name) x=\(p.x) y=\(p.y) native=\(values) mesa=\(p.mesa[stage]) swiftshader=\(p.swiftshader[stage])")}
+                    if stage==1{
+                        let world=sqrt(zip(values.prefix(3),p.analytic).reduce(0.0){let e=Double($1.0)-$1.1;return $0+e*e}),de=abs(Double(depth[i])-p.analyticDepth)
+                        maxWorld=max(maxWorld,world);maxDepth=max(maxDepth,de);total+=1
+                        if world>0.005||de>0.00002{worldFailures+=1;if worldFailures<=12{log("X43_NATIVE_WORLD_FAIL frame=\(f.frame) x=\(p.x) y=\(p.y) triangle=\(p.triangle) native=\(values) analytic=\(p.analytic) depth=\(depth[i])/\(p.analyticDepth) worldError=\(world) depthError=\(de)")}}
+                        if p.reported{log("X43_NATIVE_WORLD_POINT frame=\(f.frame) x=\(p.x) y=\(p.y) analytic=\(p.analytic) triangle=\(p.triangle) worldError=\(world) depthError=\(de)")}
+                    }
+                }
+                log("X43_NATIVE_STAGE_MAX frame=\(f.frame) stage=\(name) nativeVsMesa=\(mesa) nativeVsSwiftShader=\(swift) depthSHA=\(X40RasterFixture.digest(a.depth)) colorSHA=\(X40RasterFixture.digest(a.color))")
+            }}
+        }
+        log("X43_NATIVE_STAGE_SUMMARY analyticSites=\(total) nativeWorldMax=\(maxWorld) nativeDepthMax=\(maxDepth) worldFailures=\(worldFailures)")
+        guard total==3488,worldFailures==0 else{throw X40RasterError.parity}
+        log("X43_NATIVE_ANALYTIC_WORLD_PASS raw diagnostic only, distinct from full raster color gate")
+    }
+}

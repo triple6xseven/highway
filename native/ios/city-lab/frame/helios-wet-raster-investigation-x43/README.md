@@ -139,3 +139,34 @@ SWIFTC=/path/to/swiftc bash "$D/verify-host.sh" "$A"
 # Actual Apple runner, not Linux:
 bash "$D/verify-apple-mesa-reference.sh" "$A"
 ```
+
+## Actual Apple raw world/derivative/texture diagnostic
+
+Separate `verify-apple-stages.sh` generates a new **diagnostic only**
+MSL from the pinned original generated context shader (stage variant
+SHA `8a8c4cc97c92111b6ddcf85539035412b8c377c8ba0f4f34fb9eb1111c88c8ca`).
+Original X40 `RasterGPU` stays unchanged in repository: disposable stage
+copy changes only diagnostic RGBA32Float color target/row stride and
+uniform stage selector. Real same selected terrain, mip textures,
+projection, original draw order, depth and readback. 18 raw outputs
+on four exact source frames, same 3,488 sealed source sites and independent
+analytic world/depth coordinates (not chosen after examining Apple).
+It emits actual source comparison values for four reported sites and
+maxima for all sites in each stage, plus depth/color hashes. Requires
+same actual depth across each stage, and every native actual world
+position within 5mm and native depth within existing 2e-5 of independent
+source geometry. Raw stage maxima diagnose remaining shader/material
+variation; they are not a replacement color-parity gate, a product
+approval or a performance claim. The X40 and distinct X43 full actual
+raster gates are still separate.
+
+Actual Linux Swift host compiles the sealed stage loader; all four frames,
+3,488 probes and 18 stages accepted; same-size altered and truncated
+fixture rejected. Generated Apple Swift parses; actual Mac iPhoneOS/macOS
+MSL compile and real raw GPU render remain to be executed.
+
+```sh
+SWIFTC=/path/to/swiftc bash "$D/verify-stages-host.sh"
+# On real Apple Metal runner:
+bash "$D/verify-apple-stages.sh" "$A"
+```
