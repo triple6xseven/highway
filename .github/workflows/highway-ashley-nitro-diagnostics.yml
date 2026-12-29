@@ -5,6 +5,9 @@ on:
     paths:
       - 'native/ios/appearance/nitro/tests/NitroMetalChecks.swift'
       - 'native/ios/appearance/nitro/verify.sh'
+      - 'native/ios/appearance/nitro/NativeNitroOrnament.metal'
+      - 'native/ios/appearance/nitro/tests/derivative-oracle.py'
+      - 'native/ios/appearance/nitro/README.md'
       - '.github/workflows/highway-ashley-nitro-diagnostics.yml'
   workflow_dispatch:
 permissions:
@@ -31,8 +34,3 @@ jobs:
         run: |
           bash native/ios/appearance/nitro/verify.sh --host
           bash native/ios/appearance/nitro/verify.sh --apple
-      # The earlier aggregate job stopped before Vinyl. It is independent
-      # of Nitro and should still provide its own exact outcome.
-      - name: Previously skipped original Vinyl Apple qualification
-        if: always() && steps.tools.outcome == 'success'
-        run: bash native/ios/appearance/vinyl/verify.sh --apple

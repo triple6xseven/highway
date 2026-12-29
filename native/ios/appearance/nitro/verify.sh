@@ -6,6 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 mode=${1:---host}
 files=("$here/../finish/NativeVehicleFinish.swift" "$here/NativeNitroLook.swift" "$here/NativeNitroGarage.swift" "$here/NativeNitroBoardController.swift")
 node "$here/tests/source-oracle.mjs" "$tmp/source.json" "$tmp/fragment.glsl"
+python3 "$here/tests/derivative-oracle.py" "$here/tests/gles-reference.json"
 case "$mode" in
 --host)
     opts=(-swift-version 5)
