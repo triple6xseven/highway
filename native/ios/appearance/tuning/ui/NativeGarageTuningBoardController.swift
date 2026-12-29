@@ -423,6 +423,9 @@ final class NativeGarageTuningBoardController: UIViewController {
         let token = contact.token
         invalidateContacts()
         do {
+            if !session.scopeEditable {
+                if case .cancel = cmd {} else { throw NativeGarageTuningError.staleEditor }
+            }
             switch cmd {
             case let .page(p): page = p; installCurrentPage(); repaint(); scroll.setContentOffset(.zero,animated:false)
             case let .group(g): group = g; installCurrentPage(); repaint(); scroll.setContentOffset(.zero,animated:false)
@@ -452,7 +455,7 @@ final class NativeGarageTuningBoardController: UIViewController {
     }
 
     @objc private func sliderDown(_ control: GarageWorkshopSlider) {
-        guard !dispatching, sliderContact == nil,let ticket,!ticket.partsParked,
+        guard session.scopeEditable,!dispatching, sliderContact == nil,let ticket,!ticket.partsParked,
               control.isEnabled,control.isDescendant(of:view) else { return }
         buttonContacts.removeAll(keepingCapacity:true)
         sliderContact = .init(index:control.tag,identity:ObjectIdentifier(control),contact:.init(epoch:epoch,token:ticket))
@@ -462,7 +465,7 @@ final class NativeGarageTuningBoardController: UIViewController {
         // Only a captured physical gesture can stage a drag. VoiceOver uses
         // explicit increment/decrement and +/- buttons, not ambiguous late
         // valueChanged callbacks from a canceled tracking operation.
-        guard let own = sliderContact,own.identity == ObjectIdentifier(control),own.contact.epoch == epoch,
+        guard session.scopeEditable,let own = sliderContact,own.identity == ObjectIdentifier(control),own.contact.epoch == epoch,
               control.isDescendant(of:view) else { repaint(); return }
         guard control.value.isFinite else { refused(GarageTuningControlError.outOfRange);return }
         let value = Int(control.value.rounded()), spec = GarageTuningCatalog.scalars[own.index], token = own.contact.token
@@ -477,6 +480,7 @@ final class NativeGarageTuningBoardController: UIViewController {
         guard let own = sliderContact,own.identity == ObjectIdentifier(control),own.contact.epoch == epoch else { return }
         let staged = held,token = own.contact.token
         invalidateContacts()
+        guard session.scopeEditable else { repaint(); return }
         guard let staged,staged.index == own.index,
               staged.preview.selection != token.draft else { repaint(); return }
         do { accepted(try commit(GarageTuningCatalog.scalars[own.index],value:staged.value,using:token)) }
@@ -487,7 +491,7 @@ final class NativeGarageTuningBoardController: UIViewController {
         invalidateContacts(); repaint()
     }
     private func nudgeAccessible(_ index:Int,delta:Int) {
-        guard let ticket,!ticket.partsParked else { return }
+        guard session.scopeEditable,let ticket,!ticket.partsParked else { return }
         perform(.nudge(index,delta),using:.init(epoch:epoch,token:ticket))
     }
 

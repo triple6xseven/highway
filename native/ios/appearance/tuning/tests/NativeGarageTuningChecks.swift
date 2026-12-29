@@ -80,6 +80,23 @@ private enum TestError: Error { case expectedFailure, assertion(String), diskRef
         let saved = try editor.saveForFutureDrive(using: wanted)
         try require(saved.revision == 1 && saved.selection.preset == .grip, "durable save")
         try require(try secondStore.load(vehicleID: 31) == saved, "new instance reload")
+        // A real stage loss after opening must refuse both mutation and Save.
+        // Back is still allowed to discard the exact local draft without writes.
+        var stageEditable = true
+        let scoped = NativeGarageTuningEditSession(store: secondStore,isCurrent:{stageEditable})
+        let scopeFirst = try scoped.open(vehicleID:31)
+        let scopeDraft = try scoped.select(.highway,using:scopeFirst)
+        stageEditable = false
+        try reject { _ = try scoped.select(.drift,using:scopeDraft) }
+        try reject { _ = try scoped.previewPart(.engine,.three,using:scopeDraft) }
+        try reject { _ = try scoped.saveForFutureDrive(using:scopeDraft) }
+        try require(try secondStore.load(vehicleID:31) == saved,"lost stage wrote no record")
+        try scoped.cancel(using:scopeDraft)
+        try reject { _ = try scoped.open(vehicleID:31) }
+        stageEditable = true
+        let reopened = try scoped.open(vehicleID:31)
+        try require(reopened.saved == saved && !reopened.dirty,"restored owner opens durable value")
+        try scoped.cancel(using:reopened)
         let staleEditor = NativeGarageTuningEditSession(store: secondStore)
         let stale = try staleEditor.open(vehicleID: 31)
         let editB = try store.save(TuningSelection(preset: .highway), replacing: saved)

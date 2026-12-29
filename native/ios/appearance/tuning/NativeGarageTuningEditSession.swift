@@ -16,17 +16,24 @@ import Foundation
     }
 
     private let store: NativeGarageTuningStoring
+    private let isCurrent: @MainActor () -> Bool
     private var current: View?
     private var undo: TuningSelection?
     private var busy = false
 
-    init(store: NativeGarageTuningStoring) { self.store = store }
+    init(store: NativeGarageTuningStoring, isCurrent: @escaping @MainActor () -> Bool = { true }) {
+        self.store = store; self.isCurrent = isCurrent
+    }
+
+    var scopeEditable: Bool { isCurrent() }
 
     func open(vehicleID: Int) throws -> View {
         guard !busy else { throw NativeGarageTuningError.busy }
+        guard isCurrent() else { throw NativeGarageTuningError.staleEditor }
         guard current == nil else { throw NativeGarageTuningError.activeEditor }
         busy = true; defer { busy = false }
         let record = try store.load(vehicleID: vehicleID)
+        guard isCurrent() else { throw NativeGarageTuningError.staleEditor }
         try record.validateRead(for: vehicleID)
         let calc = try NativeTuning.setup(vehicleID: vehicleID, tuning: record.selection)
         let v = View(vehicleID: vehicleID, saved: record, draft: record.selection, calculated: calc,
@@ -35,8 +42,9 @@ import Foundation
         return v
     }
 
-    private func accepted(_ token: View) throws -> View {
+    private func accepted(_ token: View, requiresEditable: Bool = true) throws -> View {
         guard !busy else { throw NativeGarageTuningError.busy }
+        guard !requiresEditable || isCurrent() else { throw NativeGarageTuningError.staleEditor }
         guard let v = current, v.editor == token.editor, v.generation == token.generation,
               v.vehicleID == token.vehicleID else { throw NativeGarageTuningError.staleEditor }
         return v
@@ -112,7 +120,7 @@ import Foundation
 
     /// No persistence or presentation callback on cancel.
     func cancel(using token: View) throws {
-        _ = try accepted(token)
+        _ = try accepted(token, requiresEditable: false)
         current = nil; undo = nil
     }
 }

@@ -65,6 +65,14 @@ struct VinylRecord: Equatable, Codable {
     }
 }
 
+/// Rebuilt controls must not interpret a delayed UI action against a new
+/// layer, page, or owner's draft. Only the exact visible control epoch may act.
+struct VinylControlEpoch {
+    private(set) var current = UUID()
+    mutating func invalidate() { current = UUID() }
+    func accepts(_ token: UUID) -> Bool { current == token }
+}
+
 struct VinylPreview {
     let session:UUID, vehicleID:Int, serial:UInt64, layers:[VinylLayer]
 }

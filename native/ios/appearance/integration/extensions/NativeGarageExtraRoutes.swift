@@ -4,7 +4,7 @@ import UIKit
 /// chosen by the actual Stage. None switches the car or installs physics.
 @MainActor enum NativeGarageExtraRoutes {
     enum Failure: Error { case parentGone, vehicleUnavailable }
-    private final class Child {
+    @MainActor private final class Child {
         weak var controller: UIViewController?
         func detach() {
             guard let c = controller, c.parent != nil else { return }

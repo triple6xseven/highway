@@ -24,6 +24,9 @@ def main(x,combined):
         one=source(v.ROOT+'catalog/Catalog.swift')
         host=source(v.HOST)
         assert v.source_plan(root,[one,host],graph)==sorted([one,host])
+        replacements=[source(p) for p in v.REPLACEMENTS if p != v.HOST]
+        assert v.source_plan(root,replacements,graph)==sorted(replacements)
+        must_refuse('replacement in wrong directory',lambda:v.source_plan(root,[source(v.ROOT+'catalog/NativeGarageTuningEditSession.swift')],graph))
         must_refuse('absolute',lambda:v.source_plan(root,['/'+one],graph))
         must_refuse('traversal',lambda:v.source_plan(root,[v.ROOT+'catalog/../integration/ZxcNativeGarageHost.swift'],graph))
         must_refuse('source outside scope',lambda:v.source_plan(root,['native/ios/city-lab/Other.swift'],graph))

@@ -14,6 +14,9 @@ CFG="native/ios/city-lab/world/helios-product-tuning-x44/CityMechanicalConfigura
 CFG_SHA="9f2237217f19ee689afb3f3e5baf58f2b8b935ded4122370e99d78abe9598a7d"
 BRIDGE="native/ios/appearance/integration/x39/NativeGarageMechanicalBridgeX44.swift"
 HOST="native/ios/appearance/integration/ZxcNativeGarageHost.swift"
+REPLACEMENTS=(HOST,
+    "native/ios/appearance/tuning/NativeGarageTuningEditSession.swift",
+    "native/ios/appearance/tuning/ui/NativeGarageTuningBoardController.swift")
 ROOT="native/ios/appearance/"
 ALLOWED=("catalog/", "nitro/", "vinyl/", "tuning/shelf/", "integration/extensions/", "pipeline/fleet/")
 
@@ -54,13 +57,13 @@ def source_plan(repo, paths, existing):
         name=Path(rel).name
         need(rel.startswith(ROOT),"paths are repository-relative under native/ios/appearance")
         rest=rel[len(ROOT):]
-        need(rel==HOST or any(rest.startswith(s) for s in ALLOWED),"source outside this wave: "+rel)
+        need(rel in REPLACEMENTS or any(rest.startswith(s) for s in ALLOWED),"source outside this wave: "+rel)
         need(re.fullmatch(r"[A-Za-z0-9._-]+\.swift",name) is not None and
              not {"test","tests","fixtures","tools"}.intersection({v.lower() for v in PurePosixPath(rel).parts}),
              "non-production source: "+rel)
         b=read_regular(repo,rel)
         need(not re.search(rb"(?<![A-Za-z0-9_])@(?:main|UIApplicationMain)\b",b),"new application entry not allowed")
-        need((name in existing)==(rel==HOST),"unexpected competing source owner "+name)
+        need((name in existing)==(rel in REPLACEMENTS),"unexpected competing source owner "+name)
     return sorted(paths)
 
 def qualify(x,combined,repo,paths,sdk,report=None):

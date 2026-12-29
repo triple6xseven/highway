@@ -91,13 +91,17 @@ import UIKit
     /// remain untouched: Save setup is a durable future-drive request, not
     /// a confirmation that this Stage installed modified handling.
     @discardableResult func openTuning(in parent:UIViewController,
+         isCurrent:@escaping @MainActor ()->Bool = { true },
          didFinish:@escaping (NativeGarageTuningBoardController.Outcome)->Void,
          didRefuse:@escaping (Error)->Void)throws -> NativeGarageTuningBoardController {
         guard !retired else{throw Failure.retired}
         guard !editing else{throw Failure.alreadyOpen}
-        guard isInstalledAndEditable()else{throw NativeGarageEditError.stalePresentation}
+        guard isInstalledAndEditable(),isCurrent()else{throw NativeGarageEditError.stalePresentation}
         opening=true;defer{opening=false}
-        let session=NativeGarageTuningEditSession(store:tuningFile)
+        let session=NativeGarageTuningEditSession(store:tuningFile,isCurrent:{[weak self] in
+            guard let self,!self.retired else{return false}
+            return self.isInstalledAndEditable() && isCurrent()
+        })
         let opened=try NativeGarageTuningBoardController.open(in:parent,vehicleID:31,session:session,
             didFinish:{[weak self] result in self?.tuningBoard=nil;didFinish(result)},didRefuse:didRefuse)
         tuningBoard=opened

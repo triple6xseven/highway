@@ -34,7 +34,7 @@ import UIKit
             guard isCurrent() else { throw NativeGarageRouteCoordinator.Refusal.inactive }
             guard let parent else { throw Failure.parentGone }
             guard let host else { throw Failure.hostGone }
-            let controller = try host.openTuning(in: parent, didFinish: { _ in
+            let controller = try host.openTuning(in: parent, isCurrent:isCurrent, didFinish: { _ in
                 if done() { didClose(.workshop) }
             }, didRefuse: didRefuse)
             return .init(cancel: { try controller.cancelAndClose() },

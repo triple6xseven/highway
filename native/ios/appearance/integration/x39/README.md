@@ -21,8 +21,11 @@ single product graph. Don't reapply the six X34 transformations on top of it.
   and one new Ashley garage-to-admission adapter. It does not import Agent
   X's physical Session/Stage qualification overlays into the app. Further
   new garage sources enter via an **explicit manifest**, never a recursive
-  glob. The one optional replacement supported is Ashley's own original
-  `ZxcNativeGarageHost.swift`; no City owner may be replaced here.
+  glob. The only optional replacements supported are Ashley's own original
+  `ZxcNativeGarageHost.swift`, `NativeGarageTuningEditSession.swift` and
+  `NativeGarageTuningBoardController.swift`, at their exact paths; no City
+  owner may be replaced here. The owner-guard source list adds the latter
+  scope fixes and fleet accessory input pair.
 * There is no new app, target, save schema, drawable, scheduler, physics
   owner or publication in these tools.
 

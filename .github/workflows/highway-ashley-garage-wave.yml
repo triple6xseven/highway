@@ -9,7 +9,15 @@ on:
       - 'native/ios/appearance/vinyl/**'
       - 'native/ios/appearance/integration/extensions/**'
       - 'native/ios/appearance/integration/x39/**'
-      - '.github/workflows/highway-ashley-garage-wave.yml'
+      - '!native/ios/appearance/integration/extensions/NativeGarageExtraRoutes.swift'
+      - '!native/ios/appearance/integration/extensions/NativeGarageZxcRoutes.swift'
+      - '!native/ios/appearance/integration/x39/verify-wave.py'
+      - '!native/ios/appearance/integration/x39/verify-negative.py'
+      - '!native/ios/appearance/integration/x39/README.md'
+      - '!native/ios/appearance/integration/x39/owner-guard-sources.json'
+      - '!native/ios/appearance/vinyl/NativeVinylBoardController.swift'
+      - '!native/ios/appearance/vinyl/NativeVinylStudio.swift'
+      - '!native/ios/appearance/vinyl/tests/Checks.swift'
   workflow_dispatch:
 permissions:
   contents: read

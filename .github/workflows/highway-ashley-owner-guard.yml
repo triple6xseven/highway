@@ -1,0 +1,66 @@
+name: Ashley garage owner lifetime guards
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/ZxcNativeGarageHost.swift'
+      - 'native/ios/appearance/tuning/NativeGarageTuningEditSession.swift'
+      - 'native/ios/appearance/tuning/tests/NativeGarageTuningChecks.swift'
+      - 'native/ios/appearance/tuning/ui/NativeGarageTuningBoardController.swift'
+      - 'native/ios/appearance/integration/extensions/NativeGarageExtraRoutes.swift'
+      - 'native/ios/appearance/integration/extensions/NativeGarageZxcRoutes.swift'
+      - 'native/ios/appearance/integration/x39/verify-wave.py'
+      - 'native/ios/appearance/integration/x39/verify-negative.py'
+      - 'native/ios/appearance/integration/x39/README.md'
+      - 'native/ios/appearance/integration/x39/owner-guard-sources.json'
+      - 'native/ios/appearance/vinyl/NativeVinylBoardController.swift'
+      - 'native/ios/appearance/vinyl/NativeVinylStudio.swift'
+      - 'native/ios/appearance/vinyl/tests/Checks.swift'
+      - '.github/workflows/highway-ashley-owner-guard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-owner-guard-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  apple-guard:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Current-owner durable write, exact stale controls and route lifecycle
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          xcodebuild -version
+          A=native/ios/appearance
+          bash "$A/tuning/tests/verify-mechanical-tuning.sh"
+          bash "$A/tuning/ui/verify-tuning-ui.sh" --host
+          bash "$A/vinyl/verify.sh" --host
+          bash "$A/integration/extensions/verify-routes.sh"
+      - name: Actual X44 SDK with exact Ashley owner replacements and accessory types
+        run: |
+          owner="$RUNNER_TEMP/agent-x44"
+          graph="$RUNNER_TEMP/x44-combined"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          Q=native/ios/appearance/integration/x39
+          PYTHONDONTWRITEBYTECODE=1 python3 -B "$Q/prepare-combined.py" "$owner" "$graph"
+          python3 -B "$Q/verify-negative.py" "$owner" "$graph"
+          python3 -B "$Q/verify-wave.py" "$owner" "$graph" --sources "$Q/owner-guard-sources.json" --apple-sdk --report "$RUNNER_TEMP/owner-guard.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-x44-owner-guard-receipt
+          path: ${{ runner.temp }}/owner-guard.json
+          if-no-files-found: error

@@ -18,6 +18,7 @@ import UIKit
     private weak var textInput:UITextField?
     private var current: VinylPreview?
     private var layerIndex = 0, page = 0
+    private var controlEpoch = VinylControlEpoch()
     private let column = UIStackView(), scroll = UIScrollView(), swatch = UIImageView(), status = UILabel()
     private init(edit:VinylEdit, isCurrent:@escaping @MainActor ()->Bool, preview:@escaping Preview,
                  displayed:@escaping @MainActor (VinylPreview)->Bool, restore:@escaping @MainActor (VinylRecord)throws->Void, finish:@escaping @MainActor (Outcome)->Void) {
@@ -64,24 +65,34 @@ import UIKit
                                      column.topAnchor.constraint(equalTo:scroll.contentLayoutGuide.topAnchor), column.bottomAnchor.constraint(equalTo:scroll.contentLayoutGuide.bottomAnchor),
                                      column.widthAnchor.constraint(equalTo:scroll.frameLayoutGuide.widthAnchor)])
     }
-    private func run(_ action:()throws->Void) {
-        do { guard !closed, parent != nil, edit.isOpen else {throw VinylFault.inactive}; guard activeScope() else {retire(); return}; try action() }
-        catch {
-            if !closed && !activeScope() {retire();return}
+    private func run(epoch: UUID, _ action:()throws->Void) {
+        guard !closed, controlEpoch.accepts(epoch) else {return}
+        do {
+            guard parent != nil, edit.isOpen else {throw VinylFault.inactive}
+            guard activeScope() else {throw VinylFault.scope}
+            try action()
+        } catch {
+            guard !closed else {return}
+            // Focus/background loss is not actual Stage destruction. Keep the
+            // route and rollback requirement; only the Stage may retire it.
+            if !activeScope() {status.text = "Garage paused. Return to this scene to finish or cancel.";return}
             status.text = "Not applied. Check the preview and try again."
+            if current == nil { rebuild() }
         }
     }
     private func button(_ title:String,_ action:@escaping (NativeVinylBoardController)throws->Void) -> UIButton {
         let b=UIButton(type:.system); b.setTitle(title,for:.normal); b.titleLabel?.adjustsFontSizeToFitWidth=true
         b.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
-        b.addAction(UIAction { [weak self] _ in guard let self else{return}; self.run{try action(self)} },for:.touchUpInside)
+        let epoch=controlEpoch.current
+        b.addAction(UIAction { [weak self] _ in guard let self else{return}; self.run(epoch:epoch){try action(self)} },for:.touchUpInside)
         return b
     }
     private func menu(_ title:String,_ choices:[String],_ select:@escaping(NativeVinylBoardController,Int)throws->Void)->UIButton {
         let b=UIButton(type:.system); b.setTitle(title,for:.normal); b.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
         b.showsMenuAsPrimaryAction=true
+        let epoch=controlEpoch.current
         b.menu=UIMenu(children:choices.enumerated().map { index,name in UIAction(title:name) { [weak self] _ in
-            guard let self else{return}; self.run { try select(self,index) }
+            guard let self else{return}; self.run(epoch:epoch) { try select(self,index) }
         }})
         return b
     }
@@ -89,6 +100,7 @@ import UIKit
         let row=UIStackView(arrangedSubviews:buttons);row.distribution = .fillEqually;row.spacing=3;column.addArrangedSubview(row)
     }
     private func updateSelection(_ field:Int,_ value:Int) throws {
+        guard edit.draft.indices.contains(layerIndex) else {throw VinylFault.scope}
         let l=edit.draft[layerIndex]
         let n=try VinylLayer(l.motif,l.face,field==0 ? value:l.x,field==1 ? value:l.y,field==2 ? value:l.width,
                              field==3 ? value:l.angle,l.rgb,l.label)
@@ -98,16 +110,19 @@ import UIKit
         let l=UILabel();l.text="\(title): \(value)";l.font = .preferredFont(forTextStyle:.footnote)
         let s=UISlider();s.minimumValue=Float(range.lowerBound);s.maximumValue=Float(range.upperBound);s.value=Float(value)
         s.accessibilityLabel=title; s.isContinuous=false; s.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
+        let epoch=controlEpoch.current
         s.addAction(UIAction { [weak self,weak s] _ in guard let self,let s else{return}
-            self.run{try self.updateSelection(field,Int(s.value.rounded()))}
+            guard s.value.isFinite else{return}
+            self.run(epoch:epoch){try self.updateSelection(field,Int(s.value.rounded()))}
         },for:.valueChanged)
         row([l,s])
     }
     private func rebuild() {
+        controlEpoch.invalidate(); textInput=nil
         for v in column.arrangedSubviews {column.removeArrangedSubview(v);v.removeFromSuperview()}
         row([button("Cancel") { c in try c.cancelAndClose() }, button("Apply design") { c in
             if let field=c.textInput {
-                guard field.markedTextRange == nil else {throw VinylFault.scope}
+                guard field.markedTextRange == nil, c.edit.draft.indices.contains(c.layerIndex), c.edit.draft[c.layerIndex].motif == 16 else {throw VinylFault.scope}
                 let l=c.edit.draft[c.layerIndex], text=VinylLayer.words(field.text ?? "")
                 if !(l.label ?? "").utf8.elementsEqual(text.utf8) {
                     try c.edit.replace(at:c.layerIndex,with:VinylLayer(l.motif,l.face,l.x,l.y,l.width,l.angle,l.rgb,text))
@@ -128,10 +143,11 @@ import UIKit
         },button("Clear layers"){ c in try c.edit.clear();c.layerIndex=0;try c.refresh() }])
         guard edit.draft.indices.contains(layerIndex) else{return}
         let layer=edit.draft[layerIndex]
-        row([button("Previous layer"){c in c.layerIndex=(c.layerIndex+c.edit.draft.count-1)%c.edit.draft.count;c.rebuild()},
-             button("Next layer"){c in c.layerIndex=(c.layerIndex+1)%c.edit.draft.count;c.rebuild()},
+        row([button("Previous layer"){c in guard !c.edit.draft.isEmpty else{throw VinylFault.scope};c.layerIndex=(c.layerIndex+c.edit.draft.count-1)%c.edit.draft.count;c.rebuild()},
+             button("Next layer"){c in guard !c.edit.draft.isEmpty else{throw VinylFault.scope};c.layerIndex=(c.layerIndex+1)%c.edit.draft.count;c.rebuild()},
 
              menu(VinylCatalog.faces[layer.face],VinylCatalog.faces){c,i in
+                guard c.edit.draft.indices.contains(c.layerIndex) else{throw VinylFault.scope}
                 try c.edit.replace(at:c.layerIndex,with:c.edit.draft[c.layerIndex].changed(face:i));try c.refresh()
              }])
         row([button("Copy"){ c in try c.edit.duplicate(c.layerIndex);c.layerIndex+=1;try c.refresh() },
@@ -139,6 +155,7 @@ import UIKit
              button("Lower"){ c in try c.edit.move(c.layerIndex,by:-1);c.layerIndex-=1;try c.refresh() },
              button("Raise"){ c in try c.edit.move(c.layerIndex,by:1);c.layerIndex+=1;try c.refresh() }])
         row([menu("Ink color",["Pearl","Ink","Rose","Tangerine","Solar","Mint","Cobalt","Iris"]){ c,i in
+            guard c.edit.draft.indices.contains(c.layerIndex), VinylCatalog.inkColors.indices.contains(i) else{throw VinylFault.scope}
             let l=c.edit.draft[c.layerIndex]
             try c.edit.replace(at:c.layerIndex,with:VinylLayer(l.motif,l.face,l.x,l.y,l.width,l.angle,VinylCatalog.inkColors[i],l.label))
             try c.refresh()
@@ -146,8 +163,10 @@ import UIKit
         if layer.motif == 16 {
             let field=UITextField();textInput=field;field.borderStyle = .roundedRect;field.placeholder="Decal text";field.accessibilityLabel="Decal text";field.text=layer.label
             // Stage committed IME changes; Apply checks the final native field again.
+            let epoch=controlEpoch.current
             field.addAction(UIAction { [weak self,weak field] _ in guard let self,let field,field.markedTextRange == nil else{return}
-                self.run {
+                self.run(epoch:epoch) {
+                    guard self.edit.draft.indices.contains(self.layerIndex), self.edit.draft[self.layerIndex].motif == 16 else{throw VinylFault.scope}
                     let l=self.edit.draft[self.layerIndex]
                     try self.edit.replace(at:self.layerIndex,with:VinylLayer(l.motif,l.face,l.x,l.y,l.width,l.angle,l.rgb,VinylLayer.words(field.text ?? "")))
                     try self.refresh(rebuildControls:false)
@@ -173,20 +192,20 @@ import UIKit
     }
     private func finish(_ outcome:Outcome) {
         guard !closed else{return}; closed=true
+        controlEpoch.invalidate(); textInput=nil
         current=nil; swatch.image=nil
         willMove(toParent:nil);view.removeFromSuperview();removeFromParent()
         closeHandler(outcome)
     }
     func cancelAndClose()throws {
-        defer {if !closed && !activeScope(){retire()}}
         guard !closed else{return}
-        guard activeScope() else{retire();return}
+        guard activeScope() else{throw VinylFault.scope}
         let saved=try edit.cancel { [self] record in
             guard !closed, activeScope() else {throw VinylFault.scope}
             try restore(record)
             guard !closed, activeScope() else {throw VinylFault.scope}
         }
-        guard activeScope() else{retire();return}
+        guard activeScope() else{throw VinylFault.scope}
         finish(.cancelled(saved))
     }
     /// The stage invalidated its scope; do not write or restore over another live car.

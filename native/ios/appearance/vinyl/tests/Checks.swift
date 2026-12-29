@@ -81,6 +81,22 @@ private func refuse(_ action:()throws->Void) throws {do{try action()}catch{retur
     try neg{_=try stale.cancel{_ in throw VinylFault.scope}}
     try insist(stale.isOpen && stale.draft == accepted.layers)
     try insist(try stale.cancel{r in try insist(r==restored)}==restored)
+    // Exact control epoch survives old closures retained by UIKit, but rejects
+    // them before reading a mutable selected layer after clear/rebuild.
+    var controls=VinylControlEpoch();let oldMenu=controls.current
+    let epochEdit=try VinylEdit(vehicleID:2,store:store)
+    try epochEdit.append(l)
+    try insist(controls.accepts(oldMenu))
+    controls.invalidate();try epochEdit.clear()
+    var obsoleteMutations=0
+    if controls.accepts(oldMenu) {obsoleteMutations+=1;try epochEdit.remove(at:0)}
+    try insist(obsoleteMutations==0 && epochEdit.draft.isEmpty)
+    let newMenu=controls.current
+    if controls.accepts(newMenu) {try epochEdit.append(l)}
+    try insist(epochEdit.draft == [l])
+    try neg{_=try epochEdit.cancel{_ in throw VinylFault.scope}}
+    try insist(epochEdit.isOpen && epochEdit.draft==[l] && (try store.read(2).generation)==0)
+    try insist(try epochEdit.cancel{_ in}.generation==0)
     let d=try VinylEdit(vehicleID:1,store:store);try d.append(l);let earlier=try d.preview()
     try neg{_=try d.apply(earlier,displayed:{_ in try! d.clear();return true})}
     try insist(try d.cancel{_ in}.generation==0)
