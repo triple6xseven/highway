@@ -1,0 +1,132 @@
+{
+  "files": {
+    "CityComposedVisualAssetsV1/CityComposedVisualManifest.json": {
+      "bytes": 6927,
+      "sha256": "7d325dde1103e5b72e37b896becb0a82f53cac3114fe47bcbbac36a1b778734f"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/city/foliage/palm-catalog.v1.json": {
+      "bytes": 4376,
+      "sha256": "f8a99b422ab6b82dcae6b1fc10a8cb0a778652258e83b1d8fcbb89fadac2b8f9"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/city/foliage/palm.native.bin": {
+      "bytes": 77316,
+      "sha256": "0346dca7d39af6d426dae872dcea8bd548ac73b3cf08467a009a84626b6b5d19"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainFragment.glsl": {
+      "bytes": 28162,
+      "sha256": "122e6579da6b5916ec61925a127264346cc24ca43e945c4223b6e4d745b0201d"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainIndices.bin": {
+      "bytes": 4812,
+      "sha256": "2dde09e73a021b0407e6359390d7b91cfd2e5f8c1c17ac7383965283d42f087f"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainManifest.json": {
+      "bytes": 9461,
+      "sha256": "7fbf3ea90ba635a4e00fc0503aa1dad2c77ebb733da18b4d76cebd83f7f45871"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainVertex.glsl": {
+      "bytes": 1820,
+      "sha256": "f92a0e2dc10879917a6a993d65027287fa06ea006d097dc68241ea4639b65cf5"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainVertices.bin": {
+      "bytes": 63696,
+      "sha256": "aaf7b0e0832e2a1c53734023fd02383329104d042417a3b81e27a6b3b4b9381a"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/bendField.bin": {
+      "bytes": 2880,
+      "sha256": "2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/cityInk.bin": {
+      "bytes": 4194304,
+      "sha256": "9ca358007a06222b6d6d1a3042f94d54b0891b2420ce0ab94cf8b3cebc8dd227"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/gardens.bin": {
+      "bytes": 36864,
+      "sha256": "59790a051863bedef15a2a70223479bac5169ed77722017b94e3944d8c1adff0"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/rough.bin": {
+      "bytes": 1048576,
+      "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/tideMap.bin": {
+      "bytes": 147456,
+      "sha256": "50a4dddd69ce81eaa17fcd3c855b8c6f210fc46eaade0c4a9735efedd9401d06"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/world/HeliosOrbitalTiles.json": {
+      "bytes": 86421,
+      "sha256": "4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/world/PalmPlacements.json": {
+      "bytes": 12995,
+      "sha256": "9ad341764d00b652b0683c414a3f780ed967a5faf7f6342a1408cc791a0b924a"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/HeightField.r32f": {
+      "bytes": 2073600,
+      "sha256": "d64ddaa4a0bb1c2834066d14fb2199ba98ba154caf54f30e521394f1a144b090"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainLODIndices.bin": {
+      "bytes": 7536,
+      "sha256": "e0a48dcaf5f6feed2630aeaf748f9770fde3d3f5049fdf0bb30868da6d19d2af"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainLODVertices.bin": {
+      "bytes": 9048,
+      "sha256": "cfe1d11375359f9700effba0e4695316277788a90e5eb2850a068767678785ee"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainRegions.bin": {
+      "bytes": 41472,
+      "sha256": "912ba4b2fd1c625fe6912b44eabd4887d0339d74f445833035da418495f64e82"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainVisualContextManifest.json": {
+      "bytes": 14286,
+      "sha256": "72ec083aa8f78cc3e1f471b367a06a3d83b67dcf9e785815c1486bc39c8af0e4"
+    },
+    "CityComposedVisualAssetsV1/LICENSE": {
+      "bytes": 2228,
+      "sha256": "967eb2e5226159fb57966f5854ba55d710e80a234cadc965f29d8c2964af2be9"
+    },
+    "CityComposedVisualAssetsV1/MovingTraffic/moving-mesh.bin": {
+      "bytes": 21276,
+      "sha256": "a01b06fb18c402a0ad8b674b703c1da0f919d97078edd2cbff12008a21f081fe"
+    },
+    "CityComposedVisualAssetsV1/StreetAdvertAtlas/StreetAdverts.rgba8": {
+      "bytes": 2796204,
+      "sha256": "693f2fc9a76a24571bcd6dc91a64e9260a694bffbddf911b26aa16e358b6bbe9"
+    },
+    "CityComposedVisualAssetsV1/StreetAdvertAtlas/street-atlas.v1.json": {
+      "bytes": 2860,
+      "sha256": "7886183fe27219ce4de1853745abd608f6b57d5d57c5aacba9edf629d3595453"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/StreetMaterial.source.bin": {
+      "bytes": 7786,
+      "sha256": "4eb21234d8f515d545e2592dfddebab91ea6eec23f1a9672c074e5cce03f7c00"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/StreetMeshes.native.bin": {
+      "bytes": 310800,
+      "sha256": "2aa88fbf684a26f8e40b99bfa295e912d21ba474fc5575769abc6bc676ee4078"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/street-mesh-catalog.v1.json": {
+      "bytes": 21161,
+      "sha256": "bfd01d17c572ccdcbd2b3ef10c0affcd1495a96419eec43afa9932c2826ab27e"
+    },
+    "CityComposedVisualAssetsV1/V8-LICENSE.txt": {
+      "bytes": 3613,
+      "sha256": "78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b"
+    },
+    "CityPracticeAdvancedAssetsV1/terrain-west.json": {
+      "bytes": 129503,
+      "sha256": "f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8"
+    },
+    "CityPracticeAdvancedAssetsV1/traffic-registry.json": {
+      "bytes": 65081,
+      "sha256": "913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5"
+    },
+    "perspective.json": {
+      "bytes": 38654,
+      "sha256": "a16f757d7bfdbaee0a0af9cce89b4776088702bb046d54fc77705f5fa1d7c257"
+    }
+  },
+  "kind": "original-source-isolated-offscreen-qualification-input",
+  "qualification": "host only; no GPU or app or IPA",
+  "source": "5d41369275626990abbf399d1ba007d9dbe117d7",
+  "tree": "88faaf8dede27e13b230ab3d91099f5150956c21"
+}
