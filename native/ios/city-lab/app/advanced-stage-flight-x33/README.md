@@ -138,3 +138,40 @@ The portable terminal-custody checks enforce exact old identity, failure
 terminal cleanup and independent effective appearance continuity. The
 separate source-only mutation builds use the same Stage source/custody text;
 no Metal is emulated. Actual Apple SDK and GPU/device evidence are separate.
+
+## Optional actual GPU command timing (incremental diagnostics)
+
+The disposable X33 completion now also exposes read-only
+`gpuMilliseconds: Double?`. Existing `CityStageCommandCompletion(identity:status:)`
+construction remains source-compatible with nil timing. Only the matching
+actual `.completed` driver callback supplies `gpuStartTime` and `gpuEndTime`,
+converts their positive finite increasing seconds to finite positive
+milliseconds, then records and forwards the **same immutable terminal
+receipt** through the existing latch/drain path. Absent, zero, equal,
+reversed, negative, nonfinite or overflowed endpoints, failed commands and
+Simulator timings produce nil, not zero or CPU-wall substitutes.
+
+This is the actual full submitted GPU command duration. It is not an FPS
+measurement, CPU encode cost, presented callback time or isolated terrain/
+world-layer timing. Initialization/upload command identity still has no
+view/drawable and must not enter gameplay-frame statistics. A timed old
+command is only evidence about that old command; the existing reducer's
+`currentRun` flag, actual presentation receipt and exact terminal identity
+remain authoritative.
+
+```sh
+python3 native/ios/city-lab/app/advanced-stage-flight-x33/verify-stage-gpu-timing.py --negative-controls
+```
+
+This compiles the **exact** generated portable completion/latch declaration
+slice and original unchanged `CityPracticeFrameEvents.swift`, not an MTL
+shim; the same-file host fixtures exercise controlled endpoint and terminal
+values only. Actual Swift 6.4.4/Linux gate passed 17 invalid cases, 2.5 ms
+conversion, same-tick old/foreign/duplicate identity refusal, current-vs-old
+run, not-a-frame initialization upload, and altered-timing drain refusal.
+All three compiled negative controls rejected failed-command timing,
+zero-start admission and overflow admission. Actual Metal callback attachment
+is structurally checked in the generated source; actual Apple SDK/device GPU
+timing remains a separate qualification. New full overlay SHA-256
+`1f462d31adfa3ac88d50c417d809f91431a0830dd8b215340333799837d5c838`.
+The tracked Stage and legacy app source remain unchanged.

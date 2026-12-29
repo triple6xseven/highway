@@ -22,6 +22,22 @@ def main():
   if source.count(old)!=1:raise ValueError('Stage seam drift: '+old)
   source=source.replace(old,new,1)
  def guarded(body):return '#if '+FLAGS+'\n'+body+'\n        #endif'
+ # Completion values remain backward-source-compatible. Driver timestamps
+ # are optional evidence, not a new identity, clock or terminal authority.
+ replace('    let status:CityStageCommandStatus\n    var id:UUID {identity.id}',"""    let status:CityStageCommandStatus
+    /// Actual completed GPU command interval in milliseconds only. This
+    /// is not CPU wall time, callback cadence, presented time or isolated
+    /// world-layer timing. An upload also has no drawable/frame authority.
+    let gpuMilliseconds:Double?
+    init(identity:CityStageCommandIdentity,status:CityStageCommandStatus,gpuStartTime:Double?=nil,gpuEndTime:Double?=nil) {
+        self.identity=identity;self.status=status
+        if status == .completed,let start=gpuStartTime,let end=gpuEndTime,
+           start.isFinite,end.isFinite,start>0,end>start {
+            let milliseconds=(end-start)*1000
+            gpuMilliseconds=milliseconds.isFinite && milliseconds>0 ? milliseconds:nil
+        }else{gpuMilliseconds=nil}
+    }
+    var id:UUID {identity.id}""")
  replace('    private var acceptingFrame=false\n','    private var acceptingFrame=false\n    '+guarded('    private var x33ViewOwners:AdvancedViewOwners?\n    private var x33ViewBlocked=false,x33OpeningBinding=false')+'\n')
  replace('epoch=UUID();revokeComposedFrame()','epoch=UUID();revokeComposedFrame()\n        '+guarded('        x33InvalidateView()'))
  replace('    private func dropChasePresentation() {\n        revokeComposedFrame()','    private func dropChasePresentation() {\n        revokeComposedFrame()\n        '+guarded('        if x33ViewOwners != nil{x33DropView()}'))
@@ -65,6 +81,18 @@ def metal_overlay(source):
         #endif
     }
     private var vehicleMetal:VehicleMetalOwners?""")
+ rep('                let receipt=MetalCompletion(identity:key,status:status)',"""                let receipt:MetalCompletion
+                #if targetEnvironment(simulator)
+                // Simulator evidence must not become phone GPU timings.
+                receipt=MetalCompletion(identity:key,status:status)
+                #else
+                if status == .completed {
+                    // Read only from this exact completed driver command;
+                    // zero/unavailable/invalid values remain nil. Never
+                    // read GPU endpoints for a failed or nonterminal event.
+                    receipt=MetalCompletion(identity:key,status:status,gpuStartTime:exact.gpuStartTime,gpuEndTime:exact.gpuEndTime)
+                }else{receipt=MetalCompletion(identity:key,status:status)}
+                #endif""")
  rep('        private let latch:CityStageTerminalLatch','        private let custody:CityStageFlightCustody<VehicleMetalOwners,FlightRetention>\n        private var latch:CityStageTerminalLatch {custody.latch}')
  rep('        private var retained:VehicleMetalOwners?','        var terminal:CityStageCommandCompletion? {latch.terminal}')
  rep('init(identity:CityStageCommandIdentity,command:MTLCommandBuffer,owners:VehicleMetalOwners) {\n            self.identity=identity;self.command=command;retained=owners;latch=CityStageTerminalLatch(identity)',

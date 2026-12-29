@@ -1,0 +1,59 @@
+// Appended only to the exact portable declarations extracted by the host
+// gate. All endpoint values/terminal events here are controlled unit-test
+// observations, not GPU measurements or an MTLCommandBuffer imitation.
+@main @MainActor private enum StageGPUTimingChecks {
+    struct Failure:Error,CustomStringConvertible {let description:String}
+    static func check(_ actual:Bool,_ what:String)throws {if !actual{throw Failure(description:what)}}
+    static func main(){do{try run()}catch{print("X33_GPU_TIMING_FAIL \(error)");exit(1)}}
+    static func run()throws {
+        let stage=UUID(),owner=UUID(),epoch=UUID(),view=UUID(),material=UUID()
+        let a=CityStageCommandIdentity(id:UUID(),stageID:stage,ownerID:owner,frameEpoch:epoch,tick:7,viewID:view,presentationRequested:true,materialID:material)
+        // B has the same tick, owner, view/material ID but a distinct command
+        // and epoch. Never treat its completion as the older command's time.
+        let b=CityStageCommandIdentity(id:UUID(),stageID:stage,ownerID:owner,frameEpoch:UUID(),tick:a.tick,viewID:view,presentationRequested:true,materialID:material)
+        func receipt(_ identity:CityStageCommandIdentity=a,_ status:CityStageCommandStatus = .completed,_ start:Double?=nil,_ end:Double?=nil)->CityStageCommandCompletion {
+            .init(identity:identity,status:status,gpuStartTime:start,gpuEndTime:end)
+        }
+        try check(CityStageCommandCompletion(identity:a,status:.completed).gpuMilliseconds==nil,"old two-argument constructor has no fabricated timing")
+        let timed=receipt(a,.completed,16,16.0025)
+        try check(timed.completed&&timed.identity==a&&timed.gpuMilliseconds.map{abs($0-2.5)<1e-10}==true,"seconds converted to GPU milliseconds")
+        let failed=receipt(a,.failed,16,16.0025)
+        try check(!failed.completed&&failed.gpuMilliseconds==nil,"failed terminal endpoints rejected")
+        let cases:[(Double?,Double?,String)]=[(nil,nil,"missing both"),(nil,2,"missing start"),(1,nil,"missing end"),
+            (0,1,"zero start"),(1,0,"zero end"),(-1,1,"negative start"),(1,-1,"negative end"),
+            (1,1,"equal endpoints"),(2,1,"reversed endpoints"),(.nan,1,"nonfinite start nan"),(1,.nan,"nonfinite end nan"),
+            (.infinity,1,"nonfinite start infinity"),(1,.infinity,"nonfinite end infinity"),
+            (-.infinity,1,"nonfinite negative start"),(1,-.infinity,"nonfinite negative end"),
+            (1,.greatestFiniteMagnitude,"overflow duration")]
+        for (start,end,label) in cases{try check(receipt(a,.completed,start,end).gpuMilliseconds==nil,"\(label) terminal endpoints rejected")}
+        let later=receipt(b,.completed,18,18.007),wrongTime=receipt(a,.completed,16,16.009)
+        let latch=CityStageTerminalLatch(a),next=CityStageTerminalLatch(b)
+        try check(!latch.record(later)&&latch.terminal==nil,"foreign timed receipt cannot terminal old flight")
+        try check(latch.record(timed)&&latch.terminal==timed && !latch.record(wrongTime),"exact terminal timing retained once")
+        try check(!next.record(timed)&&next.record(later)&&next.terminal==later,"old same-tick terminal cannot release next flight")
+        // Exact unchanged reducer routes the same timed value. Timed
+        // completion is not actual presentation and a stale paused run
+        // supplies no current-frame observation.
+        var events=CityPracticeFrameEvents()
+        let first=CityStageRun(token:UUID()),second=CityStageRun(token:UUID())
+        try check(events.start(first)&&events.submitted(a,run:first,ownerID:owner,viewID:view,tick:a.tick),"control first source receipt")
+        try check(events.complete(later)==nil&&events.pending==a,"foreign timed completion denied by reducer")
+        events.stop()
+        try check(events.start(second),"new explicit run after pause")
+        let old=events.complete(timed)
+        try check(old?.completion==timed&&old?.currentRun==false&&old?.presented==nil&&events.pending==nil,"old terminal retains GPU time but not current frame or presented evidence")
+        // Actual upload commands are not frame events even with valid GPU
+        // elapsed time. The UI must keep cold upload and render separate.
+        let upload=CityStageCommandIdentity(id:UUID(),stageID:stage,ownerID:owner,frameEpoch:b.frameEpoch,tick:b.tick,viewID:nil,presentationRequested:false)
+        try check(receipt(upload,.completed,1,1.001).gpuMilliseconds != nil && !events.submitted(upload,run:second,ownerID:owner,viewID:view,tick:b.tick),"upload timing not a drawable frame")
+        try check(events.submitted(b,run:second,ownerID:owner,viewID:view,tick:b.tick)&&events.complete(timed)==nil&&events.pending==b,"old timed event cannot complete next frame")
+        let current=events.complete(later)
+        try check(current?.completion==later&&current?.currentRun==true&&current?.presented==nil,"current completed GPU interval is not a displayed frame")
+        let closing=UUID();try check(events.beginClosing()&&events.bindClose(closing),"actual reducer retirement binding")
+        let stale=CityStageDrainReceipt(id:closing,stageID:stage,closingEpoch:b.frameEpoch,terminal:timed)
+        let altered=CityStageDrainReceipt(id:closing,stageID:stage,closingEpoch:b.frameEpoch,terminal:receipt(b,.completed,18,18.009))
+        let exact=CityStageDrainReceipt(id:closing,stageID:stage,closingEpoch:b.frameEpoch,terminal:later)
+        try check(!events.drain(stale) && !events.drain(altered)&&events.drain(exact)&&events.drained,"drain must preserve exact terminal identity and captured duration")
+        print("X33_GPU_TIMING_HOST_PASS controlledInvalid=\(cases.count+1) validMilliseconds=2.5 oldIdentityRefused=true exactDrain=true uploadNotFrame=true physicalGPU=false")
+    }
+}
