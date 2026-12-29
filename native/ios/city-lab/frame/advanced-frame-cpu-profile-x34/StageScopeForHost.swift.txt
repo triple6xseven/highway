@@ -1,0 +1,20 @@
+// Disposable generated Stage source only; time the actual nonescaping current
+// capability inside its own synchronous admission closure. No escaping
+// function, simulated Metal flight, new physical owner or app API.
+#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE
+extension CityPracticeStage {
+    func x34ProfileAccepted<T>(_ frame:CityStageAdvancedQualificationFrame,
+        _ read:(CityAdvancedViewAdmission.Binding,CityAdvancedViewAdmission.Candidate)throws->T)throws->(T,UInt64)? {
+        guard let source=x33ViewOwners,x33ClaimAttempt(frame,source:source),let admission=source.admission else{return nil}
+        return try admission.withAccepted(frame.candidate){binding,accepted,current in
+            guard current() else{throw CityStageError.staleSubmission}
+            let start=DispatchTime.now().uptimeNanoseconds
+            for _ in 0..<16 {guard current() else{throw CityStageError.staleSubmission}}
+            let elapsed=DispatchTime.now().uptimeNanoseconds-start
+            let result=try read(binding,accepted)
+            guard current() else{throw CityStageError.staleSubmission}
+            return (result,elapsed)
+        }
+    }
+}
+#endif
