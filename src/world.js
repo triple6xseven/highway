@@ -686,7 +686,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      sky.releasePc()
+      sky.parkPc()
       clearPcMotion()
       if(!cityScene.prepare())return
       const cityView3D=cityScene.render
@@ -1127,7 +1127,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
     if(course){
-      sky.releasePc()
+      sky.parkPc()
       road.finishMountain(camera.position)
       touge??=makeTouge(mountains,u,null,undefined,phone)
       selectScenery(touge)
@@ -1199,7 +1199,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const reflectionEnabled=canReflect&&!!passFrame?.sources.length
       if(!reflectionEnabled&&pcPassReflectActive){pcEnvironment.dispose();pcPassReflectActive=false}
       else if(reflectionEnabled)pcPassReflectActive=true
-      if(!castSun&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
+      if(!castSun&&pcShadows.uniforms.pcShadowNear.value)pcShadows.park()
       const prepass=castSun||reflectionEnabled||headlightPower>0&&course?()=>{
         if(castSun)pcShadows.draw(true,camera,[u.playerShadow.value?hero:null,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength,
           u.pcFullEffects.value?passFrame:null)

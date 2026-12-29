@@ -443,7 +443,7 @@ export function makePcShadows(renderer){
     // Instanced proxies own their own matrix buffers, never the originals.
     if(mesh.isInstancedMesh)mesh.dispose()
   }
-  function dispose(){
+  function park(){
     uniforms.pcShadowReady.value=0
     uniforms.pcShadowStrength.value=0
     uniforms.pcShadowNear.value=uniforms.pcShadowFar.value=null
@@ -452,8 +452,11 @@ export function makePcShadows(renderer){
     mirrors.clear()
     environment?.dispose();environment=undefined
     for(const map of maps)map.dispose()
-    material.dispose()
-    maps=cameras=material=scene=undefined
+    maps=cameras=scene=undefined
+  }
+  function dispose(){
+    park()
+    material?.dispose();material=undefined
   }
   function sync(mesh){
     if(!opaque(mesh))return
@@ -496,7 +499,9 @@ export function makePcShadows(renderer){
     if(!camera||!sun||!Number.isFinite(sun.x+sun.y+sun.z)||sun.y<=.01||renderer.getContext().isContextLost())return false
     if(!maps){
       scene=new T.Scene()
-      material=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false})
+      // Retain only the fixed depth program owner across temporary route
+      // detours. The cascades, mirrors and environment caches are rebuilt.
+      material??=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false})
       maps=[target(),target()]
       cameras=[new T.OrthographicCamera(),new T.OrthographicCamera()]
       uniforms.pcShadowNear.value=maps[0].depthTexture;uniforms.pcShadowFar.value=maps[1].depthTexture
@@ -538,5 +543,5 @@ export function makePcShadows(renderer){
       if(!renderer.getCurrentViewport(restoredViewport).equals(viewport))renderer.setViewport(globalViewport)
     }
   }
-  return {uniforms,draw,dispose,report:()=>environment?.report()??zeroEnvironment()}
+  return {uniforms,draw,park,dispose,report:()=>environment?.report()??zeroEnvironment()}
 }

@@ -235,7 +235,9 @@ export function makeHorizon(scene,u){
   const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3(),visualSun=pcVisualSun.value
   function update(camera,s,allowPcSea=true){
     trimSea(camera,u.direction.value,u.wide.value)
-    updatePcSea(allowPcSea&&(u.pcWaterFx?!!u.pcWaterFx.value:!!(u.pcHeavyEffects??u.pcEffects)?.value&&u.fullMirror?.value!==0))
+    const water=u.pcWaterFx?!!u.pcWaterFx.value:!!(u.pcHeavyEffects??u.pcEffects)?.value&&u.fullMirror?.value!==0
+    if(!allowPcSea&&water)updatePcSea.park()
+    else updatePcSea(water)
     sky.position.copy(camera.position)
     const base=2*Math.tan(camera.fov*Math.PI/360)
     const k=338*base
@@ -261,5 +263,6 @@ export function makeHorizon(scene,u){
   }
   update.sunDirection=()=>visualSun
   update.releasePc=()=>updatePcSea(false)
+  update.parkPc=()=>updatePcSea.park()
   return update
 }
