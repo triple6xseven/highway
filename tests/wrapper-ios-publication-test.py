@@ -3,6 +3,10 @@
 import copy
 import io
 import json
+import os
+import shutil
+import subprocess
+import textwrap
 from pathlib import Path
 import sys
 import struct
@@ -277,6 +281,45 @@ class CompareSwapTests(unittest.TestCase):
         old['game_sha']=p.PREVIOUS_GAME
         (self.root/p.MANIFEST).write_bytes(p.json_bytes(old))
         self.assertTrue(p.prepare(self.root,NEW,self.manifest))
+
+    def test_actual_workflow_stages_only_current_versioned_name(self):
+        repo=Path(__file__).resolve().parents[1]
+        workflow=(repo/'.github/workflows/highway-bundled-ios-publication.yml').read_text()
+        # Execute the checked-in exact workflow path staging + cached allowlist,
+        # without its remote metadata, push, or GitHub token.
+        segment=workflow.split('downloads/downloads/ios "$RUNNER_TEMP/publish-manifest.json"\n',1)[1]
+        segment=textwrap.dedent(segment.split('          if ! git -C downloads diff --cached --quiet;',1)[0])
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);checkout=root/'downloads';target=checkout/'downloads/ios'
+            shutil.copytree(self.root,target)
+            (root/'trusted').symlink_to(repo,target_is_directory=True)
+            def git(*args):
+                return subprocess.check_output(['git','-C',str(checkout),*args],stderr=subprocess.STDOUT)
+            git('init','-q');git('add','--all')
+            git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','Initial fixture')
+            self.assertTrue(p.prepare(target,NEW,self.manifest))
+            manifest=root/'publish-manifest.json'
+            manifest.write_bytes(p.json_bytes(self.manifest))
+            env={**os.environ,'SOURCE_SHA':SOURCE,'RUNNER_TEMP':str(root)}
+            # Previous actual hardcoded shell path is absent, precisely the
+            # pathspec error in GitHub publish job 162295325694.
+            legacy=f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{SOURCE}-unsigned.ipa'
+            self.assertFalse((target/legacy).exists())
+            red=subprocess.run(['git','-C',str(checkout),'add','--','downloads/ios/'+legacy],capture_output=True,text=True)
+            self.assertNotEqual(red.returncode,0);self.assertIn('pathspec',red.stderr)
+            # Refuse a manifest which attempts to name the old or an external file.
+            for bad in (legacy,'../outside.ipa'):
+                manifest.write_bytes(p.json_bytes({**self.manifest,'versioned_file':bad}))
+                proc=subprocess.run(['bash','-euo','pipefail','-c',segment],cwd=root,env=env,capture_output=True,text=True)
+                self.assertNotEqual(proc.returncode,0);self.assertIn('Publication version identity mismatch',proc.stderr)
+                self.assertEqual(git('diff','--cached','--name-only','-z'),b'')
+            manifest.write_bytes(p.json_bytes(self.manifest))
+            green=subprocess.run(['bash','-euo','pipefail','-c',segment],cwd=root,env=env,capture_output=True,text=True)
+            self.assertEqual(green.returncode,0,green.stderr)
+            self.assertEqual(set(git('diff','--cached','--name-only','-z').decode().split('\0'))-{''},
+                {'downloads/ios/'+n for n in (p.ALIAS,p.versioned(SOURCE),p.README,p.SUMS,p.MANIFEST)})
+            self.assertEqual((target/p.NATIVE).read_bytes(),NATIVE_BLOB)
+            self.assertEqual((target/p.versioned(SOURCE)).read_bytes(),NEW)
 
     def test_reject_normalized_receipt_mismatch(self):
         for k,v in [('qualification','wrong'),('ipa_sha256','1'*64),('game_tree','2'*40),('candidate',{})]:
