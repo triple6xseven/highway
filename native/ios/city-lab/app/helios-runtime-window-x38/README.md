@@ -38,3 +38,49 @@ Linux x64 Swift 6.4.4 / Node24:
 - Exact legacy resources still open in unchanged default mode. Expanded physical runtime cannot authorize a false visual scene.
 
 Source oracle SHA-256 `3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957`. The two source crossing traces also passed an earlier first-stage replay with old X36 math; the final negative-control qualification above is specifically the X37 graph.
+
+## Sealed replay on Apple macOS (same Linux oracle, no Node required)
+
+Capture the exact oracle and original registry once on the pinned Linux
+source host (an empty output directory):
+
+```bash
+q=native/ios/city-lab/app/helios-runtime-window-x38
+world=native/ios/city-lab/world
+node "$q/generate-route.mjs" /absolute/output/oracle.json
+node "$world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs" \
+  /absolute/output/registry.json /absolute/output/components.json
+```
+
+Transfer **only** the exact oracle and registry alongside the joined X37/X38
+source checkout to macOS. Their SHA-256 values must be respectively
+`3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957` and
+`913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5`.
+Run the host compiler on macOS:
+
+```bash
+q=native/ios/city-lab/app/helios-runtime-window-x38
+SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+SWIFTC="$(xcrun --sdk macosx -f swiftc)" \
+  bash "$q/verify.sh" --sealed-oracle /absolute/input/oracle.json /absolute/input/registry.json
+```
+
+The override never regenerates the source via Node. It requires the exact
+X37 reference math (no X36 fallback), validates both byte hashes and their
+original Git source revision/tree before source generation, and validates
+all 49 ordered effective Swift input hashes including the generated overlays.
+The sealed bytes consumed by Swift are private copies of the validated inputs.
+No change to the original comparator, runtime assertions or tolerances.
+
+Negative control: append a newline to a copy of the real oracle (valid JSON
+and unchanged source metadata), then rerun the override with that copy.
+The script must exit nonzero before compilation with
+`X38_SEAL_REJECT oracle SHA256 mismatch`. A changed registry is refused
+in the same way. This portable evidence-hand-off is not in itself Apple
+runtime qualification; a successful actual macOS run is a separate result.
+
+Verified on Linux: independently regenerated oracle and registry match both
+hashes, the sealed-input path reports all 49 effective graph files matching,
+and the actual runtime repeats 1,200/1,200 matched ticks with the same two
+tick-94 missing-probe rollback/retries, stale generation and cache controls.
+Both wrong oracle and wrong registry were rejected before compilation.
