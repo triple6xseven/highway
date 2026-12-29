@@ -29,6 +29,23 @@ bot movement ticks, 141,916 numeric comparisons and 658 real arc
 query points across 21 attempts match (19 accepted cuts, 34 junction
 transitions; maximum absolute residual 1.1368683772161603e-13 on local
 Swift/Linux). No simplified guessed turns. Invalid graph/state rejected.
-This is the original bot routing/motion lane; heat/storm/duel lifecycle
-and actual geometry owner installation are the next independent gates.
+The accompanying `NativeLightHeat` restores the original offline single
+captain event rules: deterministic seeded start/drop positions, nine
+echo rivals, timed challenge and finish, rank/charge/cell pickups,
+shrinking storm, continuous crossings, elimination, dash and solo
+timeout. One 1/30 s update supplied by the existing City owner; no
+new frame clock or mutation of the actual driver physics. The owner
+provides observation and real geometry queries. The seed is explicit;
+there is no unbounded/random callback into the reducer.
+
+Five seeded runs execute actual original LightHeat/observeDriver and
+echoDrive (only a test-only geometry reporting hook). 12,868 ticks,
+925 full snapshots, 2,085 real corner queries and 42,690 numeric
+comparisons match, max residual 1.1368683772161603e-13 on local
+Swift/Linux. Includes run/dash/done, duel, finish, storm elimination,
+warp/left, timeout, and three-cell solo objective; invalid/missing
+pose and completed challenge refused. This is the one-captain event
+rules/motion candidate, not online room authority. The outer mode
+entry, actual full-world geometry owner, event presentation, rewards
+and save wiring remain uninstalled; do not unlock the mode early.
 No live City, no score or online changes, no fourth app.
