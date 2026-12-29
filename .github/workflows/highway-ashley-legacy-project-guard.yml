@@ -1,0 +1,26 @@
+name: Ashley legacy project membership guard
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/tools/generate_project.py'
+      - 'native/ios/tools/tests/test_legacy_network_membership.py'
+      - 'native/ios/HighwayNative.xcodeproj/project.pbxproj'
+      - 'native/ios/HighwayNativePractice.xcodeproj/project.pbxproj'
+      - 'native/ios/HighwayNativePracticeUITest.xcodeproj/**'
+      - 'native/ios/network/**'
+      - '.github/workflows/highway-ashley-legacy-project-guard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  project-membership:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 -B native/ios/tools/tests/test_legacy_network_membership.py
+          python3 -B native/ios/tools/generate_project.py --check
+          python3 -B native/ios/tools/generate_project.py --restricted-practice --check
+          python3 -B native/ios/tools/generate_project.py --practice-ui-tests --check

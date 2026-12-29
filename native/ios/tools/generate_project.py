@@ -20,6 +20,12 @@ PRACTICE_UI_SOURCE = "platform/stage/tests/ui/HighwayNativePracticeUITests.swift
 PRACTICE_UI_TARGET = "HighwayNativePracticeUITests"
 NATIVE_ICON_CATALOG = "platform/assets/NativeAppIcon.xcassets"
 
+# The three legacy Xcode targets have one activated network source. New
+# protocol/transport experiments qualify in their own explicit graphs;
+# adding a directory must not silently activate them in the replay app.
+LEGACY_NETWORK_SOURCES = ("network/RelayProtocol.swift",)
+
+
 def ident(label):
     return hashlib.sha256(label.encode("utf-8")).hexdigest()[:24].upper()
 
@@ -35,7 +41,12 @@ def source_paths(practice=False):
     # target. The original replay discovery/exclusions stay unchanged.
     practice_roots = (("core", "physics"), ("platform", "input"), ("platform", "stage"),
                       ("renderer", "live"), ("renderer", "scenery", "full"))
-    for owner in ("core", "renderer", "network", "platform"):
+    for rel in LEGACY_NETWORK_SOURCES:
+        path = ROOT / rel
+        if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
+            raise SystemExit("Required legacy network source missing or invalid: " + rel)
+        result.append(rel)
+    for owner in ("core", "renderer", "platform"):
         for path in (ROOT / owner).rglob("*"):
             rel = path.relative_to(ROOT)
             experimental = any(rel.parts[:len(prefix)] == prefix for prefix in practice_roots)
