@@ -32,10 +32,18 @@ import SwiftUI
 @MainActor final class UnifiedNativeModeScene: UIResponder, UIWindowSceneDelegate {
     var window:UIWindow?
     private weak var host:UnifiedNativeModeHost?
+    private var activationEpoch=UUID()
     private var app:UnifiedNativeModeApplication?{UIApplication.shared.delegate as? UnifiedNativeModeApplication}
     func scene(_ scene:UIScene,willConnectTo session:UISceneSession,options connectionOptions:UIScene.ConnectionOptions) {
         guard let scene=scene as? UIWindowScene else{return}
-        window=UIWindow(windowScene:scene);app?.connect(self)
+        window=UIWindow(windowScene:scene)
+        // App activation and scene activation can arrive in either order.
+        // Re-evaluate the *actual* UIKit states from both notifications, not a
+        // timer/poll, and never grant a stage while either is inactive.
+        NotificationCenter.default.addObserver(self,selector:#selector(appDidActivate(_:)),name:UIApplication.didBecomeActiveNotification,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(appWillDeactivate(_:)),name:UIApplication.willResignActiveNotification,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(appDidBackground(_:)),name:UIApplication.didEnterBackgroundNotification,object:nil)
+        app?.connect(self)
     }
     func install(_ host:UnifiedNativeModeHost){self.host=host;host.open();sendActualPhase()}
     func waitForDrain(){
@@ -47,10 +55,23 @@ import SwiftUI
         let state=window?.windowScene?.activationState
         host?.scenePhase(state == .foregroundActive ? .active: state == .background ? .background:.inactive)
     }
-    func sceneDidBecomeActive(_ scene:UIScene){sendActualPhase()}
-    func sceneWillResignActive(_ scene:UIScene){host?.scenePhase(.inactive)}
-    func sceneDidEnterBackground(_ scene:UIScene){host?.scenePhase(.background)}
-    func sceneDidDisconnect(_ scene:UIScene){host?.scenePhase(.inactive);app?.disconnect(self,host:host);host=nil;window=nil}
+    @objc private func appDidActivate(_ note:Notification){sendActualPhase();refreshAfterUIKitTransition()}
+    @objc private func appWillDeactivate(_ note:Notification){activationEpoch=UUID();host?.scenePhase(.inactive)}
+    @objc private func appDidBackground(_ note:Notification){activationEpoch=UUID();host?.scenePhase(.background)}
+    private func refreshAfterUIKitTransition(){
+        // One deferred re-read, guarded by exact current scene/window. This
+        // covers activation state changing after the immediate UIKit callback.
+        guard let scene=window?.windowScene else{return}
+        let epoch=activationEpoch
+        DispatchQueue.main.async{[weak self,weak scene] in
+            guard let self,let scene,self.activationEpoch==epoch,self.window?.windowScene===scene else{return}
+            self.sendActualPhase()
+        }
+    }
+    func sceneDidBecomeActive(_ scene:UIScene){sendActualPhase();refreshAfterUIKitTransition()}
+    func sceneWillResignActive(_ scene:UIScene){activationEpoch=UUID();host?.scenePhase(.inactive)}
+    func sceneDidEnterBackground(_ scene:UIScene){activationEpoch=UUID();host?.scenePhase(.background)}
+    func sceneDidDisconnect(_ scene:UIScene){activationEpoch=UUID();NotificationCenter.default.removeObserver(self);host?.scenePhase(.inactive);app?.disconnect(self,host:host);host=nil;window=nil}
 }
 
 @MainActor private final class UnifiedNativeModeMenu:UIViewController {
@@ -95,7 +116,8 @@ import SwiftUI
     // The host chooses only when both UIKit foreground and real build
     // provenance are admitted. Child's actual internal Resume remains in
     // charge of simulation; mode selection never resumes a practice run.
-    private var focused:Bool {currentPhase == .active && window.windowScene?.activationState == .foregroundActive && UIApplication.shared.applicationState == .active}
+    private var focused:Bool {NativeEditionForegroundAdmission.focused(phaseActive:currentPhase == .active,sceneActive:window.windowScene?.activationState == .foregroundActive,appActive:UIApplication.shared.applicationState == .active)}
+    private var canChoose:Bool {NativeEditionForegroundAdmission.canChoose(focused:focused,buildValid:build != nil,menu:owner.phase == .menu,slotEmpty:slot==nil)}
     init(window:UIWindow){
         let info=Bundle.main.infoDictionary ?? [:]
         let identity=NativeEditionBuild(version:info["CFBundleShortVersionString"] as? String,build:info["CFBundleVersion"] as? String,canyonSource:info["HighwayNativeSourceRevision"] as? String,citySource:info["HighwaySourceRevision"] as? String)
@@ -105,7 +127,8 @@ import SwiftUI
     func open(){showMenu();window.makeKeyAndVisible()}
     private func showMenu(){
         window.rootViewController=menu
-        menu.status(build==nil ? "Exact build identity missing; modes unavailable":"Choose an offline native mode. City is a bounded preview.",choose:build != nil && focused && owner.phase == .menu,retry:false)
+        let text=build==nil ? "Exact build identity missing; modes unavailable" : !focused ? "Waiting for foreground activation…" : "Choose an offline native mode. City is a bounded preview."
+        menu.status(text,choose:canChoose,retry:false)
     }
     private func waiting(_ text:String,retry:Bool=false){window.rootViewController=menu;menu.status(text,choose:false,retry:retry)}
     func scenePhase(_ phase:ScenePhase){
@@ -116,7 +139,7 @@ import SwiftUI
             if let city=slot.controller as? CityDevController{city.focus(focused)}
         }else if owner.phase == .menu {showMenu()}
     }
-    private func choose(_ mode:NativeEditionMode){guard focused,build != nil,slot==nil else{return};apply(owner.choose(mode))}
+    private func choose(_ mode:NativeEditionMode){guard canChoose else{return};apply(owner.choose(mode))}
     private func retry(){guard focused else{return};apply(owner.retryRetirement())}
     private func requestReturn(_ lease:NativeEditionLease){apply(owner.returnToMenu(lease))}
     func close(_ completion:@escaping()->Void){

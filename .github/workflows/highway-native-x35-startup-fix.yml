@@ -1,0 +1,100 @@
+name: Highway X35 startup activation hotfix
+on:
+  push:
+    branches: [ashley-ios-x35-startup-fix-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-x35-startup-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apple-build:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/ashley-ios-x35-startup-fix-20261229'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+            LICENSE
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Seal X35 baseline and check startup ownership on genuine Swift
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA eb200f138079ed132900d3d88c0884c88f887fc0"
+          git fetch --no-tags --filter=blob:none origin fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f
+          test "$(git rev-parse fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f:native/ios/appearance)" = 6bd93c11701b2041c759f6105c1597246fc93d60
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc --version
+          a=native/ios/city-lab/app
+          swiftc -swift-version 5 -parse-as-library "$a/native-mode-integration-x34/NativeModeSwitchOwner.swift" "$a/startup-fix-x35/StartupChecks.swift" -o "$RUNNER_TEMP/StartupChecks"
+          "$RUNNER_TEMP/StartupChecks"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Compile real optimized native iPhoneOS hotfix
+        run: |
+          set -euo pipefail
+          q=native/ios/city-lab/package/advanced-preview-x33
+          test "$(shasum -a 256 "$q/Highway-X33-PreviewAssets.tar.gz" | cut -d' ' -f1)" = bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          a=native/ios/city-lab/app/startup-fix-x35
+          python3 "$a/verify-startup-x35.py" --asset-root "$RUNNER_TEMP/GeneratedPreviewAssets" --output "$RUNNER_TEMP/X35-startup-fix"
+          python3 "$a/verify-delivery.py" "$RUNNER_TEMP/X35-startup-fix" "$GITHUB_SHA"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Highway-Native-Lab-X35-Startup-Fix-unsigned
+          path: ${{ runner.temp }}/X35-startup-fix
+          if-no-files-found: error
+  publish-versioned:
+    needs: apple-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: native/ios/city-lab/app/startup-fix-x35
+      - uses: actions/download-artifact@v4
+        with:
+          name: Highway-Native-Lab-X35-Startup-Fix-unsigned
+          path: ${{ runner.temp }}/verified
+      - name: Verify same-run artifact then append versioned download only
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/app/startup-fix-x35/verify-delivery.py "$RUNNER_TEMP/verified" "$GITHUB_SHA"
+          git fetch --no-tags origin refs/heads/ios-downloads
+          base=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach "$RUNNER_TEMP/download-ledger" "$base"
+          cd "$RUNNER_TEMP/download-ledger"
+          p="downloads/ios/native-city-x35-startup-${GITHUB_SHA:0:7}"
+          test ! -e "$p"
+          mkdir -p "$p"
+          for file in Highway-Native-Lab-X35-Startup-Fix-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt; do
+            cp "$RUNNER_TEMP/verified/$file" "$p/$file"
+            cmp "$RUNNER_TEMP/verified/$file" "$p/$file"
+          done
+          git add -- "$p"
+          test "$(git diff --cached --name-status | wc -l)" = 3
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish verified X35 startup hotfix ${GITHUB_SHA:0:7}"
+          git diff --exit-code "$base" HEAD -- . ":(exclude)$p/**"
+          git push origin HEAD:refs/heads/ios-downloads
+          test "$(git ls-remote origin refs/heads/ios-downloads | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "Versioned download: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/ios-downloads/$p/Highway-Native-Lab-X35-Startup-Fix-unsigned.ipa"

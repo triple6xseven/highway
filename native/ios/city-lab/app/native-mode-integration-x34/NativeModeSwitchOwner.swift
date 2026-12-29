@@ -138,3 +138,10 @@ struct NativeEditionBuild: Equatable, Sendable {
     }
     var label:String {"Native \(version) (\(build)) · \(sourceRevision.prefix(7))"}
 }
+
+/// The exact same admission drives the displayed buttons and action handler.
+/// This does not bypass missing build, inactive UIKit or predecessor drain.
+enum NativeEditionForegroundAdmission {
+    static func focused(phaseActive:Bool,sceneActive:Bool,appActive:Bool)->Bool {phaseActive && sceneActive && appActive}
+    static func canChoose(focused:Bool,buildValid:Bool,menu:Bool,slotEmpty:Bool)->Bool {focused && buildValid && menu && slotEmpty}
+}
