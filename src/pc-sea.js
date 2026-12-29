@@ -96,19 +96,28 @@ const overlay=`
 // 256x144 RGBA8 target + depth, no MSAA and at most eight captures/sec.
 export function attachPcSea(sea,u){
   const base=sea.material,oldBefore=sea.onBeforeRender
-  let active=null
-  function release(){
+  let active=null,material=null
+  function park(){
     if(!active)return
     sea.material=base;sea.onBeforeRender=oldBefore
     active.release();active=null
   }
+  function release(){
+    park()
+    material?.dispose();material=null
+  }
   sea.geometry.addEventListener('dispose',release)
   function enable(){
-    const world=new Matrix4(),inverse=new Matrix4(),level={value:waveGrid.level},ready={value:0}
-    const ripple={value:null},reflection={value:null}
-    const material=new ShaderMaterial({uniforms:{...base.uniforms,pcRipples:ripple,pcReflection:reflection,
-      pcMirrorWorld:{value:world},pcLevel:level,pcMirrorReady:ready,pcRipplesFx:u.pcRipplesFx??{value:1},pcCausticsFx:u.pcCausticsFx??{value:1}},side:base.side,vertexShader:base.vertexShader,
+    // A renderer owns this one stable shader material. Returning
+    // from a short route/menu detour should not link it again. Keep NO
+    // mirror target, ripple texture, capture timestamp or simulation phase.
+    material??=new ShaderMaterial({uniforms:{...base.uniforms,pcRipples:{value:null},pcReflection:{value:null},
+      pcMirrorWorld:{value:new Matrix4()},pcLevel:{value:waveGrid.level},pcMirrorReady:{value:0},
+      pcRipplesFx:u.pcRipplesFx??{value:1},pcCausticsFx:u.pcCausticsFx??{value:1}},side:base.side,vertexShader:base.vertexShader,
       fragmentShader:base.fragmentShader.replace('void main(){','void pcBaseWater(){')+overlay})
+    const {pcMirrorWorld,pcLevel:level,pcMirrorReady:ready,pcRipples:ripple,pcReflection:reflection}=material.uniforms
+    const world=pcMirrorWorld.value,inverse=new Matrix4()
+    world.identity();level.value=waveGrid.level;ready.value=0
     let tile=null,mirror=null,target=null,next=-Infinity,last=-Infinity,lastCam=null,lastLevel=null
     const pose=new Float64Array(16),projection=new Float64Array(16)
     let observed=false
@@ -192,12 +201,14 @@ export function attachPcSea(sea,u){
         if(renderer.getRenderTarget()!==dst||face||mip)renderer.setRenderTarget(dst,face,mip)
       }
     }
-    active={syncResources,release(){material.dispose();ripple.value?.dispose();ripple.value=null;retireMirror();tile=null}}
+    active={syncResources,release(){ripple.value?.dispose();ripple.value=null;retireMirror();tile=null}}
     sea.material=material
   }
-  return enabled=>{
+  function update(enabled){
     if(!enabled){release();return}
     if(!active)enable()
     active.syncResources()
   }
+  update.park=park
+  return update
 }

@@ -9,15 +9,15 @@
   position:absolute;top:var(--t);left:var(--l);z-index:2;
   display:flex;align-items:flex-start;gap:6px;pointer-events:none
 }
-#hud #passRanks,#hud #descentChip.folded{
+#hud :is(#passRanks,[data-hud-action="passRanks"]),#hud :is(#descentChip,[data-hud-action="descentChip"]).folded{
   width:40px;height:40px;display:grid;place-items:center;pointer-events:auto;
   padding:0;border:1px solid #ac9ce267;background:linear-gradient(112deg,#110d2aeb,#292043dc);
   color:#ffb1d5;border-radius:12px 4px;touch-action:manipulation
 }
 #hud #passMeter svg{width:21px;height:21px;fill:none;stroke:currentColor}
-#hud #descentChip.folded{color:#7afbea}
-#hud #descentChip.folded>:not(svg),#hud #descentChip:not(.folded)>svg{display:none}
-#hud #descentChip{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).folded{color:#7afbea}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).folded>:not(svg),#hud :is(#descentChip,[data-hud-action="descentChip"]):not(.folded)>svg{display:none}
+#hud :is(#descentChip,[data-hud-action="descentChip"]){
   --pass-score-row:20px;
   position:relative;flex:none;width:141px;padding:8px 10px 9px;container-type:inline-size;
   color:#fff;background:linear-gradient(112deg,#110d2aeb,#292043dc);
@@ -30,31 +30,31 @@
 @media(orientation:landscape) and (pointer:coarse){
   #hud.passRoad #passMeter{top:calc(var(--t) + 52px)}
 }
-#descentChip>span{display:flex;justify-content:space-between;align-items:center}
-#descentChip small{font-size:10px;letter-spacing:0;color:#7afbea;font-weight:700}
+:is(#descentChip,[data-hud-action="descentChip"])>span{display:flex;justify-content:space-between;align-items:center}
+:is(#descentChip,[data-hud-action="descentChip"]) small{font-size:10px;letter-spacing:0;color:#7afbea;font-weight:700}
 /* Score and status occupy one fixed row. A floated Practice label used to
    wrap big scores and resize the timer (also a reserved HUD obstacle). */
-#descentChip>strong{
+:is(#descentChip,[data-hud-action="descentChip"])>strong{
   display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;column-gap:3px;
   block-size:var(--pass-score-row);white-space:nowrap;font-size:16px;font-size:clamp(14px,16cqi,var(--pass-score-row));
   font-variant-numeric:tabular-nums;letter-spacing:-.5px;font-style:italic;line-height:1;text-shadow:0 0 10px #ed72df73
 }
-#descentChip[data-direction=up] small{color:#ffc795}
-#descentChip>strong::after{content:'−';font-size:16px;color:#ffa2d1;line-height:1.04}
-#descentChip>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:10px;color:#cebedc;font-weight:500;gap:5px}
-#descentChip>div b{display:block;color:#ffb6db;font-size:11px;font-size:clamp(10px,11cqi,12px);white-space:nowrap}
-#descentChip>div span+span{text-align:right}
-#descentChip>div span+span b{color:#ffd988}
-#descentChip>div em{display:block;color:#f6eeff;font:600 10px/1.26 'Space Grotesk',sans-serif;letter-spacing:-.24px;font-variant-numeric:tabular-nums}
-#descentChip.practice>strong{font-size:12px;font-size:clamp(11px,10.5cqi,14px)}
-#descentChip.practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:1}
+:is(#descentChip,[data-hud-action="descentChip"])[data-direction=up] small{color:#ffc795}
+:is(#descentChip,[data-hud-action="descentChip"])>strong::after{content:'−';font-size:16px;color:#ffa2d1;line-height:1.04}
+:is(#descentChip,[data-hud-action="descentChip"])>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:10px;color:#cebedc;font-weight:500;gap:5px}
+:is(#descentChip,[data-hud-action="descentChip"])>div b{display:block;color:#ffb6db;font-size:11px;font-size:clamp(10px,11cqi,12px);white-space:nowrap}
+:is(#descentChip,[data-hud-action="descentChip"])>div span+span{text-align:right}
+:is(#descentChip,[data-hud-action="descentChip"])>div span+span b{color:#ffd988}
+:is(#descentChip,[data-hud-action="descentChip"])>div em{display:block;color:#f6eeff;font:600 10px/1.26 'Space Grotesk',sans-serif;letter-spacing:-.24px;font-variant-numeric:tabular-nums}
+:is(#descentChip,[data-hud-action="descentChip"]).practice>strong{font-size:12px;font-size:clamp(11px,10.5cqi,14px)}
+:is(#descentChip,[data-hud-action="descentChip"]).practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:1}
 #hud.passDash.city #cityCrew{top:calc(var(--t) + 157px)}
 .desktop #hud.passDash.city #passMeter{top:calc(var(--t) + 66px)}
-#descentChip i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
-#hud #descentChip.finish{background:linear-gradient(110deg,#3b1136ed,#173644eb);border-color:#85f9e3}
-#hud #descentChip.finish small{color:#ffdc91}
-#hud #descentChip.finish b{font-size:11px}
-#hud #descentChip.finish small{font-size:9px}
+:is(#descentChip,[data-hud-action="descentChip"]) i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).finish{background:linear-gradient(110deg,#3b1136ed,#173644eb);border-color:#85f9e3}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).finish small{color:#ffdc91}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).finish b{font-size:11px}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).finish small{font-size:9px}
 #hud.passDash #perfStats{top:auto;bottom:calc(var(--b) + 133px);left:var(--l)}
 
 #descentBoard{
@@ -104,22 +104,22 @@
   #descentBoard button{padding:0 9px}
 }
 @media (max-height:380px),(max-width:480px){
-  #hud #descentChip:not(.folded){padding:6px 8px;gap:2px;width:133px}
+  #hud :is(#descentChip,[data-hud-action="descentChip"]):not(.folded){padding:6px 8px;gap:2px;width:133px}
   #hud #passMeter{gap:4px}
-  #hud #descentChip{--pass-score-row:17px}
+  #hud :is(#descentChip,[data-hud-action="descentChip"]){--pass-score-row:17px}
 }
 
 #passActions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;align-items:flex-start}
-#hud #restartClimb{
+#hud :is(#restartClimb,[data-hud-action="restartClimb"]){
   grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;
   min-height:40px;padding:0 6px;pointer-events:auto;touch-action:manipulation;
   color:#ffe4ae;background:linear-gradient(112deg,#30203ae8,#1b1234ec);
   border:1px solid #ffc88480;border-radius:4px 11px;font-size:13px;font-weight:700
 }
-#hud #passMeter #restartClimb svg{width:17px;height:17px}
-#hud #restartClimb:active{color:#1f1437;background:#ffd99c}
-#hud #passMeter:not([hidden]) #passRanks{height:46px}
-#hud #passGhost{
+#hud #passMeter :is(#restartClimb,[data-hud-action="restartClimb"]) svg{width:17px;height:17px}
+#hud :is(#restartClimb,[data-hud-action="restartClimb"]):active{color:#1f1437;background:#ffd99c}
+#hud #passMeter:not([hidden]) :is(#passRanks,[data-hud-action="passRanks"]){height:46px}
+#hud :is(#passGhost,[data-hud-action="passGhost"]){
   pointer-events:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;
   height:46px;width:40px;padding:2px 0;gap:1px;color:#90fcff;touch-action:manipulation;
   border:1px solid #78f3eb80;border-radius:4px 12px;
@@ -152,14 +152,14 @@
     left:clamp(50%,calc(var(--l) + 300px),calc(100% - var(--r) - 72px))
   }
 }
-#hud #passGhost.empty[aria-pressed=false]{color:#c2b9db;border-color:#938bb269;background:#18122fc9}
-#hud #passGhost[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
-#hud #passGhost[aria-pressed=mixed],#worldGhostOptions #showLeader[aria-pressed=mixed]{color:#a7fff5;border-color:#76dfcf;background:#1a3b46}
-#hud #passGhost svg{width:16px;height:16px;flex-shrink:1}
-#hud #passGhost small{white-space:pre-line;text-align:center;font-weight:700;font-size:10px;line-height:1.04}
-#hud #descentChip.folded+#passActions{display:flex;gap:4px}
-#hud #descentChip.folded+#passActions #restartClimb{width:40px}
-#hud #descentChip.folded+#passActions #restartClimb span{display:none}
+#hud :is(#passGhost,[data-hud-action="passGhost"]).empty[aria-pressed=false]{color:#c2b9db;border-color:#938bb269;background:#18122fc9}
+#hud :is(#passGhost,[data-hud-action="passGhost"])[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
+#hud :is(#passGhost,[data-hud-action="passGhost"])[aria-pressed=mixed],#worldGhostOptions #showLeader[aria-pressed=mixed]{color:#a7fff5;border-color:#76dfcf;background:#1a3b46}
+#hud :is(#passGhost,[data-hud-action="passGhost"]) svg{width:16px;height:16px;flex-shrink:1}
+#hud :is(#passGhost,[data-hud-action="passGhost"]) small{white-space:pre-line;text-align:center;font-weight:700;font-size:10px;line-height:1.04}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).folded+#passActions{display:flex;gap:4px}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).folded+#passActions :is(#restartClimb,[data-hud-action="restartClimb"]){width:40px}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).folded+#passActions :is(#restartClimb,[data-hud-action="restartClimb"]) span{display:none}
 .recordPlate{
   position:absolute;z-index:1;pointer-events:none;top:0;left:0;padding:4px 9px;
   color:#ffebbe;border:1px solid #ff99b8bb;border-radius:9px 3px;background:linear-gradient(110deg,#3b1134ee,#190c36df);
@@ -193,18 +193,18 @@
 #descentBoard #raceRank:not([aria-pressed=true]){color:#ffcae3;border-color:#ff8db573}
 #rankFilm button:disabled,#localFilm button:disabled{opacity:.6}
 @media (orientation:landscape) and (max-height:520px){
-  #hud.passDash:not(.leftHanded) #driveRewind:not(.placed){top:calc(51% - 23px);left:calc(var(--l) + 60px)}
-  #hud.passDash:not(.leftHanded) #driveHorn:not(.placed),#hud.passDash:not(.leftHanded) #driveRewind:not(.placed){
+  #hud.passDash:not(.leftHanded) :is(#driveRewind,[data-hud-action="driveRewind"]):not(.placed){top:calc(51% - 23px);left:calc(var(--l) + 60px)}
+  #hud.passDash:not(.leftHanded) :is(#driveHorn,[data-hud-action="driveHorn"]):not(.placed),#hud.passDash:not(.leftHanded) :is(#driveRewind,[data-hud-action="driveRewind"]):not(.placed){
     top:max(calc(51% - 23px),calc(var(--t) + 155px))
   }
 }
 @media (orientation:portrait) and (max-width:540px){
   #hud.passDash.passRoad:not(.city) #passMeter{flex-direction:column;gap:6px}
   #hud.passDash.passRoad:not(.city) #passActions{display:flex;gap:5px}
-  #hud.passDash.passRoad:not(.city) #restartClimb{width:40px}
-  #hud.passDash.passRoad:not(.city) #restartClimb span{display:none}
-  #hud.passDash.passRoad:not(.city) #passMeter #passRanks{height:40px}
-  #hud.passDash.passRoad:not(.city) #passGhost{height:40px}
+  #hud.passDash.passRoad:not(.city) :is(#restartClimb,[data-hud-action="restartClimb"]){width:40px}
+  #hud.passDash.passRoad:not(.city) :is(#restartClimb,[data-hud-action="restartClimb"]) span{display:none}
+  #hud.passDash.passRoad:not(.city) #passMeter :is(#passRanks,[data-hud-action="passRanks"]){height:40px}
+  #hud.passDash.passRoad:not(.city) :is(#passGhost,[data-hud-action="passGhost"]){height:40px}
   #hud.passDash.passRoad:not(.city) #flow{top:calc(var(--t) + 99px);font-size:16px}
   #hud.city.passDash #angleMeter{top:calc(var(--t) + 177px)}
   #hud.passDash.passRoad:not(.city) #angleMeter{top:calc(var(--t) + 158px);font-size:13px}
@@ -212,19 +212,19 @@
   #hud.passDash.passRoad:not(.city) #pass{top:calc(var(--t) + 199px)}
   #hud.passDash.passRoad:not(.city) #flow,#hud.passDash.passRoad:not(.city) #angleMeter{left:max(50%,180px)}
   /* Foxfire has an extra timing row; leave the bottom buttons clear. */
-  #hud.passDash.passRoad:not(.city):has(#descentChip.foxfire:not(.folded)) #angleMeter{
+  #hud.passDash.passRoad:not(.city):has(:is(#descentChip,[data-hud-action="descentChip"]).foxfire:not(.folded)) #angleMeter{
     left:clamp(50%,224px,calc(100% - var(--r) - 72px))
   }
 }
 @media (max-width:354px) and (orientation:portrait){
-  #hud.passRoad #passMeter #descentChip:not(.folded){width:121px;padding-inline:5px}
-  #hud.passRoad #descentChip>div em{font-size:9px}
+  #hud.passRoad #passMeter :is(#descentChip,[data-hud-action="descentChip"]):not(.folded){width:121px;padding-inline:5px}
+  #hud.passRoad :is(#descentChip,[data-hud-action="descentChip"])>div em{font-size:9px}
 }
 @media (max-height:349px) and (orientation:landscape){
   #hud.passDash #passMeter{top:calc(var(--t) + 48px)}
   #hud.passDash #passActions{gap:4px}
-  #hud.passDash #passGhost,#hud.passDash #passMeter #passRanks{height:40px}
-  #hud.passDash:not(.leftHanded) :is(#driveHorn,#driveRewind):not(.placed){
+  #hud.passDash :is(#passGhost,[data-hud-action="passGhost"]),#hud.passDash #passMeter :is(#passRanks,[data-hud-action="passRanks"]){height:40px}
+  #hud.passDash:not(.leftHanded) :is(:is(#driveHorn,[data-hud-action="driveHorn"]),:is(#driveRewind,[data-hud-action="driveRewind"])):not(.placed){
     top:calc(var(--t) + 139px);height:39px;padding-block:4px
   }
 }
@@ -260,43 +260,43 @@
 
 /* Foxfire's timing slip: keep the clock in the same place from start to
    finish. Personal and world times are the targets; drift still scores. */
-#hud #descentChip.foxfire:not(.folded){
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire:not(.folded){
   grid-template-columns:minmax(0,1fr) 58px;grid-template-areas:"tag tag" "time time" "gap pts" "bests bests";
   align-items:baseline;gap:4px;padding-block:6px 7px;
   background:linear-gradient(112deg,#141625f7,#232235f2);
   border-color:#8e839eaa;border-radius:4px 11px 4px 7px
 }
-#hud #descentChip.foxfire:not(.folded)>.stageTag{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire:not(.folded)>.stageTag{
   grid-area:tag;display:flex;align-items:center;justify-content:space-between;gap:2px;
   color:#ffe2b4;font-size:10px;line-height:1.2;white-space:nowrap
 }
-#hud #descentChip.foxfire .stageTag b{font-weight:700}
-#hud #descentChip.foxfire .stageTag small{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire .stageTag b{font-weight:700}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire .stageTag small{
   color:#d5c9d8;font-size:9px;line-height:1.2;letter-spacing:.02em;text-transform:uppercase
 }
-#hud #descentChip.foxfire .stageTag:is([data-state="Timed"],[data-state="Time PB"]) small{color:#97f4d8}
-#hud #descentChip.foxfire:not(.folded)>span:first-child{display:contents}
-#hud #descentChip.foxfire>span:first-child>b{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire .stageTag:is([data-state="Timed"],[data-state="Time PB"]) small{color:#97f4d8}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire:not(.folded)>span:first-child{display:contents}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>span:first-child>b{
   grid-area:time;color:#fff4df;font-size:clamp(22px,2.85vw,25px);line-height:1.13;
   font-weight:700;letter-spacing:-.04em;white-space:nowrap
 }
-#hud #descentChip.foxfire>span:first-child>small{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>span:first-child>small{
   grid-area:gap;color:#ffe1b2;font-size:10px;line-height:1.1;white-space:nowrap
 }
-#hud #descentChip.foxfire>strong{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>strong{
   display:block;grid-area:pts;justify-self:stretch;block-size:auto;text-align:right;white-space:nowrap;color:#c9c4da;
   font:500 10px/1.1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;text-shadow:none
 }
-#hud #descentChip.foxfire>strong::after{content:none}
-#hud #descentChip.foxfire>div{
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>strong::after{content:none}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>div{
   grid-area:bests;color:#beb9cf;border-top:1px solid #aaa1c033;padding-top:3px;line-height:1;
   white-space:nowrap
 }
-#hud #descentChip.foxfire>div b{display:none}
-#hud #descentChip.foxfire>div em{font-size:10px;font-style:normal;line-height:1.1;color:#e5e3ef}
-#hud #descentChip.foxfire i{height:2px;background:linear-gradient(90deg,#d9a367,#ffd5a1)}
-#hud #descentChip.foxfire.finish{border-color:#e4b782;background:linear-gradient(112deg,#2c2029fa,#242133f5)}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>div b{display:none}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire>div em{font-size:10px;font-style:normal;line-height:1.1;color:#e5e3ef}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire i{height:2px;background:linear-gradient(90deg,#d9a367,#ffd5a1)}
+#hud :is(#descentChip,[data-hud-action="descentChip"]).foxfire.finish{border-color:#e4b782;background:linear-gradient(112deg,#2c2029fa,#242133f5)}
 @media (max-width:354px) and (orientation:portrait){
   /* Match the three touch actions below: enough room for both full scores. */
-  #hud.passRoad #passMeter #descentChip.foxfire:not(.folded){width:130px}
+  #hud.passRoad #passMeter :is(#descentChip,[data-hud-action="descentChip"]).foxfire:not(.folded){width:130px}
 }

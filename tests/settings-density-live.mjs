@@ -39,7 +39,7 @@ try{
   }
   async function group(id){const button=get(`[data-experimental=${id}]`),details=button.locator('xpath=ancestor::details[contains(@class,"experimentalGroup")]');if(!await details.evaluate(e=>e.open))await details.locator('summary').tap();return button}
   await p.goto(url);await ready();await tap('#settings');await tap('#soundTab')
-  assert.equal(await get('#stations button').count(),26)
+  assert.equal(await get('#stations button').count(),28)
   const starting=Number(await get('#vol-music').inputValue())
   await hit('#vol-music');await get('#vol-music').press('ArrowRight');assert.equal((await saved()).levels.music,starting+1)
   await tap('#rememberRadio');assert.equal((await saved()).radioPreset,'chillsynth')

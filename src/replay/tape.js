@@ -165,6 +165,13 @@ export class ReplayTape{
     this.generation=0
     this.cursor=-1
   }
+  // The recorded scene contains immutable model/track definitions and the
+  // film's own data. A parked film must never keep the replaced simulation,
+  // network driver objects or mutable event-result reference alive.
+  park(){
+    this.owner=this.result=null
+    this.lastSource.fill(null)
+  }
   get duration(){return Math.max(0,(this.size-1)/rate)}
   get bytes(){return this.ringBytes+this.filmPrints.bytes}
   get ringBytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes+(this.gatePulses?.bytes||0):0}

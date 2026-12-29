@@ -2,11 +2,39 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createInput} from '../src/input.js'
 import {RimInput} from '../src/rim-input.js'
+import {burnoutContact,burnoutRide,manualDonutRide} from '../src/burnout-control.js'
+import {burnoutScrub,lineLock} from '../src/physics/burnout.js'
+import {Race} from '../src/race.js'
+import {Arcade} from '../src/arcade.js'
+import {Drift} from '../src/drift.js'
+import {City} from '../src/city/drive.js'
+import {climbs,crest} from '../src/city/climbs.js'
+import {ridgePoint} from '../src/city/ridge-road.js'
+import {chooseDrive} from '../src/physics/session.js'
+import {startPass,activatePass,passCommand,stepPass} from '../src/touge-run.js'
+import {MountainMatch,packDrive} from '../src/tandem.js'
+import {startLesson,activateLesson} from '../src/academy.js'
+import {setWeather} from '../src/conditions.js'
 
-function controls(t,{mode='thumb',rim=false,tricks=false}={}){
-  const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro','burnout'].map(id=>[id,
-    Object.assign(new EventTarget(),{id,closest:()=>null,setPointerCapture(){throw Error('capture unavailable')},
-      classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})]))
+function controls(t,{mode='thumb',rim=false,tricks=false,manualTricks=()=>tricks,game=null,permission=null}={}){
+  function node(id,action){
+    const classes=new Set()
+    return Object.assign(new EventTarget(),{id,dataset:action?{hudAction:action}:{},closest:()=>null,setPointerCapture(){throw Error('capture unavailable')},
+      classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)},add(name){classes.add(name)},remove(name){classes.delete(name)},contains(name){return classes.has(name)}},
+      style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})
+  }
+  const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro','burnout'].map(id=>[id,node(id)]))
+  nodes.hud.querySelectorAll=selector=>Object.values(nodes).filter(n=>selector==='[data-hud-action="'+n.dataset.hudAction+'"]')
+  function copy(action,n=1){
+    const id=action+'--copy-'+n,button=nodes[id]=node(id,action)
+    nodes.hud.dispatchEvent(new CustomEvent('hudcontroladded',{detail:{button,action}}))
+    return id
+  }
+  function removeCopy(id){
+    const button=nodes[id],action=button.dataset.hudAction
+    nodes.hud.dispatchEvent(new CustomEvent('hudcontrolremoved',{detail:{button,action}}))
+    delete nodes[id]
+  }
   const win=Object.assign(new EventTarget(),{innerWidth:800,innerHeight:400})
   const doc=Object.assign(new EventTarget(),{getElementById:id=>nodes[id],elementFromPoint:()=>null,hidden:false})
   let playing=true
@@ -18,9 +46,10 @@ function controls(t,{mode='thumb',rim=false,tricks=false}={}){
   }
   const wheel=rim?new RimInput():null
   if(wheel){wheel.enabled=true;wheel.project(130,300,64,50,false,0)}
-  const driver={x:0,v:0,alive:true,gear:1,dynamics:{longitudinal:0,lateral:0}}
-  const input=createInput(()=>playing,()=>{},()=>{},()=>driver,()=>mode,()=>false,()=>false,()=>'sport',
-    {analog:{layout:2,anywherePad:true},lookReturn:false},wheel,null,()=>tricks)
+  const driver=game?.player??{x:0,v:0,alive:true,gear:1,dynamics:{longitudinal:0,lateral:0}}
+  let owner=driver,preset=game?.handling??'sport',context=[]
+  const input=createInput(()=>playing,()=>{},()=>{},()=>owner,()=>mode,()=>false,()=>false,()=>preset,
+    {analog:{layout:2,anywherePad:true},lookReturn:false},wheel,null,()=>tricks&&(!permission||permission(game)),manualTricks,()=>context)
   function pointer(target,type,id,x,y,pointerType='touch',isPrimary=false){
     if(type==='pointerdown')win.dispatchEvent(Object.assign(new Event(type),{pointerId:id,button:0,pointerType,isPrimary,clientX:x,clientY:y}))
     const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,isPrimary,clientX:x,clientY:y})
@@ -30,8 +59,9 @@ function controls(t,{mode='thumb',rim=false,tricks=false}={}){
   }
   function lastTouch(name,left=0){win.dispatchEvent(Object.assign(new Event(name),{touches:{length:left}}))}
   function key(type,code,repeat=false){win.dispatchEvent(Object.assign(new Event(type),{code,repeat}))}
-  return {input,wheel,pointer,lastTouch,key,doc,win,driver,play(on){playing=on},allow(on){tricks=on},
-    read(locked=false){const axes=input.sample(1/60);if(locked)axes.throttle=1;input.burnout(axes);return {...axes}}}
+  return {input,wheel,pointer,lastTouch,key,doc,win,driver,nodes,copy,removeCopy,replaceOwner(value){owner=value},preset(value){preset=value},context(value){context=value},
+    play(on){playing=on},allow(on){tricks=on},
+    read(locked=false,dt=1/60){const axes=input.sample(dt);if(locked)axes.throttle=1;input.burnout(axes);return {...axes}}}
 }
 
 for(const terminal of ['pointerup','pointercancel','touchend','touchcancel']){
@@ -366,3 +396,178 @@ test('a fresh primary contact retires a stale parked touch accelerator',t=>{
   input.withHeldPedalRestart(()=>{play(true);return true})
   assert.equal(read().throttle,0)
 })
+
+test('two duplicate burnout contacts own one canonical action; removal cancels just its instance',t=>{
+  const {pointer,read,copy,removeCopy,nodes,input}=controls(t,{mode:'touch',tricks:true})
+  const a=copy('burnout'),b=copy('burnout',2)
+  pointer(a,'pointerdown',10,200,300);pointer(b,'pointerdown',11,300,300)
+  assert.equal(read().brake,1)
+  assert(nodes.burnout.classList.contains('active'))
+  assert(nodes[b].classList.contains('active'))
+  pointer(a,'pointerup',10,200,300)
+  assert.equal(read().brake,1)
+  removeCopy(a)
+  assert.equal(read().brake,1,'retiring an unrelated instance preserves the live hold')
+  pointer('gas','pointerdown',12,650,300)
+  removeCopy(b)
+  assert.deepEqual([read().throttle,read().brake],[1,0],'gas retains its independent owner')
+  pointer('gas','pointerup',12,650,300)
+  assert.equal(read().throttle,0)
+  assert(!input.manualDriveActive())
+})
+
+test('retiring a copied gas button cannot resurrect it in the paused pass restart path',t=>{
+  const {pointer,read,copy,removeCopy,input,play}=controls(t,{mode:'touch',tricks:true})
+  const a=copy('gas')
+  pointer(a,'pointerdown',7,200,300)
+  assert.equal(read().throttle,1)
+  input.pauseHeldPedals();play(false)
+  removeCopy(a)
+  assert.equal(input.withHeldPedalRestart(()=>{play(true);return true}),true)
+  assert.equal(read().throttle,0)
+})
+
+test('a same-frame owner, locked guest preset, or non-axes command change cuts old dedicated hold',t=>{
+  const {pointer,read,replaceOwner,preset,driver,input,allow,context}=controls(t,{mode:'touch',tricks:true})
+  const neutral=()=>assert.deepEqual([read().throttle,read().brake],[0,0])
+  pointer('burnout','pointerdown',1,335,220);assert.equal(read().brake,1)
+  replaceOwner({...driver,dynamics:{...driver.dynamics}});neutral()
+  replaceOwner(driver);neutral()
+  pointer('burnout','pointerdown',2,335,220);assert.equal(read().brake,1)
+  preset('pro');neutral();preset('sport');neutral()
+  pointer('burnout','pointerdown',3,335,220);assert.equal(read().brake,1)
+  input.burnout({steer:0,throttle:0,brake:0,handbrake:0,nitro:false});neutral()
+  pointer('burnout','pointerdown',4,335,220);assert.equal(read().brake,1)
+  allow(false);neutral();allow(true);neutral()
+  const sameMatch={}
+  context([sameMatch,false,0])
+  pointer('burnout','pointerdown',5,335,220);assert.equal(read().brake,1)
+  context([sameMatch,true,1]);neutral()
+  context([sameMatch,false,0]);neutral()
+})
+
+test('expanded explicit permission does not reinterpret online manual handbrake and gas',t=>{
+  const {key,pointer,read}=controls(t,{mode:'touch',tricks:true,manualTricks:()=>false})
+  key('keydown','ArrowLeft');key('keydown','KeyW');key('keydown','Space')
+  for(let i=0;i<60;i++){
+    const c=read()
+    assert.deepEqual([c.steer,c.throttle,c.brake,c.handbrake],[-1,1,0,1])
+  }
+  pointer('burnout','pointerdown',13,335,220)
+  assert.deepEqual([read().brake,read().handbrake],[0,1],'explicit hold respects the actual handbrake')
+  key('keyup','Space')
+  assert.equal(read().brake,1,'release only handbrake to use still-held dedicated button')
+  pointer('burnout','pointercancel',13,335,220)
+  assert.deepEqual([read().throttle,read().brake],[1,0])
+})
+
+// Real source feedback from the original constructors/travel, not injected
+// yaw, wheel speed, position, score, or a separately implemented solver.
+const dt=1/120,neutral={steer:0,throttle:0,brake:0,handbrake:0,nitro:false}
+const stoppedBrake={...neutral,brake:1},heldBurn={...stoppedBrake,throttle:1}
+function modernRace(game,preset='sport'){
+  assert(chooseDrive(game,preset));return game
+}
+function cityRide(preset='sport',guest=false,ridge=false){
+  const rules={physics:preset},match=guest?{host:false,rules,drivers:[]}:null
+  const g=new City(8274,31,preset,null,{},match,guest?{host:false,rules}:null)
+  if(ridge){const gate=climbs[0];assert(g.travel(gate.id,0,ridgePoint(gate,crest-200)))}
+  else assert(g.travel('drift',0,{x:-480,z:190,azimuth:0}))
+  return g
+}
+function mountainGuest(preset,direction){
+  const match=new MountainMatch(8274,{length:-4,direction,physics:preset,challenge:false},
+    false,{variant:2},0,()=>true,()=>{})
+  const g=new Drift(8274,31);match.setup(g);return g
+}
+function passRide(event,direction,preset){
+  const g=new Drift(8274,31);assert(startPass(g,event,direction,{preset}));return g
+}
+function driveStep(g,command){
+  if(g.lesson&&!activateLesson(g,command))return
+  if(g.pass&&!activatePass(g,command))return
+  if(g.match?.mountain)g.match.advance(g,command)
+  else g.step(dt,g.pass?passCommand(g,command):command)
+  if(g.pass)stepPass(g)
+}
+const routeFactories=[
+  ['Solo Race',()=>modernRace(new Race(8274,31))],
+  ['Guest Race / locked Pro',()=>{const g=new Race(8274,31,{seat:1,traffic:false});g.match={host:false,rules:{physics:'pro'}};return modernRace(g,'pro')}],
+  ['Free Roam',()=>modernRace(new Arcade(8274,31))],
+  ['Drift',()=>modernRace(new Drift(8274,31))],
+  ['Academy',()=>{const g=modernRace(new Drift(8274,31));assert(startLesson(g,0));return g}],
+  ['Connected City ridge',()=>cityRide('sport',false,true)]
+]
+for(const preset of ['sport','pro','noobies','adrenaline','downhill']){
+  routeFactories.push(['City '+preset,()=>cityRide(preset)])
+  routeFactories.push(['City guest '+preset,()=>cityRide(preset,true)])
+}
+for(const direction of [-1,1])for(const preset of ['sport','pro','noobies']){
+  routeFactories.push(['Downhill guest '+preset+' '+direction,()=>mountainGuest(preset,direction)])
+  for(const event of ['practice','attack'])routeFactories.push(['Pass '+event+' '+preset+' '+direction,()=>passRide(event,direction,preset)])
+}
+for(const [name,make] of routeFactories)test(name+' dedicated hold delivers original brake/drive force and releases without a new physics path',t=>{
+  const g=make(),manual=make()
+  setWeather(g,'clear');setWeather(manual,'clear')
+  const inputFixture=controls(t,{mode:'touch',tricks:true,game:g,permission:burnoutRide,manualTricks:()=>manualDonutRide(g,g instanceof Arcade)})
+  const {pointer,read}=inputFixture
+  // Rolling constructors start at speed; a premature stunt press must not
+  // stage itself on the way down. Physically brake to the qualified crawl.
+  if(!burnoutContact(g.player)){
+    pointer('burnout','pointerdown',1,335,220)
+    assert.deepEqual(read(false,dt),neutral)
+  }
+  for(let n=0;n<1000&&!burnoutContact(g.player)&&g.player.alive;n++){
+    driveStep(g,stoppedBrake);driveStep(manual,stoppedBrake)
+  }
+  assert(burnoutContact(g.player),'must reach real grounded crawl')
+  assert.deepEqual(g.player,manual.player)
+  assert.deepEqual(read(false,dt),neutral,'the earlier fast press cannot re-arm')
+  pointer('burnout','pointerup',1,335,220)
+  pointer('burnout','pointerdown',2,335,220)
+  let slip=0,lock=0,steps=0
+  const preset=g.handling
+  for(let i=0;i<240&&burnoutContact(g.player,true)&&burnoutRide(g);i++){
+    const c=read(false,dt)
+    assert.deepEqual(c,heldBurn,'same command a driver holding both real pedals delivers')
+    lock=Math.max(lock,lineLock(g.player,g.player.dynamics,g.surface,c))
+    driveStep(g,c);driveStep(manual,heldBurn)
+    if(g.match?.mountain)assert.equal(g.match.inputs[(g.match.local-1)%360],packDrive(heldBurn))
+    assert.deepEqual(g.player,manual.player,'native wheel force, motion, and contact are the real same-path result')
+    assert.equal(g.score,manual.score)
+    slip=Math.max(slip,Math.abs(burnoutScrub(g.player)))
+    steps++
+  }
+  assert(steps>0&&slip>.5&&lock>.8,name+' real driven-axle slip '+slip)
+  assert.equal(g.handling,preset,'never select another handling to make a stunt possible')
+  pointer('burnout','pointercancel',2,335,220)
+  const c=read(false,dt)
+  assert.deepEqual(c,neutral)
+  driveStep(g,c);driveStep(manual,neutral)
+  assert.deepEqual(g.player,manual.player)
+})
+// Dedicated hold plus an actual steering input creates the same ongoing
+// turn as replaying the ordinary generated command stream; no score or
+// angular velocity is supplied by the UI. The solver may still cap/recover
+// a turn or refuse a narrow road, so only qualify physical full rotations
+// on the two known free-driving source setups.
+for(const [name,make] of [['City Sport',()=>cityRide('sport')],['Free Roam Pro',()=>modernRace(new Arcade(8274,16),'pro')]])
+  for(const direction of [-1,1])test(name+' real held donut '+direction,t=>{
+    const g=make(),manual=make(),fixture=controls(t,{mode:'touch',tricks:true,game:g,permission:burnoutRide})
+    const {pointer,key,read}=fixture
+    setWeather(g,'clear');setWeather(manual,'clear')
+    key('keydown',direction<0?'ArrowLeft':'ArrowRight')
+    pointer('burnout','pointerdown',3,335,220)
+    const p=g.player;let rotation=0
+    for(let i=0;i<1440;i++){
+      const before=g.city?p.azimuth:p.yaw,c=read(false,dt)
+      driveStep(g,c);driveStep(manual,c)
+      const delta=(g.city?p.azimuth:p.yaw)-before
+      rotation+=Math.atan2(Math.sin(delta),Math.cos(delta))
+    }
+    assert(rotation*direction>2*Math.PI,name+' measured physical rotation '+rotation)
+    assert.deepEqual(g.player,manual.player)
+    pointer('outside','pointercancel',3,335,220)
+    const c=read(false,dt)
+    assert.deepEqual([c.steer,c.throttle,c.brake],[direction,0,0],'real steering remains after release')
+  })

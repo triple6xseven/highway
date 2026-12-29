@@ -1,10 +1,12 @@
 import './navigation.css'
+import {installCompactMenu} from './compact-menu.js'
 
 const get=id=>document.getElementById(id)
 
 // Keep the direct launches outside the event picker. Wi-Fi discovery only
 // runs in the menu when enabled, or when entering the explicit Wi-Fi lobby.
 export function navigation(saved,save,presence){
+  installCompactMenu()
   const modes=get('rideType'),recordsNotice=get('globalRecordsNotice')
   const reconnectNotice=get('globalReconnectNotice')
   function refresh(){

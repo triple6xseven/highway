@@ -1,19 +1,19 @@
-#rideSocial {
+:is(#rideSocial,[data-hud-action="rideSocial"]) {
   position:absolute;z-index:3;top:calc(var(--t) + clamp(53px,4vw + 10px,70px));
   right:var(--r);min-height:44px;padding:0 12px;color:#90ffdc;background:#110d30e6;
   border:1px solid #6affc69e;border-radius:16px;font-size:13px;font-weight:700
 }
-#rideSocial::before {
+:is(#rideSocial,[data-hud-action="rideSocial"])::before {
   content:"";width:7px;height:7px;margin-right:7px;border-radius:50%;
   background:#68ffc0;box-shadow:0 0 10px #53f7ad
 }
-#rideSocial.live {color:#ffd9eb;background:#691951;border-color:#ff72c3}
-#rideSocial.live::before {background:#ff84d2;box-shadow:0 0 12px #f25fca}
+:is(#rideSocial,[data-hud-action="rideSocial"]).live {color:#ffd9eb;background:#691951;border-color:#ff72c3}
+:is(#rideSocial,[data-hud-action="rideSocial"]).live::before {background:#ff84d2;box-shadow:0 0 12px #f25fca}
 /* A remote pose can reveal Catch up between aiming and tapping. Give it
    the spare slot, never the existing ride menu's touch target. */
-#hud:has(#rideSocial:not([hidden])) #warp {top:calc(var(--t) + clamp(106px,4vw + 63px,123px))}
-#hud:has(#rideSocial:not([hidden])) ~ #fps {top:calc(var(--t) + 115px)}
-#hud:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) ~ #fps {top:calc(var(--t) + 164px)}
+#hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#warp,[data-hud-action="warp"]) {top:calc(var(--t) + clamp(106px,4vw + 63px,123px))}
+#hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) ~ #fps {top:calc(var(--t) + 115px)}
+#hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#warp,[data-hud-action="warp"]):not([hidden])) ~ #fps {top:calc(var(--t) + 164px)}
 #ridePanel {
   --edge:max(8px,env(safe-area-inset-top));
   position:fixed;z-index:10;top:var(--edge);right:max(10px,env(safe-area-inset-right));
@@ -60,14 +60,14 @@
 
 /* Compact HUD layouts place the score over the same corner as LAN. */
 @media(max-width:670px) and (orientation:portrait) {
-  #hud.slide #rideSocial,#hud.arcade:not(.duel) #rideSocial {top:calc(var(--t) + 122px)}
-  #hud.slide:has(#rideSocial:not([hidden])) #angleMeter {top:calc(var(--t) + 85px)}
-  #hud.slide:has(#rideSocial:not([hidden])) :is(#hint,#pass) {top:calc(var(--t) + 170px)}
-  #hud:is(.slide,.arcade:not(.duel)):has(#rideSocial:not([hidden])) ~ #fps {top:calc(var(--t) + 165px)}
+  #hud.slide :is(#rideSocial,[data-hud-action="rideSocial"]),#hud.arcade:not(.duel) :is(#rideSocial,[data-hud-action="rideSocial"]) {top:calc(var(--t) + 122px)}
+  #hud.slide:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) #angleMeter {top:calc(var(--t) + 85px)}
+  #hud.slide:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#hint,#pass) {top:calc(var(--t) + 170px)}
+  #hud:is(.slide,.arcade:not(.duel)):has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) ~ #fps {top:calc(var(--t) + 165px)}
 }
 @media(max-width:670px) and (orientation:landscape) {
-  #hud:has(#rideSocial:not([hidden])) :is(#angleMeter,#flow) {left:50%;right:auto;transform:translateX(-50%)}
-  #hud.slide:has(#rideSocial:not([hidden])) #flow {top:calc(var(--t) + 48px)}
-  #hud.slide:has(#rideSocial:not([hidden])) #angleMeter {top:calc(var(--t) + 73px)}
-  #hud:has(#rideSocial:not([hidden])) #warp {top:calc(var(--t) + 53px);right:calc(var(--r) + 128px)}
+  #hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#angleMeter,#flow) {left:50%;right:auto;transform:translateX(-50%)}
+  #hud.slide:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) #flow {top:calc(var(--t) + 48px)}
+  #hud.slide:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) #angleMeter {top:calc(var(--t) + 73px)}
+  #hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#warp,[data-hud-action="warp"]) {top:calc(var(--t) + 53px);right:calc(var(--r) + 128px)}
 }

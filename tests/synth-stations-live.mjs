@@ -17,7 +17,9 @@ const ids=['classic','afterglow']
 const retired=['iron-circuit','black-signal','ghost-port','sunset-relay','violet-coast','neon-horizon',
   'lunar-drive','afterhours-bay','drift-pulse','apex-current','redline-signal','midnight-boost','asphalt-velocity']
 assert.equal(Object.keys(radioStations).filter(id=>!radioStations[id].tracks).length,23)
-assert.equal(Object.keys(radioStations).filter(id=>radioStations[id].tracks).length,3)
+assert.equal(Object.keys(radioStations).filter(id=>radioStations[id].tracks&&!radioStations[id].local).length,3)
+assert.deepEqual(Object.keys(radioStations).filter(id=>radioStations[id].local),['future-synth','drift-phonk'])
+assert.equal(Object.keys(radioStations).filter(id=>radioStations[id].tracks).length,5)
 for(const id of retired){
   assert.equal(Object.hasOwn(radioStations,id),false)
   assert.equal(stationURL(id),null)

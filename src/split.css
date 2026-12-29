@@ -121,15 +121,15 @@
 .twoDrivers.desktop #hud:not(.touchPreview) .tools{gap:7px;--tool-size:40px}
 .twoDrivers.desktop #hud:not(.touchPreview) .tools button{width:40px;height:40px}
 .twoDrivers.desktop #hud:not(.touchPreview) .tools button svg{width:20px;height:20px}
-.twoDrivers.desktop #hud:not(.touchPreview) #cityStop{min-height:44px;font-size:15px;padding:4px 12px 4px 16px}
-.twoDrivers.desktop #hud:not(.touchPreview) #cityStop small{font-size:10px}
+.twoDrivers.desktop #hud:not(.touchPreview) :is(#cityStop,[data-hud-action="cityStop"]){min-height:44px;font-size:15px;padding:4px 12px 4px 16px}
+.twoDrivers.desktop #hud:not(.touchPreview) :is(#cityStop,[data-hud-action="cityStop"]) small{font-size:10px}
 .twoDrivers.desktop #hud:is(:not(.cockpit),.pcEditor):not(.touchPreview) #relic{width:clamp(153px,min(16vw,30vh),255px);right:6px;bottom:6px}
 .twoDrivers #hud.city #spotHint:not(.placed){left:46%;font-size:12px;max-width:16vw;white-space:nowrap;overflow:hidden;padding:7px;gap:6px}
 .twoDrivers #hud.city #spotHint:not(.placed) span{display:none}
 .twoDrivers #hud.city #spotHint:not(.placed)>div{overflow:hidden;text-overflow:ellipsis}
 .twoDrivers #hud.city #cityCrew:not(.placed){max-width:14vw}
 .twoDrivers #hud.city #cityRadar:not(.placed){max-width:17vw;top:calc(var(--t) + 43px)}
-.twoDrivers #hud #driveRewind{display:none}
+.twoDrivers #hud :is(#driveRewind,[data-hud-action="driveRewind"]){display:none}
 .twoDrivers.desktop #hud:not(.touchPreview)~#notice{top:calc(var(--t) + 122px);bottom:auto;left:25vw;max-width:35vw;text-align:center}
 @media(max-width:1160px){
   .twoDrivers #hud.city #spotHint:not(.placed){top:calc(var(--t) + 52px);left:48%;max-width:20vw;font-size:11px}
@@ -142,7 +142,7 @@
 @media(max-width:890px){
   .twoDrivers #hud.city #spotHint:not(.placed){display:none}
   .twoDrivers #hud.city #cityRadar:not(.placed){top:calc(var(--t) + 57px)}
-  .twoDrivers.desktop #hud #cityStop{max-width:127px}
+  .twoDrivers.desktop #hud :is(#cityStop,[data-hud-action="cityStop"]){max-width:127px}
   #twoUp .duoExplanation{display:none}
 }
 #menu #splitStart[aria-pressed=true]{color:#110f30;background:linear-gradient(125deg,#75fcde,#8be5ff);border-color:#aef7ff}

@@ -28,7 +28,7 @@
 #cityMap #lightOpen small{font-size:11px;letter-spacing:0;margin:0;text-transform:none;color:#fff4ea}
 #cityMap.heatMap #districtGrid [data-zone] :is(span,b),#cityMap.heatMap #mapTarget{display:none}
 #lightWorld{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;background:#100b2e44}
-#hud:has(#lightBar:not([hidden])) :is(#cityRadar,#spotHint,#cityResult),#hud.inLight :is(#cityCrew,#recoverCity,#hint,#relicCount){display:none}
+#hud:has(#lightBar:not([hidden])) :is(#cityRadar,#spotHint,#cityResult),#hud.inLight :is(#cityCrew,:is(#recoverCity,[data-hud-action="recoverCity"]),#hint,:is(#relicCount,[data-hud-original-id="relicCount"])){display:none}
 /* One place for field size, the current objective and storm charge. */
 #hud #lightBar{
   --glow:#baff76;position:absolute;top:var(--t);left:50%;transform:translateX(-50%);z-index:7;
@@ -55,21 +55,21 @@
 #lightTask small{font-weight:850;font-size:.78em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lightTask strong{color:#fff;font-weight:840;font-size:1.14em;line-height:1.08;letter-spacing:-.015em}
 #lightTask span{font-size:.94em;font-weight:570;letter-spacing:.005em;color:#ebe6ff}
-#hud #lightJoin{pointer-events:auto;font-weight:830;letter-spacing:.01em;background:#a5ffd8;color:#171531;border-radius:6px;padding:.62em .91em;min-height:36px}
-#hud #lightMinimap{
+#hud :is(#lightJoin,[data-hud-action="lightJoin"]){pointer-events:auto;font-weight:830;letter-spacing:.01em;background:#a5ffd8;color:#171531;border-radius:6px;padding:.62em .91em;min-height:36px}
+#hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){
   position:absolute;z-index:4;pointer-events:auto;top:calc(var(--t) + 56px);left:var(--l);
   width:clamp(86px,22vh,132px);height:auto;aspect-ratio:1;padding:0;overflow:hidden;
   border:1px solid #e3b2fb80;border-radius:12px;background:#0b0a23bf;box-shadow:0 5px 16px #0e072d33;
 }
-#lightMinimap canvas{position:static;inset:auto;display:block;width:100%;height:auto}
-#lightMinimap span{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:0;right:0;bottom:0;padding:3px 1px;color:#dcfffa;
+:is(#lightMinimap,[data-hud-action="lightMinimap"]) canvas{position:static;inset:auto;display:block;width:100%;height:auto}
+:is(#lightMinimap,[data-hud-action="lightMinimap"]) span{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:0;right:0;bottom:0;padding:3px 1px;color:#dcfffa;
   line-height:1.1;font-size:10px;font-weight:800;letter-spacing:.04em;
   text-shadow:0 1px 3px #000;background:linear-gradient(0deg,#080921fa,#130b30a8)}
-#lightMinimap span.out{color:#ffaad3}
-#hud:has(#lightBar:not([hidden])) #cityStop>small{font-size:0}
-#hud:has(#lightBar:not([hidden])) #cityStop>small::before{content:'LAST LIGHT';font-size:9px;color:#ffdf92}
-.desktop #hud #lightMinimap{top:calc(var(--t) + 76px)}
-#hud:has(#lightBar[data-kind="challenge"]:not([hidden])) #driveHorn{color:#fff3dc;border-color:#ffc976;background:#701848b3;box-shadow:0 0 15px #fd469981}
+:is(#lightMinimap,[data-hud-action="lightMinimap"]) span.out{color:#ffaad3}
+#hud:has(#lightBar:not([hidden])) :is(#cityStop,[data-hud-action="cityStop"])>small{font-size:0}
+#hud:has(#lightBar:not([hidden])) :is(#cityStop,[data-hud-action="cityStop"])>small::before{content:'LAST LIGHT';font-size:9px;color:#ffdf92}
+.desktop #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){top:calc(var(--t) + 76px)}
+#hud:has(#lightBar[data-kind="challenge"]:not([hidden])) :is(#driveHorn,[data-hud-action="driveHorn"]){color:#fff3dc;border-color:#ffc976;background:#701848b3;box-shadow:0 0 15px #fd469981}
 
 /* Use the Explore panel's two action slots while a grid is active. */
 #lightInfo{display:none}
@@ -105,7 +105,7 @@
   #hud #lightBar{left:var(--l);top:calc(var(--t) + 55px);transform:none;font-size:11px;min-height:51px;max-width:calc(100vw - var(--l) - var(--r) - 105px);padding:.43em .62em;gap:.54em}
   #lightBar #lightField{min-width:43px;padding-right:6px}
   #lightField div{min-width:40px}
-  #hud #lightMinimap,.desktop #hud #lightMinimap{top:calc(var(--t) + 115px);width:83px}
+  #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]),.desktop #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){top:calc(var(--t) + 115px);width:83px}
 }
 @media (max-width:389px) and (orientation:portrait){
   #lightBar #lightTask small{letter-spacing:.045em}
@@ -114,12 +114,12 @@
   #lightBar #lightField div{min-width:30px}
   #lightBar #lightField b{font-size:11px}
   #hud #lightBar{gap:4px;padding:4px;font-size:10px}
-  #lightBar #lightJoin{padding:.44em}
+  #lightBar :is(#lightJoin,[data-hud-action="lightJoin"]){padding:.44em}
 }
 @media (max-height:430px) and (orientation:landscape){
   #hud #lightBar{left:50%;top:var(--t);transform:translateX(-50%);max-width:36vw}
-  #hud #lightMinimap,.desktop #hud #lightMinimap{top:calc(var(--t) + 56px)}
-  .desktop #hud #lightMinimap{top:calc(var(--t) + 69px)}
+  #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]),.desktop #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){top:calc(var(--t) + 56px)}
+  .desktop #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){top:calc(var(--t) + 69px)}
   #cityMap.heatMap #mapBody{align-items:flex-start}
   #cityMap.heatMap #mapAside{gap:5px}
   #cityMap.heatMap #lightHeader h3{font-size:15px}
@@ -128,8 +128,8 @@
   #lightList li{padding:2px 6px}
 }
 @media (max-height:374px) and (orientation:landscape){
-  #hud #lightMinimap{width:63px}
-  #lightMinimap span{font-size:8px}
+  #hud :is(#lightMinimap,[data-hud-action="lightMinimap"]){width:63px}
+  :is(#lightMinimap,[data-hud-action="lightMinimap"]) span{font-size:8px}
 }
 @media (max-height:800px) and (orientation:portrait){
   #cityMap.heatMap #districtGrid{max-width:max(166px,calc(100vh - 430px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));justify-self:center}

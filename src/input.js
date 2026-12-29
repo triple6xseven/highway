@@ -1,4 +1,5 @@
 import {burnoutContact,DonutGesture} from './burnout-control.js'
+import {hudControlAction,hudActionSelector,hudInstances} from './hud-control-instances.js'
 import {axis} from './pad-controls.js'
 import { FreeLook } from './free-look.js'
 import { drivingPad } from './gamepad.js'
@@ -29,7 +30,7 @@ export function thumbSteer(target,car){
 }
 
 export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false,arcade=()=>false,
-  getHandling=()=>'classic',saved={},wheel=null,keys=null,allowBurnout=()=>false){
+  getHandling=()=>'classic',saved={},wheel=null,keys=null,allowBurnout=()=>false,allowDonutChord=allowBurnout,burnoutContext=()=>[]){
   const analog=()=>{
     const preset=getHandling()
     return preset==='sport'||preset==='noobies'||preset==='pro'||preset==='adrenaline'||preset==='downhill'
@@ -42,7 +43,10 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   let drag=null, target=null, filteredTouch=0
   // Cancel native press-and-hold actions on drive surfaces only. Text
   // inputs, chat, menu buttons, the map and photo sharing stay native.
-  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind,#burnout'
+  const driveActions=['left','right','brake','gas','nitro','handbrake','burnout']
+  const surfaces=['#arrows','#pedals',...driveActions.map(hudActionSelector),...['autoDrive','driveHorn','driveRewind'].map(hudActionSelector)].join(',')
+  const ignoredHud='.tools, #roster, #radioPicker, #quickChat, #quickPhrases, #streetDuel,'+
+    ['driveHorn','driveRewind'].map(hudActionSelector).join(',')
   function driveContact(e){
     return playing()&&(e.target===hud||e.target.closest?.(surfaces))
   }
@@ -82,7 +86,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   }
   hud.addEventListener('pointerdown',e=>{
     const mouse=e.pointerType==='mouse'&&e.target===hud
-    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases, #driveHorn, #driveRewind, #streetDuel'))return
+    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest(ignoredHud))return
     // The projected rim always wins over a glance, including at the top
     // of the wheel on a landscape phone or a zoomed cockpit.
     if(e.button===0&&!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
@@ -107,11 +111,12 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     if(drag||wheel?.id!=null)return
     if(!thumb)return
-    const burn=!!e.target.closest('#nitro')
+    const nitroSurface=e.target.closest(hudActionSelector('nitro'))
+    const burn=!!nitroSurface
     if(!burn&&e.target.closest('button'))return
     e.preventDefault()
     capture(hud,e)
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,up:0,start:target??getPlayer().x,burn}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,up:0,start:target??getPlayer().x,burn,surface:nitroSurface}
     if(analog()||saved.analog.fixedPad)startPad(drag,saved,guide)
     stick.style.setProperty('--originX',drag.x+'px')
     stick.style.setProperty('--originY',drag.y+'px')
@@ -142,8 +147,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(event==='lostpointercapture'&&e.target!==hud&&hud.hasPointerCapture?.(e.pointerId))return
     endGesture(e.pointerId,event==='pointerup'&&playing()?e:null)
   })
-  const driveActions=['left','right','brake','gas','nitro','handbrake','burnout']
-  const buttons=driveActions.map(id=>document.getElementById(id)).filter(Boolean)
+  const buttons=()=>driveActions.flatMap(id=>hudInstances(hud,id))
+  const boundButtons=new WeakSet()
   const held=new Map()
   const donut=new DonutGesture()
   let burnoutHeld=false,manualGas=0,sampleTime=0
@@ -169,18 +174,24 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   }
   let center=null, tilt=0, filtered=0, enabled=false, serial=0, timeout
   let lastReading=0
-  function press(id,action,startY){
+  function press(id,action,startY,surface=null,target=surface){
     if(action==='burnout'){
-      if(!allowBurnout())return
-      if(!burnoutContact(getPlayer())){notify('Burnout · Slow to a crawl first');return}
+      if(!allowBurnout()||!burnoutContact(getPlayer())){
+        if(held.get(id)?.action==='burnout')release(id,false)
+        if(allowBurnout())notify('Burnout · Slow to a crawl first')
+        return
+      }
     }
     const previous=held.get(id)?.action
-    if(action)held.set(id,{action,startY,level:1,sampled:false})
+    if(action)held.set(id,{action,startY,level:1,sampled:false,surface,target,...(action==='burnout'?{owner:getPlayer(),preset:getHandling(),context:burnoutContext().slice()}:null)})
     else held.delete(id)
-    if(action==='burnout'||previous==='burnout')burnoutHeld=down('burnout')
-    for(const button of buttons)if(button.id===action||button.id===previous)
-      button.classList.toggle('active',down(button.id))
-    for(const button of buttons)if(button.id==='gas')
+    if(action==='burnout'||previous==='burnout'){
+      burnoutHeld=down('burnout')
+      if(!burnoutHeld&&donut.source==='button')donut.reset()
+    }
+    for(const button of buttons())if(hudControlAction(button)===action||hudControlAction(button)===previous)
+      button.classList.toggle('active',down(hudControlAction(button)))
+    for(const button of buttons())if(hudControlAction(button)==='gas')
       button.classList.toggle('active',down('gas')||touchNitro()&&!down('brake'))
   }
   function pressure(action){
@@ -208,7 +219,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       held.set(id,key)
       if(touch)touchContacts.add(id)
     }
-    for(const button of buttons)button.classList.toggle('active',down(button.id))
+    for(const button of buttons())button.classList.toggle('active',down(hudControlAction(button)))
   }
   function restart(){hotReset(true)}
   function recover(){hotReset(false)}
@@ -243,7 +254,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
           held.set(id,key)
           if(touch)touchContacts.add(id)
         }
-        for(const button of buttons)if(button.id==='gas')
+        for(const button of buttons())if(hudControlAction(button)==='gas')
           button.classList.toggle('active',down('gas')||touchNitro()&&!down('brake'))
       }
       return changed
@@ -262,35 +273,65 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     drag=target=null
     stick.hidden=true
     filtered=filteredTouch=0
-    for(const button of buttons)button.classList.toggle('active',keepKeys&&down(button.id))
+    for(const button of buttons())button.classList.toggle('active',keepKeys&&down(hudControlAction(button)))
   }
-  for(const button of buttons){
+  function bindButton(button){
+    const action=hudControlAction(button)
+    if(!driveActions.includes(action)||boundButtons.has(button))return
+    boundButtons.add(button)
+    button.classList.toggle('active',action==='gas'?down('gas')||touchNitro()&&!down('brake'):down(action))
     button.onpointerdown=e=>{
-      if(!playing()||e.button!==0)return
+      if(!playing()||button.hidden||button.disabled||e.button!==0)return
       // An initial Nitro touch can still steer. A second touch is independent.
-      if(button.id!=='burnout'&&getMode()==='thumb'&&!(analog()&&(button.id==='handbrake'||(button.id==='nitro'&&drag))))return
+      if(action!=='burnout'&&getMode()==='thumb'&&!(analog()&&(action==='handbrake'||(action==='nitro'&&drag))))return
       e.preventDefault()
       capture(button,e)
-      press(e.pointerId,button.id,e.clientY)
+      press(e.pointerId,action,e.clientY,button)
     }
     button.onpointermove=e=>{
       let key=held.get(e.pointerId)
-      if(key&&slidePedals.has(key.action)&&(e.pointerType==='touch'||e.pointerType==='pen')){
+      if(!key||key.surface!==button)return
+      if(slidePedals.has(key.action)&&(e.pointerType==='touch'||e.pointerType==='pen')){
         const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
-        if(next&&next.id!==key.action&&slidePedals.has(next.id)){
-          press(e.pointerId,next.id,e.clientY)
+        const nextAction=hudControlAction(next)
+        if(next&&!next.hidden&&!next.disabled&&boundButtons.has(next)&&slidePedals.has(nextAction)){
+          if(nextAction!==key.action)press(e.pointerId,nextAction,e.clientY,button,next)
+          else key.target=next
           key=held.get(e.pointerId)
         }
       }
       if(!key||!analog()||!['gas','brake','handbrake'].includes(key.action))return
       // Press for full force, then slide upwards to feather the pedal.
       key.level=Math.max(0,Math.min(1,1+(e.clientY-key.startY)/60))
-      for(const pedal of buttons)if(pedal.id===key.action)pedal.classList.toggle('active',down(key.action))
+      for(const pedal of buttons())if(hudControlAction(pedal)===key.action)pedal.classList.toggle('active',down(key.action))
     }
-    button.onpointerup=e=>release(e.pointerId,true)
-    button.onpointercancel=button.onlostpointercapture=e=>release(e.pointerId,false)
+    function finish(e,completed){
+      const id=e.pointerId
+      // Ownership is the captured DOM instance, not merely its action.
+      // An old copy losing capture cannot release a newer contact.
+      const owner=held.get(id)??pausedPedals?.get(id)?.key??restartingPedals?.get(id)?.key
+      if(owner?.surface===button)release(id,completed)
+    }
+    button.onpointerup=e=>finish(e,true)
+    button.onpointercancel=button.onlostpointercapture=e=>finish(e,false)
     button.oncontextmenu=e=>e.preventDefault()
   }
+  for(const button of buttons())bindButton(button)
+  hud.addEventListener('hudcontroladded',e=>bindButton(e.detail.button))
+  hud.addEventListener('hudcontrolremoved',e=>{
+    const button=e.detail.button
+    // A copy may be retired by layout reflow even if the native OS never
+    // reports a terminal event. Cancel only its live or parked ownership.
+    const owns=key=>key?.surface===button||key?.target===button
+    for(const [id,key] of held)if(owns(key)){release(id,false);touchContacts.delete(id)}
+    for(const contacts of [pausedPedals,restartingPedals])
+      if(contacts)for(const [id,{key}] of contacts)if(owns(key))contacts.delete(id)
+    if(drag?.surface===button){touchContacts.delete(drag.id);endGesture(drag.id,null)}
+    if(boundButtons.delete(button)){
+      button.onpointerdown=button.onpointermove=button.onpointerup=
+        button.onpointercancel=button.onlostpointercapture=button.oncontextmenu=null
+    }
+  })
   // A system gesture or a lost capture can send the final event to a
   // different element. Release just that pointer and preserve held keys.
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
@@ -475,14 +516,26 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     for(const [id,key] of held)if(key.action==='burnout')release(id,false)
   }
   function burnout(command){
-    if(command!==axes){if(donut.side)donut.reset();return}
-    if(donut.apply(command,getPlayer,burnoutHeld,manualGas,sampleTime,allowBurnout))return
-    if(!burnoutHeld)return
-    if(!allowBurnout()||!burnoutContact(getPlayer(),true)){
+    // No old touch can be inherited by a Classic, replay, parked or
+    // second-seat command, even if the driver later returns to this mode.
+    if(command!==axes||!playing()){
       releaseBurnout()
+      donut.reset()
       return
     }
-    if(!command.nitro&&command.handbrake<.08)command.throttle=command.brake=1
+    if(burnoutHeld){
+      const owner=getPlayer(),preset=getHandling(),context=burnoutContext()
+      for(const [id,key] of held)
+        if(key.action==='burnout'&&(key.owner!==owner||key.preset!==preset||
+          key.context.length!==context.length||key.context.some((value,i)=>value!==context[i])))release(id,false)
+      if(!allowBurnout()||!burnoutContact(owner,true))releaseBurnout()
+    }
+    // A real handbrake press has priority over the dedicated hold. Only
+    // the previously admitted manual pedal chord may be interpreted as
+    // such; widening the explicit button must not alter ordinary input.
+    const dedicated=burnoutHeld&&command.handbrake<.08
+    if(donut.apply(command,getPlayer,dedicated,manualGas,sampleTime,dedicated?allowBurnout:allowDonutChord))return
+    if(burnoutHeld&&!command.nitro&&command.handbrake<.08)command.throttle=command.brake=1
   }
   function manualDriveActive(){
     // Read the live owner, not a sampled command: buffered taps, tilt

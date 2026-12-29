@@ -26,8 +26,8 @@
 #academyHud i,#academyHud em {display:block;height:4px;border-radius:8px;background:#695592}
 #academyHud em {background:linear-gradient(90deg,#ff509a,#51fff3);transform-origin:left}
 #lessonData {color:#eee2ff;display:block;margin-top:5px;font:700 11px/1.35 'Space Grotesk',sans-serif;white-space:pre}
-#academyRetry {pointer-events:auto}
-#hud.practice :is(#pass,#hint,#roster,#rosterToggle,#driftNote) {display:none!important}
+:is(#academyRetry,[data-hud-action="academyRetry"]) {pointer-events:auto}
+#hud.practice :is(#pass,#hint,#roster,:is(#rosterToggle,[data-hud-action="rosterToggle"]),#driftNote) {display:none!important}
 @media(max-width:830px) {
   #hud.practice #academyHud {top:calc(var(--t) + 134px);left:50%;transform:translateX(-50%);width:max-content;max-width:92vw}
   #hud.practice #academyHud button {flex:none}
