@@ -1,0 +1,63 @@
+# X33 prospective advanced source integration. No app, device or deployment.
+name: Highway X33 shared City renderer and Stage iPhoneOS SDK
+on:
+  push:
+    branches: [agent-x/ios-city-advanced-render-sdk-x33-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-advanced-view-sdk-x33-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '0ef91448d02b6057e30e56f8d1a67103daf4c66f'
+  REVIEWED_TREE: 'a23f280ac0f3e93196f65f4bc6cff490166f532b'
+  NATIVE_TREE: '9c0cbc60516e6dd72f7d35aed3491488393274b0'
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-advanced-render-x33.yml
+jobs:
+  actual-advanced-source-iphoneos-typecheck:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-advanced-render-sdk-x33-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - name: Seal exact X33 source, foreign owner and actual Apple tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          git fetch --no-tags --filter=blob:none origin "$ASHLEY_SOURCE"
+          test "$(git rev-parse "$ASHLEY_SOURCE:native/ios/appearance")" = "$ASHLEY_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x33-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x33-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x33-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual Apple SDK typecheck of isolated advanced source and caller-pass renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/frame/stage-advanced-metal-x33/verify-apple-sources.py --stage-flight
+          git diff --exit-code
+          echo 'Disposable advanced source typecheck only; no production Stage, GPU, app, IPA, Pages or physical iPhone run.'
