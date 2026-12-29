@@ -1,0 +1,152 @@
+# Authorized versioned X35 preview delivery, exact successful run only.
+name: Highway X35 publish exact verified native preview
+on:
+  push:
+    branches: [agent-x/ios-native-x35-publish-20261229]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: highway-x35-versioned-preview-publish
+  cancel-in-progress: false
+env:
+  REVIEWED_BUILD: 'eb200f138079ed132900d3d88c0884c88f887fc0'
+  RUN_ID: '52447329909'
+  ARTIFACT_ID: '18114281749'
+  ARTIFACT_SHA: 'bbc40368c4b7f0818a7a3678b6c5e70cf7582827e1b7232c148d2e4d640aba11'
+  LEDGER_BASE: '03405644063c0c1c4ece84bc1b39037d2571cd23'
+  WORKFLOW_PATH: .github/workflows/highway-native-x35-publish-exact.yml
+  PREVIEW_DIR: downloads/ios/native-city-x35-eb200f1
+jobs:
+  publish-exact-versioned:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-native-x35-publish-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Seal exact successful build and official artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_BUILD"
+          test "$(git diff --name-status "$REVIEWED_BUILD" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$REVIEWED_BUILD" --argjson id "$RUN_ID" '.id==$id and .head_sha==$sha and .conclusion=="success" and .head_branch=="agent-x/ios-native-frame-pacing-preview-build-x35-20261229"' "$RUNNER_TEMP/run.json" >/dev/null
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/artifact.json"
+          jq -e --argjson id "$ARTIFACT_ID" --argjson run "$RUN_ID" --arg digest "sha256:$ARTIFACT_SHA" '.id==$id and .workflow_run.id==$run and .digest==$digest and .name=="Highway-Native-Lab-X35-Preview-unsigned" and .expired==false' "$RUNNER_TEMP/artifact.json" >/dev/null
+          curl --silent --show-error --fail --location --retry 1 --max-time 180 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" -o "$RUNNER_TEMP/artifact.zip"
+          test "$(sha256sum "$RUNNER_TEMP/artifact.zip" | cut -d' ' -f1)" = "$ARTIFACT_SHA"
+      - name: Independently verify the returned exact app and source resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          q=native/ios/city-lab/package/advanced-preview-x33
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          python3 native/ios/city-lab/app/native-mode-product-x34/build-unified-product.py "$RUNNER_TEMP/verify-resources" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          cat > "$RUNNER_TEMP/verify-delivery.py" <<'PYCODE'
+          """Independent exact X35 R2 archive gate, not app launch or signing."""
+          import hashlib,io,json,os,plistlib,re,struct,sys,zipfile
+          from pathlib import Path,PurePosixPath
+          ROOT=Path(os.environ['GITHUB_WORKSPACE'])
+          EXPECTED=Path(os.environ['RUNNER_TEMP'])/'verify-resources'/'UnifiedResources'
+          HEAD='eb200f138079ed132900d3d88c0884c88f887fc0'
+          IPA='Highway-Native-Lab-X35-Preview-unsigned.ipa'
+          BUNDLE='io.github.triple6xseven.highway.nativeprototype'
+          PREFIX='Payload/HighwayNative.app/'
+          LIBS={'Terrain','Traffic','Street','Player','Sky','default','Buildings','Skyline','Palm','Parked'}
+          LICENSE='967eb2e5226159fb57966f5854ba55d710e80a234cadc965f29d8c2964af2be9'
+          def need(c,m):
+              if not c:raise ValueError(m)
+          def sha(x):return hashlib.sha256(x).hexdigest()
+          def archive(z):
+              ns=z.namelist()
+              need(len(ns)==len(set(ns)) and z.testzip() is None,'duplicate or invalid zip')
+              for n in ns:
+                  p=PurePosixPath(n)
+                  need(not p.is_absolute() and '..' not in p.parts and '\\' not in n and not n.endswith('/'),'unsafe file '+n)
+              return set(ns)
+          def main():
+              src=Path(sys.argv[1]);outer=src.read_bytes();out=Path(sys.argv[2])
+              if len(sys.argv)>3:need(sha(outer)==sys.argv[3],'outer ZIP digest differs')
+              with zipfile.ZipFile(io.BytesIO(outer)) as z:
+                  need(archive(z)=={IPA,'BUILD-MANIFEST.json','SHA256SUMS.txt'},'artifact root unexpected')
+                  payload=z.read(IPA);report=json.loads(z.read('BUILD-MANIFEST.json'));sums=z.read('SHA256SUMS.txt')
+              need(report['bundle_id']==BUNDLE and report['version']=='0.1.4' and str(report['build'])=='35' and report['source']==HEAD,'wrong external identity')
+              need(report['ipa_sha256']==sha(payload) and report['ipa_bytes']==len(payload),'external IPA seal differs')
+              need(sums.decode()==sha(payload)+'  '+IPA+'\n','sum file differs')
+              expected={str(p.relative_to(EXPECTED)):{'bytes':p.stat().st_size,'sha256':sha(p.read_bytes())} for p in EXPECTED.rglob('*') if p.is_file()}
+              need(len(expected)==82 and expected==report['resources'],'source resource manifest mismatch')
+              with zipfile.ZipFile(io.BytesIO(payload)) as z:
+                  ns=archive(z);need(all(n.startswith(PREFIX) for n in ns),'secondary app')
+                  files={n[len(PREFIX):] for n in ns}
+                  def read(n):return z.read(PREFIX+n)
+                  inner=json.loads(read('X35BuildManifest.json'))
+                  need(inner=={k:v for k,v in report.items() if k not in ('ipa_sha256','ipa_bytes')},'inner manifest drift')
+                  need(set(report['libraries'])==LIBS,'wrong metal inventory')
+                  for n,row in expected.items():need(read(n)==(EXPECTED/n).read_bytes(),'resource byte drift '+n)
+                  for n in LIBS:
+                      raw=read(n+'.metallib');need(raw[:4]==b'MTLB' and sha(raw)==report['libraries'][n],'shader mismatch '+n)
+                  info=plistlib.loads(read('Info.plist'))
+                  for k,v in {'CFBundleIdentifier':BUNDLE,'CFBundleDisplayName':'Highway Native Lab','CFBundleExecutable':'HighwayNative','CFBundleShortVersionString':'0.1.4','CFBundleVersion':'35','MinimumOSVersion':'16.0','HighwaySourceRevision':HEAD,'HighwayNativeSourceRevision':HEAD,'CFBundleSupportedPlatforms':['iPhoneOS'],'UIDeviceFamily':[1]}.items():need(info.get(k)==v,'identity mismatch '+k)
+                  scene=info['UIApplicationSceneManifest']['UISceneConfigurations']['UIWindowSceneSessionRoleApplication'][0]
+                  need(scene['UISceneDelegateClassName']=='HighwayNative.UnifiedNativeModeScene','wrong scene')
+                  need(info.get('CFBundleIcons',{}).get('CFBundlePrimaryIcon',{}).get('CFBundleIconFiles'),'missing native icon')
+                  need(read('Assets.car') and read('AppIcon60x60@2x.png').startswith(b'\x89PNG\r\n\x1a\n'),'icon inventory')
+                  need(sha(read('LICENSE.txt'))==LICENSE and read('LICENSE.txt')==(ROOT/'LICENSE').read_bytes(),'license drift')
+                  need(read('PkgInfo')==b'APPL????','PkgInfo drift')
+                  exe=read('HighwayNative');need(sha(exe)==report['executable_sha256'],'executable SHA differs')
+                  magic,cpu,sub,kind,cmds,nbytes,fl,res=struct.unpack_from('<8I',exe)
+                  need((magic,cpu,kind)==(0xfeedfacf,0x100000c,2) and 0<cmds<=1024,'not actual arm64 executable')
+                  off=32;platforms=[];dylibs=[]
+                  for _ in range(cmds):
+                      cmd,size=struct.unpack_from('<II',exe,off)
+                      need(size>=8 and off+size<=32+nbytes and cmd!=0x1d,'embedded signature or invalid command')
+                      if cmd==0x32:platforms.append(struct.unpack_from('<I',exe,off+8)[0])
+                      if cmd in (0xc,0x80000018,0x8000001f,0x80000023):
+                          nameoff=struct.unpack_from('<I',exe,off+8)[0]
+                          need(0<nameoff<size,'bad dylib command')
+                          dylibs.append(exe[off+nameoff:off+size].split(b'\0')[0].decode('utf-8'))
+                      off+=size
+                  need(off==32+nbytes and platforms==[2] and not any('WebKit' in n for n in dylibs),'wrong MachO platform or WebKit dependency')
+                  normal=set(expected)|{'Info.plist','HighwayNative','Assets.car','PkgInfo','LICENSE.txt','X35BuildManifest.json'}|{name+'.metallib' for name in LIBS}
+                  extra=files-normal
+                  need(normal<=files and 'AppIcon60x60@2x.png' in extra and all(re.fullmatch(r'AppIcon(?:60x60@2x|76x76@2x~ipad|83\.5x83\.5@2x~ipad)\.png',x) for x in extra),'unexpected bundle inventory '+str(files^normal))
+              out.mkdir()
+              (out/IPA).write_bytes(payload)
+              (out/'BUILD-MANIFEST.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+              (out/'SHA256SUMS.txt').write_bytes(sums)
+              print(json.dumps({'ipa_bytes':len(payload),'ipa_sha256':sha(payload),'outer_sha256':sha(outer),'executable_sha256':sha(exe),'resource_count':len(expected),'libraries':{k:report['libraries'][k] for k in sorted(LIBS)},'head':HEAD,'bundle':BUNDLE},indent=2))
+          if __name__=='__main__':main()
+          PYCODE
+          python3 "$RUNNER_TEMP/verify-delivery.py" "$RUNNER_TEMP/artifact.zip" "$RUNNER_TEMP/verified" "$ARTIFACT_SHA" | tee "$RUNNER_TEMP/receipt.json"
+      - name: Publish only new versioned preview files; preserve stable aliases and direct port
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/ios-downloads
+          test "$(git rev-parse FETCH_HEAD)" = "$LEDGER_BASE"
+          git worktree add --detach "$RUNNER_TEMP/download-ledger" "$LEDGER_BASE"
+          cd "$RUNNER_TEMP/download-ledger"
+          test ! -e "$PREVIEW_DIR"
+          mkdir -p "$PREVIEW_DIR"
+          for file in Highway-Native-Lab-X35-Preview-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt; do
+            cp "$RUNNER_TEMP/verified/$file" "$PREVIEW_DIR/$file"
+            cmp "$RUNNER_TEMP/verified/$file" "$PREVIEW_DIR/$file"
+          done
+          git add -- "$PREVIEW_DIR"
+          expected="$(for file in BUILD-MANIFEST.json Highway-Native-Lab-X35-Preview-unsigned.ipa SHA256SUMS.txt; do printf 'A\t%s/%s\n' "$PREVIEW_DIR" "$file"; done)"
+          test "$(git diff --cached --name-status)" = "$expected"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish verified X35 Native Lab preview eb200f1'
+          git diff --exit-code "$LEDGER_BASE" HEAD -- . ":(exclude)$PREVIEW_DIR/**"
+          git push origin HEAD:refs/heads/ios-downloads
+          published="$(git rev-parse HEAD)"
+          test "$(git ls-remote origin refs/heads/ios-downloads | cut -f1)" = "$published"
+          echo "X35 exact versioned preview published: $published"
+          cat "$RUNNER_TEMP/receipt.json"
