@@ -1,0 +1,59 @@
+# X32 prospective advanced source integration. No app, device or deployment.
+name: Highway X32 advanced City pose Chase and shared Metal SDK
+on:
+  push:
+    branches: [agent-x/ios-city-advanced-view-sdk-x32-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-advanced-view-sdk-x32-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 'fa816bd5069f6e05a76e22c346bb45e296877b43'
+  REVIEWED_TREE: '1be178adf1eddb5625623bdefbd3ef7b7632c6ba'
+  NATIVE_TREE: 'ee77f92dabe455819d0910f67e42c73b0d7e992e'
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-advanced-view-x32.yml
+jobs:
+  actual-advanced-source-iphoneos-typecheck:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-advanced-view-sdk-x32-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - name: Seal exact X32 source, foreign owner and actual Apple tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          git fetch --no-tags --filter=blob:none origin "$ASHLEY_SOURCE"
+          test "$(git rev-parse "$ASHLEY_SOURCE:native/ios/appearance")" = "$ASHLEY_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x32-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x32-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x32-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+      - name: Actual Apple SDK typecheck of isolated advanced source and caller-pass renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/frame/stage-composed-metal-x32/verify-apple-sources.py
+          git diff --exit-code
+          echo 'Disposable advanced source typecheck only; no production Stage, GPU, app, IPA, Pages or physical iPhone run.'
