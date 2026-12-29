@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "baseCommit": "5d41369275626990abbf399d1ba007d9dbe117d7",
+  "baseTree": "88faaf8dede27e13b230ab3d91099f5150956c21",
+  "excludedQA": "city-lab/frame/x30-composition-qualification/PerspectiveSceneChecks.swift",
+  "baseSwift": [
+    {
+      "path": "city-lab/world/vehicle-recover-transition/CityRecoverTransition.swift",
+      "sha256": "72492092a0c33120e78ec8e2807a089e29915beb59eba76f146051650a701001"
+    },
+    {
+      "path": "city-lab/world/vehicle-checkpoint/CityCheckpoint.swift",
+      "sha256": "07efbb516619a1ff7fb39b67f49e34873411f35ae0c9fd40422ac3b58bd6f7d1"
+    },
+    {
+      "path": "city-lab/world/vehicle-green-start/CityGreenStart.swift",
+      "sha256": "2727c24049fb2fd5f950572152dae44a5ee537155bf1e722ae73ce333e857e3c"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-qualification/CityTrafficRegistry.swift",
+      "sha256": "60640ae4c995c0c7d63a63daf700aa487cd19589cae33ea015bc9b999803575f"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-qualification/CityTrafficResponse.swift",
+      "sha256": "0ff54cb5dbeb631792587acfcdfae5ab30887bb3b696da9cec59bd0115617c89"
+    },
+    {
+      "path": "city-lab/world/vehicle-street-response/CityStreetResponse.swift",
+      "sha256": "b6c11242932966ff2e331915dbdd9ea2029915bee5f8ba7d665bcf50d3e5f9d5"
+    },
+    {
+      "path": "city-lab/world/vehicle-wall-response/CityGroundedWallResponse.swift",
+      "sha256": "bdd7ffe6741047089de9581de9161236ca110d395975eb52bc3679f39d20d87e"
+    },
+    {
+      "path": "city-lab/world/CityTileArchive.swift",
+      "sha256": "8cda0701b02435c65443c50b19e4dfb7a16374d24d8a76e671c92d11474cddb0"
+    },
+    {
+      "path": "city-lab/world/contact/CityContact.swift",
+      "sha256": "5efba578f96d8fe0d536a42fd0c0857dbb2225fa55f611c08b72d9d9dcd8ca53"
+    },
+    {
+      "path": "city-lab/world/vehicle-support/CityVehicleSupport.swift",
+      "sha256": "0fefb33220df124031cbfdff42241a116e7227d5f4b2e4263d01d555ca00aa81"
+    },
+    {
+      "path": "city-lab/world/vehicle-motion/CityVehicleMotion.swift",
+      "sha256": "48918999efe25ee51dc01d74ecece45582ab1573e7b32b70e0e7454652e6a83f"
+    },
+    {
+      "path": "city-lab/world/vehicle-controls/CityVehicleControls.swift",
+      "sha256": "f83da0cbed0bb36f0b16f26288a31c69f03f674d77690f277a2733e14f2179cd"
+    },
+    {
+      "path": "city-lab/world/vehicle-tyres/CityVehicleTyres.swift",
+      "sha256": "e3da55992e9857dded030996afea46e9adefd6041dd2437d5306e1aa02d35e27"
+    },
+    {
+      "path": "core/physics/math/PassReferenceTrig.swift",
+      "sha256": "6dcb676db9cac21b497b3e5929494cf2660a8b9b4111bbe492fada37721ffd4a"
+    },
+    {
+      "path": "core/physics/integration/PassMotion.swift",
+      "sha256": "c13d6650213eab624154db749fe4cbe11062646169f03e1c3a94dd5d388a2ac7"
+    },
+    {
+      "path": "core/physics/integration/PassMotionData.generated.swift",
+      "sha256": "42d52cdc4a449f740f44c38b28cc9e5f13def2f41a419ed62cf7f3926e8c20dc"
+    },
+    {
+      "path": "core/physics/assists/PassAssists.swift",
+      "sha256": "305401cd2def12045a3298e7318e2133abdaeca18404ae78791e90023f2e5a8d"
+    },
+    {
+      "path": "core/physics/assists/PassAssistData.generated.swift",
+      "sha256": "380517786c05db3432414dbfc46e5181226c93d4deaf9a906fa42b7f8797faf3"
+    },
+    {
+      "path": "core/physics/PassDrivetrain.swift",
+      "sha256": "4afa3f6d7b1f10dd46eb7c5c9bd479757c43d012b54f0834f7f50403e5edcd8d"
+    },
+    {
+      "path": "core/physics/StockPassData.generated.swift",
+      "sha256": "222f00ce563c2b73708804affa26a9dc26d58edd4612d8609e355f0c0dcbf344"
+    },
+    {
+      "path": "core/physics/TickClock.swift",
+      "sha256": "b3b651e7dbf2e33f969c437f042dde788adee09fb97043daefc50f75e506cb05"
+    },
+    {
+      "path": "core/physics/tires/PassTires.swift",
+      "sha256": "32638fb9aad913810ab97678cf71469d4e44c296ce67ed78b1b2b0ec8094035e"
+    },
+    {
+      "path": "core/physics/tires/StockPassTireData.generated.swift",
+      "sha256": "a6dc48b917243c2165497ab645843cdeeaba51c60de9028458ca3a4ba2a30064"
+    },
+    {
+      "path": "core/physics/suspension/PassSuspension.swift",
+      "sha256": "b5952a5ca0c3ab8405e22d1a6bcd8aa8deeee3904bdeb8371b87c6d727337679"
+    },
+    {
+      "path": "core/physics/suspension/PassSuspensionData.generated.swift",
+      "sha256": "d834b6961045dc7fb84fe689d857c49b51a945ff0a339a726cbb3a01acca9517"
+    },
+    {
+      "path": "core/physics/session/GroundedPassSession.swift",
+      "sha256": "6c3f757dcf9b2d8a65f8e479a662e8d3f060ed08923395c32bd89332a0c502e5"
+    },
+    {
+      "path": "core/physics/session/PassSessionData.generated.swift",
+      "sha256": "70ffd9005dc7bb87a52c8e05c8702c1f8521de652ea9d2d905b807d571a727ea"
+    },
+    {
+      "path": "core/physics/route/CanyonPassRoute.swift",
+      "sha256": "36f0e5a92388e4ec29cafd1e8faf92c8054a601413d8b8556ca04baf32b9a717"
+    },
+    {
+      "path": "core/physics/route/CanyonRouteData.generated.swift",
+      "sha256": "3a08075048084a31d30d1faf3855b662faabb3b5dc08b7e500b4d4b6f334f038"
+    },
+    {
+      "path": "core/physics/rail/CanyonRailContact.swift",
+      "sha256": "12981dd1d1cc5cbacc0b940440496aeba8497a98803d4845f9d6829642f7e32f"
+    },
+    {
+      "path": "core/physics/rail/StockRailData.generated.swift",
+      "sha256": "9334552e53d3a3d73c978ee676c280e9a7960de7daffc6e8c7bb24a95ec843e5"
+    },
+    {
+      "path": "city-lab/world/vehicle-session/CityVehicleSession.swift",
+      "sha256": "f9cb13d8fb6c6caba40ce915168805e35d7586f8466c398ee8cf0d7f33dfab35"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-visual-qualification/CityTrafficVisualAuthority.swift",
+      "sha256": "c05653be59fcddd217a75a45a9a01c3cfb0959af495f53612e8cbf719d7dd293"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-mesh-qualification/CityTrafficMeshArchive.swift",
+      "sha256": "9fdc21de20e7f8b1a5564a9c12b9d850887c00c189a9d3f7f9d9a720fe7f8632"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-material-metal/CityTrafficMaterial.swift",
+      "sha256": "ab3337574537373b94df8a8ee7fda6b73d13c992056c3c4dcbb64479b9c56a4b"
+    },
+    {
+      "path": "renderer/NativeRendererMath.swift",
+      "sha256": "6801d50e61dd047cb3c16fbed484d477440f420099c5253dd92aba6fe1a6c987"
+    },
+    {
+      "path": "city-lab/frame/vehicle-pose/CityVehiclePose.swift",
+      "sha256": "6468683c4c0a90b5f9d2e491bdeeea8c5ce5f23f69e2a626aaef51dce807d355"
+    },
+    {
+      "path": "renderer/assets/contract/NativeAssetCatalog.swift",
+      "sha256": "a78deb30aad1b5556286c5c6cbab959e9fef4a91c76c2d0b99f533df09289b84"
+    },
+    {
+      "path": "city-lab/frame/CityFrameBinding.swift",
+      "sha256": "061dc359ffc31ca866def45d339784ec7f1dd98c744c0249b0a3d3d5ec90a6e0"
+    },
+    {
+      "path": "city-lab/frame/terrain/CityTerrainPack.swift",
+      "sha256": "a450dc7b87a7231436d6d0ed7faf52176b169f20e45611e4e4e690b830796106"
+    },
+    {
+      "path": "renderer/assets/contract/palm-pack/NativePalmPack.swift",
+      "sha256": "0138c9677e530f417f56e804741b44b1fe2b4a987a97584e25509f51e1fe2ced"
+    },
+    {
+      "path": "renderer/assets/contract/palm-pack/NativePalmInstance.swift",
+      "sha256": "be6340ff7f67f1301b2fca0e3a6a8c2d0d9ac8d5cca65da879dac1cc11e475f7"
+    },
+    {
+      "path": "renderer/assets/contract/palm-pack/metal/NativePalmDrawContract.swift",
+      "sha256": "12f75f8a411069862ec9ff41918d7230ef994f0c9f0e4a2a0724eb05f30e5ed6"
+    },
+    {
+      "path": "city-lab/visual-replay/CityVisualReplay.swift",
+      "sha256": "dde930cdb379847f5bec287b3bda31926c11764c6df5a54d327dd03666167736"
+    },
+    {
+      "path": "city-lab/frame/terrain/metal/CityStockTerrainContract.swift",
+      "sha256": "7af6224152fbc893f8b5ccc7a684a8d62907d7377b3726470f6fae4088065a69"
+    },
+    {
+      "path": "city-lab/frame/composite-metal/CityCompositeAdmission.swift",
+      "sha256": "fa822d7092efe009479558c4b2ccb03a9791759f04b2a91fd9d1ea1dae49d3e0"
+    },
+    {
+      "path": "city-lab/frame/vehicle-draw/CityVehicleDrawContract.swift",
+      "sha256": "16b8d1fbee20a23833bbecb5d444f05ed0224cf770c8461b1ab28aa4f8514b3e"
+    },
+    {
+      "path": "city-lab/frame/chase-camera/CityChaseWorld.swift",
+      "sha256": "fa19df03721481094ea1ec459224147e0e2a19662369ed2be4a5614eca0e8f90"
+    },
+    {
+      "path": "city-lab/frame/chase-camera/CityChaseCamera.swift",
+      "sha256": "75ce8d9320b2bb1583647487117f6c92faf6dbb773463e7fd8a2c1975a8f9b82"
+    },
+    {
+      "path": "city-lab/frame/composite-metal/CitySharedChaseView.swift",
+      "sha256": "6cc033be9e8183e8a61c174d845152a7e54a47686c4916d8e2886b67a6aa3c44"
+    },
+    {
+      "path": "city-lab/frame/live-material-qualification/CityLiveClearMaterial.swift",
+      "sha256": "70191b29eafedbce3fde62a6551eb9115df414c7c8bbc0d0a2c3b97e709798e0"
+    },
+    {
+      "path": "city-lab/package/CityPracticeResourceBundle.swift",
+      "sha256": "134ac9cbc9d505bfed40934e40a8e15cb2dbff487f91979eb6ddd3d0e9b6330f"
+    },
+    {
+      "path": "city-lab/package/advanced-v1/CityPracticeAdvancedResourcesV1.swift",
+      "sha256": "b4a389eccd973e8dbbce2ce41d912b037cda3aa9781b6ce7c2408778ddeaed6a"
+    },
+    {
+      "path": "city-lab/app/CityPracticeFrameEvents.swift",
+      "sha256": "57cd54536404f29cc07215e5f733284e943567eeab4d901f1c35fb7d0ff6243d"
+    },
+    {
+      "path": "city-lab/app/CityPracticeInputBinding.swift",
+      "sha256": "215651c7a212c632556547dfbfd851c70f0f93cbff5eba7cc162640b437ddc0f"
+    },
+    {
+      "path": "platform/input/LandscapeArrowInput.swift",
+      "sha256": "2e9bbecf630802ea298f08defcc89b2602738521feae7362cb89544bcfa2131f"
+    },
+    {
+      "path": "platform/input/LandscapeArrowData.generated.swift",
+      "sha256": "ac3c0116b82967e8206c17dd1a4b5a85d6f739b7957e7c8daa1c6d6385b59352"
+    },
+    {
+      "path": "platform/input/surface/ArrowTouchDispatch.swift",
+      "sha256": "66fa0ebd65d341b5be6d9fe220db20b8762e6cd5b0b99e005c6120135e48f1ac"
+    },
+    {
+      "path": "city-lab/stage/CityPracticeStage.swift",
+      "sha256": "e8457637f26b709bed1fd589c0c7582abe7703557eb36a4e2a91b5f0174a8d88"
+    },
+    {
+      "path": "city-lab/app/qualified-recovery-adapter/CityQualifiedRecoveryAdapter.swift",
+      "sha256": "a0376aada44e4a63b6ae0c9b5fa2aed4e7152320b060ed033c6800ed20947a26"
+    },
+    {
+      "path": "city-lab/frame/terrain/visual-context-selection/CityTerrainVisualSelection.swift",
+      "sha256": "4d14b23f18f8cb21695935ab311de677726e9ef1449b6f13b90bdef43b32ef35"
+    },
+    {
+      "path": "city-lab/frame/terrain/visual-context-resource/CityTerrainVisualResource.swift",
+      "sha256": "5a3dc6b2a305bfaf309cb87fbeb0a3fc299d37f17d88f1180434974aac5f9204"
+    },
+    {
+      "path": "city-lab/world/vehicle-street-visual-qualification/CityStreetVisualQualification.swift",
+      "sha256": "e1bee870de7cecf2ee15ee1deebaaca7357b6b98d2c5394106065abf62bdefcb"
+    },
+    {
+      "path": "city-lab/world/vehicle-street-mesh-qualification/CityStreetMeshPack.swift",
+      "sha256": "f1b6b56f3e237dcc7d76e9fdad2ef4d3ee6579432a82e8b2d21cc03e039f0660"
+    },
+    {
+      "path": "city-lab/world/street-advert-texture/CityStreetAdvertAtlas.swift",
+      "sha256": "29abacd806150808699232a5640ca54fa02afff5508442f5bb18dd2d2e6f8854"
+    },
+    {
+      "path": "city-lab/frame/terrain/visual-context-draw/CityTerrainContextDrawPlan.swift",
+      "sha256": "bc76458fe187b523de240b1d68beac22f280fb88a95a47a2901ea756380e230a"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-composed-metal/CityTrafficFullContextAuthority.swift",
+      "sha256": "66176fa2af9eee923a58e9f9facd819dc3b301ac7aab1a2cad5cb5f2cf58a051"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-composed-metal/CityTrafficComposedPlan.swift",
+      "sha256": "4b232fbfa12bc7bc4bbb5a383dc109f734fc3d3b2034fea0da4e0b3362d5ced7"
+    },
+    {
+      "path": "city-lab/frame/street-draw-x30/CityStreetDrawPlan.swift",
+      "sha256": "1a424eddd5e27ddb11b3f46282b82b0d91ad4f5d40d6cd88076006639a15f55c"
+    },
+    {
+      "path": "city-lab/app/logical-frame-admission/CityLogicalFrameAdmission.swift",
+      "sha256": "005fd8c2c3ef92d32a0ae5b637c981485b92c0cae748fbdf5b6cd9a3f510baf9"
+    },
+    {
+      "path": "city-lab/package/composed-visual-v1/CityComposedVisualResources.swift",
+      "sha256": "6178ce39c1b6395bbb333c87414aab61af8c66b624019bce8b9b7732d7253438"
+    },
+    {
+      "path": "city-lab/frame/x30-shared-metal-coordinator/CityX30SharedPassTransaction.swift",
+      "sha256": "38a8dd4148f6fe707f8c184d46f3d7f31efa96bb1e9ebafb3ea2180ddefa9902"
+    },
+    {
+      "path": "city-lab/frame/terrain/visual-context-draw/CityTerrainContextMetal.swift",
+      "sha256": "86c9e93c6165ba4d6cbc58eaa305fc5d3fb0da67c517ca467afedaec66c5695c"
+    },
+    {
+      "path": "city-lab/world/vehicle-traffic-composed-metal/CityTrafficComposedMetal.swift",
+      "sha256": "0492977eb5550fa2360d8b992502fa61663a4b16e52e582497610e8ba4a76dd8"
+    },
+    {
+      "path": "city-lab/world/street-advert-texture/CityStreetAdvertMetal.swift",
+      "sha256": "4c1b22d0ced4a915d1fd7634b189ad22f33ef55a7eaa07f2ed11b5417877f7fa"
+    },
+    {
+      "path": "city-lab/frame/street-draw-x30/CityStreetDrawMetal.swift",
+      "sha256": "dd9356e0f7424c2e47d8a415d897e007d60e518404a2e38829a177ec7791dc43"
+    },
+    {
+      "path": "city-lab/frame/x30-shared-metal-coordinator/CityX30SharedMetalCoordinator.swift",
+      "sha256": "0141e631a3dded35308d4ae40ee73c249a0c8eaeb4c23ed92749bf985d9403de"
+    },
+    {
+      "path": "city-lab/frame/x30-composition-qualification/MetalTarget.swift",
+      "sha256": "c1ffe96c406fb8b521c6969bb830b52a8833e7d751ae59a1861a84d9b4ea9b7c"
+    }
+  ],
+  "newSwift": [
+    "app/CityMetalProofApp.swift",
+    "app/CityMetalProofView.swift",
+    "app/CityMetalProofState.swift",
+    "proof/CityX31DeviceProofRunner.swift",
+    "proof/CityX31PerspectiveProof.swift",
+    "proof/CityX31ProofPolicy.swift",
+    "fixture/CityX31DeviceFixture.swift"
+  ],
+  "resources": [
+    {
+      "path": "Assets.xcassets",
+      "type": "folder.assetcatalog"
+    },
+    {
+      "path": "Generated",
+      "type": "folder"
+    },
+    {
+      "path": "GeneratedLibraries/Terrain.metallib",
+      "type": "archive.metal-library"
+    },
+    {
+      "path": "GeneratedLibraries/Traffic.metallib",
+      "type": "archive.metal-library"
+    },
+    {
+      "path": "GeneratedLibraries/Street.metallib",
+      "type": "archive.metal-library"
+    }
+  ]
+}
