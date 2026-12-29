@@ -6,7 +6,7 @@ extension CityX34PopulationAssets {
     /// Add one explicit asset-driven population package to the existing
     /// immutable X33 world package. No duplicate legacy Palm geometry or
     /// source textures; the sealed owners validate every leaf themselves.
-    static func locate(bundle:Bundle,legacy:CityStageAssets)throws->Self {
+    @MainActor static func locate(bundle:Bundle,legacy:CityStageAssets)throws->Self {
         guard let base=bundle.resourceURL else{throw CityBuildingsVisualError.layout}
         let root=base.appendingPathComponent("CityPopulationAssetsV1",isDirectory:true)
         let info=try root.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
