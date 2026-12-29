@@ -1,0 +1,69 @@
+name: Ashley Solo authentic legacy car materials
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/vehicle-materials/**'
+      - '.github/workflows/highway-ashley-solo-material.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-solo-material-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  original-gles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Real original Canvas plate and legacy GLES material
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_SHADER_CACHE_DISABLE: 'true'
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if ! ldconfig -p | grep 'libEGL.so.1' || ! ldconfig -p | grep 'libGLESv2.so.2' || ! ls /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
+          fi
+          bash native/ios/solo/vehicle-materials/verify.sh --source "$RUNNER_TEMP/legacy-material"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-legacy-32-original-glsl-and-atlas
+          path: |
+            ${{ runner.temp }}/legacy-material/oracle.json
+            ${{ runner.temp }}/legacy-material/plate-alpha.bin
+            ${{ runner.temp }}/legacy-material/plate-manifest.json
+          if-no-files-found: error
+  apple-material:
+    needs: original-gles
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashley-legacy-32-original-glsl-and-atlas
+          path: ${{ runner.temp }}/legacy-material
+      - name: Actual iPhoneOS SDK and Metal source parity for all legacy cars
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          xcodebuild -version
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          node native/ios/appearance/pipeline/fleet/bake-fleet.mjs "$RUNNER_TEMP/legacy-fleet"
+          bash native/ios/solo/vehicle-materials/verify.sh --apple "$RUNNER_TEMP/legacy-material" "$RUNNER_TEMP/legacy-fleet"
