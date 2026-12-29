@@ -1,0 +1,71 @@
+name: Publish already-built X35 startup hotfix
+on:
+  push:
+    branches: [ashley-ios-x35-startup-fix-20261229]
+    paths: ['.github/workflows/highway-native-x35-delivery-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-x35-startup-delivery-recovery
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'triple6xseven/highway'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      SOURCE: 0a7d0cb408d7595b0b17517c0ecad02208e94583
+      EXPECTED_IPA_SHA: dca2a1a61b2539a41c639e6700a78ebf7a7cba8d2390d1db5a7d32d2edde72a7
+      EXPECTED_IPA_BYTES: '14936352'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 0a7d0cb408d7595b0b17517c0ecad02208e94583
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: native/ios/city-lab/app/startup-fix-x35
+      - uses: actions/download-artifact@v4
+        with:
+          name: Highway-Native-Lab-X35-Startup-Fix-unsigned
+          github-token: ${{ github.token }}
+          run-id: 52472671866
+          path: ${{ runner.temp }}/verified
+      - name: Verify the exact previously qualified IPA and append only its version
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 native/ios/city-lab/app/startup-fix-x35/verify-delivery.py "$RUNNER_TEMP/verified" "$SOURCE"
+          ipa=Highway-Native-Lab-X35-Startup-Fix-unsigned.ipa
+          test "$(sha256sum "$RUNNER_TEMP/verified/$ipa" | cut -d' ' -f1)" = "$EXPECTED_IPA_SHA"
+          test "$(wc -c < "$RUNNER_TEMP/verified/$ipa")" = "$EXPECTED_IPA_BYTES"
+          git fetch --no-tags origin refs/heads/ios-downloads
+          base=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach "$RUNNER_TEMP/download-ledger" "$base"
+          cd "$RUNNER_TEMP/download-ledger"
+          p="downloads/ios/native-city-x35-startup-${SOURCE:0:7}"
+          # Index-based check works even when the version is outside the sparse view.
+          if test -n "$(git ls-tree HEAD -- "$p")"; then
+            for file in "$ipa" BUILD-MANIFEST.json SHA256SUMS.txt; do
+              git show "HEAD:$p/$file" | cmp "$RUNNER_TEMP/verified/$file" -
+            done
+            echo "Versioned IPA already published at $base"
+            exit 0
+          fi
+          mkdir -p "$p"
+          for file in "$ipa" BUILD-MANIFEST.json SHA256SUMS.txt; do
+            cp "$RUNNER_TEMP/verified/$file" "$p/$file"
+            cmp "$RUNNER_TEMP/verified/$file" "$p/$file"
+          done
+          git add --sparse -- "$p/$ipa" "$p/BUILD-MANIFEST.json" "$p/SHA256SUMS.txt"
+          test "$(git diff --cached --name-status | wc -l)" = 3
+          test "$(git diff --cached --name-only --diff-filter=A | wc -l)" = 3
+          git diff --cached --exit-code -- . ":(exclude)$p/**"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish verified X35 startup hotfix ${SOURCE:0:7}"
+          git diff --exit-code "$base" HEAD -- . ":(exclude)$p/**"
+          git push origin HEAD:refs/heads/ios-downloads
+          test "$(git ls-remote origin refs/heads/ios-downloads | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "Versioned download: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/ios-downloads/$p/$ipa"

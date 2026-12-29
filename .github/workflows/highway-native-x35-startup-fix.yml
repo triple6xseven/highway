@@ -2,6 +2,9 @@ name: Highway X35 startup activation hotfix
 on:
   push:
     branches: [ashley-ios-x35-startup-fix-20261229]
+    paths-ignore:
+      - ".github/workflows/highway-native-x35-startup-fix.yml"
+      - ".github/workflows/highway-native-x35-delivery-recovery.yml"
 permissions:
   contents: read
 concurrency:
