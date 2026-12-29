@@ -105,15 +105,17 @@ final class ZxcAccessoryKitStore {
     private var cache=[String:ZxcAccessoryMetal.Uploaded]()
     private(set) var cachedBytes=0
     var cachedCount:Int {cache.count}
+    var standalonePipelineCount:Int {metal.standalonePipelineCount}
 
     init(manifest:Data,root:URL,device:MTLDevice,library:MTLLibrary,
-         color:MTLPixelFormat,depth:MTLPixelFormat,sampleCount:Int)throws {
+         color:MTLPixelFormat,depth:MTLPixelFormat,sampleCount:Int,
+         renderMode:ZxcAccessoryMetal.RenderMode = .standalone)throws {
         catalogSHA256=SHA256.hash(data:manifest).map{String(format:"%02x",$0)}.joined()
         catalog=try NativeAssetCatalog.decode(manifest)
         let verified=try NativeAssetCatalog.loadVerified(manifest,packageRoot:root)
         assembly=try NativeZxcBodyAssetBinding.VerifiedBase(catalog:verified)
         self.device=device
-        metal=try ZxcAccessoryMetal(device:device,library:library,color:color,depthFormat:depth,sampleCount:sampleCount)
+        metal=try ZxcAccessoryMetal(device:device,library:library,color:color,depthFormat:depth,sampleCount:sampleCount,renderMode:renderMode)
     }
 
     /// Cache updates commit only after *every* selected asset is admitted and
@@ -173,6 +175,7 @@ final class ZxcAccessoryKitStore {
     }
 
     func encode(_ encoder:MTLRenderCommandEncoder,prepared:Prepared,uniforms:ZxcMaterialUniforms)throws {
+        guard standalonePipelineCount==1 else{throw Failure.incompatible}
         try validate(prepared,uniforms:uniforms,encoder:encoder)
         for mesh in prepared.meshes {
             guard metal.encode(encoder,mesh:mesh,uniforms:uniforms)else{throw Failure.incompatible}

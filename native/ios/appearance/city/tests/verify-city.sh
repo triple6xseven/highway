@@ -39,5 +39,5 @@ done
 xcrun --sdk macosx swiftc -O -swift-version 5 -parse-as-library "$catalog/NativeAssetCatalog.swift" "$renderer/materials/ZxcMaterialResource.swift" \
  "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" "$app/BodyKitSelection.swift" "$app/BodyLookBook.swift" "$app/ZxcBodyAssetBinding.swift" \
  "$app/ZxcAccessoryNativePack.swift" "$app/ZxcAccessoryMetal.swift" "$app/ZxcAccessoryKitStore.swift" "$app/ZxcBodyPresentation.swift" "$app/ZxcAppearanceSelectionOwner.swift" \
- "$app/city/ZxcCityOpaqueKit.swift" "$tmp/Target.swift" "$here/ZxcX34MetalChecks.swift" -o "$tmp/gpu"
+ "$app/finish/NativeVehicleFinish.swift" "$app/city/ZxcCityOpaqueKit.swift" "$tmp/Target.swift" "$here/ZxcX34MetalChecks.swift" -o "$tmp/gpu"
 "$tmp/gpu" "$tmp/native" "$tmp/legacy.metallib" "$tmp/player.metallib" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json" "$tmp/oracle"

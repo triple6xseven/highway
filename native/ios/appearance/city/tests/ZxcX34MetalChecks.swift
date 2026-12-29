@@ -42,17 +42,21 @@ import simd
             return (try device.makeRenderPipelineState(descriptor:p),ds)
         }
         let opaque=try state(optic:false),optic=try state(optic:true)
-        func store(_ version:String)throws->ZxcAccessoryKitStore{
+        func store(_ version:String,mode:ZxcAccessoryMetal.RenderMode = .boundOpaqueOnly)throws->ZxcAccessoryKitStore{
             let folder=url(1).appendingPathComponent(version)
             return try ZxcAccessoryKitStore(manifest:Data(contentsOf:folder.appendingPathComponent("catalog.json")),
-                     root:folder,device:device,library:legacy,color:.bgra8Unorm_srgb,depth:.depth32Float,sampleCount:1)
+                     root:folder,device:device,library:mode == .standalone ? legacy:lib,color:.bgra8Unorm_srgb,depth:.depth32Float,sampleCount:1,renderMode:mode)
         }
-        let a=try store("a"),b=try store("b")
+        let a=try store("a"),b=try store("b"),oldPipeline=try store("a",mode:.standalone)
+        try H.check(a.standalonePipelineCount==0 && b.standalonePipelineCount==0 && oldPipeline.standalonePipelineCount==1,"bound-only store constructed legacy PSO")
+        let factory=try NativeVehicleFinish.stock(vehicleID:31).preparedColors()
+        let trial=try NativeVehicleFinish.stock(vehicleID:31).custom(0xA14AFF).selectingRim(2).preparedColors()
+        try H.check(factory.paint==SIMD4(base.paintLinear.x,base.paintLinear.y,base.paintLinear.z,1) && factory.rim==SIMD4(base.rimLinear.x,base.rimLinear.y,base.rimLinear.z,1),"factory color ABI differs")
         let initial=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:.stock)
         let owner=try ZxcAppearanceSelectionOwner(store:a,initial:initial,projectedPixels:512)
         let codes=try JSONDecoder().decode([Int].self,from:Data(contentsOf:url(6).appendingPathComponent("codes.json")))
         try H.check(codes==[0,2304,2782,860208,126976],"wrong original witnesses")
-        var frames=0,differing=0,stale=0,draws=0,refBytes=0,baseline=[Data]()
+        var frames=0,differing=0,stale=0,draws=0,refBytes=0,baseline=[Data](),finishChanged=0,boundOnlyRefused=0
         for code in codes {
             let fixture=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:url(6).appendingPathComponent("\(code).json")))
             let descriptor=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:NativeBodyKitCode(validating:code))
@@ -131,10 +135,25 @@ import simd
                 try H.check(real==gold && real==repeatFrame && real==equivalent,"source merged vs shared opaque or A/A/A-B pixels differed, code=\(code) pose=\(pose)")
                 try H.check(staleFrame==clear && H.colors(real)>3,"stale encoded pixels or empty output")
                 if code==0{baseline.append(real)}else{let delta=H.changed(real,baseline[pose]);differing+=delta}
+                // Same actual X34 shader/mesh/pose: only admitted color uniforms change.
+                if code==0 || code==860208 {
+                    let beforeCount=b.cachedCount,beforeBytes=b.cachedBytes
+                    let original=u;u.paint=trial.paint;u.rim=trial.rim
+                    let recolored=try draw(rev,oracle:false),paintReference=try draw(nil,oracle:true)
+                    try H.check(recolored==paintReference && H.changed(recolored,equivalent)>0,"finish invisible or diverged from merged reference")
+                    try H.check(b.cachedCount==beforeCount && b.cachedBytes==beforeBytes,"finish edit uploaded geometry")
+                    finishChanged+=H.changed(recolored,equivalent)
+                    u=original
+                    let refused=try target.render(queue){encoder in
+                        do{try b.encode(encoder,prepared:rev.prepared,uniforms:u);throw H.Failure(message:"bound-only standalone draw accepted")}
+                        catch ZxcAccessoryKitStore.Failure.incompatible {boundOnlyRefused+=1}
+                    }
+                    try H.check(refused==clear,"bound-only refusal wrote pixels")
+                }
                 frames+=1
             }
         }
-        try H.check(frames==10 && stale==10 && differing>0,"visible change/stale coverage")
-        print("ASHLEY_X34_ACTUAL_METAL_PASS device=\(device.name) compared=\(frames) JSWheelMatrices=40 mergedReferencePixelDifferences=0 AA=0 AB=0 staleWritten=0 aggregateVisibleDifference=\(differing) opaqueDraws=\(draws) retainedStockMaskBytes=0 mergedReferencePeakBuffers=\(refBytes) cacheMeshesA=\(a.cachedCount) cacheBytesA=\(a.cachedBytes) scope=offscreen_player_not_city_or_iPhone")
+        try H.check(frames==10 && stale==10 && differing>0 && finishChanged>0 && boundOnlyRefused==4,"visible change/stale coverage")
+        print("ASHLEY_X34_ACTUAL_METAL_PASS device=\(device.name) compared=\(frames) JSWheelMatrices=40 mergedReferencePixelDifferences=0 AA=0 AB=0 staleWritten=0 aggregateVisibleDifference=\(differing) opaqueDraws=\(draws) retainedStockMaskBytes=0 mergedReferencePeakBuffers=\(refBytes) cacheMeshesA=\(a.cachedCount) cacheBytesA=\(a.cachedBytes) finishChanged=\(finishChanged) boundOnlyRefused=\(boundOnlyRefused) standalonePSOsBefore=1 after=0 scope=offscreen_player_not_city_or_iPhone")
     }
 }

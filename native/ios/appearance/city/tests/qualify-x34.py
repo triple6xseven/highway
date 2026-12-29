@@ -15,7 +15,8 @@ PINS={
 'CityAdvancedPlayerDrawPlan.swift':'77923e63de099d8ef64cc93b4a245c04c16781b311121f1b01e269eaf36bf4dd',
 'CityX34SharedPassTransaction.swift':'a5f23adcac6d04279677d4c3af05141c57791cad35a3583c124adcaca1630d47',
 'NativeCityVehicleDraw.swift':'a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b',
-'CityStageAdvancedMetalResources.swift':'79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70'}
+'CityStageAdvancedMetalResources.swift':'79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70',
+'CityX33PreviewResources.swift':'663ee963fb51d2392c9ae663ecdb74b1bddd9e9505ee7647ea904935ed717ead'}
 def need(x,msg):
     if not x: raise ValueError(msg)
 def replace(s,a,b):
@@ -69,6 +70,11 @@ def transform(name,raw):
         s=replace(s,'static func encode<E>(current:','static func encode<E>(expectedPlayerOpaque:Int=5,current:')
         s=replace(s,'        try check();try preflight();try check()','        guard (5...16).contains(expectedPlayerOpaque) else{throw CityX33SharedPassFailure.invalidCount}\n        try check();try preflight();try check()')
         s=replace(s,'layer == .playerOpaque ? 5:', 'layer == .playerOpaque ? expectedPlayerOpaque:')
+    elif name=='CityX33PreviewResources.swift':
+        s=replace(s,'    let appearance:ZxcAppearanceSelectionOwner','    let appearance:ZxcAppearanceSelectionOwner\n    let appearanceStore:ZxcAccessoryKitStore')
+        s=replace(s,'color:.bgra8Unorm_srgb,depth:.depth32Float,sampleCount:1)',
+                  'color:.bgra8Unorm_srgb,depth:.depth32Float,sampleCount:1,renderMode:.boundOpaqueOnly)')
+        s=replace(s,'appearance:appearance,skyGeometry:skyGeometry','appearance:appearance,appearanceStore:store,skyGeometry:skyGeometry')
     elif name=='CityStageAdvancedMetalResources.swift':
         s=replace(s,'CityX34SharedPassTransaction.encode(current:', 'CityX34SharedPassTransaction.encode(expectedPlayerOpaque:playerPlan.expectedOpaque,current:')
     return s
@@ -83,8 +89,9 @@ def qualify(x,out,sdk=False):
     lab=x/'native/ios/city-lab';f=lab/'frame';pop=f/'stage-populated-metal-x34';player=out/'player'
     run(sys.executable,f/'advanced-player-draw-x33/make-player-overlays.py',player)
     render=out/'CityStageAdvancedMetalResources.swift';run(sys.executable,pop/'make-populated-renderer-overlay.py',render)
+    app=out/'app';run(sys.executable,pop/'make-populated-app-overlay.py',app)
     inputs=[f/'advanced-look-x32/CityAdvancedClearMaterial.swift',f/'advanced-player-draw-x33/CityAdvancedPlayerDrawPlan.swift',
-            pop/'CityX34SharedPassTransaction.swift',player/'NativeCityVehicleDraw.swift',render]
+            pop/'CityX34SharedPassTransaction.swift',player/'NativeCityVehicleDraw.swift',render,app/'CityX33PreviewResources.swift']
     patched=out/'qualified';patched.mkdir()
     for path in inputs:
         b=path.read_bytes();s=transform(path.name,b)
@@ -123,6 +130,9 @@ def qualify(x,out,sdk=False):
             need(all(p.is_file() and not p.is_symlink() for p in garage),'partial garage module in Ashley checkout')
             need(len(set(p.name for p in joined+garage))==len(joined+garage),'garage duplicate basename')
             joined+=garage
+        finish=ASH/'finish/NativeVehicleFinish.swift'
+        need(finish.is_file() and not finish.is_symlink(),'missing finish contract')
+        joined.append(finish)
         if not sdk:
             print('ASHLEY_X34_OWNER_GRAPH_PASS inputs='+str(len(joined))+' entry='+mains[0].name+' compiler=false runtime=false')
             return
@@ -130,7 +140,7 @@ def qualify(x,out,sdk=False):
         run('xcrun','--sdk','iphoneos','swiftc','-swift-version','5','-parse-as-library','-typecheck','-target','arm64-apple-ios16.0',
             '-sdk',sdkroot,'-module-cache-path',work/'modules',*[v for flag in flags for v in ('-D',flag)],*joined)
         run('xcrun','--sdk','iphoneos','metal','-fno-fast-math','-c',shader,'-o',out/'actual-player.air')
-        print('ASHLEY_X34_ACTUAL_IPHONEOS_PASS singleProduct=1 inputs='+str(len(joined))+' appliedSeams=5 shader=originalAdvanced runtime=false')
+        print('ASHLEY_X34_ACTUAL_IPHONEOS_PASS singleProduct=1 inputs='+str(len(joined))+' appliedSeams=6 shader=originalAdvanced runtime=false')
     data={'__file__':str(graph),'__name__':'reviewed_x34_graph','qualify_actual_sdk':compile_graph}
     exec(compile(src,str(graph),'exec'),data)
     args=sys.argv[:];sys.argv=[str(graph),'--graph-only']
@@ -138,4 +148,4 @@ def qualify(x,out,sdk=False):
     finally:sys.argv=args
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('x34',type=Path);p.add_argument('scratch',type=Path);p.add_argument('--sdk',action='store_true');a=p.parse_args()
-    qualify(a.x34.resolve(),a.scratch.resolve(),a.sdk);print('ASHLEY_X34_HANDOFF_PASS exactSeams=5 mutatedSourcesRefused=5 noSharedWrites=true')
+    qualify(a.x34.resolve(),a.scratch.resolve(),a.sdk);print('ASHLEY_X34_HANDOFF_PASS exactSeams=6 mutatedSourcesRefused=6 noSharedWrites=true')

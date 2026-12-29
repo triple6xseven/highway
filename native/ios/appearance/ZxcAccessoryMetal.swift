@@ -7,6 +7,7 @@ import simd
 /// another shader, loads JSON, waits or allocates buffers during a draw.
 final class ZxcAccessoryMetal {
     enum Failure: Error { case incompatible, allocation, pipeline }
+    enum RenderMode:Equatable { case standalone, boundOpaqueOnly }
 
     final class Uploaded {
         let assetID: String
@@ -53,16 +54,20 @@ final class ZxcAccessoryMetal {
     }
 
     private let device: MTLDevice
-    private let pipeline: MTLRenderPipelineState
-    private let depth: MTLDepthStencilState
+    private let pipeline: MTLRenderPipelineState?
+    private let depth: MTLDepthStencilState?
+    var standalonePipelineCount:Int {pipeline == nil ? 0:1}
 
     init(device: MTLDevice, library: MTLLibrary, color: MTLPixelFormat,
-         depthFormat: MTLPixelFormat, sampleCount: Int) throws {
+         depthFormat: MTLPixelFormat, sampleCount: Int, renderMode:RenderMode = .standalone) throws {
         guard library.device === device, color == .bgra8Unorm_srgb, depthFormat == .depth32Float,
               [1,2,4].contains(sampleCount), device.supportsTextureSampleCount(sampleCount),
               MemoryLayout<ZxcOpaqueVertex>.stride == 48,
               MemoryLayout<ZxcMaterialUniforms>.stride == 176 else { throw Failure.incompatible }
         self.device=device
+        // The advanced City owner already owns its exact clip/depth PSO.
+        // Bound-only keeps the verified uploads without an unused PSO.
+        if case .boundOpaqueOnly=renderMode {pipeline=nil;depth=nil;return}
         guard let vs=library.makeFunction(name:"zxcMaterialOpaqueVertex"),
               let fs=library.makeFunction(name:"zxcMaterialOpaqueFragment") else { throw Failure.pipeline }
         let p=MTLRenderPipelineDescriptor()
@@ -103,7 +108,7 @@ final class ZxcAccessoryMetal {
         func finiteMatrix(_ m:simd_float4x4)->Bool {
             finite(m.columns.0) && finite(m.columns.1) && finite(m.columns.2) && finite(m.columns.3)
         }
-        guard encoder.device === device,mesh.vertices.device === device,
+        guard let pipeline,let depth,encoder.device === device,mesh.vertices.device === device,
               finiteMatrix(uniforms.model),finiteMatrix(uniforms.viewProjection),
               finite(uniforms.eyeBrake),finite(uniforms.paint),finite(uniforms.rim),
               (0...1).contains(uniforms.eyeBrake.w) else {return false}

@@ -22,7 +22,7 @@ existing single unified product rather than creating a new target.
 
 X34's original `CityX33PreviewResources.locate` already packages all 22
 accessories with the correct stock geometry and catalog. Do not copy them
-twice. The five stock-only/draw seams belong to Agent X. Preserve the
+twice. The six stock-only/draw/resource seams belong to Agent X. Preserve the
 material owner's exact current look check, actual pose/view/stage claim,
 existing advanced opaque shader and LessEqual depth, sorted optical draw,
 and same command/drawable acquisition. No new render queue, stage or
@@ -55,8 +55,8 @@ or diagnostics. Confirmed edits persist across relaunch. Malformed files or
 missing selected resources refuse and preserve existing durable bytes.
 
 Retain the *same* `ZxcAccessoryKitStore` produced by `locate` alongside its
-existing `appearance` owner (e.g. retain a new field in the resource struct,
-not another store). Once that actual renderer is installed and paused, use
+existing `appearance` owner. The new sixth disposable proposal adds the same-store
+field and opts into `.boundOpaqueOnly`, not another store. Once that actual renderer is installed and paused, use
 `ZxcNativeGarageHost(directory:owner:store:scope:isInstalledAndEditable:projectedPixels:requestDirtyFrame:)`.
 `directory` is Application Support; `scope` comes from actual Stage ID,
 resource owner ID and frame epoch. The guard checks the current mode/scene,

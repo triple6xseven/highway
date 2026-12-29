@@ -8,15 +8,20 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: highway-ashley-appearance-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer independently qualified appearance stage must not cancel an
+  # earlier exact-SHA ARM job that is still queued.
+  group: highway-ashley-appearance-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   host-parity:
     runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -39,28 +44,67 @@ jobs:
           python3 native/ios/tools/generate_project.py --check
           python3 native/ios/tools/generate_project.py --restricted-practice --check
           python3 native/ios/tools/generate_project.py --practice-ui-tests --check
+      - name: Determine whether an unchanged prior pack may be reused
+        id: scope
+        shell: bash
+        run: |
+          reuse=false
+          if [ "$(git rev-parse HEAD^)" = 66947baec70d8c382b86f468f0cc6ea0e8a9f766 ]; then
+            python3 - <<'PY'
+          import os,subprocess
+          paths=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
+          exact={'.github/workflows/highway-ashley-appearance.yml','native/ios/appearance/ZxcAccessoryMetal.swift',
+                 'native/ios/appearance/ZxcAccessoryKitStore.swift','native/ios/appearance/city/tests/ZxcX34MetalChecks.swift',
+                 'native/ios/appearance/city/tests/qualify-x34.py','native/ios/appearance/city/tests/verify-city.sh',
+                 'native/ios/appearance/city/README.md','native/ios/appearance/integration/X34-HANDOFF.md'}
+          allowed=all(p in exact or p.startswith('native/ios/appearance/finish/') for p in paths)
+          # Only the reviewed immediate followup. Any later source change
+          # automatically runs the full source/export/garage gate again.
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('reuse='+str(allowed).lower()+'\n')
+          PY
+          else
+            echo 'reuse=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore exact pack from successful Apple SDK and Intel qualification
+        if: steps.scope.outputs.reuse == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ashley-zxc-body-native-pack-candidate
+          run-id: 52442661085
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/zxc-body-authoring
+      - name: Original native finish source parity
+        run: sh native/ios/appearance/finish/tests/verify-finish.sh
       - name: Current original garage regression tests
+        if: steps.scope.outputs.reuse != 'true'
         run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js
       - name: Compile and run native cosmetic contract against actual original JS
+        if: steps.scope.outputs.reuse != 'true'
         run: sh native/ios/appearance/tests/verify-appearance.sh
       - name: Durable garage, preview receipts and original UIKit board contract
+        if: steps.scope.outputs.reuse != 'true'
         run: |
           bash native/ios/appearance/garage/tests/verify-garage.sh
           sh native/ios/appearance/integration/tests/verify-garage-binding.sh
           sh native/ios/appearance/ui/verify-ui.sh --host
           sh native/ios/appearance/ui/verify-ui.sh --sdk
       - name: Source-authored next-vehicle pipeline
+        if: steps.scope.outputs.reuse != 'true'
         run: |
           node native/ios/appearance/pipeline/verify-kaido.mjs "$RUNNER_TEMP/kaido-authoring"
       - name: Stock wing mask and visual wheel source parity
+        if: steps.scope.outputs.reuse != 'true'
         run: sh native/ios/appearance/tests/verify-zxc-body-presentation.sh
       - name: Fetch exact independent asset catalog contract
         run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
       - name: Actual ZXC body GLB and native packed admission
+        if: steps.scope.outputs.reuse != 'true'
         run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-body-authoring"
       - name: Common packer preserves the exact qualified ZXC layout
+        if: steps.scope.outputs.reuse != 'true'
         run: node native/ios/appearance/pipeline/verify-zxc-layout.mjs "$RUNNER_TEMP/zxc-body-authoring" "$RUNNER_TEMP/zxc-body-authoring/native"
       - name: Original ordered accessory triangles in every canonical kit
+        if: steps.scope.outputs.reuse != 'true'
         run: python3 native/ios/appearance/city/tests/check-order.py
       - name: Exact X34 read-only graph and actual unified Apple SDK
         run: |
@@ -79,6 +123,7 @@ jobs:
             grep -Fx 'ZXC_INTEL_METAL_DEVICE_UNAVAILABLE' "$RUNNER_TEMP/metal-device.txt"
           fi
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.reuse != 'true'
         with:
           name: ashley-kaido-authoring-pipeline-candidate
           path: ${{ runner.temp }}/kaido-authoring

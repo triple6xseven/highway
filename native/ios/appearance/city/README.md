@@ -4,7 +4,7 @@
 unified Agent X `9f121590d9e512a2134ac77395d44f1adf21949d`. ZXC ID 31.
 No new app, stock resource upload, City checkout edit or release change. On
 unmodified X34 the stock-only gate still applies. These Ashley sources and a
-five-seam review proposal are for the existing unified Native Lab; adding the
+six-seam review proposal are for the existing unified Native Lab; adding the
 files to a repository is not adoption, presentation, or publication of an IPA.
 
 ## Shared contract
@@ -75,13 +75,15 @@ offscreen **player** qualification, not unified City scene presented or an
 iPhone run. Refusal to create a Metal device is a test failure.
 
 For patch review, `mkdir "$EMPTY"; python3 "$A/qualify-x34.py" "$X34" "$EMPTY"`.
-`$EMPTY/qualified/` contains the five complete proposed graph inputs; the
+`$EMPTY/qualified/` contains the six complete proposed graph inputs; the
 owner's source of X33 player and X34 stage are generated overlays. Port
 changes to their **owner-controlled generators**, not checked-in generated
-copies. The five bounded replacements are: material-look admission, typed
+copies. The six bounded replacements are: material-look admission, typed
 player plan, real player opaque emission/metrics, exact pass count and stage
-call forwarding that count. Source digest drift or ambiguity fails closed.
+call forwarding that count, and existing resource construction retaining the same store and omitting its unused standalone PSO. Source digest drift or ambiguity fails closed.
 The SDK qualification uses the owner's existing single-app graph, with
 these inputs and Ashley's UI/garage sources; it never packages, pushes or writes
 to Agent X's checkout. Existing product/IPA remains stock until Agent X adopts
-the five seams and the garage entry, then proves a real City presentation.
+the six seams and the garage entry, then proves a real City presentation.
+
+The X34 resource proposal opts into `.boundOpaqueOnly`. This uses the shared player PSO/depth: the accessory store constructs zero standalone pipeline/depth objects rather than one each. `encode` on a bound-only store refuses before encoder writes; only the authenticated existing PSO seam can bind its immutable uploads. The legacy fixture keeps its default path. No frame-time or memory-driver estimate is inferred from this object-count reduction.
