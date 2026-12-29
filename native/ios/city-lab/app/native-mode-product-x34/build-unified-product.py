@@ -89,7 +89,7 @@ def build(work,files,flags,legacy,libs,out):
         off+=size
     need(off==32+nbytes and platforms==[2],'not actual iPhoneOS executable')
     need((app/'PkgInfo').read_bytes()==b'APPL????','invalid PkgInfo')
-    need(sha(ROOT/'LICENSE')=='967eb2e5226159fb57966f5854b55d710e80a234cadc965f29d8c2964af2be9','license changed')
+    need(sha(ROOT/'LICENSE')=='967eb2e5226159fb57966f5854ba55d710e80a234cadc965f29d8c2964af2be9','license changed')
     shutil.copyfile(ROOT/'LICENSE',app/'LICENSE.txt')
     need(sha(app/'V8-LICENSE.txt')=='78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b','V8 notice changed')
     out.mkdir()
