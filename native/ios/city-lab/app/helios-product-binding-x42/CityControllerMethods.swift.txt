@@ -1,0 +1,106 @@
+    #if HIGHWAY_CITY_HELIOS_X42_BINDING_DIAGNOSTIC
+    /// The actual product shell selects this *before* installing its view.
+    /// No new mode enum, owner, app window or entitlement.
+    func configureHeliosDiagnostic(_ request:CityHeliosDiagnosticRequestX42) {
+        guard !isViewLoaded,!closing else{return}
+        heliosRequest=request
+    }
+    private var heliosRequested:Bool{heliosRequest != .none}
+    private func openHeliosDiagnostic() {
+        guard case .route(let route)=heliosRequest else{
+            diagnostics.phase(.assetsUnavailable);refreshDiagnosticHUD();return
+        }
+        do {
+            let b=try CityHeliosProductBindingX42.open(bundle:.main,route:route)
+            heliosBinding=b
+            // Only the actual touch transport and original controller HUD;
+            // absolutely no Metal device, surface, library, command or timer.
+            let surface=NativeArrowTouchSurface(frame:view.bounds)
+            heliosControls=surface
+            view.insertSubview(surface,belowSubview:hud)
+            surface.autoresizingMask=[.flexibleWidth,.flexibleHeight]
+            guard let h=b.handlers(),b.confirmAttachment(surface.attach(to:view,handlers:h)) else{
+                diagnostics.issue(.invalidAttachment);refreshDiagnosticHUD();return
+            }
+            b.setFocused(false)
+            renderedHeliosDiagnostic()
+        }catch{
+            diagnostics.phase(.assetsUnavailable);refreshDiagnosticHUD()
+        }
+    }
+    private var heliosActualFocus:Bool {
+        guard focused,!closing,isViewLoaded,let window=view.window,!view.isHidden,view.alpha>=0.01 else{return false}
+        return UIApplication.shared.applicationState == .active && window.windowScene?.activationState == .foregroundActive
+    }
+    // Real safe-area/control certification, distinct from a drawable or
+    // renderer receipt. A positive result permits *only* a refusal probe.
+    private func certifyHeliosControls() {
+        guard let b=heliosBinding,let controls=heliosControls,b.attachmentConfirmed else{heliosLayout=false;renderedHeliosDiagnostic();return}
+        let local=view.safeAreaInsets,outer=view.window?.safeAreaInsets ?? .zero
+        let insets=UIEdgeInsets(top:max(local.top,outer.top)+8,left:max(local.left,outer.left)+12,
+                               bottom:max(local.bottom,outer.bottom)+8,right:max(local.right,outer.right)+12)
+        let rootSafe=view.layoutMarginsGuide.layoutFrame.intersection(view.bounds.inset(by:insets))
+        let safe=view.convert(rootSafe,to:controls),hudBox=hud.convert(hud.bounds,to:controls)
+        let geometry:Bool
+        if let window=view.window,controls.superview===view,controls.window===window,hud.superview===view,
+           hud.window===window,controls.bounds.origin == .zero,
+           CityPracticeLayout.equal(controls.convert(controls.bounds,to:view),view.bounds),
+           let a=view.subviews.firstIndex(where:{$0===controls}),let z=view.subviews.firstIndex(where:{$0===hud}),a<z,
+           view.subviews.filter({!$0.isHidden && $0.alpha>=0.01}).allSatisfy({$0===controls || $0===hud}),
+           !rootSafe.isNull,!rootSafe.isInfinite,rootSafe.width>0,rootSafe.height>0,
+           !hudBox.isNull,!hudBox.isInfinite,hudBox.width>0,hudBox.height>0 {
+            geometry=controls.updateLayout(safe:safe,occupied:[hudBox],heading:nil)
+        }else{_=controls.updateLayout(safe:.zero,occupied:[],heading:nil);geometry=false}
+        heliosLayout=geometry
+        b.certifyLayout(geometry)
+        renderedHeliosDiagnostic()
+    }
+    private func renderedHeliosDiagnostic() {
+        guard !closing,let b=heliosBinding else{refreshDiagnosticHUD();return}
+        let state=b.readout
+        // Explicitly display no performance evidence. The actual Stage is
+        // paused; the unavailable renderer is an issue, never a fake frame.
+        diagnostics.phase(diagnosticPhase(state.phase))
+        diagnostics.issue(heliosProbeFailed ? .invalidReceipt : b.attachmentConfirmed ? .materialUnavailable : .invalidAttachment)
+        metrics.phase(running:false)
+        play.setTitle("Probe",for:.normal)
+        play.isEnabled=heliosActualFocus && heliosLayout && b.attachmentConfirmed && !heliosProbeFailed && b.activeRun==nil && !b.presentationAvailable
+        reset.isEnabled=false
+        let input=b.inputStatus
+        heliosControls?.present(acceptsInput:false,gasLocked:input.gasLocked,gasLockArming:input.gasLockArming,gasLockProgress:input.gasLockProgress)
+        refreshDiagnosticHUD()
+    }
+    private func probeHeliosResume() {
+        guard !closing,heliosActualFocus,heliosLayout,!heliosProbeFailed,let b=heliosBinding,b.attachmentConfirmed else{return}
+        // Actual X41 session gate, not a local hard-coded success or a
+        // substitute solver. The forbidden positive branch fails closed.
+        let before=b.readout
+        do {
+            let unexpected=try b.resume()
+            _=b.pause(run:unexpected)
+            heliosLayout=false;heliosProbeFailed=true
+            b.certifyLayout(false)
+            diagnostics.issue(.invalidReceipt)
+        }catch CityHeliosProductBindingX42.Failure.rendererNotQualified{
+            guard b.activeRun==nil,b.readout==before,!b.inputStatus.accepting,!b.presentationAvailable else{
+                heliosLayout=false;heliosProbeFailed=true;b.certifyLayout(false);diagnostics.issue(.invalidReceipt);refreshDiagnosticHUD();return
+            }
+            renderedHeliosDiagnostic()
+        }catch{heliosLayout=false;heliosProbeFailed=true;b.certifyLayout(false);diagnostics.issue(.stageUnavailable)}
+        refreshDiagnosticHUD()
+    }
+    private func retireHeliosDiagnostic(release:()->Void) {
+        heliosControls?.detach()
+        heliosControls?.removeFromSuperview()
+        heliosControls=nil;heliosLayout=false
+        do{
+            if let b=heliosBinding {
+                try b.retire()
+                guard b.resourcesRetired else{finishUnifiedBlocked();return}
+                heliosBinding=nil
+            }
+            // No renderer was constructed: no submitted work exists.
+            release()
+        }catch{finishUnifiedBlocked()}
+    }
+    #endif
