@@ -1,0 +1,20 @@
+// Actual value/resource custody used by the same MetalFlight. Portable
+// tests exercise only ARC and the real terminal latch; no Metal emulation.
+@MainActor final class CityStageFlightCustody<Owners,Frame> {
+    let latch:CityStageTerminalLatch
+    private var owners:Owners?,frame:Frame?
+    init(identity:CityStageCommandIdentity,owners:Owners,frame:Frame){
+        latch=CityStageTerminalLatch(identity);self.owners=owners;self.frame=frame
+    }
+    /// A frame cut, Restart or old appearance commit can invalidate source
+    /// admission without ever releasing the already submitted owner/frame.
+    /// Only the actual matching terminal latch permits release HERE.
+    @discardableResult func releaseIfTerminal()->CityStageCommandCompletion? {
+        guard let terminal=latch.terminal else{return nil}
+        owners=nil;frame=nil;return terminal
+    }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    var retainedFrameForHost:Frame?{frame}
+    var retainsOwnersForHost:Bool{owners != nil}
+    #endif
+}

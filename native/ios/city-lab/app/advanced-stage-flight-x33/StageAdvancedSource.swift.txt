@@ -1,0 +1,179 @@
+// X33 prospective same-file source seam. Deliberately absent from the app.
+#if HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK
+struct CityStageAdvancedQualificationFrame {
+    fileprivate let owner:UUID,run:CityStageRun
+    fileprivate let material:CityAdvancedClearMaterialFrame
+    fileprivate let candidate:CityAdvancedViewAdmission.Candidate
+    var stamp:CityStageComposedStamp {candidate.stamp}
+    var camera:CityAdvancedChaseFrame {material.camera}
+    var sourceClock:Double {material.sourceClock}
+    var look:ZxcAppearanceSelectionOwner.Snapshot {material.look}
+    var productionAvailable:Bool {false}
+}
+extension CityPracticeStage {
+    @MainActor private final class AdvancedViewOwners {
+        let id=UUID()
+        let resources:CityComposedVisualResources
+        let appearance:ZxcAppearanceSelectionOwner
+        let pose:CityAdvancedVehiclePoseBinding
+        let camera:CityAdvancedChaseCamera
+        let material:CityAdvancedClearMaterialOwner
+        var poseRun:CityAdvancedVehiclePoseBinding.Run?
+        var binding:CityAdvancedViewAdmission.Binding?
+        var admission:CityAdvancedViewAdmission?
+        var sampled=false
+        var lastAttemptedReceipt:UUID?
+        init(resources:CityComposedVisualResources,appearance:ZxcAppearanceSelectionOwner,
+             pose:CityAdvancedVehiclePoseBinding,world:CityAdvancedChaseWorld){
+            self.resources=resources;self.appearance=appearance;self.pose=pose
+            camera=CityAdvancedChaseCamera(binding:pose,world:world)
+            material=CityAdvancedClearMaterialOwner(camera:camera,appearance:appearance)
+        }
+        func invalidate()throws {
+            admission?.invalidate();poseRun=nil
+            try material.invalidateFrame();try camera.invalidateFrame();try pose.invalidate()
+        }
+        func retire(){
+            admission?.retire();admission=nil;binding?.retire();binding=nil;poseRun=nil
+            try? material.retire();try? camera.retire();try? pose.retire()
+            // Deliberately do not retire/reset independent effective appearance.
+        }
+    }
+    private func x33InvalidateView(){
+        if let source=x33ViewOwners{do{try source.invalidate()}catch{x33DropView()}}
+    }
+    private func x33DropView(){
+        let old=x33ViewOwners;x33ViewOwners=nil;x33ViewBlocked=true
+        old?.retire();retireComposedBinding()
+        // Never retire the physically submitted flight here.
+    }
+    private func x33OpenView(run request:CityStageRun,resources:CityComposedVisualResources,obstacles:Data,
+             appearance:ZxcAppearanceSelectionOwner)throws->AdvancedViewOwners? {
+        guard live(request),recoveryResources != nil,vehiclePose==nil,!x33ViewBlocked,x33ViewOwners==nil,
+              composedBindingID==nil else{return nil}
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+        guard vehicleMetal==nil else{throw CityStageError.metalAlreadyInstalled}
+        try requireNoPendingMetal()
+        #endif
+        // The Stage's private session and lease are the sole physical owner.
+        // The world loader only seals read-only visual/obstacle data.
+        let world=try CityAdvancedChaseWorld.load(terrain:resources.terrain,obstacleBytes:obstacles)
+        let pose=try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+        let source=AdvancedViewOwners(resources:resources,appearance:appearance,pose:pose,world:world)
+        x33ViewOwners=source;return source
+    }
+    private func x33BindView(_ source:AdvancedViewOwners,cache:CityTerrainVisualSelectionCache)throws->Bool {
+        guard source===x33ViewOwners,source.binding==nil,source.admission==nil else{return false}
+        x33OpeningBinding=true;defer{x33OpeningBinding=false}
+        guard let binding=try openComposedSourceBinding(resource:source.resources,terrainCache:cache,
+                  acceptsLook:source.material.acceptsLook)else{return false}
+        source.binding=binding
+        source.admission=CityAdvancedViewAdmission(stage:self,binding:binding,materialOwner:source.material)
+        return true
+    }
+    private func x33SampleMaterial(_ source:AdvancedViewOwners,run request:CityStageRun,dt:Double,
+             width:Int,height:Int)throws->CityAdvancedClearMaterialFrame? {
+        guard live(request),source===x33ViewOwners else{return nil}
+        // Even a same-clock new attempt supersedes an unsubmitted prior frame.
+        source.admission?.invalidate();revokeComposedFrame()
+        acceptingFrame=true;defer{acceptingFrame=false}
+        if source.poseRun==nil{source.poseRun=try source.pose.begin()}
+        guard let poseRun=source.poseRun else{return nil}
+        // First actual source interval starts at zero; don't widen/clamp time.
+        let first = !source.sampled
+        guard !first || dt==0 else{return nil}
+        do {
+            guard let camera=try source.camera.sample(displaySeconds:dt,resetView:first,width:width,height:height,
+                reach:292.0+172.0*0.08,mode:.stockReducedNoOptics,poseRun:poseRun,
+                pose:{d,r in try source.pose.sample(run:poseRun,displaySeconds:d,resetView:r)}) else{
+                x33DropView();return nil
+            }
+            source.sampled=true
+            return try source.material.sample(camera)
+        }catch CityAdvancedClearMaterialError.unsupportedLook {return nil}
+        catch CityAdvancedClearMaterialError.unsupportedMaterial {return nil}
+        catch {
+            // Camera failure may break source continuity. The material owner
+            // rejects a resumed new stream; neither silently reset its clock
+            // nor recreate a pose/camera in this same physics owner.
+            x33DropView();throw error
+        }
+    }
+    private func x33JoinMaterial(_ source:AdvancedViewOwners,run request:CityStageRun,
+                       material receipt:CityAdvancedClearMaterialFrame)throws->CityStageAdvancedQualificationFrame? {
+        guard live(request),source===x33ViewOwners,let binding=source.binding,let admission=source.admission,
+              binding.bindingID==composedBindingID else{return nil}
+        // This is the actual Stage mint, not X31's controlled host mint.
+        // Check the actual typed material/camera/pose authority while the
+        // same Stage's existing mutation guard is held. No caller matrices.
+        let stamp:CityStageComposedCameraReceipt<ZxcAppearanceSelectionOwner.Snapshot>?
+        do {
+            acceptingFrame=true;defer{acceptingFrame=false}
+            let read=try source.material.withAccepted(receipt){ accepted in
+                guard accepted.camera.pose.physicalOwner==ObjectIdentifier(self.session),
+                      accepted.camera.pose.pose.snapshot==self.session.snapshot else{return nil as CityStageComposedCameraReceipt<ZxcAppearanceSelectionOwner.Snapshot>?}
+                let input=CityStageComposedInput(terrain:accepted.camera.terrainInput,glClipColumns:accepted.camera.view.glClip,
+                    material:accepted.uniform,eco:true,reduced:true,quiet:true)
+                return self.issueComposed(binding:binding,input:input,viewID:accepted.camera.id,materialID:accepted.id,look:accepted.look)
+            }
+            stamp=read ?? nil
+        }
+        guard let stamp,let frame=try resolveComposedSource(binding:binding,receipt:stamp),
+              let candidate=try admission.prepare(frame:frame,material:receipt),live(request),source===x33ViewOwners else{return nil}
+        return .init(owner:source.id,run:request,material:receipt,candidate:candidate)
+    }
+    /// Genuine same-private-session receipt; no mutable owner or command
+    /// escapes. Never grants production access to the unqualified lane.
+    func advancedQualificationFrame(run request:CityStageRun,dt:Double,width:Int,height:Int)throws->CityStageAdvancedQualificationFrame? {
+        guard live(request),let source=x33ViewOwners,source.admission != nil else{return nil}
+        guard let material=try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height)else{return nil}
+        return try x33JoinMaterial(source,run:request,material:material)
+    }
+    private func x33CurrentView(_ frame:CityStageAdvancedQualificationFrame,source:AdvancedViewOwners)->Bool {
+        guard live(frame.run),source===x33ViewOwners,frame.owner==source.id,frame.stamp.stageID==stageID,
+              frame.stamp.epoch==epoch,frame.stamp.physicalOwner==ObjectIdentifier(session),frame.stamp.snapshot==session.snapshot,
+              let binding=source.binding,binding.bindingID==composedBindingID,binding.current(frame.candidate.frame),
+              (try? source.material.withAccepted(frame.material,{_ in true}))==true else{return false}
+        return true
+    }
+    // Underlying material remains current after a one-shot admission has
+    // been consumed. Keep a Stage-local attempt gate before any target
+    // acquisition. A failed private target/encoder still consumes this
+    // Stage attempt, never permits a second drawable from the same stamp.
+    private func x33CanAttempt(_ frame:CityStageAdvancedQualificationFrame,source:AdvancedViewOwners)->Bool {
+        x33CurrentView(frame,source:source) && source.lastAttemptedReceipt != frame.stamp.receiptID
+    }
+    private func x33ClaimAttempt(_ frame:CityStageAdvancedQualificationFrame,source:AdvancedViewOwners)->Bool {
+        guard x33CanAttempt(frame,source:source)else{return false}
+        source.lastAttemptedReceipt=frame.stamp.receiptID;return true
+    }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Host uses one explicit cache as no GPU renderer exists. This path
+    // can never make a GPU receipt or authorize a drawable.
+    func openAdvancedQualificationForHost(run request:CityStageRun,resources:CityComposedVisualResources,obstacles:Data,
+               appearance:ZxcAppearanceSelectionOwner,cache:CityTerrainVisualSelectionCache)throws->Bool {
+        guard let source=try x33OpenView(run:request,resources:resources,obstacles:obstacles,appearance:appearance)else{return false}
+        do{guard try x33BindView(source,cache:cache)else{x33DropView();return false}}
+        catch{x33DropView();throw error}
+        return true
+    }
+    func withAdvancedQualificationForHost<T>(_ frame:CityStageAdvancedQualificationFrame,
+                  _ read:(CityAdvancedViewAdmission.Binding,CityAdvancedViewAdmission.Candidate)throws->T)throws->T? {
+        guard let source=x33ViewOwners,x33ClaimAttempt(frame,source:source),let admission=source.admission else{return nil}
+        return try admission.withAccepted(frame.candidate){binding,accepted,current in
+            guard current() else{throw CityStageError.staleSubmission}
+            let result=try read(binding,accepted)
+            guard current() else{throw CityStageError.staleSubmission}
+            return result
+        }
+    }
+    func x33CanAttemptForHost(_ frame:CityStageAdvancedQualificationFrame)->Bool{
+        guard let source=x33ViewOwners else{return false};return x33CanAttempt(frame,source:source)
+    }
+    var x33ViewIdentityForHost:UUID?{x33ViewOwners?.id}
+    var x33BlockedForHost:Bool{x33ViewBlocked}
+    var x33PoseRunActiveForHost:Bool{x33ViewOwners?.poseRun != nil}
+    var x33SourceClockForHost:Double?{x33ViewOwners?.material.sourceClock}
+    #endif
+}
+#endif

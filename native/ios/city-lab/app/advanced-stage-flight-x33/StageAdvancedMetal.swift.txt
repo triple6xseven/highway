@@ -1,0 +1,170 @@
+// Same existing Stage Metal owner, queue, pending slot, and private commit.
+#if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK
+extension CityPracticeStage {
+    @MainActor private final class AdvancedMetalOwners {
+        let identity=UUID(),queue:MTLCommandQueue,resources:CityStageAdvancedMetalResources
+        let sky:CityAdvancedSkyMetal,drawableLayer:CAMetalLayer?
+        var uploadIdentity:CityStageCommandIdentity?,ready=false
+        init(queue:MTLCommandQueue,resources:CityStageAdvancedMetalResources,sky:CityAdvancedSkyMetal,drawableLayer:CAMetalLayer?){
+            self.queue=queue;self.resources=resources;self.sky=sky;self.drawableLayer=drawableLayer
+        }
+    }
+    private struct AdvancedFlightPayload {
+        // Exact old material/pose/appearance snapshot and render targets
+        // remain alive until the same actual driver receipt releases them.
+        let source:CityStageAdvancedQualificationFrame
+        let color,depth:MTLTexture
+        let drawable:CAMetalDrawable?
+    }
+    struct AdvancedInstallation {
+        let identity:UUID
+        let upload:CityStageCommandIdentity
+        let first:CityStageAdvancedQualificationFrame
+    }
+    struct AdvancedMetalSubmission {
+        let commandIdentity:CityStageCommandIdentity
+        let counts:CityX33SharedPassCounts
+    }
+    private func x33ObserveUploadTerminal(_ exact:CityStageCommandCompletion){
+        // Only the old pending flight's actual recorded driver receipt
+        // arrives here from requireNoPendingMetal. A same-clock cut does
+        // not turn a successfully uploaded immutable resource into a newer
+        // source frame. A replaced old owner may never mark a new ready.
+        guard case .advanced(let active)?=vehicleMetal,active.uploadIdentity==exact.identity,
+              exact.identity.ownerID==active.identity,exact.identity.stageID==stageID else{return}
+        active.uploadIdentity=nil
+        do{guard exact.completed else{throw CityStageError.unavailableOwner};try active.sky.requireUploadReady();active.ready=true}
+        catch{active.ready=false;vehicleMetal=nil;x33DropView()}
+    }
+    /// Real uploaded resources are initially unready. The exact existing
+    /// private commit owns this one initialization command, then matching
+    /// terminal latch reconciliation makes the retained owner drawable.
+    /// No synchronous completion wait and no second queue/session/binder.
+    /// Absent in shipping source; a future same-bundle developer preview
+    /// or device qualification target may opt into this method explicitly.
+    #if HIGHWAY_CITY_STAGE_METAL_TEST || HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW
+    func installAdvancedQualificationMetal(run request:CityStageRun,resources:CityComposedVisualResources,obstacles:Data,
+             appearance:ZxcAppearanceSelectionOwner,queue:MTLCommandQueue,terrainLibrary:MTLLibrary,trafficLibrary:MTLLibrary,
+             streetLibrary:MTLLibrary,playerLibrary:MTLLibrary,skyLibrary:MTLLibrary,skyGeometry:CityAdvancedSkyGeometry,
+             baseURL:URL,sidecarURL:URL,width:Int,height:Int,drawableLayer:CAMetalLayer?=nil,
+             completion:@escaping @Sendable (MetalCompletion)->Void)throws->AdvancedInstallation? {
+        guard live(request),vehicleMetal==nil else{return nil}
+        try requireNoPendingMetal()
+        let device=queue.device
+        guard (1...4096).contains(width),(1...4096).contains(height),device.supportsTextureSampleCount(1),
+              [terrainLibrary,trafficLibrary,streetLibrary,playerLibrary,skyLibrary].allSatisfy({$0.device === device}) else{throw CityStageError.incompatibleDrawView}
+        if let layer=drawableLayer {
+            guard layer.device === device,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
+                  layer.drawableSize.width==CGFloat(width),layer.drawableSize.height==CGFloat(height)else{throw CityStageError.incompatibleDrawView}
+        }
+        guard let source=try x33OpenView(run:request,resources:resources,obstacles:obstacles,appearance:appearance)else{return nil}
+        do {
+            // Exactly once actual source initial material before player and
+            // order creation. Prime original transparent sort history from
+            // this actual first interval, never by claiming a rendered frame.
+            guard let initial=try x33SampleMaterial(source,run:request,dt:0,width:width,height:height)else{throw CityStageError.staleSubmission}
+            let upload:MTLCommandBuffer,sky:CityAdvancedSkyMetal,gpu:CityStageAdvancedMetalResources
+            do {
+                // The exact initial resource preparation may invoke source
+                // owner reads. Hold the existing Stage mutation guard until
+                // the entire still-uncommitted input is ready to bind.
+                acceptingFrame=true;defer{acceptingFrame=false}
+                let order=CityX33TransparentOrderOwner(materialOwner:source.material)
+                try order.prime(initial)
+                guard let player=try NativeCityVehicleDraw.makeAdvanced(device:device,library:playerLibrary,baseURL:baseURL,
+                           sidecarURL:sidecarURL,materialOwner:source.material,frame:initial),
+                      let command=queue.makeCommandBuffer()else{throw CityStageError.unavailableOwner}
+                upload=command
+                sky=try CityAdvancedSkyMetal(device:device,library:skyLibrary,terrain:resources.terrain,geometry:skyGeometry,uploadCommand:upload)
+                gpu=try CityStageAdvancedMetalResources(queue:queue,terrainLibrary:terrainLibrary,trafficLibrary:trafficLibrary,
+                              streetLibrary:streetLibrary,resources:resources,player:player,sky:sky,order:order)
+            }
+            guard gpu.isOwned(by:queue),try x33BindView(source,cache:gpu.selectionCache),
+                  let first=try x33JoinMaterial(source,run:request,material:initial),x33CurrentView(first,source:source),
+                  upload.status == .notEnqueued,upload.commandQueue === queue,vehicleMetal==nil,pendingMetal==nil else{throw CityStageError.staleSubmission}
+            let active=AdvancedMetalOwners(queue:queue,resources:gpu,sky:sky,drawableLayer:drawableLayer)
+            let slot=VehicleMetalOwners.advanced(active)
+            let key=submissionIdentity(slot,tick:first.stamp.snapshot.ticks,viewID:nil,drawable:false)
+            active.uploadIdentity=key;vehicleMetal=slot
+            commitMetal(upload,owner:slot,identity:key,retention:.advancedUpload(first),completion:completion)
+            return .init(identity:active.identity,upload:key,first:first)
+        }catch{x33DropView();throw error}
+    }
+    /// Developer-only poll, never wait. Driver terminal is required and a
+    /// failed init retires only the advanced view of this physical owner.
+    /// This does not claim that a drawable or gameplay frame was presented.
+    func advancedQualificationMetalReady(owner:UUID)throws->Bool {
+        guard !acceptingFrame,phase != .retired,case .advanced(let current)?=vehicleMetal,current.identity==owner else{return false}
+        do{try requireNoPendingMetal()}catch CityStageError.gpuBusy{return false}
+        guard case .advanced(let active)?=vehicleMetal,active===current else{return false}
+        return active.ready
+    }
+    private func x33PrepareMetal(_ frame:CityStageAdvancedQualificationFrame)throws->(AdvancedViewOwners,AdvancedMetalOwners)? {
+        guard !acceptingFrame,let source=x33ViewOwners,x33CanAttempt(frame,source:source),
+              case .advanced(let active)?=vehicleMetal else{return nil}
+        try requireNoPendingMetal()
+        guard active.ready,case .advanced(let same)?=vehicleMetal,active===same,x33CurrentView(frame,source:source),
+              active.resources.isOwned(by:active.queue),active.resources.selectionCache.isCurrentSelection(frame.candidate.frame.terrain),
+              x33ClaimAttempt(frame,source:source)else{return nil}
+        return (source,active)
+    }
+    private func x33SubmitMetal(_ frame:CityStageAdvancedQualificationFrame,source:AdvancedViewOwners,active:AdvancedMetalOwners,
+          color:MTLTexture,depth:MTLTexture,drawable:CAMetalDrawable?=nil,
+          completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->AdvancedMetalSubmission? {
+        guard x33CurrentView(frame,source:source),source.lastAttemptedReceipt==frame.stamp.receiptID,let admission=source.admission,let command=active.queue.makeCommandBuffer()else{return nil}
+        guard let counts=try active.resources.encodeQualification(admission:admission,candidate:frame.candidate,command:command,color:color,depth:depth),
+              x33CurrentView(frame,source:source),case .advanced(let current)?=vehicleMetal,current===active,pendingMetal==nil,
+              command.status == .notEnqueued,command.commandQueue === active.queue else{throw CityStageError.staleSubmission}
+        if let drawable {
+            guard let layer=active.drawableLayer,drawable.layer===layer,drawable.texture===color,
+                  layer.device===active.queue.device,layer.pixelFormat == .bgra8Unorm_srgb,
+                  layer.drawableSize.width==CGFloat(frame.camera.width),layer.drawableSize.height==CGFloat(frame.camera.height)else{throw CityStageError.incompatibleDrawView}
+        }
+        let slot=VehicleMetalOwners.advanced(active)
+        let key=submissionIdentity(slot,tick:frame.stamp.snapshot.ticks,viewID:frame.stamp.viewID,drawable:drawable != nil,materialID:frame.stamp.materialID)
+        // Same pendingMetal slot and immutable exact driver completion as
+        // legacy. No await/caller callback after final source acceptance.
+        // If any earlier encode or check failed, abandon whole command.
+        let retained=AdvancedFlightPayload(source:frame,color:color,depth:depth,drawable:drawable)
+        commitMetal(command,owner:slot,identity:key,retention:.advancedDraw(retained),drawable:drawable,completion:completion,presented:presented)
+        return .init(commandIdentity:key,counts:counts)
+    }
+    #endif
+    #if HIGHWAY_CITY_STAGE_METAL_TEST
+    /// Actual offscreen command, no drawable or presentation evidence.
+    func submitAdvancedQualificationMetal(_ frame:CityStageAdvancedQualificationFrame,color:MTLTexture,depth:MTLTexture,
+             completion:@escaping @Sendable (MetalCompletion)->Void)throws->AdvancedMetalSubmission? {
+        guard let (source,active)=try x33PrepareMetal(frame)else{return nil}
+        return try x33SubmitMetal(frame,source:source,active:active,color:color,depth:depth,completion:completion)
+    }
+    #endif
+    #if HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+    /// Explicit unqualified device preview mode in the EXISTING native
+    /// application's bundle. This is not a production admission or another
+    /// installed app. One actual CAMetalLayer acquisition after exact
+    /// source/owner/queue/extent/terminal checks, no fallback renderer.
+    func submitAdvancedPreviewDrawable(_ frame:CityStageAdvancedQualificationFrame,layer:CAMetalLayer,depth:MTLTexture,
+          completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->AdvancedMetalSubmission? {
+        guard let (source,active)=try x33PrepareMetal(frame)else{return nil}
+        let w=frame.camera.width,h=frame.camera.height,d=active.queue.device
+        guard active.drawableLayer===layer,layer.device===d,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
+              layer.drawableSize.width==CGFloat(w),layer.drawableSize.height==CGFloat(h),
+              depth.device===d,depth.textureType == .type2D,depth.pixelFormat == .depth32Float,depth.sampleCount==1,depth.storageMode == .private,
+              depth.width==w,depth.height==h,depth.mipmapLevelCount==1,depth.usage.contains(.renderTarget)else{throw CityStageError.incompatibleDrawView}
+        // Existing Stage mutation guard remains held across the potentially
+        // blocking Apple drawable request; no nested lifecycle access.
+        let drawable:CAMetalDrawable
+        do{acceptingFrame=true;defer{acceptingFrame=false}
+           guard let got=layer.nextDrawable()else{throw CityStageError.drawableUnavailable};drawable=got}
+        let color=drawable.texture
+        guard drawable.layer===layer,color.device===d,color.textureType == .type2D,color.pixelFormat == .bgra8Unorm_srgb,
+              color.sampleCount==1,color.storageMode == .private,color.width==w,color.height==h,color.mipmapLevelCount==1,
+              color.usage.contains(.renderTarget),x33CurrentView(frame,source:source)else{throw CityStageError.incompatibleDrawView}
+        return try x33SubmitMetal(frame,source:source,active:active,color:color,depth:depth,drawable:drawable,completion:completion,presented:presented)
+    }
+    #endif
+    /// Source-only/SDK/offscreen proof does not authorize live production.
+    /// Deliberately cannot acquire a target or touch pendingMetal.
+    func requireAdvancedProductionMetal()throws {try CityAdvancedViewPublicationGate.requireProductionAdmission()}
+}
+#endif
