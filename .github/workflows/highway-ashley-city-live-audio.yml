@@ -1,0 +1,104 @@
+name: Ashley live vehicle audio in combined X44
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/city-live-audio/**'
+      - '.github/workflows/highway-ashley-city-live-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual committed X44 source ticks and audio admission
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          combined="$RUNNER_TEMP/combined"
+          paused="$RUNNER_TEMP/paused"
+          python3 -B native/ios/appearance/integration/x39/prepare-combined.py "$owner" "$combined"
+          python3 -B native/ios/appearance/integration/paused-garage/overlay.py "$combined" "$paused"
+          adapter="$RUNNER_TEMP/adapter"
+          layout="$RUNNER_TEMP/layout"
+          controller="$RUNNER_TEMP/controller"
+          startup="$RUNNER_TEMP/startup"
+          first="$RUNNER_TEMP/first"
+          lane=native/ios/appearance/integration/city-live-audio
+          python3 -B native/ios/appearance/integration/garage-frame-pump/overlay.py "$paused" "$adapter"
+          python3 -B native/ios/appearance/integration/garage-landscape/overlay.py "$adapter" "$layout"
+          python3 -B native/ios/appearance/integration/garage-controller/overlay.py "$layout" "$controller"
+          python3 -B native/ios/appearance/integration/garage-startup/overlay.py "$controller" "$startup"
+          python3 -B native/ios/appearance/integration/city-first-frame/overlay.py "$startup" "$first"
+          graph="$RUNNER_TEMP/audio"
+          assets="$RUNNER_TEMP/assets"
+          python3 -B "$lane/overlay.py" "$first" "$graph"
+          python3 - "$owner" "$assets" <<'PYASSET'
+          import hashlib,sys,tarfile
+          from pathlib import Path
+          owner,assets=map(Path,sys.argv[1:])
+          archive=owner/'native/ios/city-lab/package/advanced-preview-x33/Highway-X33-PreviewAssets.tar.gz'
+          if hashlib.sha256(archive.read_bytes()).hexdigest()!='bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8':raise ValueError('asset archive drift')
+          assets.mkdir()
+          with tarfile.open(archive) as tar:tar.extractall(assets,filter='data')
+          PYASSET
+          python3 -B "$lane/verify-stage.py" "$owner" "$graph" "$assets" | tee "$RUNNER_TEMP/stage.log"
+          grep -Fx 'ASHLEY_X44_LIVE_AUDIO_STAGE_PASS exactPhysicsTicks=120 actualCommittedSamples=120 reentryRefused=120 duplicateRefused=120 zeroStartupSamples=true zeroGarageSamples=true noGPU=true noPlayback=true' "$RUNNER_TEMP/stage.log"
+          python3 -B "$lane/verify-graph.py" "$owner" "$combined" "$first" | tee "$RUNNER_TEMP/graph.log"
+          grep -E '^ASHLEY_X44_LIVE_AUDIO_LEXICAL_PASS inputs=236 sha=[a-f0-9]{64} actualAudioSource=true runtime=false physicalDevice=false$' "$RUNNER_TEMP/graph.log"
+  apple-sdk:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual iPhoneOS SDK of the combined live audio controller
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          combined="$RUNNER_TEMP/combined"
+          paused="$RUNNER_TEMP/paused"
+          python3 -B native/ios/appearance/integration/x39/prepare-combined.py "$owner" "$combined"
+          python3 -B native/ios/appearance/integration/paused-garage/overlay.py "$combined" "$paused"
+          adapter="$RUNNER_TEMP/adapter"
+          layout="$RUNNER_TEMP/layout"
+          controller="$RUNNER_TEMP/controller"
+          startup="$RUNNER_TEMP/startup"
+          first="$RUNNER_TEMP/first"
+          lane=native/ios/appearance/integration/city-live-audio
+          python3 -B native/ios/appearance/integration/garage-frame-pump/overlay.py "$paused" "$adapter"
+          python3 -B native/ios/appearance/integration/garage-landscape/overlay.py "$adapter" "$layout"
+          python3 -B native/ios/appearance/integration/garage-controller/overlay.py "$layout" "$controller"
+          python3 -B native/ios/appearance/integration/garage-startup/overlay.py "$controller" "$startup"
+          python3 -B native/ios/appearance/integration/city-first-frame/overlay.py "$startup" "$first"
+          python3 -B "$lane/verify-graph.py" "$owner" "$combined" "$first" --apple | tee "$RUNNER_TEMP/sdk.log"
+          grep -E '^ASHLEY_X44_LIVE_AUDIO_IPHONEOS_PASS inputs=236 sha=[a-f0-9]{64} actualAudioSource=true runtime=false physicalDevice=false$' "$RUNNER_TEMP/sdk.log"

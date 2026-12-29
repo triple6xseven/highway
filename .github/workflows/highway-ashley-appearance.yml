@@ -19,6 +19,7 @@ on:
       - '!native/ios/appearance/integration/garage-controller/**'
       - '!native/ios/appearance/integration/garage-startup/**'
       - '!native/ios/appearance/integration/city-first-frame/**'
+      - '!native/ios/appearance/integration/city-live-audio/**'
       - '!native/ios/appearance/integration/extensions/**'
       - '!native/ios/appearance/integration/ZxcNativeGarageHost.swift'
       - '!native/ios/appearance/tuning/NativeGarageTuningEditSession.swift'
