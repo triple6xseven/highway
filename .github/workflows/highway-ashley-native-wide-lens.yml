@@ -1,0 +1,45 @@
+name: Ashley native Wide Fisheye actual source and Metal
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/wide-lens/**'
+      - '.github/workflows/highway-ashley-native-wide-lens.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Original optics JS, real Mesa GLSL and native Swift
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri
+          bash native/ios/solo/wide-lens/verify.sh host | tee "$RUNNER_TEMP/wide.log"
+          grep -Fx 'ASHLEY_WIDE_HOST_SOURCE_PASS metalRuntime=false currentProductChanged=false' "$RUNNER_TEMP/wide.log"
+  apple-gpu:
+    needs: source-host
+    runs-on: macos-26-arm64
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Apple SDK and actual same-command sRGB Metal raster
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/wide-lens/verify.sh apple | tee "$RUNNER_TEMP/wide.log"
+          grep -Fx 'ASHLEY_WIDE_IPHONEOS_OBJECT_PASS actualMetallib=true linked=false' "$RUNNER_TEMP/wide.log"
+          grep -E '^ASHLEY_WIDE_METAL_PASS device=.* actualDisplay=false gameplay=false$' "$RUNNER_TEMP/wide.log"
