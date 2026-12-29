@@ -1,0 +1,81 @@
+{
+  "pin": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "profile": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "three": "187",
+    "quality": "eco",
+    "reduced": true,
+    "schedule": [
+      1,
+      3,
+      2,
+      5,
+      4,
+      6
+    ]
+  },
+  "sourceDigest": "02a63e6044532aff10354becd779daa58e8839167f8cb2c1d10d4dfcea3aa2b7",
+  "heightSHA256": "d64ddaa4a0bb1c2834066d14fb2199ba98ba154caf54f30e521394f1a144b090",
+  "sourceDigests": {
+    "src/city/drive.js": "b08b25d4bff48f1cce9f7540828c484496f151a34b62f0e989ab242807dc43b7",
+    "src/conditions.js": "4b20ec5fa3585d2688df70f67dfe10ba3648294cfced5fcad85fbbabbdcf383f",
+    "src/city/blocks.js": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c",
+    "src/city/atlas.js": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2",
+    "src/city/walls.js": "ecf3b3fa5323e1b520a28a527859aa4c00a11714b08f329984886e7a8d4ae1f1",
+    "src/city/ramp-walls.js": "d97be7e63946d6874facf7d01da36e4387e79e0ec70fdf058643630183c7ef6b",
+    "src/cars.js": "2d6b60722de347e592a389118e8d3ae48a3707bdce4400ebba9350f3f48b1f33",
+    "src/steering-pose.js": "2049abae5bbd5cbe04eac77c0b0b3734adf2be97819c01d527f701298e9f987e",
+    "src/city/takeoff-pose.js": "0998d6542ac4a1b060cd907406c7b218af2e32c1ca51675beb7778053e9e6a38",
+    "src/tumble-presentation.js": "71b6d3614c491d5ec8ea5351b0e56392a816f1060d4a06e657b893b31dac3d79",
+    "src/city/pass-camera.js": "920cc753258cd86ddbbd950f12771d7fee02a67a4de27e7b119b0aeb4dfdb359",
+    "src/drive-camera.js": "3d60d2a99913fb4d51c9fb19677247f2a3f7f1eb4ec4b077106274b6d5413200",
+    "src/nitro-view.js": "fd18350182a8373e4659a6f3617339eda37cb80361a96b3df02117f6690f24ae",
+    "src/city/test-rides.js": "d7ee3e936719f7ff4880e092925836fd13dabe8cbf97a9c9cb54b9cab4abbabb",
+    "src/mountain-camera.js": "3809f669a2ec5bfb0696ff591437f57187c59b77f67274c3abb8d9a031fe5642",
+    "src/visibility.js": "76ffd430e99fea5f312046d2424fde6ca1665527f176f127b803c935452bd12f",
+    "src/city/surface-tiles.js": "d80e2997867dbc4abed168db24abc97059d85e73b3725670bc0a6ca89028d6d2",
+    "src/physics/burnout.js": "8e6a9179482ae50db6ec71613a0c3f9e53ba2c5ebe53a2d32a52a67662552add",
+    "src/city/view.js": "f87b183e9da0231bc4ea34cda854399ab36fd0e8905f6fd4c75c397691c80620",
+    "src/lens.js": "cf2f5699ef65651abd224e373487305b1bf2b1dc4f871c43c0daa1e30f5c755d",
+    "src/main.js": "b9ae17d494d30ca304cb8dd650e875b8e21cbdb6e916f1116cc9f0aa4903b288"
+  },
+  "canonicalSnapshotScriptSHA256": "86b52a077920e09f32b268b84c065d110b9c167819d1142815096c67fe79b2ef",
+  "coverage": {
+    "actualTicks": 9686,
+    "actualRecoveries": 13,
+    "rows": 3080,
+    "poseRows": 3080,
+    "cameraRows": 3080,
+    "cameraRefused": 0,
+    "blocked": 4,
+    "westRows": 378,
+    "outsideSixPatches": 56181,
+    "uniquePatches": 153,
+    "reverseRows": 226,
+    "variableSpins": 2471,
+    "zeroDt": 293,
+    "resize": 203,
+    "occlusion": 2,
+    "reset": 31,
+    "negativeZeroRecover": 1,
+    "shapeCounts": {},
+    "bins": [
+      7408,
+      13010,
+      380,
+      14990,
+      9906,
+      924,
+      250,
+      42087
+    ]
+  },
+  "reviewedBase": "6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c",
+  "witness": {
+    "bytes": 14876247,
+    "sha256": "af7612dda719c693a770356ccdeab0936738689ec667e81b410919e4592cca2e"
+  },
+  "sourceOnly": true
+}
