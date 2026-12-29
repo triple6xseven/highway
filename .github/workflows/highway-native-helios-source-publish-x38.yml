@@ -1,0 +1,179 @@
+name: Highway X38 reviewed Helios source, real Apple stage and Metal probe
+on:
+  push:
+    branches: [agent-x/ios-helios-source-publisher-x38-20261229]
+    paths: [.github/workflows/highway-native-helios-source-publish-x38.yml]
+permissions:
+  contents: read
+concurrency:
+  group: highway-helios-source-publish-x38
+  cancel-in-progress: false
+env:
+  BASE: 'f61ee22ae0298113c66c24cd25df36c74f5f949f'
+  REVIEWED_SOURCE: '869fe4b058b2b5c4bcda8ab48091d09102976ac2'
+  REVIEWED_TREE: 'c41165a218ec110c4a7663b0d5eaac73a3a19468'
+  NATIVE_TREE: 'a6e896b8a36f7a225cd02915ce57f8c43ac827e6'
+  BUNDLE_SHA: '2037099c500a8a79a06ef5cc1eb86b733967793afe8def0df96f92932cd42674'
+  BUNDLE_PATH: X38-reviewed-source.bundle
+  SOURCE_REF: refs/heads/agent-x/ios-helios-runtime-wet-x38-20261229
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-helios-source-publisher-x38-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate isolated source bundle, exact tree and allowed paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^^)" = "$BASE"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$REVIEWED_SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse "$REVIEWED_SOURCE:native/ios")" = "$NATIVE_TREE"
+          git merge-base --is-ancestor "$BASE" "$REVIEWED_SOURCE"
+          python3 - <<'PY'
+          import os,re,subprocess
+          rows=subprocess.check_output(['git','diff','--name-status',os.environ['BASE'],os.environ['REVIEWED_SOURCE']]).decode().splitlines()
+          assert len(rows)==22,len(rows)
+          for row in rows:
+              status,path=row.split('\t')
+              assert status=='A' and re.fullmatch(r'native/ios/city-lab/(?:app|world|frame)/[A-Za-z0-9-]+-x38/(?:[A-Za-z0-9_./-]+)',path),row
+              assert '..' not in path.split('/')
+          PY
+          git diff --check "$BASE" "$REVIEWED_SOURCE"
+          existing="$(git ls-remote --heads origin "$SOURCE_REF")"
+          if test -n "$existing"; then
+            test "$existing" = "$(printf '%s\t%s' "$REVIEWED_SOURCE" "$SOURCE_REF")"
+          else
+            git push origin "$REVIEWED_SOURCE:$SOURCE_REF"
+          fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$REVIEWED_SOURCE" "$SOURCE_REF")"
+          echo "Verified source published: $REVIEWED_SOURCE"
+  linux-sealed-stage-fixture:
+    needs: publish-exact-reviewed-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '869fe4b058b2b5c4bcda8ab48091d09102976ac2'
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Capture the exact genuine Linux source simulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$REVIEWED_TREE"
+          mkdir "$RUNNER_TEMP/fixture"
+          f="$RUNNER_TEMP/fixture"
+          node native/ios/city-lab/app/helios-runtime-window-x38/generate-route.mjs "$f/oracle.json"
+          node native/ios/city-lab/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs "$f/registry.json" "$RUNNER_TEMP/components.json"
+          printf '%s  %s\n' 3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957 "$f/oracle.json" | sha256sum -c
+          printf '%s  %s\n' 913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5 "$f/registry.json" | sha256sum -c
+          h=native/ios/city-lab/world/helios-contact-halo-x38
+          node "$h/export.mjs" --check "$f/halo-probes.bin"
+          printf '%s  %s\n' ff723527834a83574eb66e7b066a78fac5af659e8491802d03de52ff027ec9cb "$f/halo-probes.bin" | sha256sum -c
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: X38-authentic-source-stage-fixture
+          path: ${{ runner.temp }}/fixture
+          if-no-files-found: error
+          retention-days: 7
+
+  actual-apple-native-stage-host:
+    needs: [publish-exact-reviewed-source, linux-sealed-stage-fixture]
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '869fe4b058b2b5c4bcda8ab48091d09102976ac2'
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: X38-authentic-source-stage-fixture
+          path: ${{ runner.temp }}/fixture
+      - name: Actual Apple Swift stage and sealed original input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$REVIEWED_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x38-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk macosx swiftc --version
+          f="$RUNNER_TEMP/fixture"
+          printf '%s  %s\n' 3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957 "$f/oracle.json" | shasum -a 256 -c
+          printf '%s  %s\n' 913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5 "$f/registry.json" | shasum -a 256 -c
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" SWIFTC="$(xcrun --sdk macosx -f swiftc)" bash native/ios/city-lab/app/helios-runtime-window-x38/verify.sh --sealed-oracle "$f/oracle.json" "$f/registry.json" | tee "$RUNNER_TEMP/stage.log"
+          grep -F 'X38_ROUTE_SUMMARY 2/2 matched 1200/1200' "$RUNNER_TEMP/stage.log"
+          grep -F 'X38_RECOVERY_GENERATION_PASS' "$RUNNER_TEMP/stage.log"
+          printf '%s  %s\n' ff723527834a83574eb66e7b066a78fac5af659e8491802d03de52ff027ec9cb "$f/halo-probes.bin" | shasum -a 256 -c
+          h=native/ios/city-lab/world/helios-contact-halo-x38
+          xcrun --sdk macosx swiftc -O -module-cache-path "$RUNNER_TEMP/halo-modules" native/ios/city-lab/world/CityTileArchive.swift "$h/CityHeliosContactHalo.swift" "$h/tests/Test.swift" -o "$RUNNER_TEMP/halo-test"
+          "$RUNNER_TEMP/halo-test" "$h/halo.bin" "$f/halo-probes.bin" | tee "$RUNNER_TEMP/halo.log"
+          git diff --exit-code
+
+  actual-apple-wet-metal-compute:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '869fe4b058b2b5c4bcda8ab48091d09102976ac2'
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Validate Apple SDK and original source resources; actual Metal compute only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$REVIEWED_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x38-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          q=native/ios/city-lab/package/advanced-preview-x33
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          bash native/ios/city-lab/frame/helios-wet-terrain-x38/verify-apple.sh "$RUNNER_TEMP/GeneratedPreviewAssets/CityComposedVisualAssetsV1" | tee "$RUNNER_TEMP/wet.log"
+          grep -F 'X38_APPLE_COMPUTE' "$RUNNER_TEMP/wet.log"
+          git diff --exit-code
