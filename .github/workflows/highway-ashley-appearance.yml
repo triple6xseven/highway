@@ -6,6 +6,14 @@ on:
       - 'native/ios/appearance/**'
       # The independent GLES/Metal profile has its own source/GPU workflow.
       - '!native/ios/appearance/pipeline/kaido-material/**'
+      # New independently qualified migration lanes have dedicated narrow jobs.
+      - '!native/ios/appearance/pipeline/fleet/**'
+      - '!native/ios/appearance/vinyl/**'
+      - '!native/ios/appearance/tuning/shelf/**'
+      - '!native/ios/appearance/catalog/**'
+      - '!native/ios/appearance/nitro/**'
+      - '!native/ios/appearance/integration/x39/**'
+      - '!native/ios/appearance/integration/extensions/**'
   workflow_dispatch:
 permissions:
   contents: read

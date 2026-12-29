@@ -1,0 +1,36 @@
+name: Ashley native authentic stock fleet
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/pipeline/fleet/**'
+      - '!native/ios/appearance/pipeline/fleet/halo/**'
+      - '.github/workflows/highway-ashley-fleet.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-fleet-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  fleet-apple:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Original fleet, actual native SDK and Apple Metal byte readback
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          bash native/ios/appearance/pipeline/fleet/verify.sh "$RUNNER_TEMP/stock-fleet" --metal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-original-stock-fleet-33
+          path: ${{ runner.temp }}/stock-fleet
+          if-no-files-found: error
