@@ -132,7 +132,7 @@ The city map has nine equal districts. Abyss Choir spans five northbound streets
 
 Use the arrows beside your car in the lobby to switch models. Guests can switch before pressing Ready.
 
-On touchscreens, open **Settings → Controls → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. **Snap** aligns centers and edges with other controls, safe margins and screen axes. Tap it to switch to free placement. Each road shares one layout across Solo, LAN and Global. Input modes and screen orientations still have separate positions. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
+On touchscreens, open **Settings → Controls → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. Select a driving button and choose **Copy** to add independent buttons for the same action (for example, two Gas or Brake buttons). Move or resize each copy separately; removing a copy does not remove its original. **Snap** aligns centers and edges with other controls, safe margins and screen axes. Tap it to switch to free placement. Each road shares one layout across Solo, LAN and Global. Input modes and screen orientations still have separate positions. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
 
 A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
@@ -495,9 +495,10 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 ### Radio and built-in soundtracks
 
-The radio offers the existing 23 live stations, three curated **CC0 playlists**
-([track credits and source links](docs/RADIO-CREDITS.md)), and the original **Classic**
-and **Afterglow** soundtracks still play fully offline. The curated playlists
+The radio offers 23 existing live stations, three curated **CC0 playlists**
+([track credits and source links](docs/RADIO-CREDITS.md)), and two original bundled
+drift stations, **Future Synth** and **Drift Phonk** (four original instrumental tracks).
+The latter work offline alongside the original **Classic** and **Afterglow** soundtracks. The curated playlists
 stream artist recordings in a fixed order and repeat; they are not live broadcasts. A remembered station
 that was retired is migrated to Chillsynth, with the user's mute, volume
 and station-memory choice preserved.
