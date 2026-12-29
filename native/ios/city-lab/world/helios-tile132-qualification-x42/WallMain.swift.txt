@@ -1,0 +1,34 @@
+    @MainActor static func run(_ archive:CityTileArchive,_ data:Data)throws{
+        try require(CityArchiveDigest.hex(data)=="4103d7fe2b14feb804a93452909f729d8068542dbffa3cbaf6952a4990714736","source wall lock")
+        let oracle=try JSONDecoder().decode(Oracle.self,from:data)
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"source identity")
+        let owner=try CityGroundedWallResponseOwner(archive:archive,referenceTrig:.node24LinuxX64),lease=owner.begin()
+        _=try owner.admit([132],lease:lease)
+        var e=E(),counts=[String:Int](),ids=Set<Int>()
+        for (i,row) in oracle.direct.enumerated(){
+            let label="marble/"+String(i+1)
+            do{
+                let r=try owner.candidate(row.input,previousY:row.previousY,lease:lease)
+                try require(row.reason==nil,label+" unsupported original branch accepted")
+                try e.answer(r,row,label)
+                let kind=r.strike==nil ? "clear":row.projectOnly ? "projectionOnly":"strike"
+                counts[kind,default:0]+=1
+                if let s=r.strike{ids.insert(s.serial)}
+            }catch let error as CityWallError{
+                var reason:String
+                switch error{
+                case .unsupportedRounded:reason="rounded"
+                case .unsupportedTip:reason="tip"
+                case .unsupportedMultiple:reason="multiple"
+                case .unsupportedProjection:reason="projection"
+                case .unsupportedCollider:reason="collider"
+                default:throw error
+                }
+                try require(row.reason==reason,label+" unexpected actual refusal \(error), source \(String(describing:row.reason))")
+                counts[reason,default:0]+=1
+            }
+        }
+        try require(counts==oracle.coverage&&oracle.direct.count==2272&&ids==Set([322,323,324,325]),"genuine source branch coverage")
+        try require(owner.retire(lease)&&owner.residentHeightBytes==0,"marble owner retired")
+        print("X42_MARBLE_WALL_RESPONSE_PASS counts=\(counts) exact=\(e.exact)/\(e.comparisons) maxGeometry=\(e.geometry) maxBody=\(e.body) maxHistory=\(e.history)")
+    }

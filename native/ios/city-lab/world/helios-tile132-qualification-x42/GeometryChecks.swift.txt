@@ -1,0 +1,133 @@
+import Foundation
+private struct X42Failure:Error,CustomStringConvertible {let description:String;init(_ text:String){description=text}}
+private func check42(_ ok:Bool,_ message:String)throws{if !ok{throw X42Failure(message)}}
+private struct TerrainOracle:Decodable {
+    struct Point:Decodable {
+        let x,z,elevation,gx,gz,altitude,floorY,floorGX,floorGZ,street,curb:Double
+        let owner:Int,resident:[Int],gradientAvailable:Bool,label:String
+    }
+    let pin,tree:String,positions:[Point]
+}
+private struct MarbleOracle:Decodable{
+    struct Floor:Decodable{let x,z,altitude,y,gx,gz:Double;let serial:Int?}
+    struct Volume:Decodable{let x,z,y,margin:Double,hit:Bool}
+    struct Wall:Decodable{let serial:Int,x,z,altitude,azimuth,px,pz:Double,candidate,hit:Bool}
+    struct Mutant:Decodable{let serial:Int,x,z,altitude,azimuth:Double}
+    let pin,tree:String,id,region:Int,heights:Data,streetOwned:[Int],wallBins,streetBins:[[Int]],
+        floor:[Floor],volume:[Volume],wall:[Wall],shapeMutants:[Mutant]
+}
+@MainActor private enum GeometryChecks {
+    static func unavailable(_ label:String,_ fn:()throws->Void)throws{
+        do{try fn();throw X42Failure("unexpectedly admitted "+label)}catch CityTileError.unavailableTile{}
+    }
+    static func run(_ archive:CityTileArchive,_ oldData:Data,_ newData:Data,_ terrainData:Data,_ marbleData:Data)throws{
+        try check42(CityArchiveDigest.hex(newData)=="a29098fcd95edcd384287ac67f7e42e2a57a3c5f5d8b97f5ba40a3b0b1ad3528" &&
+                    CityArchiveDigest.hex(terrainData)=="842fcb0b4004ade4ffeeedc25d4406a14d6b785aa359280ae514ab08c7044394" &&
+                    CityArchiveDigest.hex(marbleData)=="871264e27fff884803e38d4653b4ec1550c7faff079f71e9ba510c2baca0f681","source locks")
+        let old=try CityTileArchive(data:oldData,scope:.qualifiedHeliosX36)
+        try check42(old.tileIDs==CityTileGrid.qualifiedHeliosX36IDs&&archive.tileIDs==[132]+old.tileIDs&&archive.staticCount==71&&archive.streetCount==545,"exact original archive scopes")
+        do{_=try CityTileArchive(data:oldData,scope:.qualifiedHelios132X42);throw X42Failure("old bytes accepted as new scope")}
+        catch CityTileError.unsupportedSource{}
+        do{_=try CityTileArchive(data:newData,scope:.qualifiedHeliosX36);throw X42Failure("new bytes accepted as old scope")}
+        catch CityTileError.invalidPayload{}
+        var mutated=newData;mutated[mutated.startIndex+10]^=1
+        do{_=try CityTileArchive(data:mutated,scope:.qualifiedHelios132X42);throw X42Failure("mutated archive accepted")}
+        catch CityTileError.unsupportedSource{}
+        let legacyCache=try CityTileCache(archive:old,capacity:4),legacyLease=legacyCache.begin()
+        _=try legacyCache.admit([133],lease:legacyLease)
+        do{_=try legacyCache.admit([132,133],lease:legacyLease);throw X42Failure("old scope admitted new tile")}
+        catch CityTileError.invalidWindow{}
+        let terrain=try JSONDecoder().decode(TerrainOracle.self,from:terrainData)
+        let marble=try JSONDecoder().decode(MarbleOracle.self,from:marbleData)
+        try check42(terrain.pin==CityTileGrid.sourceRevision&&terrain.tree==CityTileGrid.sourceTree&&marble.pin==terrain.pin&&marble.tree==terrain.tree,"actual source identity")
+        let contact=try CityContactOwner(archive:archive,capacity:4),lease=contact.begin()
+        let support=try CityVehicleSupportOwner(archive:archive,capacity:4),sl=support.begin()
+        var window:CityTileWindow?,curbWindow:CityTileWindow?
+        func admit(_ ids:[Int])throws->CityTileWindow{
+            if let window,window.tileIDs==ids{return window}
+            guard let w=try contact.admit(ids,lease:lease)else{throw X42Failure("lost real contact authority")}
+            try check42(w.residentHeightBytes<=4*CityTileGrid.tileBytes&&contact.accepts(w),"cache resident limit")
+            window=w;return w
+        }
+        let initial=try admit([132,133]),t=try initial.tile(132),right=try initial.tile(133)
+        try check42(t.staticOwned==[322,323,324,325]&&t.staticNearby==t.staticOwned&&t.streetOwned==marble.streetOwned&&t.pool==nil&&t.floorRamps.isEmpty,"exact marble identities")
+        for id in t.staticNearby{let s=archive.staticCollider(id)!;try check42(s.kind=="marble"&&s.area==3&&s.rail==nil,"genuine marble kind not tower")}
+        try marble.heights.withUnsafeBytes{raw in
+            for j in 0..<41{for i in 0..<41{
+                let word=UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:(j*41+i)*4,as:UInt32.self))
+                try check42(word==t.heightWord(i:i,j:j),"original lattice word")
+                if i==40{try check42(word==right.heightWord(i:0,j:j),"original shared seam")}
+            }}
+        }
+        do{_=try contact.admit([132,133,134,135,136],lease:lease);throw X42Failure("fifth resident admitted")}
+        catch CityTileError.invalidWindow{}
+        let same=try contact.admit([132,133],lease:lease)!
+        try check42(same.revision==initial.revision&&contact.accepts(initial),"failed admission changed contact owner")
+        var rejected=0,positiveCurb=0,cross=0,maximum=0.0
+        for p in terrain.positions{
+            let w=try admit(p.resident)
+            let h=try w.baseHeight(x:p.x,z:p.z),s=try w.streetDistance(x:p.x,z:p.z)
+            if curbWindow?.tileIDs != [p.owner]{curbWindow=try support.admit([p.owner],lease:sl)}
+            let c=try support.curbHeight(x:p.x,z:p.z,lease:sl)
+            maximum=max(maximum,abs(h-p.elevation),abs(s-p.street),abs(c-p.curb))
+            try check42(abs(h-p.elevation)<=1e-12&&abs(s-p.street)<=1e-12&&abs(c-p.curb)<=1e-12,"exact base/street/curb at \(p.x),\(p.z) \(p.label)")
+            if p.curb>0{positiveCurb+=1}
+            if p.gradientAvailable{
+                let g=try w.baseGradient(x:p.x,z:p.z),f=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:lease)
+                maximum=max(maximum,abs(g.gx-p.gx),abs(g.gz-p.gz),abs(f.y-p.floorY),abs(f.gx-p.floorGX),abs(f.gz-p.floorGZ))
+                try check42(abs(g.gx-p.gx)<=1e-12&&abs(g.gz-p.gz)<=1e-12&&f.kind == .terrain&&abs(f.y-p.floorY)<=1e-12&&abs(f.gx-p.floorGX)<=1e-12&&abs(f.gz-p.floorGZ)<=1e-12,"exact terrain floor/gradient")
+                if p.resident.contains(132)&&p.resident.contains(133){cross+=1}
+            }else{
+                try unavailable("missing outer gradient"){_=try w.baseGradient(x:p.x,z:p.z)}
+                try unavailable("missing outer terrain floor"){_=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:lease)}
+                rejected+=1
+            }
+        }
+        let w=try admit([132])
+        for j in 0..<16{for i in 0..<16{
+            let ids=try w.wallCandidateIDs(x:-360+(Double(i)+0.5)*7.5,z:-240+(Double(j)+0.5)*7.5)
+            try check42(ids==marble.wallBins[j*16+i],"original ordered wall bins")
+        }}
+        for j in 0..<6{for i in 0..<6{
+            let ids=try w.streetCandidateIDs(x:-360+(Double(i)+0.5)*20,z:-240+(Double(j)+0.5)*20)
+            try check42(ids==marble.streetBins[j*6+i],"original ordered street contact bins")
+        }}
+        var roof=0,volumeHit=0,wallHit=0,maxProjection=0.0
+        for p in marble.floor{
+            let f=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:lease),kind:CitySupportKind=p.serial.map{.solid($0)} ?? .terrain
+            try check42(f.kind==kind&&abs(f.y-p.y)<=1e-12&&abs(f.gx-p.gx)<=1e-12&&abs(f.gz-p.gz)<=1e-12,"actual marble roof support")
+            if p.serial != nil {roof+=1}
+        }
+        for p in marble.volume{
+            let actual=try contact.insideSolid(x:p.x,y:p.y,z:p.z,margin:p.margin,lease:lease)
+            try check42(actual==p.hit,"actual strict marble volume/margin");if actual{volumeHit+=1}
+        }
+        for p in marble.wall{
+            let actual=try contact.stockWallContact(serial:p.serial,x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,lease:lease)
+            try check42((actual != nil)==p.hit&&w.wallCandidateIDs(x:p.x,z:p.z).contains(p.serial)==p.candidate,"actual untrimmed marble contact and broadphase")
+            if let f=actual{
+                let delta=max(abs(f.projectedX-p.px),abs(f.projectedZ-p.pz))
+                try check42(delta<=1e-10,"exact original marble projection");maxProjection=max(maxProjection,delta);wallHit+=1
+            }
+        }
+        for p in marble.shapeMutants{
+            try check42(try contact.stockWallContact(serial:p.serial,x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,lease:lease)==nil,"source-only tower trim mutation fabricated contact")
+        }
+        try check42(rejected==418&&positiveCurb==830&&cross==687&&roof==42&&volumeHit==240&&wallHit==120&&terrain.positions.count==5180,"source coverage")
+        try check42(contact.retire(lease)&&support.retire(sl),"retire real owners")
+        print("X42_PHYSICAL_QUERIES_PASS 5180 terrain/street/curb, 687 shared gradients, 418 missing gradients rejected; 830 positive curb; 96 floor (42 roof), 672 volume (240 hit), 720 wall (120 hit), 4 tower trim mutants, 292 ordered bins; max numeric \(maximum), projection \(maxProjection)")
+    }
+}
+@main private enum Checks42{
+    @MainActor static func main(){
+        do{
+            let a=CommandLine.arguments
+            try check42(a.count==7,"new archive/old archive/terrain oracle/marble census/wall oracle/street oracle")
+            func data(_ f:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:f))}
+            let new=try data(a[1]),archive=try CityTileArchive(data:new,scope:.qualifiedHelios132X42)
+            try GeometryChecks.run(archive,data(a[2]),new,data(a[3]),data(a[4]))
+            try WallParity.run(archive,data(a[5]))
+            try StreetParity.run(archive,data(a[6]))
+        }catch{FileHandle.standardError.write(Data(("X42_CHECK_FAIL: "+String(describing:error)+"\n").utf8));exit(1)}
+    }
+}
