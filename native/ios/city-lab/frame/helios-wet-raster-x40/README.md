@@ -129,3 +129,9 @@ bash "$D/verify-apple-raster.sh" "$A"
 
 Do not claim GPU readiness or iPhone FPS from the Linux WebGL/Swift
 success, source shader compile or only one Apple draw.
+
+Intel macOS portability: the actual `rgba16Float` readback uses an explicit
+IEEE binary16-to-binary32 decoder rather than Swift's unavailable Float16
+constructor on that host. `verify-host.sh` checks all 65,536 words against
+native Linux Swift Float16 conversion, including signed zeros, signaling and
+quiet NaNs, subnormal and infinite values. No shader/fixture/threshold changes.

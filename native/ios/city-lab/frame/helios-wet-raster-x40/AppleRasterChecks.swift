@@ -128,7 +128,7 @@ private final class RasterGPU {
                 guard A.color==again.color,A.depth==again.depth,A.depth==B.depth,A.calls==B.calls,A.triangles==B.triangles else{throw X40RasterError.parity}
                 func words(_ d:Data)->[UInt16]{d.withUnsafeBytes{Array($0.bindMemory(to:UInt16.self))}}
                 let ac=words(A.color),bc=words(B.color),dep=A.depth.withUnsafeBytes{Array($0.bindMemory(to:Float.self))}
-                func value(_ x:UInt16)->Float{Float(Float16(bitPattern:x))}
+                func value(_ x:UInt16)->Float{rasterHalfValue(x)}
                 let N=f.w*f.height
                 guard ac.count==N*4,bc.count==N*4,dep.count==N else{throw X40RasterError.layout}
                 var cover=0,changes=0,nonmonotonic=0

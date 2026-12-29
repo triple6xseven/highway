@@ -4,6 +4,11 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")"&&pwd);assets=$(cd "$1"&&pwd);tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT;ulimit -c 0 || true
 world="$here/../../world";terrain="$here/../terrain"
 gzip -dc "$here/SourceRaster.v1.json.gz" >"$tmp/source-raster.json"
+# Linux has the independent Float16 conversion. Intel macOS does not.
+if [[ $(uname -s) == Linux ]];then
+ "${SWIFTC:-swiftc}" -O -parse-as-library -swift-version 5 -module-cache-path "$tmp/modules" "$here/RasterHalf.swift" "$here/HalfChecks.swift" -o "$tmp/half-check"
+ "$tmp/half-check"
+fi
 "${SWIFTC:-swiftc}" -O -whole-module-optimization -swift-version 5 -parse-as-library -module-cache-path "$tmp/modules" \
  "$world/CityTileArchive.swift" "$terrain/visual-context-selection/CityTerrainVisualSelection.swift" "$terrain/visual-context-resource/CityTerrainVisualResource.swift" \
  "$here/RasterFixture.swift" "$here/HostRasterChecks.swift" -o "$tmp/check"

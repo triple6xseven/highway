@@ -17,5 +17,5 @@ done
 world="$here/../../world";terrain="$here/../terrain"
 xcrun --sdk macosx swiftc -O -whole-module-optimization -parse-as-library -swift-version 5 \
  "$world/CityTileArchive.swift" "$terrain/visual-context-selection/CityTerrainVisualSelection.swift" "$terrain/visual-context-resource/CityTerrainVisualResource.swift" \
- "$here/RasterFixture.swift" "$here/AppleRasterChecks.swift" -o "$tmp/check"
+ "$here/RasterFixture.swift" "$here/RasterHalf.swift" "$here/AppleRasterChecks.swift" -o "$tmp/check"
 "$tmp/check" "$tmp/source-raster.json" "$assets" "$tmp/context-macosx.metallib" "$tmp/negative-macosx.metallib"
