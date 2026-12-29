@@ -155,5 +155,95 @@ private struct Raw:Decodable {
         try stage.retire();try other.retire();try baseline.retire()
         try check(stage.x33ViewIdentityForHost==nil&&appearance.accepts(effective)&&stage.readout.physicsHeightBytes==0,"retire drops source without altering independent appearance")
         print("X33_STAGE_SOURCE_PASS actualRawTicks=30 recover=1 sameClockPause=1 currentSamples=\(sampled) staleRefusals=\(stale) actualCPUPlans=\(drawPlans) portableTerminalCustody=true realGPU=false production=false")
+        // Independent source-only A/B: one actual Stage joins every eligible
+        // display interval, the other observes known no-submit intervals.
+        // Each has one real physics owner and one real visual owner. Never
+        // infer a GPU flight or FPS from these controlled scheduling inputs.
+        let joined=try original(),observed=try original()
+        var jr=try joined.resume(),vr=try observed.resume()
+        let joinCache=CityTerrainVisualSelectionCache(composed.terrain.selection),observeCache=CityTerrainVisualSelectionCache(composed.terrain.selection)
+        try check(try open(joined,jr,joinCache)&&open(observed,vr,observeCache),"observe differential real Stage owners")
+        let jID=joined.physicalOwnerForHost,vID=observed.physicalOwnerForHost
+        let jLease=joined.physicalLeaseForHost,vLease=observed.physicalLeaseForHost
+        var skipped=0,comparisons=0
+        func get(_ stage:CityPracticeStage,_ run:CityStageRun,_ dt:Double,_ w:Int=896,_ h:Int=414)throws->CityStageAdvancedQualificationFrame {
+            try need(stage.advancedQualificationFrame(run:run,dt:dt,width:w,height:h),"real eligible differential candidate")
+        }
+        struct Values:Equatable {
+            let terrain:[CityTerrainVisualBin],traffic:[CityTrafficFullContextAuthority.Row]
+            let sedanIDs,truckIDs:[Int]
+            let sedan,truck,uniform:[SIMD4<Float>]
+            let street:[CityStreetVisualState]
+        }
+        func values(_ stage:CityPracticeStage,_ frame:CityStageAdvancedQualificationFrame)throws->Values {
+            try need(stage.withAdvancedQualificationForHost(frame){binding,candidate in
+                let f=candidate.frame
+                return Values(terrain:f.terrain.bins,traffic:f.traffic.rows,sedanIDs:f.traffic.sedanIDs,truckIDs:f.traffic.truckIDs,
+                              sedan:f.traffic.sedan,truck:f.traffic.truck,uniform:candidate.material.vectors,street:f.street.states)
+            },"actual rejoined composed values")
+        }
+        func compare(_ a:CityStageAdvancedQualificationFrame,_ b:CityStageAdvancedQualificationFrame)throws {
+            let c=a.camera,d=b.camera,x=c.pose.pose,y=d.pose.pose
+            try check(a.sourceClock==b.sourceClock&&a.look.generation==b.look.generation&&c.presentationIndex==d.presentationIndex&&c.displaySeconds==d.displaySeconds&&c.resetView==d.resetView&&c.pose.didResetForWarp==d.pose.didResetForWarp,
+                      "observed source clock and camera history equal always-joined")
+            try check(c.view.glClip==d.view.glClip&&c.view.eye==d.view.eye&&c.view.target==d.view.target&&c.boom==d.boom&&c.terrainInput==d.terrainInput,
+                      "observed exact latest camera projection equal always-joined")
+            try check(x.snapshot==y.snapshot&&[x.chassis,x.sprung,x.frontLeft,x.frontRight,x.rearLeft,x.rearRight]==[y.chassis,y.sprung,y.frontLeft,y.frontRight,y.rearLeft,y.rearRight]&&[x.frontSpin,x.rearSpin,x.braking,x.direction,x.sceneBearing,x.verticalBase]==[y.frontSpin,y.rearSpin,y.braking,y.direction,y.sceneBearing,y.verticalBase],
+                      "observed exact latest pose equal always-joined")
+            try check(try values(joined,a)==values(observed,b),"actual rejoined terrain/traffic/street/material exact parity")
+            try check(joined.readout==observed.readout&&joined.physicalOwnerForHost==jID&&observed.physicalOwnerForHost==vID&&joined.physicalLeaseForHost==jLease&&observed.physicalLeaseForHost==vLease,"same independent physical session feedback")
+            comparisons+=1
+        }
+        let oldA=try get(observed,vr,0);_=try get(joined,jr,0)
+        func skip(_ dt:Double,_ w:Int=896,_ h:Int=414)throws->CityStageAdvancedQualificationFrame {
+            let prior=observeCache.projectionCount,before=observed.readout
+            let expected=try get(joined,jr,dt,w,h)
+            try check(try observed.observeAdvancedInterval(run:vr,dt:dt,width:w,height:h),"genuine busy-interval material accepted")
+            try check(observeCache.projectionCount==prior,"busy interval performed no terrain projection")
+            try check(observed.readout==before&&observed.x33SourceClockForHost==expected.sourceClock,"busy interval consumed exact source clock but no physics")
+            skipped+=1;return expected
+        }
+        _=try skip(1.0/60,414,896)
+        try check(!observed.x33CanAttemptForHost(oldA)&&observed.withAdvancedQualificationForHost(oldA){_,_ in true}==nil,
+                  "same-clock observed interval revokes unsubmitted candidate")
+        try compare(get(joined,jr,0),get(observed,vr,0))
+        let previous=observed.x33SourceClockForHost,projection=observeCache.projectionCount
+        try check(try !observed.observeAdvancedInterval(run:jr,dt:0,width:896,height:414)&&observed.x33SourceClockForHost==previous&&observeCache.projectionCount==projection,
+                  "foreign observed run cannot advance source or projection")
+        // The unsupported effective look consumes its genuine source interval
+        // but cannot compose a frame; restoring stock must continue history.
+        let fancy=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:NativeBodyKitCode.stock.signatureKit())
+        let lookRequest=try appearance.request(fancy,store:nextStore)
+        _=try need(appearance.commit(need(appearance.prepare(lookRequest,projectedPixels:1000),"unsupported look asset fixture")),"unsupported actual look selection")
+        let oldJoinCount=joinCache.projectionCount,oldObserveCount=observeCache.projectionCount,oldClock=try need(observed.x33SourceClockForHost,"source clock before dropped look")
+        try check(try joined.advancedQualificationFrame(run:jr,dt:TickClock.stepSeconds,width:896,height:414)==nil,
+                  "always-joined unsupported look yields no receipt")
+        try check(try !observed.observeAdvancedInterval(run:vr,dt:TickClock.stepSeconds,width:896,height:414),"observe unsupported look returns false")
+        try check(joinCache.projectionCount==oldJoinCount&&observeCache.projectionCount==oldObserveCount&&observed.x33SourceClockForHost==joined.x33SourceClockForHost&&observed.x33SourceClockForHost==oldClock+TickClock.stepSeconds,"unsupported look consumes source clock with no joins")
+        let stockRequest=try appearance.request(stock,store:nextStore)
+        _=try need(appearance.commit(need(appearance.prepare(stockRequest,projectedPixels:1000),"restored stock asset fixture")),"restored stock actual look")
+        try compare(get(joined,jr,0),get(observed,vr,0))
+        // Real original same-clock Recover: consume first post-warp source
+        // reset while no target can submit, then compare the next ready view.
+        _=try joined.recover(need(joined.recoveryPoint(run:jr),"always-joined source Recover"),run:jr);jr=try joined.resume()
+        _=try observed.recover(need(observed.recoveryPoint(run:vr),"observed source Recover"),run:vr);vr=try observed.resume()
+        let reset=try skip(0);try check(reset.camera.pose.didResetForWarp,"original first actual Recover reset")
+        try compare(get(joined,jr,0),get(observed,vr,0))
+        for (i,row) in trace.commands.enumerated(){
+            let a=try need(joined.advance(seconds:TickClock.stepSeconds,run:jr,sampleInput:{row.command.raw}),"always-joined raw tick")
+            let b=try need(observed.advance(seconds:TickClock.stepSeconds,run:vr,sampleInput:{row.command.raw}),"observed raw tick")
+            try check(a.committed==1&&b.committed==1&&joined.readout==observed.readout,"busy observe did not change actual source feedback")
+            try verify(joined,row.state);try verify(observed,row.state)
+            let w=i.isMultiple(of:2) ? 896:414,h=i.isMultiple(of:2) ? 414:896
+            if i.isMultiple(of:3){try compare(get(joined,jr,TickClock.stepSeconds,w,h),get(observed,vr,TickClock.stepSeconds,w,h))}
+            else{_=try skip(TickClock.stepSeconds,w,h)}
+        }
+        try compare(get(joined,jr,0),get(observed,vr,0))
+        try check(skipped==22&&comparisons==14&&joinCache.projectionCount==37&&observeCache.projectionCount==15&&joinCache.projectionCount-observeCache.projectionCount==skipped,
+                  "actual expensive terrain projection count reduced by every skipped eligible interval")
+        try joined.retire();try observed.retire()
+        try check(try !observed.observeAdvancedInterval(run:vr,dt:0,width:896,height:414),"retired observed owner cannot consume source")
+        print("X33_OBSERVE_SOURCE_PASS actualRawTicks=30 skippedEligible=\(skipped) joinedTerrainProjections=\(joinCache.projectionCount) observedTerrainProjections=\(observeCache.projectionCount) exactRejoins=\(comparisons) unsupportedLookIntervals=1 sameClockRecover=true actualGPU=false")
+
     }
 }

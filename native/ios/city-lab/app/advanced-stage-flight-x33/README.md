@@ -175,3 +175,46 @@ is structurally checked in the generated source; actual Apple SDK/device GPU
 timing remains a separate qualification. New full overlay SHA-256
 `1f462d31adfa3ac88d50c417d809f91431a0830dd8b215340333799837d5c838`.
 The tracked Stage and legacy app source remain unchanged.
+
+## Skip composed assembly for a known no-submit display interval
+
+`observeAdvancedInterval(run:dt:width:height:) throws -> Bool` is an
+alternative to `advancedQualificationFrame(...)` for a **known** pending GPU
+flight/no target. The caller chooses exactly one method for each actual
+source display interval. It uses the same private `x33SampleMaterial`,
+including the real pose, Chase, material/appearance and continuous source
+clock; that sampler immediately invalidates old binder/source-admission
+receipts. The observe method never mints a Stage camera stamp or performs
+composed binder terrain selection, moving traffic or street assembly. It
+returns only whether the actual source material was accepted (an unsupported
+look/material may return false while consuming the real source interval).
+No alternate simulation, new clock, target, drawable, completion or GPU
+activity is inferred. When ready, take a **new actual** source sample with
+`advancedQualificationFrame`; do not re-use the dropped interval. Existing
+owner corruption/source-blocking, pause, Recover, Restart and old submitted
+flight custody behavior is unchanged.
+
+Actual host differential using the original 30 raw ticks, two real
+independent reference Stage instances, exact source and resource owners,
+same elapsed intervals/aspects and real same-clock Recover: an always-joined
+reference performed 37 terrain selections versus 15 in the known-busy
+schedule (22 skipped eligible joins, **59.5% fewer** terrain projections in
+this controlled schedule). All 14 rejoined outputs have exact equal actual
+pose transforms, GL camera, terrain bins, moving traffic rows/matrices,
+street states and material vectors. Same-clock old candidate is revoked;
+foreign/retired run cannot observe; unsupported-look interval advances the
+actual source clock on both owners without either join; first post-Recover
+pose reset is consumed even when dropped, with identical later view.
+Original physical feedback, owner/lease and material clock remain equal.
+This is a count of avoided actual CPU selections and composed joins, **not**
+an iPhone FPS, GPU time or millisecond speedup claim.
+
+Use the existing host source fixture command above with
+`--observe-negative-controls` (optionally `--jobs 2`). The two focused
+compiled negative controls deliberately perform the expensive join on busy
+intervals and skip the genuine source clock; both must fail. Full generated
+Stage SHA-256
+`eaa040b83a096595ab5278eb92504371cf828f4e0a926cf36e2f246b7d6d8d60`.
+The prior full Stage lifecycle and portable GPU timing regressions pass on
+this exact disposable overlay; tracked Stage, app and production gate are
+unchanged. Actual phone/Apple SDK qualification remains separate.

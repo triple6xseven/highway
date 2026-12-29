@@ -129,6 +129,19 @@ extension CityPracticeStage {
         guard let material=try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height)else{return nil}
         return try x33JoinMaterial(source,run:request,material:material)
     }
+    /// A known busy/no-target interval still consumes the actual source
+    /// pose, camera and material display clock, including real Recover
+    /// continuity. It explicitly revokes any older unsubmitted candidate.
+    /// No Stage camera stamp, composed binder/terrain/traffic/street receipt
+    /// or drawable is requested. Bool is source material acceptance only;
+    /// unsupported look/material can consume an interval yet return false.
+    /// The caller chooses exactly ONE of this or advancedQualificationFrame
+    /// per actual display interval. A later ready interval must take a new
+    /// real sample, never reuse the dropped material as a render candidate.
+    func observeAdvancedInterval(run request:CityStageRun,dt:Double,width:Int,height:Int)throws->Bool {
+        guard live(request),let source=x33ViewOwners,source.admission != nil else{return false}
+        return try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height) != nil
+    }
     private func x33CurrentView(_ frame:CityStageAdvancedQualificationFrame,source:AdvancedViewOwners)->Bool {
         guard live(frame.run),source===x33ViewOwners,frame.owner==source.id,frame.stamp.stageID==stageID,
               frame.stamp.epoch==epoch,frame.stamp.physicalOwner==ObjectIdentifier(session),frame.stamp.snapshot==session.snapshot,

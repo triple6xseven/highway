@@ -9,7 +9,7 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def run(*a,**kw):return subprocess.run(list(map(str,a)),check=True,**kw)
 def git(*a):return subprocess.check_output(['git','-C',str(ROOT),*a])
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('legacy',type=Path);p.add_argument('advanced',type=Path);p.add_argument('composed',type=Path);p.add_argument('obstacles',type=Path);p.add_argument('--negative-controls',action='store_true');p.add_argument('--jobs',type=int,choices=(1,2,3),default=1);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('legacy',type=Path);p.add_argument('advanced',type=Path);p.add_argument('composed',type=Path);p.add_argument('obstacles',type=Path);p.add_argument('--negative-controls',action='store_true');p.add_argument('--observe-negative-controls',action='store_true');p.add_argument('--jobs',type=int,choices=(1,2,3),default=1);a=p.parse_args()
  if sha(a.source)!='773931764b865f2c9b92255ba76a8f6b9ccf7872a9829f5bfa637c8416b18736' or sha(a.obstacles)!='ace047060e89090078105f89f02167c6a871a502fd1d3ae2f9872e7ad4624182':raise ValueError('exact source witness required')
  if git('rev-parse',ASH+':native/ios/appearance').decode().strip()!='6bd93c11701b2041c759f6105c1597246fc93d60':raise ValueError('wrong Ashley owner')
  for verify,root in [('prepare_city_assets.py',a.legacy),('advanced-v1/prepare_advanced_city_assets.py',a.advanced),('composed-visual-v1/stage_visual_assets.py',a.composed)]:run(sys.executable,LAB/'package'/verify,'verify',root)
@@ -33,13 +33,18 @@ def main():
   test=tmp/'StageAdvancedSourceChecks.swift';test.write_bytes((HERE/test.name).read_bytes())
   def build(stage,bin):run(swift,'-Onone','-whole-module-optimization','-swift-version','5','-parse-as-library','-module-cache-path',tmp/(bin.name+'-modules'),*flags,*fs,stage,test,'-o',bin)
   args=[a.source,a.legacy,a.advanced,a.composed,a.obstacles];build(stage,tmp/'test');run(tmp/'test',*args)
-  if a.negative_controls:
+  if a.negative_controls or a.observe_negative_controls:
    mutations=[('lostEpoch','        x33InvalidateView()','        // x33InvalidateView()', 'actual Stage epoch cut revokes advanced pose run'),
               ('lostRestartUnlock','        x33ViewBlocked=false','        // x33ViewBlocked=false','Restart retires visual authority'),
               ('failedStreamReopen','x33ViewOwners=nil;x33ViewBlocked=true','x33ViewOwners=nil;x33ViewBlocked=false','failed advanced stream blocked'),
               ('foreignBinder','        guard x33ViewOwners==nil || x33OpeningBinding else{return nil}','        // missing external binding replacement guard','external binder replacement denied'),
               ('prematureRelease','guard let terminal=latch.terminal else{return nil}\n        owners=nil;frame=nil;return terminal','owners=nil;frame=nil;return latch.terminal','custody retains old resources without terminal'),
               ('repeatDrawableAttempt','x33CurrentView(frame,source:source) && source.lastAttemptedReceipt != frame.stamp.receiptID','x33CurrentView(frame,source:source)','consumed Stage receipt cannot reacquire target')]
+   if not a.negative_controls:mutations=[]
+   if a.observe_negative_controls:
+    mutations += [
+      ('busyStillJoins','return try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height) != nil','guard let material=try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height)else{return false}\n        return try x33JoinMaterial(source,run:request,material:material) != nil','busy interval performed no terrain projection'),
+      ('busyDropsClock','return try x33SampleMaterial(source,run:request,dt:dt,width:width,height:height) != nil','return true','busy interval consumed exact source clock but no physics')]
    text=stage.read_text()
    def mutate(item):
     name,old,new,expected=item
