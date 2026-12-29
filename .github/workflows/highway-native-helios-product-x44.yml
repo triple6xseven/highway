@@ -1,0 +1,192 @@
+name: Highway X44 one joined City product and original features
+run-name: Publish X44 and qualify one Stage plus Ashley original features c2400efa
+on:
+  push:
+    branches: [agent-x/ios-helios-wet-raster-ci-x40-20261229]
+    paths: [.github/workflows/highway-native-helios-product-x44.yml]
+permissions:
+  contents: read
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-helios-wet-raster-ci-x40-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      BASE: 'ec5add3f573fa263bf6162bc2562c1ef4ee79b00'
+      SOURCE: 'c2400efa5cdf94075fe21b2c36635b503bda8bf2'
+      TREE: '46b0d1a93ae57f055a009a5796156827e66f7825'
+      SOURCE_REF: 'refs/heads/agent-x/ios-helios-product-graph-x44-20261229'
+      BUNDLE_SHA: '27c6d8768fb25ea36b59765106c6fed21c44ac39643ff94c8c484fa97a55b285'
+      DIFF_SHA: 'f6dffee510ce43965e374cc1a7b55f781966e612feb2e8de22d2927cde3083ec'
+      BUNDLE_PATH: Highway-X44-product-reviewed.bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate exact reviewed source and publish only new isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "891ecf0e0a7abece51f97d4f75822912d93b2b1e"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-status -z "$BASE" "$SOURCE" > /tmp/direct-diff
+          printf '%s  /tmp/direct-diff\n' "$DIFF_SHA" | sha256sum -c
+          existing=$(git ls-remote --heads origin "$SOURCE_REF")
+          if [[ -z "$existing" ]]; then git push origin "$SOURCE:$SOURCE_REF"; else test "$existing" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"; fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"
+          echo "Published isolated source $SOURCE"
+  regenerate-original-oracles:
+    needs: publish-exact-reviewed-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Original route and mechanical source oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          npm ci --ignore-scripts
+          mkdir -p "$RUNNER_TEMP/oracles"
+          q=native/ios/city-lab
+          node "$q/app/helios-runtime-window-x38/generate-route.mjs" "$RUNNER_TEMP/oracles/oracle.json"
+          node "$q/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs" "$RUNNER_TEMP/oracles/registry.json" "$RUNNER_TEMP/components.json"
+          node "$q/world/helios-product-tuning-x44/capture.mjs" "$RUNNER_TEMP/oracles/tuning.json"
+          printf '%s  %s\n' '3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957' "$RUNNER_TEMP/oracles/oracle.json" '913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5' "$RUNNER_TEMP/oracles/registry.json" '47e42b4ce3fdcbf0f9639f14817ebc215307ef5cd8a7630b454e979155643f07' "$RUNNER_TEMP/oracles/tuning.json" | sha256sum -c
+          git diff --exit-code
+      - uses: actions/upload-artifact@v6
+        with:
+          name: X44-original-source-oracles
+          path: ${{ runner.temp }}/oracles
+          if-no-files-found: error
+          retention-days: 7
+  actual-apple-combined-source-graph:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact one Stage with Ashley appearance and native material graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          test "$(git rev-parse HEAD^{tree})" = 46b0d1a93ae57f055a009a5796156827e66f7825
+          xcodebuild -version | tee "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          git fetch origin refs/heads/Ashley
+          git cat-file -e 57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa^{commit}
+          q=native/ios/city-lab/app
+          python3 "$q/x41-product-graph/join-product-graph.py" --output "$RUNNER_TEMP/x41"
+          python3 "$q/helios-product-binding-x42/join-binding-graph.py" --source "$RUNNER_TEMP/x41" --output "$RUNNER_TEMP/x42"
+          python3 "$q/helios-product-physical-x43/join-physical-graph.py" --source "$RUNNER_TEMP/x42" --output "$RUNNER_TEMP/physical"
+          python3 "$q/helios-product-render-bridge-x43/join-render-graph.py" --source "$RUNNER_TEMP/x42" --output "$RUNNER_TEMP/render"
+          python3 "$q/helios-product-joined-x44/join-graph.py" --physical "$RUNNER_TEMP/physical" --render "$RUNNER_TEMP/render" --output "$RUNNER_TEMP/joined"
+          python3 native/ios/city-lab/frame/helios-product-material-x44/prepare-product.py --joined "$RUNNER_TEMP/joined" "$RUNNER_TEMP/material"
+          python3 "$q/helios-product-appearance-x44/join-appearance.py" --source "$RUNNER_TEMP/joined" --output "$RUNNER_TEMP/appearance"
+          python3 "$q/helios-product-appearance-x44/join-with-material.py" --prior "$RUNNER_TEMP/joined" --appearance "$RUNNER_TEMP/appearance" --material "$RUNNER_TEMP/material" --output "$RUNNER_TEMP/combined" --apple-sdk
+          python3 "$q/helios-product-appearance-x44/verify-combined-negative.py" "$RUNNER_TEMP/combined"
+          git diff --exit-code
+  actual-apple-relics:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Original relic Metal leaf no fake collection owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          test "$(git rev-parse HEAD^{tree})" = 46b0d1a93ae57f055a009a5796156827e66f7825
+          xcodebuild -version | tee "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          q=native/ios/city-lab/frame/helios-product-relic-layer-x44
+          bash "$q/verify.sh" apple-gpu
+          git diff --exit-code
+  actual-apple-streets-and-tuning:
+    needs: [publish-exact-reviewed-source,regenerate-original-oracles]
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: X44-original-source-oracles
+          path: ${{ runner.temp }}/oracles
+      - name: Apple SDK and original preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          test "$(git rev-parse HEAD^{tree})" = 46b0d1a93ae57f055a009a5796156827e66f7825
+          xcodebuild -version | tee "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          q=native/ios/city-lab/package/advanced-preview-x33
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+      - name: Mechanical named setup actual iPhoneOS SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          q=native/ios/city-lab/world/helios-product-tuning-x44
+          bash "$q/verify.sh" "$RUNNER_TEMP/oracles/tuning.json" apple-sdk
+      - name: Original street and glow shared Metal stage
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          q=native/ios/city-lab/frame/helios-product-street-x44
+          a="$RUNNER_TEMP/GeneratedPreviewAssets"
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" SWIFTC="$(xcrun --sdk macosx -f swiftc)" python3 "$q/verify.py" "$RUNNER_TEMP/oracles/oracle.json" "$RUNNER_TEMP/oracles/registry.json" "$a/CityComposedVisualAssetsV1" "$a/CityAdvancedChaseObstacles.json" "$a/CityPracticeAdvancedAssetsV1/terrain-west.json"
