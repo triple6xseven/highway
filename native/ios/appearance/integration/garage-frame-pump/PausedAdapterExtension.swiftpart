@@ -1,0 +1,161 @@
+#if canImport(UIKit) && canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+extension CityPracticeStageAdapter {
+    /// Actual app owner retains this session until its exact last GPU terminal.
+    /// No new queue, Metal layer, drive run, CADisplayLink or physics clock.
+    private final class GarageFlight {
+        let scope:CityPausedGarageScope
+        let pump:CityPausedGarageFramePump
+        let extent:CityPracticeDrawableExtent
+        let host:ZxcNativeGarageHost
+        var yaw:Double=0
+        var receipt:ZxcX34GarageSubmittedPreview?
+        var command:CityStageCommandIdentity?
+        var scheduled=false
+        var deadline:Task<Void,Never>?
+        var revoked=false
+        init(scope:CityPausedGarageScope,pump:CityPausedGarageFramePump,extent:CityPracticeDrawableExtent,host:ZxcNativeGarageHost){
+            self.scope=scope;self.pump=pump;self.extent=extent;self.host=host
+        }
+    }
+    var pausedGarageOpen:Bool {garageFlight != nil}
+    var pausedGarageFault:CityPausedGarageFramePump.Fault? {garageFlight?.pump.fault}
+    private func garageExtent()->CityPracticeDrawableExtent? {
+        guard attached,actualFocus,!closing,let root,let extent=surface.measuredExtent(in:root),
+              extent==configuredExtent,let depth,depth.width==extent.width,depth.height==extent.height,
+              surface.metalLayer.drawableSize==CGSize(width:CGFloat(extent.width),height:CGFloat(extent.height)),
+              frames.run==nil,stage.readout.phase == .paused(.user) else{return nil}
+        return extent
+    }
+    private func garageScopeCurrent()->Bool {
+        guard let g=garageFlight,!g.revoked,garageExtent()==g.extent else{return false}
+        return true
+    }
+    private func garageEditable()->Bool {garageScopeCurrent() && garageFlight?.pump.fault==nil}
+    /// Call from a real explicit Pause, BEFORE adding the editor sibling.
+    /// The caller can then mount the original Body or Finish board via the
+    /// returned host. No drive-layout certificate is used while it is open.
+    func openPausedGarage(directory:URL)throws->ZxcNativeGarageHost? {
+        guard !reporting,!closing,garageFlight==nil,layoutCertified,uploadReady,frames.pending==nil,
+              let extent=garageExtent(),let owner=installedOwner,let resource=preview,
+              let scope=try stage.openPausedGarage(owner:owner) else{return nil}
+        do {
+            guard let (stamp,tick)=try stage.pausedGarageReceiptScope(scope,owner:owner,
+                        appearance:resource.appearance,store:resource.appearanceStore) else{
+                _=stage.closePausedGarage(scope);return nil
+            }
+            let pump=CityPausedGarageFramePump(scope:stamp,frozenTick:tick)
+            let host=ZxcNativeGarageHost(directory:directory,owner:resource.appearance,store:resource.appearanceStore,
+                scope:stamp,isInstalledAndEditable:{[weak self] in self?.garageEditable()==true},
+                projectedPixels:{[weak self] in Double(self?.garageFlight?.extent.width ?? 0)},
+                requestDirtyFrame:{[weak self] generation in self?.requestGarageFrame(generation:generation)})
+            let g=GarageFlight(scope:scope,pump:pump,extent:extent,host:host)
+            garageFlight=g
+            // Restore only the durable appearance from the same existing store.
+            // No new disk write and no change to physical setup.
+            try host.restoreSavedAppearance()
+            return host
+        } catch {garageFlight?.deadline?.cancel();garageFlight=nil;_=stage.closePausedGarage(scope);throw error}
+    }
+    /// Original category inspect and manual orbit use one persistent yaw.
+    /// No implicit reset on part/color selection.
+    @discardableResult func pausedGarageYaw(_ yaw:Double)->Bool {
+        guard garageEditable(),let g=garageFlight,let generation=preview?.appearance.capture()?.generation,
+              yaw.isFinite,abs(yaw)<=Double.pi else{return false}
+        g.yaw=yaw
+        requestGarageFrame(generation:generation);return true
+    }
+    private func requestGarageFrame(generation:UInt64) {
+        guard garageEditable(),let g=garageFlight,
+              g.pump.request(.init(generation:generation,yaw:g.yaw,width:g.extent.width,height:g.extent.height)) else{return}
+        scheduleGarage(g)
+    }
+    private func scheduleGarage(_ g:GarageFlight) {
+        guard garageFlight===g,!g.revoked,!g.scheduled,g.pump.canSubmit else{return}
+        g.scheduled=true
+        Task { @MainActor [weak self,weak g] in
+            guard let self,let g,self.garageFlight===g else{return}
+            g.scheduled=false;self.submitGarage(g)
+        }
+    }
+    private func submitGarage(_ g:GarageFlight) {
+        guard garageFlight===g,garageEditable(),frames.pending==nil,let target=depth,
+              let a=g.pump.begin(at:CACurrentMediaTime()) else{return}
+        do {
+            let s=a.selection
+            guard let frame=try stage.pausedGarageFrame(g.scope,generation:s.generation,yaw:s.yaw,width:s.width,height:s.height),
+                  let committed=try stage.submitPausedGarageDrawable(frame,scope:g.scope,layer:surface.metalLayer,depthTexture:target,
+                        completion:{[weak self] exact in Task { @MainActor in self?.receive(exact) }},
+                        presented:{[weak self] exact in Task { @MainActor in self?.receive(exact) }}) else{
+                _=g.pump.refused(a);issue(.drawableUnavailable);return
+            }
+            let command=committed.commandIdentity
+            // The one actual command already exists. Both ledgers retain it
+            // until its matching terminal; no retry on this failure path.
+            let tracked=frames.submittedPaused(command,scope:g.pump.scope,frozenTick:g.pump.frozenTick)
+            let admitted=g.pump.submitted(a,identity:command)
+            g.command=command
+            guard tracked,admitted,let receipt=ZxcX34GarageSubmittedPreview(frame:frame,identity:command,ordinal:a.ordinal) else{
+                g.revoked=true;g.pump.retire();issue(.invalidReceipt);return
+            }
+            g.receipt=receipt
+            _=receipt.submitted(to:g.host) // already-confirmed cosmetic generation may be an orbit-only redraw.
+            g.deadline?.cancel()
+            g.deadline=Task { @MainActor [weak self,weak g] in
+                do{try await Task.sleep(nanoseconds:3_100_000_000)}catch{return}
+                guard let self,let g,self.garageFlight===g,g.command==command else{return}
+                if g.pump.checkDeadline(at:CACurrentMediaTime()){self.issue(.drawableUnavailable)}
+            }
+        } catch {
+            _=g.pump.refused(a);issue(.drawableUnavailable)
+        }
+    }
+    /// Receives from the identical Stage callbacks as driving. The adapter's
+    /// existing frame ledger is completed first. A paused receipt never
+    /// contributes a driving tick, input lease or driving FPS sample.
+    private func receiveGarage(_ terminal:CityStageCommandCompletion)->Bool {
+        guard let g=garageFlight,g.command==terminal.identity else{return false}
+        _=frames.complete(terminal)
+        guard g.pump.terminal(terminal) else{return true}
+        if !g.revoked,garageEditable(),let receipt=g.receipt {
+            _=receipt.completed(terminal,host:g.host)
+        }
+        if !terminal.completed{issue(.gpuFailed)}
+        if g.pump.confirmed != nil || g.pump.fault != nil || g.revoked {g.deadline?.cancel()}
+        scheduleGarage(g);return true
+    }
+    private func receiveGarage(_ presented:CityStageDrawablePresentation)->Bool {
+        guard let g=garageFlight,g.command==presented.identity else{return false}
+        guard !g.revoked,garageEditable(),g.pump.presented(presented) else{return true}
+        if let receipt=g.receipt{_=receipt.presented(presented,host:g.host)}
+        if g.pump.confirmed != nil{g.deadline?.cancel()}
+        return true
+    }
+    @discardableResult func retryPausedGarageFrame()->Bool {
+        guard garageScopeCurrent(),let g=garageFlight,frames.pending==nil,g.pump.retry() else{return false}
+        scheduleGarage(g);return true
+    }
+    /// Used AFTER the host's Apply or Cancel actually returned success. The
+    /// durable Cancel restoration must itself have reached a displayed frame.
+    /// Otherwise retain the scope and let the existing owner finish the draw.
+    @discardableResult func closePausedGarageAfterDisplayedEdit()->Bool {
+        guard garageEditable(),let g=garageFlight,frames.pending==nil,g.pump.canReleaseScope,
+              g.pump.confirmed != nil,g.host.editClosed else{return false}
+        guard stage.closePausedGarage(g.scope) else{return false}
+        g.deadline?.cancel();g.pump.retire();g.host.sealClosed();garageFlight=nil
+        return true
+    }
+    /// A lost focus/resize revokes old UI authority immediately. Do not
+    /// silently resume this draft after focus returns; until the controller
+    /// qualifies durable rollback/reopen, it must retire the actual scene.
+    private func revokePausedGarage() {
+        guard let g=garageFlight,!g.revoked else{return}
+        g.revoked=true;g.deadline?.cancel();g.pump.retire()
+    }
+    private func discardGarageAfterDrain() {
+        guard let g=garageFlight else{return}
+        g.deadline?.cancel();g.pump.retire()
+        try? g.host.abandonDestroyedScene()
+        garageFlight=nil
+    }
+}
+#endif

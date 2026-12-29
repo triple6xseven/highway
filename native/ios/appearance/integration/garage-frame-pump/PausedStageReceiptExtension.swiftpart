@@ -1,0 +1,14 @@
+#if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK
+extension CityPracticeStage {
+    /// Actual installed GPU resource identity, never an externally chosen
+    /// stage/epoch or guessed tick. Valid only for the existing frozen scope.
+    func pausedGarageReceiptScope(_ scope:CityPausedGarageScope,owner:UUID,
+            appearance:ZxcAppearanceSelectionOwner,store:ZxcAccessoryKitStore)throws->(NativeGaragePreviewReceiptGate.Scope,Int)? {
+        guard x33VisualScope(nil,garage:scope),let source=x33ViewOwners,source.appearance===appearance,
+              let snapshot=appearance.capture(),
+              try appearance.withAccepted(snapshot,{current,_ in current===store})==true,
+              case .advanced(let active)?=vehicleMetal,active.identity==owner,active.ready else{return nil}
+        return (.init(stage:stageID,resourceOwner:owner,frameEpoch:epoch),scope.snapshot.ticks)
+    }
+}
+#endif

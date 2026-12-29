@@ -1,0 +1,16 @@
+#if HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW
+extension CityPracticeFrameEvents {
+    /// Real paused garage submission occupies the SAME GPU admission slot.
+    /// No invented drive run, no driving presentation metrics, no physics.
+    mutating func submittedPaused(_ identity:CityStageCommandIdentity,scope:NativeGaragePreviewReceiptGate.Scope,
+                                  frozenTick:Int)->Bool {
+        guard !closing,!drained,run==nil,pending==nil,
+              identity.presentationRequested,identity.ownerID==scope.resourceOwner,
+              identity.stageID==scope.stage,identity.frameEpoch==scope.frameEpoch,
+              identity.tick==frozenTick,identity.viewID != nil,identity.materialID != nil,
+              (stageID==nil || stageID==identity.stageID),
+              lastTerminal?.identity.id != identity.id else{return false}
+        stageID=identity.stageID;pending=identity;pendingRun=nil;return true
+    }
+}
+#endif
