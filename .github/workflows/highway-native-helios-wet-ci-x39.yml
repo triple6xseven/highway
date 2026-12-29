@@ -1,0 +1,48 @@
+name: Highway X39 exact Apple wet compute
+run-name: Qualify X39 wet probe after type-check fix
+on:
+  push:
+    branches:
+      - agent-x/ios-helios-wet-apple-ci-x39-20261229
+permissions:
+  contents: read
+env:
+  REVIEWED_SOURCE: be4c2db39d574fa227c9a21867e291455ad006ef
+  REVIEWED_TREE: 2cee184efc742883e4a52b72273cea94a081d9a2
+jobs:
+  actual-apple-wet-metal-compute:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 'be4c2db39d574fa227c9a21867e291455ad006ef'
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Validate Apple SDK and original source resources; actual Metal compute only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$REVIEWED_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x38-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x38-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          q=native/ios/city-lab/package/advanced-preview-x33
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          bash native/ios/city-lab/frame/helios-wet-terrain-x38/verify-apple.sh "$RUNNER_TEMP/GeneratedPreviewAssets/CityComposedVisualAssetsV1" | tee "$RUNNER_TEMP/wet.log"
+          grep -F 'X38_APPLE_COMPUTE' "$RUNNER_TEMP/wet.log"
+          git diff --exit-code
