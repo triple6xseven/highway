@@ -1,0 +1,371 @@
+{
+  "base": "60f19a3af4cd176c6677045c095b4a65c8c8aff2",
+  "bundleID": "io.github.triple6xseven.highway.nativeprototype",
+  "canyonResources": [
+    {
+      "bytes": 244658,
+      "path": "core/Fixtures/Slice.json",
+      "sha256": "98062bbdb395bb7aa17fd1ab34e9753bbdbbc0c2d9355c230c9bd14921a50002"
+    },
+    {
+      "bytes": 245366,
+      "path": "core/Fixtures/ZxcSlice.json",
+      "sha256": "2837cea56363814d3c4a0988c2cc4f059e2c109c5ff3ce3561cc3963c631b467"
+    },
+    {
+      "bytes": 3613,
+      "path": "core/physics/math/V8-LICENSE.txt",
+      "sha256": "78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b"
+    },
+    {
+      "bytes": 1731222,
+      "path": "renderer/assets/Kaido.json",
+      "sha256": "ca53b234a52c78634b066b80653694552f524f0f34f1300954436f298a01bff0"
+    },
+    {
+      "bytes": 3034087,
+      "path": "renderer/assets/ZxcMobile.json",
+      "sha256": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca"
+    },
+    {
+      "bytes": 2891837,
+      "path": "renderer/assets/materials/ZxcMobile.materials.json",
+      "sha256": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd"
+    },
+    {
+      "bytes": 3563984,
+      "path": "renderer/scenery/CanyonScenery.bin",
+      "sha256": "d6fb8e7172e780795bb43165fc738319b932ce77a5fea9ffb0d94077856d7587"
+    },
+    {
+      "bytes": 41690,
+      "path": "renderer/scenery/CanyonScenery.json",
+      "sha256": "68c075f2c79731f528944e39305dd5719b9ad100c8354d50ff1b42f0c2aa5985"
+    },
+    {
+      "bytes": 4902740,
+      "path": "renderer/scenery/full/CanyonFullScenery.bin",
+      "sha256": "855827d88c2023507861e1e057604262b964932662d3e819b04f54cbe2e12177"
+    },
+    {
+      "bytes": 53883,
+      "path": "renderer/scenery/full/CanyonFullScenery.json",
+      "sha256": "bb9dc9caf2d1c0a3d2162087b43455f09cd311ce2a090f0949e74440127a5995"
+    }
+  ],
+  "canyonSwift": [
+    {
+      "bytes": 1518,
+      "path": "core/Playback.swift",
+      "sha256": "4a165d549220b5c295f368894ace8208782491e023d92852cd7119b6b95416a0"
+    },
+    {
+      "bytes": 7790,
+      "path": "core/SliceAsset.swift",
+      "sha256": "3f374d0d9ad537701967c48b84f0a34f30650401f24e7988cea45762c2d00e95"
+    },
+    {
+      "bytes": 7090,
+      "path": "core/physics/PassDrivetrain.swift",
+      "sha256": "4afa3f6d7b1f10dd46eb7c5c9bd479757c43d012b54f0834f7f50403e5edcd8d"
+    },
+    {
+      "bytes": 14269,
+      "path": "core/physics/StockPassData.generated.swift",
+      "sha256": "222f00ce563c2b73708804affa26a9dc26d58edd4612d8609e355f0c0dcbf344"
+    },
+    {
+      "bytes": 1006,
+      "path": "core/physics/TickClock.swift",
+      "sha256": "b3b651e7dbf2e33f969c437f042dde788adee09fb97043daefc50f75e506cb05"
+    },
+    {
+      "bytes": 6168,
+      "path": "core/physics/assists/PassAssistData.generated.swift",
+      "sha256": "380517786c05db3432414dbfc46e5181226c93d4deaf9a906fa42b7f8797faf3"
+    },
+    {
+      "bytes": 10828,
+      "path": "core/physics/assists/PassAssists.swift",
+      "sha256": "305401cd2def12045a3298e7318e2133abdaeca18404ae78791e90023f2e5a8d"
+    },
+    {
+      "bytes": 19082,
+      "path": "core/physics/frame/GroundedRideFrameAdapter.swift",
+      "sha256": "eff801f06497a28afb3f478711467e7c854ffff43daa342bd1edef5a578051be"
+    },
+    {
+      "bytes": 11648,
+      "path": "core/physics/integration/PassMotion.swift",
+      "sha256": "c13d6650213eab624154db749fe4cbe11062646169f03e1c3a94dd5d388a2ac7"
+    },
+    {
+      "bytes": 2671,
+      "path": "core/physics/integration/PassMotionData.generated.swift",
+      "sha256": "42d52cdc4a449f740f44c38b28cc9e5f13def2f41a419ed62cf7f3926e8c20dc"
+    },
+    {
+      "bytes": 9371,
+      "path": "core/physics/math/PassReferenceTrig.swift",
+      "sha256": "6dcb676db9cac21b497b3e5929494cf2660a8b9b4111bbe492fada37721ffd4a"
+    },
+    {
+      "bytes": 11121,
+      "path": "core/physics/rail/CanyonRailContact.swift",
+      "sha256": "12981dd1d1cc5cbacc0b940440496aeba8497a98803d4845f9d6829642f7e32f"
+    },
+    {
+      "bytes": 2636,
+      "path": "core/physics/rail/StockRailData.generated.swift",
+      "sha256": "9334552e53d3a3d73c978ee676c280e9a7960de7daffc6e8c7bb24a95ec843e5"
+    },
+    {
+      "bytes": 14528,
+      "path": "core/physics/ride/GroundedCanyonRide.swift",
+      "sha256": "a2f965f30d4994170ffd5b16b8c0068d3887cc5ef3a9d91036975ba257e91c6e"
+    },
+    {
+      "bytes": 1566,
+      "path": "core/physics/ride/GroundedZxcSportLab.swift",
+      "sha256": "f0ed081d6a87a2fda7cbdf699e303cb62aa84136fc2d8e1ac8f99336c1be32e2"
+    },
+    {
+      "bytes": 10144,
+      "path": "core/physics/route/CanyonPassRoute.swift",
+      "sha256": "36f0e5a92388e4ec29cafd1e8faf92c8054a601413d8b8556ca04baf32b9a717"
+    },
+    {
+      "bytes": 112631,
+      "path": "core/physics/route/CanyonRouteData.generated.swift",
+      "sha256": "3a08075048084a31d30d1faf3855b662faabb3b5dc08b7e500b4d4b6f334f038"
+    },
+    {
+      "bytes": 27986,
+      "path": "core/physics/session/GroundedPassSession.swift",
+      "sha256": "6c3f757dcf9b2d8a65f8e479a662e8d3f060ed08923395c32bd89332a0c502e5"
+    },
+    {
+      "bytes": 2319,
+      "path": "core/physics/session/PassSessionData.generated.swift",
+      "sha256": "70ffd9005dc7bb87a52c8e05c8702c1f8521de652ea9d2d905b807d571a727ea"
+    },
+    {
+      "bytes": 25615,
+      "path": "core/physics/suspension/PassSuspension.swift",
+      "sha256": "b5952a5ca0c3ab8405e22d1a6bcd8aa8deeee3904bdeb8371b87c6d727337679"
+    },
+    {
+      "bytes": 5658,
+      "path": "core/physics/suspension/PassSuspensionData.generated.swift",
+      "sha256": "d834b6961045dc7fb84fe689d857c49b51a945ff0a339a726cbb3a01acca9517"
+    },
+    {
+      "bytes": 12392,
+      "path": "core/physics/tires/PassTires.swift",
+      "sha256": "32638fb9aad913810ab97678cf71469d4e44c296ce67ed78b1b2b0ec8094035e"
+    },
+    {
+      "bytes": 9003,
+      "path": "core/physics/tires/StockPassTireData.generated.swift",
+      "sha256": "a6dc48b917243c2165497ab645843cdeeaba51c60de9028458ca3a4ba2a30064"
+    },
+    {
+      "bytes": 15723,
+      "path": "network/RelayProtocol.swift",
+      "sha256": "cf7dafe958c1130bc8ce9e4db969b3013030a65e156b54e577b6e0c1c89f6851"
+    },
+    {
+      "bytes": 84136,
+      "path": "platform/HighwayNativeApp.swift",
+      "sha256": "88c244101b66fedc9f5859fb31f0c8e69574d9166bac924adcc2bc51c6f45d96"
+    },
+    {
+      "bytes": 517,
+      "path": "platform/PlaybackGate.swift",
+      "sha256": "add8e199e26c24ab9db50a894a807415702e1fb8e14c61ca9a63ea47de58c7d7"
+    },
+    {
+      "bytes": 573,
+      "path": "platform/input/LandscapeArrowData.generated.swift",
+      "sha256": "ac3c0116b82967e8206c17dd1a4b5a85d6f739b7957e7c8daa1c6d6385b59352"
+    },
+    {
+      "bytes": 14341,
+      "path": "platform/input/LandscapeArrowInput.swift",
+      "sha256": "2e9bbecf630802ea298f08defcc89b2602738521feae7362cb89544bcfa2131f"
+    },
+    {
+      "bytes": 20234,
+      "path": "platform/input/binding/ZxcSportTouchBinding.swift",
+      "sha256": "1bcd523abddc2e19922e1c8d9b87412063a26449ca8fea51e75fb441345bd9d9"
+    },
+    {
+      "bytes": 12099,
+      "path": "platform/input/surface/ArrowSurfaceLayout.swift",
+      "sha256": "5b2afa9be8df7329bb012300f29caa1cdcc80dd900288396949482b12b3b33e6"
+    },
+    {
+      "bytes": 6631,
+      "path": "platform/input/surface/ArrowTouchDispatch.swift",
+      "sha256": "66fa0ebd65d341b5be6d9fe220db20b8762e6cd5b0b99e005c6120135e48f1ac"
+    },
+    {
+      "bytes": 23288,
+      "path": "platform/input/surface/NativeArrowTouchSurface.swift",
+      "sha256": "4cd5846acb89392fed157c2fcea25803a127c19af75afd6193716653caf10641"
+    },
+    {
+      "bytes": 29782,
+      "path": "platform/stage/NativeStageModeCoordinator.swift",
+      "sha256": "2ae3b40931a3eef2ee54ff1b78ca4de6c64af4af1d1fb6ca605b439ef04f850e"
+    },
+    {
+      "bytes": 21534,
+      "path": "platform/stage/diagnostics/NativePracticeDiagnostics.swift",
+      "sha256": "2f3e4c839167065c09ad307d5fb33b8a71e88ed7d20088dd2ee77dea6627416c"
+    },
+    {
+      "bytes": 16881,
+      "path": "renderer/MetalGeometry.swift",
+      "sha256": "de836e09d484beb9e0c1cd88e40593d9a924696f9055523963f9719c9c489818"
+    },
+    {
+      "bytes": 51118,
+      "path": "renderer/NativeRenderer.swift",
+      "sha256": "b31025a5b107fa98d4723c50728c8ddbfd13d9b68fead0a6591b15536d37b843"
+    },
+    {
+      "bytes": 17720,
+      "path": "renderer/NativeRendererMath.swift",
+      "sha256": "6801d50e61dd047cb3c16fbed484d477440f420099c5253dd92aba6fe1a6c987"
+    },
+    {
+      "bytes": 10948,
+      "path": "renderer/live/CanyonLiveCoverage.swift",
+      "sha256": "3b5d333f1f821d6fe0c9c81a59f73b7c85aadda8bbe48d55308a9d550ba2a85a"
+    },
+    {
+      "bytes": 14846,
+      "path": "renderer/live/GroundedFullSceneProjection.swift",
+      "sha256": "87ed5d2b5fb07e8d331c63247a058f2eeed8b8e807f9be2c90f586a5152f0a8d"
+    },
+    {
+      "bytes": 7392,
+      "path": "renderer/live/GroundedSceneProjection.swift",
+      "sha256": "f1e4a9e12ff6dc026abdafb5d3caf77dd4bc098365581968a9767fefede0156b"
+    },
+    {
+      "bytes": 16455,
+      "path": "renderer/live/vehicle/ZxcLiveVehicleMetal.swift",
+      "sha256": "a03b45ddd1a0f1ef68475a026c8bd1ae8c1e29afed4145b7441f824341ba5954"
+    },
+    {
+      "bytes": 9905,
+      "path": "renderer/materials/ZxcMaterialMetal.swift",
+      "sha256": "10fe3f1117f69a947026c41e27797595cfe0ca87cb4076b9d2a402037d7cde77"
+    },
+    {
+      "bytes": 16531,
+      "path": "renderer/materials/ZxcMaterialResource.swift",
+      "sha256": "ff7c4e89bf699f3f4f878b7ee304154752cce6e6bcb170a8fdc949783796796d"
+    },
+    {
+      "bytes": 6938,
+      "path": "renderer/scenery/CanyonScenery.swift",
+      "sha256": "6f973d3663f6b80370d18ba974e3cb7724bba76547b4492ebe1fd22798f733aa"
+    },
+    {
+      "bytes": 20267,
+      "path": "renderer/scenery/CanyonSceneryData.swift",
+      "sha256": "61b7b36d4a2e618ccea3bc03a085bf224c653e408510d6e0ade217846d05234e"
+    },
+    {
+      "bytes": 9516,
+      "path": "renderer/scenery/full/CanyonFullRibbon.swift",
+      "sha256": "3f612daf5f70fca12ab5b095b82908d716dfccfe3d532bb60600c1aeeffde3d7"
+    },
+    {
+      "bytes": 22000,
+      "path": "renderer/scenery/full/CanyonFullSceneryData.swift",
+      "sha256": "5c047a6c19c259dc28c5499d9a9ae8706a2bfa6ec8ec2a5d261d0b1b24f2107f"
+    },
+    {
+      "bytes": 7184,
+      "path": "renderer/scenery/full/CanyonFullSceneryMetal.swift",
+      "sha256": "9f2afa505dce5da90dbd747c22737a3633a840cbc7ca23290a6879e89ca93e06"
+    }
+  ],
+  "defaultMetalSources": [
+    {
+      "bytes": 6252,
+      "path": "renderer/NativeShaders.metal",
+      "sha256": "52de3744dcdf199fb519d5d65a841b478beb748961662de5fcf04519fb787ccf"
+    },
+    {
+      "bytes": 8192,
+      "path": "renderer/materials/ZxcMaterialShaders.metal",
+      "sha256": "067de9093b9f774a296d8b3549dd804fe7b3bfc6dcb8e19a1a3c143b85aeb659"
+    },
+    {
+      "bytes": 3177,
+      "path": "renderer/scenery/CanyonScenery.metal",
+      "sha256": "d876131cedb4ac8f4e6c7225fe8f75115f1bbef38c62a90b26f1e00062ca48d4"
+    }
+  ],
+  "generatedReplacementFiles": [
+    "CanyonModeStageController.swift",
+    "CityModeStageController.swift",
+    "preview-adapter/CityPracticeStageAdapter.swift",
+    "preview-adapter/CityPracticeFrameEvents.swift"
+  ],
+  "nativeModeSources": [
+    "NativeModeSwitchOwner.swift",
+    "UnifiedNativeModeApplication.swift"
+  ],
+  "publicationLedger": "ab2064378186649eb971eab2108f0a09ec764351",
+  "publicationMain": "c33cbf90101cc5722a88f1515840fb82e96a6df0",
+  "publishedPractice": "3ff52b7e027bfcaa8657253a044dd66acfb0e848",
+  "publishedPracticeIPA": "d114e15e59e4224e286e5a14e0f16a4100621d6ed9675a253878f0dba6a2e045",
+  "replaceOriginalEntryPoints": [
+    "platform/HighwayNativeApp.swift",
+    "city-lab/dev-app/CityDevApplication.swift"
+  ],
+  "requiredNativeFlags": [
+    "HIGHWAY_NATIVE_UNIFIED_X34",
+    "HIGHWAY_RESTRICTED_PRACTICE"
+  ],
+  "schema": 1,
+  "sharedWithOriginalCityTarget": [
+    "core/physics/PassDrivetrain.swift",
+    "core/physics/StockPassData.generated.swift",
+    "core/physics/TickClock.swift",
+    "core/physics/assists/PassAssistData.generated.swift",
+    "core/physics/assists/PassAssists.swift",
+    "core/physics/integration/PassMotion.swift",
+    "core/physics/integration/PassMotionData.generated.swift",
+    "core/physics/math/PassReferenceTrig.swift",
+    "core/physics/rail/CanyonRailContact.swift",
+    "core/physics/rail/StockRailData.generated.swift",
+    "core/physics/route/CanyonPassRoute.swift",
+    "core/physics/route/CanyonRouteData.generated.swift",
+    "core/physics/session/GroundedPassSession.swift",
+    "core/physics/session/PassSessionData.generated.swift",
+    "core/physics/suspension/PassSuspension.swift",
+    "core/physics/suspension/PassSuspensionData.generated.swift",
+    "core/physics/tires/PassTires.swift",
+    "core/physics/tires/StockPassTireData.generated.swift",
+    "platform/input/LandscapeArrowData.generated.swift",
+    "platform/input/LandscapeArrowInput.swift",
+    "platform/input/surface/ArrowSurfaceLayout.swift",
+    "platform/input/surface/ArrowTouchDispatch.swift",
+    "platform/input/surface/NativeArrowTouchSurface.swift",
+    "renderer/NativeRendererMath.swift",
+    "renderer/materials/ZxcMaterialMetal.swift",
+    "renderer/materials/ZxcMaterialResource.swift"
+  ],
+  "sourceStampKeys": [
+    "HighwayNativeSourceRevision",
+    "HighwaySourceRevision"
+  ],
+  "trackedCanyonProjectSHA256": "b6495fe765e44466a78fb1ac19ad26238af79a6327b403181f9b32dda616460d"
+}

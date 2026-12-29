@@ -1,0 +1,26 @@
+    func retireForUnifiedMode(completion:@escaping(NativeEditionRetirementResult)->Void) {
+        guard !closing,unifiedRetirement==nil else{completion(.blocked(retryable:false));return}
+        unifiedRetirement=completion
+        // Existing controller observes and retires matching actual adapter.
+        // Its release closure never runs on a missing or mismatched GPU
+        // drain receipt. A nil adapter has submitted no command at all.
+        retire{[weak self] in
+            guard let self,let done=self.unifiedRetirement,self.closing,self.link==nil,self.adapter==nil,self.retirementID==nil else{return}
+            self.unifiedRetirement=nil
+            done(.drained(.init(preparationSettled:true,callbacksRetired:true,inputRetired:true,submittedWorkDrained:true,ownedResourcesReleased:true)))
+        }
+        if adapter != nil && retirementID == nil {finishUnifiedBlocked()}
+    }
+    private func finishUnifiedBlocked(){guard closing,let done=unifiedRetirement else{return};unifiedRetirement=nil;done(.blocked(retryable:false))}
+    @objc private func returnToUnifiedModes(){
+        guard !closing,presentedViewController==nil else{return}
+        pauseForDiagnostics()
+        // Original City reports are memory-local. Do not copy or silently
+        // discard an opted-in capture on an unrelated Modes tap.
+        if (diagnostics.recording || diagnostics.hasReport) && !unifiedReportCopied {
+            let alert=UIAlertController(title:"Local City log",message:"Copy log before leaving if you want to keep this capture.",preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"Stay",style:.cancel))
+            alert.addAction(UIAlertAction(title:"Return without copying",style:.default){[weak self] _ in self?.onUnifiedReturn?()})
+            present(alert,animated:true)
+        }else{onUnifiedReturn?()}
+    }

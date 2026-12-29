@@ -1,0 +1,73 @@
+    // Outer app coordinator only. The existing Canyon reducer still owns
+    // Recorded ↔ Practice. No replacement is allowed while this old slot,
+    // actual callbacks, renderer, or process permit remain allocated.
+    func retireForUnifiedMode(retry:Bool,completion:@escaping (NativeEditionRetirementResult)->Void) {
+        guard unifiedRetirement==nil else{completion(.blocked(retryable:false));return}
+        unifiedRetirement=completion
+        if retry {
+            guard closing,coordinator.presentation.status == .cleanupBlocked else{unifiedRetirement=nil;completion(.blocked(retryable:false));return}
+            apply(coordinator.retryCleanup());finishUnifiedRetirementIfSettled()
+        }else {
+            guard !closing else{unifiedRetirement=nil;completion(.blocked(retryable:false));return}
+            unifiedNoCurrentResource=slot==nil && coordinator.outstandingResource==nil
+            close()
+        }
+    }
+    private func finishUnifiedRetirementIfSettled() {
+        guard let done=unifiedRetirement,closing else{return}
+        if coordinator.presentation.status == .cleanupBlocked {unifiedRetirement=nil;done(.blocked(retryable:true));return}
+        guard coordinator.isRetired,slot==nil,Self.allocationPermit==nil,
+              scheduledRun==nil,displayLink==nil,tickProxy==nil,hudTimer==nil,hudProxy==nil else{return}
+        let actual:NativeEditionDrainEvidence
+        if let e=unifiedDrainEvidence {
+            actual = .init(preparationSettled:e.preparationSettled,callbacksRetired:e.callbacksRetired,inputRetired:e.bindingRetired,submittedWorkDrained:e.submittedWorkDrained,ownedResourcesReleased:e.ownedResourcesReleased)
+        }else if unifiedNoCurrentResource {
+            // No current slot or generation existed before close; the
+            // checks above independently confirm no running resources.
+            actual = .init(preparationSettled:true,callbacksRetired:true,inputRetired:true,submittedWorkDrained:true,ownedResourcesReleased:true)
+        }else {unifiedRetirement=nil;done(.blocked(retryable:false));return}
+        unifiedRetirement=nil;done(.drained(actual))
+    }
+    @objc private func returnToUnifiedModes() {
+        guard !closing,presentedViewController==nil else{return}
+        onUnifiedReturn?()
+    }
+    private struct UnifiedPracticeArchive:Decodable {let schemaVersion:Int;let reports:[NativePracticeReport]}
+    private struct UnifiedPracticeCopy:Encodable {let schema=1;let edition="native";let mode="downhill";let version,build,exportSourceRevision:String;let reports:[NativePracticeReport]}
+    @objc private func copyUnifiedPracticeLog() {
+        guard !closing,!unifiedCopying,!diagnosticExporting,let build=unifiedBuild,let store=Self.diagnosticStore else{return}
+        synchronizeLifecycle()
+        switch coordinator.presentation.status {
+        case .practiceRunning,.recordedPlaying,.recordedWaiting: apply(coordinator.userPause())
+        default:break
+        }
+        if practiceDiagnostics != nil {finishDiagnostics()}
+        unifiedCopying=true
+        // The original typed local store serializes behind pending writes.
+        // A unique temporary path avoids interfering with existing export.
+        let file=FileManager.default.temporaryDirectory.appendingPathComponent("Highway-Mode-Copy-\(UUID().uuidString).json")
+        store.export(to:file){[weak self] success in
+            Task { @MainActor [weak self] in
+                defer{try? FileManager.default.removeItem(at:file)}
+                guard let self,!self.closing else{return}
+                defer{self.unifiedCopying=false}
+                let size=try? file.resourceValues(forKeys:[.fileSizeKey]).fileSize
+                guard success,let size,size>0,size<=2*NativePracticeLogStore.maxReportBytes+1024,
+                      let raw=try? Data(contentsOf:file),raw.count==size,let archive=try? JSONDecoder().decode(UnifiedPracticeArchive.self,from:raw),archive.schemaVersion==1,
+                      (1...2).contains(archive.reports.count),archive.reports.allSatisfy(\.valid) else{
+                    self.copyModeLog.setTitle("No log",for:.normal);return
+                }
+                // The old captured reports retain their original source
+                // revisions; current export provenance is separately named.
+                let envelope=UnifiedPracticeCopy(version:build.version,build:build.build,exportSourceRevision:build.sourceRevision,reports:archive.reports)
+                guard let bytes=try? JSONEncoder().encode(envelope),bytes.count<=2*NativePracticeLogStore.maxReportBytes+4096,let text=String(data:bytes,encoding:.utf8) else{self.copyModeLog.setTitle("Copy failed",for:.normal);return}
+                UIPasteboard.general.setItems([["public.utf8-plain-text":text]],options:[.localOnly:true])
+                self.copyModeLog.setTitle("Copied",for:.normal)
+                UIAccessibility.post(notification:.announcement,argument:"Native Downhill log copied")
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds:1_500_000_000)
+                    if let self,!self.closing {self.copyModeLog.setTitle("Copy log",for:.normal)}
+                }
+            }
+        }
+    }
