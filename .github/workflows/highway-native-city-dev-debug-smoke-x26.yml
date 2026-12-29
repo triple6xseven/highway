@@ -1,0 +1,397 @@
+# Separate unsigned developer preview only. Never copy to main or a shipping workflow.
+# Build the exact non-archiving City Dev target, not a qualified Practice release.
+name: Highway City Dev X26 Debug iPhoneOS launch and controls preview
+on:
+  push:
+    branches: [agent-x/ios-city-dev-debug-smoke-x26-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-dev-debug-smoke-x26-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '3765a507765953b0f8cd7efcaf3d6a22aa35d7a1'
+  REVIEWED_TREE: 'e4abdfab5769f712edafe38893791247683e4bef'
+  NATIVE_TREE: '32dcdd969aa11221b9cd024eee9f2fa4aa1b5961'
+  WORKFLOW_FILE: .github/workflows/highway-native-city-dev-debug-smoke-x26.yml
+  PRODUCER_SOURCE: 11a30ad0df598f514f76ef9c88a600dd213f9d55
+  PRODUCER_TREE: 2cfdbf396e9d5b730fba67c77c122867ed0bc11f
+  ADVANCED_OWNER_TREE: b8e7eb053a67ed9aa4498382dd00087d69a08eed
+  LAB: native/ios/city-lab/dev-app
+  ADVANCED: native/ios/city-lab/package/advanced-v1
+  GATE_SHA256: 'b57302d31cfb47ae034611b8bdea5615ea1599bc1639c883ea5d28a0a40895c0'
+  LICENSE_SHA256: '967eb2e5226159fb57966f5854ba55d710e80a234cadc965f29d8c2964af2be9'
+  V8_LICENSE_SHA256: '78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b'
+  V8_LICENSE_FILE: native/ios/core/physics/math/V8-LICENSE.txt
+  IPA_NAME: Highway-City-Dev-X26-3765a507-Debug-unsigned.ipa
+jobs:
+  canonical-physical:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-dev-debug-smoke-x26-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.PRODUCER_SOURCE }}
+          path: _city_producer
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal composed source and generate two canonical physical assets from separate exact owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+          test "$(sha256sum "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          (
+            cd _city_producer
+            test "$(git rev-parse HEAD)" = "$PRODUCER_SOURCE"
+            test "$(git rev-parse HEAD^{tree})" = "$PRODUCER_TREE"
+            test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+            test "$(node --version)" = v24.24.0
+            npm ci --ignore-scripts --no-audit --no-fund
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" prepare "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+            git diff --exit-code
+          )
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$RUNNER_TEMP/CityPracticeAdvancedAssetsV1"
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-dev-debug-smoke-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/CityPracticeAdvancedAssetsV1
+          if-no-files-found: error
+          retention-days: 1
+
+  unsigned-iphoneos-debug-smoke:
+    needs: canonical-physical
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            native/ios
+            src
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: city-dev-debug-smoke-physical-v1-${{ github.sha }}-${{ github.run_attempt }}
+          path: native/ios/city-lab/dev-app/Generated/CityPracticeAdvancedAssetsV1
+      - name: Seal exact source and actual Apple toolchain; verify separate visual and physical assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_FILE")"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git rev-parse HEAD:"$ADVANCED")" = "$ADVANCED_OWNER_TREE"
+          test "$(shasum -a 256 "$LAB/tests/verify-apple-build.sh" | cut -d' ' -f1)" = "$GATE_SHA256"
+          test "$(shasum -a 256 LICENSE | cut -d' ' -f1)" = "$LICENSE_SHA256"
+          test "$(shasum -a 256 "$V8_LICENSE_FILE" | cut -d' ' -f1)" = "$V8_LICENSE_SHA256"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = x86_64
+          sw_vers
+          [[ "$(sw_vers -productVersion)" == 26.* ]]
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          test "$(xcodebuild -version)" = "$(printf 'Xcode 26.6\nBuild version 17F113')"
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          sdk_build=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          test "$sdk" = 26.5
+          [[ "$sdk_build" =~ ^[0-9][0-9][A-Z][0-9]+[a-z]?$ ]]
+          printf 'DEVICE_SDK=%s\nDEVICE_SDK_BUILD=%s\n' "$sdk" "$sdk_build" >> "$GITHUB_ENV"
+          printf 'SWIFTC=%s\nSWIFT=%s\n' "$(xcrun --find swiftc)" "$(xcrun --find swift)" >> "$GITHUB_ENV"
+          test "$(node --version)" = v24.24.0
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 "$ADVANCED/prepare_advanced_city_assets.py" verify "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          python3 native/ios/city-lab/package/prepare_city_assets.py prepare "$LAB/Generated/CityPracticeAssets"
+          python3 "$LAB/tests/verify-target.py" --assets "$LAB/Generated/CityPracticeAssets" --advanced-assets "$LAB/Generated/CityPracticeAdvancedAssetsV1"
+          bash "$LAB/tests/verify-hud.sh"
+          bash "$LAB/tests/verify-evidence.sh"
+          python3 "$LAB/tests/verify-presentation-sdk-contract.py"
+          git diff --exit-code
+      - name: Build Debug ARM64 iPhoneOS app for launch and controls (not performance)
+        shell: bash
+        run: |
+          set -euo pipefail
+          derived="$RUNNER_TEMP/city-dev-debug-smoke-build"
+          test ! -e "$derived" && test ! -L "$derived"
+          args=(-project "$LAB/HighwayCityDev.xcodeproj" -scheme HighwayCityDev -configuration Debug
+                -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$derived"
+                ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO)
+          # Build the actual monolithic Debug executable, not an Xcode preview stub.
+          # Never remove a debug dylib after linking: indirect/extra code fails the product allowlist.
+          xcodebuild "${args[@]}" -showBuildSettings -json > "$RUNNER_TEMP/city-dev-debug-smoke-settings.json"
+          python3 - "$RUNNER_TEMP/city-dev-debug-smoke-settings.json" "$derived" <<'PYSETTINGS'
+          import json, os, sys
+          from pathlib import Path
+          rows=json.loads(Path(sys.argv[1]).read_bytes())
+          if len(rows)!=1 or rows[0].get("target")!="HighwayCityDev": raise ValueError("Not exactly the City Dev app target")
+          actual=rows[0]["buildSettings"]
+          expected={"CONFIGURATION":"Debug", "SWIFT_OPTIMIZATION_LEVEL":"-Onone", "ARCHS":"arm64", "ENABLE_DEBUG_DYLIB":"NO",
+                    "CODE_SIGNING_ALLOWED":"NO", "SKIP_INSTALL":"YES", "ENABLE_USER_SCRIPT_SANDBOXING":"YES",
+                    "IPHONEOS_DEPLOYMENT_TARGET":"16.0", "PLATFORM_NAME":"iphoneos", "SDK_NAME":"iphoneos"+os.environ["DEVICE_SDK"],
+                    "MACH_O_TYPE":"mh_execute", "FULL_PRODUCT_NAME":"HighwayCityDev.app",
+                    "PRODUCT_BUNDLE_IDENTIFIER":"io.github.triple6xseven.highway.city-dev-lab"}
+          for key,value in expected.items():
+              if actual.get(key)!=value: raise ValueError(f"Unexpected effective build setting {key}: {actual.get(key)!r}")
+          if Path(actual["TARGET_BUILD_DIR"]).resolve()!=Path(sys.argv[2],"Build/Products/Debug-iphoneos").resolve():
+              raise ValueError("Unexpected actual device product directory")
+          print("CITY_DEV_DEBUG_SETTINGS_VERIFIED -Onone; no debug dylib; sandbox and SKIP_INSTALL preserved")
+          PYSETTINGS
+          xcodebuild "${args[@]}" build 2>&1 | tee "$RUNNER_TEMP/city-dev-debug-smoke-build.log"
+          app="$derived/Build/Products/Debug-iphoneos/HighwayCityDev.app"
+          test -d "$app" && test ! -L "$app"
+          python3 "$LAB/tests/verify-target.py" --built-app "$app"
+          exe="$app/HighwayCityDev"
+          test -f "$exe" && test -x "$exe" && test ! -L "$exe"
+          test "$(xcrun lipo -archs "$exe")" = arm64
+          xcrun vtool -show-build "$exe" | tee "$RUNNER_TEMP/city-dev-debug-smoke-vtool.txt"
+          # Detect any actual embedded code signature; never strip one or weaken the build.
+          if codesign -d --verbose=4 "$exe" > "$RUNNER_TEMP/city-dev-debug-smoke-signature.txt" 2>&1; then
+            echo 'Unexpected signature: refusing unsigned smoke package' >&2; exit 1
+          fi
+          cat "$RUNNER_TEMP/city-dev-debug-smoke-signature.txt"
+          grep -F 'code object is not signed at all' "$RUNNER_TEMP/city-dev-debug-smoke-signature.txt"
+          git diff --exit-code
+      - name: Verify and package only the separate unsigned City Dev app and exact notice
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/city-dev-debug-smoke-build/Build/Products/Debug-iphoneos/HighwayCityDev.app"
+          stage="$RUNNER_TEMP/city-dev-debug-smoke-payload"
+          out="$RUNNER_TEMP/city-dev-debug-smoke-artifact"
+          script="$RUNNER_TEMP/city-dev-debug-smoke-package.py"
+          cat > "$script" <<'PYPACKAGE'
+          import hashlib, json, os, plistlib, re, shutil, stat, struct, sys, zipfile
+          from pathlib import Path
+
+          ROOT = "Payload/HighwayCityDev.app"
+          BUNDLE = "io.github.triple6xseven.highway.city-dev-lab"
+          EXE = "HighwayCityDev"
+          NOTICE = "V8-LICENSE.txt"
+          SOURCE_FILES = {"ZxcMobile.json":"3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca",
+                          "ZxcMobile.materials.json":"26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd"}
+          def need(ok, message):
+              if not ok: raise ValueError(message)
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          def posix_version(v): return tuple(int(x) for x in v.split(".")) + (0,)*(3-len(v.split(".")))
+          def version_word(v): return (v>>16, (v>>8)&255, v&255)
+          def absent(p): return not p.exists() and not p.is_symlink()
+          def inventory(root):
+              need(root.is_dir() and not root.is_symlink(), "Wrong bundle root")
+              files, dirs, seen = {}, set(), set()
+              for p in sorted(root.rglob("*")):
+                  rel = p.relative_to(root).as_posix()
+                  need(all(re.fullmatch(r"[A-Za-z0-9_.@~-]+", x) and x not in (".","..") for x in rel.split("/")), "Unsafe bundle path: "+rel)
+                  need(rel.casefold() not in seen, "Duplicate case-folded path: "+rel); seen.add(rel.casefold())
+                  mode=p.lstat().st_mode
+                  if stat.S_ISDIR(mode): dirs.add(rel); continue
+                  need(stat.S_ISREG(mode), "Unexpected symlink or special file: "+rel)
+                  data=p.read_bytes()
+                  need(data, "Empty bundle leaf: "+rel)
+                  files[rel]={"bytes":len(data),"sha256":sha(data)}
+              parents={str(Path(f).parent.as_posix()) for f in files if "/" in f}
+              wanted={q.as_posix() for d in parents for q in (Path(d),*Path(d).parents) if q.as_posix()!="."}
+              need(dirs==wanted,"Unexpected empty or missing bundle directories")
+              return files
+          def validate_macho(data, sdk):
+              need(len(data)>=32,"Truncated Mach-O")
+              magic,cpu,subtype,kind,ncmds,sizeofcmds,flags,reserved=struct.unpack_from("<8I",data)
+              need((magic,cpu,subtype&0xffffff,kind)==(0xfeedfacf,0x0100000c,0,2),"Not thin little-endian ARM64 iPhoneOS executable")
+              end=32+sizeofcmds
+              need(0<ncmds<=1024 and end<=len(data),"Invalid Mach-O command extent")
+              cursor=32; versions=[]
+              for _ in range(ncmds):
+                  need(cursor+8<=end,"Truncated Mach-O command")
+                  cmd,size=struct.unpack_from("<2I",data,cursor)
+                  need(size>=8 and size%8==0 and cursor+size<=end,"Malformed Mach-O command")
+                  need(cmd!=0x1d,"Embedded Mach-O signature")
+                  if cmd==0x32:
+                      need(size>=24,"Truncated build version")
+                      platform,minos,built_sdk,ntools=struct.unpack_from("<4I",data,cursor+8)
+                      need(size==24+8*ntools,"Malformed build version")
+                      versions.append((platform,version_word(minos),version_word(built_sdk)))
+                  if cmd==0x2c:
+                      need(size==24 and struct.unpack_from("<I",data,cursor+16)[0]==0,"Encrypted or malformed executable")
+                  cursor+=size
+              need(cursor==end and versions==[(2,(16,0,0),posix_version(sdk))],"Not exact device platform/minimum OS/SDK Mach-O")
+          def validate_vtool(raw,sdk):
+              rows={key:re.findall(r"^\s*"+key+r"\s+(\S+)\s*$",raw,re.M) for key in ("platform","minos","sdk")}
+              need(len(rows["platform"])==len(rows["minos"])==len(rows["sdk"])==1 and rows["platform"][0].upper()=="IOS"
+                   and posix_version(rows["minos"][0])==(16,0,0) and posix_version(rows["sdk"][0])==posix_version(sdk),"Wrong actual vtool device build version")
+          def validate_bundle(root, original, packages, sdk, sdk_build, notice_hash=None):
+              files=inventory(root)
+              info=plistlib.loads((root/"Info.plist").read_bytes())
+              expected={"CFBundleIdentifier":BUNDLE,"CFBundleExecutable":EXE,"CFBundlePackageType":"APPL",
+                        "CFBundleDisplayName":"City Dev Lab","CFBundleShortVersionString":"0.1","CFBundleVersion":"1",
+                        "MinimumOSVersion":"16.0","CFBundleSupportedPlatforms":["iPhoneOS"],"UIDeviceFamily":[1],
+                        "DTPlatformName":"iphoneos","DTSDKName":"iphoneos"+sdk,"DTSDKBuild":sdk_build,"DTXcodeBuild":"17F113",
+                        "UISupportedInterfaceOrientations":["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]}
+              for key,want in expected.items(): need(info.get(key)==want,"Wrong actual product metadata "+key)
+              primary=info["CFBundleIcons"]["CFBundlePrimaryIcon"]
+              need(primary.get("CFBundleIconName")=="AppIcon" and primary.get("CFBundleIconFiles"),"Missing canonical compiled icon")
+              bases=primary["CFBundleIconFiles"]
+              need(all(isinstance(x,str) and re.fullmatch(r"AppIcon(?:[0-9]+x[0-9]+)?",x) for x in bases),"Unexpected compiled icon base")
+              mandatory={EXE,"Info.plist","Assets.car","default.metallib",*SOURCE_FILES,*packages}
+              if notice_hash is not None: mandatory.add(NOTICE)
+              need(mandatory.issubset(files),"Missing exact bundle leaf")
+              for rel in set(files)-mandatory:
+                  if rel=="PkgInfo":
+                      need((root/rel).read_bytes()==b"APPL????","Wrong PkgInfo")
+                      continue
+                  need("/" not in rel and any(re.fullmatch(re.escape(b)+r"(?:@[23]x)?(?:~iphone)?\.png",rel) for b in bases),"Unexpected bundle leaf: "+rel)
+                  need((root/rel).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),"Invalid compiled icon PNG")
+              need(files["Assets.car"]["bytes"]>64 and files["default.metallib"]["bytes"]>64,"Empty compiled assets/shaders")
+              need(os.access(root/EXE,os.X_OK),"Executable permission absent")
+              validate_macho((root/EXE).read_bytes(),sdk)
+              for rel,digest in SOURCE_FILES.items(): need(files[rel]["sha256"]==digest,"Wrong exact vehicle asset "+rel)
+              for rel,expected_leaf in packages.items(): need(files[rel]==expected_leaf,"Wrong sealed package leaf "+rel)
+              if original is not None:
+                  need(files=={**original,NOTICE:{"bytes":(root/NOTICE).stat().st_size,"sha256":notice_hash}},"Stage differs from actual build beyond exact notice")
+              return files
+          def packages_from_source():
+              paths=[Path("native/ios/city-lab/package/CityPracticeAssets.json"),
+                     Path("native/ios/city-lab/package/advanced-v1/CityPracticeAdvancedAssetsV1.json")]
+              manifest={}; receipts=[]
+              for path,root,count,payload in zip(paths,("CityPracticeAssets","CityPracticeAdvancedAssetsV1"),(14,2),(5719139,194584)):
+                  raw=path.read_bytes();data=json.loads(raw);rows=data["files"]
+                  need(data["rootName"]==root and len(rows)==len({r["path"] for r in rows})==count,
+                       "Wrong sealed source manifest membership")
+                  need(data["payloadBytes"]==sum(r["bytes"] for r in rows)==payload,"Wrong sealed source manifest size")
+                  for r in rows: manifest[root+"/"+r["path"]]={"bytes":r["bytes"],"sha256":r["sha256"]}
+                  receipts.append({"path":path.as_posix(),"sha256":sha(raw),"root":root,"files":count,"payloadBytes":payload})
+              return manifest,receipts
+          def expected_zip(files):
+              tree={"Payload/":None,ROOT+"/":None}
+              for rel,leaf in files.items():
+                  for parent in Path(rel).parents:
+                      if parent.as_posix()!=".": tree[ROOT+"/"+parent.as_posix()+"/"]=None
+                  tree[ROOT+"/"+rel]=leaf
+              return tree
+          def zip_mode(name,leaf): return ((stat.S_IFDIR|0o755) if leaf is None else stat.S_IFREG|(0o755 if name==ROOT+"/"+EXE else 0o644))
+          def write_zip(path,staged,files):
+              tree=expected_zip(files)
+              with zipfile.ZipFile(path,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9,allowZip64=False) as z:
+                  for name,leaf in sorted(tree.items()):
+                      info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0));info.create_system=3
+                      info.external_attr=(zip_mode(name,leaf)<<16)|(0x10 if leaf is None else 0)
+                      data=b"" if leaf is None else (staged/name.removeprefix(ROOT+"/")).read_bytes()
+                      need(leaf is None or {"bytes":len(data),"sha256":sha(data)}==leaf,"Staged leaf changed while packaging")
+                      z.writestr(info,data,compress_type=zipfile.ZIP_STORED if leaf is None else zipfile.ZIP_DEFLATED,compresslevel=9)
+          def verify_zip(path,files):
+              tree=expected_zip(files)
+              with zipfile.ZipFile(path) as z:
+                  need(z.namelist()==sorted(tree) and z.testzip() is None and not z.comment,"Wrong deterministic IPA membership/order/CRC")
+                  for info in z.infolist():
+                      leaf=tree[info.filename];data=z.read(info)
+                      need(info.date_time==(1980,1,1,0,0,0) and info.create_system==3 and info.external_attr>>16==zip_mode(info.filename,leaf)
+                           and info.is_dir()==(leaf is None) and not info.extra and not info.comment and not info.flag_bits&1,"Wrong IPA metadata")
+                      need((not data and leaf is None) or (leaf is not None and {"bytes":len(data),"sha256":sha(data)}==leaf),"IPA leaf digest mismatch")
+          def prepare(app,stage):
+              sdk=os.environ["DEVICE_SDK"];sdk_build=os.environ["DEVICE_SDK_BUILD"]
+              packages,_=packages_from_source()
+              original=validate_bundle(app,None,packages,sdk,sdk_build)
+              # Strictly no signing/provisioning/web/media/unknown paths through the exact allowlist.
+              # Original product may not already include our packaging-only addition.
+              need(NOTICE not in original and absent(stage),"Refusing stale staging or unexpected notice")
+              notice=Path(os.environ["V8_LICENSE_FILE"]).read_bytes()
+              need(sha(notice)==os.environ["V8_LICENSE_SHA256"],"Wrong exact V8 notice")
+              staged=stage/ROOT
+              shutil.copytree(app,staged,symlinks=False)
+              with (staged/NOTICE).open("xb") as f: f.write(notice)
+              validate_bundle(staged,original,packages,sdk,sdk_build,sha(notice))
+              need(inventory(app)==original,"Original build changed during staging")
+              return staged
+          def package(app,stage,out,vtool):
+              sdk=os.environ["DEVICE_SDK"];sdk_build=os.environ["DEVICE_SDK_BUILD"]
+              validate_vtool(vtool.read_text(),sdk)
+              packages,receipts=packages_from_source()
+              original=validate_bundle(app,None,packages,sdk,sdk_build)
+              staged=stage/ROOT; notice=Path(os.environ["V8_LICENSE_FILE"]).read_bytes();license_data=Path("LICENSE").read_bytes()
+              need(sha(notice)==os.environ["V8_LICENSE_SHA256"] and sha(license_data)==os.environ["LICENSE_SHA256"],"Wrong source distribution notices")
+              files=validate_bundle(staged,original,packages,sdk,sdk_build,sha(notice))
+              need(absent(out),"Refusing stale artifact directory");out.mkdir()
+              ipa=out/os.environ["IPA_NAME"];write_zip(ipa,staged,files);verify_zip(ipa,files)
+              need(inventory(app)==original and inventory(staged)==files,"Actual product changed while producing IPA")
+              (out/NOTICE).write_bytes(notice);(out/"LICENSE").write_bytes(license_data)
+              ipa_bytes=ipa.read_bytes()
+              manifest={"schema":1,"kind":"unsigned-city-dev-debug-device-preview", "app":"HighwayCityDev.app",
+                        "bundleIdentifier":BUNDLE,"version":"0.1","build":"1","platform":"iPhoneOS","architecture":"arm64","minOS":"16.0",
+                        "configuration":"Debug","SwiftOptimizationLevel":"-Onone","debugDylibEnabled":False,"suitableForPerformanceMeasurement":False,"xcode":"26.6","xcodeBuild":"17F113","sdkVersion":sdk,"sdkBuild":sdk_build,
+                        "repository":os.environ["GITHUB_REPOSITORY"],"reviewedSource":os.environ["REVIEWED_SOURCE"],"reviewedTree":os.environ["REVIEWED_TREE"],
+                        "nativeTree":os.environ["NATIVE_TREE"],"workflowRevision":os.environ["GITHUB_SHA"],"workflowTree":os.environ["WORKFLOW_TREE"],
+                        "runId":os.environ["GITHUB_RUN_ID"],"runAttempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                        "canonicalPhysicalProducer":os.environ["PRODUCER_SOURCE"],"canonicalPhysicalProducerTree":os.environ["PRODUCER_TREE"],
+                        "packages":receipts,"defaultLane":"legacy four-tile platform physics; advanced physical resources present but inactive",
+                        "signed":False,"provisioned":False,"archived":False,"runtimeTested":False,"qualifiedPracticeRelease":False,
+                        "displayReceiptVerified":False,"physicalDeviceTested":False,"delivery":"Separate Debug hardware preview for launch, road and controls only. Sign locally before installation. Not for FPS, profiling, or release use; not the latest Practice release, website, or a full-game port.",
+                        "stagedOnlyAddition":{"path":NOTICE,"source":os.environ["V8_LICENSE_FILE"],"sha256":sha(notice),"bytes":len(notice)},
+                        "licenseSidecars":{"LICENSE":{"source":"LICENSE","sha256":sha(license_data)},NOTICE:{"source":os.environ["V8_LICENSE_FILE"],"sha256":sha(notice)}},
+                        "ipa":{"name":ipa.name,"bytes":len(ipa_bytes),"sha256":sha(ipa_bytes)},"originalBuildFiles":original,"payloadFiles":files}
+              (out/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+              paths=sorted(out.iterdir());need({p.name for p in paths}=={ipa.name,"manifest.json",NOTICE,"LICENSE"},"Unexpected artifact leaves")
+              (out/"SHA256.txt").write_text("".join(sha(p.read_bytes())+"  "+p.name+"\n" for p in paths),encoding="ascii")
+              print("CITY_DEV_UNSIGNED_DEBUG_DEVICE_IPA_VERIFIED",ipa.name,len(ipa_bytes),sha(ipa_bytes))
+          if __name__=="__main__":
+              if len(sys.argv)==4 and sys.argv[1]=="prepare": prepare(*map(Path,sys.argv[2:]))
+              elif len(sys.argv)==6 and sys.argv[1]=="package": package(*map(Path,sys.argv[2:]))
+              else: raise SystemExit("Wrong packaging operation")
+          PYPACKAGE
+          python3 "$script" prepare "$app" "$stage"
+          python3 "$LAB/tests/verify-target.py" --built-app "$stage/Payload/HighwayCityDev.app"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          git diff --exit-code
+          export WORKFLOW_TREE="$(git rev-parse HEAD^{tree})"
+          python3 "$script" package "$app" "$stage" "$out" "$RUNNER_TEMP/city-dev-debug-smoke-vtool.txt"
+          ( cd "$out" && shasum -a 256 -c SHA256.txt )
+          git diff --exit-code
+          echo 'Unsigned separate X26 City Dev Debug -Onone preview for launch, road and controls only. Not a performance benchmark, handset test, full-game or Practice release.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-dev-debug-smoke-x26-unsigned-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-dev-debug-smoke-artifact
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
