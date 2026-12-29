@@ -1,0 +1,85 @@
+name: Ashley Solo complete source graph and native compile
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/launch/**'
+      - 'native/ios/solo/events/**'
+      - 'native/ios/solo/highway/**'
+      - 'native/ios/solo/records/**'
+      - 'native/ios/solo/vehicle-audio/**'
+      - 'native/ios/solo/integration/**'
+      - '.github/workflows/highway-ashley-solo-complete.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-solo-complete-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  original-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Real Swift and original independent Solo gameplay sources
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          swiftc --version
+          S=native/ios/solo
+          bash "$S/settings/verify.sh"
+          bash "$S/launch/verify.sh" --host
+          bash "$S/events/verify.sh" --host
+          bash "$S/records/tests/verify.sh"
+          bash "$S/vehicle-audio/verify.sh" --host
+          bash "$S/highway/verify.sh" "$RUNNER_TEMP/solo-highway-scenery"
+      - name: Whole optimized native Solo value graph on host (not iPhoneOS)
+        run: |
+          python3 native/ios/solo/integration/compile-host.py "$RUNNER_TEMP/solo-host.o"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-solo-original-highway-scenery
+          path: ${{ runner.temp }}/solo-highway-scenery
+          if-no-files-found: error
+  apple-compile:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact X44 source plus all Solo modules, actual optimized iPhoneOS object
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          owner="$RUNNER_TEMP/agent-x44"
+          graph="$RUNNER_TEMP/x44-combined"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          Q=native/ios/appearance/integration/x39
+          S=native/ios/solo/integration
+          PYTHONDONTWRITEBYTECODE=1 python3 -B "$Q/prepare-combined.py" "$owner" "$graph"
+          python3 -B "$S/verify-graph-negative.py" "$owner" "$graph" "$S/solo-sources.json"
+          python3 -B "$S/compile-solo-graph.py" "$owner" "$graph" "$S/solo-sources.json" "$RUNNER_TEMP/solo-compiled" --apple
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-solo-compiled-iphoneos-candidate
+          path: ${{ runner.temp }}/solo-compiled
+          if-no-files-found: error
+      - name: Actual Apple AVFoundation offline render and scope stop
+        run: bash native/ios/solo/vehicle-audio/verify.sh --apple
