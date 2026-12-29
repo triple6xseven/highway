@@ -39,8 +39,17 @@ enum RoadAudio {
 
     static func targets(_ p: VehicleSoundInput,rain:Double,water:Double)->RoadSoundTargets {
         let speed=min(1,p.v/81),nitro=audioUnit(p.nitro),rainLevel=audioUnit(rain)*(1-0.82*audioUnit(water))
-        let slip=p.slip.map{ min(1.65,(2.9*abs($0)+0.48*p.handbrake)*min(1,p.v/17)) }
-        ?? (p.airborne ? 0 : p.steer*p.steer*speed+p.brake)
+        // Keep the numeric grouping of the original road law. Explicit
+        // Double intermediates avoid SDK-wide overload search in Apple Swift.
+        let slip: Double
+        if let observedSlip = p.slip {
+            let weightedSlip: Double = 2.9 * abs(observedSlip)
+            let weightedBrake: Double = 0.48 * p.handbrake
+            let speedFactor: Double = min(1.0, p.v / 17.0)
+            slip = min(1.65, (weightedSlip + weightedBrake) * speedFactor)
+        } else {
+            slip = p.airborne ? 0.0 : p.steer * p.steer * speed + p.brake
+        }
         let contact=grounded(p),tyre=contact ? max(slip,abs(burnout(p))) : 0
         let pitch=1250+(p.slip != nil ? 780 : 500)*tyre,vol=0.095*tyre
         let gravel=contact ? trail(p,pitch:pitch,volume:vol):(pitch,vol)
