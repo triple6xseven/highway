@@ -1,0 +1,105 @@
+    private func configureDiagnostics() {
+        recordLog.setTitle("Record",for:.normal);copyLog.setTitle("Copy log",for:.normal)
+        recordLog.accessibilityIdentifier="city.dev.recordLog";copyLog.accessibilityIdentifier="city.dev.copyLog"
+        recordLog.accessibilityLabel="Record native City diagnostics"
+        copyLog.accessibilityLabel="Copy native City log"
+        copyLog.accessibilityHint="Copies a local report; pauses driving first."
+        recordLog.addTarget(self,action:#selector(toggleDiagnosticsRecording),for:.touchUpInside)
+        copyLog.addTarget(self,action:#selector(copyDiagnosticsLog),for:.touchUpInside)
+    }
+    private func currentPerformance()->CityX33PreviewMetrics.Summary {
+        metrics.summary(at:CACurrentMediaTime(),requireFresh:false)
+    }
+    private func pauseForDiagnostics() {
+        if adapter?.activeRun != nil {stopClock();adapter?.pause()}
+    }
+    @objc private func toggleDiagnosticsRecording() {
+        guard !closing,presentedViewController==nil else{return}
+        let performance=currentPerformance()
+        pauseForDiagnostics()
+        copyLog.setTitle("Copy log",for:.normal)
+        if diagnostics.recording {diagnostics.stop(performance:performance)}
+        else {diagnostics.start(sourceRevision:build.sourceRevision,version:build.version,build:build.build)}
+        renderedStatus();refreshDiagnosticHUD()
+    }
+    @objc private func copyDiagnosticsLog() {
+        guard !closing,presentedViewController==nil else{return}
+        let performance=currentPerformance()
+        pauseForDiagnostics()
+        do {
+            if diagnostics.recording {diagnostics.stop(performance:performance)}
+            let data:Data
+            if diagnostics.hasReport {data=try diagnostics.export()}else{data=try diagnostics.immediateReport(build:build,performance:performance)}
+            try CityX33PreviewDiagnosticUI.copy(data)
+            copyLog.setTitle("Copied",for:.normal)
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds:1_500_000_000)
+                if let self,!self.closing,self.copyLog.title(for:.normal)=="Copied" {self.copyLog.setTitle("Copy log",for:.normal)}
+            }
+        }catch {
+            copyLog.setTitle("Copy failed",for:.normal)
+        }
+        renderedStatus();refreshDiagnosticHUD()
+    }
+    private func refreshDiagnosticHUD() {
+        let running=adapter?.activeRun != nil
+        let live=metrics.summary(at:CACurrentMediaTime(),requireFresh:true)
+        func number(_ value:Double?)->String {value.map{String(format:"%.1f",$0)} ?? "—"}
+        let fps=running ? number(live.presentedFPS):"—"
+        let cpu=running ? number(live.cpuWorldMilliseconds):"—"
+        let gpu=running ? number(live.gpuCommandMilliseconds):"—"
+        let status:String
+        if let adapter {
+            switch adapter.readout.phase {
+            case .running:status="Run"
+            case .paused(.materialUnavailable):status="Material"
+            case .paused(.interruptedGap):status="Gap"
+            case .paused(.focusLost):status="Focus"
+            case .paused(.invalidInput):status="Input"
+            case .paused:status="Pause"
+            case .refused:status="Limit"
+            case .retired:status="Retired"
+            }
+        } else {status="No scene"}
+        let log=diagnostics.recording ? (diagnostics.isAtLimit ? " FULL":" REC"):""
+        let message=build.hud+"\nFPS "+fps+" · GPU "+gpu+"ms\nCPU "+cpu+"ms · "+status+log
+        if label.text != message {label.text=message}
+        label.accessibilityLabel="Native City "+build.hud+"; matched presented FPS "+fps+"; world CPU "+cpu+" milliseconds; GPU command "+gpu+" milliseconds; "+status
+        label.accessibilityValue=diagnostics.statusSummary
+        let recordTitle=diagnostics.recording ? "Stop":"Record"
+        if recordLog.title(for:.normal) != recordTitle {recordLog.setTitle(recordTitle,for:.normal)}
+        recordLog.isEnabled = !closing;copyLog.isEnabled = !closing
+    }
+    private func diagnosticPhase(_ phase:CityStagePhase)->CityX33PreviewDiagnostics.Phase {
+        switch phase {
+        case .running:return .running
+        case .retired:return .retired
+        case .paused(.initial):return .pausedInitial
+        case .paused(.user):return .pausedUser
+        case .paused(.focusLost):return .pausedFocus
+        case .paused(.interruptedGap):return .pausedGap
+        case .paused(.invalidInput):return .pausedInvalidInput
+        case .paused(.materialUnavailable):return .pausedMaterial
+        case .paused(.recovered):return .pausedRecovered
+        case .refused(.street):return .refusedStreet
+        case .refused(.wall),.refused(.wallCollider),.refused(.wallRounded),.refused(.wallMultiple),.refused(.wallTip),.refused(.wallProjection),.refused(.wallGeometry):return .refusedWall
+        case .refused(.ridge):return .refusedRidge
+        case .refused(.flight):return .refusedFlight
+        case .refused(.lineLock):return .refusedLine
+        case .refused(.unavailableTile):return .refusedTile
+        case .refused(.invalidNativeState):return .refusedState
+        }
+    }
+    private func diagnosticIssue(_ issue:CityPracticeStageAdapter.Issue)->CityX33PreviewDiagnostics.Issue {
+        switch issue {
+        case .invalidAttachment:return .invalidAttachment
+        case .layoutUnavailable:return .layoutUnavailable
+        case .metalUnavailable:return .metalUnavailable
+        case .materialUnavailable:return .materialUnavailable
+        case .stageUnavailable:return .stageUnavailable
+        case .drawableUnavailable:return .drawableUnavailable
+        case .gpuFailed:return .gpuFailed
+        case .invalidReceipt:return .invalidReceipt
+        case .cleanupBlocked:return .cleanupBlocked
+        }
+    }
