@@ -1,0 +1,39 @@
+name: Ashley original fleet body accessories
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/pipeline/fleet/accessories/**'
+      - '.github/workflows/highway-ashley-fleet-accessories.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-fleet-accessories-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  apple-accessories:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact stock input, original combined geometry and actual Apple Metal access
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          # Regenerate stock artifact bytes from the same pinned source; the
+          # access/manifest oracle revalidates the input rather than repeating
+          # all previous stock source and host GPU gates.
+          node native/ios/appearance/pipeline/fleet/bake-fleet.mjs "$RUNNER_TEMP/accessory-stock"
+          bash native/ios/appearance/pipeline/fleet/accessories/verify.sh "$RUNNER_TEMP/fleet-accessories" "$RUNNER_TEMP/accessory-stock" --metal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-original-fleet-accessories-33
+          path: ${{ runner.temp }}/fleet-accessories
+          if-no-files-found: error

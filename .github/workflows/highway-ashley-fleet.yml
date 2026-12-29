@@ -5,7 +5,7 @@ on:
     paths:
       - 'native/ios/appearance/pipeline/fleet/**'
       - '!native/ios/appearance/pipeline/fleet/halo/**'
-      - '.github/workflows/highway-ashley-fleet.yml'
+      - '!native/ios/appearance/pipeline/fleet/accessories/**'
   workflow_dispatch:
 permissions:
   contents: read
