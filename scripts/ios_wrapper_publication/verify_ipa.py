@@ -45,6 +45,15 @@ SHIMS = {'cordova.js', 'cordova_plugins.js'}
 WEB_EXT = {'.bin', '.css', '.glb', '.html', '.hwg', '.js', '.png', '.svg', '.txt', '.wasm', '.webmanifest', '.webp', '.woff', '.woff2'}
 
 
+# Original, source-pinned local radio tracks only. No global MP3 exemption.
+RADIO_ORIGINAL_MP3 = {
+    'radio-original/blacktop-arc.mp3',
+    'radio-original/carbon-sideslip.mp3',
+    'radio-original/ion-oversteer.mp3',
+    'radio-original/vector-bloom.mp3',
+}
+
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -123,9 +132,11 @@ def source_files(root):
     for p in root.rglob('*'):
         require(not p.is_symlink(), f'Source symlink: {p}')
         if p.is_file():
-            require(p.suffix in WEB_EXT, f'Unexpected source web extension: {p.name}')
-            files[p.relative_to(root).as_posix()] = p.read_bytes()
+            name = p.relative_to(root).as_posix()
+            require(p.suffix in WEB_EXT or name in RADIO_ORIGINAL_MP3, f'Unexpected source web extension: {name}')
+            files[name] = p.read_bytes()
     require({'index.html', 'device-lab.html', 'sw.js', 'road.wasm', 'radio.wasm'} <= files.keys(), 'Incomplete source web assets')
+    require(RADIO_ORIGINAL_MP3 <= files.keys(), 'Incomplete original radio assets')
     return files
 
 

@@ -36,7 +36,7 @@ env:
   SOURCE_SHA: ${{ inputs.source_sha }}
   PREVIOUS_SHA: ${{ inputs.previous_source_sha }}
   PREVIOUS_DIGEST: ${{ inputs.previous_ipa_sha256 }}
-  SOURCE_BRANCH: dot/ios-wrapper-diagnostics-20261228
+  SOURCE_BRANCH: agent-x/direct-ios-wrapper-refresh-15de3f197458
 jobs:
   qualify:
     if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/main'

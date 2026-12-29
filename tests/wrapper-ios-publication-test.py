@@ -9,6 +9,7 @@ import struct
 import zlib
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/ios_wrapper_publication'))
@@ -56,6 +57,8 @@ SIMULATOR_DIGEST='098f7e6f730812d18b747b520dbda9ef9eda1e60c681679d34aa925bc68f72
 
 def actual_records():
     run,jobs,artifacts=records()
+    run.update(head_branch='dot/ios-wrapper-diagnostics-20261228',workflow_id=470896241)
+    for item in artifacts['artifacts']:item['workflow_run']['head_branch']='dot/ios-wrapper-diagnostics-20261228'
     run.update(id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE,run_started_at='2026-12-28T06:27:49Z',updated_at='2026-12-28T06:45:26Z')
     job=jobs['jobs'][0]
     job.update(id=161545682215,run_id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE,started_at='2026-12-28T06:27:53Z',completed_at='2026-12-28T06:45:21Z')
@@ -64,14 +67,16 @@ def actual_records():
     for step,(number,start,end) in zip(job['steps'],rows):
         step.update(number=number,started_at='2026-12-28T'+start+'Z',completed_at='2026-12-28T'+end+'Z')
     for obj,id,name,size,created,digest in zip(artifacts['artifacts'],(ACTUAL_DEVICE,ACTUAL_SIMULATOR),
-        (p.source_artifact(ACTUAL_SOURCE),'Highway-iPhone-Simulator-smoke'),(4222609,4104518),
+        (f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{ACTUAL_SOURCE}-unsigned','Highway-iPhone-Simulator-smoke'),(4222609,4104518),
         ('2026-12-28T06:31:45Z','2026-12-28T06:45:02Z'),(DEVICE_DIGEST,SIMULATOR_DIGEST)):
         obj.update(id=id,name=name,size_in_bytes=size,created_at=created,updated_at=created,digest='sha256:'+digest)
         obj['workflow_run'].update(id=ACTUAL_RUN,head_sha=ACTUAL_SOURCE)
     return run,jobs,artifacts
 
 
-def validate_actual(r):return p.validate_metadata(*r,ACTUAL_RUN,1,ACTUAL_SOURCE)
+def validate_actual(r):
+    with mock.patch.multiple(p,BRANCH='dot/ios-wrapper-diagnostics-20261228',WORKFLOW_ID=470896241,versioned=lambda source:f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{source}-unsigned.ipa'):
+        return p.validate_metadata(*r,ACTUAL_RUN,1,ACTUAL_SOURCE)
 
 
 def zipper(files):
@@ -84,7 +89,7 @@ def zipper(files):
 def receipt(meta):
     return {'schema':1,'candidate':meta,'qualification':p.QUALIFICATION,'game_sha':p.GAME,'game_tree':p.GAME_TREE,'spm_sha':p.SPM,
             'ipa_sha256':p.sha(NEW),'ipa_bytes':len(NEW),'bundle_audit_sha256':'5'*64,
-            'simulator':{'landscape_sha256':'6'*64,'journal_sha256':'7'*64,'journal_events':10,'ready_samples':2,'web_asset_count':62}}
+            'simulator':{'landscape_sha256':'6'*64,'journal_sha256':'7'*64,'journal_events':10,'ready_samples':2,'web_asset_count':p.WEB_ASSET_COUNT}}
 
 
 class MetadataTests(unittest.TestCase):
@@ -92,7 +97,7 @@ class MetadataTests(unittest.TestCase):
         meta=validate_actual(actual_records())
         self.assertEqual(meta['job_id'],161545682215)
         self.assertEqual(meta['attempt'],1)
-        self.assertEqual(meta['artifacts']['device'],{'id':ACTUAL_DEVICE,'name':p.source_artifact(ACTUAL_SOURCE),'sha256':DEVICE_DIGEST,'bytes':4222609})
+        self.assertEqual(meta['artifacts']['device'],{'id':ACTUAL_DEVICE,'name':f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{ACTUAL_SOURCE}-unsigned','sha256':DEVICE_DIGEST,'bytes':4222609})
         self.assertEqual(meta['artifacts']['simulator'],{'id':ACTUAL_SIMULATOR,'name':'Highway-iPhone-Simulator-smoke','sha256':SIMULATOR_DIGEST,'bytes':4104518})
 
     def test_upload_boundary_does_not_admit_larger_lags_earlier_attempts_or_expired(self):
@@ -110,7 +115,8 @@ class MetadataTests(unittest.TestCase):
         j=r[1]['jobs'][0];j.update(run_attempt=2,started_at='2026-12-28T07:27:53Z',completed_at='2026-12-28T07:45:21Z')
         for step in j['steps']:
             for k in ('started_at','completed_at'):step[k]=step[k].replace('T06:','T07:')
-        with self.assertRaisesRegex(ValueError,'selected attempt/upload'):p.validate_metadata(*r,ACTUAL_RUN,2,ACTUAL_SOURCE)
+        with mock.patch.multiple(p,BRANCH='dot/ios-wrapper-diagnostics-20261228',WORKFLOW_ID=470896241,versioned=lambda source:f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{source}-unsigned.ipa'):
+            with self.assertRaisesRegex(ValueError,'selected attempt/upload'):p.validate_metadata(*r,ACTUAL_RUN,2,ACTUAL_SOURCE)
         # An allowance may not go past the job boundary, even by one second.
         r=actual_records();r[1]['jobs'][0]['completed_at']='2026-12-28T06:45:03Z'
         r[2]['artifacts'][1].update(created_at='2026-12-28T06:45:04Z',updated_at='2026-12-28T06:45:04Z')
@@ -119,6 +125,9 @@ class MetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'run/job interval'):validate_actual(r)
         r=actual_records();r[1]['jobs'][0]['steps'][4]['started_at']='2026-12-28T06:31:45Z'
         with self.assertRaisesRegex(ValueError,'Invalid upload interval'):validate_actual(r)
+
+    def test_old_producer_refused_under_new_pins(self):
+        with self.assertRaises(ValueError):p.validate_metadata(*actual_records(),ACTUAL_RUN,1,ACTUAL_SOURCE)
 
     def test_exact_run_and_artifacts(self):
         meta=validate(records());self.assertEqual(meta['artifacts']['device']['name'],p.source_artifact(SOURCE));self.assertEqual(meta['artifacts']['simulator']['id'],1002)
@@ -157,10 +166,25 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):p.raw_archive(root,p.sha(blob))
         for bad in [zipper([('../one',b'x'),('two',b'2')]),zipper([('one',b'x'),('two',b'2'),('extra',b'x')]),zipper([('one',b'x'),('ONE',b'x')])]:
             with self.assertRaises(ValueError):p.zip_members(bad,{'one','two'})
-        self.assertEqual(len(p.web_assets()[1]),62)
+        self.assertEqual(len(p.web_assets()[1]),p.WEB_ASSET_COUNT)
     def test_duplicate_json_and_nonfinite_rejected(self):
         for raw in (b'{"a":1,"a":2}',b'{"a":NaN}'):
             with self.assertRaises(ValueError):p.parse_json(raw)
+    def test_exact_original_mp3_paths_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for n in ('index.html','device-lab.html','sw.js','road.wasm','radio.wasm'):
+                (root/n).write_bytes(b'fixture')
+            (root/'radio-original').mkdir()
+            for n in p.verify_ipa.RADIO_ORIGINAL_MP3:
+                (root/n).write_bytes(b'fixture')
+            self.assertEqual(len(p.verify_ipa.source_files(root)),9)
+            (root/'untrusted.mp3').write_bytes(b'fixture')
+            with self.assertRaisesRegex(ValueError,'Unexpected source web extension'):p.verify_ipa.source_files(root)
+            (root/'untrusted.mp3').unlink()
+            (root/next(iter(p.verify_ipa.RADIO_ORIGINAL_MP3))).unlink()
+            with self.assertRaisesRegex(ValueError,'Incomplete original radio assets'):p.verify_ipa.source_files(root)
+
     def test_device_receipt_and_source_stamp_negative(self):
         files={p.versioned(SOURCE):b'not an ipa',p.DEVICE_SUMS:b'wrong'}
         with tempfile.TemporaryDirectory() as d:
@@ -215,7 +239,7 @@ class ArchiveTests(unittest.TestCase):
 class CompareSwapTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
-        rows=f'| [prior]({OLD_NAME}) | Web source `{p.GAME}`; wrapper `{PREVIOUS}`. |\n| [native]({p.NATIVE}) | Unrelated native description. |\n'
+        rows=f'| [prior]({OLD_NAME}) | Web source `{p.PREVIOUS_GAME}`; wrapper `{PREVIOUS}`. |\n| [native]({p.NATIVE}) | Unrelated native description. |\n'
         (self.root/p.README).write_text('# iOS\n'+p.LATEST_OLD+'\n\n'+p.TABLE+rows)
         (self.root/p.ALIAS).write_bytes(OLD_BLOB);(self.root/OLD_NAME).write_bytes(OLD_BLOB)
         (self.root/p.NATIVE).write_bytes(NATIVE_BLOB);(self.root/'older-native.ipa').write_bytes(NATIVE_BLOB)
@@ -244,6 +268,16 @@ class CompareSwapTests(unittest.TestCase):
         (self.root/p.versioned(SOURCE)).unlink();(self.root/p.NATIVE).write_bytes(b'changed elsewhere');before=self.snapshot()
         with self.assertRaises(ValueError):p.prepare(self.root,NEW,self.manifest)
         self.assertEqual(self.snapshot(),before)
+    def test_previous_manifest_game_mismatch_refused(self):
+        old={'source_sha':PREVIOUS,'game_sha':'c'*40,'sha256':PRIOR,'versioned_file':OLD_NAME,'alias':p.ALIAS}
+        (self.root/p.MANIFEST).write_bytes(p.json_bytes(old))
+        before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,'Previous wrapper manifest mismatch'):p.prepare(self.root,NEW,self.manifest)
+        self.assertEqual(self.snapshot(),before)
+        old['game_sha']=p.PREVIOUS_GAME
+        (self.root/p.MANIFEST).write_bytes(p.json_bytes(old))
+        self.assertTrue(p.prepare(self.root,NEW,self.manifest))
+
     def test_reject_normalized_receipt_mismatch(self):
         for k,v in [('qualification','wrong'),('ipa_sha256','1'*64),('game_tree','2'*40),('candidate',{})]:
             q={**self.qualified,k:v}

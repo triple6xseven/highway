@@ -26,13 +26,15 @@ import verify_wrapper_diagnostics as diagnostics
 
 REPO = 'triple6xseven/highway'
 REPO_ID = 1494980959
-BRANCH = 'dot/ios-wrapper-diagnostics-20261228'
+BRANCH = 'agent-x/direct-ios-wrapper-refresh-15de3f197458'
 WORKFLOW_ID = 470896241
 WORKFLOW = '.github/workflows/highway-ios.yml'
 WORKFLOW_NAME = 'Highway bundled iOS diagnostics candidate'
-WORKFLOW_SHA256 = '27d0fc11f273018343b5829a7be4a552250f40135553e5f1c5c925cf01cd1081'
-GAME = '9c9b6057e748332cb172de3b7a96a4158debb9c6'
-GAME_TREE = '815ef06854eda7bf56ba400b804e19a02ec5a24c'
+WORKFLOW_SHA256 = '0de0c6ab32f4783e4a3c56f76cdb0911a571f224cc27158a803f47f30f53b950'
+GAME = '15de3f197458577e654bf5d1dd4d99cb92c61ee2'
+PREVIOUS_GAME = '9c9b6057e748332cb172de3b7a96a4158debb9c6'
+WEB_ASSET_COUNT = 66
+GAME_TREE = '2b3d158e8c2e2a16834acb555ddf43ef6c7def82'
 SPM = '569aa206ea1f05715ee02dadd70301c969b3fe38'
 ALIAS = 'Highway-Afterglow-WKWebView-latest-unsigned.ipa'
 NATIVE = 'Highway-Native-Lab-ZXC-latest-unsigned.ipa'
@@ -41,7 +43,7 @@ DEVICE_SUMS = 'SHA256SUMS'
 MANIFEST = 'bundled-latest.json'
 README = 'README.md'
 WEB_MANIFEST = Path(__file__).with_name('web-assets.sha256')
-WEB_MANIFEST_HASH = 'fc56ef386b645901366f0030cc0afa28292b0b796126f4e5356164a82c7051fd'
+WEB_MANIFEST_HASH = 'b7d66ea69a320aed03cc72a9fcc81c58155b6934fe3f2cfa1f86e8debe6266cb'
 MAX_ZIP = 64 * 1024 * 1024
 MAX_JSON = 1024 * 1024
 BASE = f'https://raw.githubusercontent.com/{REPO}/ios-downloads/downloads/ios/'
@@ -98,7 +100,7 @@ def read_regular(path, max_size=MAX_ZIP):
 
 
 def versioned(source):
-    return f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{hex_value(source,40)}-unsigned.ipa'
+    return f'Highway-Afterglow-WKWebView-15de3f1-diagnostics-{hex_value(source,40)}-unsigned.ipa'
 
 
 def source_artifact(source):
@@ -229,7 +231,7 @@ def web_assets():
         digest,name=m.groups();p=PurePosixPath(name)
         require(str(p)==name and not p.is_absolute() and '..' not in p.parts and name not in result,'Unsafe pinned web asset path')
         result[name]=digest
-    require(len(result)==62,'Incomplete locked web asset manifest')
+    require(len(result)==WEB_ASSET_COUNT,'Incomplete locked web asset manifest')
     return data,result
 
 
@@ -266,7 +268,7 @@ def audit_simulator(files, source, temp):
     journal=temp/'journal.json';journal.write_bytes(files['wrapper-diagnostics.json'])
     diag=diagnostics.verify(journal,GAME,source)
     return {'landscape_sha256':result['screenshotSHA256'],'journal_sha256':sha(files['wrapper-diagnostics.json']),
-            'journal_events':diag['events'],'ready_samples':diag['readySamples'],'web_asset_count':62}
+            'journal_events':diag['events'],'ready_samples':diag['readySamples'],'web_asset_count':WEB_ASSET_COUNT}
 
 
 def qualify(meta,device_dir,sim_dir,out):
@@ -308,7 +310,7 @@ def make_manifest(qualified, meta, blob, previous, prior_digest):
     hex_value(qualified['bundle_audit_sha256'],64)
     witness=qualified['simulator']
     for k in ('landscape_sha256','journal_sha256'): hex_value(witness[k],64)
-    require(witness['web_asset_count']==62 and positive(witness['journal_events'])<=256 and 0<positive(witness['ready_samples'])<=witness['journal_events'],'Invalid qualified simulator counts')
+    require(witness['web_asset_count']==WEB_ASSET_COUNT and positive(witness['journal_events'])<=256 and 0<positive(witness['ready_samples'])<=witness['journal_events'],'Invalid qualified simulator counts')
     return {'schema':1,'source_sha':source,'source_ref':meta['source_ref'],'game_sha':GAME,'game_tree':GAME_TREE,
             'previous_source_sha':previous,'previous_ipa_sha256':prior_digest,'sha256':sha(blob),'bytes':len(blob),
             'versioned_file':versioned(source),'alias':ALIAS,'bundle_id':'io.github.triple6xseven.highway','minimum_ios':'16.0',
@@ -335,10 +337,10 @@ def prepare(directory, blob, manifest):
                 'Bundled alias/source advanced; compare-and-swap refused')
         return False
     matches=[n for n,d in sums.items() if n.startswith('Highway-Afterglow-WKWebView-') and n!=ALIAS and d==prior and
-             any(f']({n})' in line and f'wrapper `{previous}`' in line and f'Web source `{GAME}`' in line for line in index.splitlines())]
+             any(f']({n})' in line and f'wrapper `{previous}`' in line and f'Web source `{PREVIOUS_GAME}`' in line for line in index.splitlines())]
     require(len(matches)==1 and sha(read_regular(directory/matches[0]))==prior,'Previous wrapper source/immutable IPA mismatch')
     if old is not None:
-        require(old.get('source_sha')==previous and old.get('sha256')==prior and old.get('versioned_file')==matches[0] and old.get('alias')==ALIAS,'Previous wrapper manifest mismatch')
+        require(old.get('source_sha')==previous and old.get('game_sha')==PREVIOUS_GAME and old.get('sha256')==prior and old.get('versioned_file')==matches[0] and old.get('alias')==ALIAS,'Previous wrapper manifest mismatch')
     require(name not in sums and not (directory/name).exists() and not (directory/name).is_symlink(),'Immutable wrapper filename exists')
     require(index.count(TABLE)==1,'Unexpected download table')
     require(index.count(LATEST_OLD)+index.count(LATEST_NEW)==1,'Unexpected bundled alias description')
@@ -352,7 +354,7 @@ def prepare(directory, blob, manifest):
 
 
 def public_bytes(name,limit):
-    require(name in (ALIAS,MANIFEST,README,SUMS) or re.fullmatch(r'Highway-Afterglow-WKWebView-9c9b605-diagnostics-[0-9a-f]{40}-unsigned\.ipa',name),'Invalid public verification path')
+    require(name in (ALIAS,MANIFEST,README,SUMS) or re.fullmatch(r'Highway-Afterglow-WKWebView-15de3f1-diagnostics-[0-9a-f]{40}-unsigned\.ipa',name),'Invalid public verification path')
     with urllib.request.urlopen(urllib.request.Request(BASE+name,headers={'User-Agent':'Highway-bundled-ios-verifier'}),timeout=30) as resp:
         data=resp.read(limit+1)
     require(len(data)<=limit,'Oversized public object');return data

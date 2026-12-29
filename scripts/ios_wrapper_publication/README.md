@@ -4,10 +4,11 @@ Dispatch **Publish Highway bundled iOS** from `main` only after a reviewed
 exact wrapper commit and completed green **Highway bundled iOS diagnostics
 candidate** run. Select its exact run ID, attempt and wrapper SHA, plus the
 currently published *bundled wrapper* SHA and exact latest IPA SHA-256 from the
-downloads ledger. The web game is pinned to 9c9b6057e748332cb172de3b7a96a4158debb9c6;
-`web-assets.sha256` is the 62-file exact manifest from the previously qualified
-fullscreen R2 build, independently matched against a fresh identical source
-build. The reviewed producer workflow hash is fixed: a deliberate change to
+downloads ledger. The web game is pinned to 15de3f197458577e654bf5d1dd4d99cb92c61ee2;
+`web-assets.sha256` is the exact 66-file manifest, verified independently
+from two locked builds, including four source-pinned original MP3 files.
+The previous published game is 9c9b6057e748332cb172de3b7a96a4158debb9c6;
+compare-and-swap validates the previous immutable version against that game. The reviewed producer workflow hash is fixed: a deliberate change to
 the producer workflow, web source, asset manifest or diagnostic schema must
 be reviewed with a corresponding trusted-main verifier update, never by
 weakening qualification through dispatch inputs.
@@ -19,7 +20,7 @@ creation intervals. It fetches git objects only to check branch/source/history,
 not executing anything from the candidate. Official GitHub download-artifact
 (v8.0.2, full commit pin) retrieves raw ZIPs and fails on digest mismatch.
 The trusted main program also hashes the ZIP itself, parses bounded exact
-members, validates the device stamps, Mach-O, framework hashes and all 62
+members, validates the device stamps, Mach-O, framework hashes and all 66
 web asset bytes against the fixed manifest, compares independently computed
 IPA audit against the candidate receipt, independently validates raw
 landscape screenshot and two ready witnesses and the actual rendered-menu
