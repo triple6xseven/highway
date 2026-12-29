@@ -150,13 +150,24 @@ jobs:
           python3 trusted/scripts/ios_wrapper_publication/publish.py metadata "$CANDIDATE_RUN" "$CANDIDATE_ATTEMPT" "$SOURCE_SHA" "$RUNNER_TEMP/checked-candidate.json"
           test -z "$(git -C downloads status --porcelain --untracked-files=all)"
           python3 trusted/scripts/ios_wrapper_publication/publish.py stage "$RUNNER_TEMP/checked-candidate.json" "$RUNNER_TEMP/qualified-zip" "$QUALIFIED_DIGEST" "$PREVIOUS_SHA" "$PREVIOUS_DIGEST" downloads/downloads/ios "$RUNNER_TEMP/publish-manifest.json"
-          version="Highway-Afterglow-WKWebView-9c9b605-diagnostics-$SOURCE_SHA-unsigned.ipa"
+          # Use the same trusted versioned-name function as stage/verify.
+          # Cross-check the sealed publication manifest before staging any Git paths.
+          version=$(python3 - "$SOURCE_SHA" "$RUNNER_TEMP/publish-manifest.json" <<'PY'
+          import sys
+          sys.path.insert(0,'trusted/scripts/ios_wrapper_publication')
+          import publish
+          manifest=publish.parse_json(publish.read_regular(publish.Path(sys.argv[2])))
+          expected=publish.versioned(sys.argv[1])
+          assert manifest['source_sha']==sys.argv[1] and manifest['versioned_file']==expected, 'Publication version identity mismatch'
+          print(expected)
+          PY
+          )
           git -C downloads add -- downloads/ios/Highway-Afterglow-WKWebView-latest-unsigned.ipa "downloads/ios/$version" downloads/ios/README.md downloads/ios/SHA256SUMS.txt downloads/ios/bundled-latest.json
-          python3 - "$SOURCE_SHA" <<'PY'
+          python3 - "$version" <<'PY'
           import subprocess,sys
-          source=sys.argv[1]
+          version=sys.argv[1]
           paths=set(filter(None,subprocess.check_output(['git','-C','downloads','diff','--cached','--name-only','-z']).decode().split('\0')))
-          expected={'downloads/ios/'+p for p in ['Highway-Afterglow-WKWebView-latest-unsigned.ipa',f'Highway-Afterglow-WKWebView-9c9b605-diagnostics-{source}-unsigned.ipa','README.md','SHA256SUMS.txt','bundled-latest.json']}
+          expected={'downloads/ios/'+p for p in ['Highway-Afterglow-WKWebView-latest-unsigned.ipa',version,'README.md','SHA256SUMS.txt','bundled-latest.json']}
           assert not paths or paths==expected, 'Unexpected publication file changes'
           assert not subprocess.check_output(['git','-C','downloads','diff','--name-only','-z']), 'Unstaged publication changes'
           assert not subprocess.check_output(['git','-C','downloads','ls-files','--others','--exclude-standard','-z']), 'Unexpected untracked output'
