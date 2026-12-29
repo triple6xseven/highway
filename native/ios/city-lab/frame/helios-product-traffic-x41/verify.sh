@@ -2,7 +2,7 @@
 # Existing source-locked traffic render authority + actual session and
 # original data. Host CPU, or real Apple SDK typecheck, never an SDK shim.
 set -euo pipefail
-[[ $# == 2 || $# == 3 ]] || { echo 'verify.sh X38_ORACLE X41_TRAFFIC_ORACLE [apple-sdk]' >&2;exit 2; }
+[[ $# == 2 || $# == 3 ]] || { echo 'verify.sh X38_ORACLE X41_TRAFFIC_ORACLE [apple-sdk|apple-gpu]' >&2;exit 2; }
 q="$(cd "$(dirname "$0")"&&pwd)"; city="$(cd "$q/../.."&&pwd)"; world="$city/world";frame="$city/frame";phys="$city/../core/physics"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT;ulimit -c 0 || true
 python3 - "$1" "$2" "$tmp" <<'PY'
@@ -34,18 +34,29 @@ src+=("$terrain/visual-context-selection/CityTerrainVisualSelection.swift" "$ter
  "$terrain/metal/CityStockTerrainContract.swift" "$terrain/visual-context-draw/CityTerrainContextDrawPlan.swift"
  "$world/vehicle-traffic-visual-qualification/CityTrafficVisualAuthority.swift" "$world/vehicle-traffic-mesh-qualification/CityTrafficMeshArchive.swift"
  "$world/vehicle-traffic-material-metal/CityTrafficMaterial.swift" "$tmp/CityTrafficFullContextAuthority.swift" "$traffic/CityTrafficComposedPlan.swift")
-if [[ ${3:-} == apple-sdk ]];then
+if [[ ${3:-} == apple-sdk || ${3:-} == apple-gpu ]];then
  [[ "$(uname -s)" == Darwin ]] || { echo 'Apple SDK actually required';exit 2; }
- sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+ sdkName=iphoneos;[[ ${3:-} == apple-gpu ]] && sdkName=macosx
+ sdk="$(xcrun --sdk "$sdkName" --show-sdk-path)"
  node "$traffic/make-composed-traffic-shader.mjs" "$tmp/TrafficComposed.metal"
  [[ $(shasum -a 256 "$tmp/TrafficComposed.metal"|cut -d' ' -f1) == 1c508ca9913bf63c6043780e229d6eab0f9ccd67434e535ec7c02bdfea699c76 ]]
- xcrun --sdk iphoneos metal -fno-fast-math -c "$tmp/TrafficComposed.metal" -o "$tmp/TrafficComposed.air"
- xcrun --sdk iphoneos metallib "$tmp/TrafficComposed.air" -o "$tmp/TrafficComposed.metallib"
- xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios18.0 -sdk "$sdk" -typecheck "${src[@]}" "$traffic/CityTrafficComposedMetal.swift"
- echo 'X41_TRAFFIC actual iPhoneOS SDK + MSL compile';exit 0
+ xcrun --sdk "$sdkName" metal -fno-fast-math -c "$tmp/TrafficComposed.metal" -o "$tmp/TrafficComposed.air"
+ xcrun --sdk "$sdkName" metallib "$tmp/TrafficComposed.air" -o "$tmp/TrafficComposed.metallib"
+ if [[ "$sdkName" == iphoneos ]];then
+  xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios18.0 -sdk "$sdk" -typecheck "${src[@]}" "$traffic/CityTrafficComposedMetal.swift" "$q/AppleTrafficRasterChecks.swift"
+  echo 'X41_TRAFFIC actual iPhoneOS SDK + MSL compile';exit 0
+ fi
 fi
 compiler="${SWIFTC:-swiftc}"; flags=(-Onone -j4 -swift-version 5 -parse-as-library -module-cache-path "$tmp/modules")
 args=("$tmp/traffic.json" "$oldAssets/traffic-registry.json" "$oldAssets/terrain-west.json" "$world/helios-expansion-data-x36/terrain-helios-13.json"
  "$world/traffic-only-terrain-x36/traffic-only-elevation.bin" "$context/MovingTraffic/moving-mesh.bin" "$context/CityTerrainVisualContextV1" "$context/CityPracticeAssets")
-"$compiler" "${flags[@]}" "${src[@]}" "$q/TrafficChecks.swift" -o "$tmp/host"
-"$tmp/host" "${args[@]}"
+if [[ ${3:-} == apple-gpu ]];then
+ [[ $(shasum -a 256 "$q/OriginalTrafficRaster.v1.json"|cut -d' ' -f1) == e3d482ab441dc3d1ba48689e467d0ecbe7996ba6d1ee336ae6d5cdeb0496b5cc ]]
+ [[ $(shasum -a 256 "$q/OriginalTrafficRaster.v1.rgba.gz"|cut -d' ' -f1) == 5055976ceec43b3127e35c44f5dbcfe63342dafbfb1a9700cf18eacf0656d354 ]]
+ gzip -dc "$q/OriginalTrafficRaster.v1.rgba.gz" > "$tmp/reference.rgba"
+ xcrun --sdk macosx swiftc "${flags[@]}" -sdk "$sdk" -D X41_APPLE_TRAFFIC_GPU "${src[@]}" "$traffic/CityTrafficComposedMetal.swift" "$q/AppleTrafficRasterChecks.swift" "$q/TrafficChecks.swift" -o "$tmp/apple"
+ "$tmp/apple" "${args[@]}" "$tmp/TrafficComposed.metallib" "$q/OriginalTrafficRaster.v1.json" "$tmp/reference.rgba"
+else
+ "$compiler" "${flags[@]}" "${src[@]}" "$q/TrafficChecks.swift" -o "$tmp/host"
+ "$tmp/host" "${args[@]}"
+fi

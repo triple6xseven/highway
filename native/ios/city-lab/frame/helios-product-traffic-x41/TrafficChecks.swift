@@ -37,16 +37,23 @@ private func clip(_ v:[Double])->[SIMD4<Double>]{stride(from:0,to:v.count,by:4).
     @MainActor static func main(){do{try run()}catch{print("X41_TRAFFIC_FAIL \(error)");exit(1)}}
     @MainActor private static func run()throws{
         let a=CommandLine.arguments
+        #if X41_APPLE_TRAFFIC_GPU
+        try require(a.count==12,"host inputs plus actual Metal library, raster manifest, raw source raster")
+        #else
         try require(a.count==9,"traffic fixture, registry, old/new archive, source ground, moving mesh, visual context, City assets")
+        #endif
         func bytes(_ i:Int)throws->Data{try Data(contentsOf:URL(fileURLWithPath:a[i]))}
         let source=try JSONDecoder().decode(Source.self,from:bytes(1))
-        try require(source.pin==CityTileGrid.sourceRevision && source.tree==CityTileGrid.sourceTree && 
-                    source.oracleSHA=="3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957" && 
+        try require(source.pin==CityTileGrid.sourceRevision && source.tree==CityTileGrid.sourceTree &&
+                    source.oracleSHA=="3a53dcd1daf1d713534bc53e7b0eb28459bb7ae9b89bb97093480ec74fbae957" &&
                     source.advancedSHA=="de5b15a986dc0104a356ea6ec2f8eba835971ec870da1dc25aef3d2de76f96ff","source locks")
         let registry=try CityTrafficRegistry(data:bytes(2))
         let west=try CityTileArchive(data:bytes(3),scope:.qualifiedWest),expanded=try CityTileArchive(data:bytes(4),scope:.qualifiedHeliosX36)
         let ground=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[5])),mesh=try CityTrafficMeshArchive(data:bytes(6))
         let resource=try CityTerrainVisualResource.load(contextRoot:URL(fileURLWithPath:a[7]),cityAssetsRoot:URL(fileURLWithPath:a[8]))
+        #if X41_APPLE_TRAFFIC_GPU
+        let gpuCheck=try CityX41TrafficRasterChecks(mesh:mesh,library:URL(fileURLWithPath:a[9]),manifest:URL(fileURLWithPath:a[10]),raw:URL(fileURLWithPath:a[11]))
+        #endif
         var counts=Counts()
         for trace in source.traces{
             let legacy=trace.start == .trafficWestTruck,archive=legacy ? west:expanded
@@ -90,7 +97,7 @@ private func clip(_ v:[Double])->[SIMD4<Double>]{stride(from:0,to:v.count,by:4).
                         continue
                     }
                     let f=try authority.capture(v.query,run:gen)
-                    try require(f.stamp.windowRevision==session.trafficWindowRevisionX41 && f.stamp.ticks==input.tick && 
+                    try require(f.stamp.windowRevision==session.trafficWindowRevisionX41 && f.stamp.ticks==input.tick &&
                      f.stamp.clock==input.time && f.stamp.warp==input.warp && authority.matchesCurrent(f,run:gen,query:v.query),label+" fresh actual receipt")
                     if let prior=current{try require(!authority.matchesCurrent(prior,run:gen,query:prior.query),label+" old query still current");counts.stale+=1}
                     current=f
@@ -131,6 +138,9 @@ private func clip(_ v:[Double])->[SIMD4<Double>]{stride(from:0,to:v.count,by:4).
                         let plan=try CityTrafficComposedPlan(authority:authority,run:gen,query:v.query,frame:f,glClipColumns:clip(v.clip),material:mat,width:v.width!,height:v.height!,archive:mesh)
                         try require(plan.isCurrent() && plan.width==896 && plan.height==414,label+" current composed native draw plan")
                         counts.chase+=1
+                        #if X41_APPLE_TRAFFIC_GPU
+                        try gpuCheck.check(start:trace.start.rawValue,tick:input.tick,authority:authority,run:gen,frame:f,clip:clip(v.clip),material:mat)
+                        #endif
                         if input.tick==0{
                             // A true source clip is not a caller permit to
                             // swap the frustum or render with a foreign run.
@@ -177,9 +187,12 @@ private func clip(_ v:[Double])->[SIMD4<Double>]{stride(from:0,to:v.count,by:4).
             authority.retire();control.retire();_=try session.retire(lease:lease)
             do{_=try authority.begin();throw Failure("retired owner accepted")}catch CityFullTrafficError.retired{}
         }
-        try require(counts.ticks==1550 && counts.frames==source.stats.drawFrames && counts.chase==1202 && counts.blocked==source.stats.chipFrames && 
+        try require(counts.ticks==1550 && counts.frames==source.stats.drawFrames && counts.chase==1202 && counts.blocked==source.stats.chipFrames &&
                     counts.foreign>0 && counts.crossTile>0 && counts.legacyEqual==counts.frames && counts.hidden>0 && counts.culled>0 && counts.windowChanges>=2 && counts.stale>1200,
                     "required real source and live negative control coverage")
+        #if X41_APPLE_TRAFFIC_GPU
+        try gpuCheck.finish()
+        #endif
         print("X41_TRAFFIC_PASS ticks=\(counts.ticks) bodyFrames=\(counts.frames) chase=\(counts.chase) omittedFullFramesRejected=\(counts.blocked) candidates=\(counts.candidateRows) poses=\(counts.poses) hidden=\(counts.hidden) culled=\(counts.culled) capped=\(counts.capped) exactHeights=\(counts.exactHeight) nearHeights=\(counts.nearHeight) maxResidual=\(counts.heightResidual) crossTilePoses=\(counts.crossTile) externalWindowPoses=\(counts.foreign) oldVisualParity=\(counts.legacyEqual) windowChanges=\(counts.windowChanges) staleReceipts=\(counts.stale)")
     }
 }

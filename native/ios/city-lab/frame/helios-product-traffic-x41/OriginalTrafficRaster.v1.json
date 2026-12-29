@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "trafficSHA256": "dbc5ea2835d8706be9d09f1b8f1960428ad120acf3d41e6f236b837b65c022cd",
+  "advancedSHA256": "de5b15a986dc0104a356ea6ec2f8eba835971ec870da1dc25aef3d2de76f96ff",
+  "width": 896,
+  "height": 414,
+  "orientation": "RGBA8_sRGB_lowerLeft",
+  "cases": [
+    {
+      "start": "helios134",
+      "tick": 0,
+      "ids": [
+        [
+          89,
+          144,
+          160,
+          185
+        ],
+        []
+      ],
+      "covered": 1736,
+      "sha256": "861393e354807561ba854c1a23b46cfd63b5ccc12f894460c541008ed58d9413"
+    },
+    {
+      "start": "helios134",
+      "tick": 162,
+      "ids": [
+        [
+          82,
+          89,
+          118,
+          124,
+          135,
+          143,
+          144
+        ],
+        []
+      ],
+      "covered": 1907,
+      "sha256": "548f43e9d84c590d1302fd46aa2231518267580e001e586b310adeaaf1b8b9cb"
+    },
+    {
+      "start": "helios134",
+      "tick": 200,
+      "ids": [
+        [
+          82,
+          89,
+          100,
+          106,
+          118,
+          124,
+          135,
+          143
+        ],
+        [
+          73
+        ]
+      ],
+      "covered": 845,
+      "sha256": "81917250922a8afc708657f0c81a32112344f8423d03910d4595139d10d9e8cc"
+    },
+    {
+      "start": "helios134",
+      "tick": 600,
+      "ids": [
+        [
+          160,
+          197
+        ],
+        []
+      ],
+      "covered": 6273,
+      "sha256": "3605657187db5cf2c5005c6bb133aedb61f0903f9e012bd4b9887d85505b79a5"
+    },
+    {
+      "start": "helios135",
+      "tick": 93,
+      "ids": [
+        [
+          144,
+          160,
+          185
+        ],
+        []
+      ],
+      "covered": 330,
+      "sha256": "964c9c74f256b09eb2dac3e72533f5133b5d9345f6ffc80068710a8b5209611c"
+    },
+    {
+      "start": "helios135",
+      "tick": 161,
+      "ids": [
+        [
+          144,
+          160,
+          177,
+          185,
+          191
+        ],
+        [
+          208
+        ]
+      ],
+      "covered": 1044,
+      "sha256": "9c64c99aab5974e3beb0403e6b3fac14359eeab9c753bdae9ce64365cf4e8da7"
+    },
+    {
+      "start": "helios135",
+      "tick": 200,
+      "ids": [
+        [
+          144,
+          160,
+          171,
+          177,
+          185,
+          191,
+          197
+        ],
+        [
+          152,
+          208
+        ]
+      ],
+      "covered": 1332,
+      "sha256": "172a477d1740d9916f78d618d73b81809472024a628f07efb7127d1676bcc942"
+    },
+    {
+      "start": "helios135",
+      "tick": 600,
+      "ids": [
+        [],
+        []
+      ],
+      "covered": 0,
+      "sha256": "f490c6e5b01fe92f9838497f453b1cb2bd0ca423da4c25a37465b02f5607a1df"
+    }
+  ],
+  "rawSHA256": "1621bf8bfb8bd157dcbd1ff6ef6f9df2c5c25589e0139dff30a14f6f9d290fa8",
+  "gzipSHA256": "5055976ceec43b3127e35c44f5dbcfe63342dafbfb1a9700cf18eacf0656d354"
+}

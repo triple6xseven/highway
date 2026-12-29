@@ -70,3 +70,35 @@ bash "$q/verify.sh" /tmp/route.json /tmp/traffic.json apple-sdk
 Requires Darwin Xcode with iPhoneOS SDK; compiles the existing exact MSL
 with `-fno-fast-math` and effective Swift source graph. The original host
 success is **not** an Apple SDK or GPU execution result.
+
+## Actual original GPU witness and independent Apple gate
+
+In addition to full matrix/axle parity, `capture-raster.mjs` uses the real
+original Three r187 moving meshes and source ShaderMaterial, exact original
+source camera/Float32 instance bytes, a WebGL2 sRGB color target and depth.
+Eight genuine Chase snapshots (both physical seam routes, including a real
+empty draw) rendered twice with exact A/A bytes. **13,467 covered pixels**
+across the seven nonempty images; 0 in the empty source frame. No proxy
+vehicles, no terrain occluder, no invented scene colors. This is the
+isolated original moving layer, not a complete composed City raster.
+
+The pinned source RGBA readback is stored as 18 KiB gzip, with manifest:
+`OriginalTrafficRaster.v1.{json,rgba.gz}`. Generate in a fresh directory
+using actual Three/Chromium Vite/Playwright:
+```bash
+node "$q/capture-raster.mjs" /tmp/traffic.json /path/to/advanced.json node_modules/three /tmp/reference
+```
+Real Apple GPU gate (no Linux Metal stand-in):
+```bash
+bash "$q/verify.sh" /tmp/route.json /tmp/traffic.json apple-gpu
+```
+It compiles the original X30 MSL, then the effective X41 Swift session,
+source authority and unchanged composed Metal adapter. At each exact
+selected actual session receipt it creates real BGRA8 sRGB / Depth32Float
+attachments, validates the command and pass, draws the original indexed
+meshes with the exact source ordered IDs and instance counts, waits for
+actual command completion, reorders only readback BGRA/top-left to the
+original RGBA/lower-left convention and requires repeat-identical A/A.
+Keeps the previous X30 strict source coverage equality and ≤16 pixels
+above 1 U8 residual per frame. **The Apple gate is prepared, not executed
+on this Linux host.** It may genuinely fail and must not be bypassed.
