@@ -1,0 +1,108 @@
+name: Highway X36 reviewed Helios source delivery and Apple SDK gate
+on:
+  push:
+    branches: [agent-x/ios-helios-source-publisher-x36-20261229]
+    paths: [.github/workflows/highway-native-helios-source-publish-x36.yml]
+permissions:
+  contents: read
+concurrency:
+  group: highway-helios-source-publish-x36
+  cancel-in-progress: false
+env:
+  BASE: '77631b4e98a22e63f1aa3300a02897752b070c2b'
+  REVIEWED_SOURCE: '5949b497150744f58ff71033400dc6f8fc0ed178'
+  REVIEWED_TREE: 'e0df181960b6feeb2b0dae8129e7dbc96e812091'
+  NATIVE_TREE: 'a513ae84659bb6239ea3233f43a566f6e4ac9eef'
+  BUNDLE_SHA: 'e341ae3c96753eb665c70c40e61055fdde52797abad466a531bba7888f0215f9'
+  BUNDLE_PATH: X36-reviewed-source.bundle
+  SOURCE_REF: refs/heads/agent-x/ios-city-helios-expansion-x36-20261229
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-helios-source-publisher-x36-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate isolated source bundle, exact tree and allowed paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^^)" = "$BASE"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$REVIEWED_SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse "$REVIEWED_SOURCE:native/ios")" = "$NATIVE_TREE"
+          git merge-base --is-ancestor "$BASE" "$REVIEWED_SOURCE"
+          python3 - <<'PY'
+          import os,re,subprocess
+          rows=subprocess.check_output(['git','diff','--name-status',os.environ['BASE'],os.environ['REVIEWED_SOURCE']]).decode().splitlines()
+          assert len(rows)==60,len(rows)
+          for row in rows:
+              status,path=row.split('\t')
+              assert status=='A' and re.fullmatch(r'native/ios/city-lab/(?:app|world|frame)/[A-Za-z0-9-]+-x36/(?:[A-Za-z0-9_./-]+)',path),row
+              assert '..' not in path.split('/')
+          PY
+          git diff --check "$BASE" "$REVIEWED_SOURCE"
+          existing="$(git ls-remote --heads origin "$SOURCE_REF")"
+          if test -n "$existing"; then
+            test "$existing" = "$(printf '%s\t%s' "$REVIEWED_SOURCE" "$SOURCE_REF")"
+          else
+            git push origin "$REVIEWED_SOURCE:$SOURCE_REF"
+          fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$REVIEWED_SOURCE" "$SOURCE_REF")"
+          echo "Verified source published: $REVIEWED_SOURCE"
+  actual-expanded-source-iphoneos-typecheck:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '5949b497150744f58ff71033400dc6f8fc0ed178'
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - name: Verify exact candidate and real Apple SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          git fetch --no-tags --filter=blob:none origin "$ASHLEY_SOURCE"
+          test "$(git rev-parse "$ASHLEY_SOURCE:native/ios/appearance")" = "$ASHLEY_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x36-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x36-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x36-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual Apple SDK typecheck, source-only nonactivation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/app/helios-source-integration-x36/verify-x36-integrated-sdk.py
+          git diff --exit-code
+          echo 'X36 qualified source-only; no app activation, no expanded gameplay or device claim.'
