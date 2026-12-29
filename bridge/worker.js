@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
-import {allowedGameOrigin,gameCors} from '../src/link/origins.js'
+import {allowedRelayOrigin,gameCors} from '../src/link/origins.js'
 import {visit,prune} from './visits.js'
 import {boardKey,records,recordsRoute,importBoards} from './leaderboard.js'
 
@@ -25,7 +25,7 @@ export default {
     const {pathname}=url
     if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
     if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true,descentBoards:1,ascentBoards:1,overallBoards:1},{headers:{'Cache-Control':'no-store'}})
-    if(request.method!=='GET'||!allowedGameOrigin(request.headers.get('Origin'))||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
+    if(request.method!=='GET'||!allowedRelayOrigin(request.headers.get('Origin'))||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
     if(!match||!role(match[2]))return denied()
     return env.LOBBY.getByName(match[1]).fetch(request)
