@@ -1,0 +1,80 @@
+# X30 source qualification only. No app activation, signing, release or IPA.
+name: Highway X30 composed City iPhoneOS SDK corrected QA lexical and GPU readiness
+on:
+  push:
+    branches: [agent-x/ios-city-visual-sdk-x30-lexical-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-visual-sdk-x30-lexical-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  SOURCE_SHA: '5d41369275626990abbf399d1ba007d9dbe117d7'
+  SOURCE_TREE: '88faaf8dede27e13b230ab3d91099f5150956c21'
+  NATIVE_TREE: 'e7db67e2eaf2ea4f24902795254099ffa6772de5'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-visual-sdk-x30-lexical.yml
+jobs:
+  actual-composed-iphoneos-sdk:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-visual-sdk-x30-lexical-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal exact integrated X30 source, actual Xcode and SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $SOURCE_SHA"
+          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$SOURCE_SHA" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x30-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x30-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x30-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos --show-sdk-build-version
+          xcrun --sdk iphoneos swiftc --version
+          test "$(node --version)" = v24.24.0
+      - name: Compile the actual composed source owner, offscreen coordinator and three iPhoneOS Metal libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/frame/x30-composition-qualification/verify-perspective-scene.py iphoneos
+          bash native/ios/city-lab/frame/x30-composition-qualification/verify-qualification.sh --iphoneos
+          git diff --exit-code
+          echo 'Apple SDK compilation only. No City runtime, GPU readback, app or handset result.'
+      - name: Observe actual Metal capability; genuine synthetic pass probe only if real Metal device exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/gpu.swift" <<'SWIFT'
+          import Metal
+          if let d = MTLCreateSystemDefaultDevice() { print("X30_METAL_DEVICE_PRESENT \(d.name)") }
+          else { print("X30_METAL_DEVICE_UNAVAILABLE") }
+          SWIFT
+          xcrun --sdk macosx swift "$RUNNER_TEMP/gpu.swift" | tee "$RUNNER_TEMP/x30-gpu-readiness.txt"
+          if grep -Fqx X30_METAL_DEVICE_UNAVAILABLE "$RUNNER_TEMP/x30-gpu-readiness.txt"; then
+            echo 'Actual Mac Metal capability unavailable. GPU probe NOT executed, no source-frame/runtime qualification.' | tee -a "$GITHUB_STEP_SUMMARY"
+          elif grep -Fq X30_METAL_DEVICE_PRESENT "$RUNNER_TEMP/x30-gpu-readiness.txt"; then
+            bash native/ios/city-lab/frame/x30-composition-qualification/verify-qualification.sh --macos-metal
+            echo 'Real Metal target/depth synthetic probe executed; actual source scene still needs sealed fixture replay.' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Unexpected Metal capability response' >&2; exit 1
+          fi
+          git diff --exit-code
