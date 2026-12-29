@@ -2,7 +2,7 @@
 """Actual X44 frozen Stage with exact owner pin. Host source and Apple offscreen
 tests are independent. Offscreen render never submits a CAMetalDrawable.
 """
-import argparse,hashlib,importlib.util,json,os,plistlib,re,shutil,subprocess,sys,tarfile,tempfile
+import argparse,hashlib,importlib.util,json,os,plistlib,re,shutil,subprocess,sys,tempfile
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[4]
@@ -18,6 +18,27 @@ def pinned(p,h):
 def load(name,p):
  spec=importlib.util.spec_from_file_location(name,p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 def defs(flags):return [x for f in flags for x in ("-D",f)]
+def exact_package(rows):
+ canonical=(json.dumps(rows,sort_keys=True,separators=(',',':'))+'\n').encode()
+ if len(rows)!=82 or sum(r['bytes'] for r in rows.values())!=48055767 or sha(canonical)!='cbe61ae61e47f1031b78bcf654eb221daadf55cf72a39d35aee7ef9c259e0ae7':
+  raise ValueError('exact unified product resource readback drift')
+ print('ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=cbe61ae61e47f1031b78bcf654eb221daadf55cf72a39d35aee7ef9c259e0ae7',flush=True)
+def prepare_assets(x,work):
+ # The authentic package verifier deliberately requires this exact root.
+ # Do not bypass it with tar.extractall or a differently named folder.
+ source=x/'native/ios/city-lab/package/advanced-preview-x33'
+ tool=source/'stage_preview_assets.py';archive=source/'Highway-X33-PreviewAssets.tar.gz'
+ pinned(tool,'47f3be2f76ae3142737f8e551c685d1e35a7b4bbb5854e8bd0b64d95022f2cbf')
+ pinned(archive,'bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8')
+ assets=work/'GeneratedPreviewAssets'
+ run(sys.executable,tool,'extract',archive,assets)
+ return assets
+def check_package(x,assets,work):
+ p=x/'native/ios/city-lab/app/native-mode-product-x34/build-unified-product.py'
+ pinned(p,'6cf3611cbad9696d354eea3caade889627b01a7ff45f94902cda8257f424e0a5')
+ product=load('package_preflight',p);target=work/'package-preflight';target.mkdir()
+ _,_,rows=product.stage(target,assets)
+ exact_package(rows)
 def host(x,graph,assets,work):
  names=json.loads((HERE/'host-sources.json').read_text())
  if len(names)!=len(set(names)) or not all((graph/n).is_file() and Path(n).name==n for n in names):raise ValueError("host source list")
@@ -60,7 +81,8 @@ def apple(x,combined,graph,assets,work):
  bundle=work/'CityProbe.bundle';res=bundle/'Contents/Resources';res.mkdir(parents=True)
  (bundle/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundlePackageType':'BNDL','CFBundleIdentifier':'io.github.highway.test.paused-garage','CFBundleVersion':'1'}))
  assetwork=work/'pack';assetwork.mkdir()
- packed,_,_=product.stage(assetwork,assets)
+ packed,_,rows=product.stage(assetwork,assets)
+ exact_package(rows)
  for p in packed.iterdir():
   if p.is_dir():shutil.copytree(p,res/p.name)
   else:shutil.copy2(p,res/p.name)
@@ -96,19 +118,20 @@ def apple(x,combined,graph,assets,work):
  run('xcrun','--sdk','macosx','swiftc','-swift-version','5','-parse-as-library','-O','-module-cache-path',work/'mac-cache',*defs(use),*selected,HERE/'PausedAppleGPUChecks.swift','-o',work/'apple')
  run(work/'apple',bundle)
 def main():
- p=argparse.ArgumentParser();p.add_argument('x44',type=Path);p.add_argument('--apple',action='store_true');p.add_argument('--graph-only',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('x44',type=Path);p.add_argument('--apple',action='store_true');p.add_argument('--graph-only',action='store_true');p.add_argument('--resources-only',action='store_true');a=p.parse_args()
  x=a.x44.resolve()
  if subprocess.check_output(['git','-C',str(x),'rev-parse','HEAD'],text=True).strip()!=X44:raise ValueError("owner pin")
  with tempfile.TemporaryDirectory(prefix='ashley-paused-garage-') as name:
-  work=Path(name);combined=work/'combined';graph=work/'overlay'
+  work=Path(name)
+  if a.resources_only:
+   check_package(x,prepare_assets(x,work),work);return
+  combined=work/'combined';graph=work/'overlay'
   run(sys.executable,HERE.parent/'x39/prepare-combined.py',x,combined)
   run(sys.executable,HERE/'overlay.py',combined,graph)
   if a.graph_only:return
-  archive=x/'native/ios/city-lab/package/advanced-preview-x33/Highway-X33-PreviewAssets.tar.gz'
-  pinned(archive,'bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8')
-  assets=work/'assets';assets.mkdir()
-  with tarfile.open(archive) as tar:
-   tar.extractall(assets,filter='data')
+  assets=prepare_assets(x,work)
   if a.apple:apple(x,combined,graph,assets,work)
-  else:host(x,graph,assets,work)
+  else:
+   check_package(x,assets,work)
+   host(x,graph,assets,work)
 if __name__=='__main__':main()

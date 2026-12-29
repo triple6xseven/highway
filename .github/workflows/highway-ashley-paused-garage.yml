@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - name: Exact X44 private owner and genuine Swift source checks
         run: |
+          set -euo pipefail
           owner="$RUNNER_TEMP/owner"
           git init -q "$owner"
           git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
@@ -30,8 +31,11 @@ jobs:
             fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
             57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
-          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner"
+          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" | tee "$RUNNER_TEMP/paused-host.log"
+          grep -E '^ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=[a-f0-9]{64}$' "$RUNNER_TEMP/paused-host.log"
+          grep -E '^ASHLEY_PAUSED_GARAGE_SOURCE_PASS .*noGPU=true runtime=false$' "$RUNNER_TEMP/paused-host.log"
   apple-gpu:
+    needs: source-host
     runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
@@ -43,6 +47,7 @@ jobs:
       - run: npm ci
       - name: Actual Apple SDK and real renderer
         run: |
+          set -euo pipefail
           if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
             xcodebuild -downloadComponent MetalToolchain
           fi
@@ -55,4 +60,7 @@ jobs:
             fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
             57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
-          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" --apple
+          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" --apple | tee "$RUNNER_TEMP/paused-metal.log"
+          grep -Fx 'ASHLEY_PAUSED_GARAGE_IPHONEOS_SDK_PASS inputs=222 changedOwners=4' "$RUNNER_TEMP/paused-metal.log"
+          grep -E '^ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=[a-f0-9]{64}$' "$RUNNER_TEMP/paused-metal.log"
+          grep -E '^ASHLEY_PAUSED_GARAGE_ACTUAL_METAL_PASS .*exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/paused-metal.log"
