@@ -10,11 +10,14 @@ import {playMp3} from './radio-mp3.js'
 import {radioStations as stations,stationURL} from './radio-stations.js'
 
 const ids=['',...Object.keys(stations)]
-const offlineStation=(id,failed)=>!!id&&(failed===id||navigator.onLine===false)
+const localStation=id=>stations[id]?.local===true
+const offlineStation=(id,failed)=>!!id&&(failed===id||!localStation(id)&&navigator.onLine===false)
 const provider=id=>stations[id]?.provider||'Nightride FM'
 const playlistFor=id=>stations[id]?.tracks
 const stationName=id=>id==='plaza'||playlistFor(id)?stations[id].label:provider(id)+' · '+stations[id].label
 const trackName=track=>track.artist+' · '+track.title
+const playlistKind=id=>localStation(id)?'Originals':'CC0'
+const playlistCredit=id=>localStation(id)?'Highway Afterglow · Original instrumental':'Free Music Archive · CC0 1.0'
 
 export function installStreams({saved,radio,save,sync,notify}){
   // A station toggle only silences this visit. Explicit master mute and
@@ -114,7 +117,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const meter=radioSpectrum()
   let reactiveRide=false,streamLive=false,spectrumStation=''
   const canReact=()=>reactiveRide&&phase==='drive'&&!saved.smooth&&musicOn()&&
-    !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!saved.station)
+    !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!saved.station||localStation(saved.station))
   function reactive(active){
     reactiveRide=active===true
     if(!canReact())meter.release()
@@ -198,7 +201,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!picker.hidden)renderReceiver()
   }
   function playlistStatus(id){
-    status.textContent=stationName(id)+' · '+(playlistTrack?trackName(playlistTrack):'Playlist')+' · CC0'
+    status.textContent=stationName(id)+' · '+(playlistTrack?trackName(playlistTrack):'Playlist')+' · '+playlistKind(id)
   }
   function renderReceiver(){
     const id=saved.station,playing=musicOn()
@@ -209,13 +212,13 @@ export function installStreams({saved,radio,save,sync,notify}){
     picker.style.setProperty('--fm',active?stations[id].tone:'#ffc786')
     identity.toggleAttribute('data-playlist',!!(active&&playlist))
     identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
-      playlist?current===id&&streamLive?'PLAYLIST · CC0':'PLAYLIST · TUNING':
+      playlist?current===id&&streamLive?'PLAYLIST · '+playlistKind(id).toUpperCase():'PLAYLIST · TUNING':
       status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
     identity.children[1].textContent=name
     const line=identity.lastElementChild
-    line.textContent=active?playlist?(announced?trackName(announced):stations[id].genre+' · CC0'):
+    line.textContent=active?playlist?(announced?trackName(announced):stations[id].genre+' · '+playlistKind(id)):
       (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
-    if(announced)line.title=trackName(announced)+' · Free Music Archive · CC0 1.0'
+    if(announced)line.title=trackName(announced)+' · '+playlistCredit(id)
     else line.removeAttribute('title')
     toggleButton.textContent=saved.music&&!saved.muted?'Mute music':'Play music'
   }
@@ -266,7 +269,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   function showStation(id){
     hideCard()
     card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
-    card.lastElementChild.textContent=playlistFor(id)?(current===id&&playlistTrack?trackName(playlistTrack):'CC0 playlist · '+stations[id].genre):id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
+    card.lastElementChild.textContent=playlistFor(id)?(current===id&&playlistTrack?trackName(playlistTrack):playlistKind(id)+' playlist · '+stations[id].genre):id?'Live radio':failed||offlineStation(saved.station,failed)||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
@@ -340,7 +343,10 @@ export function installStreams({saved,radio,save,sync,notify}){
       refreshBadge()
       if(!picker.hidden)renderReceiver()
     }
-    const url=playlist?playlist.map(track=>track.url):stationURL(id)
+    // The iOS PCM worker is emitted under assets/. Pass an absolute URL
+    // for the original bundle path, relative to the document (including
+    // GitHub Pages subpath or capacitor://localhost), not the Worker.
+    const url=playlist?playlist.map(track=>new URL(track.url,document.baseURI).href):stationURL(id)
     if(!url)return fail()
     if(ios){
       if(!gain)return fail()
@@ -371,7 +377,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         clearTimeout(timer)
         timer=setTimeout(fail,12000)
       },streamStats,playlist?(index,source)=>{
-        if(playlist[index]?.url===source)showPlaylistTrack(id,index,token)
+        if(url[index]===source)showPlaylistTrack(id,index,token)
       }:undefined).catch(fail)
       return
     }
@@ -397,7 +403,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         if(audio.ended)open((index+1)%playlist.length)
       }
       audio.onwaiting=()=>{if(valid())waiting()}
-      audio.src=playlist?playlist[index].url:url
+      audio.src=playlist?url[index]:url
       function playElement(){
         if(!valid())return
         // Re-arm the same watchdog and error handling on a gesture retry.
@@ -506,7 +512,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
     if(phase!=='menu'||musicOn())radio.unlock()
-    if(phase==='drive')showStation(navigator.onLine===false?'':id)
+    if(phase==='drive')showStation(offlineStation(id,failed)?'':id)
   }
   const closeButton=picker.querySelector('[aria-label="Close radio stations"]')||picker.querySelector('button')
   function setPicker(open){
@@ -565,8 +571,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     button.dataset.id=id
     if(tracks){
       button.dataset.playlist=''
-      button.setAttribute('aria-label',label+' · CC0 playlist')
-      button.title=label+' · '+tracks.length+' tracks from Free Music Archive'
+      button.setAttribute('aria-label',label+' · '+playlistKind(id)+' playlist')
+      button.title=label+' · '+tracks.length+(localStation(id)?' original bundled tracks':' tracks from Free Music Archive')
     }
     button.style.setProperty('--tone',tone)
     button.textContent=label
@@ -587,7 +593,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     choice.replaceChildren()
     const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
     n.innerHTML=stationArt(choice.dataset.id||choice.dataset.track)
-    style.textContent=station?.tracks?'CC0 playlist':station?.genre??'Local soundtrack'
+    style.textContent=station?.tracks?playlistKind(choice.dataset.id)+' playlist':station?.genre??'Local soundtrack'
     name.textContent=label
     choice.style.setProperty('--tone',station?.tone||'#ffc786')
     choice.append(n,name,style)

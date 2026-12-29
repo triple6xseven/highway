@@ -26,6 +26,8 @@ const marks={
   'sunset-session':'M2 14h20M4 13a8 8 0 0 1 16 0M6 17h12m-9 4h6M8 10h8m-4-7V1',
   'midnight-city':'M2 21h20M3 19V9h5v10m2 0V4h5v15m2 0v-7h4v7M12 7h1m-1 4h1m-1 4h1M5 12h1m13 3h1',
   'club-drift':'M3 18h3V6H3zm5 3h3V3H8zm5-5h3V8h-3zm5 4h3V4h-3z',
+  'future-synth':'M2 19L10 3l2 8 10-6-8 16-2-8zM3 7l4-4m10 18 4-5',
+  'drift-phonk':'M3 19l17-4M2 15l4-2 2-7 5-2 3 6 5 1 1 3M5 21h7m-2-3 3-7',
   classic:'M3 5h18v14H3zM8 14l-2 5m10-5 2 5m-10-5h8M7 9h2m6 0h2',
   afterglow:'M3 21L12 3l9 18-9-6zM4 3l16 2'
 }
