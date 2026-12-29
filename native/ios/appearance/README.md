@@ -253,3 +253,13 @@ The next host job probes actual Metal-device availability on its already
 assigned Intel runner and runs the same GPU fixture only if an actual
 Metal device is returned. Nil is recorded as unavailable, never as a
 GPU pass. The independent Apple ARM GPU gate remains mandatory.
+
+## X34 native garage integration lane
+
+The existing stock/kit measurements above are for `fc5f2e3`. The next lane
+adds the source-ordered City advanced-player adapter, persisted Swift garage,
+UIKit body board, exact presentation-confirmation bridge and Kaido authoring
+pilot. See [X34 handoff](integration/X34-HANDOFF.md), [garage UI](ui/README.md)
+and [asset pipeline](pipeline/README.md). These are explicit single-product
+integration inputs, not an activated release; check the current workflow's
+actual Apple results and the physical device gates separately.

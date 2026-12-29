@@ -1,4 +1,4 @@
-name: Ashley native cosmetic selection parity
+name: Ashley native garage and X34 cosmetic qualification
 on:
   push:
     branches: [Ashley]
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   host-parity:
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -43,12 +43,30 @@ jobs:
         run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js
       - name: Compile and run native cosmetic contract against actual original JS
         run: sh native/ios/appearance/tests/verify-appearance.sh
+      - name: Durable garage, preview receipts and original UIKit board contract
+        run: |
+          bash native/ios/appearance/garage/tests/verify-garage.sh
+          sh native/ios/appearance/integration/tests/verify-garage-binding.sh
+          sh native/ios/appearance/ui/verify-ui.sh --host
+          sh native/ios/appearance/ui/verify-ui.sh --sdk
+      - name: Source-authored next-vehicle pipeline
+        run: |
+          node native/ios/appearance/pipeline/verify-kaido.mjs "$RUNNER_TEMP/kaido-authoring"
       - name: Stock wing mask and visual wheel source parity
         run: sh native/ios/appearance/tests/verify-zxc-body-presentation.sh
       - name: Fetch exact independent asset catalog contract
         run: git fetch --no-tags --depth=1 origin 173cf8cc876df05af116f2e11d14b7c6a3e4f092
       - name: Actual ZXC body GLB and native packed admission
         run: sh native/ios/appearance/tests/verify-zxc-front.sh "${{ runner.temp }}/zxc-body-authoring"
+      - name: Common packer preserves the exact qualified ZXC layout
+        run: node native/ios/appearance/pipeline/verify-zxc-layout.mjs "$RUNNER_TEMP/zxc-body-authoring" "$RUNNER_TEMP/zxc-body-authoring/native"
+      - name: Original ordered accessory triangles in every canonical kit
+        run: python3 native/ios/appearance/city/tests/check-order.py
+      - name: Exact X34 read-only graph and actual unified Apple SDK
+        run: |
+          git fetch --no-tags --depth=1 origin 9f121590d9e512a2134ac77395d44f1adf21949d 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f
+          git worktree add --detach "$RUNNER_TEMP/x34-reviewed" 9f121590d9e512a2134ac77395d44f1adf21949d
+          sh native/ios/appearance/city/tests/verify-city.sh --sdk "$RUNNER_TEMP/x34-reviewed"
       - name: Native accessory Apple SDK and complete GPU harness typecheck
         run: sh native/ios/appearance/tests/verify-zxc-metal.sh --sdk
       - name: Probe actual Intel-host Metal device and render only if present
@@ -56,9 +74,15 @@ jobs:
           swift -e 'import Metal; if let device = MTLCreateSystemDefaultDevice() { print("ZXC_INTEL_METAL_DEVICE_PRESENT " + device.name) } else { print("ZXC_INTEL_METAL_DEVICE_UNAVAILABLE") }' | tee "$RUNNER_TEMP/metal-device.txt"
           if grep -q '^ZXC_INTEL_METAL_DEVICE_PRESENT ' "$RUNNER_TEMP/metal-device.txt"; then
             sh native/ios/appearance/tests/verify-zxc-metal.sh --render "${{ runner.temp }}/zxc-body-authoring"
+            sh native/ios/appearance/city/tests/verify-city.sh --render "$RUNNER_TEMP/x34-reviewed" "$RUNNER_TEMP/zxc-body-authoring"
           else
             grep -Fx 'ZXC_INTEL_METAL_DEVICE_UNAVAILABLE' "$RUNNER_TEMP/metal-device.txt"
           fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-kaido-authoring-pipeline-candidate
+          path: ${{ runner.temp }}/kaido-authoring
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: ashley-zxc-body-native-pack-candidate
@@ -68,9 +92,14 @@ jobs:
   actual-metal:
     needs: host-parity
     runs-on: macos-15
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Verify genuine Apple ARM Metal toolchain
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -89,3 +118,8 @@ jobs:
           path: ${{ runner.temp }}/zxc-body-authoring
       - name: Actual Metal draw and whole-kit GPU qualification
         run: sh native/ios/appearance/tests/verify-zxc-metal.sh --render "${{ runner.temp }}/zxc-body-authoring"
+      - name: Exact X34 player shader and original ordered accessory draw on Apple ARM Metal
+        run: |
+          git fetch --no-tags --depth=1 origin 9f121590d9e512a2134ac77395d44f1adf21949d 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f
+          git worktree add --detach "$RUNNER_TEMP/x34-reviewed" 9f121590d9e512a2134ac77395d44f1adf21949d
+          sh native/ios/appearance/city/tests/verify-city.sh --render "$RUNNER_TEMP/x34-reviewed" "$RUNNER_TEMP/zxc-body-authoring"

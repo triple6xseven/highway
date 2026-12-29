@@ -3,6 +3,51 @@ import CryptoKit
 import Metal
 import simd
 
+// BEGIN PORTABLE ORIGINAL ORDER
+fileprivate enum ZxcOriginalAccessoryOrder {
+    struct Span {let mesh:Int,indices:Range<Int>}
+    enum Failure:Error {case incompatible}
+    // Derived/verified against every ordered corner of all 5,400 original
+    // tailoredBody combinations. Offsets in the UInt16 index arrays, NOT
+    // bytes or vertex counts. Asymmetric ZXC side-exit skirts differ.
+    static let leftIndexCounts=[[120,120,144],[150,150,168],[696,696,756],[192,228,276]]
+    static func ordered(_ kit:NativeBodyKitCode,_ counts:[Int])throws->[Span] {
+        var meshForSlot=[Int](repeating:-1,count:5),next=0,result=[Span]()
+        result.reserveCapacity(9)
+        for s in NativeBodySlot.allCases {
+            let p=kit.part(at:s)
+            if p != 0 && !(s == .wing && p == 1) { meshForSlot[s.rawValue]=next;next+=1 }
+        }
+        guard next==counts.count else{throw Failure.incompatible}
+        func append(_ s:NativeBodySlot,_ side:Int?=nil)throws {
+            let m=meshForSlot[s.rawValue]
+            guard counts.indices.contains(m)else{throw Failure.incompatible}
+            let count=counts[m]
+            guard count>0,count%3==0 else{throw Failure.incompatible}
+            let r:Range<Int>
+            if let side=side {
+                let p=kit.part(at:s)
+                guard (0..<4).contains(s.rawValue),(1...3).contains(p)else{throw Failure.incompatible}
+                let cut=leftIndexCounts[s.rawValue][p-1]
+                guard cut>0,cut<count,cut%6==0 else{throw Failure.incompatible}
+                r=side==0 ? 0..<cut : cut..<count
+            }else{r=0..<count}
+            if let last=result.last,last.mesh==m,last.indices.upperBound==r.lowerBound {
+                result[result.count-1] = .init(mesh:m,indices:last.indices.lowerBound..<r.upperBound)
+            }else{result.append(.init(mesh:m,indices:r))}
+        }
+        for s in NativeBodySlot.allCases where kit.part(at:s)==s.signaturePart {try append(s)}
+        for s in [NativeBodySlot.front,.rear] where kit.part(at:s)==5 {try append(s)}
+        for side in 0...1 {
+            for s in NativeBodySlot.allCases where s != .wing && (1...3).contains(kit.part(at:s)) {try append(s,side)}
+        }
+        if (2...4).contains(kit.part(at:.wing)){try append(.wing)}
+        guard result.count<=9,result.reduce(0,{$0+$1.indices.count})==counts.reduce(0,+) else{throw Failure.incompatible}
+        return result
+    }
+}
+// END PORTABLE ORIGINAL ORDER
+
 /// One bounded store per verified catalog revision. The garage can prepare
 /// new looks between frame scopes, then adopt the immutable prepared kit as
 /// one operation. No hidden fallback, no package I/O during encode, no
@@ -18,9 +63,29 @@ final class ZxcAccessoryKitStore {
         let wheelStanceMetres:Double
         fileprivate let identity:Identity
         fileprivate let meshes:[ZxcAccessoryMetal.Uploaded]
+        fileprivate typealias Span=ZxcOriginalAccessoryOrder.Span
+        fileprivate let sourceSpans:[Span]
+        var accessoryDraws:Int {sourceSpans.count}
+        /// Receipts refer to actual authenticated GPU mesh handles in source
+        /// slot order; no raw buffers or writable mesh arrays escape the store.
+        var accessoryIndices:Int { meshes.reduce(0){$0+$1.indexCount} }
+        var equippedBufferBytes:Int { meshes.reduce(0){$0+$1.vertexBytes+$1.indexBytes} }
+        func supportsBoundOpaque(on device:MTLDevice)->Bool {
+            guard meshes.count==accessoryIDs.count,meshes.count<=5 else{return false}
+            for i in meshes.indices where meshes[i].assetID != accessoryIDs[i] || !meshes[i].supportsBoundOpaque(on:device) {return false}
+            return true
+        }
+        /// Scoped caller has preflighted the whole kit on this device and
+        /// bound the correct opaque source material/uniform before this call.
+        func emitBoundOpaqueParts(_ encoder:MTLRenderCommandEncoder)throws->Int {
+            guard supportsBoundOpaque(on:encoder.device) else{throw Failure.incompatible}
+            for span in sourceSpans {try meshes[span.mesh].emitBoundOpaque(encoder,range:span.indices)}
+            return sourceSpans.count
+        }
         fileprivate init(descriptor:NativeBodyAppearanceDescriptor,accessoryIDs:[String],
                          suppressFactoryWing:Bool,wheelStanceMetres:Double,
-                         identity:Identity,meshes:[ZxcAccessoryMetal.Uploaded]) {
+                         identity:Identity,meshes:[ZxcAccessoryMetal.Uploaded],spans:[Span]) {
+            self.sourceSpans=spans
             self.descriptor=descriptor;self.accessoryIDs=accessoryIDs
             self.suppressFactoryWing=suppressFactoryWing;self.wheelStanceMetres=wheelStanceMetres
             self.identity=identity;self.meshes=meshes
@@ -83,11 +148,12 @@ final class ZxcAccessoryKitStore {
             guard upload.vertexBytes+upload.indexBytes==required else{throw Failure.incompatible}
             size+=required;additions[id]=upload;result.append(upload)
         }
+        let spans=try ZxcOriginalAccessoryOrder.ordered(descriptor.equipped,result.map{$0.indexCount})
         for (id,mesh) in additions {cache[id]=mesh}
         cachedBytes=size
         return Prepared(descriptor:descriptor,accessoryIDs:ids,
             suppressFactoryWing:!plan.suppressedFactoryWingIndices.isEmpty,
-            wheelStanceMetres:plan.wheelStanceMetres,identity:identity,meshes:result)
+            wheelStanceMetres:plan.wheelStanceMetres,identity:identity,meshes:result,spans:spans)
     }
 
     func owns(_ prepared:Prepared)->Bool {prepared.identity === identity}

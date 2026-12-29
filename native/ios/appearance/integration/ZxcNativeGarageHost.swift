@@ -1,0 +1,77 @@
+import Foundation
+import UIKit
+
+/// One injected garage bridge for the *existing* Native Lab car renderer.
+/// The application owns the paused stage, its render/receipt callbacks and
+/// controller. This object owns no display link, command queue, mesh, camera,
+/// physics, app target or package. Retire/recreate at actual owner changes.
+@MainActor final class ZxcNativeGarageHost {
+    enum Failure:Error {case alreadyOpen, retired}
+    private let file:NativeGarageKitFileStore
+    private let presenter:ZxcGaragePresentationBinding
+    private let receipts:NativeGaragePreviewReceiptGate
+    private var retired=false
+    private weak var board:NativeGarageBodyBoardController?
+
+    init(directory:URL, owner:ZxcAppearanceSelectionOwner, store:ZxcAccessoryKitStore,
+         scope:NativeGaragePreviewReceiptGate.Scope,
+         isInstalledAndEditable:@escaping @MainActor ()->Bool,
+         projectedPixels:@escaping @MainActor ()->Double,
+         requestDirtyFrame:@escaping @MainActor (UInt64)->Void) {
+        let receipts=NativeGaragePreviewReceiptGate(scope:scope)
+        self.receipts=receipts
+        file=NativeGarageKitFileStore(directory:directory)
+        presenter=ZxcGaragePresentationBinding(owner:owner,store:store,isInstalledAndEditable:isInstalledAndEditable,
+            projectedPixels:projectedPixels,requestPresentation:{ [weak receipts] generation in
+                guard receipts?.select(generation)==true else{return}
+                requestDirtyFrame(generation)
+            },hasPresented:{ [weak receipts] generation in receipts?.hasPresented(generation)==true })
+    }
+
+    /// Call after the actual renderer is installed and before resuming the
+    /// first drive. A corrupted/unsupported save refuses without deleting it
+    /// or silently installing Stock. No new durable write occurs here.
+    func restoreSavedAppearance()throws {
+        guard !retired else{throw Failure.retired}
+        guard board==nil else{throw Failure.alreadyOpen}
+        let saved=try file.load(vehicleID:31)
+        let lease=try presenter.present(.init(vehicleID:31,equipped:saved.state.equipped))
+        guard lease.isCurrent() else{throw NativeGarageEditError.stalePresentation}
+    }
+
+    @discardableResult func open(in parent:UIViewController, inspectYaw:@escaping (Double)->Void,
+         didFinish:@escaping (NativeGarageBodyBoardController.Finish)->Void,
+         didRefuse:@escaping (Error)->Void)throws -> NativeGarageBodyBoardController {
+        guard !retired else{throw Failure.retired}
+        guard board==nil else{throw Failure.alreadyOpen}
+        let session=NativeGarageEditSession(store:file,present:presenter.present)
+        let opened=try NativeGarageBodyBoardController.open(in:parent,vehicleID:31,session:session,inspectYaw:inspectYaw,
+            didFinish:{[weak self] result in self?.board=nil;didFinish(result)},didRefuse:didRefuse)
+        board=opened
+        return opened
+    }
+
+    /// Actual Back requires rollback even if the screen is about to leave.
+    func cancelAndClose()throws {try board?.cancelAndClose()}
+
+    /// Call from real submitted-frame ownership after actual command commit,
+    /// with the exact source's appearance generation, render receipt identity
+    /// and monotonic submission ordinal. No fabricated presentation events.
+    @discardableResult func submitted(_ exact:NativeGaragePreviewReceiptGate.Submission)->Bool {receipts.submitted(exact)}
+    @discardableResult func terminal(_ exact:NativeGaragePreviewReceiptGate.Submission,completed:Bool)->Bool {
+        let observed=receipts.terminal(exact,completed:completed)
+        if observed && receipts.hasPresented(exact.generation){board?.presentationDidChange()}
+        return observed
+    }
+    @discardableResult func presented(_ exact:NativeGaragePreviewReceiptGate.Submission,actualTime:Double)->Bool {
+        let observed=receipts.presented(exact,actualTime:actualTime)
+        if observed && receipts.hasPresented(exact.generation){board?.presentationDidChange()}
+        return observed
+    }
+
+    /// Only after the application's actual scene is destroyed; never use in
+    /// place of user Cancel. Already submitted GPU custody remains with Stage.
+    func abandonDestroyedScene()throws {
+        retired=true;receipts.retire();try board?.abandonDestroyedScene();board=nil
+    }
+}

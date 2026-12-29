@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Read the pinned X34 unified graph; produce reviewable TEMPORARY inputs only.
+Default portability check: exact seams and negative drift; --sdk additionally
+typechecks the single real Swift product with the iPhoneOS SDK. No shared file,
+project, release workflow, identifier, binary, signing or simulator mutation.
+"""
+import argparse, hashlib, importlib.util, os, subprocess, sys, tempfile
+from pathlib import Path
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve().parent
+ASH=HERE.parents[1]
+X='9f121590d9e512a2134ac77395d44f1adf21949d'
+PINS={
+'CityAdvancedClearMaterial.swift':'c3f619c265cff14fe4b716696932b7d1cf73ea96afced9e15175c2f6c22a2ab0',
+'CityAdvancedPlayerDrawPlan.swift':'77923e63de099d8ef64cc93b4a245c04c16781b311121f1b01e269eaf36bf4dd',
+'CityX34SharedPassTransaction.swift':'a5f23adcac6d04279677d4c3af05141c57791cad35a3583c124adcaca1630d47',
+'NativeCityVehicleDraw.swift':'a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b',
+'CityStageAdvancedMetalResources.swift':'79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70'}
+def need(x,msg):
+    if not x: raise ValueError(msg)
+def replace(s,a,b):
+    need(s.count(a)==1,'ambiguous or missing X34 seam: '+a[:110]);return s.replace(a,b)
+def transform(name,raw):
+    need(hashlib.sha256(raw).hexdigest()==PINS[name],'X34 drift: '+name);s=raw.decode()
+    if name=='CityAdvancedClearMaterial.swift':
+        s=replace(s,'snapshot.prepared.descriptor.vehicleID==31 && snapshot.prepared.descriptor.equipped == .stock',
+                  'snapshot.prepared.descriptor.vehicleID==31 && (snapshot.prepared.descriptor.equipped == .stock || ZxcX34KitFrame.supports(snapshot))')
+    elif name=='CityAdvancedPlayerDrawPlan.swift':
+        s=replace(s,'    let draw:CityVehicleDrawPlan','    let appearance:ZxcX34KitFrame?\n    let draw:CityVehicleDrawPlan')
+        s=replace(s,'owner:CityAdvancedClearMaterialOwner){','owner:CityAdvancedClearMaterialOwner,appearance:ZxcX34KitFrame?){\n        self.appearance=appearance')
+        s=replace(s,'                  actual.look.prepared.descriptor.equipped == .stock,','                  actual.look.prepared.descriptor.equipped == .stock || ZxcX34KitFrame.supports(actual.look),')
+        s=replace(s,'return .init(draw:draw,source:actual,owner:materialOwner)','''let kit = actual.look.prepared.descriptor.equipped == .stock ? nil : try ZxcX34KitFrame(accepted:actual,stock:draw)
+            return .init(draw:draw,source:actual,owner:materialOwner,appearance:kit)''')
+    elif name=='NativeCityVehicleDraw.swift':
+        s=replace(s,'        var opaqueRanges:[Range<Int>] {source.opaqueRanges}','''        // These ranges refer only to the owner's authentic UInt32 buffer.
+        // Additive parts have their own bounded UInt16 indices and stable IDs.
+        var opaqueRanges:[Range<Int>] {
+            guard source.appearance?.kit.suppressFactoryWing==true else{return source.opaqueRanges}
+            return [ZxcCityOpaqueKit.first,ZxcCityOpaqueKit.second,ZxcCityOpaqueKit.last]+Array(source.opaqueRanges.dropFirst())
+        }
+        var expectedOpaque:Int {source.appearance?.expectedOpaque ?? 5}
+        var accessoryIDs:[String] {source.appearance?.kit.accessoryIDs ?? []}
+        var equippedRevision:String? {source.appearance?.look.catalogSHA256}
+        var equippedGeneration:UInt64? {source.appearance?.look.generation}''')
+        s=replace(s,'var indexCount:Int {source.draw.resource.opaqueIndices+source.draw.resource.opticIndices}',
+         'var indexCount:Int {source.draw.resource.opaqueIndices+source.draw.resource.opticIndices-(source.appearance?.kit.suppressFactoryWing==true ? 348:0)+(source.appearance?.kit.accessoryIndices ?? 0)}')
+        s=replace(s,'var actualBufferBytes:Int {source.draw.resource.bufferBytes}','var actualBufferBytes:Int {source.draw.resource.bufferBytes+(source.appearance?.kit.equippedBufferBytes ?? 0)}')
+        s=replace(s,'        guard let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,\n              plan.matches',
+         '''        if let appearance=plan.appearance {
+            try ZxcCityOpaqueKit.validate(kit:appearance.kit,source:.init(vertices:gpu.opaqueVertex,indices:gpu.opaqueIndex),device:device)
+        }
+        guard let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,
+              plan.matches''')
+        s=replace(s,'        emitOpaque(encoder,plan:prepared.source.draw)\n        advancedPhase=1','''        let n:Int
+        if let appearance=prepared.source.appearance {
+            let draw=prepared.source.draw,c=draw.view.projection
+            let u=ZxcMaterialUniforms(viewProjection:simd_float4x4(columns:(c[0],c[1],c[2],c[3])),model:draw.opaque[0].model.metalMatrix,
+                    eyeBrake:draw.eyeBrake,paint:gpu.paint,rim:gpu.rim)
+            // Bind X34's own GL-clip shader, depth and original geometry.
+            encoder.setRenderPipelineState(gpu.opaquePipeline);encoder.setDepthStencilState(gpu.opaqueDepth)
+            encoder.setFrontFacing(.counterClockwise);encoder.setCullMode(.none)
+            n=try ZxcCityOpaqueKit.encode(encoder,kit:appearance.kit,source:.init(vertices:gpu.opaqueVertex,indices:gpu.opaqueIndex),
+                                         bodyUniform:u,wheels:appearance.wheels)
+        }else{emitOpaque(encoder,plan:prepared.source.draw);n=prepared.source.draw.opaque.count}
+        guard n==prepared.expectedOpaque else{throw CityVehicleDrawError.invalidResource}
+        advancedPhase=1''')
+        s=replace(s,'        return prepared.source.draw.opaque.count','        return n')
+    elif name=='CityX34SharedPassTransaction.swift':
+        s=replace(s,'static func encode<E>(current:','static func encode<E>(expectedPlayerOpaque:Int=5,current:')
+        s=replace(s,'        try check();try preflight();try check()','        guard (5...16).contains(expectedPlayerOpaque) else{throw CityX33SharedPassFailure.invalidCount}\n        try check();try preflight();try check()')
+        s=replace(s,'layer == .playerOpaque ? 5:', 'layer == .playerOpaque ? expectedPlayerOpaque:')
+    elif name=='CityStageAdvancedMetalResources.swift':
+        s=replace(s,'CityX34SharedPassTransaction.encode(current:', 'CityX34SharedPassTransaction.encode(expectedPlayerOpaque:playerPlan.expectedOpaque,current:')
+    return s
+def run(*a,**k):
+    return subprocess.run(list(map(str,a)),check=True,**k)
+def qualify(x,out,sdk=False):
+    check=lambda *a:subprocess.check_output(['git','-C',str(x),*a]).decode().strip()
+    need(check('rev-parse','HEAD')==X,'wrong Agent X review SHA')
+    need(not check('status','--porcelain','--untracked-files=no'),'modified Agent X source')
+    need(out.is_dir() and not any(out.iterdir()),'empty scratch required')
+    need(x not in out.resolve().parents and ASH not in out.resolve().parents,'no output under either source')
+    lab=x/'native/ios/city-lab';f=lab/'frame';pop=f/'stage-populated-metal-x34';player=out/'player'
+    run(sys.executable,f/'advanced-player-draw-x33/make-player-overlays.py',player)
+    render=out/'CityStageAdvancedMetalResources.swift';run(sys.executable,pop/'make-populated-renderer-overlay.py',render)
+    inputs=[f/'advanced-look-x32/CityAdvancedClearMaterial.swift',f/'advanced-player-draw-x33/CityAdvancedPlayerDrawPlan.swift',
+            pop/'CityX34SharedPassTransaction.swift',player/'NativeCityVehicleDraw.swift',render]
+    patched=out/'qualified';patched.mkdir()
+    for path in inputs:
+        b=path.read_bytes();s=transform(path.name,b)
+        try: transform(path.name,b+b'\n')
+        except ValueError: pass
+        else: raise ValueError('drift not rejected: '+path.name)
+        (patched/path.name).write_text(s)
+    shader=player/'ZxcAdvancedPlayer.metal'
+    need(hashlib.sha256(shader.read_bytes()).hexdigest()=='a2bb531cbb2ac35cfd38aa078bba274ecbbcdf4c78bb2daae9243cf4953d3c81','advanced shader mismatch')
+    # Ask the reviewed owner for its complete 1-app graph, taking its source
+    # list only. The interception is limited to the exact final parse call;
+    # all of its integrity/graph gates run, then we invoke actual SDK ourselves.
+    # Do NOT execute the old graph's standalone build, packaging or publish.
+    graph=lab/'app/native-mode-product-x34/verify-unified-sdk.py'
+    need(hashlib.sha256(graph.read_bytes()).hexdigest()=='65d5fc2cce18ce05b8e70169c9a4f762e4cc34bca1651341da3daf8de9b0d8d5','X34 graph drift')
+    # Preserve the script's __file__ for owner-relative imports and resource paths.
+    src=graph.read_text()
+    old='''        if graph_only:
+            run('swiftc','-frontend','-parse',*files)
+            print('Source graph + Swift lexical parse only:',len(files),'inputs')
+            return'''
+    new='''        if graph_only:
+            qualify_actual_sdk(files,flags,work)
+            return'''
+    src=replace(src,old,new)
+    def compile_graph(files,flags,work):
+        selected={n:patched/n for n in PINS}
+        selected.update({n:ASH/n for n in ['ZxcAccessoryMetal.swift','ZxcAccessoryKitStore.swift']})
+        need(all(sum(p.name==n for p in files)==1 for n in selected),'ambiguous replacement')
+        joined=[selected.get(p.name,p) for p in files]+[ASH/'city/ZxcCityOpaqueKit.swift',ASH/'city/ZxcX34KitFrame.swift']
+        mains=[p for p in joined if any(line.startswith('@main') for line in p.read_text().splitlines())]
+        need(len(mains)==1 and mains[0].name=='UnifiedNativeModeApplication.swift','single product entry')
+        need(len(joined)==len(set(p.name for p in joined)),'duplicate basename')
+        garage=[ASH/q for q in ["garage/NativeGarageKitStore.swift","garage/NativeGarageEditSession.swift","integration/ZxcGaragePresentationBinding.swift","integration/NativeGaragePreviewReceiptGate.swift","integration/ZxcNativeGarageHost.swift","integration/ZxcX34GarageReceiptBridge.swift","ui/GarageBodyBoardModel.swift","ui/ZxcBodyBoardCatalog.swift","ui/NativeGarageBodyBoardController.swift"]]
+        if any(p.exists() for p in garage):
+            need(all(p.is_file() and not p.is_symlink() for p in garage),'partial garage module in Ashley checkout')
+            need(len(set(p.name for p in joined+garage))==len(joined+garage),'garage duplicate basename')
+            joined+=garage
+        if not sdk:
+            print('ASHLEY_X34_OWNER_GRAPH_PASS inputs='+str(len(joined))+' entry='+mains[0].name+' compiler=false runtime=false')
+            return
+        sdkroot=run('xcrun','--sdk','iphoneos','--show-sdk-path',capture_output=True,text=True).stdout.strip()
+        run('xcrun','--sdk','iphoneos','swiftc','-swift-version','5','-parse-as-library','-typecheck','-target','arm64-apple-ios16.0',
+            '-sdk',sdkroot,'-module-cache-path',work/'modules',*[v for flag in flags for v in ('-D',flag)],*joined)
+        run('xcrun','--sdk','iphoneos','metal','-fno-fast-math','-c',shader,'-o',out/'actual-player.air')
+        print('ASHLEY_X34_ACTUAL_IPHONEOS_PASS singleProduct=1 inputs='+str(len(joined))+' appliedSeams=5 shader=originalAdvanced runtime=false')
+    data={'__file__':str(graph),'__name__':'reviewed_x34_graph','qualify_actual_sdk':compile_graph}
+    exec(compile(src,str(graph),'exec'),data)
+    args=sys.argv[:];sys.argv=[str(graph),'--graph-only']
+    try:data['main']()
+    finally:sys.argv=args
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('x34',type=Path);p.add_argument('scratch',type=Path);p.add_argument('--sdk',action='store_true');a=p.parse_args()
+    qualify(a.x34.resolve(),a.scratch.resolve(),a.sdk);print('ASHLEY_X34_HANDOFF_PASS exactSeams=5 mutatedSourcesRefused=5 noSharedWrites=true')

@@ -21,6 +21,24 @@ final class ZxcAccessoryMetal {
             self.vertices=vertices; self.indices=indices
         }
 
+        /// X34 owns the bound advanced opaque PSO, LessEqual depth and the
+        /// exact GL clip/sprung/paint/brake uniform already at slot 1.
+        /// This method only binds the immutable decoded vertex stream and
+        /// submits its UInt16 index stream, never changing those states.
+        func supportsBoundOpaque(on device:MTLDevice)->Bool {
+            vertices.device === device && indices.device === device &&
+                vertexBytes==vertices.length && indexBytes==indices.length &&
+                vertexBytes>0 && vertexBytes%48==0 && indexCount>0 &&
+                indexCount%3==0 && indexBytes==indexCount*MemoryLayout<UInt16>.stride
+        }
+        func emitBoundOpaque(_ encoder:MTLRenderCommandEncoder,range:Range<Int>) throws {
+            guard encoder.device === vertices.device,range.lowerBound>=0,range.upperBound<=indexCount,
+                  !range.isEmpty,range.count%3==0,range.lowerBound%6==0 else{throw Failure.incompatible}
+            encoder.setVertexBuffer(vertices,offset:0,index:0)
+            encoder.drawIndexedPrimitives(type:.triangle,indexCount:range.count,indexType:.uint16,
+                                          indexBuffer:indices,indexBufferOffset:range.lowerBound*MemoryLayout<UInt16>.stride)
+        }
+
         // Test/qualification only: caller owns the blit and its completion.
         // No mapping, synchronization or readback inside encode().
         func copyUpload(to vertexTarget: MTLBuffer, indexTarget: MTLBuffer,
