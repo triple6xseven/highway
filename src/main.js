@@ -364,34 +364,46 @@ const meet=installMeet({
 // Trigger on contact, keep pointer ownership independent of pedals, and
 // reserve zero-detail clicks for keys, accessibility and gamepad actions.
 function rideButton(id,start,release=()=>{}){
-  const button=el(id)
-  let finger=null,fingerType=null
+  const button=el(id),hud=el('hud'),held=new Map()
   function cancel(e){
-    if(finger===null||e?.pointerId!==undefined&&e.pointerId!==finger)return
-    finger=null;fingerType=null
+    if(!held.size)return
+    if(e?.pointerId!==undefined)held.delete(e.pointerId)
+    else held.clear()
+    if(held.size)return
     button.classList.remove('active')
     release()
   }
-  button.onpointerdown=e=>{
-    if(!playing()||e.button!==0||touchLayout.editing||finger!==null)return
-    e.preventDefault()
-    e.stopPropagation()
-    finger=e.pointerId;fingerType=e.pointerType
-    try{button.setPointerCapture(finger)}catch{}
-    button.classList.add('active')
-    start()
+  function bind(owner){
+    owner.onpointerdown=e=>{
+      if(!playing()||e.button!==0||touchLayout.editing||held.has(e.pointerId))return
+      e.preventDefault()
+      e.stopPropagation()
+      const first=held.size===0
+      held.set(e.pointerId,{owner,type:e.pointerType})
+      try{owner.setPointerCapture(e.pointerId)}catch{}
+      button.classList.add('active')
+      if(first)start()
+    }
+    owner.onclick=e=>{
+      if(e.detail||!playing()||touchLayout.editing||held.size)return
+      start()
+      release()
+    }
+    owner.onlostpointercapture=e=>cancel(e)
   }
-  button.onclick=e=>{
-    if(e.detail||!playing()||touchLayout.editing)return
-    start()
-    release()
-  }
+  bind(button)
+  hud.addEventListener('hudcontroladded',({detail})=>{if(detail.action===id)bind(detail.button)})
+  hud.addEventListener('hudcontrolremoved',({detail})=>{
+    if(detail.action!==id)return
+    for(const [pointer,contact] of held)if(contact.owner===detail.button)cancel({pointerId:pointer})
+  })
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,cancel,true)
   window.addEventListener('pointerdown',e=>{
-    if(fingerType==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)cancel()
+    if(e.pointerType==='touch'&&e.isPrimary===true)
+      for(const [pointer,contact] of held)if(contact.type==='touch')cancel({pointerId:pointer})
   },true)
-  button.onlostpointercapture=cancel
   window.addEventListener('blur',()=>cancel())
+  window.addEventListener('pagehide',()=>cancel())
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
   return cancel
 }
@@ -659,7 +671,7 @@ const keyActions={KeyC:3,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRigh
 const mirrorKeys=new Set()
 window.addEventListener('keyup',e=>{
   if(keys.code(e.code)==='KeyQ')rewindKey=false
-  if(mirrorKeys.delete(e.code)&&!mirrorKeys.size&&!rearTouch&&!padMirror)setRear(false)
+  if(mirrorKeys.delete(e.code)&&!mirrorKeys.size&&!rearTouches.size&&!padMirror)setRear(false)
 },true)
 const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
@@ -1001,7 +1013,7 @@ function screenChange(next,keepSteering=false,holdPassGas=false){
   cityMap.close()
   cityMap.clear()
   setRear(false)
-  rearTouch=null
+  rearTouches.clear();rearTapEligible=false
   mirrorKeys.clear()
   padMirror=false
   el('warp').hidden=true
@@ -1662,7 +1674,8 @@ function camera(selection){
   save()
   sync()
 }
-let rearTouch=null,padMirror=false
+const rearTouches=new Map()
+let rearTapEligible=false,padMirror=false
 function setRear(on){
   const active=!!(playing()&&on)
   const changed=!!race.lookBack!==active
@@ -1675,30 +1688,50 @@ function setRear(on){
   if(changed&&playing())touchLayout.apply()
 }
 const rearButton=el('rear')
-rearButton.onpointerdown=e=>{
-  if(e.button!==0||rearTouch||!playing())return
-  try{rearButton.setPointerCapture(e.pointerId)}catch{}
-  rearTouch={id:e.pointerId,type:e.pointerType,at:performance.now(),was:race.lookBack,tap:e.pointerType==='touch'||e.pointerType==='pen'}
-  setRear(true)
+function finishRear(id,completed){
+  const contact=rearTouches.get(id)
+  if(!contact)return
+  rearTouches.delete(id)
+  if(!completed)rearTapEligible=false
+  if(rearTouches.size)return
+  const tap=rearTapEligible&&completed&&contact.tap&&!contact.was&&performance.now()-contact.at<325
+  rearTapEligible=false
+  setRear(mirrorKeys.size||padMirror||tap)
 }
-rearButton.onpointerup=e=>{
-  if(rearTouch?.id!==e.pointerId)return
-  setRear(mirrorKeys.size||padMirror||rearTouch.tap&&!rearTouch.was&&performance.now()-rearTouch.at<325)
-  rearTouch=null
-}
-rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
-  if(rearTouch?.id!==e.pointerId)return
-  rearTouch=null
-  setRear(mirrorKeys.size||padMirror)
-}
-window.addEventListener('pointerdown',e=>{
-  if(rearTouch?.type==='touch'&&e.pointerType==='touch'&&e.isPrimary===true){
-    rearTouch=null
-    setRear(mirrorKeys.size||padMirror)
+function bindRear(owner){
+  owner.onpointerdown=e=>{
+    if(e.button!==0||rearTouches.has(e.pointerId)||!playing())return
+    try{owner.setPointerCapture(e.pointerId)}catch{}
+    rearTapEligible=rearTouches.size===0
+    rearTouches.set(e.pointerId,{owner,type:e.pointerType,at:performance.now(),was:race.lookBack,tap:e.pointerType==='touch'||e.pointerType==='pen'})
+    setRear(true)
   }
+  owner.onpointerup=e=>finishRear(e.pointerId,true)
+  owner.onlostpointercapture=owner.onpointercancel=e=>finishRear(e.pointerId,false)
+  owner.onclick=e=>{if(e.detail===0&&!e.pointerType&&!rearTouches.size)setRear(!race.lookBack)}
+  owner.oncontextmenu=e=>e.preventDefault()
+}
+bindRear(rearButton)
+el('hud').addEventListener('hudcontroladded',({detail})=>{if(detail.action==='rear')bindRear(detail.button)})
+el('hud').addEventListener('hudcontrolremoved',({detail})=>{
+  if(detail.action!=='rear')return
+  for(const [id,contact] of rearTouches)if(contact.owner===detail.button)finishRear(id,false)
+})
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&e.isPrimary===true)
+    for(const [id,contact] of rearTouches)if(contact.type==='touch')finishRear(id,false)
 },true)
-rearButton.onclick=e=>{if(e.detail===0&&!e.pointerType)setRear(!race.lookBack)}
-rearButton.oncontextmenu=e=>e.preventDefault()
+window.addEventListener('pointercancel',e=>finishRear(e.pointerId,false),true)
+window.addEventListener('pointerup',e=>{
+  const contact=rearTouches.get(e.pointerId)
+  if(contact&&!contact.owner.contains(e.target))finishRear(e.pointerId,false)
+},true)
+for(const name of ['blur','pagehide'])window.addEventListener(name,()=>{
+  for(const id of rearTouches.keys())finishRear(id,false)
+})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)for(const id of rearTouches.keys())finishRear(id,false)
+})
 function catchUp(){
   if(!playing()||!race.match?.arcade||countdown)return
   race.match.convoy?.action('catch')
@@ -2401,7 +2434,7 @@ function animate(now){
     else pollGamepad(now)
     if(padMirror&&!drivingPad()?.buttons[4]?.pressed){
       padMirror=false
-      if(!mirrorKeys.size&&!rearTouch)setRear(false)
+      if(!mirrorKeys.size&&!rearTouches.size)setRear(false)
     }
     if(radio.audition){
       if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
