@@ -13,6 +13,8 @@ def verify(files,fixture):
         extra=['VehicleVoice','VehicleVoice.generated','VehicleRoadAudio','VehicleAudioSession','NativeDriveAudioTelemetry']
         subprocess.run([*cmd,*[str(by[n]) for n in names+extra],str(overlay.HERE/'tests/LiveAudioChecks.swift'),'-o',str(t/'checks')],check=True)
         subprocess.run([str(t/'checks'),str(fixture)],check=True)
+        subprocess.run([*cmd,str(overlay.HERE/'CityFirstPresentationGate.swift'),str(overlay.HERE/'tests/CityFirstFrameChecks.swift'),'-o',str(t/'city-gate')],check=True)
+        subprocess.run([str(t/'city-gate')],check=True)
 if __name__=='__main__':
     d=Path(sys.argv[1]);fixture=Path(sys.argv[2])
     with tempfile.TemporaryDirectory() as tmp:

@@ -49,3 +49,35 @@ X44 joined Stage (separate preimage qualification), then the already
 prepared appearance/garage, actual collectibles, original solo modes,
 and finally relay compatibility. X44 expanded rendering is still gated;
 do not replace its physical solver or fake visual/garage receipts.
+
+## 0.1.7 (38) — City black startup on physical iPhone
+
+User observed black City with HUD controls on 0.1.5 (36). The supplied
+report was Downhill only (4,022 committed ticks, not City evidence).
+The exact old code created no displayed frame before Resume, enabled
+physics after the upload, and froze on a >66.7 ms callback. The fix:
+- Explicit City menu selection requests the initial run once the real
+  attached landscape layout and foreground gate are satisfied; never
+  resumes a later pause/foreground or an expired run.
+- Initial Metal upload, real first drawable and matching terminal+
+  presentation receipt are distinct. Submit at zero simulation time,
+  no input lease or physical tick before the first genuine display.
+  Upload/presentation wait has bounded deadlines and actionable City
+  status/Copy log rather than silently driving on black.
+- Accept at most the real first 8-tick interval of a longer foreground
+  callback, discard the unrepresented tail, and do not pause or catch up
+  after ordinary scheduling stalls. Invalid/backward time and genuine
+  lifecycle cuts still fail closed.
+- The local City diagnostic copy preserves its original report and adds
+  startup stage, confirmed first display, committed/presented tick.
+- Actual offscreen Apple gate compiles the original full 10 shader
+  libraries for Mac, loads the same packaged City assets/stock loader,
+  uses the actual Stage upload and encoder, completes two frames with
+  first tick zero, and reads actual color bytes (not a synthetic pass).
+  Require many nonblack pixels and distinct colors. Mac offscreen
+  success is not a physical iPhone display pass. The device remains
+  the final acceptance for the reported black screen.
+
+Version 0.1.6 (37), if published, stays a separate archived audio
+candidate based on X35 before this fix. The next recommended download
+must be 38 or higher after actual qualification. No alias overwrite.

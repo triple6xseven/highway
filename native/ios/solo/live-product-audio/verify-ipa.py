@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]);artifact=Path(sys.argv[2]);head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 p=root/'native/ios/city-lab/app/startup-fix-x35/verify-delivery.py'
 s=p.read_text()
-for a,b in [('Highway-Native-Lab-X35-Startup-Fix-unsigned.ipa','Highway-Native-Lab-X35-Live-Audio-unsigned.ipa'),('X35StartupBuildManifest.json','X35LiveAudioBuildManifest.json'),("'0.1.5'","'0.1.6'"),("'36'","'37'"),('X35_STARTUP_DELIVERY_PASS','X35_LIVE_AUDIO_DELIVERY_PASS')]:
+for a,b in [('Highway-Native-Lab-X35-Startup-Fix-unsigned.ipa','Highway-Native-Lab-X35-City-Start-Fix-unsigned.ipa'),('X35StartupBuildManifest.json','X35CityStartBuildManifest.json'),("'0.1.5'","'0.1.7'"),("'36'","'38'"),('X35_STARTUP_DELIVERY_PASS','X35_CITY_START_DELIVERY_PASS')]:
     if not s.count(a):raise ValueError('verification drift '+a)
     s=s.replace(a,b)
 m=json.loads((artifact/'BUILD-MANIFEST.json').read_text())

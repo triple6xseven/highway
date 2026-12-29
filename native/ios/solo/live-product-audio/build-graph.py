@@ -28,7 +28,8 @@ elif len(args)==4 and args[0]=='--asset-root' and args[2]=='--output':
     patch("if sys.argv[1:] not in ([],['--graph-only']):raise ValueError('only SDK or graph-only allowed')",
           "if len(sys.argv[1:])!=4 or sys.argv[1]!='--asset-root' or sys.argv[3]!='--output':raise ValueError('actual build args required')")
     anchor="exec(compile(source,str(OLD),'exec'),{'__file__':str(OLD),'__name__':'__main__'})"
-    patch(anchor,"product_anchor=\"PRODUCT/'build-unified-product.py'\"\nif source.count(product_anchor)!=1:raise ValueError('product seam drift')\nsource=source.replace(product_anchor,"+repr("Path("+repr(str(HERE/'build-audio-product.py'))+")")+",1)\n"+anchor)
+    offscreen="        offscreen_spec=importlib.util.spec_from_file_location('city_real_gpu',"+repr(str(HERE/'verify-offscreen.py'))+")\n        offscreen=importlib.util.module_from_spec(offscreen_spec);offscreen_spec.loader.exec_module(offscreen)\n        offscreen.verify(files,flags,shaders,join.default_library_sources(),work,args.asset_root.resolve(),ROOT)\n"
+    patch(anchor,"product_anchor=\"PRODUCT/'build-unified-product.py'\"\nif source.count(product_anchor)!=1:raise ValueError('product seam drift')\nsource=source.replace(product_anchor,"+repr("Path("+repr(str(HERE/'build-audio-product.py'))+")")+",1)\ncity_gpu_anchor='        if args.output:'\nif source.count(city_gpu_anchor)!=1:raise ValueError('offscreen seam drift')\nsource=source.replace(city_gpu_anchor,"+repr(offscreen+"        if args.output:")+",1)\n"+anchor)
 else:raise ValueError('use --graph-only or --asset-root PATH --output PATH')
 sys.argv=[str(old),*args]
 exec(compile(source,str(old),'exec'),{'__file__':str(old),'__name__':'__main__'})
