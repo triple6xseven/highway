@@ -1,0 +1,176 @@
+@MainActor enum CityX41SupportObservation {
+    struct Miss {let cx,cz,x,z,span:Double;let forward:Bool}
+    static var miss:Miss?
+}
+private struct SourceQueries:Decodable {
+    struct Point:Decodable{let x,z:Double,owner:Int}
+    struct Load:Decodable{let cx,cz,span,fx,fz,fh,bx,bz,bh:Double}
+    struct Floor:Decodable{let x,z,altitude,y,gx,gz:Double;let serial:Int?}
+    struct Curb:Decodable{let cx,cz,x,z,h:Double;let index:Int}
+    struct Candidates:Decodable{let x,z:Double,ids:[Int]}
+    struct Row:Decodable{
+        let tick:Int,before,after:Point,load:[Load],floor:[Floor],curb:[Curb],wall,street:[Candidates]
+    }
+    let pin,tree:String,queryRows:[Row]
+}
+private struct MarbleCensus:Decodable {
+    struct Static:Decodable{let serial,area:Int,kind:String}
+    struct Street:Decodable{let id:Int}
+    struct Mutant:Decodable{
+        struct Result:Decodable{let hit:Bool,px,pz:Double}
+        let serial:Int,actual,tower:Result
+    }
+    struct Gradient:Decodable{let x,z,left,right,actualGX,clampedGX:Double}
+    struct Curb:Decodable{let x,z,h:Double}
+    let pin,tree:String,id,region:Int,heights:Data,staticNearby:[Static],streetRecords:[Street]
+    let shapeMutants:[Mutant],seamGradient:[Gradient],curbBoundary:[Curb]
+}
+@main private enum OuterChecks {
+    @MainActor static func main(){
+        do{try run()}catch{
+            FileHandle.standardError.write(Data(("X41_CONTACT_FAIL: "+String(describing:error)+"\n").utf8));exit(1)
+        }
+    }
+    @MainActor static func run()throws{
+        let a=CommandLine.arguments
+        try require(a.count==8,"physical archive/source oracle/traffic registry/NPC terrain/query oracle/contact halo/source census")
+        let bytes:((String)throws->Data)={try Data(contentsOf:URL(fileURLWithPath:$0))}
+        let archive=try CityTileArchive.load(from:URL(fileURLWithPath:a[1]),scope:.qualifiedHeliosX36)
+        let oracleBytes=try bytes(a[2]),queryBytes=try bytes(a[5])
+        try require(CityArchiveDigest.hex(oracleBytes)=="afe203ea88c65e995e4fe838982840cf24403e0cc8cb1eceb65bfaf5ae89e613" &&
+                    CityArchiveDigest.hex(queryBytes)=="fe42c5c08788bb32fb446241b00ed97f98b1869f3f366f0939ff745b6b5034c6","locked source route and direct probe observation identity")
+        let oracle=try JSONDecoder().decode(Oracle.self,from:oracleBytes)
+        let q=try JSONDecoder().decode(SourceQueries.self,from:queryBytes)
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree&&q.pin==oracle.sourceRevision&&q.tree==oracle.sourceTree&&oracle.traces.count==1&&q.queryRows.count==600,"actual source identity")
+        let trace=oracle.traces[0]
+        try require(trace.name=="helios133"&&trace.rows.count==600,"full original route")
+        let registry=try CityTrafficRegistry(data:bytes(a[3])),npc=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[4]))
+        let halo=try CityHeliosContactHalo.load(from:URL(fileURLWithPath:a[6]))
+        let censusBytes=try bytes(a[7])
+        try require(CityArchiveDigest.hex(censusBytes)=="871264e27fff884803e38d4653b4ec1550c7faff079f71e9ba510c2baca0f681","exact original foreign source census")
+        let census=try JSONDecoder().decode(MarbleCensus.self,from:censusBytes)
+        try require(census.pin==q.pin&&census.tree==q.tree&&census.id==132&&census.region==3&&census.heights.count==41*41*4,"foreign census identity")
+        try require(census.staticNearby.map(\.serial)==[322,323,324,325]&&census.staticNearby.allSatisfy{$0.area==3&&$0.kind=="marble"&&archive.staticCollider($0.serial)==nil},"actual unsupported marble identities")
+        try require(census.streetRecords.count==37&&census.streetRecords.allSatisfy{archive.streetCollider($0.id)==nil},"full foreign tile street identities")
+        try require(census.shapeMutants.count==4&&census.shapeMutants.allSatisfy{!$0.actual.hit&&$0.tower.hit},"source wall relabel counterexample")
+        try require(census.curbBoundary.count==4&&census.curbBoundary[0].h==0&&census.curbBoundary[2].h>0.2,"source positive curb beyond read-only strip")
+        func native()throws->CityVehicleSession{
+            try CityVehicleSession(archive:archive,start:.helios133,tiles:[133],capacity:4,referenceTrig:.node24LinuxX64,
+                wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),
+                greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:npc)
+        }
+        let owner=try native(),lease=owner.lease,initial=owner.snapshot,initialPatch=try owner.wheelHistory(lease:lease)
+        let first=try owner.admit([133],lease:lease)!
+        let planner=try CityHeliosSessionAdmission(session:owner,archive:archive,run:41)
+        // The real current controller must remain fail-closed from the
+        // beginning; the independent fixed-owner replay below is NOT stage admission.
+        do{_=try planner.admit(request:41,liveRun:41,lease:lease);throw Fail("outer footprint admitted")}
+        catch CityHeliosAdmissionError.unsupportedFootprint{}
+        let afterPlanner=try owner.admit([133],lease:lease)!
+        try require(owner.snapshot==initial&&owner.wheelHistory(lease:lease)==initialPatch&&afterPlanner.revision==first.revision,"planner refusal changed owner")
+        var e=ErrorCounts()
+        try e.compare(initial,trace.initial,"outer/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        var matched=0,blocked=0
+        for (i,row) in trace.rows.enumerated(){
+            let before=owner.snapshot,patch=try owner.wheelHistory(lease:lease),ids=owner.tileIDs
+            do{
+                let actual=try owner.step(row.command,lease:lease)
+                try e.compare(actual,row.expected,"outer/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                matched+=1
+            }catch CityTileError.unavailableTile{
+                blocked=i+1
+                try require(owner.snapshot==before&&owner.wheelHistory(lease:lease)==patch&&owner.tileIDs==ids,"actual physical probe refusal partially committed")
+                let same=try owner.admit([133],lease:lease)!
+                try require(same.revision==first.revision,"failed step changed physical revision")
+                // Even with a separate NPC terrain registry, 132 never
+                // becomes a player tile. Invalid live admission preserves lease/snapshot.
+                do{_=try owner.admit([132,133],lease:lease);throw Fail("foreign player tile admitted")}
+                catch CityTileError.invalidWindow{}
+                let after=try owner.admit([133],lease:lease)!
+                try require(after.revision==same.revision&&owner.snapshot==before&&owner.wheelHistory(lease:lease)==patch,"invalid member changed committed state")
+                do{_=try owner.step(row.command,lease:lease);throw Fail("same missing physical query unexpectedly succeeded")}
+                catch CityTileError.unavailableTile{}
+                try require(owner.snapshot==before&&owner.wheelHistory(lease:lease)==patch,"repeat refused step changed committed state")
+                break
+            }
+        }
+        try require(matched==93&&blocked==94,"expected exact source prefix then actual eager arrival load refusal; got \(matched)/\(blocked)")
+        // Native selectGroundLoad deliberately preflights the arrival
+        // travel-direction load in addition to the prior committed source
+        // load. The real failed native query must be the same coordinate
+        // as the original's next tick's actual first foreign base read.
+        guard let miss=CityX41SupportObservation.miss,let source=q.queryRows[94].load.first else{throw Fail("missing actual native query witness")}
+        let delta=max(abs(miss.cx-source.cx),abs(miss.cz-source.cz),abs(miss.x-source.fx),abs(miss.z-source.fz))
+        try require(miss.forward&&miss.span==source.span&&delta<=1e-10&&CityTileGrid.owner(miss.cx,miss.cz)==133&&CityTileGrid.owner(miss.x,miss.z)==132,
+                    "actual eager arrival base query != next original load: \(delta)")
+        print("X41_NATIVE_PRECHECK_WITNESS actual tick94 forward owner132 -> original tick95 groundLoad; max coordinate delta=\(delta)")
+        print("X41_NATIVE_PREFIX_MATCHED \(matched) ticks; real unavailable player terrain at tick\(blocked); exact unchanged state/lease/patch/revision across refusal and retry")
+        // Read the original actual load targets, never use these numbers to
+        // advance a native tick. X38's separately typed read-only halo
+        // can answer these 72 lateral base probes while center remains 133.
+        var proved=0,gradient=0,foreignCenter=0,foreignStreetIDs=Set<Int>(),foreignCurbPositive=0
+        for r in q.queryRows{
+            for p in r.load where r.before.owner==133{
+                for (x,z,h) in [(p.fx,p.fz,p.fh),(p.bx,p.bz,p.bh)] where try CityTileGrid.owner(x,z)==132{
+                    try require(p.span<=9,"original load span widened")
+                    let v=try halo.baseElevation(centerX:p.cx,centerZ:p.cz,x:x,z:z)
+                    try require(v.bitPattern==h.bitPattern,"actual original foreign load value")
+                    proved+=1
+                }
+            }
+            for p in r.floor where p.serial==nil&&CityTileGrid.wrap(p.x)>=(-240)&&CityTileGrid.wrap(p.x)<(-239){gradient+=1}
+            if r.after.owner==132{
+                foreignCenter+=1
+                for c in r.street where try CityTileGrid.owner(c.x,c.z)==132{foreignStreetIDs.formUnion(c.ids)}
+                for c in r.curb where try CityTileGrid.owner(c.x,c.z)==132&&c.h>0{foreignCurbPositive+=1}
+            }
+        }
+        try require(proved==72&&gradient>0&&foreignCenter>0&&foreignCurbPositive==592,"actual foreign supports covered")
+        let crossing=q.queryRows[165]
+        try require(crossing.tick==166&&crossing.before.owner==133&&crossing.after.owner==132&&crossing.floor.count==1&&crossing.street.flatMap(\.ids)==[2250,9462,9463],"exact source crossing")
+        try require(foreignStreetIDs==Set([2250,9462,9463,2248,2249])&&foreignStreetIDs.allSatisfy{archive.streetCollider($0)==nil},"foreign contact IDs not in sealed physical domain")
+        let x=crossing.after.x,z=crossing.after.z,altitude=crossing.floor[0].altitude
+        func absent(_ label:String,_ work:()throws->Void)throws{
+            do{try work();throw Fail("unsupported foreign "+label+" accepted")}
+            catch CityTileError.unavailableTile{}
+        }
+        // A 9m strip can return an ordinary base/curb value ONLY from an
+        // actually qualified center. At this real source center the typed
+        // halo intentionally cannot impersonate the player, even near seam.
+        try absent("halo with foreign center"){_=try halo.baseElevation(centerX:x,centerZ:z,x:x,z:z)}
+        try absent("halo curb with foreign center"){_=try halo.curbHeight(centerX:x,centerZ:z,x:x,z:z)}
+        let contact=try CityContactOwner(archive:archive,capacity:4),token=contact.begin()
+        let w=try contact.admit([133],lease:token)!
+        try absent("base center"){_=try w.baseHeight(x:x,z:z)}
+        try absent("floor center"){_=try contact.floor(x:x,z:z,altitude:altitude,lease:token)}
+        try absent("volume"){_=try contact.insideSolid(x:x,y:altitude,z:z,lease:token)}
+        try absent("static walls"){_=try w.wallCandidateIDs(x:x,z:z)}
+        try absent("street bins"){_=try w.streetCandidateIDs(x:x,z:z)}
+        try absent("street distance"){_=try w.streetDistance(x:x,z:z)}
+        // A useful narrow numerical witness, without altering the real
+        // contact owner. Each source center is admitted 133 terrain, and
+        // only its actual minus-one base sample comes from the read-only halo.
+        let tile=try w.tile(133)
+        try census.heights.withUnsafeBytes{raw in
+            for j in 0..<41{
+                let word=UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:(j*41+40)*4,as:UInt32.self))
+                try require(word==tile.heightWord(i:0,j:j),"all actual shared Float32 seam words")
+            }
+        }
+        try require(census.seamGradient.count==20,"source derivative clamp counterexamples")
+        for p in census.seamGradient{
+            try require(try CityTileGrid.owner(p.x,p.z)==133,"safe numerical center identity")
+            let left=try halo.baseElevation(centerX:p.x,centerZ:p.z,x:p.x-1,z:p.z)
+            let right=try w.baseHeight(x:p.x+1,z:p.z)
+            let g=(right-left)*0.5
+            try require(left.bitPattern==p.left.bitPattern&&right.bitPattern==p.right.bitPattern&&g.bitPattern==p.actualGX.bitPattern&&abs(g-p.clampedGX)>0,"exact terrain-only split derivative; no clamp")
+            try absent("existing derivative"){_=try w.baseGradient(x:p.x,z:p.z)}
+        }
+        print("X41_TERRAIN_ONLY_SEAM_PASS 41 exact words; 20 actual split derivative witnesses, clamp rejected, existing contact query still refuses")
+        try require(contact.accepts(w),"foreign query mutated contact authority")
+        _=contact.retire(token)
+        try require(archive.tileIDs==CityTileGrid.qualifiedHeliosX36IDs && !archive.tileIDs.contains(132),"physical scope widened")
+        print("X41_ACTUAL_HALO_READS_PASS \(proved) exact base probes on admitted center; actual moved-center and floor/volume/wall/street refusal; foreign source curb positive \(foreignCurbPositive); new street IDs \(foreignStreetIDs.sorted())")
+        _=try owner.retire(lease:lease)
+    }
+}
