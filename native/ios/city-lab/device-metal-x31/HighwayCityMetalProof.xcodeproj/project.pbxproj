@@ -1,0 +1,1053 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"663B8CF931961879A0338841" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-recover-transition/CityRecoverTransition.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"0FC51710F6AAE6762BAE0ACA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "663B8CF931961879A0338841";
+		};
+		"C1607B299E5FCA2B942752B4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-checkpoint/CityCheckpoint.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"06A44704BF0A5BF298BECED1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C1607B299E5FCA2B942752B4";
+		};
+		"105F6D29C3EB5FAEAF59CDA4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-green-start/CityGreenStart.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"5D497FB412BF7D1E457BCC42" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "105F6D29C3EB5FAEAF59CDA4";
+		};
+		"F52F8181A34080575FE9121C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-qualification/CityTrafficRegistry.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"2ADE0003D53961CBAAC8EDA8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F52F8181A34080575FE9121C";
+		};
+		"1472A31F03A10881B346D12E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-qualification/CityTrafficResponse.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"3B4BF6BEC44DE0F40A923D0E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1472A31F03A10881B346D12E";
+		};
+		"D156B35F30E36C4B8628B9D7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-street-response/CityStreetResponse.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A9F7E75CB1207A89E10CCC1B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D156B35F30E36C4B8628B9D7";
+		};
+		"27FBCD1D7A9C9B47ECE9F20A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-wall-response/CityGroundedWallResponse.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"5CF0A3778527BB2EB03A4342" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "27FBCD1D7A9C9B47ECE9F20A";
+		};
+		"0956A508DAA5FC56C57395ED" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/CityTileArchive.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F68EF4BA5330701B91494B05" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0956A508DAA5FC56C57395ED";
+		};
+		"224934868A96B713A56653E0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/contact/CityContact.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F08CF1E62EF7373F9A9D32AA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "224934868A96B713A56653E0";
+		};
+		"5641E8ED9C6AF60674947C2B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-support/CityVehicleSupport.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F40359D68E9A326B9D2D3A36" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "5641E8ED9C6AF60674947C2B";
+		};
+		"8E6C0B874211F0A8D376CE18" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-motion/CityVehicleMotion.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"0E3F254A042E6D53F3CE3503" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8E6C0B874211F0A8D376CE18";
+		};
+		"647F6CCD4F1368D64B9C472C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-controls/CityVehicleControls.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A62408361D33D31AC7841C94" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "647F6CCD4F1368D64B9C472C";
+		};
+		"B5D1CD36D2A092568A93E2F0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-tyres/CityVehicleTyres.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6CDE47E22B8292B2D6CD0B87" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B5D1CD36D2A092568A93E2F0";
+		};
+		"F9260F611F78D66DE2AFFEEE" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/math/PassReferenceTrig.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"23D1A17B947E87083FF19AAB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F9260F611F78D66DE2AFFEEE";
+		};
+		"718D50873258971258787A68" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/integration/PassMotion.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"975AE172F17335071FF16FFD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "718D50873258971258787A68";
+		};
+		"59D43A3AF89AFFBF5E91AB1B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/integration/PassMotionData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F1ED235BC3883132017E9F46" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "59D43A3AF89AFFBF5E91AB1B";
+		};
+		"AF4FCDF5F8EFBDFF88214668" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/assists/PassAssists.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"C70208610454A5A270A6E316" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "AF4FCDF5F8EFBDFF88214668";
+		};
+		"70A885AB78B852D829CB6C62" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/assists/PassAssistData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"D98312A0F14635C6197EA2AE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "70A885AB78B852D829CB6C62";
+		};
+		"E8AD57E461A1BE677D05D1D7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/PassDrivetrain.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"1AB5092A7188499218A620F8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E8AD57E461A1BE677D05D1D7";
+		};
+		"70E482B5C37C9DE23C2FE8A7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/StockPassData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"FD2D9D5D02110349CB8E813D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "70E482B5C37C9DE23C2FE8A7";
+		};
+		"EDB944D956AE47E226F9337F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/TickClock.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"4576348DFAA96999AE6B257A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "EDB944D956AE47E226F9337F";
+		};
+		"B8786BBD5F68313B190DB161" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/tires/PassTires.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"77346B0C7A936B5F0691CA24" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B8786BBD5F68313B190DB161";
+		};
+		"E4B37E77005802685B9814DB" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/tires/StockPassTireData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A495F109E8D87B06CAF3FC18" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E4B37E77005802685B9814DB";
+		};
+		"77F73145A99D175280DDCDA4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/suspension/PassSuspension.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F6E1866713A68A82122D53AA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "77F73145A99D175280DDCDA4";
+		};
+		"EB8D10DC07D10DE2A03DFAF5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/suspension/PassSuspensionData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9F9588D210CB5E9EF3E1ADC1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "EB8D10DC07D10DE2A03DFAF5";
+		};
+		"02811CEF5FCD3E405A2CBE8E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/session/GroundedPassSession.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"DE535C5FD6A3C1C6131F567B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "02811CEF5FCD3E405A2CBE8E";
+		};
+		"CADFA7623A5A5579458B11F5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/session/PassSessionData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B3B4F939DFB052FEE0AB651F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "CADFA7623A5A5579458B11F5";
+		};
+		"FCF8666D8A3F6FF86C70A81F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/route/CanyonPassRoute.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A5BF3B84A341A28C28CF2BEA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FCF8666D8A3F6FF86C70A81F";
+		};
+		"695AF6A8D68E29353A4D303C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/route/CanyonRouteData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"D12C37664881BEB891C80262" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "695AF6A8D68E29353A4D303C";
+		};
+		"C995B1AC05554B2C4257F629" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/rail/CanyonRailContact.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"591EAA6BFAD3AE80DFBAD492" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C995B1AC05554B2C4257F629";
+		};
+		"907954EA1FF8B20DD66A2037" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../core/physics/rail/StockRailData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"69372A2F263E8E2108D16888" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "907954EA1FF8B20DD66A2037";
+		};
+		"661C7A3732379EC4CFFD701D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-session/CityVehicleSession.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6A0AE43E836E16519EF6C917" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "661C7A3732379EC4CFFD701D";
+		};
+		"FC612777C15D49DB73F50D5A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-visual-qualification/CityTrafficVisualAuthority.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"821E2F7E8246EA7DEF56D71B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FC612777C15D49DB73F50D5A";
+		};
+		"DA1575DD10E38AC29612F2BD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-mesh-qualification/CityTrafficMeshArchive.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B6F82AE3D79A0D297081507F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "DA1575DD10E38AC29612F2BD";
+		};
+		"41A539184CE770E806E6754E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-material-metal/CityTrafficMaterial.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9B35AEB9AF7EEA3666AFB5FC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "41A539184CE770E806E6754E";
+		};
+		"73951D07DE6AB5D4CB5F946F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../renderer/NativeRendererMath.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F125FEA326B367B4607B157B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "73951D07DE6AB5D4CB5F946F";
+		};
+		"3E76BFA1D6C92E23C0EB9B33" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/vehicle-pose/CityVehiclePose.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"79C58D404E22EB46EC3CA056" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "3E76BFA1D6C92E23C0EB9B33";
+		};
+		"A992F67A6F3A152FC93E6CF3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../renderer/assets/contract/NativeAssetCatalog.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"30447D112DADBB0C67793F6D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A992F67A6F3A152FC93E6CF3";
+		};
+		"5A83946B65DDB15200DF905A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/CityFrameBinding.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"0ECB6C20A5E5C47D8898AC08" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "5A83946B65DDB15200DF905A";
+		};
+		"832FD889472E6F7979E07CDD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/CityTerrainPack.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"499089ECFF50F90634ED4D10" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "832FD889472E6F7979E07CDD";
+		};
+		"4013E6EC82C5D13C4AB61731" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../renderer/assets/contract/palm-pack/NativePalmPack.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"C11BF9B09F6DCEF16B82539A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4013E6EC82C5D13C4AB61731";
+		};
+		"E9FC2F00A12935E99A117468" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../renderer/assets/contract/palm-pack/NativePalmInstance.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"63B15098652530F9511FD4E4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E9FC2F00A12935E99A117468";
+		};
+		"7041317CFD7B15BBAF71E9C3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../renderer/assets/contract/palm-pack/metal/NativePalmDrawContract.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"95FA0AA4C6438EC600CC594C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7041317CFD7B15BBAF71E9C3";
+		};
+		"977C5A88945DD28FD1050467" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../visual-replay/CityVisualReplay.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"E1A09075A1E022944963DFE0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "977C5A88945DD28FD1050467";
+		};
+		"B0665D24B9D03382B8B29B1A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/metal/CityStockTerrainContract.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"5890CF15629DB0BF87E10115" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B0665D24B9D03382B8B29B1A";
+		};
+		"6547B842513D40EE1CAF2BAB" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/composite-metal/CityCompositeAdmission.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"87A58A0A21CAF8DCF69D7F1E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6547B842513D40EE1CAF2BAB";
+		};
+		"142EC5456A75FFE05EF7FF2A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/vehicle-draw/CityVehicleDrawContract.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"00EB42AE1268B57CC579D073" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "142EC5456A75FFE05EF7FF2A";
+		};
+		"2E4FA08F48B5009A10AE8B36" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/chase-camera/CityChaseWorld.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"0DC969EC6DCC4CD97E980A8D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2E4FA08F48B5009A10AE8B36";
+		};
+		"340C3C03EEBC91C1328CD7C0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/chase-camera/CityChaseCamera.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"C074347BAD256BBE9C1B41B3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "340C3C03EEBC91C1328CD7C0";
+		};
+		"BDFEA07E4D84C80963259198" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/composite-metal/CitySharedChaseView.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"453231D1194CE7A4BE3E7897" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BDFEA07E4D84C80963259198";
+		};
+		"6C9D00786D973ADA296F4050" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/live-material-qualification/CityLiveClearMaterial.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9A05173CF0FAE0379DD6B05C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6C9D00786D973ADA296F4050";
+		};
+		"B1E868966433477539035006" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../package/CityPracticeResourceBundle.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"957C89967082C79CD38A8A95" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B1E868966433477539035006";
+		};
+		"A5CA42CE1C329286E9A271FD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../package/advanced-v1/CityPracticeAdvancedResourcesV1.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"2EE9C419E1C02B5C07912F0B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A5CA42CE1C329286E9A271FD";
+		};
+		"4263640404F0EC65A07EA043" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../app/CityPracticeFrameEvents.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"D860C6475761E89D6540620F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4263640404F0EC65A07EA043";
+		};
+		"172BF278B8A0299AA3EF63EE" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../app/CityPracticeInputBinding.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"7A797ADBA57972FF8D18CBA8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "172BF278B8A0299AA3EF63EE";
+		};
+		"1AAB2E18CE8945818EAF6C2C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../platform/input/LandscapeArrowInput.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"006A2627E5988D044B103A6B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1AAB2E18CE8945818EAF6C2C";
+		};
+		"6B738E397769B1262186A4C1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../platform/input/LandscapeArrowData.generated.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9D1160CDA6E015E18C9EFE5D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6B738E397769B1262186A4C1";
+		};
+		"981A49F25BBE5830967F0E9C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../../platform/input/surface/ArrowTouchDispatch.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"DF20C80D9E71DD5830475E0F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "981A49F25BBE5830967F0E9C";
+		};
+		"40181B281E459295E9F69B3E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../stage/CityPracticeStage.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"33B21DCC87E7A0FF511BDCE7" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "40181B281E459295E9F69B3E";
+		};
+		"7EF2BDDD851AD80143F6FBFB" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../app/qualified-recovery-adapter/CityQualifiedRecoveryAdapter.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6F902D866BB47F545DD45625" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7EF2BDDD851AD80143F6FBFB";
+		};
+		"738A57482734F04548B69A5F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/visual-context-selection/CityTerrainVisualSelection.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"91A3A3ED0B3A30D7414EA6EE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "738A57482734F04548B69A5F";
+		};
+		"41267F0958DEB277465D5FB1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/visual-context-resource/CityTerrainVisualResource.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"174381D23A257460B34BD619" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "41267F0958DEB277465D5FB1";
+		};
+		"C77F91A38DF8D7CB6F913E37" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-street-visual-qualification/CityStreetVisualQualification.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"710F4876464AFEC4D5DB8767" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C77F91A38DF8D7CB6F913E37";
+		};
+		"4C06930D847AE57DBE13E157" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-street-mesh-qualification/CityStreetMeshPack.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"402F609A64CA53EFA43F0E7B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4C06930D847AE57DBE13E157";
+		};
+		"58FE93DA032FA4B3F36FB914" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/street-advert-texture/CityStreetAdvertAtlas.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F06707F644E858030A53C10F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "58FE93DA032FA4B3F36FB914";
+		};
+		"78316B9FA754E7720A883667" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/visual-context-draw/CityTerrainContextDrawPlan.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"240EC450C39EE4FF1EEA4FC0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "78316B9FA754E7720A883667";
+		};
+		"DAF478493D4892ABDBA77731" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-composed-metal/CityTrafficFullContextAuthority.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"63894F4BEF4313B42B4191D4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "DAF478493D4892ABDBA77731";
+		};
+		"9000FB0821A9C4675CB13A05" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-composed-metal/CityTrafficComposedPlan.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6E267EBAF1F0FB6D22EFDEDD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "9000FB0821A9C4675CB13A05";
+		};
+		"66F456A0CE1033BDB6C16430" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/street-draw-x30/CityStreetDrawPlan.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"7428DF8D4DB9335CA68995E4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "66F456A0CE1033BDB6C16430";
+		};
+		"52550228A79B5E2D6581E1E3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../app/logical-frame-admission/CityLogicalFrameAdmission.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6A32342DCD5DD00E814A9B70" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "52550228A79B5E2D6581E1E3";
+		};
+		"F231923E3A74AA9ACDA21069" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../package/composed-visual-v1/CityComposedVisualResources.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"36E23C083BB5A96B003EF139" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F231923E3A74AA9ACDA21069";
+		};
+		"242A286912018948594A9A4C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/x30-shared-metal-coordinator/CityX30SharedPassTransaction.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F53157FAA108ED12D1F6350E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "242A286912018948594A9A4C";
+		};
+		"CD522646732739E0BB07AA26" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/terrain/visual-context-draw/CityTerrainContextMetal.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"7CFA68D14241AAD253D96A1D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "CD522646732739E0BB07AA26";
+		};
+		"E7C9661EF012B2A90ABB91CC" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/vehicle-traffic-composed-metal/CityTrafficComposedMetal.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"8560D046B23D3F61E4700E56" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E7C9661EF012B2A90ABB91CC";
+		};
+		"0F3631CB49F9569C66CEA94B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../world/street-advert-texture/CityStreetAdvertMetal.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"76E31725DB755A0835016A7F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0F3631CB49F9569C66CEA94B";
+		};
+		"3B9967F7D267F156BDA5EFEF" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/street-draw-x30/CityStreetDrawMetal.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"C0DD6B0B20F782D4F8F7F117" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "3B9967F7D267F156BDA5EFEF";
+		};
+		"F666A6139804470C8BE402F2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/x30-shared-metal-coordinator/CityX30SharedMetalCoordinator.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"67E736CC145EE650F43595C4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F666A6139804470C8BE402F2";
+		};
+		"238DC09EA420E2BB45CA9F48" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "../frame/x30-composition-qualification/MetalTarget.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A2A883669E4AF5DF34A2C1DC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "238DC09EA420E2BB45CA9F48";
+		};
+		"0C98E354DCCE0F0C474F3380" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "app/CityMetalProofApp.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"E37A64DA199488F081482FF0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0C98E354DCCE0F0C474F3380";
+		};
+		"1D7B8AA998FDD0E0C2624820" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "app/CityMetalProofView.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"426B96A42E25F976260806D2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1D7B8AA998FDD0E0C2624820";
+		};
+		"1813A7A258393DF35525176F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "app/CityMetalProofState.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A2288F152623317C3C9887B6" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1813A7A258393DF35525176F";
+		};
+		"33B74950041B6511E38CD1E8" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "proof/CityX31DeviceProofRunner.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"8B3F4084D706874C34BF651F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "33B74950041B6511E38CD1E8";
+		};
+		"561DA64BEF71C4905B03AA3C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "proof/CityX31PerspectiveProof.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"CCE83B453829CF823EC216DE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "561DA64BEF71C4905B03AA3C";
+		};
+		"BB9A82F499135E2558C974C9" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "proof/CityX31ProofPolicy.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"340F538D3314E8B246094CF0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BB9A82F499135E2558C974C9";
+		};
+		"42557D24113DD6601163A2AB" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "fixture/CityX31DeviceFixture.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"2D469D9644D253A42C1F9C25" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "42557D24113DD6601163A2AB";
+		};
+		"024E9FC680FC300740D18BA3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"path" = "Assets.xcassets";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"2ECE24F9A32EFF6130110E48" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "024E9FC680FC300740D18BA3";
+		};
+		"99A51E1CECC7B41E2387273D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder";
+			"path" = "Generated";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"D65D6E5608C3E5075B367CDF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "99A51E1CECC7B41E2387273D";
+		};
+		"FCCA84E4A0CB07F85B0405E2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "archive.metal-library";
+			"path" = "GeneratedLibraries/Terrain.metallib";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"78FB594D0AC84450416224CF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FCCA84E4A0CB07F85B0405E2";
+		};
+		"041590196FE769BBCAA0A223" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "archive.metal-library";
+			"path" = "GeneratedLibraries/Traffic.metallib";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"FA29648B3E463F85768B73CF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "041590196FE769BBCAA0A223";
+		};
+		"AFF6F84ED36644557F4C0EF0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "archive.metal-library";
+			"path" = "GeneratedLibraries/Street.metallib";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"E3C8219B2DE9A408A232610F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "AFF6F84ED36644557F4C0EF0";
+		};
+		"DA8C5EEFC92756B96037FC68" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = 0;
+			"path" = "HighwayCityMetalProof.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"1CF985E7FA1BC3D00AEFB1E4" = {
+			"isa" = "PBXGroup";
+			"children" = ("DA8C5EEFC92756B96037FC68");
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"2E9C1D227ADED6831EE27181" = {
+			"isa" = "PBXGroup";
+			"children" = ("663B8CF931961879A0338841", "C1607B299E5FCA2B942752B4", "105F6D29C3EB5FAEAF59CDA4", "F52F8181A34080575FE9121C", "1472A31F03A10881B346D12E", "D156B35F30E36C4B8628B9D7", "27FBCD1D7A9C9B47ECE9F20A", "0956A508DAA5FC56C57395ED", "224934868A96B713A56653E0", "5641E8ED9C6AF60674947C2B", "8E6C0B874211F0A8D376CE18", "647F6CCD4F1368D64B9C472C", "B5D1CD36D2A092568A93E2F0", "F9260F611F78D66DE2AFFEEE", "718D50873258971258787A68", "59D43A3AF89AFFBF5E91AB1B", "AF4FCDF5F8EFBDFF88214668", "70A885AB78B852D829CB6C62", "E8AD57E461A1BE677D05D1D7", "70E482B5C37C9DE23C2FE8A7", "EDB944D956AE47E226F9337F", "B8786BBD5F68313B190DB161", "E4B37E77005802685B9814DB", "77F73145A99D175280DDCDA4", "EB8D10DC07D10DE2A03DFAF5", "02811CEF5FCD3E405A2CBE8E", "CADFA7623A5A5579458B11F5", "FCF8666D8A3F6FF86C70A81F", "695AF6A8D68E29353A4D303C", "C995B1AC05554B2C4257F629", "907954EA1FF8B20DD66A2037", "661C7A3732379EC4CFFD701D", "FC612777C15D49DB73F50D5A", "DA1575DD10E38AC29612F2BD", "41A539184CE770E806E6754E", "73951D07DE6AB5D4CB5F946F", "3E76BFA1D6C92E23C0EB9B33", "A992F67A6F3A152FC93E6CF3", "5A83946B65DDB15200DF905A", "832FD889472E6F7979E07CDD", "4013E6EC82C5D13C4AB61731", "E9FC2F00A12935E99A117468", "7041317CFD7B15BBAF71E9C3", "977C5A88945DD28FD1050467", "B0665D24B9D03382B8B29B1A", "6547B842513D40EE1CAF2BAB", "142EC5456A75FFE05EF7FF2A", "2E4FA08F48B5009A10AE8B36", "340C3C03EEBC91C1328CD7C0", "BDFEA07E4D84C80963259198", "6C9D00786D973ADA296F4050", "B1E868966433477539035006", "A5CA42CE1C329286E9A271FD", "4263640404F0EC65A07EA043", "172BF278B8A0299AA3EF63EE", "1AAB2E18CE8945818EAF6C2C", "6B738E397769B1262186A4C1", "981A49F25BBE5830967F0E9C", "40181B281E459295E9F69B3E", "7EF2BDDD851AD80143F6FBFB", "738A57482734F04548B69A5F", "41267F0958DEB277465D5FB1", "C77F91A38DF8D7CB6F913E37", "4C06930D847AE57DBE13E157", "58FE93DA032FA4B3F36FB914", "78316B9FA754E7720A883667", "DAF478493D4892ABDBA77731", "9000FB0821A9C4675CB13A05", "66F456A0CE1033BDB6C16430", "52550228A79B5E2D6581E1E3", "F231923E3A74AA9ACDA21069", "242A286912018948594A9A4C", "CD522646732739E0BB07AA26", "E7C9661EF012B2A90ABB91CC", "0F3631CB49F9569C66CEA94B", "3B9967F7D267F156BDA5EFEF", "F666A6139804470C8BE402F2", "238DC09EA420E2BB45CA9F48", "0C98E354DCCE0F0C474F3380", "1D7B8AA998FDD0E0C2624820", "1813A7A258393DF35525176F", "33B74950041B6511E38CD1E8", "561DA64BEF71C4905B03AA3C", "BB9A82F499135E2558C974C9", "42557D24113DD6601163A2AB", "024E9FC680FC300740D18BA3", "99A51E1CECC7B41E2387273D", "FCCA84E4A0CB07F85B0405E2", "041590196FE769BBCAA0A223", "AFF6F84ED36644557F4C0EF0", "1CF985E7FA1BC3D00AEFB1E4");
+			"sourceTree" = "<group>";
+		};
+		"0B46119AC75CC226CF905193" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("0FC51710F6AAE6762BAE0ACA", "06A44704BF0A5BF298BECED1", "5D497FB412BF7D1E457BCC42", "2ADE0003D53961CBAAC8EDA8", "3B4BF6BEC44DE0F40A923D0E", "A9F7E75CB1207A89E10CCC1B", "5CF0A3778527BB2EB03A4342", "F68EF4BA5330701B91494B05", "F08CF1E62EF7373F9A9D32AA", "F40359D68E9A326B9D2D3A36", "0E3F254A042E6D53F3CE3503", "A62408361D33D31AC7841C94", "6CDE47E22B8292B2D6CD0B87", "23D1A17B947E87083FF19AAB", "975AE172F17335071FF16FFD", "F1ED235BC3883132017E9F46", "C70208610454A5A270A6E316", "D98312A0F14635C6197EA2AE", "1AB5092A7188499218A620F8", "FD2D9D5D02110349CB8E813D", "4576348DFAA96999AE6B257A", "77346B0C7A936B5F0691CA24", "A495F109E8D87B06CAF3FC18", "F6E1866713A68A82122D53AA", "9F9588D210CB5E9EF3E1ADC1", "DE535C5FD6A3C1C6131F567B", "B3B4F939DFB052FEE0AB651F", "A5BF3B84A341A28C28CF2BEA", "D12C37664881BEB891C80262", "591EAA6BFAD3AE80DFBAD492", "69372A2F263E8E2108D16888", "6A0AE43E836E16519EF6C917", "821E2F7E8246EA7DEF56D71B", "B6F82AE3D79A0D297081507F", "9B35AEB9AF7EEA3666AFB5FC", "F125FEA326B367B4607B157B", "79C58D404E22EB46EC3CA056", "30447D112DADBB0C67793F6D", "0ECB6C20A5E5C47D8898AC08", "499089ECFF50F90634ED4D10", "C11BF9B09F6DCEF16B82539A", "63B15098652530F9511FD4E4", "95FA0AA4C6438EC600CC594C", "E1A09075A1E022944963DFE0", "5890CF15629DB0BF87E10115", "87A58A0A21CAF8DCF69D7F1E", "00EB42AE1268B57CC579D073", "0DC969EC6DCC4CD97E980A8D", "C074347BAD256BBE9C1B41B3", "453231D1194CE7A4BE3E7897", "9A05173CF0FAE0379DD6B05C", "957C89967082C79CD38A8A95", "2EE9C419E1C02B5C07912F0B", "D860C6475761E89D6540620F", "7A797ADBA57972FF8D18CBA8", "006A2627E5988D044B103A6B", "9D1160CDA6E015E18C9EFE5D", "DF20C80D9E71DD5830475E0F", "33B21DCC87E7A0FF511BDCE7", "6F902D866BB47F545DD45625", "91A3A3ED0B3A30D7414EA6EE", "174381D23A257460B34BD619", "710F4876464AFEC4D5DB8767", "402F609A64CA53EFA43F0E7B", "F06707F644E858030A53C10F", "240EC450C39EE4FF1EEA4FC0", "63894F4BEF4313B42B4191D4", "6E267EBAF1F0FB6D22EFDEDD", "7428DF8D4DB9335CA68995E4", "6A32342DCD5DD00E814A9B70", "36E23C083BB5A96B003EF139", "F53157FAA108ED12D1F6350E", "7CFA68D14241AAD253D96A1D", "8560D046B23D3F61E4700E56", "76E31725DB755A0835016A7F", "C0DD6B0B20F782D4F8F7F117", "67E736CC145EE650F43595C4", "A2A883669E4AF5DF34A2C1DC", "E37A64DA199488F081482FF0", "426B96A42E25F976260806D2", "A2288F152623317C3C9887B6", "8B3F4084D706874C34BF651F", "CCE83B453829CF823EC216DE", "340F538D3314E8B246094CF0", "2D469D9644D253A42C1F9C25");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"965D0D658D9449E2EABB6A17" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"F1E7EF27177BBBFB78DFD286" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("2ECE24F9A32EFF6130110E48", "D65D6E5608C3E5075B367CDF", "78FB594D0AC84450416224CF", "FA29648B3E463F85768B73CF", "E3C8219B2DE9A408A232610F");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"CB280D8BCB5CB51DE6EB8AA4" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "NO";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "18.0";
+				"SWIFT_VERSION" = "5.0";
+				"SWIFT_STRICT_CONCURRENCY" = "minimal";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"SWIFT_ENABLE_BATCH_MODE" = "NO";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"CODE_SIGNING_ALLOWED" = "NO";
+				"CODE_SIGNING_REQUIRED" = "NO";
+				"CODE_SIGN_STYLE" = "Manual";
+				"CODE_SIGN_IDENTITY" = "";
+				"DEVELOPMENT_TEAM" = "";
+				"PROVISIONING_PROFILE_SPECIFIER" = "";
+				"SKIP_INSTALL" = "YES";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"ENABLE_TESTABILITY" = "NO";
+			};
+		};
+		"752D8302DFB4F7AE15DFCC2B" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "NO";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "18.0";
+				"SWIFT_VERSION" = "5.0";
+				"SWIFT_STRICT_CONCURRENCY" = "minimal";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"SWIFT_ENABLE_BATCH_MODE" = "NO";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"CODE_SIGNING_ALLOWED" = "NO";
+				"CODE_SIGNING_REQUIRED" = "NO";
+				"CODE_SIGN_STYLE" = "Manual";
+				"CODE_SIGN_IDENTITY" = "";
+				"DEVELOPMENT_TEAM" = "";
+				"PROVISIONING_PROFILE_SPECIFIER" = "";
+				"SKIP_INSTALL" = "YES";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"ENABLE_TESTABILITY" = "NO";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.triple6xseven.highway.city-metal-proof";
+				"PRODUCT_NAME" = "HighwayCityMetalProof";
+				"INFOPLIST_FILE" = "Info.plist";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD" = "NO";
+				"SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD" = "NO";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"MARKETING_VERSION" = "0.1";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) HIGHWAY_ASSET_CONTRACT_HOST_ONLY HIGHWAY_PALM_PACK_HOST_ONLY HIGHWAY_CITY_TERRAIN_HOST_ONLY HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY HIGHWAY_STOCK_TERRAIN_HOST_ONLY HIGHWAY_CITY_STAGE_HOST_ONLY HIGHWAY_CITY_CHASE_VIEW HIGHWAY_CITY_CHASE_HOST_ONLY";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		"AA70FCDAE9B5D88D08FBC4F2" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("CB280D8BCB5CB51DE6EB8AA4");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"80770A1191D9C5AC30E27C34" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("752D8302DFB4F7AE15DFCC2B");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"037F644496BA5B0F0AD74AE1" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "80770A1191D9C5AC30E27C34";
+			"buildPhases" = ("0B46119AC75CC226CF905193", "965D0D658D9449E2EABB6A17", "F1E7EF27177BBBFB78DFD286");
+			"buildRules" = ();
+			"dependencies" = ();
+			"name" = "HighwayCityMetalProof";
+			"productName" = "HighwayCityMetalProof";
+			"productReference" = "DA8C5EEFC92756B96037FC68";
+			"productType" = "com.apple.product-type.application";
+		};
+		"CEFED0125C27B67B2E41F17F" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"LastSwiftUpdateCheck" = "1600";
+				"LastUpgradeCheck" = "1600";
+			};
+			"buildConfigurationList" = "AA70FCDAE9B5D88D08FBC4F2";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "en";
+			"hasScannedForEncodings" = 0;
+			"knownRegions" = ("en", "Base");
+			"mainGroup" = "2E9C1D227ADED6831EE27181";
+			"productRefGroup" = "1CF985E7FA1BC3D00AEFB1E4";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = ("037F644496BA5B0F0AD74AE1");
+		};
+	};
+	"rootObject" = "CEFED0125C27B67B2E41F17F";
+}
