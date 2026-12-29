@@ -1,0 +1,70 @@
+name: Ashley Kaido native material qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/pipeline/kaido-material/**'
+      - '.github/workflows/highway-ashley-kaido-material.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-kaido-material-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  original-gles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Confirm Linux software EGL/GLES driver
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if ! ldconfig -p | grep 'libEGL.so.1' || ! ldconfig -p | grep 'libGLESv2.so.2' || ! ls /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
+          fi
+      - name: Exact source base and actual original GLSL pre-postprocess color oracle
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_SHADER_CACHE_DISABLE: 'true'
+        run: |
+          A=native/ios/appearance/pipeline
+          mkdir -p "$RUNNER_TEMP/kaido-qualification/base"
+          bash "$A/kaido-base/verify-kaido-base.sh" --source "$RUNNER_TEMP/kaido-qualification/base"
+          bash "$A/kaido-material/verify-kaido-material.sh" --source "$RUNNER_TEMP/kaido-qualification/base" "$RUNNER_TEMP/kaido-qualification/oracle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-kaido-base-and-original-gles-oracle
+          path: ${{ runner.temp }}/kaido-qualification
+          if-no-files-found: error
+  apple-material:
+    needs: original-gles
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify genuine Apple SDK and Metal compiler
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashley-kaido-base-and-original-gles-oracle
+          path: ${{ runner.temp }}/kaido-qualification
+      - name: Authentic Kaido GPU buffers, iPhoneOS SDK and actual Metal material response
+        run: |
+          A=native/ios/appearance/pipeline
+          bash "$A/kaido-base/verify-kaido-base.sh" --apple "$RUNNER_TEMP/kaido-qualification/base"
+          bash "$A/kaido-material/verify-kaido-material.sh" --apple "$RUNNER_TEMP/kaido-qualification/base" "$RUNNER_TEMP/kaido-qualification/oracle"

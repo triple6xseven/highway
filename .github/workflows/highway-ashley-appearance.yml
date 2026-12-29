@@ -4,7 +4,8 @@ on:
     branches: [Ashley]
     paths:
       - 'native/ios/appearance/**'
-      - '.github/workflows/highway-ashley-appearance.yml'
+      # The independent GLES/Metal profile has its own source/GPU workflow.
+      - '!native/ios/appearance/pipeline/kaido-material/**'
   workflow_dispatch:
 permissions:
   contents: read
