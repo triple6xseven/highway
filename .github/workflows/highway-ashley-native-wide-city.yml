@@ -1,0 +1,37 @@
+name: Ashley native City wider source coverage
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/wide-city/**'
+      - '.github/workflows/highway-ashley-native-wide-city.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual City camera, terrain, facade and skyline source coverage
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/wide-city/verify.py "$owner" | tee "$RUNNER_TEMP/wide-city.log"
+          grep -Fx 'ASHLEY_CITY_WIDE_OWNER_PASS changed=3 added=1 inputs=288 sha=45843ac32e5035874362b9ba783cf65fb49b9d05513348ceb955d52291b732da StageChanged=false' "$RUNNER_TEMP/wide-city.log"
+          grep -Fx 'ASHLEY_CITY_WIDE_LEXICAL_PASS inputs=288 flagsets=2 runtime=false' "$RUNNER_TEMP/wide-city.log"
+          grep -Fx 'ASHLEY_CITY_WIDE_SOURCE_PASS views=11616 blockedCamera=0 blockedStock=0 blockedWide=0 newMissingTiles=[] extraTerrain=135347 extraSkyline=279867 extraBuildings=36980 maxTerrain=55 maxSkyline=126 maxBuildingIndices=102930 lostFacadeCandidates=448 lostTerrainCandidates=437 lostSkylineCandidates=0 refusals=9 realAssets=true runtime=false GPU=false' "$RUNNER_TEMP/wide-city.log"
