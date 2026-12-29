@@ -1,0 +1,20 @@
+{
+  "asset_manifest_sha256": "6b80c39e2943c066cb4b2e04b6d36966b56d5577a3ed2eb6fbfb0d66f1ddd636",
+  "build": "33",
+  "bundle_id": "io.github.triple6xseven.highway.nativeprototype",
+  "executable_sha256": "47c9b2cd64655970361c5de39945059f5076e912f7cebe2fa4eba6cd7e5ef922",
+  "ipa_bytes": 5106303,
+  "ipa_sha256": "345cb79efebd79c4addc704003a2f5e977c46e3221dea56fdbfa6292e73d56f3",
+  "libraries": {
+    "Player": "61547f350bb359364612a223ff185fe4550bfcbb278b6d7d397337e93857a39b",
+    "Sky": "ec1c40a05b245a41c422228e3e0c37b2f6f11baafc59ca698916b91c4bbc17e1",
+    "Street": "1801d15ab53036004f0988ba694f6598b9854a7c3a950229e22054d53c4d7a10",
+    "Terrain": "b2a42f1924c07c91b37246eac9190a3f2d832eb93ecbadce87e4ca4a68fca32b",
+    "Traffic": "ec3a0b43c00139e27e3a5d36e9fdd95ab022615b37339f25eda569b54fb56118",
+    "default": "275eb187e5753c0860d098c2022bd7b8e4a264ddb8096723737029e78f447f0c"
+  },
+  "mode": "developer hardware preview optimized Swift -O; no physical GPU or production release admission",
+  "schema": 1,
+  "source": "6fd0412ff80e38696f994fd865a7aa75c2d8a353",
+  "version": "0.1.2"
+}
