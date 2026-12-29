@@ -691,8 +691,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   bindGesture(gesture)
   const radioHUD=gesture.closest('#hud')
-  radioHUD.addEventListener('hudcontroladded',({detail})=>{if(detail.action==='radioGesture')bindGesture(detail.button)})
-  radioHUD.addEventListener('hudcontrolremoved',({detail})=>{if(swipeOwner===detail.button)interruptSwipe()})
+  radioHUD?.addEventListener('hudcontroladded',({detail})=>{if(detail.action==='radioGesture')bindGesture(detail.button)})
+  radioHUD?.addEventListener('hudcontrolremoved',({detail})=>{if(swipeOwner===detail.button)interruptSwipe()})
   window.addEventListener('pointerup',e=>{
     if(swipe?.contact?.id===e.pointerId&&swipeOwner&&!swipeOwner.contains(e.target))interruptSwipe()
   },true)
