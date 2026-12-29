@@ -10,6 +10,8 @@ scheduler does not step physics or accumulate time/inputs. First post-ready
 interval is zero; focus loss/restart/drain obey existing run token rules.
 Every subsequent callback first advances actual physics, then consumes the
 actual current advanced source view, even when waiting for a previous frame.
+While a command is pending, the real interval is observed but discarded
+terrain/traffic/street joins are skipped; next render uses fresh source.
 A successful private submission emits its exact drive identity and measured
 CPU wall milliseconds for world pose/camera/material selection plus
 encoding and drawable submission (not physics or GPU execution). Actual FPS

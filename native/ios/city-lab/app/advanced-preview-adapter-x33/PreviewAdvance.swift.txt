@@ -19,6 +19,16 @@
         guard let step=stage.advance(seconds:elapsed,run:captured,sampleInput:{try self.input.sample(run:captured)}) else{fail(.stageUnavailable);return}
         refreshControls()
         guard step.readout.phase == .running else{revokeRun();refreshControls();reportReadout();return}
+        // A busy GPU cannot display this interval; consume the actual
+        // source pose/camera/material clock without building three discarded
+        // world draw plans or carrying a stale candidate into a later frame.
+        if frames.pending != nil {
+            do {
+                guard try stage.observeAdvancedInterval(run:captured,dt:elapsed,width:layout.extent.width,height:layout.extent.height)
+                    else{observeStageFailure();return}
+            }catch{observeStageFailure()}
+            return
+        }
         let sourceStart=CACurrentMediaTime()
         do {
             guard let view=try stage.advancedQualificationFrame(run:captured,dt:elapsed,width:layout.extent.width,height:layout.extent.height),
