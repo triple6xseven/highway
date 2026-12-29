@@ -9,7 +9,7 @@
   max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
 }
 #layoutBar #hudLayoutLayerChoice{
-  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.84fr) minmax(0,.84fr);
   align-items:center;gap:4px;padding-inline:0;color:#e5def7;font-size:12px;
 }
 #hudLayoutLayer{
@@ -44,10 +44,10 @@
   grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px
 }
 #layoutBar #hudLayerOptions[hidden]{display:none}
-#layoutBar #hudLayerOptions button,#layoutBar #hudLayoutLayer,#layoutBar #hudLayoutVisibility{
+#layoutBar #hudLayerOptions button,#layoutBar #hudLayoutLayer,#layoutBar #hudLayoutVisibility,#layoutBar #hudLayoutCopy{
   white-space:normal;line-height:1.08;padding-inline:5px;min-height:44px
 }
-#layoutBar #hudLayoutVisibility:disabled{opacity:.55}
+#layoutBar :is(#hudLayoutVisibility,#hudLayoutCopy):disabled{opacity:.55}
 #hud:not(.editing) .userHudHidden{display:none!important}
 #hud.editing [data-layout-item].userHudHidden{opacity:.47;outline-style:dotted}
 /* Preview choices temporarily use the item-size row's space. On a short
@@ -68,3 +68,6 @@
     left:calc(max(12px,env(safe-area-inset-left)) + 230px);top:calc(50% - 122px);transform:none
   }
 }
+/* Each instance has one stable id; copied icons are never extra hitboxes. */
+#hud [data-hud-action]{pointer-events:auto}
+#hud [data-hud-action]>*{pointer-events:none}

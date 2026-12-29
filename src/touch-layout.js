@@ -1,3 +1,4 @@
+import {createHudCopies,hudControlAction,hudCopyAction,nextHudCopyID,duplicableHudItems} from './hud-control-instances.js'
 import {controlInterfaceSize,interfaceSize} from './interface-size.js'
 import {meterDock} from './fps-meter.js'
 import {passReadoutDock,connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from './drive-docks.js'
@@ -55,7 +56,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   let controls=[],editingPC=false,selected=null,previousTime=0,stick=null,actionTap=null,actionFallback=0
   let visibility=null,contextLayer
   let draft=null,key,drag=null,mode,wasPinned,pending=null,edited,thumbMoves,layer,opener,previousHidden
-  const angle=get('angleMeter')
+  const angle=get('angleMeter'),copies=createHudCopies(hud,get)
   const scales=new Map(),slots=new Map(),previewHidden=new Map(),previewClass=new Map(),previewNodes=new Set()
   const meterPosition=['top','left','right','bottom','transform']
   const activeLayer=()=>draft?layer:getLayer()
@@ -130,14 +131,14 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const natural=naturalLayoutSize(box,scaleOf(node))
     // Classic Thumb already grows the original Nitro via a CSS transform.
     // Bounds still use its visible box, but fixed left/top use the CSS box.
-    if(node.id==='nitro'&&!hud.classList.contains('analog')&&hud.dataset.control==='thumb'){
+    if(hudControlAction(node)==='nitro'&&!hud.classList.contains('analog')&&hud.dataset.control==='thumb'){
       natural.width=node.offsetWidth||natural.width
       natural.height=node.offsetHeight||natural.height
     }
-    if(keepSlot)slot(node,natural)
+    if(keepSlot&&!hudCopyAction(node.id))slot(node,natural)
     // The Join button is inside Last Light's translated card, so CSS fixed
     // positioning uses that card's padding origin, not the viewport.
-    const parent=node.id==='lightJoin'?node.parentElement:null
+    const parent=hudControlAction(node)==='lightJoin'?node.parentElement:null
     const local=parent?.getBoundingClientRect()
     node.classList.add('placed')
     node.style.setProperty('--control-x',x-natural.width/2-(local?local.left+parent.clientLeft:0)+'px')
@@ -212,6 +213,11 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     applyVisibility()
     showSize()
   }
+  function retireCopy(node){
+    if(selected===node)select(null)
+    unplace(node)
+    setSize(node,layoutSizeDefault)
+  }
   function apply(){
     mobileButton.hidden=!desktopMode()
     const title=desktopMode()?'Arrange desktop HUD':'Move driving controls'
@@ -222,7 +228,6 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     if(hud.hidden)return
     const area=dimensions(),[id,profile,side]=context(area),wide=side==='wide'
     const limit=safe.getBoundingClientRect()
-    controls=hudLayoutItems(id,profile).map(get).filter(n=>n&&hud.contains(n))
     if(draft&&key!==layoutRowKey(id,profile,side)){
       clearDrag()
       stick=null
@@ -234,6 +239,12 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       if(node)unplace(node)
     }
     const custom=draft??readHudLayout(saved,id,profile,side)
+    const aliases=copies.sync(custom,retireCopy)
+    controls=[...hudLayoutItems(id,profile).map(get).filter(n=>n&&hud.contains(n)),...aliases]
+    for(const node of aliases){
+      if(draft){node.dataset.layoutItem='';node.dataset.layoutPreview=''}
+      else{delete node.dataset.layoutItem;delete node.dataset.layoutPreview}
+    }
     const other=wide?'tall':'wide',otherKey=layoutRowKey(id,profile,other)
     const activeKey=layoutRowKey(id,profile,side)
     const alternate=pending?.[otherKey]??readHudLayout(saved,id,profile,other)
@@ -263,7 +274,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     for(const [node,box] of boxes){
       const previous=scaleOf(node)
       if(ui===100&&previous===layoutSizeDefault&&layoutSize(custom,node.id)===layoutSizeDefault)continue
-      const natural=naturalLayoutSize(box,previous),base=interfaceLayoutSize(natural,controlInterfaceSize(node.id,ui),floor)
+      const natural=naturalLayoutSize(box,previous),base=interfaceLayoutSize(natural,controlInterfaceSize(hudControlAction(node),ui),floor)
       const next=base.percent*usableLayoutSize(custom,node.id,base,floor)/100
       if(next!==previous){
         setSize(node,next)
@@ -505,11 +516,53 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   function showSize(){
     const box=selected?.getBoundingClientRect()
     const enabled=!!(draft&&selected&&visibleRect(box))
-    const natural=enabled?interfaceLayoutSize(naturalLayoutSize(box,scaleOf(selected)),controlInterfaceSize(selected.id,interfaceSize(saved.interfaceScale)),touchFloor()):null
+    const natural=enabled?interfaceLayoutSize(naturalLayoutSize(box,scaleOf(selected)),controlInterfaceSize(hudControlAction(selected),interfaceSize(saved.interfaceScale)),touchFloor()):null
     const value=enabled?usableLayoutSize(draft,selected.id,natural,touchFloor()):layoutSizeDefault
     hud.dispatchEvent(new CustomEvent('hudlayoutsize',{detail:{value,
       min:layoutSizeMinimum(natural,touchFloor()),max:layoutSizeMax,enabled,name:label.textContent,
-      optional:!!draft&&!!selected&&optionalHudItems.includes(selected.id),visible:hudItemVisible(visibility,selected?.id)}}))
+      optional:!!draft&&!!selected&&!hudCopyAction(selected.id)&&optionalHudItems.includes(selected.id),visible:hudItemVisible(visibility,selected?.id),
+      removable:!!draft&&!!hudCopyAction(selected?.id),copyable:!!draft&&selected?.tagName==='BUTTON'&&
+        duplicableHudItems.includes(selected.id)&&!!nextHudCopyID(draft,selected.id)}}))
+  }
+  function copySelected(){
+    if(!draft||drag||selected?.tagName!=='BUTTON')return false
+    finishStick()
+    const source=selected,control=source.id,id=nextHudCopyID(draft,control)
+    if(!id)return false
+    const box=source.getBoundingClientRect(),area=dimensions(),limit=safe.getBoundingClientRect()
+    if(!visibleRect(box))return false
+    // Keep the entire hitbox and the existing item scale. A crowded HUD
+    // refuses the copy rather than shrinking or covering the original.
+    const occupied=rects(reserved(null,true)),landing=meterDock(box,limit,occupied,false,4)
+    if(!landing){warning.hidden=false;return false}
+    const [x,y]=landing
+    draft[id]=[(x+box.width/2-area.x)/area.w,(y+box.height/2-area.y)/area.h]
+    setLayoutSize(draft,id,layoutSize(draft,control))
+    const previouslyEdited=edited.has(key)
+    edited.add(key)
+    apply()
+    const duplicate=get(id)
+    if(!duplicate||blockedRect(duplicate.getBoundingClientRect(),{limit,occupied})){
+      delete draft[id];setLayoutSize(draft,id,layoutSizeDefault)
+      if(!previouslyEdited)edited.delete(key)
+      apply();warning.hidden=false
+      return false
+    }
+    warning.hidden=true
+    select(duplicate)
+    return true
+  }
+  function removeSelected(){
+    if(!draft||drag||!hudCopyAction(selected?.id))return false
+    finishStick()
+    const id=selected.id,action=hudCopyAction(id)
+    select(null)
+    delete draft[id]
+    setLayoutSize(draft,id,layoutSizeDefault)
+    edited.add(key)
+    apply()
+    select(get(action))
+    return true
   }
   function resizeSelected(delta){
     if(!draft||drag||!selected)return false
@@ -517,7 +570,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const node=selected,frame=beginMove(node),{box,area,limit}=frame
     if(!visibleRect(box))return false
     const x=box.left+box.width/2,y=box.top+box.height/2
-    const natural=interfaceLayoutSize(naturalLayoutSize(box,scaleOf(node)),controlInterfaceSize(node.id,interfaceSize(saved.interfaceScale)),touchFloor())
+    const natural=interfaceLayoutSize(naturalLayoutSize(box,scaleOf(node)),controlInterfaceSize(hudControlAction(node),interfaceSize(saved.interfaceScale)),touchFloor())
     const current=usableLayoutSize(draft,node.id,natural,touchFloor())
     const next=stepLayoutSize(draft,node.id,delta,natural,touchFloor())
     if(next===current)return false
@@ -647,6 +700,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     toolbar.hidden=true
     veil.hidden=previousHidden
     for(const id of hudLayoutControls){const n=get(id);if(n)unplace(n)}
+    copies.sync({},retireCopy)
     for(const node of scales.keys())setSize(node,layoutSizeDefault)
     opener?.focus({preventScroll:true})
   }
@@ -694,7 +748,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     edited.add(key)
     thumbMoves.delete(key)
     apply()
-    showSize()
+    if(selected)showSize();else cycle(1)
   }
   back.onclick=cancel
   function clearActionTap(){
@@ -953,5 +1007,5 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       }
     })
   }
-  return {apply,reflow,open,selectLayer,resizeSelected,toggleVisibility,cancel,pad:usePad,measureRide(timing){rideTiming=timing},get editing(){return !!draft}}
+  return {apply,reflow,open,selectLayer,resizeSelected,copySelected,removeSelected,toggleVisibility,cancel,pad:usePad,measureRide(timing){rideTiming=timing},get editing(){return !!draft}}
 }

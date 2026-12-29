@@ -6,7 +6,7 @@
   background:radial-gradient(ellipse at 50% 49%,transparent 55%,#14031e2e 80%,#15041983 100%),
     linear-gradient(#09041f73,transparent 16%,transparent 80%,#10072173)
 }
-.desktop #hud:not(.touchPreview) :is(#speed,#thumbGuide,#stick,#nitro,#autoDrive,#handbrake,#burnout,#arrows,#pedals){display:none!important}
+.desktop #hud:not(.touchPreview) :is(#speed,#thumbGuide,#stick,:is(#nitro,[data-hud-action="nitro"]),:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#handbrake,[data-hud-action="handbrake"]),:is(#burnout,[data-hud-action="burnout"]),#arrows,#pedals){display:none!important}
 .desktop #hud:is(:not(.cockpit),.pcEditor):not(.touchPreview) #relic{
   display:block;position:absolute;bottom:1.75vh;right:1.25vw;pointer-events:none;
   width:clamp(222px,min(22vw,40vh),405px);height:auto;fill:none;stroke:none;stroke-width:1;
@@ -54,21 +54,21 @@
 .desktop #hud .tools button:is(:hover,[aria-pressed=true]),.desktop #menu header .round:hover{
   border-color:#ffe6cc;color:white;background:#752349;box-shadow:0 0 16px #f6347980
 }
-.desktop #hud #cityStop,.desktop #hud .stats{
+.desktop #hud :is(#cityStop,[data-hud-action="cityStop"]),.desktop #hud .stats{
   background:linear-gradient(100deg,#130b20ed,#371330de 62%,#211129a8);
   padding:7px 20px 8px 26px;border-radius:3px 16px 3px 16px;border:1px solid #d88a8880;
   box-shadow:inset 0 0 0 3px #1207186b,0 3px 13px #0d04183d;
   top:var(--t);left:var(--l)
 }
-.desktop #hud #cityStop::before,.desktop #hud .stats::before{
+.desktop #hud :is(#cityStop,[data-hud-action="cityStop"])::before,.desktop #hud .stats::before{
   content:'';position:absolute;top:50%;left:-6px;width:13px;height:13px;transform:translateY(-50%) rotate(45deg);
   border:1px solid var(--gilt);background:linear-gradient(135deg,#fff1ce,#ee2255 40%,#670b3d);
   box-shadow:0 0 0 3px #230d1e,0 0 11px #ff116e
 }
 .desktop #hud .stats small{color:var(--gilt)}
-.desktop #hud #cityStop{font-size:clamp(17px,1.35vw,25px);min-height:57px}
-.desktop #hud #cityStop:hover{border-color:var(--aura)}
-.desktop #hud #cityStop small{color:var(--aura);font-size:clamp(11px,.73vw,15px)}
+.desktop #hud :is(#cityStop,[data-hud-action="cityStop"]){font-size:clamp(17px,1.35vw,25px);min-height:57px}
+.desktop #hud :is(#cityStop,[data-hud-action="cityStop"]):hover{border-color:var(--aura)}
+.desktop #hud :is(#cityStop,[data-hud-action="cityStop"]) small{color:var(--aura);font-size:clamp(11px,.73vw,15px)}
 .desktop #hud.city:not([hidden])~#notice{top:var(--t);bottom:auto;max-width:38vw;color:var(--mint)}
 .desktop #hud #pass{text-shadow:0 0 18px #ee368e,0 2px 4px #0a0219}
 .desktop #hud #hint{
@@ -132,17 +132,17 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
   color:#fff;background:linear-gradient(125deg,#155768,#201435)!important;box-shadow:inset 0 0 0 2px #66ffeb!important
 }
 #cityDriftToggle,#cityRadarToggle{width:100%;margin-top:7px}
-.desktop #hud:not(.touchPreview) #radioGesture{
+.desktop #hud:not(.touchPreview) :is(#radioGesture,[data-hud-action="radioGesture"]){
   left:var(--l);bottom:var(--b);top:auto;right:auto;height:43px;width:62px;
   background:linear-gradient(140deg,#291a41df,#12102ae8);border:1px solid #d88dfd99;border-radius:6px 6px 13px 6px;
   color:#f3b4ff;box-shadow:inset 0 -2px #ff8af347
 }
 @media(max-width:540px){
-  .desktop #hud:not(.touchPreview) #radioGesture{left:var(--l);width:45px;min-width:45px;padding:0}
+  .desktop #hud:not(.touchPreview) :is(#radioGesture,[data-hud-action="radioGesture"]){left:var(--l);width:45px;min-width:45px;padding:0}
 }
 #stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px;max-height:140px;overflow:auto;scrollbar-width:thin}
 #stations button:not(.round){padding:0 3px;font-size:clamp(11px,3vw,14px)}
-#radioGesture{
+:is(#radioGesture,[data-hud-action="radioGesture"]){
   position:absolute;z-index:2;right:var(--r);top:calc(var(--t) + 165px);
   min-width:54px;height:34px;padding:0 9px;border-radius:20px;touch-action:none;
   letter-spacing:.12em;color:#e5c7ff;border:1px solid #d1a1ff50;background:#110d2769;font-size:14px;
@@ -231,7 +231,7 @@ html.desktop #hud:not(.touchPreview):not(.editing) .tools{
   box-shadow:inset 0 1px #fac9ad15,0 2px 6px #10071b42;
   border-radius:3px
 }
-html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind){
+html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"])){
   align-items:center;justify-content:center;gap:6px;
   min-width:28px;width:auto;height:32px;aspect-ratio:auto;padding:0 9px;
   border:0!important;border-radius:2px!important;clip-path:none;
@@ -241,30 +241,30 @@ html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driv
 html.desktop #hud:not(.touchPreview):not(.editing) .tools button.round:not(:last-child){
   border-inline-end:1px solid #d6a5bd33!important
 }
-html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind)::before{
+html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"]))::before{
   content:attr(data-drive-caption);font-weight:500;order:1
 }
-html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind)::after{
+html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"]))::after{
   content:attr(data-drive-key);order:2;min-width:16px;padding:2px 3px;
   border:1px solid #dcbbca8a;border-radius:2px;color:#ffdebd;
   font:700 10px/1 'Space Grotesk',sans-serif;text-align:center
 }
-html.gamepad.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind)::after{
+html.gamepad.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"]))::after{
   content:attr(data-drive-pad);border-radius:8px;color:#9cf4ea;border-color:#95d8cf91
 }
 html.desktop #hud:not(.touchPreview):not(.editing) .tools button.round svg{display:none}
-html.desktop #hud:not(.touchPreview):not(.editing) #driveRewind{
+html.desktop #hud:not(.touchPreview):not(.editing) :is(#driveRewind,[data-hud-action="driveRewind"]){
   background:linear-gradient(90deg,#241632eb,#1a1328c9)!important;
   border-inline-start:2px solid #c08fe5!important;box-shadow:inset 0 -1px #dab4e53b!important
 }
-html.desktop #hud:not(.touchPreview):not(.editing) #driveRewind svg{width:13px;height:13px;color:#d4a9f2}
-html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind):is(:hover,:focus-visible,[aria-pressed=true],:active,.active){
+html.desktop #hud:not(.touchPreview):not(.editing) :is(#driveRewind,[data-hud-action="driveRewind"]) svg{width:13px;height:13px;color:#d4a9f2}
+html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"])):is(:hover,:focus-visible,[aria-pressed=true],:active,.active){
   color:#fff;background:#4a3054!important;box-shadow:inset 0 -2px #e6aef9!important
 }
-html.desktop #hud.rewinding:not(.touchPreview):not(.editing) #driveRewind{
+html.desktop #hud.rewinding:not(.touchPreview):not(.editing) :is(#driveRewind,[data-hud-action="driveRewind"]){
   color:#fff;background:#4a3054!important;box-shadow:inset 0 -2px #e6aef9!important
 }
-html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,#driveRewind):focus-visible{
+html.desktop #hud:not(.touchPreview):not(.editing) :is(.tools button.round,:is(#driveRewind,[data-hud-action="driveRewind"])):focus-visible{
   z-index:1;outline:2px solid #97ffeb;outline-offset:1px
 }
 /* The primary player's half-screen and small controller displays use the

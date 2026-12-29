@@ -130,8 +130,8 @@
   #cityMap #districtGrid button{font-size:10px}
   #cityMap #districtGrid button svg{width:19px}
   #spotHint{max-width:37vw;left:46%}
-  #hud.city #cityStop{padding:5px 8px;font-size:13px}
-  #hud.city #cityStop small{font-size:9px}
+  #hud.city :is(#cityStop,[data-hud-action="cityStop"]){padding:5px 8px;font-size:13px}
+  #hud.city :is(#cityStop,[data-hud-action="cityStop"]) small{font-size:9px}
 }
 @media(orientation:portrait){
   #spotHint{max-width:88vw;top:calc(var(--t) + 58px)}

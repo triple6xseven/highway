@@ -1,4 +1,5 @@
 import {cleanLayoutSizes} from './hud-layout-scale.js'
+import {hudCopyAction,hudCopyIDs} from './hud-control-instances.js'
 
 /** The live driving HUD, not the controls inside the dialogs it opens.
  * Keep variants here so a preview does not need to start a ride or a room.
@@ -23,7 +24,7 @@ const controls={
   left:['Steer left',null,'touch'],right:['Steer right',null,'touch'],
   gas:['Gas',null,'pedals'],brake:['Brake',null,'pedals'],
   nitro:['Nitro',null,'mobile'],handbrake:['E-brake',null,'mobile'],
-  burnout:['Donut / Burnout',['highway','city'],'mobile'],
+  burnout:['Donut / Burnout',null,'mobile'],
   autoDrive:['Gas lock',null,'gasLock'],driveHorn:['Horn',null,'mobile'],
   driveRewind:['Rewind',roads],
   radioGesture:['Radio stations'],
@@ -42,7 +43,7 @@ const controls={
 }
 
 export const hudLayoutControls=Object.freeze(Object.keys(controls))
-export const hudLayoutLabel=id=>controls[id]?.[0]??''
+export const hudLayoutLabel=id=>hudCopyAction(id)?controls[hudCopyAction(id)][0]+' '+(Number(id.slice(-1))+1):controls[id]?.[0]??''
 const supports=(type,device)=>type==='desktop'?device==='desktop':device!=='desktop'&&(
   type==='mobile'||type==='pedals'&&device!=='thumb'||type==='gasLock'&&device!=='wheel'||type===device
 )
@@ -81,7 +82,8 @@ export function cleanHudLayout(row,layer,device){
   if(isRow(row)){
     const allowed=hudLayoutItems(layer,device)
     for(const id of allowed)if(Object.hasOwn(row,id)&&isPoint(row[id]))clean[id]=row[id].map(normal)
-    const sizes=cleanLayoutSizes(row,allowed)
+    for(const id of hudCopyIDs(row))if(allowed.includes(hudCopyAction(id))&&isPoint(row[id]))clean[id]=row[id].map(normal)
+    const sizes=cleanLayoutSizes(row,[...allowed,...hudCopyIDs(clean)])
     if(Object.keys(sizes).length)clean._sizes=sizes
   }
   return clean

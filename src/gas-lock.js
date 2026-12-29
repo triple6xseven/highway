@@ -4,21 +4,37 @@
 export function gasLock(button,enabled,toggle){
   let grip=null
   function reset(){
+    if(!grip)return
+    const owner=grip.button
     grip=null
-    button.classList.remove('arming')
-    button.style.removeProperty('--progress')
+    owner.classList.remove('arming')
+    owner.style.removeProperty('--progress')
   }
-  button.addEventListener('pointerdown',e=>{
-    if(grip||e.button!==0)return
-    e.preventDefault()
-    if(enabled()){toggle();return}
-    grip={id:e.pointerId,x:e.clientX,y:e.clientY}
-    button.classList.add('arming')
-    try{button.setPointerCapture(e.pointerId)}catch{reset()}
+  function bind(owner){
+    owner.addEventListener('pointerdown',e=>{
+      if(grip||e.button!==0)return
+      e.preventDefault()
+      if(enabled()){toggle();return}
+      grip={button:owner,id:e.pointerId,x:e.clientX,y:e.clientY,type:e.pointerType}
+      owner.classList.add('arming')
+      try{owner.setPointerCapture(e.pointerId)}catch{reset()}
+    })
+    owner.addEventListener('pointermove',e=>{
+      if(grip?.id!==e.pointerId||grip.button!==owner)return
+      owner.style.setProperty('--progress',Math.min(1,Math.abs(grip.y-e.clientY)/42))
+    })
+    for(const name of ['pointercancel','lostpointercapture'])owner.addEventListener(name,e=>{
+      if(grip?.id===e.pointerId&&grip.button===owner)reset()
+    })
+    owner.addEventListener('click',e=>e.preventDefault())
+  }
+  bind(button)
+  const hud=button.closest('#hud')
+  hud?.addEventListener('hudcontroladded',({detail})=>{
+    if(detail.action==='autoDrive')bind(detail.button)
   })
-  button.addEventListener('pointermove',e=>{
-    if(grip?.id!==e.pointerId)return
-    button.style.setProperty('--progress',Math.min(1,Math.abs(grip.y-e.clientY)/42))
+  hud?.addEventListener('hudcontrolremoved',({detail})=>{
+    if(grip?.button===detail.button)reset()
   })
   window.addEventListener('pointerup',e=>{
     if(grip?.id!==e.pointerId)return
@@ -26,11 +42,11 @@ export function gasLock(button,enabled,toggle){
     reset()
     if(swipe&&!enabled())toggle()
   },true)
-  for(const name of ['pointercancel','lostpointercapture'])button.addEventListener(name,e=>{
-    if(grip?.id===e.pointerId)reset()
-  })
+  window.addEventListener('pointercancel',e=>{if(grip?.id===e.pointerId)reset()},true)
+  window.addEventListener('pointerdown',e=>{
+    if(grip?.type==='touch'&&e.pointerType==='touch'&&e.isPrimary===true)reset()
+  },true)
   for(const name of ['blur','pagehide','orientationchange','resize'])window.addEventListener(name,reset)
   document.addEventListener('visibilitychange',reset)
-  button.addEventListener('click',e=>e.preventDefault())
   return reset
 }

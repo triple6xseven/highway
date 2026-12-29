@@ -1,14 +1,14 @@
-#meet {
+:is(#meet,[data-hud-action="meet"]) {
   position:absolute;right:var(--r);top:calc(var(--t) + clamp(53px,4vw + 10px,70px));
   min-height:44px;padding:0 12px;gap:7px;border-radius:16px;
   font-size:14px;background:#281336eb;border:1px solid #ff8cb4ad;color:#ffbfdc
 }
 @media (orientation:landscape) {
-  #hud.arcade:has(#meet:not([hidden])) #hint {top:38%;max-width:38vw;font-size:12px}
+  #hud.arcade:has(:is(#meet,[data-hud-action="meet"]):not([hidden])) #hint {top:38%;max-width:38vw;font-size:12px}
 }
-#meet svg {width:20px!important}
-#hud:has(#rideSocial:not([hidden])) #meet {right:calc(var(--r) + 108px)}
-#hud:has(#warp:not([hidden])) #meet {top:calc(var(--t) + 111px)}
+:is(#meet,[data-hud-action="meet"]) svg {width:20px!important}
+#hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#meet,[data-hud-action="meet"]) {right:calc(var(--r) + 108px)}
+#hud:has(:is(#warp,[data-hud-action="warp"]):not([hidden])) :is(#meet,[data-hud-action="meet"]) {top:calc(var(--t) + 111px)}
 #hud.inspecting {visibility:hidden}
 #meetDeck {
   --side:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
@@ -44,11 +44,11 @@
   #meetTop #meetCar {font-size:31px}
   #meetDrag small {left:0;transform:none;bottom:5px}
   #meetButtons {width:auto}
-  #hud:has(#warp:not([hidden])):has(#rideSocial:not([hidden])) #meet {top:calc(var(--t) + 105px)}
+  #hud:has(:is(#warp,[data-hud-action="warp"]):not([hidden])):has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#meet,[data-hud-action="meet"]) {top:calc(var(--t) + 105px)}
 }
 @media (max-width:410px) {
-  #hud:has(#rideSocial:not([hidden])) #meet {right:var(--r);top:calc(var(--t) + 104px)}
-  #hud:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) #meet {top:calc(var(--t) + 162px)}
+  #hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#meet,[data-hud-action="meet"]) {right:var(--r);top:calc(var(--t) + 104px)}
+  #hud:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#warp,[data-hud-action="warp"]):not([hidden])) :is(#meet,[data-hud-action="meet"]) {top:calc(var(--t) + 162px)}
   #meetDeck button:not(.round) {padding:0 10px;font-size:13px}
   #meetControls {gap:4px}
   #meetPaint {font-size:11px}

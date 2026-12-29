@@ -14,24 +14,24 @@
 #standings div {overflow-wrap:anywhere;gap:8px}
 #hud[data-control=thumb] #stick {width:calc(82px * var(--padScale));height:calc(82px * var(--padScale))}
 #stick i {width:calc(34px * var(--padScale));height:calc(34px * var(--padScale))}
-#hud[data-control=thumb] #nitro {transform-origin:100% 100%;transform:scale(var(--padScale))}
-#autoDrive {
+#hud[data-control=thumb] :is(#nitro,[data-hud-action="nitro"]) {transform-origin:100% 100%;transform:scale(var(--padScale))}
+:is(#autoDrive,[data-hud-action="autoDrive"]) {
   position:absolute;bottom:calc(var(--b) + clamp(76px,16vh,120px) + 10px);left:var(--l);gap:7px;
   min-height:43px;min-width:102px;padding:0 11px;background:#100829d6;
   border:1px solid #f4e3ff66;border-radius:15px;text-transform:uppercase;
   font-size:12px;letter-spacing:.045em;font-style:italic;box-shadow:0 1px 5px #14072e47
 }
-#autoDrive b {color:#91ffed;font-size:1.26em}
-#autoDrive {overflow:hidden;isolation:isolate}
-#autoDrive.arming::before{
+:is(#autoDrive,[data-hud-action="autoDrive"]) b {color:#91ffed;font-size:1.26em}
+:is(#autoDrive,[data-hud-action="autoDrive"]) {overflow:hidden;isolation:isolate}
+:is(#autoDrive,[data-hud-action="autoDrive"]).arming::before{
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(0deg,#48ffd960,#48fff460 88%,#99ffec);
   transform-origin:center;transform:scaleY(var(--progress,0))
 }
-#autoDrive:active {transform:none}
-#autoDrive[aria-pressed=true] {border-color:var(--mint);background:#173651e8;box-shadow:0 0 16px #36ffde57}
-#autoDrive[aria-pressed=true] b {color:var(--mint)}
-#hud[data-control=thumb] #autoDrive {bottom:calc(var(--b) + 76px)}
+:is(#autoDrive,[data-hud-action="autoDrive"]):active {transform:none}
+:is(#autoDrive,[data-hud-action="autoDrive"])[aria-pressed=true] {border-color:var(--mint);background:#173651e8;box-shadow:0 0 16px #36ffde57}
+:is(#autoDrive,[data-hud-action="autoDrive"])[aria-pressed=true] b {color:var(--mint)}
+#hud[data-control=thumb] :is(#autoDrive,[data-hud-action="autoDrive"]) {bottom:calc(var(--b) + 76px)}
 #hud.arcade #flow {display:flex;gap:.32em;align-items:center}
 #hud.arcade #flow::after {content:"";position:absolute;bottom:-4px;left:0;right:0;height:3px;border-radius:4px;
   transform-origin:left;transform:scaleX(var(--comboTime));background:linear-gradient(90deg,#ff509f,#6effe1)}
@@ -39,18 +39,18 @@
   #continueRun {padding:5px 9px;gap:3px}
   #hud .stats > div:not(#roster) {white-space:nowrap}
   #continueRun svg {display:none}
-  #autoDrive {bottom:calc(var(--b) + 20vw + 10px);min-width:90px}
-  #hud[data-control=thumb] #autoDrive {bottom:calc(var(--b) + 68px)}
+  :is(#autoDrive,[data-hud-action="autoDrive"]) {bottom:calc(var(--b) + 20vw + 10px);min-width:90px}
+  #hud[data-control=thumb] :is(#autoDrive,[data-hud-action="autoDrive"]) {bottom:calc(var(--b) + 68px)}
   #hud.arcade #flow {left:auto;right:var(--r);transform:none}
   #hud[data-control=thumb] #speed {left:calc(50% - max(0px, (var(--padScale) - 1.24) * 9vw))}
-  #hud[data-control=thumb] #nitro {width:25vw;min-width:0;gap:1px;padding:6px 3px}
-  #hud[data-control=thumb] #nitro svg {width:17px!important}
+  #hud[data-control=thumb] :is(#nitro,[data-hud-action="nitro"]) {width:25vw;min-width:0;gap:1px;padding:6px 3px}
+  #hud[data-control=thumb] :is(#nitro,[data-hud-action="nitro"]) svg {width:17px!important}
 }
 @media(max-width:375px){
-  #hud[data-control=thumb] #nitro svg {display:none}
+  #hud[data-control=thumb] :is(#nitro,[data-hud-action="nitro"]) svg {display:none}
   #pauseButtons button:not(.round) {padding:0 4px;font-size:12px}
 }
 @media(max-height:360px) and (orientation:landscape){
   #hud[data-control=thumb] #thumbGuide b {display:none}
-  #hud[data-control=thumb] #autoDrive {bottom:calc(var(--b) + 47px)}
+  #hud[data-control=thumb] :is(#autoDrive,[data-hud-action="autoDrive"]) {bottom:calc(var(--b) + 47px)}
 }

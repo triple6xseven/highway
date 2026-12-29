@@ -20,6 +20,12 @@ export function installHudLayoutMenu(layout){
   visibility.type='button'
   visibility.id='hudLayoutVisibility'
   visibility.addEventListener('click',()=>layout.toggleVisibility())
+  const copy=document.createElement('button')
+  copy.type='button'
+  copy.id='hudLayoutCopy'
+  copy.disabled=true
+  copy.textContent='Copy'
+  copy.addEventListener('click',()=>copy.dataset.remove==='true'?layout.removeSelected():layout.copySelected())
   const choices=document.createElement('div')
   choices.id='hudLayerOptions'
   choices.setAttribute('role','group')
@@ -30,7 +36,7 @@ export function installHudLayoutMenu(layout){
   }
   expand(false)
   trigger.addEventListener('click',()=>expand(choices.hidden))
-  row.append(trigger,visibility,choices)
+  row.append(trigger,visibility,copy,choices)
   bar.prepend(row)
   bar.setAttribute('role','group')
   bar.setAttribute('aria-label','HUD layout editor')
@@ -83,6 +89,10 @@ export function installHudLayoutMenu(layout){
     visibility.disabled=!detail.optional
     visibility.textContent=detail.optional?(detail.visible?'Hide':'Show'):'Required'
     visibility.setAttribute('aria-label',detail.optional?visibility.textContent+' '+detail.name+' while driving':detail.name+' is required')
+    copy.disabled=!detail.copyable&&!detail.removable
+    copy.dataset.remove=String(detail.removable)
+    copy.textContent=detail.removable?'Remove':'Copy'
+    copy.setAttribute('aria-label',(detail.removable?'Remove ':'Duplicate ')+detail.name)
     const current=detail?.value,enabled=detail?.enabled===true&&Number.isFinite(current)
     const display=enabled?current+'%':'—'
     if(value.value!==display)value.value=display
