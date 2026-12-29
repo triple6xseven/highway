@@ -3,7 +3,9 @@
 import argparse,http.client,json,os,urllib.request
 CHECKS=[
  {'run':52526330108,'sha':'a6f8c39e3fce35b4b5a83acca3651d833bb804eb','job':162508599076,'name':'apple-sdk','path':'.github/workflows/highway-ashley-native-product-menu.yml'},
- {'run':52530010036,'sha':'39d4f6e110e05291a408cefd231600a08cecfa43','job':162521667488,'name':'apple-gpu','path':'.github/workflows/highway-ashley-paused-garage.yml'}]
+ {'run':52532884483,'sha':'3f7434b6632eb9be7ec836121aeb7ae0f1c743bf','job':162530936420,'name':'apple-sdk','path':'.github/workflows/highway-ashley-native-product-settings.yml'},
+ {'run':52537278781,'sha':'81d82979ce5fae4f713f9022c8d5a69e7a6ae164','job':162546062320,'name':'apple-sdk','path':'.github/workflows/highway-ashley-native-product-hud.yml'},
+ {'run':52591497782,'sha':'fe5263e71dcd34ed5cfd9446b7d071d89288ed48','job':162734690088,'name':'apple-gpu','path':'.github/workflows/highway-ashley-paused-garage.yml'}]
 REPO='triple6xseven/highway'
 def accepted(check,run,jobs):
  return (run.get('id')==check['run'] and run.get('head_sha')==check['sha'] and run.get('path')==check['path']

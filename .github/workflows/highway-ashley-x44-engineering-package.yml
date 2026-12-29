@@ -37,11 +37,15 @@ jobs:
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
           lane=native/ios/solo/product-package
           python3 -B "$lane/build.py" "$owner" "$RUNNER_TEMP/engineering-plan" | tee "$RUNNER_TEMP/plan.log"
-          grep -Fx 'ASHLEY_X44_ENGINEERING_PLAN_PASS inputs=283 resources=82 metalLibraryPlans=10 appEntries=1 graphSHA=e6e54235c40e9d141450a680e0bed4a0fec96a5ade38a39a1fbbc2fcb929ea03 releaseQualified=false' "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_X44_ENGINEERING_PLAN_PASS inputs=285 resources=82 metalLibraryPlans=10 appEntries=1 graphSHA=c31941ef07fa548357bdf3b272e6b11fad0b9008052d07ed468fc74a32816c9a releaseQualified=false' "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_X44_INTEGRATED_PARKED_GRAPH_PASS inputs=285 changedOwners=3 refusals=4 graphSHA=c31941ef07fa548357bdf3b272e6b11fad0b9008052d07ed468fc74a32816c9a sameApp=true' "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_X44_INTEGRATED_LEXICAL_PASS inputs=285 flagsets=2 runtime=false' "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_X44_INTEGRATED_GPU_RECIPE_PASS independentKit=true independentPaint=true secondOrbit=true staleTemplateRefused=true runtime=false' "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_PAUSED_PARKED_RUNTIME_SOURCE_PASS live=true paused=true frozen=true scopeRevoked=true retired=true refusals=6' "$RUNNER_TEMP/plan.log"
           python3 -B "$lane/verify-recipe.py" "$owner" | tee "$RUNNER_TEMP/recipe.log"
           grep -Fx 'ASHLEY_X44_ENGINEERING_RECIPE_PASS negativeRefusals=3 sameBundle=true noIPA=true' "$RUNNER_TEMP/recipe.log"
           python3 -B "$lane/qualification.py" | tee "$RUNNER_TEMP/gates.log"
-          grep -Fx 'ASHLEY_X44_PREREQUISITE_FIXTURES_PASS scenarios=24 actualCI=false' "$RUNNER_TEMP/gates.log"
+          grep -Fx 'ASHLEY_X44_PREREQUISITE_FIXTURES_PASS scenarios=48 actualCI=false' "$RUNNER_TEMP/gates.log"
       - name: Check actual prerequisite Apple CI jobs
         id: qualification
         env:
@@ -56,7 +60,7 @@ jobs:
     needs: preflight
     if: needs.preflight.outputs.qualified == 'true'
     runs-on: macos-26-intel
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -77,14 +81,17 @@ jobs:
             57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
             0a7d0cb408d7595b0b17517c0ecad02208e94583
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
-          if ! xcrun --sdk iphoneos metal --version; then
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
             xcodebuild -downloadComponent MetalToolchain
             xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
           fi
           python3 -B native/ios/solo/product-package/build.py "$owner" "$RUNNER_TEMP/engineering" --apple-build | tee "$RUNNER_TEMP/build.log"
+          grep -Fx 'ASHLEY_X44_INTEGRATED_IPHONEOS_PASS inputs=285 graphSHA=c31941ef07fa548357bdf3b272e6b11fad0b9008052d07ed468fc74a32816c9a runtime=false physicalDevice=false' "$RUNNER_TEMP/build.log"
+          grep -E '^ASHLEY_X44_INTEGRATED_GARAGE_GPU_PASS device=.+ pixels=[1-9][0-9]* kitChanged=[1-9][0-9]* paintChanged=[1-9][0-9]* stockKitChanged=[1-9][0-9]* orbitChanged=[1-9][0-9]* exactRollback=true geometryReused=true sameView=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/build.log"
           grep -Fx 'ASHLEY_X44_ENGINEERING_IPA_STRUCTURE_PASS releaseQualified=false physicalDevice=false' "$RUNNER_TEMP/build.log"
       - uses: actions/upload-artifact@v6
         with:
-          name: Highway-Native-Lab-X44-Engineering-39-unsigned-unqualified
+          name: Highway-Native-Lab-X44-Engineering-39-repaired-unsigned-unqualified
           path: ${{ runner.temp }}/engineering
           if-no-files-found: error
