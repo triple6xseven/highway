@@ -68,9 +68,9 @@ def stage(s):
  s=change(s,'        guard live(frame.run),source===x33ViewOwners,frame.owner==source.id,frame.stamp.stageID==stageID,','        guard x33VisualScope(frame.run,garage:frame.garage),source===x33ViewOwners,frame.owner==source.id,frame.stamp.stageID==stageID,')
  # Existing drive submission must not offer a paused frame to the live route.
  s=change(s,'        guard let (source,active)=try x33PrepareMetal(frame)else{return nil}\n        let w=frame.camera.width,h=frame.camera.height,d=active.queue.device','''        guard frame.garage==nil else{return nil}
-        return try x33SubmitDrawable(frame,layer:layer,depthTexture:depthTexture,completion:completion,presented:presented)
+        return try x33SubmitDrawable(frame,layer:layer,depthTexture:depth,completion:completion,presented:presented)
     }
-    private func x33SubmitDrawable(_ frame:CityStageAdvancedQualificationFrame,layer:CAMetalLayer,depthTexture:MTLTexture,
+    private func x33SubmitDrawable(_ frame:CityStageAdvancedQualificationFrame,layer:CAMetalLayer,depthTexture depth:MTLTexture,
           completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->AdvancedMetalSubmission? {
         guard let (source,active)=try x33PrepareMetal(frame)else{return nil}
         let w=frame.camera.width,h=frame.camera.height,d=active.queue.device''')

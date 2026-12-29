@@ -13,7 +13,7 @@ def pinned(path,want):
 def run(*a):subprocess.run(list(map(str,a)),check=True)
 def main():
     owner=Path(sys.argv[1]).resolve(); stage=owner/'CityPracticeStage.swift'
-    s=pinned(stage,'435008878e7174fad4531cd3918d098a0e94576b42cc709758b0a5937617fb23')
+    s=pinned(stage,'47cede6ca4abc74da232271fe776fbad3c9276af4ce01fa013fe8ee329a9b8fd')
     start=s.index('struct CityStageCommandIdentity:')
     end=s.index('/// Explicit developer physics policy',start)
     receipt='import Foundation\n'+s[start:end]

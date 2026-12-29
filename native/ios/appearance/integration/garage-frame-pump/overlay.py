@@ -38,7 +38,7 @@ def host(s):
 
     /// Only after the application's actual scene is destroyed;''')
 EDITS={
-    'CityPracticeStage.swift':('435008878e7174fad4531cd3918d098a0e94576b42cc709758b0a5937617fb23',lambda s:append(s,'PausedStageReceiptExtension.swiftpart')),
+    'CityPracticeStage.swift':('47cede6ca4abc74da232271fe776fbad3c9276af4ce01fa013fe8ee329a9b8fd',lambda s:append(s,'PausedStageReceiptExtension.swiftpart')),
     'CityPracticeStageAdapter.swift':('2e1c31bc77e1de53e0da8d35b5eaa5235777bf546c5e311385970123191b51bc',adapter),
     'CityPracticeFrameEvents.swift':('670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a',lambda s:append(s,'FrameEventsExtension.swiftpart')),
     'ZxcNativeGarageHost.swift':('78860f5b9a2c1d65243e29e80da8253a64279026df947af11248b1d6344b9a79',host)
