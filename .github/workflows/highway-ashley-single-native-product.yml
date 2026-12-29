@@ -1,0 +1,76 @@
+name: Ashley unified native product source graph
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/product-integration/**'
+      - '.github/workflows/highway-ashley-single-native-product.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact combined source and authentic product resource inventory
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          lane=native/ios/solo/product-integration
+          python3 -B "$lane/assemble.py" "$owner" "$RUNNER_TEMP/unified" | tee "$RUNNER_TEMP/assembly.log"
+          grep -Fx 'ASHLEY_UNIFIED_PRODUCT_PORTABLE_TYPECHECK_PASS inputs=55 appleSDK=false runtime=false' "$RUNNER_TEMP/assembly.log"
+          grep -Fx 'ASHLEY_UNIFIED_PRODUCT_GRAPH_PASS inputs=282 added=46 reused=6 appEntries=1 sourceSHA=d264abf0433bbc65b608ad1af4ec42894be3a4fc4f9fdfdd55e26d5aa593d351 resources=82 bytes=48055767 metalLibraryPlans=10 metalSourceSHA=1b1f1ceaa308d56a06447e122ea0f7079c016ca01d1090c6330f737642d95c54 metalCompiled=false linked=false ipa=false' "$RUNNER_TEMP/assembly.log"
+          python3 -B "$lane/verify-negative.py" "$RUNNER_TEMP/unified" | tee "$RUNNER_TEMP/negative.log"
+          grep -Fx 'ASHLEY_UNIFIED_PRODUCT_NEGATIVES_PASS refusals=15 actualManifest=true' "$RUNNER_TEMP/negative.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ashley-unified-product-host-receipt
+          path: ${{ runner.temp }}/unified/SourceProductReceipt.json
+          if-no-files-found: error
+  apple-object:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual optimized iPhoneOS object from the complete source graph
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/product-integration/assemble.py "$owner" "$RUNNER_TEMP/unified" --apple | tee "$RUNNER_TEMP/build.log"
+          grep -E '^ASHLEY_UNIFIED_PRODUCT_IPHONEOS_OBJECT_PASS inputs=282 sha=d264abf0433bbc65b608ad1af4ec42894be3a4fc4f9fdfdd55e26d5aa593d351 objectSHA=[a-f0-9]{64} linked=false ipa=false$' "$RUNNER_TEMP/build.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ashley-unified-product-iphoneos-object
+          path: |
+            ${{ runner.temp }}/unified/SourceProductReceipt.json
+            ${{ runner.temp }}/unified/HighwayUnifiedCandidate.o
+          if-no-files-found: error

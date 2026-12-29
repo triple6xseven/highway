@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "bytes": 6870,
+      "path": "native/ios/solo/events/Academy.swift",
+      "reuse": false,
+      "sha256": "5878a186e432c160e9dc0afeeb1b9d219efb8d239a5734aee64afc687436d671"
+    },
+    {
+      "bytes": 3354,
+      "path": "native/ios/solo/events/CityEventRoutes.generated.swift",
+      "reuse": false,
+      "sha256": "6888bfe3558d388d86d9b0cca807e0b1290c7067319acc07477eeb2d8832ab2e"
+    },
+    {
+      "bytes": 7866,
+      "path": "native/ios/solo/events/CityTimedEvents.swift",
+      "reuse": false,
+      "sha256": "c6b23ef5615f98502961d77a906b612bad1d81921f846f14f468d024cc31c61f"
+    },
+    {
+      "bytes": 4094,
+      "path": "native/ios/solo/events/EventHUD.swift",
+      "reuse": false,
+      "sha256": "8c5d992774a6afae6636937bda7b1c425bfd8d8585978bfed68071a907426c9b"
+    },
+    {
+      "bytes": 7405,
+      "path": "native/ios/solo/events/SoloDrift.swift",
+      "reuse": false,
+      "sha256": "357d9605fdb6bbd1349727f1237e36c984d5eb43902a10430a4e9d0c06d21a85"
+    },
+    {
+      "bytes": 8399,
+      "path": "native/ios/solo/events/StormRoads.generated.swift",
+      "reuse": false,
+      "sha256": "d1c1d21e4e2085a3e666828880e201a2340d4952e106b41c7d468a463868fd32"
+    },
+    {
+      "bytes": 7775,
+      "path": "native/ios/solo/events/StormRun.swift",
+      "reuse": false,
+      "sha256": "f87531a951218515a52f60cc5e3275b639dccbd74e6f00aeff1f40770a5e2042"
+    },
+    {
+      "bytes": 4031,
+      "path": "native/ios/solo/highway/SoloHighwayAwards.swift",
+      "reuse": false,
+      "sha256": "59f67ae4ef765dd2af663954f4e717b64ec73a366f1efcb79eb58cd1830ffdfa"
+    },
+    {
+      "bytes": 7166,
+      "path": "native/ios/solo/highway/SoloHighwayLifePlan.swift",
+      "reuse": false,
+      "sha256": "b1904b5757f50b3376c310eb5a407711641b3349cf1bfdd14d134cff28fc992d"
+    },
+    {
+      "bytes": 8153,
+      "path": "native/ios/solo/highway/SoloHighwayRoute.swift",
+      "reuse": false,
+      "sha256": "9311a7beb8d976b9088306a57c974294000cc69e85e6a4ea1922348a4da6ec6e"
+    },
+    {
+      "bytes": 9183,
+      "path": "native/ios/solo/highway/SoloHighwaySceneryAssets.swift",
+      "reuse": false,
+      "sha256": "281b3aa0dfda2d769a2fbe823e0a8952d103e8fe0f7a1735a50e3b13313de15e"
+    },
+    {
+      "bytes": 15355,
+      "path": "native/ios/solo/highway/SoloHighwaySceneryPlan.swift",
+      "reuse": false,
+      "sha256": "c61426176892ca1978976897758d5aa9f1baba1084385ba15dda0f74d580856e"
+    },
+    {
+      "bytes": 8863,
+      "path": "native/ios/solo/highway/SoloHighwayTraffic.swift",
+      "reuse": false,
+      "sha256": "ed8faed71ffce08214a1cf5136e3b6e9294b6015e56fd3207824e8fe973df08a"
+    },
+    {
+      "bytes": 5776,
+      "path": "native/ios/solo/launch/NativeSoloLaunchCatalog.swift",
+      "reuse": false,
+      "sha256": "e974cd07b59dfebc0fe833329b78a129fbee563f2e0f545b7e8304d40adb77c5"
+    },
+    {
+      "bytes": 6568,
+      "path": "native/ios/solo/launch/NativeSoloLaunchGate.swift",
+      "reuse": false,
+      "sha256": "18a32737cf04dac3a3398f57b5309e8610108daa5c4c485d3ea02e611643eb7f"
+    },
+    {
+      "bytes": 17461,
+      "path": "native/ios/solo/launch/NativeSoloLaunchSource.generated.swift",
+      "reuse": false,
+      "sha256": "a084392f84cfef650798265cb37a3e5d382b4c70f3e1ec0fe91f56ee3469d257"
+    },
+    {
+      "bytes": 15835,
+      "path": "native/ios/solo/launch/NativeSoloMenuController.swift",
+      "reuse": false,
+      "sha256": "6a2c63785bd10539ce57062eb1f5e411b44b8dab47f26eb2a0824212427b53f6"
+    },
+    {
+      "bytes": 6471,
+      "path": "native/ios/solo/records/NativeSoloPassFilm.swift",
+      "reuse": false,
+      "sha256": "48c97a199b735c05450aba8f96b1fd47eb0ac4a4008e688f8bd45c717682fc98"
+    },
+    {
+      "bytes": 9603,
+      "path": "native/ios/solo/records/NativeSoloPassJudge.swift",
+      "reuse": false,
+      "sha256": "f0f87654889164758cab7453ba9f06e89dd99c541afb3fc2e400d66ac690c201"
+    },
+    {
+      "bytes": 8608,
+      "path": "native/ios/solo/records/NativeSoloRecordBoardController.swift",
+      "reuse": false,
+      "sha256": "67e4f197788e6c0319abdc26d0d9ea1eb64fa954726fa0849964de14f4312b10"
+    },
+    {
+      "bytes": 4120,
+      "path": "native/ios/solo/records/NativeSoloRecordCatalog.generated.swift",
+      "reuse": false,
+      "sha256": "91300dd47d081618057efc3c54cb97732e886d9a008a59cfdabefcd21afd2962"
+    },
+    {
+      "bytes": 12937,
+      "path": "native/ios/solo/records/NativeSoloRecordContract.swift",
+      "reuse": false,
+      "sha256": "fce5ed3c04004be9ca1fd09988c310c23429a250e552400106073380d26e2720"
+    },
+    {
+      "bytes": 15077,
+      "path": "native/ios/solo/records/NativeSoloRecordStore.swift",
+      "reuse": false,
+      "sha256": "309d0d6745704f5b61a41a05bcc699d5dc9a8adef144dbcdcfa9cd1fca6a26f9"
+    },
+    {
+      "bytes": 7170,
+      "path": "native/ios/solo/records/NativeSoloTougeChallenge.swift",
+      "reuse": false,
+      "sha256": "206e5c25a924aec19dc7d7b98d9ae871605c0a1dd619dd8c41d0c8b73ddc9ef5"
+    },
+    {
+      "bytes": 713,
+      "path": "native/ios/solo/settings/NativeSoloCameraCatalogue.generated.swift",
+      "reuse": false,
+      "sha256": "07a439d5e6bead75d47177e81c40db3d9cf7da38c7fa9682559c296db8760e33"
+    },
+    {
+      "bytes": 7668,
+      "path": "native/ios/solo/settings/NativeSoloSettings.swift",
+      "reuse": false,
+      "sha256": "8dd51f25e3fb2bc9daa527a0111744e40293c3036fe6c3978fafcf03e5f8e9ea"
+    },
+    {
+      "bytes": 13717,
+      "path": "native/ios/solo/settings/NativeSoloSettingsPanel.swift",
+      "reuse": false,
+      "sha256": "0507ec75049d85c3e1649ff4f67e84ecd4d58b3e400a39c5f72c8b0637a32786"
+    },
+    {
+      "bytes": 5548,
+      "path": "native/ios/solo/settings/NativeSoloSettingsStore.swift",
+      "reuse": false,
+      "sha256": "d421c2bfc5f701b4f2d4e7faa31d8561625d8f45717df27c7b3141f60b11d2b9"
+    },
+    {
+      "bytes": 12703,
+      "path": "native/ios/solo/vehicle-audio/VehicleAudioDSP.swift",
+      "reuse": true,
+      "sha256": "73f7bf0dc184ac35242009964e52270e63ce3f044485efcc7a2c09215b9bdbec"
+    },
+    {
+      "bytes": 5107,
+      "path": "native/ios/solo/vehicle-audio/VehicleAudioSession.swift",
+      "reuse": true,
+      "sha256": "27145caffe128223067c5383dc3b545ab62163eda4d25dc1407c9871face232b"
+    },
+    {
+      "bytes": 6725,
+      "path": "native/ios/solo/vehicle-audio/VehicleAudioSource.swift",
+      "reuse": true,
+      "sha256": "c6183798d7a4a83c284a9f6cc9df10bd384f8d35a434b37aa9ee4920385a158f"
+    },
+    {
+      "bytes": 5587,
+      "path": "native/ios/solo/vehicle-audio/VehicleRoadAudio.swift",
+      "reuse": true,
+      "sha256": "f9341badd9f31769d24dd24d7db53523fc969ffd69635356228c88ad13d4aec3"
+    },
+    {
+      "bytes": 12562,
+      "path": "native/ios/solo/vehicle-audio/VehicleVoice.generated.swift",
+      "reuse": true,
+      "sha256": "655497f732b2fa44a0cfa0a57c6f840f9a55903bee3dddc8879de6eeb0350e30"
+    },
+    {
+      "bytes": 10350,
+      "path": "native/ios/solo/vehicle-audio/VehicleVoice.swift",
+      "reuse": true,
+      "sha256": "1c9ac04230753147934a69922651fafd08c61b538fd78a4d2ef00d9dd0579bcd"
+    },
+    {
+      "bytes": 6429,
+      "path": "native/ios/solo/vehicle-materials/LegacyFleetMetal.swift",
+      "reuse": false,
+      "sha256": "d3a31a1da7f56cc1a503feeebba3a21c5f91585d70443f25f5a14d60e7c0a3a2"
+    },
+    {
+      "bytes": 6610,
+      "path": "native/ios/solo/vehicle-materials/LegacyFleetParameters.swift",
+      "reuse": false,
+      "sha256": "2a38f1fffff13085ce35d577a39e8945e7ba65edf887c228d7cd90eac5b8a00b"
+    },
+    {
+      "bytes": 10499,
+      "path": "native/ios/solo/last-light/NativeLightCourse.swift",
+      "reuse": false,
+      "sha256": "30dee7c5c17019cbeaa70689dc68ad5520b4bf8ac273d66d65936510eb4c83b2"
+    },
+    {
+      "bytes": 7005,
+      "path": "native/ios/solo/last-light/NativeLightCue.swift",
+      "reuse": false,
+      "sha256": "24254ab2bc14cd5f363614cbfd772cdae0a4a243eb005b140a2211bcb21234a2"
+    },
+    {
+      "bytes": 15129,
+      "path": "native/ios/solo/last-light/NativeLightHeat.swift",
+      "reuse": false,
+      "sha256": "8e9ae3df67d9e55418854646d77d5cbbbb0b8c4469ec6091d1c595bb2e9d6359"
+    },
+    {
+      "bytes": 16259,
+      "path": "native/ios/solo/last-light/NativeLightNodes.generated.swift",
+      "reuse": false,
+      "sha256": "7896af6972c9f465ed21265c1c7955c87767c067c202f575045affccbca0f302"
+    },
+    {
+      "bytes": 6843,
+      "path": "native/ios/solo/last-light/NativeLightRound.swift",
+      "reuse": false,
+      "sha256": "c3556478ed0096eb168d5df4ddf81b286f462e2b96df8251142f6e2ea66e681e"
+    },
+    {
+      "bytes": 5067,
+      "path": "native/ios/solo/exploration/NativeRelicCatalog.generated.swift",
+      "reuse": false,
+      "sha256": "38f0dc54889ab27476f7594bbd6f9164534e446a694c50e0287557a97968a043"
+    },
+    {
+      "bytes": 1657,
+      "path": "native/ios/solo/exploration/NativeRelicDrawPlan.swift",
+      "reuse": false,
+      "sha256": "a2155e0bdec008fdf96d5a6dea298729eff8a2b075b40e89a4b52f8365153e31"
+    },
+    {
+      "bytes": 4999,
+      "path": "native/ios/solo/exploration/NativeRelicHunt.swift",
+      "reuse": false,
+      "sha256": "2083505b0d6d80f49c9f4483605eecaac0385198553582b589608403b3dc2495"
+    },
+    {
+      "bytes": 8014,
+      "path": "native/ios/network/transport/RelaySocketTransport.swift",
+      "reuse": false,
+      "sha256": "ea3645114a605a78ac7552f7fa4b8f037c2f7d532dea2eec4a2f82ef90755e2e"
+    },
+    {
+      "bytes": 4819,
+      "path": "native/ios/network/transport/RelaySendWindow.swift",
+      "reuse": false,
+      "sha256": "836394033afae064306850d6f93d1f2c681c5e2d93f2a254b342c6efda23165f"
+    },
+    {
+      "bytes": 6747,
+      "path": "native/ios/network/crypto/RelayCryptoChannel.swift",
+      "reuse": false,
+      "sha256": "e684d6d33807bf750290fe1944b8c86be2a5287f9e8c97d2accd60b35c93984e"
+    },
+    {
+      "bytes": 4062,
+      "path": "native/ios/network/crypto/RelayCryptoAdmission.swift",
+      "reuse": false,
+      "sha256": "c035db2a4422ef3ceffda79972a5cd476dbdbd29cb0bb0452cc3a1f8d5dac1db"
+    },
+    {
+      "bytes": 6255,
+      "path": "native/ios/network/crypto/NativeEncryptedRelay.swift",
+      "reuse": false,
+      "sha256": "7dc3f0594987d8f9f686d091af06d44e492fafe5c956e78fd10323002379a47c"
+    },
+    {
+      "bytes": 3589,
+      "path": "native/ios/network/city-pose/NativeRoomProbes.swift",
+      "reuse": false,
+      "sha256": "fbf2782e96b9e0328ede5b2cd6a5a03c30589e27a33bcb3164a4a4c57699e142"
+    },
+    {
+      "bytes": 6378,
+      "path": "native/ios/network/city-pose/NativeCityWirePose.swift",
+      "reuse": false,
+      "sha256": "e5a2388aca8a4471cc9829b2cb1f050e7ef3d7fef2b7b82dbc705416d6b7078b"
+    },
+    {
+      "bytes": 4050,
+      "path": "native/ios/network/city-pose/NativeCityRemoteSeat.swift",
+      "reuse": false,
+      "sha256": "027c165f70e323e122810c902471e4a5c553a2ec5a068d4f5a08e952da70b92a"
+    }
+  ]
+}
