@@ -1,0 +1,50 @@
+
+// Test-only controlled projections. This never changes advanced frame(),
+// actual Chase/material gates, source binding production API or Metal.
+// Two read-only projections are compared against ONE actual private
+// physical owner. Never install two production presentation owners.
+#if HIGHWAY_X32_ADVANCED_LIFECYCLE_HOST && HIGHWAY_CITY_STAGE_HOST_ONLY
+struct X32PoseReviewReceipt {
+    let safe:CityAdvancedVehiclePoseBinding.Frame
+    let unsafeLegacy:CityVehiclePoseFrame
+    fileprivate let run:CityStageRun,epoch:UUID,stage:UUID,poseRun:CityAdvancedVehiclePoseBinding.Run
+}
+extension CityPracticeStage {
+    func openPoseReviewForHost(run request:CityStageRun)throws->Bool{
+        guard live(request),recoveryResources != nil,vehiclePose==nil,x32PoseReview==nil else{return false}
+        let safe=try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+        let unsafe=try CityVehiclePoseBinding(session:session,lease:session.lease)
+        x32PoseReview=safe;vehiclePose=unsafe
+        return true
+    }
+    private func x32InvalidateReview(){
+        x32PoseRun=nil
+        if let source=x32PoseReview{
+            do{try source.invalidate()}catch{try? source.retire();x32PoseReview=nil}
+        }
+    }
+    private func x32RetireReview(){
+        let old=x32PoseReview;x32PoseReview=nil;x32PoseRun=nil;try? old?.retire()
+    }
+    func poseReviewForHost(run request:CityStageRun,dt:Double,resetView:Bool=false)throws->X32PoseReviewReceipt? {
+        guard live(request),let safe=x32PoseReview,let unsafe=vehiclePose else{return nil}
+        if x32PoseRun==nil{x32PoseRun=try safe.begin()}
+        guard let poseRun=x32PoseRun else{return nil}
+        acceptingFrame=true;defer{acceptingFrame=false}
+        let next=try safe.sample(run:poseRun,displaySeconds:dt,resetView:resetView)
+        // The unmodified original legacy binding does not observe source
+        // travel warp. Omitting the mandatory reset is deliberately the
+        // negative control, never a path for production draw.
+        let prior=try unsafe.sample(session.snapshot,lease:session.lease,displaySeconds:dt,resetView:resetView)
+        return .init(safe:next,unsafeLegacy:prior,run:request,epoch:epoch,stage:stageID,poseRun:poseRun)
+    }
+    func withPoseReviewForHost<T>(_ frame:X32PoseReviewReceipt,_ read:(CityVehiclePoseFrame)throws->T)throws->T?{
+        guard live(frame.run),frame.epoch==epoch,frame.stage==stageID,x32PoseRun==frame.poseRun,
+              let source=x32PoseReview,let unsafe=vehiclePose,try unsafe.withAccepted(frame.unsafeLegacy,{_ in true})==true else{return nil}
+        acceptingFrame=true;defer{acceptingFrame=false}
+        return try source.withAccepted(frame.safe,run:frame.poseRun,read)
+    }
+    var poseReviewBoundForHost:Bool{x32PoseReview != nil}
+    var poseReviewActiveForHost:Bool{x32PoseRun != nil}
+}
+#endif
