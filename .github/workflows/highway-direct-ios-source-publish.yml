@@ -1,0 +1,48 @@
+name: Publish reviewed Highway direct iOS update
+run-name: Publish reviewed direct iOS source 15de3f1
+on:
+  push:
+    branches: [agent-x/direct-ios-source-transport-20261229]
+    paths: [.github/workflows/highway-direct-ios-source-publish.yml]
+permissions:
+  contents: read
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/direct-ios-source-transport-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      BASE: '1f82e206e08e25eb6a8e63a7e5a40cd6e96fddee'
+      SOURCE: '15de3f197458577e654bf5d1dd4d99cb92c61ee2'
+      TREE: '2b3d158e8c2e2a16834acb555ddf43ef6c7def82'
+      SOURCE_REF: 'refs/heads/agent-x/direct-ios-integrator-20261229'
+      BUNDLE_SHA: 'ef3b132dd993e1a8e66f16d1f5b56d84a0f64667b70803393ec17bf5ae050be9'
+      DIFF_SHA: '62465c6485928f80c6662a8116fe793b7b7c200d3f4ee3afbdb0aae42124c744'
+      BUNDLE_PATH: Highway-direct-ios-reviewed.bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate exact reviewed source and publish only new isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "$BASE"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-status -z "$BASE" "$SOURCE" > /tmp/direct-diff
+          printf '%s  /tmp/direct-diff\n' "$DIFF_SHA" | sha256sum -c
+          existing=$(git ls-remote --heads origin "$SOURCE_REF")
+          if [[ -z "$existing" ]]; then git push origin "$SOURCE:$SOURCE_REF"; else test "$existing" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"; fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"
+          echo "Published isolated source $SOURCE"
