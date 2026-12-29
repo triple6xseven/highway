@@ -1,0 +1,55 @@
+# X31 prospective same-owner Stage seam. Disposable overlay only; no app activation.
+name: Highway X31 same-owner Stage source binding iPhoneOS SDK
+on:
+  push:
+    branches: [agent-x/ios-city-stage-binding-sdk-x31-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-stage-binding-sdk-x31-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c'
+  REVIEWED_TREE: '33602496a5912b3e3232c545b42c6b5cf1000222'
+  NATIVE_TREE: '2c2ac63552ece265d4af84af02b74774d9eec0c3'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-stage-binding-sdk-x31.yml
+jobs:
+  actual-stage-source-iphoneos-typecheck:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-stage-binding-sdk-x31-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - name: Seal exact Stage candidate and actual Apple tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x31-stage-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x31-stage-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x31-stage-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+      - name: Actual Apple SDK typecheck of isolated generated Stage seam
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/app/stage-composed-source-binding/verify-stage-binding.py apple-sdk
+          git diff --exit-code
+          echo 'Disposable same-session Stage overlay typecheck only; no active advanced Chase, GPU, app, Stage file edit or runtime.'
