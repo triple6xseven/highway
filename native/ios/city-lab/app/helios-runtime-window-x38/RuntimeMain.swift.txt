@@ -1,0 +1,134 @@
+@main struct HeliosRuntimeWindowChecks {
+    @MainActor static func main()throws{
+        let a=CommandLine.arguments
+        try require(a.count==10,"oracle, legacy, expanded, registry, halo, placement, descriptor, pack, terrain")
+        func bytes(_ p:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:p))}
+        func terrain(_ name:String)throws->Data{try bytes(URL(fileURLWithPath:a[9]).appendingPathComponent(name).path)}
+        let assets=try CityStageAssets(world:bytes(a[2]),placement:bytes(a[6]),palmDescriptor:bytes(a[7]),palmPackageRoot:URL(fileURLWithPath:a[8]),
+            terrainManifest:terrain("TerrainManifest.json"),terrainVertices:terrain("TerrainVertices.bin"),terrainIndices:terrain("TerrainIndices.bin"),
+            terrainVertexShader:terrain("TerrainVertex.glsl"),terrainFragmentShader:terrain("TerrainFragment.glsl"))
+        let expanded=try bytes(a[3]),registryBytes=try bytes(a[4])
+        let archive=try CityTileArchive(data:expanded,scope:.qualifiedHeliosX36)
+        let registry=try CityTrafficRegistry(data:registryBytes),ground=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[5]))
+        let oracle=try JSONDecoder().decode(Oracle.self,from:bytes(a[1]))
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree&&oracle.traces.count==3,"source lock")
+        func digest(_ data:Data)throws->String{CityArchiveDigest.hex(data)}
+        func stream(_ read:((Data)throws->Void)throws->Void)throws->String{var data=Data();try read{data.append($0)};return try digest(data)}
+        func open(_ start:CitySessionStart)throws->CityPracticeStage{
+            try CityPracticeStage.openExpandedHeliosForHost(assets,helios:expanded,registry:registryBytes,ground:ground,start:start,streamDigest:stream,digest:digest)
+        }
+        func native(_ start:CitySessionStart,_ ids:[Int])throws->CityVehicleSession{
+            try CityVehicleSession(archive:archive,start:start,tiles:ids,capacity:4,referenceTrig:.node24LinuxX64,
+                wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),
+                greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:ground)
+        }
+        // Unchanged original stage entrypoint still has no traffic ledger.
+        let old=try CityPracticeStage.openForHost(assets,trig:.platform,streamDigest:stream,digest:digest)
+        try require(old.readout.physicsQualification == .legacyFourTile && old.readout.snapshot.trafficHistory==nil &&
+                    old.readout.visualAvailability == .qualifiedFourTile,"default lane changed")
+        try old.retire()
+        // Actual same-tick Recover receipt revocation solely due to the actual planner admission.
+        let recovery=try open(.helios134),run=try recovery.resume(),before=recovery.readout
+        guard let receipt=try recovery.recoveryPoint(run:run) else{throw Fail("source initial recovery absent")}
+        try require(recovery.acceptsHeliosRecoveryForHost(receipt,run:run),"initial genuine receipt")
+        try recovery.prefetchHeliosForHost(run:run)
+        try require(recovery.readout.snapshot==before.snapshot && recovery.readout.physicsTileIDs==[133,134] &&
+                    !recovery.acceptsHeliosRecoveryForHost(receipt,run:run),"same-tick revision did not retire receipt")
+        do{_=try recovery.recover(receipt,run:run);throw Fail("stale receipt applied")}catch CityStageError.invalidTransition{}
+        guard let fresh=try recovery.recoveryPoint(run:run) else{throw Fail("fresh genuine recovery receipt absent")}
+        try recovery.prefetchHeliosForHost(run:run)
+        try require(recovery.acceptsHeliosRecoveryForHost(fresh,run:run),"idempotent warm window retired fresh receipt")
+        try require(recovery.pause(run:run),"pause")
+        let current=try recovery.resume()
+        try require(recovery.advance(seconds:1/120,run:run)==nil,"stale run advanced")
+        do{try recovery.prefetchHeliosForHost(run:run);throw Fail("stale run prefetched")}catch CityStageError.invalidTransition{}
+        try require(!recovery.acceptsHeliosRecoveryForHost(fresh,run:current),"resume revived stale receipt")
+        try recovery.retire()
+        try require(recovery.advance(seconds:1/120,run:current)==nil,"retired run advanced")
+        print("X38_RECOVERY_GENERATION_PASS")
+        // Real cache limits, no widening or failed-admission physics effects.
+        let bounded=try native(.helios134,[134]),snapshot=bounded.snapshot,lease=bounded.lease
+        let first=try bounded.admit([134],lease:lease)!
+        guard let valid=try bounded.recoveryPoint(lease:lease) else{throw Fail("valid recovery receipt missing")}
+        for ids in [[133,134,135,136,151],[134,152],[133,133],[]] {
+            do{_=try bounded.admit(ids,lease:lease);throw Fail("invalid cache admitted")}catch CityTileError.invalidWindow{}
+            let after=try bounded.admit([134],lease:lease)!
+            try require(after.revision==first.revision && snapshot==bounded.snapshot && bounded.tileIDs==[134] &&
+                bounded.acceptsRecovery(valid,lease:lease),"invalid cache request changed snapshot/revision/Recover")
+        }
+        print("X38_ACTUAL_CACHE_ROLLBACK_PASS")
+        var comparisons=ErrorCounts(),complete=0,total=0
+        for trace in oracle.traces{
+            let stage=try open(trace.start),r=try stage.resume()
+            var count=0,crossings=0,replacements=0,previousID=try CityTileGrid.owner(stage.readout.snapshot.pose.body.x,stage.readout.snapshot.pose.body.z)
+            try comparisons.compare(stage.readout.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+            // Unsupported outer halo: stage must freeze before step, not
+            // simply load an unrelated known forward tile or omit effects.
+            if trace.name=="helios133"{
+                let b=stage.readout,result=stage.advance(seconds:1/120,run:r){trace.rows[0].command}
+                try require(result?.due==1 && result?.committed==0 && result?.discarded==1 && stage.readout.snapshot==b.snapshot &&
+                            stage.readout.physicsTileIDs==b.physicsTileIDs && stage.readout.phase == .refused(.unavailableTile),"outer halo escaped")
+                print("X38_BOUNDARY_REFUSAL helios133 tick=1 unchanged")
+                try stage.retire()
+                continue
+            }
+            // Independent uninterrupted exact native owner with the known
+            // adjacent pair for the ACTUAL source corridor; never oracle pose.
+            let pair=[previousID-1,previousID],control=try native(trace.start,pair)
+            let delayed=try native(trace.start,[previousID]),retry=try CityHeliosSessionAdmission(session:delayed,archive:archive,run:11)
+            var missing=0,firstMissing=0,reverseTicks=0
+            var seen=Set([previousID])
+            for (i,row) in trace.rows.enumerated(){
+                let old=stage.readout
+                let result=stage.advance(seconds:1/120,run:r){row.command}
+                guard let res=result,res.committed==1,res.due==1,res.discarded==0 else{
+                    try require(stage.readout.snapshot==old.snapshot,"failed tick partially committed")
+                    print("X38_STAGE_REFUSAL \(trace.name) tick=\(i+1) phase=\(stage.readout.phase)")
+                    break
+                }
+                let actual=stage.readout
+                if old.physicsTileIDs != actual.physicsTileIDs{replacements+=1}
+                let c=try control.step(row.command,lease:control.lease)
+                try require(actual.snapshot==c,"stage/direct native snapshot mismatch \(trace.name)/\(i+1)")
+                // Counterfactual: execute the actual same complete source
+                // owner without warm admission until it REALLY refuses.
+                let saved=delayed.snapshot,ids=delayed.tileIDs,patch=try delayed.wheelHistory(lease:delayed.lease)
+                let d:CitySessionSnapshot
+                do{d=try delayed.step(row.command,lease:delayed.lease)}catch CityTileError.unavailableTile{
+                    missing+=1
+                    if firstMissing==0{firstMissing=i+1}
+                    let nowPatch=try delayed.wheelHistory(lease:delayed.lease)
+                    try require(delayed.snapshot==saved && delayed.tileIDs==ids && nowPatch==patch,"actual missing probe partially committed")
+                    _=try retry.admit(request:11,liveRun:11,lease:delayed.lease)
+                    d=try delayed.step(row.command,lease:delayed.lease)
+                }
+                try require(actual.snapshot==d,"same raw tick retry mismatch")
+                if actual.snapshot.pose.reverse{reverseTicks+=1}
+                try require(actual.physicsTileIDs.count<=4 && actual.physicsHeightBytes==actual.physicsTileIDs.count*CityTileGrid.tileBytes,
+                            "resident escape")
+                try require(actual.visualTileIDs==CityTileGrid.scopeIDs && actual.visualAvailability == .unavailableOutsideQualifiedZone,
+                            "pretended native expanded visuals")
+                let id=try CityTileGrid.owner(actual.snapshot.pose.body.x,actual.snapshot.pose.body.z)
+                try require(actual.physicsTileIDs.contains(id),"committed unresident pose")
+                if id != previousID{crossings+=1}
+                previousID=id;seen.insert(id)
+                do{
+                    try comparisons.compare(actual.snapshot,row.expected,trace.name+"/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                }catch{
+                    print("X38_STRICT_SOURCE_COUNTEREXAMPLE \(trace.name) tick=\(i+1) \(error)")
+                    break
+                }
+                count+=1
+            }
+            try require(replacements>0,"planner never ran")
+            print("X38_ROUTE \(trace.name) matched=\(count)/\(trace.rows.count) actualCrossings=\(crossings) windowChanges=\(replacements) visited=\(seen.sorted()) reverse=\(reverseTicks) delayedMissing=\(missing) firstMissing=\(firstMissing)")
+            try require(count==600 && crossings==1 && missing>0 && seen==Set(pair) && reverseTicks>0,
+                        "source route coverage/negative control")
+            if count==trace.rows.count{complete+=1}
+            total+=count
+            try stage.retire()
+        }
+        print("X38_ROUTE_SUMMARY \(complete)/2 matched \(total)/1200")
+        try require(complete==2 && total==1200,"source complete replay not qualified")
+    }
+}
