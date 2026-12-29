@@ -161,7 +161,7 @@ struct X30PerspectiveFixture:Decodable {
             if (0..<4).contains(where:{result.bgra[i+$0] != image.bytes[j+$0]}) {changed+=1}
         }}
         try need(changed>20,"composed nonterrain pixels must change")
-        try need(foreign.current(foreignFrame)&&source.current(current)&&!source.current(foreignFrame),
+        try need(foreign.current(foreignFrame) && source.current(current) && !source.current(foreignFrame),
             "foreign rejection must isolate the distinct source owner while same-clock/look remain current")
         do{_=try coordinator.encode(frame:foreignFrame,glClipColumns:clip,glViewColumns:view,glProjectionColumns:projection,
             material:material,color:target.color,depth:target.depth);throw SceneFault("foreign actual frame accepted")}
