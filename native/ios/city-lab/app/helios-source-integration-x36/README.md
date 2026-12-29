@@ -1,6 +1,6 @@
 # X36 Helios qualification (not a runtime activation)
 The sealed 13-tile physical archive extends X34's six-tile source frontier with seven source-qualified road tiles. Components remain independently bounded: four physical cache residents, typed global *NPC-only* terrain, checkpoint selection failing closed on unknown competitors, and immutable separate facade geometry lanes. The existing app/session does not admit the new archive. This is deliberate until spatial coverage, real full-vehicle replay and Metal/application qualification agree. No variation of the direct port, stable IPA or bundle identifier.
- 
+
 `python3 verify-x36-integrated-sdk.py --graph-only` composes disposable source overlays and lexically parses the actual X35 application SDK graph with these X36 source components. With no flag on the specified Apple SDK, it performs the actual iPhoneOS SDK check, not an IPA.
- 
+
 `bash verify-nonactivation-host.sh` exercises the real session initializer against the guarded new scope and old archives. Component-specific positive/negative reproductions are in sibling directories. A successful source graph or host/SDK test is not a claim of full City gameplay, physical iPhone performance, or dynamic facade parity.
