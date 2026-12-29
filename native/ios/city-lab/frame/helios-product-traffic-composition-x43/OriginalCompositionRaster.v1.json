@@ -1,0 +1,618 @@
+{
+  "schema": 1,
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "sourceSHA256": "5bf7c979e242dcd7b2c607364859038e4706fd37e91df7348c8c7eaa070c9f07",
+  "width": 512,
+  "height": 512,
+  "orientation": "RGBA8_sRGB_lowerLeft",
+  "cases": [
+    {
+      "start": "helios134",
+      "tick": 0,
+      "index": 0,
+      "ids": [
+        [
+          144,
+          171,
+          177,
+          185,
+          191
+        ],
+        [
+          208
+        ]
+      ],
+      "fragments": [],
+      "covered": 1003,
+      "sha256": "b0c5f2f14d28a087dc48bcb8778b78a5bdbec9f39f61669130cf5a7a35ebd399"
+    },
+    {
+      "start": "helios134",
+      "tick": 600,
+      "index": 0,
+      "ids": [
+        [
+          144,
+          160,
+          191,
+          197
+        ],
+        [
+          208
+        ]
+      ],
+      "fragments": [],
+      "covered": 946,
+      "sha256": "1ffa76ff4ee795ba6dfa18d0411ff4ab16becd09ae3a2620f1e69ead587b63c6"
+    },
+    {
+      "start": "helios135",
+      "tick": 0,
+      "index": 0,
+      "ids": [
+        [],
+        []
+      ],
+      "fragments": [],
+      "covered": 0,
+      "sha256": "52140e3ce635ce4ac6ddf8b0eb6558c86a353a9cabaee54c1ef89f20214595d7"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 284,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          200,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152,
+          209
+        ]
+      ],
+      "fragments": [],
+      "covered": 615,
+      "sha256": "d82b02931f7d6a623b82f6e1505420d9b3e57346bbe4e80f0ffc91f1f929eb01"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 285,
+      "index": 0,
+      "ids": [
+        [],
+        []
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        },
+        {
+          "id": 209,
+          "fragment": 5
+        },
+        {
+          "id": 209,
+          "fragment": 6
+        },
+        {
+          "id": 209,
+          "fragment": 7
+        },
+        {
+          "id": 209,
+          "fragment": 8
+        },
+        {
+          "id": 209,
+          "fragment": 9
+        }
+      ],
+      "covered": 66,
+      "sha256": "3423cd2937b63fa306d378db7a49c06e6fa6f6136ecee07596c9827f06e793ab"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 285,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          200,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        },
+        {
+          "id": 209,
+          "fragment": 5
+        },
+        {
+          "id": 209,
+          "fragment": 6
+        },
+        {
+          "id": 209,
+          "fragment": 7
+        },
+        {
+          "id": 209,
+          "fragment": 8
+        },
+        {
+          "id": 209,
+          "fragment": 9
+        }
+      ],
+      "covered": 576,
+      "sha256": "272f434dc6a8a2bca5e023e8c4c04f1d2de30504afecfbb1a2468af0f3306f58"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 285,
+      "index": 5,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          200,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        }
+      ],
+      "covered": 576,
+      "sha256": "272f434dc6a8a2bca5e023e8c4c04f1d2de30504afecfbb1a2468af0f3306f58"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 285,
+      "index": 6,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          200,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [],
+      "covered": 574,
+      "sha256": "dbb2987b3a084b1678910149bf4c0918488d603295ed986a03210421ac37c19e"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 286,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        },
+        {
+          "id": 209,
+          "fragment": 5
+        },
+        {
+          "id": 209,
+          "fragment": 6
+        },
+        {
+          "id": 209,
+          "fragment": 7
+        },
+        {
+          "id": 209,
+          "fragment": 8
+        },
+        {
+          "id": 209,
+          "fragment": 9
+        }
+      ],
+      "covered": 574,
+      "sha256": "33881a5950affc8ea3678a2d73f50fd0b77b3505f8d83467c4575320a49350c9"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 350,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          106,
+          108,
+          113,
+          119,
+          125,
+          151,
+          165,
+          176,
+          180,
+          186,
+          192,
+          198,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        },
+        {
+          "id": 209,
+          "fragment": 5
+        },
+        {
+          "id": 209,
+          "fragment": 6
+        },
+        {
+          "id": 209,
+          "fragment": 7
+        },
+        {
+          "id": 209,
+          "fragment": 8
+        },
+        {
+          "id": 209,
+          "fragment": 9
+        }
+      ],
+      "covered": 756,
+      "sha256": "e00e64a94a0d0f76b0831d9658d753ee19dc00bc46134f7bae154df39153c7c2"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 435,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          106,
+          108,
+          113,
+          119,
+          125,
+          151,
+          165,
+          171,
+          186,
+          192,
+          198,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [
+        {
+          "id": 209,
+          "fragment": 0
+        },
+        {
+          "id": 209,
+          "fragment": 1
+        },
+        {
+          "id": 209,
+          "fragment": 2
+        },
+        {
+          "id": 209,
+          "fragment": 3
+        },
+        {
+          "id": 209,
+          "fragment": 4
+        },
+        {
+          "id": 209,
+          "fragment": 5
+        },
+        {
+          "id": 209,
+          "fragment": 6
+        },
+        {
+          "id": 209,
+          "fragment": 7
+        },
+        {
+          "id": 209,
+          "fragment": 8
+        },
+        {
+          "id": 209,
+          "fragment": 9
+        }
+      ],
+      "covered": 703,
+      "sha256": "0fc850044da0aa9912716fe19f0c0df74b9b60ac39b180364fea22adf0f0bc0b"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 436,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          106,
+          108,
+          113,
+          119,
+          125,
+          151,
+          165,
+          171,
+          186,
+          192,
+          198,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [],
+      "covered": 786,
+      "sha256": "63e5b9d5381f5b33db6281c90c50528f3358e64d3d858e332e855ca6b3927158"
+    },
+    {
+      "start": "trafficWestTruck",
+      "tick": 442,
+      "index": 4,
+      "ids": [
+        [
+          88,
+          94,
+          100,
+          106,
+          108,
+          113,
+          119,
+          125,
+          151,
+          165,
+          171,
+          186,
+          192,
+          198,
+          201
+        ],
+        [
+          72,
+          73,
+          81,
+          128,
+          136,
+          152
+        ]
+      ],
+      "fragments": [],
+      "covered": 701,
+      "sha256": "534917ee3d1601f3267e8ccda1e4d1669decb1750f2c4ea0729e14b4491d42d1"
+    }
+  ],
+  "rawSHA256": "f1c8cb0d07b0ff9752ac47605eb60a51581c7cfba0957caf882bf2f94e7c8d93",
+  "gzipSHA256": "d761115cd271cd794d2f646cbd2c880fcea3147164dacc926d0ff46b86a3f395"
+}

@@ -1,0 +1,51 @@
+
+#if canImport(Metal)
+import Metal
+
+/// Shared opaque body+debris leaf, no command publication or presentation.
+/// Parent must preflight every sibling, open the exact validated pass,
+/// and discard the ENTIRE uncommitted command on any thrown error.
+/// In the isolated Apple test the same coordinator owns this sequence.
+@MainActor final class CityStageTrafficMetalX43 {
+    struct Plan {
+        fileprivate let owner:UUID,authority:CityStageTrafficCompositionX43,body:CityTrafficComposedMetal.Plan,debris:CityTrafficDebrisMetalX42.Plan
+        let frame:CityStageTrafficCompositionX43.Frame
+    }
+    struct Receipt {
+        let groups:[Int],body:CityTrafficComposedMetal.Receipt,debris:CityTrafficDebrisMetalX42.Receipt
+    }
+    private let id=UUID(),device:MTLDevice,body:CityTrafficComposedMetal,debris:CityTrafficDebrisMetalX42
+    init(device:MTLDevice,bodyLibrary:MTLLibrary,debrisLibrary:MTLLibrary,mesh:CityTrafficMeshArchive,fragments:CityTrafficDebrisArchiveX42)throws{
+        self.device=device;self.body=try .init(device:device,library:bodyLibrary,archive:mesh)
+        self.debris=try .init(device:device,library:debrisLibrary,archive:fragments)
+    }
+    func prepare(authority:CityStageTrafficCompositionX43,frame:CityStageTrafficCompositionX43.Frame)throws->Plan{
+        let p=try authority.metalPlans(frame,bodyGPU:body,debrisGPU:debris)
+        guard authority.matches(frame)else{throw CityTrafficCompositionErrorX43.stale}
+        return .init(owner:id,authority:authority,body:p.0,debris:p.1,frame:frame)
+    }
+    func validate(command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor,plan:Plan)throws{
+        guard plan.owner==id,plan.authority.matches(plan.frame)else{throw CityTrafficCompositionErrorX43.stale}
+        // Preflight both leaf resource owners and every potentially
+        // failing shape predicate BEFORE the parent creates an encoder.
+        try body.validate(command:command,descriptor:descriptor,plan:plan.body)
+        try debris.validate(command:command,descriptor:descriptor,plan:plan.debris)
+        let f=plan.body.source.frame,d=plan.debris.source
+        guard f.sedan.count==f.sedanIDs.count*4,f.truck.count==f.truckIDs.count*4,f.sedan.count<=448,f.truck.count<=224,
+              d.frame.selection.rows.count<=60,d.frame.selection.columns.count==d.frame.selection.rows.count*5,
+              d.clip.count==4,d.projection.count==4,d.view.count==4,MemoryLayout<SIMD4<Float>>.stride==16 else{throw CityTrafficCompositionErrorX43.invalidPlan}
+    }
+    func encode(command:MTLCommandBuffer,encoder:MTLRenderCommandEncoder,descriptor:MTLRenderPassDescriptor,plan:Plan)throws->Receipt{
+        // No callback, suspension, or independent time step from here
+        // through both opaque draws. Metal does not expose an encoder's
+        // attachment identity; the caller owns the same descriptor/pass.
+        try validate(command:command,descriptor:descriptor,plan:plan)
+        guard encoder.device===device else{throw CityTrafficCompositionErrorX43.invalidPlan}
+        let bodyReceipt=try body.encode(encoder,descriptor:descriptor,plan:plan.body)
+        let debrisReceipt=try debris.encode(encoder,descriptor:descriptor,plan:plan.debris)
+        let groups=[bodyReceipt.sedanIDs.count,bodyReceipt.truckIDs.count,debrisReceipt.rows.count]
+        guard groups==plan.frame.orderedGroups,plan.authority.matches(plan.frame)else{throw CityTrafficCompositionErrorX43.invalidPair}
+        return .init(groups:groups,body:bodyReceipt,debris:debrisReceipt)
+    }
+}
+#endif

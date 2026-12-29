@@ -1,0 +1,83 @@
+
+/// Test-only typed ownership of the complete original moving traffic
+/// layer (two body pools then chips). No player stepping, clock or window
+/// allocator. Both existing leaf owners remain private and every new
+/// attempt revokes the preceding paired receipt, even on failure.
+enum CityTrafficCompositionErrorX43:Error,Equatable {case stale,invalidCamera,invalidPair,invalidPlan,retired}
+struct CityTrafficCompositionCameraX43:Equatable {
+    let query:CityTrafficVisualQuery,clip,projection,view:[SIMD4<Double>],width,height:Int
+    let material:CityStockTerrainUniforms
+    init(query:CityTrafficVisualQuery,clip:[SIMD4<Double>],projection:[SIMD4<Double>],view:[SIMD4<Double>],
+         material:CityStockTerrainUniforms,width:Int,height:Int){
+        self.query=query;self.clip=clip;self.projection=projection;self.view=view;self.material=material;self.width=width;self.height=height
+    }
+    static func ==(a:Self,b:Self)->Bool{
+        a.query==b.query && a.clip==b.clip && a.projection==b.projection && a.view==b.view && a.width==b.width && a.height==b.height && a.material.vectors==b.material.vectors
+    }
+    func validate()throws{
+        guard clip.count==4,projection.count==4,view.count==4,material.vectors.count==16,
+              material.vectors[13].x==Float(query.reach),(128...16384).contains(width),(128...16384).contains(height)else{throw CityTrafficCompositionErrorX43.invalidCamera}
+        let e=material.vectors[0],x=Double(e.x),y=Double(e.y),z=Double(e.z)
+        // The source material's cameraPosition is the SAME view origin,
+        // rounded to Float32 at the GPU ABI, not another plausible eye.
+        for i in 0..<3{
+            let coord=view[0][i]*x+view[1][i]*y+view[2][i]*z+view[3][i]
+            let error=Double(Float.ulpOfOne)*4*(abs(view[0][i]*x)+abs(view[1][i]*y)+abs(view[2][i]*z)+1)
+            guard coord.isFinite,abs(coord)<=error else{throw CityTrafficCompositionErrorX43.invalidCamera}
+        }
+    }
+}
+@MainActor final class CityTrafficBodyDebrisAuthorityX43 {
+    struct Frame {
+        fileprivate let owner:UUID,sequence:UUID,bodyRun:CityTrafficFullContextAuthority.Run,debrisRun:CityTrafficDebrisAuthorityX42.Run
+        fileprivate let body:CityTrafficFullContextAuthority.Frame,debris:CityTrafficDebrisAuthorityX42.Frame
+        fileprivate let bodyPlan:CityTrafficComposedPlan,debrisPlan:CityTrafficDebrisDrawPlanX42
+        let camera:CityTrafficCompositionCameraX43
+        var stamp:CityTrafficDebrisAuthorityX42.Stamp{debris.stamp}
+        var bodyRows:[CityTrafficFullContextAuthority.Row]{body.rows}
+        var bodyIDs:[[Int]]{[body.sedanIDs,body.truckIDs]}
+        var debrisRows:[CityTrafficDebrisSelectionX42.Row]{debris.selection.rows}
+        var orderedGroups:[Int]{[body.sedanIDs.count,body.truckIDs.count,debris.selection.rows.count]}
+    }
+    private let id=UUID(),body:CityTrafficFullContextAuthority,debris:CityTrafficDebrisAuthorityX42,mesh:CityTrafficMeshArchive
+    private var current:UUID?,retired=false
+    init(session:CityVehicleSession,registry:CityTrafficRegistry,ground:CityTrafficOnlyTerrain,mesh:CityTrafficMeshArchive,fragments:CityTrafficDebrisArchiveX42)throws{
+        self.body=try CityTrafficFullContextAuthority(session:session,registry:registry,trafficTerrain:ground)
+        self.debris=try CityTrafficDebrisAuthorityX42(session:session,archive:fragments);self.mesh=mesh
+    }
+    private func invalidate(){current=nil;body.invalidate();debris.invalidate()}
+    func retire(){invalidate();retired=true;body.retire();debris.retire()}
+    func prepare(_ camera:CityTrafficCompositionCameraX43)throws->Frame{
+        invalidate();guard !retired else{throw CityTrafficCompositionErrorX43.retired}
+        do{
+            try camera.validate()
+            let br=try body.begin(),dr=try debris.begin(),df=try debris.capture(camera.query,run:dr)
+            // Validate actual X42 frame/camera BEFORE entering the paired
+            // body-only private seam, including original fog restrictions.
+            let dp=try CityTrafficDebrisDrawPlanX42(authority:debris,run:dr,query:camera.query,frame:df,glClip:camera.clip,glProjection:camera.projection,view:camera.view,width:camera.width,height:camera.height)
+            let bf=try body.captureWithDebrisX43(camera.query,run:br,debris:df,owner:debris,debrisRun:dr)
+            let bp=try CityTrafficComposedPlan(authority:body,run:br,query:camera.query,frame:bf,glClipColumns:camera.clip,material:camera.material,width:camera.width,height:camera.height,archive:mesh)
+            let seq=UUID(),f=Frame(owner:id,sequence:seq,bodyRun:br,debrisRun:dr,body:bf,debris:df,bodyPlan:bp,debrisPlan:dp,camera:camera)
+            current=seq
+            guard matches(f)else{throw CityTrafficCompositionErrorX43.invalidPair}
+            return f
+        }catch{invalidate();throw error}
+    }
+    func matches(_ f:Frame)->Bool{
+        guard !retired,current==f.sequence,f.owner==id,f.bodyPlan.isCurrent(),f.debrisPlan.isCurrent(),
+              f.body.query==f.camera.query,f.debris.query==f.camera.query else{return false}
+        let b=f.body.stamp,d=f.debris.stamp
+        return b.ticks==d.ticks && b.clock==d.clock && b.warp==d.warp && b.x==d.x && b.z==d.z && b.windowRevision==d.windowRevision &&
+            f.bodyPlan.width==f.debrisPlan.width && f.bodyPlan.height==f.debrisPlan.height && f.bodyPlan.uniforms.vectors.prefix(4).elementsEqual(f.debrisPlan.clip)
+    }
+    #if canImport(Metal)
+    // Both existing GPU plans retain their own live leaf authorities. The
+    // enclosing Stage receipt must STILL be checked before invoking this.
+    func metalPlans(_ f:Frame,bodyGPU:CityTrafficComposedMetal,debrisGPU:CityTrafficDebrisMetalX42)throws->(CityTrafficComposedMetal.Plan,CityTrafficDebrisMetalX42.Plan){
+        guard matches(f)else{throw CityTrafficCompositionErrorX43.stale}
+        let c=f.camera
+        return (try bodyGPU.prepare(authority:body,run:f.bodyRun,query:c.query,frame:f.body,glClipColumns:c.clip,material:c.material,width:c.width,height:c.height),
+                try debrisGPU.prepare(authority:debris,run:f.debrisRun,query:c.query,frame:f.debris,glClip:c.clip,projection:c.projection,view:c.view,width:c.width,height:c.height))
+    }
+    #endif
+}

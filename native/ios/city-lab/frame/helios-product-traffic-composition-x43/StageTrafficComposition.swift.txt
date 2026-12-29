@@ -1,0 +1,76 @@
+
+/// Separate generated qualification lane. The real Stage owns the only
+/// physical lease/clock/epoch and is the only constructor of this owner.
+/// No session, mutable window, or leaf render capability escapes it.
+@MainActor final class CityStageTrafficCompositionX43 {
+    struct Frame {
+        fileprivate let owner:UUID,sequence:UUID,epoch:UUID,run:CityStageRun,paired:CityTrafficBodyDebrisAuthorityX43.Frame
+        let readout:CityStageReadout
+        var camera:CityTrafficCompositionCameraX43{paired.camera}
+        var stamp:CityTrafficDebrisAuthorityX42.Stamp{paired.stamp}
+        var bodyRows:[CityTrafficFullContextAuthority.Row]{paired.bodyRows}
+        var bodyIDs:[[Int]]{paired.bodyIDs}
+        var debrisRows:[CityTrafficDebrisSelectionX42.Row]{paired.debrisRows}
+        var orderedGroups:[Int]{paired.orderedGroups}
+    }
+    private weak var stage:CityPracticeStage?
+    private let id=UUID(),run:CityStageRun,pair:CityTrafficBodyDebrisAuthorityX43
+    private var current:UUID?
+    fileprivate init(stage:CityPracticeStage,run:CityStageRun,session:CityVehicleSession,registry:CityTrafficRegistry,ground:CityTrafficOnlyTerrain,
+                     mesh:CityTrafficMeshArchive,fragments:CityTrafficDebrisArchiveX42)throws{
+        self.stage=stage;self.run=run
+        self.pair=try .init(session:session,registry:registry,ground:ground,mesh:mesh,fragments:fragments)
+    }
+    fileprivate func retire(){current=nil;pair.retire();stage=nil}
+    func prepare(_ c:CityTrafficCompositionCameraX43)throws->Frame{
+        current=nil
+        guard let stage,let epoch=stage.x43TrafficEpoch(self,run:run)else{throw CityTrafficCompositionErrorX43.stale}
+        let before=stage.readout,paired=try pair.prepare(c),sequence=UUID()
+        guard stage.x43TrafficEpoch(self,run:run)==epoch,stage.readout==before else{throw CityTrafficCompositionErrorX43.stale}
+        let f=Frame(owner:id,sequence:sequence,epoch:epoch,run:run,paired:paired,readout:before)
+        current=sequence
+        guard matches(f)else{current=nil;throw CityTrafficCompositionErrorX43.invalidPair}
+        return f
+    }
+    func matches(_ f:Frame)->Bool{
+        guard let stage,stage.x43TrafficEpoch(self,run:run)==f.epoch,
+              f.owner==id,f.run==run,current==f.sequence,stage.readout==f.readout,
+              f.stamp.session==stage.x43PhysicalIdentity(self,run:run),pair.matches(f.paired)else{return false}
+        return true
+    }
+    #if canImport(Metal)
+    fileprivate func metalPlans(_ f:Frame,bodyGPU:CityTrafficComposedMetal,debrisGPU:CityTrafficDebrisMetalX42)throws->(CityTrafficComposedMetal.Plan,CityTrafficDebrisMetalX42.Plan){
+        guard matches(f)else{throw CityTrafficCompositionErrorX43.stale}
+        return try pair.metalPlans(f.paired,bodyGPU:bodyGPU,debrisGPU:debrisGPU)
+    }
+    #endif
+}
+@MainActor extension CityPracticeStage {
+    fileprivate func x43TrafficEpoch(_ owner:CityStageTrafficCompositionX43,run request:CityStageRun)->UUID?{
+        guard live(request),x43Traffic===owner else{return nil};return epoch
+    }
+    fileprivate func x43PhysicalIdentity(_ owner:CityStageTrafficCompositionX43,run request:CityStageRun)->ObjectIdentifier?{
+        guard x43TrafficEpoch(owner,run:request) != nil else{return nil};return ObjectIdentifier(session)
+    }
+    func installTrafficCompositionX43(run request:CityStageRun,ground:CityTrafficOnlyTerrain,mesh:CityTrafficMeshArchive,
+                                      fragments:CityTrafficDebrisArchiveX42)throws->CityStageTrafficCompositionX43{
+        guard live(request),let r=recoveryResources,x43Traffic==nil,
+              r.npcGround==nil || r.npcGround===ground else{throw CityTrafficCompositionErrorX43.stale}
+        let o=try CityStageTrafficCompositionX43(stage:self,run:request,session:session,registry:r.registry,ground:ground,mesh:mesh,fragments:fragments)
+        x43Traffic=o;return o
+    }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Negative only: ask the actual physical owner to change an existing
+    // lawful window without stepping or mutating a pose. Not an app seam.
+    func x43ProbeWindowForHost(_ ids:[Int],run request:CityStageRun)throws{
+        guard live(request)else{throw CityTrafficCompositionErrorX43.stale}
+        _=try session.admit(ids,lease:session.lease)
+    }
+    // Existing X41 body-only gate must still refuse active source debris.
+    func x43BodyOnlyForHost(_ q:CityTrafficVisualQuery,run request:CityStageRun,ground:CityTrafficOnlyTerrain)throws{
+        guard live(request),let r=recoveryResources else{throw CityTrafficCompositionErrorX43.stale}
+        let body=try CityTrafficFullContextAuthority(session:session,registry:r.registry,trafficTerrain:ground)
+        defer{body.retire()};_=try body.capture(q,run:body.begin())
+    }
+    #endif
+}
