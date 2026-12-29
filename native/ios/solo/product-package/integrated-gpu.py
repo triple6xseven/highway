@@ -49,8 +49,8 @@ def source_text(raw):
         try sameView(f,g)
         let orbitChanged=differences(orbited,orbitSwap)
         try require(orbitChanged>100,"second yaw remains chosen during kit swap")
-        let final=try equip(stock.prepared.descriptor,stock.finish),h=try frame(final.generation,0.3),orbitRollback=try render(h)
-        try sameView(f,h)
+        let final=try equip(stock.prepared.descriptor,stock.finish),orbitRestoredFrame=try frame(final.generation,0.3),orbitRollback=try render(orbitRestoredFrame)
+        try sameView(f,orbitRestoredFrame)
         try require(orbitRollback==orbited,"second yaw exact rollback")
         print("ASHLEY_X44_INTEGRATED_GARAGE_GPU_PASS device=\\(device.name) pixels=\\(w*h) kitChanged=\\(kitChanged) paintChanged=\\(paintChanged) stockKitChanged=\\(stockKitChanged) orbitChanged=\\(orbitChanged) exactRollback=true geometryReused=true sameView=true zeroTicks=true actualDisplay=false physicalDevice=false")
 '''+s[b:]
@@ -64,6 +64,42 @@ def source_text(raw):
  return s
 
 def run(*a,**kw):return subprocess.run(list(map(str,a)),check=True,**kw)
+def verify_swap_scope(s,work,swiftc):
+ # This is deliberately a host typecheck of the actual generated swap block,
+ # not a Metal/Stage mock execution. Keep the original extent binding in
+ # the same lexical scope so Swift rejects drawable/receipt name collisions.
+ extent=next(line for line in s.splitlines() if 'let w=extent.width,h=extent.height,' in line)
+ a=s.index('        func differences(')
+ b=s.index('        try require(stage.readout==frozen && stage.closePausedGarage',a)
+ block=s[a:b]
+ marker=next(line for line in s.splitlines() if 'print("ASHLEY_X44_INTEGRATED_GARAGE_GPU_PASS' in line)
+ prefix="""struct View { let eye:Int; let target:Int; let glClip:Int }
+struct Camera { let view:View }
+struct Stamp { let snapshot:Int }
+struct CityStageAdvancedQualificationFrame { let camera:Camera; let stamp:Stamp }
+struct Prepared { let descriptor:Int; let preparationID:Int }
+struct Selection { let prepared:Prepared; let finish:Int; let generation:UInt64 }
+struct Stage { let readout:Int }
+struct Device { let name:String }
+func require(_ value:Bool,_ what:String)throws {}
+func frame(_ generation:UInt64,_ yaw:Double)throws->CityStageAdvancedQualificationFrame { fatalError() }
+func render(_ f:CityStageAdvancedQualificationFrame)throws->[UInt32] { fatalError() }
+func equip(_ descriptor:Int,_ finish:Int)throws->Selection { fatalError() }
+func swapScope(extent:(width:Int,height:Int),stage:Stage,frozen:Int,stock:Selection,
+               a:CityStageAdvancedQualificationFrame,before:[UInt32],kit:Int,paint:Int,device:Device)throws {
+"""
+ fixture=prefix+extent+'\n'+block+marker+'\n        _ = stride\n}\n'
+ p=work/'IntegratedGarageSwapScope.swift';p.write_text(fixture)
+ args=[swiftc,'-typecheck','-swift-version','5','-module-cache-path',str(work/'scope-module-cache'),str(p)]
+ run(*args)
+ # Counterexample is the exact prior spelling, including both references.
+ need(fixture.count('orbitRestoredFrame')==3,'expected exact restored-frame binding/uses')
+ p.write_text(fixture.replace('orbitRestoredFrame','h'))
+ bad=subprocess.run(args,text=True,capture_output=True)
+ need(bad.returncode!=0 and "invalid redeclaration of 'h'" in bad.stderr,'drawable/frame collision not rejected')
+ p.write_text(fixture)
+ print('ASHLEY_X44_INTEGRATED_GPU_SCOPE_PASS generatedSwapTypechecked=true previousCollisionRefused=true actualMetal=false',flush=True)
+
 def verify_recipe(work):
  raw=TEMPLATE.read_bytes();s=source_text(raw);p=work/'IntegratedGarageGPUChecks.swift';p.write_text(s)
  try:source_text(raw+b'\n')
@@ -71,7 +107,9 @@ def verify_recipe(work):
  else:raise ValueError('foreign GPU harness accepted')
  # Parse Swift on host without pretending to provide Metal.
  import os
- run(os.environ.get('SWIFTC','swiftc'),'-frontend','-parse','-swift-version','5',p)
+ swiftc=os.environ.get('SWIFTC','swiftc')
+ run(swiftc,'-frontend','-parse','-swift-version','5',p)
+ verify_swap_scope(s,work,swiftc)
  print('ASHLEY_X44_INTEGRATED_GPU_RECIPE_PASS independentKit=true independentPaint=true secondOrbit=true staleTemplateRefused=true runtime=false',flush=True)
  return p
 def apple(work,graph,manifest,rows,shader_paths):
