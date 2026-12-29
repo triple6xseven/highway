@@ -4,7 +4,7 @@
 
 Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
 
-[Release verification](https://github.com/triple6xseven/highway/actions/runs/52465673696) · [Reproduce the checks](docs/TESTING.md). The published browser release passed the multiplayer rejoin, touch input and landscape mountain-route checks. The maintainer has played on a physical iPhone; hardware frame-rate testing is separate.
+[Release verification](https://github.com/triple6xseven/highway/actions/runs/52465673696) · [Reproduce the checks](docs/TESTING.md). The published browser release passed the multiplayer rejoin, touch input and landscape mountain-route checks. I play the browser version on my iPhone, usually in landscape. The linked checks do not measure frame rate on my phone.
 
 ## iOS IPA downloads · unsigned device builds
 
