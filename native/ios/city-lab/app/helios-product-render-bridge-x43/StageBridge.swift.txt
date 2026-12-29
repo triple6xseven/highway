@@ -1,0 +1,191 @@
+// X43 same-file Stage source bridge. The product X42 pause/Resume gate
+// remains unchanged. No oracle or test-only source values enter this owner.
+struct CityHeliosRenderIntervalX43 {
+    fileprivate let id,stageID,epoch:UUID
+    fileprivate let run:CityStageRun
+    fileprivate let readout:CityStageReadout
+    fileprivate let seconds:Double
+}
+enum CityHeliosRenderBlockerX43:Hashable {
+    case expandedTypedMaterial,appearance,trafficStreet,glow,pines,skyrail,relics,landmarks,wetRaster,buildingIndices,sharedMetalFrame
+}
+struct CityHeliosRenderReceiptX43 {
+    fileprivate let owner:UUID
+    fileprivate let interval:CityHeliosRenderIntervalX43
+    let camera:CityAdvancedChaseFrame
+    let materialWords:[SIMD4<Float>]
+    let terrain:[CityTerrainVisualBin]
+    let facades:CityHeliosFacadeHostPlan
+    let skyline:[CitySkylineInstance]
+    let palms:CityAdvancedPalmCatalogue.Selection
+    let blockers:Set<CityHeliosRenderBlockerX43>
+    var tick:Int{interval.readout.snapshot.ticks}
+    var sourceReadout:CityStageReadout{interval.readout}
+    // No apparent success path from structural CPU source facts.
+    var productionAvailable:Bool{false}
+}
+extension CityPracticeStage {
+    @MainActor private final class HeliosSourceX43 {
+        let id=UUID(),run:CityStageRun,resources:CityHeliosRenderResourcesX43
+        let pose:CityAdvancedVehiclePoseBinding,camera:CityAdvancedChaseCamera,skyline:CitySkylineSelector
+        let poseRun:CityAdvancedVehiclePoseBinding.Run
+        var clock=0.0,started=false,receipt:CityHeliosRenderReceiptX43?,attempted:UUID?
+        init(run:CityStageRun,resources:CityHeliosRenderResourcesX43,pose:CityAdvancedVehiclePoseBinding)throws{
+            self.run=run;self.resources=resources;self.pose=pose
+            poseRun=try pose.begin()
+            camera=CityAdvancedChaseCamera(binding:pose,world:resources.world)
+            skyline=CitySkylineSelector(resource:resources.skyline)
+        }
+        func retire(){
+            receipt=nil;attempted=nil
+            try? camera.retire();try? pose.retire()
+        }
+        func prepare(_ i:CityHeliosRenderIntervalX43,width:Int,height:Int)throws->CityHeliosRenderReceiptX43 {
+            let dt=i.seconds,s=i.readout.snapshot,p=s.pose,b=p.body
+            guard let at=CityHeliosControlledSourceView.owner(x:b.x,z:b.z),i.readout.physicsTileIDs.contains(at),
+                  s.trafficHistory != nil,s.streetHistory.active.isEmpty else{throw CityHeliosRenderFailureX43.scope}
+            let first = !started
+            guard !first || dt==0 else{throw CityHeliosRenderFailureX43.sourceDiscontinuity}
+            guard let f=try camera.sample(displaySeconds:dt,resetView:first,width:width,height:height,reach:305.76,
+                poseRun:poseRun,pose:{[pose,poseRun] a,reset in try pose.sample(run:poseRun,displaySeconds:a,resetView:reset)})
+            else{throw CityHeliosRenderFailureX43.stale}
+            guard f.pose.pose.snapshot==s,f.displaySeconds==dt else{throw CityHeliosRenderFailureX43.stale}
+            let result=try camera.withAccepted(f){ actual -> CityHeliosRenderReceiptX43 in
+                let view=actual.view,input=actual.terrainInput,pose=actual.pose.pose
+                // Exact X41 dynamic source calculation, using actual current
+                // sprung vehicle lamp and true Stage callback interval.
+                let v=try CityHeliosControlledSourceView.x43SourcePaletteWords(x:b.x,z:b.z),m=pose.sprung,y=0.680/2+0.690/2,z=2.230/2+2.228/2
+                let lamp=SIMD4(Float(m.position.x+y*m.up.x+z*m.back.x),Float(m.position.z+y*m.up.z+z*m.back.z),Float(m.right.x),Float(m.right.z))
+                let next=clock+dt,tide=p.time*0.31,wet=v[12]
+                let vectors:[SIMD4<Float>]=[SIMD4(Float(view.eye.x),Float(view.eye.y),Float(view.eye.z),0),SIMD4(v[0],v[1],v[2],0),SIMD4(v[3],v[4],v[5],0),SIMD4(v[6],v[7],v[8],0),.zero,SIMD4(v[9],v[10],v[11],0),lamp,SIMD4(Float(0.520/2+0.760/2),10.6,0,0),.zero,SIMD4(Float(pose.braking),0,0,0),.zero,.zero,SIMD4(Float(next),Float(tide),wet,v[13]),SIMD4(305.76,660.04,v[14],0),SIMD4(0,0,0,38),.zero]
+                var blocked:Set<CityHeliosRenderBlockerX43>=[.appearance,.trafficStreet,.glow,.pines,.skyrail,.relics,.landmarks,.sharedMetalFrame]
+                do{_=try CityStockTerrainUniforms.clearHeliosFourTileChase(vectors.map{[$0.x,$0.y,$0.z,$0.w]},sourceX:b.x,sourceZ:b.z)}
+                catch CityStockTerrainError.unsupported{blocked.insert(.expandedTypedMaterial)}
+                if wet>CityStockTerrainUniforms.maximumClearHeliosFourTileSubmerged{blocked.insert(.wetRaster)}
+                let bins=try resources.terrain.selection.select(input)
+                let facade=try CityHeliosFacadeHostPlan(pack:resources.facades,input:input,clip:view.clip)
+                if facade.rows.contains(where:{$0.omitted>0}){blocked.insert(.buildingIndices)}
+                let skyline=try self.skyline.select(.init(eye:view.eye,planes:view.planes,reach:305.76,horizon:660.04))
+                let hits=try resources.palms.palmEvents(s.streetHistory,time:p.time)
+                let palms=try resources.palms.project(input,time:p.time,hits:hits)
+                return .init(owner:id,interval:i,camera:actual,materialWords:vectors,terrain:bins,facades:facade,skyline:skyline,palms:palms,blockers:blocked)
+            }
+            guard let result else{throw CityHeliosRenderFailureX43.stale}
+            clock+=dt;started=true;receipt=result;return result
+        }
+    }
+
+    private func x43DropSource(){
+        heliosX43Source?.retire();heliosX43Source=nil;heliosX43Interval=nil
+    }
+    private func x43BeginInterval(){
+        // No missed source display interval or resurrected candidate. A
+        // new callback supersedes the last once-consumed source receipt.
+        if heliosX43Interval != nil{x43DropSource()}
+        heliosX43Source?.receipt=nil
+    }
+    private func x43RecordInterval(seconds:Double,run request:CityStageRun){
+        guard recoveryResources?.npcGround != nil else{return}
+        heliosX43SeenInterval=true
+        guard heliosX43Source?.run==request else{return}
+        heliosX43Interval = .init(id:UUID(),stageID:stageID,epoch:epoch,run:request,readout:readout,seconds:seconds)
+    }
+    /// Real private Stage, same physical lease, one opening only prior to
+    /// the first callback of the explicit run. No mid-run reset/fake time.
+    func x43OpenHeliosSource(run request:CityStageRun,resources:CityHeliosRenderResourcesX43)throws->Bool{
+        guard live(request),recoveryResources?.npcGround != nil,!heliosX43SeenInterval,!heliosX43Offered,
+              heliosX43Source==nil else{return false}
+        heliosX43Offered=true
+        let pose=try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+        heliosX43Source=try HeliosSourceX43(run:request,resources:resources,pose:pose);return true
+    }
+    /// No time or pose argument: consume exactly the actual accepted Stage
+    /// callback (including zero due). View extent is geometry, not authority.
+    func x43PrepareHeliosSource(run request:CityStageRun,width:Int,height:Int)throws->CityHeliosRenderReceiptX43?{
+        guard live(request),let source=heliosX43Source,let i=heliosX43Interval,source.run==request,
+              i.run==request,i.stageID==stageID,i.epoch==epoch,i.readout==readout else{return nil}
+        heliosX43Interval=nil
+        acceptingFrame=true;defer{acceptingFrame=false}
+        do {
+            let result=try source.prepare(i,width:width,height:height)
+            guard result.camera.pose.physicalOwner==ObjectIdentifier(session),result.sourceReadout==readout,
+                  heliosX43Source===source else{throw CityHeliosRenderFailureX43.stale}
+            return result
+        }catch{x43DropSource();throw error}
+    }
+    func x43CurrentHeliosSource(_ receipt:CityHeliosRenderReceiptX43)->Bool{
+        guard live(receipt.interval.run),let source=heliosX43Source,source.id==receipt.owner,
+              source.receipt?.interval.id==receipt.interval.id,receipt.interval.stageID==stageID,
+              receipt.interval.epoch==epoch,receipt.sourceReadout==readout,
+              receipt.camera.pose.physicalOwner==ObjectIdentifier(session) else{return false}
+        return (try? source.camera.withAccepted(receipt.camera,{_ in true}))==true
+    }
+    private func x43ClaimHeliosSource(_ receipt:CityHeliosRenderReceiptX43)throws{
+        guard x43CurrentHeliosSource(receipt),let source=heliosX43Source,
+              source.attempted != receipt.interval.id else{throw CityHeliosRenderFailureX43.stale}
+        source.attempted=receipt.interval.id
+    }
+
+    /// The actual accepted source cannot replace the existing shared typed
+    /// view and material gate. Claim once before any target/queue access.
+    /// Currently intentionally red; negative source ownership is testable.
+    func x43RequireHeliosProductFrame(_ receipt:CityHeliosRenderReceiptX43)throws{
+        try x43ClaimHeliosSource(receipt)
+        if receipt.blockers.contains(.expandedTypedMaterial){throw CityHeliosRenderFailureX43.typedMaterialUnavailable}
+        throw CityHeliosRenderFailureX43.productBlocked
+    }
+    #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK && HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+    /// The concrete existing Stage/command/drawable entry. A real shared
+    /// frame (not raw words or a Boolean) must describe the SAME source
+    /// camera, material, physical owner, snapshot, epoch and run. The old
+    /// material and resource blockers prevent any expanded submission.
+    func x43SubmitHeliosSharedDrawable(_ receipt:CityHeliosRenderReceiptX43,
+            joined:CityStageAdvancedQualificationFrame?,layer:CAMetalLayer,depth:MTLTexture,
+            completion:@escaping @Sendable (MetalCompletion)->Void,
+            presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->AdvancedMetalSubmission?{
+        try x43ClaimHeliosSource(receipt)
+        guard receipt.blockers.isEmpty else{throw CityHeliosRenderFailureX43.productBlocked}
+        guard let frame=joined,frame.run==receipt.interval.run,frame.stamp.stageID==stageID,
+              frame.stamp.epoch==epoch,frame.stamp.physicalOwner==ObjectIdentifier(session),
+              frame.stamp.snapshot==receipt.sourceReadout.snapshot,frame.stamp.viewID==receipt.camera.id,
+              frame.camera.id==receipt.camera.id,frame.material.uniform.vectors==receipt.materialWords,
+              let source=x33ViewOwners,x33CurrentView(frame,source:source)
+        else{throw CityHeliosRenderFailureX43.invalidSharedReceipt}
+        // No other command or owner. Existing Stage method retains exact
+        // source, frame, drawable, depth and resources until actual driver
+        // terminal; its own attempt gate and final material checks remain.
+        return try submitAdvancedPreviewDrawable(frame,layer:layer,depth:depth,completion:completion,presented:presented)
+    }
+    #endif
+}
+extension CityHeliosProductSession {
+    // Real shell adapter may ask only on its already active run. The X42
+    // blocked product can never acquire that run. No raw Stage escapes.
+    func x43OpenRenderSource(run:CityStageRun,resources:CityHeliosRenderResourcesX43)throws->Bool{
+        guard activeRun==run else{return false}
+        return try stage.x43OpenHeliosSource(run:run,resources:resources)
+    }
+    func x43PrepareRenderSource(run:CityStageRun,width:Int,height:Int)throws->CityHeliosRenderReceiptX43?{
+        guard activeRun==run else{return nil}
+        return try stage.x43PrepareHeliosSource(run:run,width:width,height:height)
+    }
+    func x43CurrentRenderSource(_ receipt:CityHeliosRenderReceiptX43)->Bool{stage.x43CurrentHeliosSource(receipt)}
+    func x43RequireRenderFrame(_ receipt:CityHeliosRenderReceiptX43)throws{try stage.x43RequireHeliosProductFrame(receipt)}
+    #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK && HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+    func x43SubmitRenderFrame(_ receipt:CityHeliosRenderReceiptX43,joined:CityStageAdvancedQualificationFrame?,layer:CAMetalLayer,depth:MTLTexture,
+            completion:@escaping @Sendable (CityStageCommandCompletion)->Void,presented:(@Sendable (CityStageDrawablePresentation)->Void)?=nil)throws->CityPracticeStage.AdvancedMetalSubmission?{
+        try stage.x43SubmitHeliosSharedDrawable(receipt,joined:joined,layer:layer,depth:depth,completion:completion,presented:presented)
+    }
+    #endif
+}
+#if HIGHWAY_CITY_STAGE_HOST_ONLY
+extension CityPracticeStage {
+    func x41VisualBindingForHost(run request:CityStageRun)throws->CityAdvancedVehiclePoseBinding {
+        guard live(request),recoveryResources?.npcGround != nil else{throw X41VisualError.stale}
+        return try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+    }
+    func x41VisualCurrentForHost(run request:CityStageRun,wanted:CityStageReadout)->Bool {
+        live(request) && recoveryResources?.npcGround != nil && readout==wanted
+    }
+}
+#endif
