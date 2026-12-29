@@ -1,0 +1,141 @@
+
+#if canImport(UIKit) && HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+extension CityDevController {
+    private func configureGarageMenu() {
+        garageButton.setTitle("Garage",for:.normal)
+        garageButton.accessibilityIdentifier="city.dev.garage"
+        garageButton.showsMenuAsPrimaryAction=true
+        garageButton.menu=UIMenu(title:"ZXC mobile",children:[
+            UIAction(title:"Body"){[weak self] _ in self?.openGarage(body:true)},
+            UIAction(title:"Finish"){[weak self] _ in self?.openGarage(body:false)}])
+    }
+    private func openGarage(body:Bool) {
+        guard !closing,focused,link==nil,presentedViewController==nil,let adapter,adapter.canOpenPausedGarage else{return}
+        let id=UUID()
+        guard garageRoute.begin(id) else{return}
+        do {
+            let disk=try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+                .appendingPathComponent("NativeGarage",isDirectory:true)
+            guard let host=try adapter.openPausedGarage(directory:disk) else{_=garageRoute.notOpened(id);renderedStatus();return}
+            garageHost=host
+            let refuse:(Error)->Void = {[weak self] _ in self?.refreshGarage(id:id)}
+            let child:UIViewController
+            if body {child=try host.open(in:self,inspectYaw:{[weak self] yaw in self?.setGarageYaw(yaw,id:id)},
+                    didFinish:{[weak self] _ in self?.garageEditFinished(id:id)},didRefuse:refuse)}
+            else {child=try host.openFinish(in:self,didFinish:{[weak self] _ in self?.garageEditFinished(id:id)},didRefuse:refuse)}
+            garagePanel=child.viewIfLoaded
+            view.layoutIfNeeded()
+            guard let panel=garagePanel,adapter.configurePausedGarageViewport(panel:panel),let fit=adapter.pausedGarageLayout,
+                  garageRoute.mounted(id) else{throw GarageRouteError.layout}
+            garageYaw=0;garagePanel=panel
+            installGarageChrome(fit:fit,id:id)
+            refreshGarage(id:id)
+        }catch {
+            // No invisible editor may retain authority after a failed mount.
+            // Keep the actual scene alive until deliberate rollback or drain.
+            if adapter.pausedGarageOpen {
+                _=garageRoute.revoke(id);adapter.revokeGarageForController();installGarageBlockedChrome();refreshGarage(id:id)
+            }else{
+                _=garageRoute.notOpened(id);garageHost=nil;renderedStatus()
+                if presentedViewController==nil {
+                    let alert=UIAlertController(title:"Garage unavailable",message:"The saved appearance or preview could not be opened. No save was erased.",preferredStyle:.alert)
+                    alert.addAction(UIAlertAction(title:"OK",style:.default));present(alert,animated:true)
+                }
+            }
+        }
+    }
+    private enum GarageRouteError:Error {case layout}
+    private func installGarageChrome(fit:NativeGarageLandscapePreview,id:UUID) {
+        hud.isHidden=true;adapter?.controls.isHidden=true
+        let hit=UIView(frame:fit.preview);hit.backgroundColor = .clear;hit.accessibilityIdentifier="garage.preview.orbit"
+        let pan=UIPanGestureRecognizer(target:self,action:#selector(garageOrbit(_:)));pan.maximumNumberOfTouches=1
+        hit.addGestureRecognizer(pan);view.addSubview(hit);garageOrbitView=hit
+        let bar=UIStackView(arrangedSubviews:[garageRetry,garageLeave]);bar.axis = .horizontal;bar.distribution = .fillEqually;bar.spacing=4
+        bar.frame=fit.toolbar;view.addSubview(bar);garageToolbar=bar
+        garageRetry.setTitle("Retry",for:.normal);garageRetry.accessibilityIdentifier="garage.preview.retry"
+        garageLeave.setTitle("Back",for:.normal);garageLeave.accessibilityIdentifier="garage.preview.back"
+    }
+    private func installGarageBlockedChrome() {
+        hud.isHidden=true;adapter?.controls.isHidden=true
+        garageOrbitView?.removeFromSuperview();garageOrbitView=nil
+        garagePanel?.isUserInteractionEnabled=false
+        // The layout itself may have failed; offer an independent safe-area
+        // exit over the scene, without re-certifying any driving controls.
+        if !garageBlockedChromeInstalled {
+            garageToolbar?.removeFromSuperview()
+            garageRetry.removeFromSuperview();garageLeave.removeFromSuperview()
+            let bar=UIStackView(arrangedSubviews:[garageLeave]);bar.axis = .horizontal
+            view.addSubview(bar);bar.translatesAutoresizingMaskIntoConstraints=false
+            let safe=view.safeAreaLayoutGuide
+            NSLayoutConstraint.activate([bar.leadingAnchor.constraint(equalTo:safe.leadingAnchor,constant:8),
+              bar.bottomAnchor.constraint(equalTo:safe.bottomAnchor,constant:-8),bar.widthAnchor.constraint(equalToConstant:120),bar.heightAnchor.constraint(equalToConstant:44)])
+            garageToolbar=bar;garageBlockedChromeInstalled=true
+        }
+        if let bar=garageToolbar {view.bringSubviewToFront(bar)}
+        garageLeave.setTitle("Modes",for:.normal)
+    }
+    private func setGarageYaw(_ value:Double,id:UUID) {
+        guard garageRoute.phase == .editing(id) || garageRoute.phase == .opening(id),value.isFinite,abs(value)<=Double.pi,
+              adapter?.pausedGarageYaw(value)==true else{return}
+        garageYaw=value
+    }
+    @objc private func garageOrbit(_ pan:UIPanGestureRecognizer) {
+        guard garageRoute.editing,let id=garageRoute.id,let hit=garageOrbitView else{return}
+        if pan.state == .began {garagePanStart=garageYaw}
+        guard pan.state == .began || pan.state == .changed else{return}
+        let next=garagePanStart+Double(pan.translation(in:hit).x)*0.012
+        setGarageYaw(atan2(sin(next),cos(next)),id:id)
+    }
+    private func garageEditFinished(id:UUID) {guard garageRoute.finish(id) else{return};refreshGarage(id:id)}
+    private func refreshGarage(id:UUID) {
+        guard !closing,garageRoute.id==id,let adapter else{return}
+        if adapter.pausedGarageRevoked || !focused {
+            _=garageRoute.revoke(id);installGarageBlockedChrome()
+        }
+        else if garageRoute.settling,adapter.closePausedGarageAfterDisplayedEdit() {
+            guard garageRoute.close(id,actualReleased:true) else{return}
+            removeGarageChrome();view.setNeedsLayout();return
+        }
+        let bad=garageRoute.revoked
+        garagePanel?.isUserInteractionEnabled = garageRoute.editing && adapter.pausedGarageFault==nil
+        garageRetry.isEnabled = !bad && adapter.canRetryPausedGarage
+        garageLeave.isEnabled = focused && (bad || adapter.pausedGarageFault != nil || garageRoute.editing)
+        garageLeave.setTitle(bad || adapter.pausedGarageFault != nil ? "Modes" : garageRoute.settling ? "Waiting" : "Back",for:.normal)
+        garageOrbitView?.isUserInteractionEnabled = garageRoute.editing && adapter.pausedGarageFault==nil
+        if let fault=adapter.pausedGarageFault {garageRetry.accessibilityHint="Preview \(fault); retries only after GPU completion"}
+        else {garageRetry.accessibilityHint=nil}
+    }
+    @objc private func garageRetryFrame() {
+        guard !closing,let id=garageRoute.id,!garageRoute.revoked else{return}
+        _=adapter?.retryPausedGarageFrame();refreshGarage(id:id)
+    }
+    @objc private func garageBack() {
+        guard !closing,let id=garageRoute.id,focused else{return}
+        if garageRoute.revoked || adapter?.pausedGarageFault != nil {
+            // A focus or layout loss invalidated the exact original scope.
+            // Acknowledge unsaved drafts explicitly, never resume them.
+            guard presentedViewController==nil else{return}
+            let alert=UIAlertController(title:"Preview interrupted",message:"Unsaved changes will be discarded. Saved changes are kept. Return to Modes?",preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"Stay",style:.cancel))
+            alert.addAction(UIAlertAction(title:"Return to Modes",style:.default){[weak self] _ in
+                guard let self,self.garageRoute.id==id else{return}
+                // The alert owns the explicit decision. Wait for its actual
+                // dismissal before entering the existing log/retirement route.
+                let finish:()->Void = {[weak self] in
+                    guard let self,self.garageRoute.id==id,!self.closing else{return}
+                    self.garageExitTicket=id;self.returnToUnifiedModes()
+                }
+                if self.presentedViewController != nil {self.dismiss(animated:true,completion:finish)}else{finish()}
+            })
+            present(alert,animated:true);return
+        }
+        guard garageRoute.editing else{return}
+        do{try garageHost?.cancelAndClose()}catch{refreshGarage(id:id)}
+    }
+    private func removeGarageChrome() {
+        garageOrbitView?.removeFromSuperview();garageToolbar?.removeFromSuperview();garageOrbitView=nil;garageToolbar=nil
+        garagePanel=nil;garageHost=nil;garageBlockedChromeInstalled=false;garageExitTicket=nil
+        hud.isHidden=false;adapter?.controls.isHidden=false
+    }
+}
+#endif

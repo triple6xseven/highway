@@ -1,0 +1,81 @@
+name: Ashley actual paused City garage controller
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/garage-controller/**'
+      - '.github/workflows/highway-ashley-garage-controller.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact X44 controller route lifetime and composed sources
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          combined="$RUNNER_TEMP/combined"
+          paused="$RUNNER_TEMP/paused"
+          python3 -B native/ios/appearance/integration/x39/prepare-combined.py "$owner" "$combined"
+          python3 -B native/ios/appearance/integration/paused-garage/overlay.py "$combined" "$paused"
+          adapter="$RUNNER_TEMP/adapter"
+          layout="$RUNNER_TEMP/layout"
+          lane=native/ios/appearance/integration/garage-controller
+          python3 -B native/ios/appearance/integration/garage-frame-pump/overlay.py "$paused" "$adapter"
+          python3 -B native/ios/appearance/integration/garage-landscape/overlay.py "$adapter" "$layout"
+          swiftc -parse-as-library -swift-version 5 -module-cache-path "$RUNNER_TEMP/route-modules" \
+            "$lane/NativeGarageRouteLifetime.swift" "$lane/tests/RouteLifetimeChecks.swift" -o "$RUNNER_TEMP/route"
+          "$RUNNER_TEMP/route" | tee "$RUNNER_TEMP/route.log"
+          grep -Fx 'ASHLEY_GARAGE_ROUTE_LIFETIME_PASS assertions=28000 noUIKit=true noGPU=true' "$RUNNER_TEMP/route.log"
+          python3 -B "$lane/verify-graph.py" "$owner" "$combined" "$layout" | tee "$RUNNER_TEMP/graph.log"
+          grep -E '^ASHLEY_GARAGE_CONTROLLER_LEXICAL_PASS inputs=225 sha=[a-f0-9]{64} actualControllerSource=true runtime=false physicalDevice=false$' "$RUNNER_TEMP/graph.log"
+  apple-sdk:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual iPhoneOS SDK of the composed controller
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          combined="$RUNNER_TEMP/combined"
+          paused="$RUNNER_TEMP/paused"
+          python3 -B native/ios/appearance/integration/x39/prepare-combined.py "$owner" "$combined"
+          python3 -B native/ios/appearance/integration/paused-garage/overlay.py "$combined" "$paused"
+          adapter="$RUNNER_TEMP/adapter"
+          layout="$RUNNER_TEMP/layout"
+          lane=native/ios/appearance/integration/garage-controller
+          python3 -B native/ios/appearance/integration/garage-frame-pump/overlay.py "$paused" "$adapter"
+          python3 -B native/ios/appearance/integration/garage-landscape/overlay.py "$adapter" "$layout"
+          python3 -B "$lane/verify-graph.py" "$owner" "$combined" "$layout" --apple | tee "$RUNNER_TEMP/sdk.log"
+          grep -E '^ASHLEY_GARAGE_CONTROLLER_IPHONEOS_PASS inputs=225 sha=[a-f0-9]{64} actualControllerSource=true runtime=false physicalDevice=false$' "$RUNNER_TEMP/sdk.log"
