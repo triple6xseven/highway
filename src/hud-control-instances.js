@@ -14,6 +14,7 @@ export const duplicableHudItems=Object.freeze([
   'descentChip','passRanks','passGhost','restartClimb','academyRetry','lightJoin','lightMinimap','rosterToggle'
 ])
 export const maxHudCopiesPerAction=3
+export const maxHudCopies=24
 export function hudCopyAction(id){
   const match=typeof id==='string'&&/^([a-zA-Z]+)--copy-([1-3])$/.exec(id)
   return match&&duplicableHudItems.includes(match[1])?match[1]:null
@@ -22,7 +23,7 @@ export function hudCopyIDs(row){
   return Object.keys(row??{}).filter(id=>hudCopyAction(id))
 }
 export function nextHudCopyID(row,action){
-  if(!duplicableHudItems.includes(action))return null
+  if(!duplicableHudItems.includes(action)||hudCopyIDs(row).length>=maxHudCopies)return null
   for(let n=1;n<=maxHudCopiesPerAction;n++){
     const id=action+'--copy-'+n
     if(!Object.hasOwn(row??{},id))return id
@@ -146,9 +147,18 @@ export function createHudCopies(hud,get){
     copies.delete(id)
     stop(entry.action)
   }
+  function update(entry){
+    mirror(entry.source,entry.button)
+    const inactive=entry.source.hidden||entry.source.disabled
+    if(inactive&&!entry.inactive)dispatch('hudcontrolremoved',entry)
+    entry.inactive=inactive
+  }
   function sync(row,retire){
-    const wanted=new Set(hudCopyIDs(row))
-    for(const id of copies.keys())if(!wanted.has(id))remove(id,retire)
+    const wanted=new Set(hudCopyIDs(row).slice(0,maxHudCopies))
+    // Some live HUD owners replace their own physical button nodes. The
+    // old source and its aliases cannot keep live pointer authority.
+    for(const [id,entry] of copies)if(!wanted.has(id)||get(entry.action)!==entry.source||!hud.contains(entry.button))
+      remove(id,retire)
     for(const id of wanted){
       if(copies.has(id))continue
       const action=hudCopyAction(id),source=get(action)
@@ -166,16 +176,17 @@ export function createHudCopies(hud,get){
       const entry={button,action,source};copies.set(id,entry)
       if(!gestureActions.has(action))entry.dispose=tapAlias(hud,source,button)
       mirror(source,button)
+      entry.inactive=source.hidden||source.disabled
       dispatch('hudcontroladded',entry)
       if(!observed.has(action)&&typeof MutationObserver==='function'){
         const observer=new MutationObserver(()=>{
-          for(const entry of copies.values())if(entry.action===action)mirror(source,entry.button)
+          for(const entry of copies.values())if(entry.action===action)update(entry)
         })
         observer.observe(source,{subtree:true,childList:true,characterData:true,attributes:true})
         observed.set(action,observer)
       }
     }
-    for(const {source,button} of copies.values())mirror(source,button)
+    for(const entry of copies.values())update(entry)
     return [...copies.values()].map(entry=>entry.button)
   }
   return {sync}

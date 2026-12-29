@@ -45,3 +45,9 @@ test('the inventory returns copies for real button actions only; device and road
   assert.equal(hudControlAction({id:'gas'}),'gas')
   assert.equal(hudActionSelector('gas'),':is(#gas,[data-hud-action="gas"])')
 })
+test('a malicious oversized save cannot produce unbounded DOM aliases',()=>{
+  const noisy=Object.fromEntries(duplicableHudItems.flatMap(id=>[1,2,3].map(n=>[id+'--copy-'+n,[.2,.3]])))
+  const clean=cleanHudLayout(noisy,'city','touch')
+  assert.equal(hudCopyIDs(clean).length,24)
+  assert.equal(nextHudCopyID(clean,'gas'),null)
+})

@@ -1,5 +1,5 @@
 import {cleanLayoutSizes} from './hud-layout-scale.js'
-import {hudCopyAction,hudCopyIDs} from './hud-control-instances.js'
+import {hudCopyAction,hudCopyIDs,maxHudCopies} from './hud-control-instances.js'
 
 /** The live driving HUD, not the controls inside the dialogs it opens.
  * Keep variants here so a preview does not need to start a ride or a room.
@@ -82,7 +82,7 @@ export function cleanHudLayout(row,layer,device){
   if(isRow(row)){
     const allowed=hudLayoutItems(layer,device)
     for(const id of allowed)if(Object.hasOwn(row,id)&&isPoint(row[id]))clean[id]=row[id].map(normal)
-    for(const id of hudCopyIDs(row))if(allowed.includes(hudCopyAction(id))&&isPoint(row[id]))clean[id]=row[id].map(normal)
+    for(const id of hudCopyIDs(row).filter(id=>allowed.includes(hudCopyAction(id))&&isPoint(row[id])).slice(0,maxHudCopies))clean[id]=row[id].map(normal)
     const sizes=cleanLayoutSizes(row,[...allowed,...hudCopyIDs(clean)])
     if(Object.keys(sizes).length)clean._sizes=sizes
   }
