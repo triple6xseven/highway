@@ -26,6 +26,8 @@ jobs:
           git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c
           git cat-file -e 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c:native/ios/city-lab/frame/x30-composition-qualification/verify-perspective-scene.py
           git worktree add --detach "$RUNNER_TEMP/x35" 0a7d0cb408d7595b0b17517c0ecad02208e94583
+          python3 -B native/ios/solo/live-product-audio/verify-probe-helpers.py "$RUNNER_TEMP/x35"
+          python3 -B native/ios/solo/live-product-audio/verify-build-recipe.py "$RUNNER_TEMP/x35"
           python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --host-check
   apple-product:
     needs: host
@@ -45,7 +47,9 @@ jobs:
       - name: Qualify audio using real Apple SDK and AVFoundation
         run: bash native/ios/solo/vehicle-audio/verify.sh --apple
       - name: Build exact startup-fixed unified Native Lab with actual offscreen City GPU gate
+        id: qualify
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(uname -s)" = Darwin
           xcodebuild -version
@@ -60,13 +64,38 @@ jobs:
           q="$RUNNER_TEMP/x35/native/ios/city-lab/package/advanced-preview-x33"
           test "$(shasum -a 256 "$q/Highway-X33-PreviewAssets.tar.gz" | cut -d' ' -f1)" = bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8
           python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
-          python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --asset-root "$RUNNER_TEMP/GeneratedPreviewAssets" --output "$RUNNER_TEMP/X35-live-audio"
-          python3 -B native/ios/solo/live-product-audio/verify-ipa.py "$RUNNER_TEMP/x35" "$RUNNER_TEMP/X35-live-audio"
+          python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --asset-root "$RUNNER_TEMP/GeneratedPreviewAssets" --output "$RUNNER_TEMP/X35-live-audio" | tee "$RUNNER_TEMP/city-gpu.log"
+          grep -Fx 'CITY_ACTUAL_GPU_TWO_FRAME_PASS originalAssets=true firstTickZero=true physicalDisplay=false' "$RUNNER_TEMP/city-gpu.log"
+          test "$(grep -c '^CITY_GPU_ACTUAL_NONBLACK_PASS tick ' "$RUNNER_TEMP/city-gpu.log")" = 2
+          grep -q '^CITY_GPU_ACTUAL_NONBLACK_PASS tick 0 ' "$RUNNER_TEMP/city-gpu.log"
+      - name: Independently verify candidate binary, even if GPU qualification failed
+        id: candidate
+        if: ${{ always() && !cancelled() }}
+        run: |
+          set -euo pipefail
+          a="$RUNNER_TEMP/X35-live-audio"
+          if [ ! -f "$a/BUILD-MANIFEST.json" ] || [ ! -f "$a/Highway-Native-Lab-X35-City-Start-Fix-unsigned.ipa" ]; then
+            echo 'verified=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -B native/ios/solo/live-product-audio/verify-ipa.py "$RUNNER_TEMP/x35" "$a" | tee "$RUNNER_TEMP/ipa.log"
+          grep -q '^X35_CITY_START_DELIVERY_PASS' "$RUNNER_TEMP/ipa.log"
+          echo 'verified=true' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: ${{ success() && steps.qualify.outcome == 'success' && steps.candidate.outputs.verified == 'true' }}
         with:
           name: Highway-Native-Lab-X35-City-Start-Fix-unsigned
           path: ${{ runner.temp }}/X35-live-audio
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() && steps.qualify.outcome == 'failure' && steps.candidate.outputs.verified == 'true' }}
+        with:
+          name: UNQUALIFIED-City-38-candidate-do-not-install
+          path: ${{ runner.temp }}/X35-live-audio
+          if-no-files-found: error
+      - name: Assert publishable qualification
+        if: ${{ success() }}
+        run: test '${{ steps.candidate.outputs.verified }}' = true && test '${{ steps.qualify.outcome }}' = success
   publish-versioned:
     needs: apple-product
     runs-on: ubuntu-24.04

@@ -31,6 +31,7 @@ jobs:
             fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
             57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/live-product-audio/verify-probe-helpers.py "$owner"
           PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" | tee "$RUNNER_TEMP/paused-host.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=[a-f0-9]{64}$' "$RUNNER_TEMP/paused-host.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_SOURCE_PASS .*noGPU=true runtime=false$' "$RUNNER_TEMP/paused-host.log"

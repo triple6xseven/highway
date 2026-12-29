@@ -10,7 +10,7 @@ private struct Failure:Error,CustomStringConvertible {let description:String;ini
 private func require(_ value:Bool,_ what:String)throws {if !value{throw Failure(what)}}
 private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Failure(what)};return x}
 @main @MainActor enum PausedAppleGPUChecks {
-    static func wait(_ box:TerminalBox)throws->CityStageCommandCompletion{
+    private static func wait(_ box:TerminalBox)throws->CityStageCommandCompletion{
         let until=Date().addingTimeInterval(30)
         while Date()<until{if let r=box.read(){return r};Thread.sleep(forTimeInterval:0.01)}
         throw Failure("actual terminal timeout")

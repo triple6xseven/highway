@@ -9,7 +9,7 @@ private final class TerminalBox:@unchecked Sendable {
 }
 enum ProbeError:Error {case missingMetal,missingBundle,uploadFailed,frameFailed,readbackFailed,blackFrame,timedOut}
 @main struct CityActualGPUChecks {
-    @MainActor static func wait(_ box:TerminalBox)throws->CityStageCommandCompletion {
+    @MainActor private static func wait(_ box:TerminalBox)throws->CityStageCommandCompletion {
         let until=Date().addingTimeInterval(30)
         while Date()<until{
             if let v=box.read(){return v}
