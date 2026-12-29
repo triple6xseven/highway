@@ -10,9 +10,11 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 mode=${1:-}; x=${2:-}; test -n "$x"
 case "$mode" in
 --graph) test "$#" -eq 2;python3 "$here/qualify-x34.py" "$x" "$tmp";exit;;
+--graph-x35) test "$#" -eq 2;python3 "$here/qualify-x34.py" "$x" "$tmp" --x35;exit;;
+--sdk-x35) test "$#" -eq 2;test "$(uname -s)" = Darwin;python3 "$here/qualify-x34.py" "$x" "$tmp" --sdk --x35;exit;;
 --sdk) test "$#" -eq 2;test "$(uname -s)" = Darwin;python3 "$here/qualify-x34.py" "$x" "$tmp" --sdk;exit;;
 --render) test "$#" -eq 3;test "$(uname -s)" = Darwin;;
-*) echo '--graph|--sdk <x34-checkout> | --render <x34-checkout> <qualified-artifact-dir>'; exit 2;;
+*) echo '--graph|--sdk <x34-checkout> | --graph-x35|--sdk-x35 <x35-checkout> | --render <x34-checkout> <qualified-artifact-dir>'; exit 2;;
 esac
 test "$(git -C "$x" rev-parse HEAD)" = 9f121590d9e512a2134ac77395d44f1adf21949d
 test -z "$(git -C "$x" status --porcelain --untracked-files=no)"

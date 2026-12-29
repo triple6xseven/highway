@@ -10,14 +10,16 @@ import UIKit
     private let file:NativeGarageKitFileStore
     private let finishFile:NativeFinishFileStore
     private let shelf:NativeBodyLookShelfStore
+    private let tuningFile:NativeGarageTuningFileStore
     private let isInstalledAndEditable:@MainActor ()->Bool
     private let presenter:ZxcGaragePresentationBinding
     private let receipts:NativeGaragePreviewReceiptGate
     private var retired=false
     private weak var board:NativeGarageBodyBoardController?
     private weak var finishBoard:NativeFinishBoardController?
+    private weak var tuningBoard:NativeGarageTuningBoardController?
     private var opening=false
-    private var editing:Bool {opening || board != nil || finishBoard != nil}
+    private var editing:Bool {opening || board != nil || finishBoard != nil || tuningBoard != nil}
 
     init(directory:URL, owner:ZxcAppearanceSelectionOwner, store:ZxcAccessoryKitStore,
          scope:NativeGaragePreviewReceiptGate.Scope,
@@ -30,6 +32,7 @@ import UIKit
         file=NativeGarageKitFileStore(directory:directory)
         finishFile=NativeFinishFileStore(directory:directory)
         shelf=NativeBodyLookShelfStore(directory:directory)
+        tuningFile=NativeGarageTuningFileStore(directory:directory)
         presenter=ZxcGaragePresentationBinding(owner:owner,store:store,isInstalledAndEditable:isInstalledAndEditable,
             projectedPixels:projectedPixels,requestPresentation:{ [weak receipts] generation in
                 guard receipts?.select(generation)==true else{return}
@@ -84,10 +87,35 @@ import UIKit
         return opened
     }
 
+    /// Separate mechanical value editor. Current stock-only physical sessions
+    /// remain untouched: Save setup is a durable future-drive request, not
+    /// a confirmation that this Stage installed modified handling.
+    @discardableResult func openTuning(in parent:UIViewController,
+         didFinish:@escaping (NativeGarageTuningBoardController.Outcome)->Void,
+         didRefuse:@escaping (Error)->Void)throws -> NativeGarageTuningBoardController {
+        guard !retired else{throw Failure.retired}
+        guard !editing else{throw Failure.alreadyOpen}
+        guard isInstalledAndEditable()else{throw NativeGarageEditError.stalePresentation}
+        opening=true;defer{opening=false}
+        let session=NativeGarageTuningEditSession(store:tuningFile)
+        let opened=try NativeGarageTuningBoardController.open(in:parent,vehicleID:31,session:session,
+            didFinish:{[weak self] result in self?.tuningBoard=nil;didFinish(result)},didRefuse:didRefuse)
+        tuningBoard=opened
+        return opened
+    }
+
+    /// Explicit Agent X handoff for a NEW qualified physical session. Never
+    /// called by restoreSavedAppearance, a visual edit, or current Stage.
+    func savedSetupForFutureDrive()throws->NativeGarageSetupHandoff {
+        guard !retired,!editing else{throw Failure.alreadyOpen}
+        return try .saved(vehicleID:31,store:tuningFile)
+    }
+
     /// Actual Back requires rollback even if the screen is about to leave.
     func cancelAndClose()throws {
         if let board {try board.cancelAndClose()}
         else if let finishBoard {try finishBoard.cancelAndClose()}
+        else if let tuningBoard {try tuningBoard.cancelAndClose()}
     }
 
     /// Call from real submitted-frame ownership after actual command commit,
@@ -108,6 +136,6 @@ import UIKit
     /// Only after the application's actual scene is destroyed; never use in
     /// place of user Cancel. Already submitted GPU custody remains with Stage.
     func abandonDestroyedScene()throws {
-        retired=true;receipts.retire();try board?.abandonDestroyedScene();try finishBoard?.abandonDestroyedScene();board=nil;finishBoard=nil
+        retired=true;receipts.retire();try board?.abandonDestroyedScene();try finishBoard?.abandonDestroyedScene();try tuningBoard?.abandonDestroyedScene();board=nil;finishBoard=nil;tuningBoard=nil
     }
 }

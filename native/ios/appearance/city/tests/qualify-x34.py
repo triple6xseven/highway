@@ -4,12 +4,13 @@ Default portability check: exact seams and negative drift; --sdk additionally
 typechecks the single real Swift product with the iPhoneOS SDK. No shared file,
 project, release workflow, identifier, binary, signing or simulator mutation.
 """
-import argparse, hashlib, importlib.util, os, subprocess, sys, tempfile
+import argparse, ast, hashlib, importlib.util, os, subprocess, sys, tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 HERE=Path(__file__).resolve().parent
 ASH=HERE.parents[1]
 X='9f121590d9e512a2134ac77395d44f1adf21949d'
+X35='f804364bf7203335ce7aac8208f618305fd74535'
 PINS={
 'CityAdvancedClearMaterial.swift':'c3f619c265cff14fe4b716696932b7d1cf73ea96afced9e15175c2f6c22a2ab0',
 'CityAdvancedPlayerDrawPlan.swift':'77923e63de099d8ef64cc93b4a245c04c16781b311121f1b01e269eaf36bf4dd',
@@ -96,9 +97,9 @@ def transform(name,raw):
     return s
 def run(*a,**k):
     return subprocess.run(list(map(str,a)),check=True,**k)
-def qualify(x,out,sdk=False):
+def qualify(x,out,sdk=False,x35=False):
     check=lambda *a:subprocess.check_output(['git','-C',str(x),*a]).decode().strip()
-    need(check('rev-parse','HEAD')==X,'wrong Agent X review SHA')
+    need(check('rev-parse','HEAD')==(X35 if x35 else X),'wrong Agent X review SHA')
     need(not check('status','--porcelain','--untracked-files=no'),'modified Agent X source')
     need(out.is_dir() and not any(out.iterdir()),'empty scratch required')
     need(x not in out.resolve().parents and ASH not in out.resolve().parents,'no output under either source')
@@ -125,6 +126,18 @@ def qualify(x,out,sdk=False):
     need(hashlib.sha256(graph.read_bytes()).hexdigest()=='65d5fc2cce18ce05b8e70169c9a4f762e4cc34bca1651341da3daf8de9b0d8d5','X34 graph drift')
     # Preserve the script's __file__ for owner-relative imports and resource paths.
     src=graph.read_text()
+    if x35:
+        # X35 is the same verified X34 graph plus the owner's exact pacing
+        # transform. Extract only its pinned literal insertion, preserve all
+        # owner-relative checks, no rewrite/approximation of pacing logic.
+        pacing=lab/'app/frame-pacing-x35/verify-pacing-sdk.py'
+        raw=pacing.read_bytes()
+        need(hashlib.sha256(raw).hexdigest()=='491b0ea769911de66e1b4938163cf655650148a77d5faf3d8170bacd7bdd0fad','X35 pacing SDK wrapper drift')
+        assignments={n.targets[0].id:n.value for n in ast.parse(raw.decode()).body if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name)}
+        anchor=ast.literal_eval(assignments['anchor']); insertion=assignments['replace']
+        need(isinstance(insertion,ast.BinOp) and isinstance(insertion.op,ast.Add) and isinstance(insertion.left,ast.Name) and insertion.left.id=='anchor','X35 source insertion shape drift')
+        src=replace(src,anchor,anchor+ast.literal_eval(insertion.right))
+        print('ASHLEY_X35_PACING_GRAPH_SEAL_PASS source='+X35)
     old='''        if graph_only:
             run('swiftc','-frontend','-parse',*files)
             print('Source graph + Swift lexical parse only:',len(files),'inputs')
@@ -157,20 +170,35 @@ def qualify(x,out,sdk=False):
         if any(p.exists() for p in finishSession):
             need(all(p.is_file() and not p.is_symlink() for p in finishSession),'partial finish session/UI')
             joined+=finishSession
-        need(len(set(p.name for p in joined))==len(joined),'duplicate basename after finish integration')
+        # Mechanical garage is a saved-value and setup calculation only.
+        # Original core tuning files are pinned, no parallel physical solver.
+        core=ASH.parent/'core/tuning'
+        pin_tuning={'TuningSelection.swift':'834e3621a2008b2c618f437c783acdb616c996b3cacd9f443617194422debd35',
+                    'TuningSetup.swift':'5d1685ce2fed8113282d980eed98e044754ec99ed112e195949662a0c5fce5ae',
+                    'TuningStockData.generated.swift':'c9074e7fec863f824420ee3a73876bcfcac0a9dccfd7903d6c09fc15355ad818'}
+        for name,digest in pin_tuning.items():
+            p=core/name
+            need(p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==digest,'unqualified tuning source '+name)
+            joined.append(p)
+        tuning=[ASH/q for q in ['tuning/NativeGarageTuningStore.swift','tuning/NativeGarageTuningEditSession.swift',
+                    'tuning/NativeGarageSetupHandoff.swift','tuning/ui/GarageTuningCatalog.swift','tuning/ui/GarageTuningControlModel.swift',
+                    'tuning/ui/NativeGarageTuningBoardController.swift']]
+        need(all(p.is_file() and not p.is_symlink() for p in tuning),'partial mechanical value editor')
+        joined+=tuning
+        need(len(set(p.name for p in joined))==len(joined),'duplicate basename after garage integration')
         if not sdk:
-            print('ASHLEY_X34_OWNER_GRAPH_PASS inputs='+str(len(joined))+' entry='+mains[0].name+' compiler=false runtime=false')
+            print(('ASHLEY_X35' if x35 else 'ASHLEY_X34')+'_OWNER_GRAPH_PASS inputs='+str(len(joined))+' entry='+mains[0].name+' compiler=false runtime=false')
             return
         sdkroot=run('xcrun','--sdk','iphoneos','--show-sdk-path',capture_output=True,text=True).stdout.strip()
         run('xcrun','--sdk','iphoneos','swiftc','-swift-version','5','-parse-as-library','-typecheck','-target','arm64-apple-ios16.0',
             '-sdk',sdkroot,'-module-cache-path',work/'modules',*[v for flag in flags for v in ('-D',flag)],*joined)
         run('xcrun','--sdk','iphoneos','metal','-fno-fast-math','-c',shader,'-o',out/'actual-player.air')
-        print('ASHLEY_X34_ACTUAL_IPHONEOS_PASS singleProduct=1 inputs='+str(len(joined))+' appliedSeams=6 shader=originalAdvanced runtime=false')
+        print(('ASHLEY_X35' if x35 else 'ASHLEY_X34')+'_ACTUAL_IPHONEOS_PASS singleProduct=1 inputs='+str(len(joined))+' appliedSeams=6 shader=originalAdvanced runtime=false')
     data={'__file__':str(graph),'__name__':'reviewed_x34_graph','qualify_actual_sdk':compile_graph}
     exec(compile(src,str(graph),'exec'),data)
     args=sys.argv[:];sys.argv=[str(graph),'--graph-only']
     try:data['main']()
     finally:sys.argv=args
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('x34',type=Path);p.add_argument('scratch',type=Path);p.add_argument('--sdk',action='store_true');a=p.parse_args()
-    qualify(a.x34.resolve(),a.scratch.resolve(),a.sdk);print('ASHLEY_X34_HANDOFF_PASS exactSeams=6 mutatedSourcesRefused=6 noSharedWrites=true')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('x34',type=Path);p.add_argument('scratch',type=Path);p.add_argument('--sdk',action='store_true');p.add_argument('--x35',action='store_true');a=p.parse_args()
+    qualify(a.x34.resolve(),a.scratch.resolve(),a.sdk,a.x35);print('ASHLEY_X34_HANDOFF_PASS exactSeams=6 mutatedSourcesRefused=6 noSharedWrites=true')

@@ -265,3 +265,5 @@ integration inputs, not an activated release; check the current workflow's
 actual Apple results and the physical device gates separately.
 
 See [Saved looks](looks/README.md) for the original named kits with guarded transient preview, and [Kaido base](pipeline/kaido-base/README.md) for the source-authenticated next vehicle body/wheel material and buffer contract. These do not modify the live shared City or physics owners.
+
+See [native mechanical setup](tuning/README.md): original typed selection/calculation, separate saved future-drive values and UIKit controls, without implying the current stock-only Stage has installed a modified tune. The latest exact X35 pacing graph has a separate SDK qualification mode.
