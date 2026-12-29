@@ -73,8 +73,11 @@ def main():
             run(sys.executable,candidate/'make-preview-app-overlays.py',generated)
             files=[f for f in files if f.name!='CityPracticeFrameEvents.swift']
             files += [generated/'CityPracticeFrameEvents.swift',generated/'CityPracticeStageAdapter.swift',candidate/'CityX33PreviewResources.swift']
+            diag=APP/'advanced-preview-diagnostics-x33';diag_out=work/'diagnostic-controller'
+            run(sys.executable,diag/'make-diagnostics-overlay.py',diag_out)
+            files += [diag_out/'CityDevController.swift',diag/'CityX33PreviewDiagnosticUI.swift',diag/'CityX33PreviewDiagnostics.swift']
             target=LAB/'dev-app/TargetInputs.json';verify_x32(target)
-            replaced={'CityPracticeStage.swift','CityVehicleDrawContract.swift','NativeCityVehicleDraw.swift','CityPracticeFrameEvents.swift','CityPracticeStageAdapter.swift'}
+            replaced={'CityPracticeStage.swift','CityVehicleDrawContract.swift','NativeCityVehicleDraw.swift','CityPracticeFrameEvents.swift','CityPracticeStageAdapter.swift','CityDevController.swift'}
             for name in json.loads(target.read_text())['swift']:
                 f=IOS/name;verify_x32(f)
                 if f.name not in replaced and f not in files:files.append(f)
