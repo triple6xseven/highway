@@ -49,3 +49,37 @@ rules/motion candidate, not online room authority. The outer mode
 entry, actual full-world geometry owner, event presentation, rewards
 and save wiring remain uninstalled; do not unlock the mode early.
 No live City, no score or online changes, no fourth app.
+
+## Local event lifecycle and native HUD seam
+
+`NativeLightRound` ports the outer original offline `LastLight` entry,
+honk, progress, result, release and navigation behavior. It has no
+ability to travel independently: the owner gives the explicit ticket,
+executes original grid travel/reset, supplies the observed newer warp,
+exact spawn and all 285 qualified graph IDs, then admits the receipt
+once. A bounded City preview, stale ticket, wrong stage lease, missing
+or replayed authoritative 120 Hz tick, prototype/ridge, practice or
+street-duel session cannot activate it. Every fourth accepted physical
+tick advances the exact original 30 Hz heat; no display callback debt,
+catch-up, second clock or player physics changes. Nitro refill is a
+one-shot +0.55 intent, result/release are stage-owned, not saved or
+submitted. If the event step throws the owner must discard the entry
+and release the existing stage effects, never retry uncertain state.
+
+`NativeLightCue` is the original local cue projection and
+`NativeLightHUD` is passive UIKit content, host-placed in the safe area,
+with no timer or input capture. Cue text removes the emoji-capable flag
+glyph; vector icon may be authored separately. No HUD placement, world
+coverage, renderer or actual travel owner is fabricated here.
+
+Six original outer LastLight scenarios execute actual source enter,
+update, honk, navigation and lightCue with controlled committed poses:
+37,228 120 Hz ticks; 1,608 cue samples; 1,024 original geometry queries;
+3 refill intents, 6 release and 6 retirement events match. Includes
+challenge, charge, danger, edge, final, out, sprint and victory; negative
+partial-world, stale/replayed travel, wrong owner, missing tick,
+practice/duel, cancelled/re-entered and duplicate release. Source fixture
+uses scripted pose observations, not live physical or GPU integration.
+Apple UIKit/SDK qualification is separate. Do not expose Last Light
+until the real complete City owner supplies travel + coverage + geometry
+and the existing HUD/scene integrator binds this seam.

@@ -272,9 +272,28 @@ final class NativeLightHeat {
             if time>6{for p in cars where p.id>=4 && p.place==0 && p.pair==nil{_=challenge(p.id,ai:true)}}
         }
     }
+    /// Only the outer offline entry may end the heat when its captain
+    /// leaves. No remaining bot can continue scoring in free drive.
+    func endIfCaptainOut(){
+        if cars[0].place != 0 {phase="done"}
+    }
+    // Read-only local cue context; never exposes mutable Rival references.
+    var captainContext:LightCaptainContext {
+        let p=cars[0],pair=pairs.first{$0.id==p.pair}
+        return .init(ready:p.ready,goal:target(p),deadline:pair?.until ?? (finish == nil ? 140:until),
+                     opponent:pair.map{$0.a==0 ? $0.b:$0.a},incoming:pair?.b==0,
+                     nearby:challenger(p)?.id)
+    }
+    var phaseName:String{phase}
+    var elapsedTime:Double{elapsed}
+    var captainProgress:(place:Int,out:String,wins:Int,pickups:Int){
+        let p=cars[0];return(p.place,p.out,p.wins,p.pickups)
+    }
     var readout:LightHeatReadout {
         .init(phase:phase,elapsed:elapsed,alive:alive,revision:revision,ringX:ring.x,ringZ:ring.z,radius:radius,finish:finish,cells:cells,cars:cars.map{p in
             .init(id:p.id,x:p.x,z:p.z,azimuth:p.azimuth,v:p.v,charge:p.charge,rank:p.rank,place:p.place,pickups:p.pickups,wins:p.wins,out:p.out,pairTarget:pairs.first(where:{$0.id==p.pair})?.target)
         })
     }
 }
+
+struct LightCaptainContext:Equatable {let ready:Double;let goal:Int?;let deadline:Double;let opponent:Int?;let incoming:Bool;let nearby:Int?}

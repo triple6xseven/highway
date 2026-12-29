@@ -12,6 +12,10 @@ node "$here/tests/heat-oracle.mjs" "$tmp"
 files+=("$here/NativeLightHeat.swift")
 "${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightHeatChecks.swift" -o "$tmp/heat"
 "$tmp/heat" "$tmp/heat.json"
+node "$here/tests/round-oracle.mjs" "$tmp"
+files+=("$here/NativeLightRound.swift" "$here/NativeLightCue.swift")
+"${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightRoundChecks.swift" -o "$tmp/round"
+"$tmp/round" "$tmp/round.json"
 if [[ ${1:-} == --apple ]];then
   sdk=$(xcrun --sdk iphoneos --show-sdk-path)
   xcrun --sdk iphoneos swiftc -swift-version 5 -O -whole-module-optimization -parse-as-library -emit-object -module-cache-path "$tmp/ios" -sdk "$sdk" -target arm64-apple-ios16.0 "${files[@]}" -o "$tmp/course.o"
