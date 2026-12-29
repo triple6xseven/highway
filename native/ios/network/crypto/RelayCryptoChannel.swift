@@ -95,10 +95,7 @@ struct NativeRelayScope:Equatable {
             let count=try state.nextReceive(e,now:now)
             let box=try AES.GCM.SealedBox(nonce:nonce(count),ciphertext:raw.dropLast(16),tag:raw.suffix(16))
             let clear=try AES.GCM.open(box,using:rx)
-            // Web TextDecoder(fatal:true) ignores one leading UTF-8 BOM.
-            let body=clear.starts(with:[0xef,0xbb,0xbf]) ? Data(clear.dropFirst(3)):clear
-            guard let message=String(data:body,encoding:.utf8),message.utf16.count<=8_192 else{throw RelayCryptoFailure.invalidPacket}
-            return .packet(message)
+            return .packet(try RelayUTF8.decode(clear))
         }catch{close();throw error}
     }
     /// Must be called only after the actual relay FIFO admitted the matching

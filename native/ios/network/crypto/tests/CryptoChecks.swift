@@ -37,8 +37,8 @@ private struct Scenario:Decodable {
                 precondition(fromX.payload==p.fromA && fromY.payload==p.fromB)
                 let ax=RelayEnvelope(peer:b,key:f.key,opcode:.data,payload:p.fromB)!
                 let by=RelayEnvelope(peer:a,key:f.key,opcode:.data,payload:p.fromA)!
-                guard case .packet(let axText)=try x.receive(ax,now:now),axText==p.clear else{fatalError("Web to native A")}
-                guard case .packet(let byText)=try y.receive(by,now:now),byText==p.clear else{fatalError("Web to native B")}
+                guard case .packet(let axText)=try x.receive(ax,now:now),axText==p.clear else{fatalError("Web to native A case \(i)")}
+                guard case .packet(let byText)=try y.receive(by,now:now),byText==p.clear else{fatalError("Web to native B case \(i)")}
                 checked+=2
             }
             // Replay after correct sequence consumes a new counter and must

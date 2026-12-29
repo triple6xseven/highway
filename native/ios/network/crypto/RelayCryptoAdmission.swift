@@ -65,3 +65,17 @@ struct RelayCryptoAdmission {
     }
     mutating func close(){phase = .closed;expires=nil}
 }
+
+
+/// Web TextDecoder('utf-8',{fatal:true}) strips exactly ONE leading BOM.
+/// Do not rely on Foundation String(data:,encoding:), whose BOM handling
+/// differs across SDKs. Validate decoded bytes before the explicit cut.
+enum RelayUTF8 {
+    static func decode(_ bytes:Data)throws->String {
+        let text=String(decoding:bytes,as:UTF8.self)
+        guard text.utf8.elementsEqual(bytes)else{throw RelayCryptoFailure.invalidPacket}
+        let result=text.unicodeScalars.first?.value==0xfeff ? String(text.unicodeScalars.dropFirst()):text
+        guard result.utf16.count<=8_192 else{throw RelayCryptoFailure.invalidPacket}
+        return result
+    }
+}

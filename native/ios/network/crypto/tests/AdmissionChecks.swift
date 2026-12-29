@@ -30,6 +30,13 @@ import Foundation
         var backwards=try fresh();try backwards.offer(now:101)
         do{try backwards.checkTime(100);fatalError("reversed clock")}catch RelayCryptoFailure.invalidClock{}
         precondition(RelayScopeTag(String(repeating:"a",count:32)) != nil && RelayScopeTag("invalid")==nil)
+        let doubleBOM=Data([0xef,0xbb,0xbf,0xef,0xbb,0xbf,65])
+        let bom=try RelayUTF8.decode(doubleBOM)
+        precondition(bom.unicodeScalars.map{$0.value} == [0xfeff,65])
+        for bad in [Data([0xc0,0x80]),Data([0xe2,0x82]),Data([0xed,0xa0,0x80])]{
+            do{_=try RelayUTF8.decode(bad);fatalError("invalid UTF8")}catch RelayCryptoFailure.invalidPacket{}
+        }
+        let replacement=try RelayUTF8.decode(Data([0xef,0xbf,0xbd]));precondition(replacement=="�")
         print("NATIVE_RELAY_CRYPTO_ADMISSION_PASS monotonicCounters=2000 ackQueue=true expiredAndMalformedRefused=true")
     }
 }
