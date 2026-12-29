@@ -1,0 +1,138 @@
+# Explicit isolated unsigned X31 device qualification app only: no release,
+# GitHub Pages deployment, signing, install, FPS or gameplay claim.
+name: Highway X31 separate iPhone Metal Proof Debug IPA
+on:
+  push:
+    branches: [agent-x/ios-city-metal-proof-build-x31-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-metal-proof-x31-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: 'e4fc1e81ee52809f57638a1fa2859296e575ebfc'
+  REVIEWED_TREE: 'f447a728664a506a6b4ccb4f64a62e3027701a8a'
+  NATIVE_TREE: 'e664c081c5179b3c937bc41ae138bfc13d0c6899'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-metal-proof-x31.yml
+  LAB: native/ios/city-lab/device-metal-x31
+  FIXTURE_SHA256: 'e322cd058eba99da77efa2544ba5ca86b6b200b4bc2af0525072359c23895725'
+  FIXTURE_PATH: native/ios/city-lab/device-metal-x31/fixture/Highway-X30-exact-offscreen-device-fixture.tar.gz
+jobs:
+  unsigned-actual-iphoneos-debug-metal-proof:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-metal-proof-build-x31-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+      - name: Seal exact X31 source, original fixture, actual Xcode and SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          test "$(shasum -a 256 "$FIXTURE_PATH" | cut -d' ' -f1)" = "$FIXTURE_SHA256"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x31-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x31-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x31-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          echo "DEVICE_SDK=$(xcrun --sdk iphoneos --show-sdk-version)" >> "$GITHUB_ENV"
+          echo "DEVICE_SDK_BUILD=$(xcrun --sdk iphoneos --show-sdk-build-version)" >> "$GITHUB_ENV"
+          xcrun --sdk iphoneos swiftc --version
+          test "$(node --version)" = v24.24.0
+      - name: Verify original source fixture and compile three separate actual iPhoneOS Metal libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$LAB/Generated" && test ! -e "$LAB/GeneratedLibraries"
+          python3 "$LAB/fixture/stage_device_fixture.py" stage "$FIXTURE_PATH" "$LAB/Generated"
+          python3 "$LAB/fixture/stage_device_fixture.py" verify "$LAB/Generated"
+          python3 "$LAB/packaging/test_package_device_proof.py" "$FIXTURE_PATH"
+          mkdir "$LAB/GeneratedLibraries"
+          t=native/ios/city-lab/frame/terrain/visual-context-draw
+          q=native/ios/city-lab/world/vehicle-traffic-composed-metal
+          s=native/ios/city-lab/frame/street-draw-x30/CityStreetDraw.metal
+          node "$t/make-context-shader.mjs" "$RUNNER_TEMP/Terrain.metal"
+          node "$q/make-composed-traffic-shader.mjs" "$RUNNER_TEMP/Traffic.metal"
+          test "$(shasum -a 256 "$RUNNER_TEMP/Terrain.metal" | cut -d' ' -f1)" = efa0ee4af6fffae696e2c33552592f9e43254ba97b74c075942a899e419f1146
+          test "$(shasum -a 256 "$RUNNER_TEMP/Traffic.metal" | cut -d' ' -f1)" = 1c508ca9913bf63c6043780e229d6eab0f9ccd67434e535ec7c02bdfea699c76
+          test "$(shasum -a 256 "$s" | cut -d' ' -f1)" = 16b4bf646171cf172fd807364f28eaaf5bc5a0173beb947194edf02b23961bdf
+          for lib in Terrain Traffic Street; do
+            source="$RUNNER_TEMP/$lib.metal"
+            if [ "$lib" = Street ];then source="$s";fi
+            xcrun --sdk iphoneos metal -fno-fast-math -c "$source" -o "$RUNNER_TEMP/$lib.air"
+            xcrun --sdk iphoneos metallib "$RUNNER_TEMP/$lib.air" -o "$LAB/GeneratedLibraries/$lib.metallib"
+            test -s "$LAB/GeneratedLibraries/$lib.metallib"
+          done
+          shasum -a 256 "$LAB/GeneratedLibraries/"*.metallib
+          git diff --exit-code
+      - name: Verify separate proof target and compile actual Debug ARM64 iPhoneOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exact project source/fixture membership gate is invoked here.
+          python3 "$LAB/project.py" --verify-staged
+          derived="$RUNNER_TEMP/x31-device-proof-product"
+          test ! -e "$derived" && test ! -L "$derived"
+          args=(-project "$LAB/HighwayCityMetalProof.xcodeproj" -scheme HighwayCityMetalProof -configuration Debug
+                -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$derived"
+                ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO)
+          xcodebuild "${args[@]}" -showBuildSettings -json > "$RUNNER_TEMP/x31-proof-settings.json"
+          python3 - "$RUNNER_TEMP/x31-proof-settings.json" "$derived" <<'PY'
+          import os,json,sys
+          from pathlib import Path
+          rows=json.loads(Path(sys.argv[1]).read_bytes());assert len(rows)==1 and rows[0]['target']=='HighwayCityMetalProof'
+          actual=rows[0]['buildSettings']
+          expected={'CONFIGURATION':'Debug','SWIFT_OPTIMIZATION_LEVEL':'-Onone','ARCHS':'arm64','ENABLE_DEBUG_DYLIB':'NO','CODE_SIGNING_ALLOWED':'NO','SKIP_INSTALL':'YES','ENABLE_USER_SCRIPT_SANDBOXING':'YES','IPHONEOS_DEPLOYMENT_TARGET':'18.0','PLATFORM_NAME':'iphoneos','SDK_NAME':'iphoneos'+os.environ['DEVICE_SDK'],'MACH_O_TYPE':'mh_execute','FULL_PRODUCT_NAME':'HighwayCityMetalProof.app','PRODUCT_BUNDLE_IDENTIFIER':'io.github.triple6xseven.highway.city-metal-proof','TARGETED_DEVICE_FAMILY':'1'}
+          for key,value in expected.items():
+              if actual.get(key)!=value:raise ValueError(f'Unexpected effective build setting {key}: {actual.get(key)!r}')
+          assert Path(actual['TARGET_BUILD_DIR']).resolve()==Path(sys.argv[2],'Build/Products/Debug-iphoneos').resolve()
+          print('X31_DEBUG_ARM64_UNSIGNED_SETTINGS_VERIFIED')
+          PY
+          xcodebuild "${args[@]}" build 2>&1 | tee "$RUNNER_TEMP/x31-proof-build.log"
+          app="$derived/Build/Products/Debug-iphoneos/HighwayCityMetalProof.app"
+          test -d "$app" && test ! -L "$app"
+          python3 "$LAB/fixture/stage_device_fixture.py" verify-app "$app"
+          exe="$app/HighwayCityMetalProof"
+          test -x "$exe" && test ! -L "$exe"
+          test "$(xcrun lipo -archs "$exe")" = arm64
+          xcrun vtool -show-build "$exe" | tee "$RUNNER_TEMP/x31-proof-vtool.txt"
+          if codesign -d --verbose=4 "$exe" > "$RUNNER_TEMP/x31-proof-signature.txt" 2>&1; then
+            echo 'Unexpected signature: refusing unsigned device proof' >&2; exit 1
+          fi
+          cat "$RUNNER_TEMP/x31-proof-signature.txt"
+          grep -F 'code object is not signed at all' "$RUNNER_TEMP/x31-proof-signature.txt"
+          git diff --exit-code
+      - name: Package actual isolated proof app and verification notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/x31-device-proof-product/Build/Products/Debug-iphoneos/HighwayCityMetalProof.app"
+          export WORKFLOW_TREE="$(git rev-parse HEAD^{tree})"
+          python3 "$LAB/packaging/package_device_proof.py" "$app" "$LAB/Generated" "$LAB/GeneratedLibraries" "$RUNNER_TEMP/x31-device-proof-artifact" "$RUNNER_TEMP/x31-proof-vtool.txt" "$DEVICE_SDK" "$DEVICE_SDK_BUILD"
+          (cd "$RUNNER_TEMP/x31-device-proof-artifact" && shasum -a 256 -c SHA256.txt)
+          git diff --exit-code
+          echo 'Actual unsigned Debug physical iPhone proof package; not a device runtime outcome, FPS or live gameplay release.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: city-metal-proof-x31-debug-unsigned-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x31-device-proof-artifact
+          if-no-files-found: error
+          retention-days: 3
