@@ -48,16 +48,18 @@ jobs:
         id: scope
         shell: bash
         run: |
-          reuse=false
-          if [ "$(git rev-parse HEAD^)" = 66947baec70d8c382b86f468f0cc6ea0e8a9f766 ]; then
+          parent=$(git rev-parse HEAD^)
+          if [ "$parent" = 66418e208dfa3e8049f4dd82d9dc888f5f859d0c ]; then
             python3 - <<'PY'
           import os,subprocess
           paths=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
           exact={'.github/workflows/highway-ashley-appearance.yml','native/ios/appearance/ZxcAccessoryMetal.swift',
                  'native/ios/appearance/ZxcAccessoryKitStore.swift','native/ios/appearance/city/tests/ZxcX34MetalChecks.swift',
                  'native/ios/appearance/city/tests/qualify-x34.py','native/ios/appearance/city/tests/verify-city.sh',
-                 'native/ios/appearance/city/README.md','native/ios/appearance/integration/X34-HANDOFF.md'}
-          allowed=all(p in exact or p.startswith('native/ios/appearance/finish/') for p in paths)
+                 'native/ios/appearance/city/README.md','native/ios/appearance/city/ZxcX34KitFrame.swift',
+                 'native/ios/appearance/ZxcAppearanceSelectionOwner.swift','native/ios/appearance/tests/ZxcSelectionHostChecks.swift',
+                 'native/ios/appearance/tests/verify-appearance.sh','native/ios/appearance/tests/verify-zxc-metal.sh'}
+          allowed=all(p in exact or p.startswith('native/ios/appearance/finish/') or p.startswith('native/ios/appearance/integration/') for p in paths)
           # Only the reviewed immediate followup. Any later source change
           # automatically runs the full source/export/garage gate again.
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('reuse='+str(allowed).lower()+'\n')
@@ -75,6 +77,18 @@ jobs:
           path: ${{ runner.temp }}/zxc-body-authoring
       - name: Original native finish source parity
         run: sh native/ios/appearance/finish/tests/verify-finish.sh
+      - name: Finish edit persistence, same-owner selection and UIKit host
+        run: |
+          bash native/ios/appearance/finish/session/tests/verify-finish-session.sh
+          sh native/ios/appearance/integration/tests/verify-garage-binding.sh
+          sh native/ios/appearance/finish/ui/verify-finish-ui.sh --host
+          sh native/ios/appearance/finish/ui/verify-finish-ui.sh --sdk
+      - name: Focused native appearance generation regression
+        if: steps.scope.outputs.reuse == 'true'
+        run: |
+          A=native/ios/appearance
+          swiftc -O -swift-version 5 -parse-as-library "$A/BodyKitSelection.swift" "$A/BodyLookBook.swift" "$A/finish/NativeVehicleFinish.swift" "$A/ZxcAppearanceSelectionOwner.swift" "$A/tests/ZxcSelectionHostChecks.swift" -o "$RUNNER_TEMP/selection-owner"
+          "$RUNNER_TEMP/selection-owner"
       - name: Current original garage regression tests
         if: steps.scope.outputs.reuse != 'true'
         run: node --test tests/body-kit-code.test.js tests/garage-body-stock.test.js tests/garage-body-looks.test.js

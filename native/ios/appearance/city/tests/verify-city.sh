@@ -23,6 +23,7 @@ python3 "$app/tests/restore-zxc-qualified-pack.py" "$root" "$catalog/catalog.v1.
 # Actual JS/prepared mesh independently qualified by source digest and
 # generated on this checkout with the repository's existing locked npm install.
 node "$here/source-order.mjs" "$tmp/oracle" --sample
+node "$app/finish/tests/source-finish-oracle.mjs" "$tmp/oracle/finish.json"
 python3 - "$app/tests/ZxcAccessoryMetalChecks.swift" "$tmp/Target.swift" <<'PY'
 import hashlib,sys
 from pathlib import Path
@@ -39,5 +40,5 @@ done
 xcrun --sdk macosx swiftc -O -swift-version 5 -parse-as-library "$catalog/NativeAssetCatalog.swift" "$renderer/materials/ZxcMaterialResource.swift" \
  "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" "$app/BodyKitSelection.swift" "$app/BodyLookBook.swift" "$app/ZxcBodyAssetBinding.swift" \
  "$app/ZxcAccessoryNativePack.swift" "$app/ZxcAccessoryMetal.swift" "$app/ZxcAccessoryKitStore.swift" "$app/ZxcBodyPresentation.swift" "$app/ZxcAppearanceSelectionOwner.swift" \
- "$app/finish/NativeVehicleFinish.swift" "$app/city/ZxcCityOpaqueKit.swift" "$tmp/Target.swift" "$here/ZxcX34MetalChecks.swift" -o "$tmp/gpu"
+ "$app/finish/NativeVehicleFinish.swift" "$app/city/ZxcCityOpaqueKit.swift" "$app/city/ZxcX34KitFrame.swift" "$tmp/Target.swift" "$here/ZxcX34MetalChecks.swift" -o "$tmp/gpu"
 "$tmp/gpu" "$tmp/native" "$tmp/legacy.metallib" "$tmp/player.metallib" "$renderer/assets/ZxcMobile.json" "$renderer/assets/materials/ZxcMobile.materials.json" "$tmp/oracle"

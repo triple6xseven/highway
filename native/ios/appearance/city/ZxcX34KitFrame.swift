@@ -1,5 +1,19 @@
-#if HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33 && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE
 import Foundation
+
+/// One immutable finish from the owner-accepted snapshot. Both the actual
+/// X34 opaque and optical encoders call this same boundary. A color change
+/// touches only the existing 176-byte uniform; it neither changes the
+/// pose/geometry nor creates an alternate PSO. Nil keeps the exact stock
+/// helper and original material bytes (including a visual no-op edit).
+@MainActor enum ZxcX34FinishBinding {
+    static func override(_ accepted:ZxcAppearanceSelectionOwner.Snapshot,
+                         stockPaint:SIMD4<Float>,stockRim:SIMD4<Float>)->NativeVehicleFinish.UniformColors? {
+        let c=accepted.colors
+        return c.paint==stockPaint && c.rim==stockRim ? nil : c
+    }
+}
+
+#if HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33 && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE
 import Metal
 import simd
 

@@ -8,6 +8,11 @@ import simd
 @main @MainActor enum ZxcX34MetalChecks {
     typealias H=ZxcAccessoryMetalChecks
     struct Oracle:Decodable {let code:Int,points:[[Float]],indices:[UInt32],spans:Int,wheelPoses:[[[Float]]]}
+    /// Independent RGB bits from original Three Color, no copy of native LUT.
+    struct FinishOracle:Decodable {
+        struct Row:Decodable {let color:UInt32,bits:[UInt32]}
+        let colors:[Row]
+    }
     static func main()throws {
         let args=CommandLine.arguments
         try H.check(args.count==7,"expected pack, old library, X34 library, stock, optics, JS oracle dir")
@@ -49,14 +54,32 @@ import simd
         }
         let a=try store("a"),b=try store("b"),oldPipeline=try store("a",mode:.standalone)
         try H.check(a.standalonePipelineCount==0 && b.standalonePipelineCount==0 && oldPipeline.standalonePipelineCount==1,"bound-only store constructed legacy PSO")
-        let factory=try NativeVehicleFinish.stock(vehicleID:31).preparedColors()
-        let trial=try NativeVehicleFinish.stock(vehicleID:31).custom(0xA14AFF).selectingRim(2).preparedColors()
+        let factoryFinish=try NativeVehicleFinish.stock(vehicleID:31)
+        let paintOnly=try factoryFinish.custom(0xA14AFF)
+        let paintAndRim=try paintOnly.selectingRim(2)
+        let oracle=try JSONDecoder().decode(FinishOracle.self,from:Data(contentsOf:url(6).appendingPathComponent("finish.json")))
+        try H.check(oracle.colors.count==4352,"incomplete independent original finish data")
+        var gray=[UInt32:Float]()
+        for row in oracle.colors {
+            let r=row.color>>16,g=row.color>>8&255,b=row.color&255
+            if r==g && g==b {
+                try H.check(row.bits.count==4 && row.bits[0]==row.bits[1] && row.bits[1]==row.bits[2] && row.bits[3]==0x3f800000,
+                            "invalid grayscale source bits")
+                gray[r]=Float(bitPattern:row.bits[0])
+            }
+        }
+        try H.check(gray.count==256,"incomplete original channel coverage")
+        func linear(_ rgb:UInt32)->SIMD4<Float>{.init(gray[rgb>>16&255]!,gray[rgb>>8&255]!,gray[rgb&255]!,1)}
+        // Use explicit source RGB values, not the implementation's paintRGB/rimRGB getters.
+        let factory=NativeVehicleFinish.UniformColors(paint:linear(0xc2cbd8),rim:linear(0xffffff))
+        let paintReference=NativeVehicleFinish.UniformColors(paint:linear(0xa14aff),rim:linear(0xffffff))
+        let bothReference=NativeVehicleFinish.UniformColors(paint:linear(0xa14aff),rim:linear(0xffbe5c))
         try H.check(factory.paint==SIMD4(base.paintLinear.x,base.paintLinear.y,base.paintLinear.z,1) && factory.rim==SIMD4(base.rimLinear.x,base.rimLinear.y,base.rimLinear.z,1),"factory color ABI differs")
         let initial=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:.stock)
         let owner=try ZxcAppearanceSelectionOwner(store:a,initial:initial,projectedPixels:512)
         let codes=try JSONDecoder().decode([Int].self,from:Data(contentsOf:url(6).appendingPathComponent("codes.json")))
         try H.check(codes==[0,2304,2782,860208,126976],"wrong original witnesses")
-        var frames=0,differing=0,stale=0,draws=0,refBytes=0,baseline=[Data](),finishChanged=0,boundOnlyRefused=0
+        var frames=0,differing=0,stale=0,draws=0,refBytes=0,baseline=[Data](),finishChanged=0,rimChanged=0,boundOnlyRefused=0,colorStaleRefused=0,geometryReuses=0,finishFrames=0,stalePreparations=0
         for code in codes {
             let fixture=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:url(6).appendingPathComponent("\(code).json")))
             let descriptor=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:NativeBodyKitCode(validating:code))
@@ -69,8 +92,8 @@ import simd
             let mergedBody = (scoped.suppressFactoryWing ? try ZxcBodyPresentation.winglessBodyIndices(base):Array(base.opaqueIndices[0..<45_948])) + fixture.indices.map{$0+UInt32(base.opaqueVertices.count)}
             let mergedV=try buffer(combined),mergedI=try buffer(mergedBody)
             refBytes=max(refBytes,mergedV.length+mergedI.length)
-            func select(_ store:ZxcAccessoryKitStore)throws->ZxcAppearanceSelectionOwner.Snapshot {
-                let ticket=try owner.request(descriptor,store:store)
+            func select(_ store:ZxcAccessoryKitStore,finish:NativeVehicleFinish?=nil)throws->ZxcAppearanceSelectionOwner.Snapshot {
+                let ticket=try owner.request(descriptor,store:store,finish:finish)
                 guard let ready=try owner.prepare(ticket,projectedPixels:512),let snap=try owner.commit(ready)else{throw H.Failure(message:"actual look prepare/commit")}
                 return snap
             }
@@ -101,51 +124,108 @@ import simd
                     }}
                 }
                 if pose==1{u.model.columns.3.y -= 0.035}
-                func draw(_ snap:ZxcAppearanceSelectionOwner.Snapshot?,oracle:Bool)throws->Data{
+                func draw(_ snap:ZxcAppearanceSelectionOwner.Snapshot?,reference:NativeVehicleFinish.UniformColors?=nil,
+                          expectsOverride:Bool?=nil)throws->Data{
                     try target.render(queue){e in
                         func bind(_ v:MTLBuffer,_ state:(MTLRenderPipelineState,MTLDepthStencilState),_ back:Bool){
                             e.setRenderPipelineState(state.0);e.setDepthStencilState(state.1);e.setCullMode(back ? .back:.none);e.setFrontFacing(.counterClockwise)
                             e.setVertexBuffer(v,offset:0,index:0)
                         }
-                        func indexed(_ b:MTLBuffer,_ r:Range<Int>,_ m:simd_float4x4){
-                            var x=u;x.model=m;e.setVertexBytes(&x,length:MemoryLayout<ZxcMaterialUniforms>.stride,index:1)
+                        func indexed(_ uniform:ZxcMaterialUniforms,_ b:MTLBuffer,_ r:Range<Int>,_ m:simd_float4x4){
+                            var x=uniform;x.model=m;e.setVertexBytes(&x,length:MemoryLayout<ZxcMaterialUniforms>.stride,index:1)
                             e.drawIndexedPrimitives(type:.triangle,indexCount:r.count,indexType:.uint32,indexBuffer:b,indexBufferOffset:r.lowerBound*4)
                         }
-                        if oracle {
-                            bind(mergedV,opaque,false);indexed(mergedI,0..<mergedBody.count,u.model)
+                        func fourWheels(_ uniform:ZxcMaterialUniforms){
                             bind(stock.vertices,opaque,false)
-                            indexed(stock.indices,45948..<48660,wheels.fl);indexed(stock.indices,48660..<51372,wheels.fr)
-                            indexed(stock.indices,51372..<54084,wheels.rl);indexed(stock.indices,54084..<56796,wheels.rr)
+                            indexed(uniform,stock.indices,45948..<48660,wheels.fl);indexed(uniform,stock.indices,48660..<51372,wheels.fr)
+                            indexed(uniform,stock.indices,51372..<54084,wheels.rl);indexed(uniform,stock.indices,54084..<56796,wheels.rr)
+                        }
+                        func optics(_ uniform:ZxcMaterialUniforms){
+                            bind(opticV,optic,true);indexed(uniform,opticI,0..<4392,uniform.model)
+                        }
+                        if let reference=reference {
+                            var uniform=u;uniform.paint=reference.paint;uniform.rim=reference.rim
+                            bind(mergedV,opaque,false);indexed(uniform,mergedI,0..<mergedBody.count,uniform.model)
+                            fourWheels(uniform);optics(uniform)
                         }else{
                             guard let snap=snap else{throw H.Failure(message:"missing snapshot")}
                             guard let n=try owner.withAccepted(snap,{_,kit in
+                                // Use the identical production boundary to select the
+                                // immutable accepted paint/rim for both passes.
+                                let finish=ZxcX34FinishBinding.override(snap,stockPaint:u.paint,stockRim:u.rim)
+                                if let expected=expectsOverride {try H.check((finish != nil)==expected,"wrong stock fast path")}
+                                var uniform=u
+                                if let finish{uniform.paint=finish.paint;uniform.rim=finish.rim}
+                                let n:Int
                                 bind(stock.vertices,opaque,false)
-                                return try ZxcCityOpaqueKit.encode(e,kit:kit,source:stock,bodyUniform:u,wheels:wheels)
+                                if kit.descriptor.equipped == .stock {
+                                    // Original X34 stock draw helper: 1 body,
+                                    // four wheels, no fitted geometry allocation.
+                                    indexed(uniform,stock.indices,0..<45948,uniform.model);fourWheels(uniform);n=5
+                                }else{
+                                    n=try ZxcCityOpaqueKit.encode(e,kit:kit,source:stock,bodyUniform:uniform,wheels:wheels)
+                                }
+                                optics(uniform)
+                                return n
                             })else{stale+=1;return}
                             try H.check(n==fixture.spans+(scoped.suppressFactoryWing ? 7:5),"wrong actual opaque submissions");draws+=n
                         }
-                        bind(opticV,optic,true);indexed(opticI,0..<4392,u.model)
                     }
                 }
                 let before=owner.capture()!
-                let snap=try select(a),gold=try draw(nil,oracle:true)
-                let real=try draw(snap,oracle:false), repeatFrame=try draw(snap,oracle:false)
-                let rev=try select(b),equivalent=try draw(rev,oracle:false)
-                let staleFrame=try draw(before,oracle:false),clear=try target.render(queue){_ in}
+                let snap=try select(a,finish:factoryFinish),gold=try draw(nil,reference:factory)
+                let real=try draw(snap,expectsOverride:false), repeatFrame=try draw(snap,expectsOverride:false)
+                let rev=try select(b),equivalent=try draw(rev,expectsOverride:false)
+                let staleFrame=try draw(before),clear=try target.render(queue){_ in}
                 try H.check(real==gold && real==repeatFrame && real==equivalent,"source merged vs shared opaque or A/A/A-B pixels differed, code=\(code) pose=\(pose)")
                 try H.check(staleFrame==clear && H.colors(real)>3,"stale encoded pixels or empty output")
                 if code==0{baseline.append(real)}else{let delta=H.changed(real,baseline[pose]);differing+=delta}
-                // Same actual X34 shader/mesh/pose: only admitted color uniforms change.
+
+                // Same actual X34 shader/pose: request and commit paint-only,
+                // paint+rim and reset as independent owner generations.
+                // Keep geometry identity exact, then replay A/B stale IDs.
                 if code==0 || code==860208 {
-                    let beforeCount=b.cachedCount,beforeBytes=b.cachedBytes
-                    let original=u;u.paint=trial.paint;u.rim=trial.rim
-                    let recolored=try draw(rev,oracle:false),paintReference=try draw(nil,oracle:true)
-                    try H.check(recolored==paintReference && H.changed(recolored,equivalent)>0,"finish invisible or diverged from merged reference")
-                    try H.check(b.cachedCount==beforeCount && b.cachedBytes==beforeBytes,"finish edit uploaded geometry")
-                    finishChanged+=H.changed(recolored,equivalent)
-                    u=original
+                    let beforeCount=b.cachedCount,beforeBytes=b.cachedBytes,geometry=rev.prepared.preparationID
+                    let paint=try select(b,finish:paintOnly)
+                    try H.check(paint.finish==paintOnly && paint.colors==paintReference && paint.generation>rev.generation,"owner did not publish actual paint")
+                    try H.check(paint.prepared.preparationID==geometry,"paint re-prepared geometry");geometryReuses+=1
+                    let recolored=try draw(paint,expectsOverride:true),pGold=try draw(nil,reference:paintReference)
+                    try H.check(recolored==pGold && H.changed(recolored,equivalent)>0,"paint invisible or diverged from merged reference")
+                    finishChanged+=H.changed(recolored,equivalent);finishFrames+=1
+                    let both=try select(b,finish:paintAndRim)
+                    try H.check(both.finish==paintAndRim && both.colors==bothReference && both.generation>paint.generation,"owner did not publish actual rim")
+                    try H.check(both.prepared.preparationID==geometry,"rim re-prepared geometry");geometryReuses+=1
+                    let rimmed=try draw(both,expectsOverride:true),rGold=try draw(nil,reference:bothReference)
+                    try H.check(rimmed==rGold && H.changed(rimmed,recolored)>0,"rim invisible or diverged from merged reference")
+                    rimChanged+=H.changed(rimmed,recolored);finishFrames+=1
+                    // A completed older color prepare must not be relabelled
+                    // as the new factory reset; this check occurs before GPU.
+                    let oldTicket=try owner.request(descriptor,store:b,finish:paintOnly)
+                    guard let oldPrepared=try owner.prepare(oldTicket,projectedPixels:512) else{throw H.Failure(message:"old color preparation")}
+                    let reset=try select(b,finish:factoryFinish)
+                    let refusedOld=try owner.commit(oldPrepared)
+                    try H.check(refusedOld==nil && owner.accepts(reset),"stale prepared finish committed");stalePreparations+=1
+                    try H.check(reset.prepared.preparationID==geometry && b.cachedCount==beforeCount && b.cachedBytes==beforeBytes && reset.generation>both.generation,"reset prepared geometry or uploaded GPU buffers")
+                    geometryReuses+=1
+                    let restored=try draw(reset,expectsOverride:false)
+                    try H.check(restored==equivalent && reset.finish==factoryFinish && reset.colors==factory,"factory A→B→A differed")
+                    finishFrames+=1
+                    for old in [rev,paint,both] {
+                        let erased=try draw(old)
+                        try H.check(erased==clear,"stale finish wrote opaque or optics pixels");colorStaleRefused+=1
+                    }
+                    // Unsupported stripe cannot silently become the factory
+                    // shader; no geometry changed and last accepted finish stays.
+                    let stripe=try factoryFinish.togglingStripe()
+                    let rejected=try owner.request(descriptor,store:b,finish:stripe)
+                    do {
+                        _=try owner.prepare(rejected,projectedPixels:512)
+                        throw H.Failure(message:"unsupported stripe entered X34 draw")
+                    } catch NativeVehicleFinish.Failure.unsupportedStripe {}
+                    try H.check(owner.accepts(reset) && b.cachedCount==beforeCount && b.cachedBytes==beforeBytes,"unsupported finish changed active selection")
+                    _=try owner.cancel(rejected)
                     let refused=try target.render(queue){encoder in
-                        do{try b.encode(encoder,prepared:rev.prepared,uniforms:u);throw H.Failure(message:"bound-only standalone draw accepted")}
+                        do{try b.encode(encoder,prepared:reset.prepared,uniforms:u);throw H.Failure(message:"bound-only standalone draw accepted")}
                         catch ZxcAccessoryKitStore.Failure.incompatible {boundOnlyRefused+=1}
                     }
                     try H.check(refused==clear,"bound-only refusal wrote pixels")
@@ -153,7 +233,7 @@ import simd
                 frames+=1
             }
         }
-        try H.check(frames==10 && stale==10 && differing>0 && finishChanged>0 && boundOnlyRefused==4,"visible change/stale coverage")
-        print("ASHLEY_X34_ACTUAL_METAL_PASS device=\(device.name) compared=\(frames) JSWheelMatrices=40 mergedReferencePixelDifferences=0 AA=0 AB=0 staleWritten=0 aggregateVisibleDifference=\(differing) opaqueDraws=\(draws) retainedStockMaskBytes=0 mergedReferencePeakBuffers=\(refBytes) cacheMeshesA=\(a.cachedCount) cacheBytesA=\(a.cachedBytes) finishChanged=\(finishChanged) boundOnlyRefused=\(boundOnlyRefused) standalonePSOsBefore=1 after=0 scope=offscreen_player_not_city_or_iPhone")
+        try H.check(frames==10 && stale==22 && differing>0 && finishChanged>0 && rimChanged>0 && boundOnlyRefused==4 && geometryReuses==12 && colorStaleRefused==12 && finishFrames==12 && stalePreparations==4,"visible change/stale coverage")
+        print("ASHLEY_X34_ACTUAL_METAL_PASS device=\(device.name) compared=\(frames) JSWheelMatrices=40 mergedReferencePixelDifferences=0 AA=0 AB=0 staleWritten=0 aggregateVisibleDifference=\(differing) opaqueDraws=\(draws) retainedStockMaskBytes=0 mergedReferencePeakBuffers=\(refBytes) cacheMeshesA=\(a.cachedCount) cacheBytesA=\(a.cachedBytes) finishChanged=\(finishChanged) rimChanged=\(rimChanged) finishFrames=\(finishFrames) geometryReuses=\(geometryReuses) staleFinishFrames=\(colorStaleRefused) staleFinishPrepares=\(stalePreparations) extraGPUUploadBytes=0 boundOnlyRefused=\(boundOnlyRefused) standalonePSOsBefore=1 after=0 scope=offscreen_player_not_city_or_iPhone")
     }
 }

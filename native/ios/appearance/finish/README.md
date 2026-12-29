@@ -19,8 +19,18 @@ qualification. This is not a full garage save transfer.
 against the source oracle. The dedicated X34 Apple Metal fixture compares
 stock and fitted looks rendered with a custom #A14AFF and Gold rims against
 the merged original-body reference, and checks unchanged upload counts and
-bytes. It does not claim the finished paint picker is activated. As next
-integration, carry these prepared colors in the same appearance generation;
-apply them to the shared material draws, not a second renderer. Preserve
-normal stock bytes, camera/physics/optics, actual display receipts and
-transactional save/Cancel. Store/UI wiring remains separate work.
+bytes. The same appearance generation now carries the prepared finish colors and
+exact body geometry. True color-only changes preserve `preparationID` and
+perform no new geometry preparation when the same single-LOD store/kit is
+current. Body edits leave finish intact. The X34 disposable source proposal
+passes the snapshot colors to the original opaque and optical draw uniforms;
+factory values take the exact unchanged stock path. The shared Stage owner
+must adopt the pinned proposal before publishing a game build.
+
+`session/` contains the separate per-car 24-byte finish store and strict
+preview/Apply/Cancel with actual current presentation receipt. `ui/` supplies
+the native UIKit Finish panel and local hex/RGB form; the existing injected
+`ZxcNativeGarageHost` exclusively owns either Body or Finish editor at a time.
+At install load both records before publishing one appearance generation.
+A real device check of the actual combined app remains necessary; no new
+renderer, Stage, physics or save migration is claimed.

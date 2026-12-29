@@ -42,15 +42,17 @@ Add production Swift files explicitly (no `tests` entry points):
 - `garage/NativeGarageKitStore.swift`, `garage/NativeGarageEditSession.swift`;
 - `ui/GarageBodyBoardModel.swift`, `ui/ZxcBodyBoardCatalog.swift`,
   `ui/NativeGarageBodyBoardController.swift`;
+- `finish/NativeVehicleFinish.swift`, `finish/session/NativeFinishFileStore.swift`,
+  `finish/session/NativeFinishEditSession.swift`, `finish/ui/FinishHexEditor.swift`,
+  `finish/ui/NativeFinishBoardController.swift`;
 - `integration/ZxcGaragePresentationBinding.swift`,
   `integration/NativeGaragePreviewReceiptGate.swift`,
   `integration/ZxcNativeGarageHost.swift`,
   `integration/ZxcX34GarageReceiptBridge.swift`.
 
-The new store and UI are **body appearance only**. The stable original
+The two dedicated local stores and UI cover body appearance and paint/rims (not mechanical or vinyl). The stable original
 vehicle IDs and bit encoding remain separate from physics and asset LOD.
-No claim of complete mechanical tuning/paint/vinyl migration. The dedicated
-app-local file is 24 bytes per edited car; never copy an entire web profile
+No claim of complete mechanical tuning/paint/vinyl migration. Each dedicated app-local record is 24 bytes per edited car; never copy an entire web profile
 or diagnostics. Confirmed edits persist across relaunch. Malformed files or
 missing selected resources refuse and preserve existing durable bytes.
 
@@ -65,8 +67,10 @@ foreground focus and exclusive paused garage ownership. On install, call
 silently dropping an equipped part to Stock. Do not replace active owners
 or change the frame's physics/camera data to make a save load.
 
-Expose an actual existing-controller button `garage.body.open` and call
-`host.open(in:inspectYaw:didFinish:didRefuse:)`. Keep game input disabled
+Expose actual existing-controller buttons `garage.body.open` and `garage.finish.open`;
+call `host.open(in:inspectYaw:didFinish:didRefuse:)` or
+`host.openFinish(in:didFinish:didRefuse:)` respectively. The host excludes
+overlapping draft editors; both use one appearance generation/actual receipt.  Keep game input disabled
 while this board owns touches; use the existing render/camera view in the
 remaining screen area. The existing camera owns the actual orbit; the UI
 only suggests one source-authored category yaw on its first changed part.
@@ -117,3 +121,5 @@ and optics on actual Metal. On a physical iPhone test the paused garage,
 first visible fitted frame, Apply/Cancel/Stock, relaunch, both landscape
 orientations, manual orbit retention and stable physics. The UI test
 requires the actual app entry and real visible receipt, not a synthetic pass.
+
+The third-stage color seam retains the exact prepared geometry identity on a paint/rim-only change, carries admitted finish colors in Snapshot and passes those existing 176-byte material uniforms to both advanced opaque and optical owners. Original stock color uses the unchanged stock uniform path. Finish Apply requires the same positive real display receipt; Cancel restores only its record. Body and Finish never alter one another or physics. Real installed UI, paused one-shot dirty rendering and actual display receipt remain Agent X integration gates.

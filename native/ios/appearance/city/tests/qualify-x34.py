@@ -25,11 +25,11 @@ def transform(name,raw):
     need(hashlib.sha256(raw).hexdigest()==PINS[name],'X34 drift: '+name);s=raw.decode()
     if name=='CityAdvancedClearMaterial.swift':
         s=replace(s,'snapshot.prepared.descriptor.vehicleID==31 && snapshot.prepared.descriptor.equipped == .stock',
-                  'snapshot.prepared.descriptor.vehicleID==31 && (snapshot.prepared.descriptor.equipped == .stock || ZxcX34KitFrame.supports(snapshot))')
+                  'ZxcX34KitFrame.supports(snapshot)')
     elif name=='CityAdvancedPlayerDrawPlan.swift':
-        s=replace(s,'    let draw:CityVehicleDrawPlan','    let appearance:ZxcX34KitFrame?\n    let draw:CityVehicleDrawPlan')
+        s=replace(s,'    let draw:CityVehicleDrawPlan','    let appearance:ZxcX34KitFrame?\n    var acceptedLook:ZxcAppearanceSelectionOwner.Snapshot {source.look}\n    let draw:CityVehicleDrawPlan')
         s=replace(s,'owner:CityAdvancedClearMaterialOwner){','owner:CityAdvancedClearMaterialOwner,appearance:ZxcX34KitFrame?){\n        self.appearance=appearance')
-        s=replace(s,'                  actual.look.prepared.descriptor.equipped == .stock,','                  actual.look.prepared.descriptor.equipped == .stock || ZxcX34KitFrame.supports(actual.look),')
+        s=replace(s,'                  actual.look.prepared.descriptor.equipped == .stock,','                  ZxcX34KitFrame.supports(actual.look),')
         s=replace(s,'return .init(draw:draw,source:actual,owner:materialOwner)','''let kit = actual.look.prepared.descriptor.equipped == .stock ? nil : try ZxcX34KitFrame(accepted:actual,stock:draw)
             return .init(draw:draw,source:actual,owner:materialOwner,appearance:kit)''')
     elif name=='NativeCityVehicleDraw.swift':
@@ -41,11 +41,26 @@ def transform(name,raw):
         }
         var expectedOpaque:Int {source.appearance?.expectedOpaque ?? 5}
         var accessoryIDs:[String] {source.appearance?.kit.accessoryIDs ?? []}
-        var equippedRevision:String? {source.appearance?.look.catalogSHA256}
-        var equippedGeneration:UInt64? {source.appearance?.look.generation}''')
+        var equippedRevision:String? {source.acceptedLook.catalogSHA256}
+        var equippedGeneration:UInt64? {source.acceptedLook.generation}''')
         s=replace(s,'var indexCount:Int {source.draw.resource.opaqueIndices+source.draw.resource.opticIndices}',
          'var indexCount:Int {source.draw.resource.opaqueIndices+source.draw.resource.opticIndices-(source.appearance?.kit.suppressFactoryWing==true ? 348:0)+(source.appearance?.kit.accessoryIndices ?? 0)}')
         s=replace(s,'var actualBufferBytes:Int {source.draw.resource.bufferBytes}','var actualBufferBytes:Int {source.draw.resource.bufferBytes+(source.appearance?.kit.equippedBufferBytes ?? 0)}')
+        # Default arguments preserve the original no-override ABI/path for
+        # legacy renderer and stock. New finish changes only these values.
+        s=replace(s,'entry:CityVehicleDrawPlan.Entry,index:MTLBuffer) {',
+                    'entry:CityVehicleDrawPlan.Entry,index:MTLBuffer,finish:NativeVehicleFinish.UniformColors?=nil) {')
+        s=replace(s,'eyeBrake:plan.eyeBrake,paint:gpu.paint,rim:gpu.rim)',
+                    'eyeBrake:plan.eyeBrake,paint:finish?.paint ?? gpu.paint,rim:finish?.rim ?? gpu.rim)')
+        s=replace(s,'private func emitOpaque(_ encoder:MTLRenderCommandEncoder,plan:CityVehicleDrawPlan) {',
+                    'private func emitOpaque(_ encoder:MTLRenderCommandEncoder,plan:CityVehicleDrawPlan,finish:NativeVehicleFinish.UniformColors?=nil) {')
+        s=replace(s,'entry:entry,index:gpu.opaqueIndex)','entry:entry,index:gpu.opaqueIndex,finish:finish)')
+        s=replace(s,'private func emitOptical(_ encoder:MTLRenderCommandEncoder,plan:CityVehicleDrawPlan) {',
+                    'private func emitOptical(_ encoder:MTLRenderCommandEncoder,plan:CityVehicleDrawPlan,finish:NativeVehicleFinish.UniformColors?=nil) {')
+        s=replace(s,'entry:plan.optical,index:gpu.opticIndex)','entry:plan.optical,index:gpu.opticIndex,finish:finish)')
+        s=replace(s,'        emitOptical(encoder,plan:prepared.source.draw)',
+                  """        let finish=ZxcX34FinishBinding.override(prepared.source.acceptedLook,stockPaint:gpu.paint,stockRim:gpu.rim)
+        emitOptical(encoder,plan:prepared.source.draw,finish:finish)""")
         s=replace(s,'        guard let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,\n              plan.matches',
          '''        if let appearance=plan.appearance {
             try ZxcCityOpaqueKit.validate(kit:appearance.kit,source:.init(vertices:gpu.opaqueVertex,indices:gpu.opaqueIndex),device:device)
@@ -53,16 +68,17 @@ def transform(name,raw):
         guard let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,
               plan.matches''')
         s=replace(s,'        emitOpaque(encoder,plan:prepared.source.draw)\n        advancedPhase=1','''        let n:Int
+        let finish=ZxcX34FinishBinding.override(prepared.source.acceptedLook,stockPaint:gpu.paint,stockRim:gpu.rim)
         if let appearance=prepared.source.appearance {
             let draw=prepared.source.draw,c=draw.view.projection
             let u=ZxcMaterialUniforms(viewProjection:simd_float4x4(columns:(c[0],c[1],c[2],c[3])),model:draw.opaque[0].model.metalMatrix,
-                    eyeBrake:draw.eyeBrake,paint:gpu.paint,rim:gpu.rim)
+                    eyeBrake:draw.eyeBrake,paint:finish?.paint ?? gpu.paint,rim:finish?.rim ?? gpu.rim)
             // Bind X34's own GL-clip shader, depth and original geometry.
             encoder.setRenderPipelineState(gpu.opaquePipeline);encoder.setDepthStencilState(gpu.opaqueDepth)
             encoder.setFrontFacing(.counterClockwise);encoder.setCullMode(.none)
             n=try ZxcCityOpaqueKit.encode(encoder,kit:appearance.kit,source:.init(vertices:gpu.opaqueVertex,indices:gpu.opaqueIndex),
                                          bodyUniform:u,wheels:appearance.wheels)
-        }else{emitOpaque(encoder,plan:prepared.source.draw);n=prepared.source.draw.opaque.count}
+        }else{emitOpaque(encoder,plan:prepared.source.draw,finish:finish);n=prepared.source.draw.opaque.count}
         guard n==prepared.expectedOpaque else{throw CityVehicleDrawError.invalidResource}
         advancedPhase=1''')
         s=replace(s,'        return prepared.source.draw.opaque.count','        return n')
@@ -119,7 +135,7 @@ def qualify(x,out,sdk=False):
     src=replace(src,old,new)
     def compile_graph(files,flags,work):
         selected={n:patched/n for n in PINS}
-        selected.update({n:ASH/n for n in ['ZxcAccessoryMetal.swift','ZxcAccessoryKitStore.swift']})
+        selected.update({n:ASH/n for n in ['ZxcAccessoryMetal.swift','ZxcAccessoryKitStore.swift','ZxcAppearanceSelectionOwner.swift']})
         need(all(sum(p.name==n for p in files)==1 for n in selected),'ambiguous replacement')
         joined=[selected.get(p.name,p) for p in files]+[ASH/'city/ZxcCityOpaqueKit.swift',ASH/'city/ZxcX34KitFrame.swift']
         mains=[p for p in joined if any(line.startswith('@main') for line in p.read_text().splitlines())]
@@ -133,6 +149,12 @@ def qualify(x,out,sdk=False):
         finish=ASH/'finish/NativeVehicleFinish.swift'
         need(finish.is_file() and not finish.is_symlink(),'missing finish contract')
         joined.append(finish)
+        # Exact related production paths, no recursive globs/tests.
+        finishSession=[ASH/q for q in ["finish/session/NativeFinishFileStore.swift","finish/session/NativeFinishEditSession.swift","finish/ui/FinishHexEditor.swift","finish/ui/NativeFinishBoardController.swift"]]
+        if any(p.exists() for p in finishSession):
+            need(all(p.is_file() and not p.is_symlink() for p in finishSession),'partial finish session/UI')
+            joined+=finishSession
+        need(len(set(p.name for p in joined))==len(joined),'duplicate basename after finish integration')
         if not sdk:
             print('ASHLEY_X34_OWNER_GRAPH_PASS inputs='+str(len(joined))+' entry='+mains[0].name+' compiler=false runtime=false')
             return

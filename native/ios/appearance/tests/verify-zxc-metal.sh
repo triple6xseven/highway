@@ -23,7 +23,7 @@ case "$mode" in
 esac
 set -- "$tmp/NativeAssetCatalog.swift" "$resource" "$renderer/materials/ZxcMaterialMetal.swift" "$renderer/NativeRendererMath.swift" \
       "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" "$here/../ZxcBodyAssetBinding.swift" \
-      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/../ZxcAccessoryKitStore.swift" "$here/../ZxcBodyPresentation.swift" "$here/../ZxcAppearanceSelectionOwner.swift"
+      "$here/../ZxcAccessoryNativePack.swift" "$here/../ZxcAccessoryMetal.swift" "$here/../ZxcAccessoryKitStore.swift" "$here/../ZxcBodyPresentation.swift" "$here/../finish/NativeVehicleFinish.swift" "$here/../ZxcAppearanceSelectionOwner.swift"
 if [ "$mode" = --sdk ]; then
   # Ensure the complete offscreen harness compiles even if the hosted ARM
   # GPU is unavailable. A typecheck never counts as executing that harness.

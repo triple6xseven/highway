@@ -57,6 +57,9 @@ final class ZxcAccessoryKitStore {
     enum Failure:Error,Equatable {case incompatible, capacity, foreignKit}
     fileprivate final class Identity {}
     struct Prepared {
+        /// Diagnostic identity of a fully admitted geometry preparation.
+        /// It is not render authorization and never regenerated per frame.
+        let preparationID=UUID()
         let descriptor:NativeBodyAppearanceDescriptor
         let accessoryIDs:[String]
         let suppressFactoryWing:Bool

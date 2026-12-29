@@ -32,6 +32,23 @@ final class ZxcGaragePresentationBinding {
     /// A lease does not retain GPU resources: the real submitted command,
     /// independently, must retain its snapshot until terminal completion.
     func present(_ descriptor: NativeBodyAppearanceDescriptor) throws -> NativeGaragePresentationLease {
+        try present(descriptor,finish:nil)
+    }
+
+    /// Finish tab uses the exact currently installed body descriptor, never
+    /// a stale saved kit. The host excludes overlapping Body/Finish editors.
+    func presentFinish(_ vehicleID:Int,_ finish:NativeVehicleFinish)throws->NativeGaragePresentationLease {
+        guard vehicleID==31 else{throw Failure.wrongVehicle}
+        guard let snapshot=owner?.capture(),snapshot.prepared.descriptor.vehicleID==vehicleID else{throw Failure.unavailable}
+        return try present(snapshot.prepared.descriptor,finish:finish,expectedGeneration:snapshot.generation)
+    }
+
+    /// Restore both durable selections in one renderer generation at install.
+    func present(_ descriptor: NativeBodyAppearanceDescriptor,finish:NativeVehicleFinish?) throws -> NativeGaragePresentationLease {
+        try present(descriptor,finish:finish,expectedGeneration:nil)
+    }
+
+    private func present(_ descriptor: NativeBodyAppearanceDescriptor,finish:NativeVehicleFinish?,expectedGeneration:UInt64?) throws -> NativeGaragePresentationLease {
         guard descriptor.vehicleID == 31 else { throw Failure.wrongVehicle }
         guard isInstalledAndEditable(), let owner, let store else { throw Failure.unavailable }
         let pixels = projectedPixels()
@@ -44,11 +61,13 @@ final class ZxcGaragePresentationBinding {
             // even if the new catalog uses the same durable kit or SHA.
             throw Failure.foreignStore
         }
-        if snapshot.prepared.descriptor == descriptor {
+        guard expectedGeneration.map({$0==snapshot.generation}) ?? true else{throw Failure.superseded}
+        let effective=finish ?? snapshot.finish
+        if snapshot.prepared.descriptor == descriptor && snapshot.finish == effective {
             requestPresentation(snapshot.generation)
             return lease(snapshot.generation)
         }
-        let ticket = try owner.request(descriptor, store: store)
+        let ticket = try owner.request(descriptor, store: store, finish:effective)
         do {
             guard let prepared = try owner.prepare(ticket, projectedPixels: pixels),
                   isInstalledAndEditable(), owner.accepts(snapshot),

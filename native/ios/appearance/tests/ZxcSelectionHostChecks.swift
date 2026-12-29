@@ -102,6 +102,26 @@ final class ZxcAccessoryKitStore {
         try check(retained != nil && !live.accepts(oldSnapshot!) && live.accepts(newSnapshot),"old snapshot retention")
         oldSnapshot=nil
         try check(retained==nil,"old store not released by last snapshot")
+        let factory=try NativeVehicleFinish.stock(vehicleID:31)
+        let colorA=try factory.custom(0xa14aff).selectingRim(2),colorB=try factory.selectingPaint(3)
+        let colorOwner=try ZxcAppearanceSelectionOwner(store:first,initial:a,projectedPixels:512)
+        let beforeColor=first.prepareCount
+        let t1=try colorOwner.request(a,store:first,finish:colorA)
+        guard let p1=try colorOwner.prepare(t1,projectedPixels:512),let s1=try colorOwner.commit(p1)else{throw Failure(message:"color A")}
+        let t2=try colorOwner.request(a,store:first,finish:colorB)
+        guard let p2=try colorOwner.prepare(t2,projectedPixels:512),let s2=try colorOwner.commit(p2)else{throw Failure(message:"color B")}
+        let t3=try colorOwner.request(a,store:first,finish:colorA)
+        guard let p3=try colorOwner.prepare(t3,projectedPixels:512),let s3=try colorOwner.commit(p3)else{throw Failure(message:"color A again")}
+        try check(first.prepareCount==beforeColor && !colorOwner.accepts(s1) && !colorOwner.accepts(s2) && colorOwner.accepts(s3),"color-only prepared geometry or stale ABA")
+        let expectedColors=try colorA.preparedColors()
+        try check(s3.finish==colorA && s3.colors==expectedColors && s3.prepared.descriptor==a,"combined appearance")
+        let unsupported=try colorOwner.request(a,store:first,finish:colorA.togglingStripe())
+        do{_=try colorOwner.prepare(unsupported,projectedPixels:512);throw Failure(message:"stripe admitted")}catch NativeVehicleFinish.Failure.unsupportedStripe{}
+        try check(first.prepareCount==beforeColor && colorOwner.accepts(s3),"unsupported color changed mesh or current")
+        let changedBody=try colorOwner.request(b,store:first)
+        guard let bodyReady=try colorOwner.prepare(changedBody,projectedPixels:512),let body=try colorOwner.commit(bodyReady)else{throw Failure(message:"body after finish")}
+        try check(body.finish==colorA && body.colors==expectedColors && body.prepared.descriptor==b && first.prepareCount==beforeColor+1,"body reset finish")
+        print("NATIVE_ZXC_COLOR_OWNER_PASS colorOnlyPrepareCalls=0 staleColorABA=0 unsupportedStripe=1 bodyPreservedFinish=1 (host fixture, not Metal)")
         print("NATIVE_ZXC_SELECTION_HOST_PASS permutations=\(orders) accepted=\(accepted) stale=\(stale) failedPreserved=1 foreign=0 reentrant=0 oldSnapshotRetained=1 (not GPU execution)")
     }
 }

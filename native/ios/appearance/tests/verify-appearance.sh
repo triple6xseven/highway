@@ -13,5 +13,5 @@ swiftc -O -swift-version 5 -parse-as-library "$here/../BodyKitSelection.swift" "
 # The actual selection authority, linked to a test-only deterministic
 # store. Executable ordering/lifetime proof without pretending to have GPU.
 swiftc -O -swift-version 5 -parse-as-library "$here/../BodyKitSelection.swift" "$here/../BodyLookBook.swift" \
-    "$here/../ZxcAppearanceSelectionOwner.swift" "$here/ZxcSelectionHostChecks.swift" -o "$tmp/selection-checks"
+    "$here/../finish/NativeVehicleFinish.swift" "$here/../ZxcAppearanceSelectionOwner.swift" "$here/ZxcSelectionHostChecks.swift" -o "$tmp/selection-checks"
 "$tmp/selection-checks"

@@ -80,6 +80,27 @@ import Foundation
         catch ZxcGaragePresentationBinding.Failure.superseded {}
         try check(owner.capture()?.generation==prior,"lost scope changed committed selection")
         limit=Int.max
+        let color=try NativeVehicleFinish.stock(vehicleID:31).custom(0xa14aff).selectingRim(2)
+        let finishFile=NativeFinishFileStore(directory:root)
+        let finishSession=NativeFinishEditSession(store:finishFile,present:binder.presentFinish)
+        let countBeforeFinish=first.prepareCount
+        let originalFinish=try finishSession.open(vehicleID:31)
+        let coat=try finishSession.previewCustom(0xa14aff,using:originalFinish)
+        let finalFinish=try finishSession.previewRim(2,using:coat)
+        try check(first.prepareCount==countBeforeFinish && !finishSession.canApply(using:finalFinish),"finish upload or premature confirmation")
+        do{_=try finishSession.apply(using:finalFinish);throw Failure.assertion("unconfirmed finish saved")}catch NativeGarageEditError.previewNotConfirmed{}
+        try check(try finishFile.load(vehicleID:31).revision==0 && file.load(vehicleID:31).state.equipped==committed.equipped,"preview wrote a record")
+        displayed=requested
+        try check(try finishSession.apply(using:finalFinish)==color && finishFile.load(vehicleID:31).finish==color && owner.capture()?.prepared.descriptor==committed,"finish commit changed body or not durable")
+        let reopen=try finishSession.open(vehicleID:31)
+        let unsaved=try finishSession.previewReset(using:reopen)
+        try check(try finishSession.cancel(using:unsaved)==color && finishFile.load(vehicleID:31).finish==color,"finish cancel failed")
+        let colorLease=try binder.presentFinish(31,color)
+        let bodyAgain=try session.open(vehicleID:31)
+        let changedBody=try session.preview(slot:.rear,part:1,using:bodyAgain)
+        try check(!colorLease.isCurrent() && owner.capture()?.finish==color,"body edit reset finish or revived lease")
+        _=try session.cancel(using:changedBody)
+        try check(owner.capture()?.finish==color && owner.capture()?.prepared.descriptor==committed,"body cancel reset finish")
         let old=try binder.present(committed)
         let request=try owner.request(committed,store:alien)
         guard let prepared=try owner.prepare(request,projectedPixels:512),let revision=try owner.commit(prepared)else{throw Failure.assertion("fixture revision")}
@@ -92,6 +113,6 @@ import Foundation
         try check(accepted.isCurrent(),"current scope refusal")
         try owner.retire()
         try check(!accepted.isCurrent(),"retired UI lease still accepted")
-        print("NATIVE_ZXC_GARAGE_BINDING_PASS noOpUploads=0 previewWrites=0 unconfirmedWrites=0 staleApplyWrites=0 staleABA=0 failedPreparePreserved=1 sameManifestForeign=0 cancelRestored=1 scopeLossPreserved=1 retired=0 (host contract, not Metal)")
+        print("NATIVE_ZXC_GARAGE_BINDING_PASS noOpUploads=0 finishOnlyPrepares=0 bodyPreservedFinish=1 finishSaveCancel=1 previewWrites=0 unconfirmedWrites=0 staleApplyWrites=0 staleABA=0 failedPreparePreserved=1 sameManifestForeign=0 cancelRestored=1 scopeLossPreserved=1 retired=0 (host contract, not Metal)")
     }
 }
