@@ -1,0 +1,113 @@
+private struct WordRow:Decodable {
+  let rawBits:Words
+  struct Words:Decodable {
+    let azimuth,yawRate,mx,mz,station:String
+    let checkpoint:String?
+  }
+}
+private struct WordOracle:Decodable{
+  let traces:[WordTrace]
+  struct WordTrace:Decodable{let name:String,rows:[WordRow],initialBits:WordRow.Words}
+}
+@main private enum Checks {
+  @MainActor static func main(){
+    do {try replay()} catch {
+      FileHandle.standardError.write(Data(("X36_REPLAY_ERROR: "+String(describing:error)+"\n").utf8));exit(1)
+    }
+  }
+  @MainActor private static func replay()throws {
+    let a=CommandLine.arguments
+    try require(a.count==5,"physical archive/source oracle/traffic registry/NPC terrain")
+    let archive=try CityTileArchive.load(from:URL(fileURLWithPath:a[1]),scope:.qualifiedHeliosX36)
+    let bytes=try Data(contentsOf:URL(fileURLWithPath:a[2]))
+    let oracle=try JSONDecoder().decode(Oracle.self,from:bytes)
+    let raw=try JSONDecoder().decode(WordOracle.self,from:bytes)
+    let registry=try CityTrafficRegistry(data:Data(contentsOf:URL(fileURLWithPath:a[3])))
+    let terrain=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[4]))
+    try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree,"source identity")
+    let expectedIDs=[133,134,135,136,151,154,190]
+    try require(oracle.traces.map{$0.name}==expectedIDs.map{"helios"+String($0)}&&raw.traces.map{$0.name}==oracle.traces.map{$0.name},"route identity/order")
+    // Refuse an incomplete expansion before a single support owner opens.
+    for (name,start,ground,green,cap) in [
+      ("missing-ground",CitySessionStart.helios133,false,true,4),
+      ("old-start",.orbital,true,true,4),
+      ("partial-effects",.helios133,true,false,4),
+      ("resident-escape",.helios133,true,true,5)
+    ]{
+      do{
+        _=try CityVehicleSession(archive:archive,start:start,tiles:[133],capacity:cap,
+          referenceTrig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,
+          trafficPolicy:.qualifiedLocal(registry),greenStartPolicy:green ? .qualifiedLocalStock:.legacyOmitted,checkpointPolicy:.qualifiedLocalStock,
+          recoverPolicy:.qualifiedLocalStock,trafficGround:ground ? terrain:nil)
+        throw Fail("unsupported "+name+" admitted")
+      }catch CityTileError.unsupportedSource{}
+    }
+    var failures=0,passedTicks=0,complete=0
+    var firstDifference:String?
+    var e=ErrorCounts()
+    for (j,trace) in oracle.traces.enumerated(){
+      let id=expectedIDs[j],row=trace.initial.pose.body
+      try require(try CityTileGrid.owner(row.x,row.z)==id,"fixed start owner mismatch")
+      // These actual routes stay in one tile: don't claim predictive
+      // streaming or initialize physical values from source expected state.
+      let tiles=[id]
+      let owner:CityVehicleSession
+      do{
+        owner=try CityVehicleSession(archive:archive,start:trace.start,tiles:tiles,capacity:4,
+          referenceTrig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,
+          trafficPolicy:.qualifiedLocal(registry),greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,
+          recoverPolicy:.qualifiedLocalStock,trafficGround:terrain)
+      }catch{
+        print("X36_REPLAY_INITIAL_REFUSAL \(trace.name) \(error)");failures+=1;continue
+      }
+      let lease=owner.lease,identity=ObjectIdentifier(owner)
+      do {
+        try e.compare(owner.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+      }catch{
+        print("X36_REPLAY_INITIAL_MISMATCH \(trace.name) \(error)");failures+=1
+        _=try owner.retire(lease:lease);continue
+      }
+      var committed=0,firstAngularPrinted=false
+      func word(_ v:Double)->String{String(format:"%016llx",v.bitPattern)}
+      for (i,row) in trace.rows.enumerated(){
+        let before=owner.snapshot,wheel=try owner.wheelHistory(lease:lease)
+        let actual:CitySessionSnapshot
+        do{actual=try owner.step(row.command,lease:lease)}
+        catch{
+          try require(owner.snapshot==before && owner.tileIDs==tiles && owner.wheelHistory(lease:lease)==wheel,"failed tick changed owner")
+          print("X36_REPLAY_REFUSAL \(trace.name) tick=\(i+1) \(error)")
+          failures+=1;break
+        }
+        let wantedWords=raw.traces[j].rows[i].rawBits
+        let actualWords=[word(actual.pose.body.azimuth),word(actual.pose.yawRate),word(actual.pose.body.mx),word(actual.pose.body.mz),word(actual.pose.s)]
+        let sourceWords=[wantedWords.azimuth,wantedWords.yawRate,wantedWords.mx,wantedWords.mz,wantedWords.station]
+        if !firstAngularPrinted && actualWords != sourceWords {
+          firstAngularPrinted=true
+          print("X36_RAW_WORD_FIRST \(trace.name)/\(i+1) azimuth/yawRate/mx/mz/s native=\(actualWords) js=\(sourceWords)")
+        }
+        do{
+          try e.compare(actual,row.expected,trace.name+"/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        }catch{
+          print("X36_REPLAY_MISMATCH \(trace.name) tick=\(i+1) \(error)")
+          if let n=actual.checkpointHistory?.point,let expected=row.expected.checkpointHistory?.point,let source=wantedWords.checkpoint{
+            let d=word(expected.azimuth),got=word(n.azimuth)
+            firstDifference="\(trace.name)/\(i+1) native=\(got) json=\(d) js=\(source)"
+            print("X36_CHECKPOINT_WORD \(firstDifference!)")
+          }
+          failures+=1;break
+        }
+        try require(owner.lease==lease && ObjectIdentifier(owner)==identity && owner.tileIDs==tiles && owner.residentHeightBytes==CityTileGrid.tileBytes,"owner replaced")
+        committed+=1
+      }
+      passedTicks+=committed
+      if committed==trace.rows.count{complete+=1; print("X36_REPLAY_ROUTE_PASS \(trace.name) ticks=\(committed)")}
+      else{print("X36_REPLAY_MATCHED_PREFIX \(trace.name) ticks=\(committed)")}
+      _=try owner.retire(lease:lease)
+    }
+    print("X36_REPLAY_SUMMARY complete=\(complete)/\(oracle.traces.count) matched=\(passedTicks) failures=\(failures) numeric=\(e.comparisons) exact=\(e.exact) maxErrors=\(e.pose),\(e.ground),\(e.controls),\(e.tyres),\(e.forces),\(e.wall),\(e.traffic) trafficWords=\(e.trafficStateWords)")
+    // Do not relax the existing strict checkpoint comparison. This audit
+    // returns failure by default; its caller may verify the exact known
+    // counterexample as a regression on the disposable candidate.
+    try require(failures==0 && complete==7 && passedTicks==1680,"full session source replay not qualified")
+  }
+}
