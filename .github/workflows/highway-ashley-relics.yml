@@ -1,0 +1,38 @@
+name: Ashley native original ReflexCore discovery
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/exploration/**'
+      - '.github/workflows/highway-ashley-relics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: bash native/ios/solo/exploration/verify.sh --host "$RUNNER_TEMP/relic-asset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-original-reflexcore-badge
+          path: ${{ runner.temp }}/relic-asset
+          if-no-files-found: error
+  apple-sdk:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: bash native/ios/solo/exploration/verify.sh --apple
