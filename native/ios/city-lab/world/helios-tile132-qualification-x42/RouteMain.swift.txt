@@ -1,0 +1,88 @@
+private struct RouteQuery:Decodable {
+    struct Point:Decodable{let x,z:Double,owner:Int}
+    struct Row:Decodable{let tick:Int,before,after:Point}
+    let pin,tree:String,queryRows:[Row]
+}
+@main private enum X42OuterRoute{
+    @MainActor static func main(){
+        do{try run()}catch{
+            FileHandle.standardError.write(Data(("X42_OUTER_ROUTE_FAIL: "+String(describing:error)+"\n").utf8));exit(1)
+        }
+    }
+    @MainActor static func run()throws{
+        let a=CommandLine.arguments
+        try require(a.count==7,"physical archive/source route/traffic registry/NPC terrain/query witness/old archive")
+        func bytes(_ p:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:p))}
+        let archive=try CityTileArchive(data:bytes(a[1]),scope:.qualifiedHelios132X42)
+        let oracleBytes=try bytes(a[2]),queryBytes=try bytes(a[5]),registryBytes=try bytes(a[3])
+        try require(CityArchiveDigest.hex(oracleBytes)=="afe203ea88c65e995e4fe838982840cf24403e0cc8cb1eceb65bfaf5ae89e613" &&
+                    CityArchiveDigest.hex(queryBytes)=="fe42c5c08788bb32fb446241b00ed97f98b1869f3f366f0939ff745b6b5034c6" &&
+                    CityArchiveDigest.hex(registryBytes)=="913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5","sealed original route/registry")
+        let tape=try JSONDecoder().decode(Oracle.self,from:oracleBytes),q=try JSONDecoder().decode(RouteQuery.self,from:queryBytes)
+        try require(tape.sourceRevision==CityTileGrid.sourceRevision&&tape.sourceTree==CityTileGrid.sourceTree&&q.pin==tape.sourceRevision&&q.tree==tape.sourceTree,"source identity")
+        try require(tape.traces.count==1&&tape.traces[0].name=="helios133"&&tape.traces[0].rows.count==600&&q.queryRows.count==600,"actual source route")
+        let trace=tape.traces[0],registry=try CityTrafficRegistry(data:registryBytes),npc=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[4]))
+        let scope=try CityHeliosAdmission.Scope(sealedIDs:archive.tileIDs)
+        // Entire actual source path has a legitimate 9m footprint inside
+        // the newly authenticated physical pair. No alternate terrain or
+        // speculative pose is passed to the actual live session.
+        for r in q.queryRows{
+            for p in [r.before,r.after]{
+                for dx in [-9.0,9.0]{for dz in [-9.0,9.0]{
+                    try require(try [132,133].contains(CityTileGrid.owner(p.x+dx,p.z+dz)),"source route exceeds newly qualified footprint")
+                }}
+            }
+        }
+        let oldArchive=try CityTileArchive(data:bytes(a[6]),scope:.qualifiedHeliosX36)
+        let oldOwner=try CityVehicleSession(archive:oldArchive,start:.helios133,tiles:[133],capacity:4,referenceTrig:.node24LinuxX64,
+            wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),
+            greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:npc)
+        let oldLease=oldOwner.lease,oldPlanner=try CityHeliosSessionAdmission(session:oldOwner,archive:oldArchive,run:42)
+        let oldStart=oldOwner.snapshot,oldWheels=try oldOwner.wheelHistory(lease:oldLease)
+        do{_=try oldPlanner.admit(request:42,liveRun:42,lease:oldLease);throw Fail("old 13-tile physical scope incorrectly admitted owner 133 edge")}
+        catch CityHeliosAdmissionError.unsupportedFootprint{}
+        try require(oldOwner.snapshot==oldStart&&oldOwner.tileIDs==[133]&&oldOwner.wheelHistory(lease:oldLease)==oldWheels,"old actual owner refusal partial effect")
+        _=try oldOwner.retire(lease:oldLease)
+        let session=try CityVehicleSession(archive:archive,start:.helios133,tiles:[133],capacity:4,referenceTrig:.node24LinuxX64,
+            wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),
+            greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:npc)
+        let lease=session.lease,identity=ObjectIdentifier(session),planner=try CityHeliosSessionAdmission(session:session,archive:archive,run:42)
+        let initial=session.snapshot,patch=try session.wheelHistory(lease:lease)
+        let warm=try planner.admit(request:42,liveRun:42,lease:lease)
+        try require(warm.tileIDs==[132,133]&&session.snapshot==initial&&session.wheelHistory(lease:lease)==patch,"real prefetch must preserve source state")
+        do{_=try CityHeliosAdmission.wanted(x:-359,z:-180,current:[132,133],scope:scope);throw Fail("next outer owner131 was clipped")}
+        catch CityHeliosAdmissionError.unsupportedFootprint{}
+        let before=session.snapshot
+        do{_=try session.admit([131,132],lease:lease);throw Fail("foreign owner beyond exact scope admitted")}
+        catch CityTileError.invalidWindow{}
+        let same=try session.admit([132,133],lease:lease)!
+        try require(same.revision==warm.revision&&session.snapshot==before,"foreign owner refusal changed committed cache")
+        var e=ErrorCounts(),seen=Set<Int>(),crossings=0,previous=133
+        try e.compare(session.snapshot,trace.initial,"outer/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        for (i,row) in trace.rows.enumerated(){
+            let old=session.snapshot,oldPatch=try session.wheelHistory(lease:lease),ids=session.tileIDs
+            do{
+                let window=try planner.admit(request:42,liveRun:42,lease:lease)
+                try require(window.tileIDs==[132,133]&&window.residentHeightBytes==2*CityTileGrid.tileBytes,"resident window changed or widened")
+                let actual=try session.step(row.command,lease:lease)
+                try e.compare(actual,row.expected,"outer/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                for dx in [-9.0,9.0]{for dz in [-9.0,9.0]{
+                    try require(try window.tileIDs.contains(CityTileGrid.owner(actual.pose.body.x+dx,actual.pose.body.z+dz)),"actual committed pose footprint escaped resident physical pair")
+                }}
+                let id=try CityTileGrid.owner(actual.pose.body.x,actual.pose.body.z);seen.insert(id)
+                if id != previous{crossings+=1;try require(i+1==166,"original owner crossing");previous=id}
+                try require(session.lease==lease&&ObjectIdentifier(session)==identity&&session.tileIDs==ids,"actual owner replaced")
+                if i+1==404{try require(actual.streetHistory.total==1&&actual.streetHistory.audio?.id==2249,"actual foreign stone knock")}
+            }catch{
+                if session.snapshot==old{try require(session.wheelHistory(lease:lease)==oldPatch&&session.tileIDs==ids,"failed tick partial effect")}
+                print("X42_OUTER_ROUTE_BLOCKED tick=\(i+1) \(error)")
+                throw error
+            }
+        }
+        try require(seen==Set([132,133])&&crossings==1&&session.snapshot.ticks==600&&session.snapshot.streetHistory.total==1&&session.snapshot.trafficHistory?.destroyed==2,"full actual foreign corridor and effects")
+        _=try session.retire(lease:lease)
+        print("X42_OUTER_ROUTE_PASS 600/600 actual original complete ticks, 1 crossing at 166, actual stone2249@404, 2 traffic strikes; bounded physical pair")
+        print("X42_OUTER_ROUTE_NEXT_REFUSAL old scope refused actual owner133 start; new scope owner131 unavailable; no radius change/NPC-only player read")
+        print("X42_OUTER_ROUTE_FIELDS exact=\(e.exact)/\(e.comparisons) poseMax=\(e.pose) groundMax=\(e.ground) controlsMax=\(e.controls) tyresMax=\(e.tyres) forcesMax=\(e.forces) wallMax=\(e.wall) trafficMax=\(e.traffic) trafficStateWords=\(e.trafficStateWords) trafficExact=\(e.trafficExact)/\(e.trafficNumbers)")
+    }
+}

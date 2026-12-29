@@ -3,7 +3,7 @@
 Source: original stock City `9c9b6057e748332cb172de3b7a96a4158debb9c6`,
 `src` tree `b6ee798ba74c022ec92094864d083bbe56fb7cd1`. Baseline native graph:
 `374ff5795a0d04923d187716cd58708c8c1cbd8e`. This is an additive host
-qualification slice, **not an app activation, full route, GPU or iPhone test**.
+qualification slice, **not an app activation, GPU or iPhone test**.
 
 X41 deliberately refused owner 133 near its western edge: actual physical
 owner 132 was missing. This slice extracts actual source owner 132, not an
@@ -48,10 +48,42 @@ SHA256:
 - wall source oracle: 4103d7fe2b14feb804a93452909f729d8068542dbffa3cbaf6952a4990714736
 - street source oracle: 5d0d9bdc52286c3106b4272a99c372b215ab86309bf4a1d64ea4cfd3f552cbf0
 - generated loader: 1de6d0291a759f251843001aa865eaedfc1da42a868841da65cefa6078a78ea1
-- generated wall response: 0b9d7dc0d4fe865c454bffd2bca348484b53b17234d15efe5ffe15a0f5272a
+- generated wall response: 0b9d7dc0d4fe865c454bffd2bca348484b53b17234d15efe5ceffe15a0f5272a
 
-The production physical admission has NOT been changed. A follow-up must
-bind the exact new scope to the actual session/physical cache and prove a
-full original route before any previously refused owner-133 traversal can
-be admitted. Maintain the existing four-resident budget and +/-9m footprint;
-do not change product activation or consume NPC-only terrain as player.
+## Actual 600-tick outer-route host proof
+
+Run `SWIFTC=/path/to/swiftc bash native/ios/city-lab/world/helios-tile132-qualification-x42/verify-route.sh`.
+Re-use the X41 exact original source tape (SHA256
+afe203ea88c65e995e4fe838982840cf24403e0cc8cb1eceb65bfaf5ae89e613),
+its original query witness (SHA256
+fe42c5c08788bb32fb446241b00ed97f98b1869f3f366f0939ff745b6b5034c6)
+and actual stock traffic registry (SHA256
+913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5).
+The disposable scope overlay binds the new sealed archive and permits only
+the named original 133 start; all existing X36 full-effects gates remain
+mandatory. Original unsupported Recover selection remains refused.
+
+RED: the real original 13-tile owner and planner refuse the outer 133
+start with unchanged snapshot, wheel history and [133] residency.
+GREEN: new authenticated 132+133 prefetch, same owner/lease, maximum two
+resident tiles and 600/600 actual original committed native steps. Exact
+original 133→132 centre crossing at tick 166, actual stone 2249 hit at tick
+404, 2 traffic strikes at ticks 117 and 224. All source before/after ±9 m
+corner owners and actual committed-pose ±9 m corner owners stay within
+the real resident pair. No alternate terrain or speculative pose is passed
+to the session. Typed traffic-only terrain remains restricted to NPCs.
+The previous comparator is reused without tolerance changes:
+63,508/64,059 exact numeric values; peak pose and tyre errors
+2.7755575615628914e-17, ground/control/force/wall/traffic maxima zero;
+384,039 exact traffic state words, 2,770/2,770 exact traffic numbers.
+Discrete pose, patch memory, street/traffic history, GreenStart,
+checkpoint history and recovery warp identities also match. These
+600 ticks contain no marble wall impulse; that is separately checked
+by the component tests above.
+
+NEGATIVE: at x=-359,z=-180 the unchanged 9 m footprint requires absent
+owner131 and planning refuses; the real session also refuses [131,132]
+and leaves its previous revision/snapshot intact. This is not a full-city
+travel proof. The production physical admission and app activation have
+NOT changed; no new runtime selection or release is enabled. Keep the
+actual four-resident capacity and exact source-/scope-gated admission.
