@@ -1,0 +1,38 @@
+// Generated from the original garage/bench/collection/Classic rows. Do not edit by hand.
+extension GarageCatalogSourceRow {
+    static let original: [Self] = [
+        .init(id: 0, name: "Veloce", title: "Veloce", familyID: 0, secondsTo100: 3.59, peakKmh: 320, stopMetres: 36.6, classicTopKmh: 238, classicPowerPercent: 100, classicGrip: 26, classicSlideDegrees: 25),
+        .init(id: 1, name: "Kaido", title: "Kaido", familyID: 1, secondsTo100: 4.49, peakKmh: 268, stopMetres: 38.6, classicTopKmh: 230, classicPowerPercent: 104, classicGrip: 29, classicSlideDegrees: 22),
+        .init(id: 2, name: "Riot", title: "Riot", familyID: 2, secondsTo100: 5.11, peakKmh: 269, stopMetres: 40.2, classicTopKmh: 248, classicPowerPercent: 114, classicGrip: 23, classicSlideDegrees: 30),
+        .init(id: 3, name: "Orbit", title: "Orbit", familyID: 3, secondsTo100: 3.53, peakKmh: 301, stopMetres: 37.8, classicTopKmh: 220, classicPowerPercent: 123, classicGrip: 32, classicSlideDegrees: 17),
+        .init(id: 4, name: "Vesper", title: "Vesper", familyID: 4, secondsTo100: 3.49, peakKmh: 284, stopMetres: 33.8, classicTopKmh: 252, classicPowerPercent: 108, classicGrip: 21, classicSlideDegrees: 37),
+        .init(id: 5, name: "Aurelia", title: "Aurelia", familyID: 5, secondsTo100: 4.37, peakKmh: 296, stopMetres: 36.6, classicTopKmh: 248, classicPowerPercent: 115, classicGrip: 25, classicSlideDegrees: 29),
+        .init(id: 6, name: "Ione", title: "Ione", familyID: 6, secondsTo100: 3.22, peakKmh: 322, stopMetres: 34.8, classicTopKmh: 256, classicPowerPercent: 121, classicGrip: 31, classicSlideDegrees: 21),
+        .init(id: 7, name: "Solstice", title: "Solstice", familyID: 4, secondsTo100: 3.76, peakKmh: 277, stopMetres: 35.4, classicTopKmh: 252, classicPowerPercent: 113, classicGrip: 28, classicSlideDegrees: 37),
+        .init(id: 8, name: "Mistral", title: "Mistral", familyID: 3, secondsTo100: 3.72, peakKmh: 268, stopMetres: 37, classicTopKmh: 220, classicPowerPercent: 108, classicGrip: 26, classicSlideDegrees: 17),
+        .init(id: 9, name: "Nocturne", title: "Nocturne", familyID: 2, secondsTo100: 4.84, peakKmh: 308, stopMetres: 37.5, classicTopKmh: 248, classicPowerPercent: 114, classicGrip: 26, classicSlideDegrees: 30),
+        .init(id: 10, name: "Xiphos", title: "Xiphos", familyID: 0, secondsTo100: 3.41, peakKmh: 306, stopMetres: 34.1, classicTopKmh: 238, classicPowerPercent: 115, classicGrip: 29, classicSlideDegrees: 25),
+        .init(id: 11, name: "Sable", title: "Sable", familyID: 3, secondsTo100: 3.57, peakKmh: 293, stopMetres: 36.7, classicTopKmh: 220, classicPowerPercent: 108, classicGrip: 26, classicSlideDegrees: 17),
+        .init(id: 12, name: "Koi", title: "Koi", familyID: 1, secondsTo100: 4.8, peakKmh: 246, stopMetres: 38.3, classicTopKmh: 230, classicPowerPercent: 111, classicGrip: 25, classicSlideDegrees: 22),
+        .init(id: 13, name: "Caldera", title: "Caldera", familyID: 2, secondsTo100: 4.83, peakKmh: 288, stopMetres: 38.9, classicTopKmh: 248, classicPowerPercent: 112, classicGrip: 25, classicSlideDegrees: 30),
+        .init(id: 14, name: "Alcyon", title: "Alcyon", familyID: 3, secondsTo100: 3.43, peakKmh: 280, stopMetres: 35.9, classicTopKmh: 220, classicPowerPercent: 109, classicGrip: 27, classicSlideDegrees: 17),
+        .init(id: 15, name: "Cassette", title: "Cassette", familyID: 1, secondsTo100: 4.45, peakKmh: 271, stopMetres: 37.6, classicTopKmh: 230, classicPowerPercent: 112, classicGrip: 26, classicSlideDegrees: 22),
+        .init(id: 16, name: "Seraph", title: "Seraph", familyID: 4, secondsTo100: 3.5, peakKmh: 291, stopMetres: 34.1, classicTopKmh: 252, classicPowerPercent: 114, classicGrip: 29, classicSlideDegrees: 37),
+        .init(id: 17, name: "Vela", title: "Vela", familyID: 4, secondsTo100: 3.87, peakKmh: 271, stopMetres: 36.5, classicTopKmh: 252, classicPowerPercent: 112, classicGrip: 27, classicSlideDegrees: 37),
+        .init(id: 18, name: "Kestrel", title: "Kestrel", familyID: 3, secondsTo100: 3.62, peakKmh: 265, stopMetres: 36.3, classicTopKmh: 220, classicPowerPercent: 109, classicGrip: 27, classicSlideDegrees: 17),
+        .init(id: 19, name: "Carmine", title: "Carmine", familyID: 2, secondsTo100: 5.03, peakKmh: 289, stopMetres: 38.2, classicTopKmh: 248, classicPowerPercent: 113, classicGrip: 25, classicSlideDegrees: 30),
+        .init(id: 20, name: "Parallax", title: "Parallax", familyID: 0, secondsTo100: 3.45, peakKmh: 291, stopMetres: 34.7, classicTopKmh: 238, classicPowerPercent: 114, classicGrip: 28, classicSlideDegrees: 25),
+        .init(id: 21, name: "Mist", title: "Mist", familyID: 3, secondsTo100: 3.63, peakKmh: 301, stopMetres: 36.3, classicTopKmh: 220, classicPowerPercent: 108, classicGrip: 27, classicSlideDegrees: 17),
+        .init(id: 22, name: "Tsubaki", title: "Tsubaki", familyID: 1, secondsTo100: 5.01, peakKmh: 255, stopMetres: 39.2, classicTopKmh: 230, classicPowerPercent: 112, classicGrip: 25, classicSlideDegrees: 22),
+        .init(id: 23, name: "Dune", title: "Dune", familyID: 2, secondsTo100: 4.88, peakKmh: 270, stopMetres: 39, classicTopKmh: 248, classicPowerPercent: 112, classicGrip: 25, classicSlideDegrees: 30),
+        .init(id: 24, name: "Nacre", title: "Nacre", familyID: 3, secondsTo100: 3.48, peakKmh: 276, stopMetres: 36.9, classicTopKmh: 220, classicPowerPercent: 109, classicGrip: 26, classicSlideDegrees: 17),
+        .init(id: 25, name: "Prism", title: "Prism", familyID: 1, secondsTo100: 4.89, peakKmh: 250, stopMetres: 37.8, classicTopKmh: 230, classicPowerPercent: 111, classicGrip: 26, classicSlideDegrees: 22),
+        .init(id: 26, name: "Requiem", title: "Requiem", familyID: 4, secondsTo100: 3.66, peakKmh: 279, stopMetres: 35, classicTopKmh: 252, classicPowerPercent: 114, classicGrip: 28, classicSlideDegrees: 37),
+        .init(id: 27, name: "Sundial", title: "Sundial", familyID: 2, secondsTo100: 4.2, peakKmh: 275, stopMetres: 36.5, classicTopKmh: 248, classicPowerPercent: 115, classicGrip: 27, classicSlideDegrees: 30),
+        .init(id: 28, name: "Bingo", title: "Bingo", familyID: 1, secondsTo100: 3.83, peakKmh: 298, stopMetres: 36.3, classicTopKmh: 230, classicPowerPercent: 114, classicGrip: 26, classicSlideDegrees: 22),
+        .init(id: 29, name: "Nightclaw", title: "Nightclaw", familyID: 2, secondsTo100: 4.74, peakKmh: 310, stopMetres: 37.4, classicTopKmh: 248, classicPowerPercent: 116, classicGrip: 26, classicSlideDegrees: 30),
+        .init(id: 30, name: "Emberjack", title: "Emberjack", familyID: 2, secondsTo100: 4.16, peakKmh: 228, stopMetres: 39, classicTopKmh: 248, classicPowerPercent: 121, classicGrip: 25, classicSlideDegrees: 30),
+        .init(id: 31, name: "ZXC mobile", title: "ZXC mobile", familyID: 2, secondsTo100: 1.99, peakKmh: 318, stopMetres: 36.8, classicTopKmh: 248, classicPowerPercent: 122, classicGrip: 27, classicSlideDegrees: 30),
+        .init(id: 32, name: "RAMANCHIK", title: "TAXI RAMANCHIK", familyID: 1, secondsTo100: 6.91, peakKmh: 239, stopMetres: 40.5, classicTopKmh: 230, classicPowerPercent: 98, classicGrip: 24, classicSlideDegrees: 22)
+    ]
+}

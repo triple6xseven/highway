@@ -1,0 +1,94 @@
+name: Ashley native garage expansion and X44 graph
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/catalog/**'
+      - 'native/ios/appearance/nitro/**'
+      - 'native/ios/appearance/tuning/shelf/**'
+      - 'native/ios/appearance/vinyl/**'
+      - 'native/ios/appearance/integration/extensions/**'
+      - 'native/ios/appearance/integration/x39/**'
+      - '.github/workflows/highway-ashley-garage-wave.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-garage-wave-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  nitro-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Real original GLES ornaments
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          if ! ldconfig -p | grep 'libEGL.so.1' || ! ldconfig -p | grep 'libGLESv2.so.2' || ! ls /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
+          fi
+          bash native/ios/appearance/nitro/verify.sh --source-gles
+  apple-garage:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Genuine iPhoneOS SDK and Metal tools
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Catalog, saved Workshop shelf, exclusive route ownership
+        run: |
+          A=native/ios/appearance
+          bash "$A/catalog/tests/verify-catalog.sh"
+          bash "$A/tuning/shelf/tests/verify.sh"
+          bash "$A/tuning/shelf/tests/verify.sh" --ios-sdk
+          bash "$A/integration/extensions/verify-routes.sh"
+      - name: Original Nitro look and actual Apple GPU ornament comparison
+        run: |
+          bash native/ios/appearance/nitro/verify.sh --host
+          bash native/ios/appearance/nitro/verify.sh --apple
+      - name: Original Vinyl source, UIKit, CoreGraphics and actual Metal projection
+        run: bash native/ios/appearance/vinyl/verify.sh --apple
+      - name: Exact X44 single product, mechanical future-drive admission and complete UIKit graph
+        run: |
+          owner="$RUNNER_TEMP/agent-x44"
+          graph="$RUNNER_TEMP/x44-combined"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          Q=native/ios/appearance/integration/x39
+          PYTHONDONTWRITEBYTECODE=1 python3 -B "$Q/prepare-combined.py" "$owner" "$graph"
+          python3 -B "$Q/verify-negative.py" "$owner" "$graph"
+          bash "$Q/verify-mechanical.sh" "$owner"
+          bash "$Q/verify-mechanical.sh" "$owner" --apple-sdk
+          python3 -B "$Q/verify-wave.py" "$owner" "$graph" --sources "$Q/wave-sources.json" --apple-sdk --report "$RUNNER_TEMP/wave.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-x44-garage-wave-receipt
+          path: ${{ runner.temp }}/wave.json
+          if-no-files-found: error

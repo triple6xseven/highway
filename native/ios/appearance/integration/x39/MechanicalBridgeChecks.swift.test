@@ -1,0 +1,80 @@
+import Foundation
+
+struct BridgeTestFailure: Error { let message: String; init(_ s: String) { message = s } }
+
+@main struct MechanicalBridgeChecks {
+    @MainActor static func main() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("X44-Workshop-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = NativeGarageTuningFileStore(directory: root)
+        let fresh = NativeGarageTuningFileStore(directory: root)
+        func check(_ ok: @autoclosure () throws -> Bool, _ why: String) throws {
+            if try !ok() { throw BridgeTestFailure(why) }
+        }
+        func expect<E: Error & Equatable>(_ wanted: E, _ work: () throws -> Void) throws {
+            do { try work() } catch let e as E {
+                try check(e == wanted, "wrong error: \(e)"); return
+            }
+            throw BridgeTestFailure("missing refusal: \(wanted)")
+        }
+        func save(_ selection: TuningSelection) throws -> NativeGarageSetupHandoff {
+            _ = try fresh.save(selection, replacing: fresh.load(vehicleID: 31))
+            return try .saved(vehicleID: 31, store: store)
+        }
+        func qualify(_ item: NativeGarageSetupHandoff) throws -> CityMechanicalQualifiedX44 {
+            let b = try NativeGarageMechanicalBridgeX44.prepare(selected: item, store: fresh)
+            try check(b.request.vehicleID == 31 && b.request.revision == item.record.revision &&
+                      b.request.selection == item.record.selection && b.request.calculated == item.calculated,
+                      "projection did not use authoritative record")
+            try check(item.status() == .savedForQualification, "admission reported installation")
+            return b
+        }
+        let initial = try NativeGarageSetupHandoff.saved(vehicleID: 31, store: store)
+        try check(initial.record.revision == 0, "missing record should be revision zero")
+        let stock = try qualify(initial)
+        try check(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty, "readonly qualification wrote a file")
+        var accepted = 1, refusals = 0, projections = [stock.projection]
+        for preset: TuningPreset in [.drift,.grip,.highway,.street] {
+            let handoff = try save(TuningSelection(preset:preset))
+            let q = try qualify(handoff); accepted += 1
+            if preset == .street { try check(q.projection == stock.projection, "stock after edits mismatch") }
+            else {
+                try check(!projections.contains(q.projection), "different named setup produced duplicate projection")
+                projections.append(q.projection)
+            }
+        }
+        try expect(NativeGarageMechanicalBridgeX44.Refusal.staleRecord) { _ = try qualify(initial) }; refusals += 1
+        let a = try save(TuningSelection(preset: .grip))
+        _ = try save(TuningSelection(preset: .highway))
+        let a2 = try save(TuningSelection(preset: .grip))
+        try check(a.record.selection == a2.record.selection && a.record.revision != a2.record.revision,"ABA fixture")
+        try expect(NativeGarageMechanicalBridgeX44.Refusal.staleRecord) { _ = try qualify(a) }; refusals += 1
+        _ = try qualify(a2); accepted += 1
+        let zero = try TuningSelection()
+        let invalid: [(TuningSelection, CityMechanicalErrorX44)] = [
+            (try .init(preset:.zxcRaw),.rawBranch),
+            (try .init(preset:.custom,custom:TuningOffsets.named(.street)),.custom),
+            (try .init(parts:.init(engine:.one)),.workshop),
+            (try .init(advanced:TuningAdvanced(gear1:1)),.workshop)
+        ]
+        for (selection,reason) in invalid {
+            let h = try save(selection)
+            try expect(reason) { _ = try qualify(h) }; refusals += 1
+            try check(try store.load(vehicleID:31) == h.record, "refusal mutated store")
+        }
+        for id in 0..<33 where id != 31 {
+            let h = try NativeGarageSetupHandoff.saved(vehicleID:id,store:store)
+            try expect(CityMechanicalErrorX44.vehicle) {
+                _ = try NativeGarageMechanicalBridgeX44.prepare(selected:h,store:fresh)
+            }; refusals += 1
+        }
+        let beforeCorrupt = try save(zero)
+        let file = root.appendingPathComponent("Highway.MechanicalGarage.v1/tune-31.hgt")
+        var damaged = try Data(contentsOf:file); damaged[damaged.count - 1] ^= 0x80
+        try damaged.write(to:file)
+        try expect(NativeGarageTuningError.invalidRecord) { _ = try qualify(beforeCorrupt) }; refusals += 1
+        try check(try Data(contentsOf:file) == damaged,"invalid bytes repaired implicitly")
+        print("ASHLEY_X44_MECHANICAL_BRIDGE_PASS admissions=\(accepted) distinctKernelProjections=\(projections.count) refusals=\(refusals) wordsPerProjection=\(stock.projection.count) savedRecords=true liveInstalls=0")
+    }
+}
