@@ -8,9 +8,9 @@ files=("$here/../finish/NativeVehicleFinish.swift" "$here/NativeNitroLook.swift"
 node "$here/tests/source-oracle.mjs" "$tmp/source.json" "$tmp/fragment.glsl"
 case "$mode" in
 --host)
-    opts=()
+    opts=(-swift-version 5)
     if [[ $(uname -s) == Linux ]]; then opts+=(-use-ld=lld); fi
-    "${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" "${files[@]}" "$here/tests/NitroChecks.swift" -o "$tmp/checks"
+    "${SWIFTC:-swiftc}" -module-cache-path "$tmp/cache" "${opts[@]}" "${files[@]}" "$here/tests/NitroChecks.swift" -o "$tmp/checks"
     "$tmp/checks" "$tmp/source.json"
     ;;
 --source-gles)

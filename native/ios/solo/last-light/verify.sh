@@ -5,16 +5,16 @@ trap 'rm -rf "$tmp"' EXIT
 node "$here/tests/oracle.mjs" "$tmp"
 cmp "$here/NativeLightNodes.generated.swift" "$tmp/NativeLightNodes.generated.swift"
 files=("$here/NativeLightNodes.generated.swift" "$here/NativeLightCourse.swift")
-opts=();if [[ $(uname -s) == Linux ]];then opts+=(-use-ld=lld);fi
-"${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightCourseChecks.swift" -o "$tmp/checks"
+opts=(-swift-version 5);if [[ $(uname -s) == Linux ]];then opts+=(-use-ld=lld);fi
+"${SWIFTC:-swiftc}" -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightCourseChecks.swift" -o "$tmp/checks"
 "$tmp/checks" "$tmp/oracle.json"
 node "$here/tests/heat-oracle.mjs" "$tmp"
 files+=("$here/NativeLightHeat.swift")
-"${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightHeatChecks.swift" -o "$tmp/heat"
+"${SWIFTC:-swiftc}" -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightHeatChecks.swift" -o "$tmp/heat"
 "$tmp/heat" "$tmp/heat.json"
 node "$here/tests/round-oracle.mjs" "$tmp"
 files+=("$here/NativeLightRound.swift" "$here/NativeLightCue.swift")
-"${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightRoundChecks.swift" -o "$tmp/round"
+"${SWIFTC:-swiftc}" -module-cache-path "$tmp/cache" "${opts[@]}" -O "${files[@]}" "$here/tests/LightRoundChecks.swift" -o "$tmp/round"
 "$tmp/round" "$tmp/round.json"
 if [[ ${1:-} == --apple ]];then
   sdk=$(xcrun --sdk iphoneos --show-sdk-path)

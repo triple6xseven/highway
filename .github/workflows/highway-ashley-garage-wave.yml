@@ -5,6 +5,8 @@ on:
     paths:
       - 'native/ios/appearance/catalog/**'
       - 'native/ios/appearance/nitro/**'
+      - '!native/ios/appearance/nitro/tests/NitroMetalChecks.swift'
+      - '!native/ios/appearance/nitro/verify.sh'
       - 'native/ios/appearance/tuning/shelf/**'
       - 'native/ios/appearance/vinyl/**'
       - 'native/ios/appearance/integration/extensions/**'

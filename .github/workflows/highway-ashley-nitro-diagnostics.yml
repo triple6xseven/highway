@@ -1,0 +1,38 @@
+name: Ashley focused Nitro Metal diagnosis
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/nitro/tests/NitroMetalChecks.swift'
+      - 'native/ios/appearance/nitro/verify.sh'
+      - '.github/workflows/highway-ashley-nitro-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nitro-apple:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Prepare real Apple SDK and GPU tools
+        id: tools
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+      - name: Nitro strict source and GPU comparison
+        run: |
+          bash native/ios/appearance/nitro/verify.sh --host
+          bash native/ios/appearance/nitro/verify.sh --apple
+      # The earlier aggregate job stopped before Vinyl. It is independent
+      # of Nitro and should still provide its own exact outcome.
+      - name: Previously skipped original Vinyl Apple qualification
+        if: always() && steps.tools.outcome == 'success'
+        run: bash native/ios/appearance/vinyl/verify.sh --apple
