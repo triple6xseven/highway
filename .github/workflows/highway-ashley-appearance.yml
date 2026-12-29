@@ -13,6 +13,7 @@ on:
       - '!native/ios/appearance/catalog/**'
       - '!native/ios/appearance/nitro/**'
       - '!native/ios/appearance/integration/x39/**'
+      - '!native/ios/appearance/integration/paused-garage/**'
       - '!native/ios/appearance/integration/extensions/**'
       - '!native/ios/appearance/integration/ZxcNativeGarageHost.swift'
       - '!native/ios/appearance/tuning/NativeGarageTuningEditSession.swift'
