@@ -1,0 +1,58 @@
+name: Ashley real paused garage Stage
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/paused-garage/**'
+      - '.github/workflows/highway-ashley-paused-garage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact X44 private owner and genuine Swift source checks
+        run: |
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner"
+  apple-gpu:
+    runs-on: macos-26-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual Apple SDK and real renderer
+        run: |
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" --apple

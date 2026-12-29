@@ -1,0 +1,52 @@
+/// Scope belongs to one exact existing Stage epoch and frozen physical
+/// snapshot. No drive token, arbitrary pose, second scheduler or GPU owner.
+struct CityPausedGarageScope:Equatable {
+    fileprivate let id,stageID,epoch:UUID
+    fileprivate let snapshot:CitySessionSnapshot
+}
+#if HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK
+extension CityPracticeStage {
+    private func openPausedGarageScope()->CityPausedGarageScope? {
+        guard !acceptingFrame,phase == .paused(.user),run==nil,session.paused,
+              pausedGarage==nil,let source=x33ViewOwners,source.sampled,source.admission != nil else{return nil}
+        let scope=CityPausedGarageScope(id:UUID(),stageID:stageID,epoch:epoch,snapshot:session.snapshot)
+        pausedGarage=scope
+        return scope
+    }
+    /// Fresh view/material on the already-paused actual session. One
+    /// admitted appearance generation and exact camera yaw, no dt advance.
+    func pausedGarageFrame(_ scope:CityPausedGarageScope,generation:UInt64,yaw:Double,width:Int,height:Int)throws->CityStageAdvancedQualificationFrame? {
+        guard x33VisualScope(nil,garage:scope),let source=x33ViewOwners,
+              yaw.isFinite,abs(yaw)<=Double.pi,source.appearance.capture()?.generation==generation else{return nil}
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+        try requireNoPendingMetal()
+        #endif
+        guard let material=try x33SampleMaterial(source,run:nil,garage:scope,yaw:yaw,dt:0,width:width,height:height),
+              material.look.generation==generation else{return nil}
+        return try x33JoinMaterial(source,run:nil,garage:scope,material:material)
+    }
+    /// Revokes candidate only; the same existing flight retains its
+    /// immutable resources until actual terminal. Never touches physics.
+    @discardableResult func closePausedGarage(_ scope:CityPausedGarageScope)->Bool {
+        guard x33VisualScope(nil,garage:scope) else{return false}
+        pausedGarage=nil;invalidateStageFrame();return true
+    }
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Actual source-only qualification, cannot acquire a Metal drawable.
+    func openPausedGarageForHost()->CityPausedGarageScope? {openPausedGarageScope()}
+    #endif
+    #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL
+    func openPausedGarage(owner:UUID)throws->CityPausedGarageScope? {
+        guard try advancedQualificationMetalReady(owner:owner)else{return nil}
+        return openPausedGarageScope()
+    }
+    #if HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+    func submitPausedGarageDrawable(_ frame:CityStageAdvancedQualificationFrame,scope:CityPausedGarageScope,layer:CAMetalLayer,depthTexture:MTLTexture,
+         completion:@escaping @Sendable (MetalCompletion)->Void,presented:(@Sendable (MetalPresentation)->Void)?=nil)throws->AdvancedMetalSubmission? {
+        guard frame.garage==scope,x33VisualScope(nil,garage:scope)else{return nil}
+        return try x33SubmitDrawable(frame,layer:layer,depthTexture:depthTexture,completion:completion,presented:presented)
+    }
+    #endif
+    #endif
+}
+#endif

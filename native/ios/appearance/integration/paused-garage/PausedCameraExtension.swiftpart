@@ -1,0 +1,29 @@
+
+extension CityAdvancedChaseMath {
+    /// Explicit cosmetic camera, same original projection and obstacle/terrain
+    /// solver; look at the frozen car, not a forward road target. Driving
+    /// smoothing history is not overwritten by this branch.
+    static func garage(world:CityAdvancedChaseWorld,x:Double,z:Double,bearing:Double,base:Double,width:Int,height:Int,
+                       reach:Double,tick:Int)throws->Result {
+        try validate(dt:0,width:width,height:height,reach:reach,mode:.stockReducedNoOptics)
+        guard [x,z,bearing,base].allSatisfy(\.isFinite) else{throw CityChaseError.invalidView}
+        let aspect=Double(width)/Double(height),portrait=aspect<1
+        let want=portrait ? 7.53:6.14,eyeHeight=portrait ? 2.78:2.32
+        let sn=sin(bearing),cs=cos(bearing)
+        let first=try world.boom(.init(x:x,z:z,sn:sn,cs:cs,y:base+1.12,rise:eyeHeight-1.12,length:want))
+        let length=first.allowed
+        let squeezed=1-smooth(1.35,min(want,5.15),length)
+        let rise=max(eyeHeight,2.4*squeezed)+squeezed*0.93
+        let second:CityChaseRayReceipt?,final:Double
+        if squeezed>0 {
+            let hit=try world.boom(.init(x:x,z:z,sn:sn,cs:cs,y:base+1.12,rise:rise-1.12,length:length))
+            second=hit;final=min(length,hit.allowed)
+        }else{second=nil;final=length}
+        let ex=x-final*sn,ez=z+final*cs,ground=try world.baseHeight(x:ex,z:ez)
+        let eye=SIMD3(ex,max(ground+0.71,base+rise),ez),target=SIMD3(x,base+0.91,z)
+        let view=try CityAdvancedChaseProjection.make(eye:eye,target:target,fov:portrait ? 64:53,aspect:aspect)
+        let input=CityTerrainVisualInput(x:x,z:z,eye:[eye.x,eye.y,eye.z],planes:view.planes,reach:reach,width:width,height:height,tick:tick)
+        try CityTerrainVisualContext.validate(input)
+        return .init(view:view,first:first,second:second,boom:final,squeezed:squeezed,terrainHeight:ground,terrainInput:input)
+    }
+}
