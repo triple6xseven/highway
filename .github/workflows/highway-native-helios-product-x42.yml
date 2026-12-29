@@ -1,0 +1,166 @@
+name: Highway X42 product shell and original visual layers
+run-name: Publish X42 and qualify shell, building glow and debris 30e784ef
+on:
+  push:
+    branches: [agent-x/ios-helios-wet-raster-ci-x40-20261229]
+    paths: [.github/workflows/highway-native-helios-product-x42.yml]
+permissions:
+  contents: read
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-helios-wet-raster-ci-x40-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      BASE: '374ff5795a0d04923d187716cd58708c8c1cbd8e'
+      SOURCE: '30e784efd9a676519fb8994695ed15dfe292a144'
+      TREE: '6ef8123e41154faea0ff37404c7bb050893db3a3'
+      SOURCE_REF: 'refs/heads/agent-x/ios-helios-product-graph-x42-20261229'
+      BUNDLE_SHA: '520a1a245f399848d7217b84083fa7a268bfbcf1f06966679b634b144fdb52dc'
+      DIFF_SHA: '5c06c94a0e59f15530a1e381c021bbe0938643bb200e46a82c688447d8509081'
+      BUNDLE_PATH: Highway-X42-product-reviewed.bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate exact reviewed source and publish only new isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "9a7b878de4e34c546b947f25344edd1c012a02d7"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-status -z "$BASE" "$SOURCE" > /tmp/direct-diff
+          printf '%s  /tmp/direct-diff\n' "$DIFF_SHA" | sha256sum -c
+          existing=$(git ls-remote --heads origin "$SOURCE_REF")
+          if [[ -z "$existing" ]]; then git push origin "$SOURCE:$SOURCE_REF"; else test "$existing" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"; fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"
+          echo "Published isolated source $SOURCE"
+  actual-apple-product-graph:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 30e784efd9a676519fb8994695ed15dfe292a144
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Independently typecheck both original X35 and expanded source graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 30e784efd9a676519fb8994695ed15dfe292a144
+          test "$(git rev-parse HEAD^{tree})" = 6ef8123e41154faea0ff37404c7bb050893db3a3
+          xcodebuild -version | tee "$RUNNER_TEMP/x41-product-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x41-product-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x41-product-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          q=native/ios/city-lab/app/x41-product-graph
+          python3 "$q/join-product-graph.py" --output "$RUNNER_TEMP/graph"
+          python3 "$q/verify-negative.py" "$RUNNER_TEMP/graph"
+          b=native/ios/city-lab/app/helios-product-binding-x42
+          python3 "$b/join-binding-graph.py" --source "$RUNNER_TEMP/graph" --output "$RUNNER_TEMP/x42-graph" --apple-sdk
+          python3 "$b/verify-graph-negative.py" "$RUNNER_TEMP/x42-graph"
+          python3 native/ios/city-lab/package/helios-product-assets-x41/package.py check
+          git diff --exit-code
+  regenerate-debris-source:
+    needs: publish-exact-reviewed-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 30e784efd9a676519fb8994695ed15dfe292a144
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Regenerate only original source simulation oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 30e784efd9a676519fb8994695ed15dfe292a144
+          npm ci --ignore-scripts
+          node native/ios/city-lab/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/traffic-component.json"
+          q=native/ios/city-lab/frame/helios-product-debris-x42
+          node "$q/capture.mjs" "$RUNNER_TEMP/debris" node_modules/three "$RUNNER_TEMP/traffic-component.json"
+          echo "a21eeb6021133744383a21280198fd72e1bad912f61233ef6abfe8a7f1a26bea  $RUNNER_TEMP/debris/oracle.json" | sha256sum -c
+          git diff --exit-code
+      - uses: actions/upload-artifact@v6
+        with:
+          name: X42-original-debris-oracle
+          path: ${{ runner.temp }}/debris/oracle.json
+          if-no-files-found: error
+          retention-days: 7
+  actual-apple-glow:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 30e784efd9a676519fb8994695ed15dfe292a144
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Actual Apple original glow draw and source-GLES comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 30e784efd9a676519fb8994695ed15dfe292a144
+          xcodebuild -version | tee "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
+          q=native/ios/city-lab/frame/helios-product-glow-x42
+          xcrun --sdk iphoneos metal -fno-fast-math -c "$q/CityBuildingGlow.metal" -o "$RUNNER_TEMP/glow.air"
+          xcrun --sdk iphoneos metallib "$RUNNER_TEMP/glow.air" -o "$RUNNER_TEMP/glow.metallib"
+          bash "$q/tests/verify-apple.sh"
+          git diff --exit-code
+  actual-apple-debris:
+    needs: [publish-exact-reviewed-source,regenerate-debris-source]
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 30e784efd9a676519fb8994695ed15dfe292a144
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: X42-original-debris-oracle
+          path: ${{ runner.temp }}/debris
+      - name: Actual iPhone SDK and Mac Metal draw of original fragments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 30e784efd9a676519fb8994695ed15dfe292a144
+          xcodebuild -version | tee "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
+          q=native/ios/city-lab/frame/helios-product-debris-x42
+          bash "$q/verify.sh" "$RUNNER_TEMP/debris/oracle.json" apple-sdk
+          bash "$q/verify.sh" "$RUNNER_TEMP/debris/oracle.json" apple-gpu
+          git diff --exit-code
