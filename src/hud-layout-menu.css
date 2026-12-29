@@ -71,3 +71,7 @@
 /* Each instance has one stable id; copied icons are never extra hitboxes. */
 #hud [data-hud-action]{pointer-events:auto}
 #hud [data-hud-action]>*{pointer-events:none}
+/* Opening the ride selector temporarily hides the unrelated copy action.
+   Keep the established keyboard traversal between context options. */
+#layoutBar:has(#hudLayoutLayer[aria-expanded=true]) #hudLayoutCopy{display:none}
+#layoutBar:has(#hudLayoutLayer[aria-expanded=true]) #hudLayoutLayerChoice{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
