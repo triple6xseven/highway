@@ -30,4 +30,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: bash native/ios/network/city-pose/verify.sh --apple
+      - name: Require actual Apple object receipt
+        run: |
+          set -euo pipefail
+          bash native/ios/network/city-pose/verify.sh --apple | tee "$RUNNER_TEMP/qualification.log"
+          grep -Fx 'NATIVE_CITY_POSE_IPHONEOS_OBJECT_PASS' "$RUNNER_TEMP/qualification.log"

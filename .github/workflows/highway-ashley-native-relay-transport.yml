@@ -26,4 +26,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: bash native/ios/network/transport/verify.sh --apple
+      - name: Require actual Apple object receipt
+        run: |
+          set -euo pipefail
+          bash native/ios/network/transport/verify.sh --apple | tee "$RUNNER_TEMP/qualification.log"
+          grep -Fx 'NATIVE_RELAY_TRANSPORT_IPHONEOS_OBJECT_PASS' "$RUNNER_TEMP/qualification.log"

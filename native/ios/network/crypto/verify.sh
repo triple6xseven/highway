@@ -3,8 +3,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")"&&pwd);tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 node "$here/tests/oracle.mjs" "$tmp/oracle.json"
-opts=();if [[ $(uname -s) == Linux ]];then opts+=(-use-ld=lld);fi
-"${SWIFTC:-swiftc}" -swift-version 5 -module-cache-path "$tmp/cache" "${opts[@]}" -O "$here/../RelayProtocol.swift" "$here/RelayCryptoAdmission.swift" "$here/tests/AdmissionChecks.swift" -o "$tmp/adm"
+opts=(-swift-version 5);if [[ $(uname -s) == Linux ]];then opts+=(-use-ld=lld);fi
+"${SWIFTC:-swiftc}" -module-cache-path "$tmp/cache" "${opts[@]}" -O "$here/../RelayProtocol.swift" "$here/RelayCryptoAdmission.swift" "$here/tests/AdmissionChecks.swift" -o "$tmp/adm"
 "$tmp/adm"
 if [[ ${1:-} == --host-crypto ]];then
   # Test-only official Apple Swift Crypto, exact pinned version. The
@@ -25,4 +25,5 @@ if [[ ${1:-} == --apple ]];then
   sdk=$(xcrun --sdk iphoneos --show-sdk-path)
   xcrun --sdk iphoneos swiftc -swift-version 5 -O -whole-module-optimization -parse-as-library -emit-object -module-cache-path "$tmp/ios" -sdk "$sdk" -target arm64-apple-ios16.0 "${files[@]}" -o "$tmp/crypto.o"
   file "$tmp/crypto.o" |grep -E 'Mach-O 64-bit object arm64'
+  echo NATIVE_RELAY_CRYPTO_IPHONEOS_OBJECT_PASS
 fi
