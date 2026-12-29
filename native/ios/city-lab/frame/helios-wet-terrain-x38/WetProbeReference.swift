@@ -44,7 +44,14 @@ struct WetProbeReference {
     }
     private func sample(_ u:Float,_ v:Float,_ channel:Int)->Double{
         let x=Double(u)*512-0.5,y=Double(v)*512-0.5,i=Int(floor(x)),j=Int(floor(y)),a=x-floor(x),b=y-floor(y)
-        func q(_ dx:Int,_ dz:Int)->Double{Double(rough[(((j+dz)%512+512)%512*512+((i+dx)%512+512)%512)*4+channel])/255}
+        func q(_ dx:Int,_ dz:Int)->Double {
+            let row: Int = ((j + dz) % 512 + 512) % 512
+            let column: Int = ((i + dx) % 512 + 512) % 512
+            let texel: Int = row * 512 + column
+            let offset: Int = texel * 4 + channel
+            let byte: UInt8 = rough[offset]
+            return Double(byte) / 255.0
+        }
         return (q(0,0)*(1-a)+q(1,0)*a)*(1-b)+(q(0,1)*(1-a)+q(1,1)*a)*b
     }
     private func smooth(_ a:Double,_ b:Double,_ v:Double)->Double{
