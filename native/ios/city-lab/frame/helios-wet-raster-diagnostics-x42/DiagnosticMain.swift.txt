@@ -1,0 +1,45 @@
+/// Original X40 RasterGPU remains byte-identical above this isolated main.
+@main private struct AppleRasterDiagnostics {
+    static func main(){
+        do{try run()}catch{
+            X42RasterDiagnostics.stderr("X42_RASTER_TERMINAL_FAILURE \(error)")
+            exit(1)
+        }
+    }
+    static func run()throws{
+        let a=CommandLine.arguments;guard a.count==5 else{throw X40RasterError.layout}
+        let root=URL(fileURLWithPath:a[2]),resource=try CityTerrainVisualResource.load(contextRoot:root.appendingPathComponent("CityTerrainVisualContextV1"),cityAssetsRoot:root.appendingPathComponent("CityPracticeAssets"))
+        let fixture=try X40RasterFixture.load(URL(fileURLWithPath:a[1]))
+        X42RasterDiagnostics.stderr("X42_RASTER_SETUP sourceSHA=\(X40RasterFixture.sourceSHA) frames=\(fixture.frames.count)")
+        let gpu=try RasterGPU(resource,original:URL(fileURLWithPath:a[3]),negative:URL(fileURLWithPath:a[4]))
+        X42RasterDiagnostics.stderr("X42_RASTER_DEVICE name=\(gpu.device.name) unifiedMemory=\(gpu.device.hasUnifiedMemory)")
+        var active=0,inactive=0,coverTotal=0,changeTotal=0,probeCount=0,crossFailures=0,sameFailures=0,failedFrames=0,maxDepth:Float=0,maxColor:Float=0,maxDelta:Float=0
+        for f in fixture.frames{
+            try autoreleasepool{
+                let diag=X42RasterDiagnostics.self
+                diag.stderr("X42_RASTER_BEGIN frame=\(f.frame) x=\(f.x) z=\(f.z) heading=\(f.h) wet=\(f.raw[12][2]) active=\(f.active) expectedCalls=\(f.expectedCalls) expectedTriangles=\(f.expectedTriangles) sourceCovered=\(f.source.covered) sourceChanged=\(f.source.changed) sourceColor=\(f.source.colorSHA) sourceControl=\(f.source.controlSHA) sourceDepth=\(f.source.depthSHA)")
+                let selected=try X40RasterFixture.selection(f,resource:resource)
+                func render(_ name:String,_ control:Bool)throws->X42RasterImage{
+                    diag.stderr("X42_RASTER_RENDER frame=\(f.frame) phase=\(name)")
+                    let a=try gpu.render(f,bins:selected,control:control)
+                    diag.stderr("X42_RASTER_RENDER_DONE frame=\(f.frame) phase=\(name) colorBytes=\(a.color.count) depthBytes=\(a.depth.count) calls=\(a.calls) triangles=\(a.triangles)")
+                    return .init(color:a.color,depth:a.depth,calls:a.calls,triangles:a.triangles)
+                }
+                let A=try render("A",false),B=try render("B",true),again=try render("A2",false)
+                let reference=X42RasterReference(frame:f.frame,width:f.w,height:f.height,active:f.active,covered:f.source.covered,changed:f.source.changed,probes:f.source.probes.map{.init(x:$0.x,y:$0.y,depth:$0.depth,a:$0.a,b:$0.b)})
+                let report=diag.check(reference,A:A,B:B,again:again)
+                diag.emit(report,A:A,B:B,again:again,digest:X40RasterFixture.digest)
+                if f.active{active+=1}else{inactive+=1}
+                coverTotal+=report.covered;changeTotal+=report.changed;probeCount+=report.probes;crossFailures+=report.crossFailures;sameFailures+=report.sameFailures
+                maxDepth=max(maxDepth,report.maxDepth);maxColor=max(maxColor,report.maxColor);maxDelta=max(maxDelta,report.maxDelta)
+                if report.failed{failedFrames+=1}
+                // Optional faster diagnostic exit is still a failure, never
+                // a successful partial qualification. Default checks all 40.
+                if report.failed && ProcessInfo.processInfo.environment["X42_DIAGNOSTIC_FAIL_FAST"]=="1"{throw X40RasterError.parity}
+            }
+        }
+        X42RasterDiagnostics.stderr("X42_RASTER_SUMMARY device=\(gpu.device.name) active=\(active) inactive=\(inactive) covered=\(coverTotal) changed=\(changeTotal) probes=\(probeCount) depthMax=\(maxDepth) colorMax=\(maxColor) deltaMax=\(maxDelta) sameFailures=\(sameFailures) crossFailures=\(crossFailures) failedFrames=\(failedFrames)")
+        guard active==32,inactive==8,probeCount==34599,crossFailures==0,sameFailures==0,failedFrames==0 else{throw X40RasterError.parity}
+        X42RasterDiagnostics.stderr("X42_RASTER_PASS all 40 original frames, unchanged X40 conditions")
+    }
+}
