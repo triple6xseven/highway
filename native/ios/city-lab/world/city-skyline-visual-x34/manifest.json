@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "pin": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "three": 187,
+  "sourceFiles": {
+    "blocksView": "9a30f1e83b52a1b92f7f080adfb36b3062cfe2e40b53a61f65a6b12fa32ce931",
+    "blocks": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c"
+  },
+  "count": 713,
+  "assetSHA256": {
+    "SkylinePlacements.bin": {
+      "bytes": 37092,
+      "sha256": "4cce0de8d0fff7830d8ab74c355cc96a8b37003dec78c8c8f9ef1ab8c90f970a"
+    },
+    "SkylinePositions.bin": {
+      "bytes": 288,
+      "sha256": "684624d0687cbb7ce0a1119f1588586e3d1d758cf5bee26b78af640572a1e1bd"
+    },
+    "SkylineNormals.bin": {
+      "bytes": 288,
+      "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+    },
+    "SkylineIndices.bin": {
+      "bytes": 72,
+      "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+    },
+    "source/SkylineVertex.glsl": {
+      "bytes": 243,
+      "sha256": "1d5354bafa81758f374ef6d493191a382a01d4679efda2fab4df439264e6b455"
+    },
+    "source/SkylineFragment.glsl": {
+      "bytes": 3899,
+      "sha256": "51f40f5de8ff51a99ac79c0a42309e085c805a562d48e80f63a3e0dd1861c9bf"
+    }
+  },
+  "summary": {
+    "frames": 3080,
+    "nonempty": 3078,
+    "instances": 148903,
+    "max": 75,
+    "unique": 239,
+    "first": 65
+  },
+  "reach": 305.76,
+  "horizon": 660.04
+}
