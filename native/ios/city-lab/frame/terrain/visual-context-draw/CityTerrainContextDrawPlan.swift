@@ -56,3 +56,33 @@ enum CityTerrainContextClip {
         return columns.map { SIMD4(Float($0.x),Float($0.y),Float($0.z),Float($0.w)) }
     }
 }
+
+/// Shared immutable numeric staging for the old disposable pass and X30
+/// composition. No GPU objects, pass creation or whole-scene draw authority.
+/// The original material ABI is already checked by CityStockTerrainUniforms
+/// at the GPU boundary. We additionally bind camera/reach to this receipt.
+struct CityTerrainContextFramePlan {
+    let receipt:CityTerrainVisualSelectionCache.Receipt
+    let materialVectors, packedClip:[SIMD4<Float>]
+    let staged:CityTerrainContextDrawPlan
+    private init(receipt:CityTerrainVisualSelectionCache.Receipt,materialVectors:[SIMD4<Float>],
+                 packedClip:[SIMD4<Float>],staged:CityTerrainContextDrawPlan) {
+        self.receipt=receipt;self.materialVectors=materialVectors;self.packedClip=packedClip;self.staged=staged
+    }
+
+    @MainActor static func prepare(cache:CityTerrainVisualSelectionCache,receipt:CityTerrainVisualSelectionCache.Receipt,
+                                  mesh:CityTerrainVisualResource,glClipColumns:[SIMD4<Double>],
+                                  materialVectors:[SIMD4<Float>])throws->Self {
+        guard cache.isCurrentSelection(receipt) else {throw CityTerrainContextDrawError.stale}
+        let v=receipt.input,m=materialVectors
+        guard m.count==16,m.allSatisfy({ row in (0..<4).allSatisfy { row[$0].isFinite } }),
+              m[0].x==Float(v.eye[0]),m[0].y==Float(v.eye[1]),m[0].z==Float(v.eye[2]),
+              m[13].x==Float(v.reach) else {throw CityTerrainContextDrawError.unsupported}
+        let packed=try CityTerrainContextClip.pack(glClipColumns,planes:v.planes)
+        return .init(receipt:receipt,materialVectors:m,packedClip:packed,staged:try CityTerrainContextDrawPlan(receipt.bins,mesh:mesh))
+    }
+
+    @MainActor func validate(cache:CityTerrainVisualSelectionCache)throws {
+        guard cache.isCurrentSelection(receipt) else {throw CityTerrainContextDrawError.stale}
+    }
+}

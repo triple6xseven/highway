@@ -76,25 +76,71 @@ import Metal
         depthState = ds
     }
 
-    /// Encodes one disposable, full-viewport pass, not an interactive draw. Caller owns
-    /// the actual OpenGL clip matrix and numerical camera evidence. Refuse mismatched
-    /// camera/reach, retired or foreign receipts before opening/clearing a render pass.
+    /// One immutable prepared geometry/material draw. Minted only after
+    /// checking source receipt, camera, reach and exact target identities.
+    /// No stage authority: outer coordinator still owns the composed lease
+    /// and must check it before opening/using the actual render pass.
+    struct Prepared {
+        fileprivate let plan: CityTerrainContextFramePlan
+        fileprivate let color, depth: MTLTexture
+        fileprivate init(plan:CityTerrainContextFramePlan,color:MTLTexture,depth:MTLTexture) {
+            self.plan=plan;self.color=color;self.depth=depth
+        }
+    }
+
+    /// Does not touch any GPU command-buffer or encoder. Coordinator should
+    /// preflight all layers, then revalidate against its actual attachments.
+    func prepareComposed(color: MTLTexture, depth: MTLTexture,
+                        receipt: CityTerrainVisualSelectionCache.Receipt,
+                        glClipColumns: [SIMD4<Double>], material: CityStockTerrainUniforms) throws -> Prepared {
+        try prepare(color:color,depth:depth,receipt:receipt,glClipColumns:glClipColumns,material:material)
+    }
+
+    private func prepare(color: MTLTexture, depth: MTLTexture,
+                         receipt: CityTerrainVisualSelectionCache.Receipt,
+                         glClipColumns: [SIMD4<Double>], material: CityStockTerrainUniforms) throws -> Prepared {
+        guard selectionCache.isCurrentSelection(receipt) else { throw CityTerrainContextDrawError.stale }
+        let v = receipt.input
+        guard color.device === device, depth.device === device,
+              color.pixelFormat == .bgra8Unorm_srgb, depth.pixelFormat == .depth32Float,
+              color.textureType == .type2D, depth.textureType == .type2D,
+              color.sampleCount == 1, depth.sampleCount == 1,
+              color.usage.contains(.renderTarget), depth.usage.contains(.renderTarget),
+              color.width == v.width, color.height == v.height, depth.width == v.width, depth.height == v.height
+        else { throw CityTerrainContextDrawError.unsupported }
+        let plan = try CityTerrainContextFramePlan.prepare(cache:selectionCache, receipt:receipt,mesh:mesh,
+                     glClipColumns:glClipColumns,materialVectors:material.vectors)
+        return .init(plan:plan,color:color,depth:depth)
+    }
+
+    /// Must be called before opening the shared pass. A same-size replacement
+    /// attachment or stale selection never inherits the preparation.
+    func validateComposed(_ prepared:Prepared,color:MTLTexture,depth:MTLTexture)throws {
+        try prepared.plan.validate(cache:selectionCache)
+        guard prepared.color === color, prepared.depth === depth else {
+            throw CityTerrainContextDrawError.unsupported
+        }
+    }
+
+    /// Encodes only into the one already-open, coordinator-owned encoder.
+    /// Metal does not expose an encoder's actual attachment descriptor;
+    /// coordinator must supply the actual attachments here and abort submission
+    /// on any layer error. Never clear, store, end, commit, or present here.
+    func encodeComposed(_ prepared:Prepared,encoder:MTLRenderCommandEncoder,
+                        color:MTLTexture,depth:MTLTexture)throws->Int {
+        try validateComposed(prepared,color:color,depth:depth)
+        guard encoder.device === device else { throw CityTerrainContextDrawError.gpu }
+        return draw(prepared,encoder:encoder)
+    }
+
+    /// Legacy standalone full-viewport pass, with the original load/clear and
+    /// color-store/depth-discard contract and signature. It still makes its
+    /// own encoder because no prior scene shares these disposable targets.
     func encodeOffscreen(commandBuffer: MTLCommandBuffer, color: MTLTexture, depth: MTLTexture,
                         receipt: CityTerrainVisualSelectionCache.Receipt,
                         glClipColumns: [SIMD4<Double>], material: CityStockTerrainUniforms) throws -> Int {
-        guard selectionCache.isCurrentSelection(receipt) else { throw CityTerrainContextDrawError.stale }
-        let v = receipt.input
-        let m = material.vectors
-        guard color.device === device, depth.device === device, commandBuffer.device === device,
-              color.pixelFormat == .bgra8Unorm_srgb, depth.pixelFormat == .depth32Float,
-              color.textureType == .type2D, depth.textureType == .type2D,
-              color.usage.contains(.renderTarget), depth.usage.contains(.renderTarget),
-              color.width == v.width, color.height == v.height, depth.width == v.width, depth.height == v.height,
-              m[0].x == Float(v.eye[0]), m[0].y == Float(v.eye[1]), m[0].z == Float(v.eye[2]),
-              m[13].x == Float(v.reach)
-        else { throw CityTerrainContextDrawError.unsupported }
-        let packedClip = try CityTerrainContextClip.pack(glClipColumns,planes:v.planes)
-        let staged = try CityTerrainContextDrawPlan(receipt.bins,mesh:mesh)
+        let prepared = try prepare(color:color,depth:depth,receipt:receipt,glClipColumns:glClipColumns,material:material)
+        guard commandBuffer.device === device else { throw CityTerrainContextDrawError.unsupported }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = color; pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColorMake(0,0,0,0)
@@ -103,19 +149,30 @@ import Metal
         pass.depthAttachment.clearDepth = 1; pass.depthAttachment.storeAction = .dontCare
         guard let e = commandBuffer.makeRenderCommandEncoder(descriptor:pass) else { throw CityTerrainContextDrawError.gpu }
         defer { e.endEncoding() }
+        return draw(prepared,encoder:e)
+    }
+
+    private func draw(_ prepared:Prepared,encoder e:MTLRenderCommandEncoder)->Int {
+        let plan=prepared.plan, v=plan.receipt.input
+        // Previous layers may have set different dynamic state. The terrain
+        // is the full-viewport original stock opaque/dissolve mesh, not a
+        // scissored, wireframe, biased or differently facing surface.
+        e.setViewport(MTLViewport(originX:0,originY:0,width:Double(v.width),height:Double(v.height),znear:0,zfar:1))
+        e.setScissorRect(MTLScissorRect(x:0,y:0,width:v.width,height:v.height))
+        e.setDepthBias(0,slopeScale:0,clamp:0); e.setTriangleFillMode(.fill)
         e.setDepthStencilState(depthState); e.setCullMode(.back); e.setFrontFacing(.counterClockwise)
-        packedClip.withUnsafeBytes { e.setVertexBytes($0.baseAddress!,length:$0.count,index:1) }
+        plan.packedClip.withUnsafeBytes { e.setVertexBytes($0.baseAddress!,length:$0.count,index:1) }
         e.setVertexTexture(tex["bendField"],index:0); e.setVertexTexture(tex["gardens"],index:1); e.setVertexTexture(tex["heightField"],index:2)
         e.setFragmentTexture(tex["rough"],index:0); e.setFragmentTexture(tex["cityInk"],index:1); e.setFragmentTexture(tex["tideMap"],index:2)
-        m.withUnsafeBytes { e.setFragmentBytes($0.baseAddress!,length:$0.count,index:0) }
-        var h = Float(color.height); e.setFragmentBytes(&h,length:4,index:1)
-        for batch in staged.batches {
+        plan.materialVectors.withUnsafeBytes { e.setFragmentBytes($0.baseAddress!,length:$0.count,index:0) }
+        var h = Float(v.height); e.setFragmentBytes(&h,length:4,index:1)
+        for batch in plan.staged.batches {
             e.setRenderPipelineState(pipelines[batch.outer ? 1 : 0])
             e.setVertexBuffer(vertex,offset:batch.vertexOffset,index:0)
             batch.origins.withUnsafeBytes { e.setVertexBytes($0.baseAddress!,length:$0.count,index:2) }
             e.drawIndexedPrimitives(type:.triangle,indexCount:batch.indexCount,indexType:.uint16,
                                     indexBuffer:index,indexBufferOffset:batch.indexOffset,instanceCount:batch.origins.count)
         }
-        return staged.batches.count
+        return plan.staged.batches.count
     }
 }
