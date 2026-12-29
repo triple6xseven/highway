@@ -2,6 +2,9 @@
 
 [**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md) · [Roadmap](docs/ROADMAP.md) · [iOS engineering](docs/ios/README.md)
 
+Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
+
+[Release verification](https://github.com/triple6xseven/highway/actions/runs/52465673696) · [Reproduce the checks](docs/TESTING.md). The published browser release passed the multiplayer rejoin, touch input and landscape mountain-route checks. The maintainer has played on a physical iPhone; hardware frame-rate testing is separate.
 
 ## iOS IPA downloads · unsigned device builds
 
@@ -9,8 +12,6 @@
 - [**Highway Native Lab — current optimized unified X35 preview (.ipa)**](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/native-city-x35-eb200f1/Highway-Native-Lab-X35-Preview-unsigned.ipa) — Swift/Metal iPhone hardware preview 0.1.4 (35), build `eb200f1`, compiled with `-O`. Same native bundle ID; updates in place with the same signing account. One app with Downhill and bounded City, original detailed buildings and skyline, palms, parked traffic and native Eco drawable scale. Visible FPS, CPU/GPU timings when available, frame pacing and stalls, source revision and Copy log. [Actual arm64 Apple build](https://github.com/triple6xseven/highway/actions/runs/52447329909), [checksums and build manifest](https://github.com/triple6xseven/highway/tree/ios-downloads/downloads/ios/native-city-x35-eb200f1) verified; physical device gameplay/performance and full City remain unqualified. [Previous X34 preview](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/native-city-x34-cd21982/Highway-Native-Lab-X34-Preview-unsigned.ipa), [X33 preview](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/native-city-x33-6fd0412/Highway-Native-Lab-X33-Preview-unsigned.ipa) and earlier Canyon Practice remain in the [native download archive](https://github.com/triple6xseven/highway/tree/ios-downloads/downloads/ios).
 
 [Download index and SHA-256 checksums](https://github.com/triple6xseven/highway/tree/ios-downloads/downloads/ios) · [iOS engineering plan](docs/ios/README.md). Sign the unsigned IPAs with your own authorized setup (e.g. Sideloadly). Both target iOS 16+ and have different bundle IDs; the native lab does not replace the bundled game.
-
-Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
 
 ![Emerald instruments in the sunset cockpit](docs/emerald.webp)
 
