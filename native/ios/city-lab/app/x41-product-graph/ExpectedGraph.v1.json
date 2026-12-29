@@ -1,0 +1,1673 @@
+{
+  "additive_commit": "1ff7e316650b58575ec5a953b9366e63f4e57338",
+  "additive_owners": [
+    "CityHeliosAdmission.swift",
+    "CityHeliosContactHalo.swift",
+    "CityHeliosControlledSourceView.swift",
+    "CityHeliosFacadeHostPlan.swift",
+    "CityHeliosFacadeSupplement.swift",
+    "CityTrafficOnlyTerrain.swift",
+    "Node24RelaxationExp.swift"
+  ],
+  "baseline": {
+    "entry": "UnifiedNativeModeApplication.swift",
+    "files": [
+      {
+        "bytes": 3919,
+        "name": "CityRecoverTransition.swift",
+        "sha256": "72492092a0c33120e78ec8e2807a089e29915beb59eba76f146051650a701001"
+      },
+      {
+        "bytes": 10224,
+        "name": "CityCheckpoint.swift",
+        "sha256": "07efbb516619a1ff7fb39b67f49e34873411f35ae0c9fd40422ac3b58bd6f7d1"
+      },
+      {
+        "bytes": 7645,
+        "name": "CityGreenStart.swift",
+        "sha256": "2727c24049fb2fd5f950572152dae44a5ee537155bf1e722ae73ce333e857e3c"
+      },
+      {
+        "bytes": 7151,
+        "name": "CityTrafficRegistry.swift",
+        "sha256": "60640ae4c995c0c7d63a63daf700aa487cd19589cae33ea015bc9b999803575f"
+      },
+      {
+        "bytes": 12419,
+        "name": "CityTrafficResponse.swift",
+        "sha256": "0ff54cb5dbeb631792587acfcdfae5ab30887bb3b696da9cec59bd0115617c89"
+      },
+      {
+        "bytes": 13812,
+        "name": "CityStreetResponse.swift",
+        "sha256": "b6c11242932966ff2e331915dbdd9ea2029915bee5f8ba7d665bcf50d3e5f9d5"
+      },
+      {
+        "bytes": 15629,
+        "name": "CityGroundedWallResponse.swift",
+        "sha256": "bdd7ffe6741047089de9581de9161236ca110d395975eb52bc3679f39d20d87e"
+      },
+      {
+        "bytes": 29621,
+        "name": "CityTileArchive.swift",
+        "sha256": "8cda0701b02435c65443c50b19e4dfb7a16374d24d8a76e671c92d11474cddb0"
+      },
+      {
+        "bytes": 13536,
+        "name": "CityContact.swift",
+        "sha256": "5efba578f96d8fe0d536a42fd0c0857dbb2225fa55f611c08b72d9d9dcd8ca53"
+      },
+      {
+        "bytes": 23752,
+        "name": "CityVehicleSupport.swift",
+        "sha256": "0fefb33220df124031cbfdff42241a116e7227d5f4b2e4263d01d555ca00aa81"
+      },
+      {
+        "bytes": 20807,
+        "name": "CityVehicleMotion.swift",
+        "sha256": "48918999efe25ee51dc01d74ecece45582ab1573e7b32b70e0e7454652e6a83f"
+      },
+      {
+        "bytes": 11121,
+        "name": "CityVehicleControls.swift",
+        "sha256": "f83da0cbed0bb36f0b16f26288a31c69f03f674d77690f277a2733e14f2179cd"
+      },
+      {
+        "bytes": 14185,
+        "name": "CityVehicleTyres.swift",
+        "sha256": "e3da55992e9857dded030996afea46e9adefd6041dd2437d5306e1aa02d35e27"
+      },
+      {
+        "bytes": 9371,
+        "name": "PassReferenceTrig.swift",
+        "sha256": "6dcb676db9cac21b497b3e5929494cf2660a8b9b4111bbe492fada37721ffd4a"
+      },
+      {
+        "bytes": 11648,
+        "name": "PassMotion.swift",
+        "sha256": "c13d6650213eab624154db749fe4cbe11062646169f03e1c3a94dd5d388a2ac7"
+      },
+      {
+        "bytes": 2671,
+        "name": "PassMotionData.generated.swift",
+        "sha256": "42d52cdc4a449f740f44c38b28cc9e5f13def2f41a419ed62cf7f3926e8c20dc"
+      },
+      {
+        "bytes": 10828,
+        "name": "PassAssists.swift",
+        "sha256": "305401cd2def12045a3298e7318e2133abdaeca18404ae78791e90023f2e5a8d"
+      },
+      {
+        "bytes": 6168,
+        "name": "PassAssistData.generated.swift",
+        "sha256": "380517786c05db3432414dbfc46e5181226c93d4deaf9a906fa42b7f8797faf3"
+      },
+      {
+        "bytes": 7090,
+        "name": "PassDrivetrain.swift",
+        "sha256": "4afa3f6d7b1f10dd46eb7c5c9bd479757c43d012b54f0834f7f50403e5edcd8d"
+      },
+      {
+        "bytes": 14269,
+        "name": "StockPassData.generated.swift",
+        "sha256": "222f00ce563c2b73708804affa26a9dc26d58edd4612d8609e355f0c0dcbf344"
+      },
+      {
+        "bytes": 1006,
+        "name": "TickClock.swift",
+        "sha256": "b3b651e7dbf2e33f969c437f042dde788adee09fb97043daefc50f75e506cb05"
+      },
+      {
+        "bytes": 12392,
+        "name": "PassTires.swift",
+        "sha256": "32638fb9aad913810ab97678cf71469d4e44c296ce67ed78b1b2b0ec8094035e"
+      },
+      {
+        "bytes": 9003,
+        "name": "StockPassTireData.generated.swift",
+        "sha256": "a6dc48b917243c2165497ab645843cdeeaba51c60de9028458ca3a4ba2a30064"
+      },
+      {
+        "bytes": 25615,
+        "name": "PassSuspension.swift",
+        "sha256": "b5952a5ca0c3ab8405e22d1a6bcd8aa8deeee3904bdeb8371b87c6d727337679"
+      },
+      {
+        "bytes": 5658,
+        "name": "PassSuspensionData.generated.swift",
+        "sha256": "d834b6961045dc7fb84fe689d857c49b51a945ff0a339a726cbb3a01acca9517"
+      },
+      {
+        "bytes": 27986,
+        "name": "GroundedPassSession.swift",
+        "sha256": "6c3f757dcf9b2d8a65f8e479a662e8d3f060ed08923395c32bd89332a0c502e5"
+      },
+      {
+        "bytes": 2319,
+        "name": "PassSessionData.generated.swift",
+        "sha256": "70ffd9005dc7bb87a52c8e05c8702c1f8521de652ea9d2d905b807d571a727ea"
+      },
+      {
+        "bytes": 10144,
+        "name": "CanyonPassRoute.swift",
+        "sha256": "36f0e5a92388e4ec29cafd1e8faf92c8054a601413d8b8556ca04baf32b9a717"
+      },
+      {
+        "bytes": 112631,
+        "name": "CanyonRouteData.generated.swift",
+        "sha256": "3a08075048084a31d30d1faf3855b662faabb3b5dc08b7e500b4d4b6f334f038"
+      },
+      {
+        "bytes": 11121,
+        "name": "CanyonRailContact.swift",
+        "sha256": "12981dd1d1cc5cbacc0b940440496aeba8497a98803d4845f9d6829642f7e32f"
+      },
+      {
+        "bytes": 2636,
+        "name": "StockRailData.generated.swift",
+        "sha256": "9334552e53d3a3d73c978ee676c280e9a7960de7daffc6e8c7bb24a95ec843e5"
+      },
+      {
+        "bytes": 34364,
+        "name": "CityVehicleSession.swift",
+        "sha256": "f9cb13d8fb6c6caba40ce915168805e35d7586f8466c398ee8cf0d7f33dfab35"
+      },
+      {
+        "bytes": 12237,
+        "name": "CityTrafficVisualAuthority.swift",
+        "sha256": "c05653be59fcddd217a75a45a9a01c3cfb0959af495f53612e8cbf719d7dd293"
+      },
+      {
+        "bytes": 12448,
+        "name": "CityTrafficMeshArchive.swift",
+        "sha256": "9fdc21de20e7f8b1a5564a9c12b9d850887c00c189a9d3f7f9d9a720fe7f8632"
+      },
+      {
+        "bytes": 6811,
+        "name": "CityTrafficMaterial.swift",
+        "sha256": "ab3337574537373b94df8a8ee7fda6b73d13c992056c3c4dcbb64479b9c56a4b"
+      },
+      {
+        "bytes": 17720,
+        "name": "NativeRendererMath.swift",
+        "sha256": "6801d50e61dd047cb3c16fbed484d477440f420099c5253dd92aba6fe1a6c987"
+      },
+      {
+        "bytes": 13077,
+        "name": "CityVehiclePose.swift",
+        "sha256": "6468683c4c0a90b5f9d2e491bdeeea8c5ce5f23f69e2a626aaef51dce807d355"
+      },
+      {
+        "bytes": 24975,
+        "name": "NativeAssetCatalog.swift",
+        "sha256": "a78deb30aad1b5556286c5c6cbab959e9fef4a91c76c2d0b99f533df09289b84"
+      },
+      {
+        "bytes": 10119,
+        "name": "CityFrameBinding.swift",
+        "sha256": "061dc359ffc31ca866def45d339784ec7f1dd98c744c0249b0a3d3d5ec90a6e0"
+      },
+      {
+        "bytes": 13398,
+        "name": "CityTerrainPack.swift",
+        "sha256": "a450dc7b87a7231436d6d0ed7faf52176b169f20e45611e4e4e690b830796106"
+      },
+      {
+        "bytes": 10672,
+        "name": "NativePalmPack.swift",
+        "sha256": "0138c9677e530f417f56e804741b44b1fe2b4a987a97584e25509f51e1fe2ced"
+      },
+      {
+        "bytes": 3565,
+        "name": "NativePalmInstance.swift",
+        "sha256": "be6340ff7f67f1301b2fca0e3a6a8c2d0d9ac8d5cca65da879dac1cc11e475f7"
+      },
+      {
+        "bytes": 3402,
+        "name": "NativePalmDrawContract.swift",
+        "sha256": "12f75f8a411069862ec9ff41918d7230ef994f0c9f0e4a2a0724eb05f30e5ed6"
+      },
+      {
+        "bytes": 12311,
+        "name": "CityVisualReplay.swift",
+        "sha256": "dde930cdb379847f5bec287b3bda31926c11764c6df5a54d327dd03666167736"
+      },
+      {
+        "bytes": 12448,
+        "name": "CityStockTerrainContract.swift",
+        "sha256": "7af6224152fbc893f8b5ccc7a684a8d62907d7377b3726470f6fae4088065a69"
+      },
+      {
+        "bytes": 7860,
+        "name": "CityCompositeAdmission.swift",
+        "sha256": "fa822d7092efe009479558c4b2ccb03a9791759f04b2a91fd9d1ea1dae49d3e0"
+      },
+      {
+        "bytes": 6178,
+        "name": "CityChaseWorld.swift",
+        "sha256": "fa19df03721481094ea1ec459224147e0e2a19662369ed2be4a5614eca0e8f90"
+      },
+      {
+        "bytes": 9879,
+        "name": "CityChaseCamera.swift",
+        "sha256": "75ce8d9320b2bb1583647487117f6c92faf6dbb773463e7fd8a2c1975a8f9b82"
+      },
+      {
+        "bytes": 4371,
+        "name": "CitySharedChaseView.swift",
+        "sha256": "6cc033be9e8183e8a61c174d845152a7e54a47686c4916d8e2886b67a6aa3c44"
+      },
+      {
+        "bytes": 12739,
+        "name": "CityLiveClearMaterial.swift",
+        "sha256": "70191b29eafedbce3fde62a6551eb9115df414c7c8bbc0d0a2c3b97e709798e0"
+      },
+      {
+        "bytes": 4162,
+        "name": "CityPracticeResourceBundle.swift",
+        "sha256": "134ac9cbc9d505bfed40934e40a8e15cb2dbff487f91979eb6ddd3d0e9b6330f"
+      },
+      {
+        "bytes": 3130,
+        "name": "CityPracticeAdvancedResourcesV1.swift",
+        "sha256": "b4a389eccd973e8dbbce2ce41d912b037cda3aa9781b6ce7c2408778ddeaed6a"
+      },
+      {
+        "bytes": 3915,
+        "name": "CityPracticeInputBinding.swift",
+        "sha256": "215651c7a212c632556547dfbfd851c70f0f93cbff5eba7cc162640b437ddc0f"
+      },
+      {
+        "bytes": 14341,
+        "name": "LandscapeArrowInput.swift",
+        "sha256": "2e9bbecf630802ea298f08defcc89b2602738521feae7362cb89544bcfa2131f"
+      },
+      {
+        "bytes": 573,
+        "name": "LandscapeArrowData.generated.swift",
+        "sha256": "ac3c0116b82967e8206c17dd1a4b5a85d6f739b7957e7c8daa1c6d6385b59352"
+      },
+      {
+        "bytes": 6631,
+        "name": "ArrowTouchDispatch.swift",
+        "sha256": "66fa0ebd65d341b5be6d9fe220db20b8762e6cd5b0b99e005c6120135e48f1ac"
+      },
+      {
+        "bytes": 11570,
+        "name": "CityQualifiedRecoveryAdapter.swift",
+        "sha256": "a0376aada44e4a63b6ae0c9b5fa2aed4e7152320b060ed033c6800ed20947a26"
+      },
+      {
+        "bytes": 8522,
+        "name": "CityTerrainVisualSelection.swift",
+        "sha256": "4d14b23f18f8cb21695935ab311de677726e9ef1449b6f13b90bdef43b32ef35"
+      },
+      {
+        "bytes": 10514,
+        "name": "CityTerrainVisualResource.swift",
+        "sha256": "5a3dc6b2a305bfaf309cb87fbeb0a3fc299d37f17d88f1180434974aac5f9204"
+      },
+      {
+        "bytes": 16369,
+        "name": "CityStreetMeshPack.swift",
+        "sha256": "f1b6b56f3e237dcc7d76e9fdad2ef4d3ee6579432a82e8b2d21cc03e039f0660"
+      },
+      {
+        "bytes": 2902,
+        "name": "CityStreetAdvertAtlas.swift",
+        "sha256": "29abacd806150808699232a5640ca54fa02afff5508442f5bb18dd2d2e6f8854"
+      },
+      {
+        "bytes": 5143,
+        "name": "CityTerrainContextDrawPlan.swift",
+        "sha256": "bc76458fe187b523de240b1d68beac22f280fb88a95a47a2901ea756380e230a"
+      },
+      {
+        "bytes": 8745,
+        "name": "CityTrafficFullContextAuthority.swift",
+        "sha256": "66176fa2af9eee923a58e9f9facd819dc3b301ac7aab1a2cad5cb5f2cf58a051"
+      },
+      {
+        "bytes": 2049,
+        "name": "CityTrafficComposedPlan.swift",
+        "sha256": "4b232fbfa12bc7bc4bbb5a383dc109f734fc3d3b2034fea0da4e0b3362d5ced7"
+      },
+      {
+        "bytes": 12821,
+        "name": "CityComposedVisualResources.swift",
+        "sha256": "6178ce39c1b6395bbb333c87414aab61af8c66b624019bce8b9b7732d7253438"
+      },
+      {
+        "bytes": 1992,
+        "name": "CityX30SharedPassTransaction.swift",
+        "sha256": "38a8dd4148f6fe707f8c184d46f3d7f31efa96bb1e9ebafb3ea2180ddefa9902"
+      },
+      {
+        "bytes": 6696,
+        "name": "CityTrafficComposedMetal.swift",
+        "sha256": "0492977eb5550fa2360d8b992502fa61663a4b16e52e582497610e8ba4a76dd8"
+      },
+      {
+        "bytes": 1311,
+        "name": "CityStreetAdvertMetal.swift",
+        "sha256": "4c1b22d0ced4a915d1fd7634b189ad22f33ef55a7eaa07f2ed11b5417877f7fa"
+      },
+      {
+        "bytes": 7339,
+        "name": "NativeCityCompositeMetal.swift",
+        "sha256": "8c9300b9c3b0daa5a83df896508820dd40977ac1b19e0f3eddfec19a401b951e"
+      },
+      {
+        "bytes": 6682,
+        "name": "NativeCityStockTerrainMetal.swift",
+        "sha256": "e1925f3a5ceb4b51c9da45908411c30a1a11df310157289dc8aa59a16b022b56"
+      },
+      {
+        "bytes": 7349,
+        "name": "NativePalmMetal.swift",
+        "sha256": "ee7574a8f4fd3a3e78de8fe7e2d18692d585f3261fc570c81717790ac3039675"
+      },
+      {
+        "bytes": 16531,
+        "name": "ZxcMaterialResource.swift",
+        "sha256": "ff7c4e89bf699f3f4f878b7ee304154752cce6e6bcb170a8fdc949783796796d"
+      },
+      {
+        "bytes": 9905,
+        "name": "ZxcMaterialMetal.swift",
+        "sha256": "10fe3f1117f69a947026c41e27797595cfe0ca87cb4076b9d2a402037d7cde77"
+      },
+      {
+        "bytes": 9821,
+        "name": "CityStageComposedSourceBinding.swift",
+        "sha256": "497beb9bbeb45ec3ac5f1972b3faa1ef32a90ac8b5360671e4a8d909f57b899e"
+      },
+      {
+        "bytes": 2370,
+        "name": "CityX33SharedPassTransaction.swift",
+        "sha256": "0df8077980e190e8aec877890d5f8c9eb6015004ece362e507428ce390dfdaf8"
+      },
+      {
+        "bytes": 6645,
+        "name": "CityAdvancedVehiclePoseBinding.swift",
+        "sha256": "847b15d544fe59cc94e8b7450037208159b6174400c60526218ef86d7e2c723c"
+      },
+      {
+        "bytes": 11967,
+        "name": "CityAdvancedChaseCamera.swift",
+        "sha256": "7ad984b8c8f23c84489231be4b0c169251c0b272eda36ab84d7cb4ea6fa37c2e"
+      },
+      {
+        "bytes": 11335,
+        "name": "CityAdvancedChaseWorld.swift",
+        "sha256": "ba1cc7de44399f3430f4a94f63ae8ae301970a25d6c2030cab6dc3d42f6015d6"
+      },
+      {
+        "bytes": 13050,
+        "name": "CityAdvancedClearMaterial.swift",
+        "sha256": "c3f619c265cff14fe4b716696932b7d1cf73ea96afced9e15175c2f6c22a2ab0"
+      },
+      {
+        "bytes": 3361,
+        "name": "CityAdvancedPlayerDrawPlan.swift",
+        "sha256": "77923e63de099d8ef64cc93b4a245c04c16781b311121f1b01e269eaf36bf4dd"
+      },
+      {
+        "bytes": 6797,
+        "name": "CityAdvancedSkyGeometry.swift",
+        "sha256": "4adb956bf32bfdbecd481edf1581e4a97d1c068cbecd63d1d99646ceeb2952cb"
+      },
+      {
+        "bytes": 9705,
+        "name": "CityX33TransparentOrder.swift",
+        "sha256": "114c4898718c1b9560c816121fa1ef0fa2c698015b2cbf9b522cc751432a6a75"
+      },
+      {
+        "bytes": 135071,
+        "name": "CityPracticeStage.swift",
+        "sha256": "e6987b3663649f3bb21df53525ebb2a25cf199f184b6d3630aecfcab9e89efa7"
+      },
+      {
+        "bytes": 10799,
+        "name": "CityAdvancedViewAdmission.swift",
+        "sha256": "3f9b5d77cbbc477e9c0a399124f670033a17aa03ee236b1d307c057f0749ce47"
+      },
+      {
+        "bytes": 12977,
+        "name": "CityTerrainContextMetal.swift",
+        "sha256": "01b70713db60188f88593c9686275c8c5407b2eacc4a4bf206fee35044b9b743"
+      },
+      {
+        "bytes": 9203,
+        "name": "CityStageAdvancedMetalResources.swift",
+        "sha256": "79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70"
+      },
+      {
+        "bytes": 18441,
+        "name": "CityStreetVisualQualification.swift",
+        "sha256": "b08c2302b13f1baf5cc2295718274fcca8b485a0f0e565195498d4e6343f94ec"
+      },
+      {
+        "bytes": 9743,
+        "name": "CityStreetDrawPlan.swift",
+        "sha256": "d07005e690b1c1190e5c9f642cb154d50ef81be948b641d14687a963a0f027f7"
+      },
+      {
+        "bytes": 10942,
+        "name": "CityAdvancedSkyMetal.swift",
+        "sha256": "fcc32c2e5c5533a2835f535a647c7ef875c4f904a22c692315beff2f05e6ca0a"
+      },
+      {
+        "bytes": 5296,
+        "name": "CityStreetDrawMetal.swift",
+        "sha256": "7eefbc4fd2fb3544c9f4c61a7f0eb043d3600eb64ba8ec9529edd45cfd009813"
+      },
+      {
+        "bytes": 10283,
+        "name": "CityVehicleDrawContract.swift",
+        "sha256": "c85f81925f8d753b5f4afa86ee610ec9aefa21a3259ba50831e74c94d419d86c"
+      },
+      {
+        "bytes": 23594,
+        "name": "NativeCityVehicleDraw.swift",
+        "sha256": "a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b"
+      },
+      {
+        "bytes": 6752,
+        "name": "CityPracticeSurface.swift",
+        "sha256": "2bf09a7f90342b3091683ef324d2bb62a58a680d340a1ad99561d4e9ef9f591f"
+      },
+      {
+        "bytes": 5686,
+        "name": "CityPracticeFrameEvents.swift",
+        "sha256": "670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a"
+      },
+      {
+        "bytes": 4135,
+        "name": "CityX33PreviewResources.swift",
+        "sha256": "663ee963fb51d2392c9ae663ecdb74b1bddd9e9505ee7647ea904935ed717ead"
+      },
+      {
+        "bytes": 726,
+        "name": "CityX33PreviewDiagnosticUI.swift",
+        "sha256": "2e437d5783c78f4473eb455f5c7987bf3310216ad18ea9b43ae13d9495a9d7a5"
+      },
+      {
+        "bytes": 18820,
+        "name": "CityX33PreviewDiagnostics.swift",
+        "sha256": "71db67f6e8f0575bc357fc345cdb6ecd7deedd6acada79387389e25f6ffdc547"
+      },
+      {
+        "bytes": 1240,
+        "name": "CitySourceEcoResolution.swift",
+        "sha256": "0ef6e5e0a04f680151219ae7fedf8b3ef5e8d8cba2d3d4c0157113a66335a150"
+      },
+      {
+        "bytes": 7156,
+        "name": "BodyKitSelection.swift",
+        "sha256": "785de732827ded1b9927ce394315becd5f7bb75e87e47c47749a78230f7ba242"
+      },
+      {
+        "bytes": 10283,
+        "name": "BodyLookBook.swift",
+        "sha256": "728caf48cecb45d2d3403f5afc80ea39e2124b619f6c25cbd18842a6ec09628a"
+      },
+      {
+        "bytes": 5742,
+        "name": "ZxcBodyAssetBinding.swift",
+        "sha256": "e8390b2b995f96ad605e158a4a3f3b63d6eb179587e460c867e041c4da4e33af"
+      },
+      {
+        "bytes": 6643,
+        "name": "ZxcAccessoryNativePack.swift",
+        "sha256": "72553845aabd4852441762e66dc6cfe1ec15546e9cdf778be7eef4a6aa846ba2"
+      },
+      {
+        "bytes": 5557,
+        "name": "ZxcAccessoryMetal.swift",
+        "sha256": "8d9c774561c3782664395881b396b27aef76d31ed89c18c26e277e14522adc5e"
+      },
+      {
+        "bytes": 6513,
+        "name": "ZxcAccessoryKitStore.swift",
+        "sha256": "e3176d9f87624a9759ca37fcd6b298272bff109ea9759662a8dd794e788f83a6"
+      },
+      {
+        "bytes": 4611,
+        "name": "ZxcBodyPresentation.swift",
+        "sha256": "7c3bfb17e091500ec53d54a4dc551dbc500079a4e291596cad53eb4fd38d85d5"
+      },
+      {
+        "bytes": 6179,
+        "name": "ZxcAppearanceSelectionOwner.swift",
+        "sha256": "4a106f6d66eb1fbfdf3d221d793bb5b3a5b6d865a79ab95296d2283f8e660f76"
+      },
+      {
+        "bytes": 9996,
+        "name": "CityAdvancedPalmCatalogue.swift",
+        "sha256": "f8cf2a29b38af177c22b07eec5ed8c08fd7749890c9f22cd0b62e783432251e8"
+      },
+      {
+        "bytes": 6427,
+        "name": "CityAdvancedPalmMetal.swift",
+        "sha256": "a0b4de4b706a140cfd4c0cd2eabe95efc292611542e9388b815ddd80c78ad497"
+      },
+      {
+        "bytes": 3429,
+        "name": "CityAdvancedPalmPacket.swift",
+        "sha256": "6dd49b2539a0c3df48dadf72049379ecb45f775fefb82f1c3e14241283faf4fc"
+      },
+      {
+        "bytes": 9606,
+        "name": "CityBuildingsVisualMetal.swift",
+        "sha256": "1f5431a933c65ddb858e47d55e6b17c3148a79791b153c53f18387b3ef613178"
+      },
+      {
+        "bytes": 12222,
+        "name": "CityBuildingsVisualPack.swift",
+        "sha256": "ca3953a6a5f9cd490858f3d3e07d9e41df7265c34ad82debda2bdef2599758ca"
+      },
+      {
+        "bytes": 7970,
+        "name": "CitySkylineMetal.swift",
+        "sha256": "d1c0f2258d4dc74a27402edfad9287c03c3e24e95096a3571425607a2a6625b5"
+      },
+      {
+        "bytes": 6589,
+        "name": "CitySkylineSelection.swift",
+        "sha256": "9bade55fdef0ba8eddc864a5b5f077a52648ec2b2ce8ede7309fbc342e4e4ecd"
+      },
+      {
+        "bytes": 6419,
+        "name": "CitySkylineVisualResources.swift",
+        "sha256": "df882fc82bfb42b9f98773ead578f2ed6b6030d082e5d85a4d20eadc51b3d128"
+      },
+      {
+        "bytes": 5944,
+        "name": "CityParkedTrafficArchive.swift",
+        "sha256": "c5a6e8035a51d007b211c5a7aa461f01c04e409b747f4a24b106e766603da564"
+      },
+      {
+        "bytes": 6054,
+        "name": "CityParkedTrafficAuthority.swift",
+        "sha256": "ba38aaf054af69efe723ca9588bd37076f3024b6292378c364eea90d4917bcb8"
+      },
+      {
+        "bytes": 8591,
+        "name": "CityParkedTrafficMetal.swift",
+        "sha256": "6eb523fbb367537ae954b96737a545f65b0354c81a022940bf1e8b30b4044c67"
+      },
+      {
+        "bytes": 7509,
+        "name": "CityParkedTrafficOrder.swift",
+        "sha256": "98072463b11a9a3572d3306bb1fbbab706fe012c455a1060526c0913710ae3b9"
+      },
+      {
+        "bytes": 2209,
+        "name": "CityParkedTrafficPlan.swift",
+        "sha256": "3c18d12d4038a0a2a82ddf33700e3133a84366249734e88e27dc8befaa06e9b9"
+      },
+      {
+        "bytes": 3267,
+        "name": "CityX34PopulationAssetLoader.swift",
+        "sha256": "b4e86b387a8145a8d2aa5768ed7267f1ff7bb15859170822056fc866fc918a87"
+      },
+      {
+        "bytes": 8195,
+        "name": "CityX34PopulationMetalResources.swift",
+        "sha256": "49d92e2ad9ef9bffef48d2f1f2b79030be1f1786670a188e3ecb14a6acf96162"
+      },
+      {
+        "bytes": 2594,
+        "name": "CityX34SharedPassTransaction.swift",
+        "sha256": "a5f23adcac6d04279677d4c3af05141c57791cad35a3583c124adcaca1630d47"
+      },
+      {
+        "bytes": 12099,
+        "name": "ArrowSurfaceLayout.swift",
+        "sha256": "5b2afa9be8df7329bb012300f29caa1cdcc80dd900288396949482b12b3b33e6"
+      },
+      {
+        "bytes": 23288,
+        "name": "NativeArrowTouchSurface.swift",
+        "sha256": "4cd5846acb89392fed157c2fcea25803a127c19af75afd6193716653caf10641"
+      },
+      {
+        "bytes": 3741,
+        "name": "CityDevRuntimeEvidence.swift",
+        "sha256": "adc41e100b7e8464ee1cd90736a33bbc0f36ffa5def9ff0d01bd5b792ca7d583"
+      },
+      {
+        "bytes": 1518,
+        "name": "Playback.swift",
+        "sha256": "4a165d549220b5c295f368894ace8208782491e023d92852cd7119b6b95416a0"
+      },
+      {
+        "bytes": 7790,
+        "name": "SliceAsset.swift",
+        "sha256": "3f374d0d9ad537701967c48b84f0a34f30650401f24e7988cea45762c2d00e95"
+      },
+      {
+        "bytes": 19082,
+        "name": "GroundedRideFrameAdapter.swift",
+        "sha256": "eff801f06497a28afb3f478711467e7c854ffff43daa342bd1edef5a578051be"
+      },
+      {
+        "bytes": 14528,
+        "name": "GroundedCanyonRide.swift",
+        "sha256": "a2f965f30d4994170ffd5b16b8c0068d3887cc5ef3a9d91036975ba257e91c6e"
+      },
+      {
+        "bytes": 1566,
+        "name": "GroundedZxcSportLab.swift",
+        "sha256": "f0ed081d6a87a2fda7cbdf699e303cb62aa84136fc2d8e1ac8f99336c1be32e2"
+      },
+      {
+        "bytes": 15723,
+        "name": "RelayProtocol.swift",
+        "sha256": "cf7dafe958c1130bc8ce9e4db969b3013030a65e156b54e577b6e0c1c89f6851"
+      },
+      {
+        "bytes": 517,
+        "name": "PlaybackGate.swift",
+        "sha256": "add8e199e26c24ab9db50a894a807415702e1fb8e14c61ca9a63ea47de58c7d7"
+      },
+      {
+        "bytes": 20234,
+        "name": "ZxcSportTouchBinding.swift",
+        "sha256": "1bcd523abddc2e19922e1c8d9b87412063a26449ca8fea51e75fb441345bd9d9"
+      },
+      {
+        "bytes": 29782,
+        "name": "NativeStageModeCoordinator.swift",
+        "sha256": "2ae3b40931a3eef2ee54ff1b78ca4de6c64af4af1d1fb6ca605b439ef04f850e"
+      },
+      {
+        "bytes": 21534,
+        "name": "NativePracticeDiagnostics.swift",
+        "sha256": "2f3e4c839167065c09ad307d5fb33b8a71e88ed7d20088dd2ee77dea6627416c"
+      },
+      {
+        "bytes": 16881,
+        "name": "MetalGeometry.swift",
+        "sha256": "de836e09d484beb9e0c1cd88e40593d9a924696f9055523963f9719c9c489818"
+      },
+      {
+        "bytes": 51118,
+        "name": "NativeRenderer.swift",
+        "sha256": "b31025a5b107fa98d4723c50728c8ddbfd13d9b68fead0a6591b15536d37b843"
+      },
+      {
+        "bytes": 10948,
+        "name": "CanyonLiveCoverage.swift",
+        "sha256": "3b5d333f1f821d6fe0c9c81a59f73b7c85aadda8bbe48d55308a9d550ba2a85a"
+      },
+      {
+        "bytes": 14846,
+        "name": "GroundedFullSceneProjection.swift",
+        "sha256": "87ed5d2b5fb07e8d331c63247a058f2eeed8b8e807f9be2c90f586a5152f0a8d"
+      },
+      {
+        "bytes": 7392,
+        "name": "GroundedSceneProjection.swift",
+        "sha256": "f1e4a9e12ff6dc026abdafb5d3caf77dd4bc098365581968a9767fefede0156b"
+      },
+      {
+        "bytes": 16455,
+        "name": "ZxcLiveVehicleMetal.swift",
+        "sha256": "a03b45ddd1a0f1ef68475a026c8bd1ae8c1e29afed4145b7441f824341ba5954"
+      },
+      {
+        "bytes": 6938,
+        "name": "CanyonScenery.swift",
+        "sha256": "6f973d3663f6b80370d18ba974e3cb7724bba76547b4492ebe1fd22798f733aa"
+      },
+      {
+        "bytes": 20267,
+        "name": "CanyonSceneryData.swift",
+        "sha256": "61b7b36d4a2e618ccea3bc03a085bf224c653e408510d6e0ade217846d05234e"
+      },
+      {
+        "bytes": 9516,
+        "name": "CanyonFullRibbon.swift",
+        "sha256": "3f612daf5f70fca12ab5b095b82908d716dfccfe3d532bb60600c1aeeffde3d7"
+      },
+      {
+        "bytes": 22000,
+        "name": "CanyonFullSceneryData.swift",
+        "sha256": "5c047a6c19c259dc28c5499d9a9ae8706a2bfa6ec8ec2a5d261d0b1b24f2107f"
+      },
+      {
+        "bytes": 7184,
+        "name": "CanyonFullSceneryMetal.swift",
+        "sha256": "9f2afa505dce5da90dbd747c22737a3633a840cbc7ca23290a6879e89ca93e06"
+      },
+      {
+        "bytes": 19837,
+        "name": "CityPracticeStageAdapter.swift",
+        "sha256": "2e1c31bc77e1de53e0da8d35b5eaa5235777bf546c5e311385970123191b51bc"
+      },
+      {
+        "bytes": 91673,
+        "name": "CanyonModeStageController.swift",
+        "sha256": "ff0a3b5785226e8d3c7c38d7051d3b609be26acf2e5acbb2c36d7eec024d5d40"
+      },
+      {
+        "bytes": 20671,
+        "name": "CityModeStageController.swift",
+        "sha256": "2a374682a0328edc2e97cd3f72c3b84da0daba31b90769901984ff89351ca620"
+      },
+      {
+        "bytes": 6955,
+        "name": "NativeModeSwitchOwner.swift",
+        "sha256": "b31dac3c19bcb8e03376bb5d0fd45f7cd30962a22d9ea7d7b092ce1be47009f9"
+      },
+      {
+        "bytes": 11958,
+        "name": "UnifiedNativeModeApplication.swift",
+        "sha256": "3687b7a1d6a7a60de727cd2dad2db6ca6fa3c60c95b6fa05f0ca9509eae779e6"
+      },
+      {
+        "bytes": 6449,
+        "name": "CityX35FramePacing.swift",
+        "sha256": "27c14e12d006a75063175cee99912174003c12e7da35b88b31c2944c2c074442"
+      }
+    ],
+    "flags": [
+      "HIGHWAY_CITY_CHASE_VIEW",
+      "HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK",
+      "HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE",
+      "HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33",
+      "HIGHWAY_CITY_STAGE_METAL",
+      "HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE",
+      "HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW",
+      "HIGHWAY_X34_SHARED_FACADE",
+      "HIGHWAY_NATIVE_UNIFIED_X34",
+      "HIGHWAY_RESTRICTED_PRACTICE"
+    ],
+    "nonprivate_nominal_count": 585
+  },
+  "candidate": {
+    "entry": "UnifiedNativeModeApplication.swift",
+    "files": [
+      {
+        "bytes": 3919,
+        "name": "CityRecoverTransition.swift",
+        "sha256": "72492092a0c33120e78ec8e2807a089e29915beb59eba76f146051650a701001"
+      },
+      {
+        "bytes": 10933,
+        "name": "CityCheckpoint.swift",
+        "sha256": "147222db315ec21af1d9abbde499aa26f35de9f88acd9e011b928a43e9ef234c"
+      },
+      {
+        "bytes": 7645,
+        "name": "CityGreenStart.swift",
+        "sha256": "2727c24049fb2fd5f950572152dae44a5ee537155bf1e722ae73ce333e857e3c"
+      },
+      {
+        "bytes": 7151,
+        "name": "CityTrafficRegistry.swift",
+        "sha256": "60640ae4c995c0c7d63a63daf700aa487cd19589cae33ea015bc9b999803575f"
+      },
+      {
+        "bytes": 12516,
+        "name": "CityTrafficResponse.swift",
+        "sha256": "e5338da4fde7129be2c37e25dc32c6b96ad3f1864dc904e31148d2e9ad9bf410"
+      },
+      {
+        "bytes": 13812,
+        "name": "CityStreetResponse.swift",
+        "sha256": "b6c11242932966ff2e331915dbdd9ea2029915bee5f8ba7d665bcf50d3e5f9d5"
+      },
+      {
+        "bytes": 15629,
+        "name": "CityGroundedWallResponse.swift",
+        "sha256": "bdd7ffe6741047089de9581de9161236ca110d395975eb52bc3679f39d20d87e"
+      },
+      {
+        "bytes": 30597,
+        "name": "CityTileArchive.swift",
+        "sha256": "cb0213a769d8c78d455bdfb9665e0afd383aaf8b7e3f4ba26dd906f55b0a011e"
+      },
+      {
+        "bytes": 13536,
+        "name": "CityContact.swift",
+        "sha256": "5efba578f96d8fe0d536a42fd0c0857dbb2225fa55f611c08b72d9d9dcd8ca53"
+      },
+      {
+        "bytes": 23752,
+        "name": "CityVehicleSupport.swift",
+        "sha256": "0fefb33220df124031cbfdff42241a116e7227d5f4b2e4263d01d555ca00aa81"
+      },
+      {
+        "bytes": 20807,
+        "name": "CityVehicleMotion.swift",
+        "sha256": "48918999efe25ee51dc01d74ecece45582ab1573e7b32b70e0e7454652e6a83f"
+      },
+      {
+        "bytes": 11121,
+        "name": "CityVehicleControls.swift",
+        "sha256": "f83da0cbed0bb36f0b16f26288a31c69f03f674d77690f277a2733e14f2179cd"
+      },
+      {
+        "bytes": 14328,
+        "name": "CityVehicleTyres.swift",
+        "sha256": "39baa34de462226bd70930e6c158cc42b23d09c28219efc42c49315f9438ab66"
+      },
+      {
+        "bytes": 9371,
+        "name": "PassReferenceTrig.swift",
+        "sha256": "6dcb676db9cac21b497b3e5929494cf2660a8b9b4111bbe492fada37721ffd4a"
+      },
+      {
+        "bytes": 11648,
+        "name": "PassMotion.swift",
+        "sha256": "c13d6650213eab624154db749fe4cbe11062646169f03e1c3a94dd5d388a2ac7"
+      },
+      {
+        "bytes": 2671,
+        "name": "PassMotionData.generated.swift",
+        "sha256": "42d52cdc4a449f740f44c38b28cc9e5f13def2f41a419ed62cf7f3926e8c20dc"
+      },
+      {
+        "bytes": 10828,
+        "name": "PassAssists.swift",
+        "sha256": "305401cd2def12045a3298e7318e2133abdaeca18404ae78791e90023f2e5a8d"
+      },
+      {
+        "bytes": 6168,
+        "name": "PassAssistData.generated.swift",
+        "sha256": "380517786c05db3432414dbfc46e5181226c93d4deaf9a906fa42b7f8797faf3"
+      },
+      {
+        "bytes": 7090,
+        "name": "PassDrivetrain.swift",
+        "sha256": "4afa3f6d7b1f10dd46eb7c5c9bd479757c43d012b54f0834f7f50403e5edcd8d"
+      },
+      {
+        "bytes": 14269,
+        "name": "StockPassData.generated.swift",
+        "sha256": "222f00ce563c2b73708804affa26a9dc26d58edd4612d8609e355f0c0dcbf344"
+      },
+      {
+        "bytes": 1006,
+        "name": "TickClock.swift",
+        "sha256": "b3b651e7dbf2e33f969c437f042dde788adee09fb97043daefc50f75e506cb05"
+      },
+      {
+        "bytes": 12392,
+        "name": "PassTires.swift",
+        "sha256": "32638fb9aad913810ab97678cf71469d4e44c296ce67ed78b1b2b0ec8094035e"
+      },
+      {
+        "bytes": 9003,
+        "name": "StockPassTireData.generated.swift",
+        "sha256": "a6dc48b917243c2165497ab645843cdeeaba51c60de9028458ca3a4ba2a30064"
+      },
+      {
+        "bytes": 25615,
+        "name": "PassSuspension.swift",
+        "sha256": "b5952a5ca0c3ab8405e22d1a6bcd8aa8deeee3904bdeb8371b87c6d727337679"
+      },
+      {
+        "bytes": 5658,
+        "name": "PassSuspensionData.generated.swift",
+        "sha256": "d834b6961045dc7fb84fe689d857c49b51a945ff0a339a726cbb3a01acca9517"
+      },
+      {
+        "bytes": 27986,
+        "name": "GroundedPassSession.swift",
+        "sha256": "6c3f757dcf9b2d8a65f8e479a662e8d3f060ed08923395c32bd89332a0c502e5"
+      },
+      {
+        "bytes": 2319,
+        "name": "PassSessionData.generated.swift",
+        "sha256": "70ffd9005dc7bb87a52c8e05c8702c1f8521de652ea9d2d905b807d571a727ea"
+      },
+      {
+        "bytes": 10144,
+        "name": "CanyonPassRoute.swift",
+        "sha256": "36f0e5a92388e4ec29cafd1e8faf92c8054a601413d8b8556ca04baf32b9a717"
+      },
+      {
+        "bytes": 112631,
+        "name": "CanyonRouteData.generated.swift",
+        "sha256": "3a08075048084a31d30d1faf3855b662faabb3b5dc08b7e500b4d4b6f334f038"
+      },
+      {
+        "bytes": 11121,
+        "name": "CanyonRailContact.swift",
+        "sha256": "12981dd1d1cc5cbacc0b940440496aeba8497a98803d4845f9d6829642f7e32f"
+      },
+      {
+        "bytes": 2636,
+        "name": "StockRailData.generated.swift",
+        "sha256": "9334552e53d3a3d73c978ee676c280e9a7960de7daffc6e8c7bb24a95ec843e5"
+      },
+      {
+        "bytes": 34686,
+        "name": "CityVehicleSession.swift",
+        "sha256": "fe6895892c3ac91bba4ce01cb8a9c9b61ce260cc16d62beb85f19dee07dc6cf8"
+      },
+      {
+        "bytes": 12237,
+        "name": "CityTrafficVisualAuthority.swift",
+        "sha256": "c05653be59fcddd217a75a45a9a01c3cfb0959af495f53612e8cbf719d7dd293"
+      },
+      {
+        "bytes": 12448,
+        "name": "CityTrafficMeshArchive.swift",
+        "sha256": "9fdc21de20e7f8b1a5564a9c12b9d850887c00c189a9d3f7f9d9a720fe7f8632"
+      },
+      {
+        "bytes": 6811,
+        "name": "CityTrafficMaterial.swift",
+        "sha256": "ab3337574537373b94df8a8ee7fda6b73d13c992056c3c4dcbb64479b9c56a4b"
+      },
+      {
+        "bytes": 17720,
+        "name": "NativeRendererMath.swift",
+        "sha256": "6801d50e61dd047cb3c16fbed484d477440f420099c5253dd92aba6fe1a6c987"
+      },
+      {
+        "bytes": 13077,
+        "name": "CityVehiclePose.swift",
+        "sha256": "6468683c4c0a90b5f9d2e491bdeeea8c5ce5f23f69e2a626aaef51dce807d355"
+      },
+      {
+        "bytes": 24975,
+        "name": "NativeAssetCatalog.swift",
+        "sha256": "a78deb30aad1b5556286c5c6cbab959e9fef4a91c76c2d0b99f533df09289b84"
+      },
+      {
+        "bytes": 10119,
+        "name": "CityFrameBinding.swift",
+        "sha256": "061dc359ffc31ca866def45d339784ec7f1dd98c744c0249b0a3d3d5ec90a6e0"
+      },
+      {
+        "bytes": 13398,
+        "name": "CityTerrainPack.swift",
+        "sha256": "a450dc7b87a7231436d6d0ed7faf52176b169f20e45611e4e4e690b830796106"
+      },
+      {
+        "bytes": 10672,
+        "name": "NativePalmPack.swift",
+        "sha256": "0138c9677e530f417f56e804741b44b1fe2b4a987a97584e25509f51e1fe2ced"
+      },
+      {
+        "bytes": 3565,
+        "name": "NativePalmInstance.swift",
+        "sha256": "be6340ff7f67f1301b2fca0e3a6a8c2d0d9ac8d5cca65da879dac1cc11e475f7"
+      },
+      {
+        "bytes": 3402,
+        "name": "NativePalmDrawContract.swift",
+        "sha256": "12f75f8a411069862ec9ff41918d7230ef994f0c9f0e4a2a0724eb05f30e5ed6"
+      },
+      {
+        "bytes": 12311,
+        "name": "CityVisualReplay.swift",
+        "sha256": "dde930cdb379847f5bec287b3bda31926c11764c6df5a54d327dd03666167736"
+      },
+      {
+        "bytes": 12448,
+        "name": "CityStockTerrainContract.swift",
+        "sha256": "7af6224152fbc893f8b5ccc7a684a8d62907d7377b3726470f6fae4088065a69"
+      },
+      {
+        "bytes": 7860,
+        "name": "CityCompositeAdmission.swift",
+        "sha256": "fa822d7092efe009479558c4b2ccb03a9791759f04b2a91fd9d1ea1dae49d3e0"
+      },
+      {
+        "bytes": 6178,
+        "name": "CityChaseWorld.swift",
+        "sha256": "fa19df03721481094ea1ec459224147e0e2a19662369ed2be4a5614eca0e8f90"
+      },
+      {
+        "bytes": 9879,
+        "name": "CityChaseCamera.swift",
+        "sha256": "75ce8d9320b2bb1583647487117f6c92faf6dbb773463e7fd8a2c1975a8f9b82"
+      },
+      {
+        "bytes": 4371,
+        "name": "CitySharedChaseView.swift",
+        "sha256": "6cc033be9e8183e8a61c174d845152a7e54a47686c4916d8e2886b67a6aa3c44"
+      },
+      {
+        "bytes": 12739,
+        "name": "CityLiveClearMaterial.swift",
+        "sha256": "70191b29eafedbce3fde62a6551eb9115df414c7c8bbc0d0a2c3b97e709798e0"
+      },
+      {
+        "bytes": 4162,
+        "name": "CityPracticeResourceBundle.swift",
+        "sha256": "134ac9cbc9d505bfed40934e40a8e15cb2dbff487f91979eb6ddd3d0e9b6330f"
+      },
+      {
+        "bytes": 3130,
+        "name": "CityPracticeAdvancedResourcesV1.swift",
+        "sha256": "b4a389eccd973e8dbbce2ce41d912b037cda3aa9781b6ce7c2408778ddeaed6a"
+      },
+      {
+        "bytes": 3915,
+        "name": "CityPracticeInputBinding.swift",
+        "sha256": "215651c7a212c632556547dfbfd851c70f0f93cbff5eba7cc162640b437ddc0f"
+      },
+      {
+        "bytes": 14341,
+        "name": "LandscapeArrowInput.swift",
+        "sha256": "2e9bbecf630802ea298f08defcc89b2602738521feae7362cb89544bcfa2131f"
+      },
+      {
+        "bytes": 573,
+        "name": "LandscapeArrowData.generated.swift",
+        "sha256": "ac3c0116b82967e8206c17dd1a4b5a85d6f739b7957e7c8daa1c6d6385b59352"
+      },
+      {
+        "bytes": 6631,
+        "name": "ArrowTouchDispatch.swift",
+        "sha256": "66fa0ebd65d341b5be6d9fe220db20b8762e6cd5b0b99e005c6120135e48f1ac"
+      },
+      {
+        "bytes": 11570,
+        "name": "CityQualifiedRecoveryAdapter.swift",
+        "sha256": "a0376aada44e4a63b6ae0c9b5fa2aed4e7152320b060ed033c6800ed20947a26"
+      },
+      {
+        "bytes": 8522,
+        "name": "CityTerrainVisualSelection.swift",
+        "sha256": "4d14b23f18f8cb21695935ab311de677726e9ef1449b6f13b90bdef43b32ef35"
+      },
+      {
+        "bytes": 10514,
+        "name": "CityTerrainVisualResource.swift",
+        "sha256": "5a3dc6b2a305bfaf309cb87fbeb0a3fc299d37f17d88f1180434974aac5f9204"
+      },
+      {
+        "bytes": 16369,
+        "name": "CityStreetMeshPack.swift",
+        "sha256": "f1b6b56f3e237dcc7d76e9fdad2ef4d3ee6579432a82e8b2d21cc03e039f0660"
+      },
+      {
+        "bytes": 2902,
+        "name": "CityStreetAdvertAtlas.swift",
+        "sha256": "29abacd806150808699232a5640ca54fa02afff5508442f5bb18dd2d2e6f8854"
+      },
+      {
+        "bytes": 5143,
+        "name": "CityTerrainContextDrawPlan.swift",
+        "sha256": "bc76458fe187b523de240b1d68beac22f280fb88a95a47a2901ea756380e230a"
+      },
+      {
+        "bytes": 8745,
+        "name": "CityTrafficFullContextAuthority.swift",
+        "sha256": "66176fa2af9eee923a58e9f9facd819dc3b301ac7aab1a2cad5cb5f2cf58a051"
+      },
+      {
+        "bytes": 2049,
+        "name": "CityTrafficComposedPlan.swift",
+        "sha256": "4b232fbfa12bc7bc4bbb5a383dc109f734fc3d3b2034fea0da4e0b3362d5ced7"
+      },
+      {
+        "bytes": 12821,
+        "name": "CityComposedVisualResources.swift",
+        "sha256": "6178ce39c1b6395bbb333c87414aab61af8c66b624019bce8b9b7732d7253438"
+      },
+      {
+        "bytes": 1992,
+        "name": "CityX30SharedPassTransaction.swift",
+        "sha256": "38a8dd4148f6fe707f8c184d46f3d7f31efa96bb1e9ebafb3ea2180ddefa9902"
+      },
+      {
+        "bytes": 6696,
+        "name": "CityTrafficComposedMetal.swift",
+        "sha256": "0492977eb5550fa2360d8b992502fa61663a4b16e52e582497610e8ba4a76dd8"
+      },
+      {
+        "bytes": 1311,
+        "name": "CityStreetAdvertMetal.swift",
+        "sha256": "4c1b22d0ced4a915d1fd7634b189ad22f33ef55a7eaa07f2ed11b5417877f7fa"
+      },
+      {
+        "bytes": 7339,
+        "name": "NativeCityCompositeMetal.swift",
+        "sha256": "8c9300b9c3b0daa5a83df896508820dd40977ac1b19e0f3eddfec19a401b951e"
+      },
+      {
+        "bytes": 6682,
+        "name": "NativeCityStockTerrainMetal.swift",
+        "sha256": "e1925f3a5ceb4b51c9da45908411c30a1a11df310157289dc8aa59a16b022b56"
+      },
+      {
+        "bytes": 7349,
+        "name": "NativePalmMetal.swift",
+        "sha256": "ee7574a8f4fd3a3e78de8fe7e2d18692d585f3261fc570c81717790ac3039675"
+      },
+      {
+        "bytes": 16531,
+        "name": "ZxcMaterialResource.swift",
+        "sha256": "ff7c4e89bf699f3f4f878b7ee304154752cce6e6bcb170a8fdc949783796796d"
+      },
+      {
+        "bytes": 9905,
+        "name": "ZxcMaterialMetal.swift",
+        "sha256": "10fe3f1117f69a947026c41e27797595cfe0ca87cb4076b9d2a402037d7cde77"
+      },
+      {
+        "bytes": 9821,
+        "name": "CityStageComposedSourceBinding.swift",
+        "sha256": "497beb9bbeb45ec3ac5f1972b3faa1ef32a90ac8b5360671e4a8d909f57b899e"
+      },
+      {
+        "bytes": 2370,
+        "name": "CityX33SharedPassTransaction.swift",
+        "sha256": "0df8077980e190e8aec877890d5f8c9eb6015004ece362e507428ce390dfdaf8"
+      },
+      {
+        "bytes": 6645,
+        "name": "CityAdvancedVehiclePoseBinding.swift",
+        "sha256": "847b15d544fe59cc94e8b7450037208159b6174400c60526218ef86d7e2c723c"
+      },
+      {
+        "bytes": 11967,
+        "name": "CityAdvancedChaseCamera.swift",
+        "sha256": "7ad984b8c8f23c84489231be4b0c169251c0b272eda36ab84d7cb4ea6fa37c2e"
+      },
+      {
+        "bytes": 11335,
+        "name": "CityAdvancedChaseWorld.swift",
+        "sha256": "ba1cc7de44399f3430f4a94f63ae8ae301970a25d6c2030cab6dc3d42f6015d6"
+      },
+      {
+        "bytes": 13050,
+        "name": "CityAdvancedClearMaterial.swift",
+        "sha256": "c3f619c265cff14fe4b716696932b7d1cf73ea96afced9e15175c2f6c22a2ab0"
+      },
+      {
+        "bytes": 3361,
+        "name": "CityAdvancedPlayerDrawPlan.swift",
+        "sha256": "77923e63de099d8ef64cc93b4a245c04c16781b311121f1b01e269eaf36bf4dd"
+      },
+      {
+        "bytes": 6797,
+        "name": "CityAdvancedSkyGeometry.swift",
+        "sha256": "4adb956bf32bfdbecd481edf1581e4a97d1c068cbecd63d1d99646ceeb2952cb"
+      },
+      {
+        "bytes": 9705,
+        "name": "CityX33TransparentOrder.swift",
+        "sha256": "114c4898718c1b9560c816121fa1ef0fa2c698015b2cbf9b522cc751432a6a75"
+      },
+      {
+        "bytes": 135071,
+        "name": "CityPracticeStage.swift",
+        "sha256": "e6987b3663649f3bb21df53525ebb2a25cf199f184b6d3630aecfcab9e89efa7"
+      },
+      {
+        "bytes": 10799,
+        "name": "CityAdvancedViewAdmission.swift",
+        "sha256": "3f9b5d77cbbc477e9c0a399124f670033a17aa03ee236b1d307c057f0749ce47"
+      },
+      {
+        "bytes": 12977,
+        "name": "CityTerrainContextMetal.swift",
+        "sha256": "01b70713db60188f88593c9686275c8c5407b2eacc4a4bf206fee35044b9b743"
+      },
+      {
+        "bytes": 9203,
+        "name": "CityStageAdvancedMetalResources.swift",
+        "sha256": "79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70"
+      },
+      {
+        "bytes": 18441,
+        "name": "CityStreetVisualQualification.swift",
+        "sha256": "b08c2302b13f1baf5cc2295718274fcca8b485a0f0e565195498d4e6343f94ec"
+      },
+      {
+        "bytes": 9743,
+        "name": "CityStreetDrawPlan.swift",
+        "sha256": "d07005e690b1c1190e5c9f642cb154d50ef81be948b641d14687a963a0f027f7"
+      },
+      {
+        "bytes": 10942,
+        "name": "CityAdvancedSkyMetal.swift",
+        "sha256": "fcc32c2e5c5533a2835f535a647c7ef875c4f904a22c692315beff2f05e6ca0a"
+      },
+      {
+        "bytes": 5296,
+        "name": "CityStreetDrawMetal.swift",
+        "sha256": "7eefbc4fd2fb3544c9f4c61a7f0eb043d3600eb64ba8ec9529edd45cfd009813"
+      },
+      {
+        "bytes": 10283,
+        "name": "CityVehicleDrawContract.swift",
+        "sha256": "c85f81925f8d753b5f4afa86ee610ec9aefa21a3259ba50831e74c94d419d86c"
+      },
+      {
+        "bytes": 23594,
+        "name": "NativeCityVehicleDraw.swift",
+        "sha256": "a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b"
+      },
+      {
+        "bytes": 6752,
+        "name": "CityPracticeSurface.swift",
+        "sha256": "2bf09a7f90342b3091683ef324d2bb62a58a680d340a1ad99561d4e9ef9f591f"
+      },
+      {
+        "bytes": 5686,
+        "name": "CityPracticeFrameEvents.swift",
+        "sha256": "670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a"
+      },
+      {
+        "bytes": 4135,
+        "name": "CityX33PreviewResources.swift",
+        "sha256": "663ee963fb51d2392c9ae663ecdb74b1bddd9e9505ee7647ea904935ed717ead"
+      },
+      {
+        "bytes": 726,
+        "name": "CityX33PreviewDiagnosticUI.swift",
+        "sha256": "2e437d5783c78f4473eb455f5c7987bf3310216ad18ea9b43ae13d9495a9d7a5"
+      },
+      {
+        "bytes": 18820,
+        "name": "CityX33PreviewDiagnostics.swift",
+        "sha256": "71db67f6e8f0575bc357fc345cdb6ecd7deedd6acada79387389e25f6ffdc547"
+      },
+      {
+        "bytes": 1240,
+        "name": "CitySourceEcoResolution.swift",
+        "sha256": "0ef6e5e0a04f680151219ae7fedf8b3ef5e8d8cba2d3d4c0157113a66335a150"
+      },
+      {
+        "bytes": 7156,
+        "name": "BodyKitSelection.swift",
+        "sha256": "785de732827ded1b9927ce394315becd5f7bb75e87e47c47749a78230f7ba242"
+      },
+      {
+        "bytes": 10283,
+        "name": "BodyLookBook.swift",
+        "sha256": "728caf48cecb45d2d3403f5afc80ea39e2124b619f6c25cbd18842a6ec09628a"
+      },
+      {
+        "bytes": 5742,
+        "name": "ZxcBodyAssetBinding.swift",
+        "sha256": "e8390b2b995f96ad605e158a4a3f3b63d6eb179587e460c867e041c4da4e33af"
+      },
+      {
+        "bytes": 6643,
+        "name": "ZxcAccessoryNativePack.swift",
+        "sha256": "72553845aabd4852441762e66dc6cfe1ec15546e9cdf778be7eef4a6aa846ba2"
+      },
+      {
+        "bytes": 5557,
+        "name": "ZxcAccessoryMetal.swift",
+        "sha256": "8d9c774561c3782664395881b396b27aef76d31ed89c18c26e277e14522adc5e"
+      },
+      {
+        "bytes": 6513,
+        "name": "ZxcAccessoryKitStore.swift",
+        "sha256": "e3176d9f87624a9759ca37fcd6b298272bff109ea9759662a8dd794e788f83a6"
+      },
+      {
+        "bytes": 4611,
+        "name": "ZxcBodyPresentation.swift",
+        "sha256": "7c3bfb17e091500ec53d54a4dc551dbc500079a4e291596cad53eb4fd38d85d5"
+      },
+      {
+        "bytes": 6179,
+        "name": "ZxcAppearanceSelectionOwner.swift",
+        "sha256": "4a106f6d66eb1fbfdf3d221d793bb5b3a5b6d865a79ab95296d2283f8e660f76"
+      },
+      {
+        "bytes": 9996,
+        "name": "CityAdvancedPalmCatalogue.swift",
+        "sha256": "f8cf2a29b38af177c22b07eec5ed8c08fd7749890c9f22cd0b62e783432251e8"
+      },
+      {
+        "bytes": 6427,
+        "name": "CityAdvancedPalmMetal.swift",
+        "sha256": "a0b4de4b706a140cfd4c0cd2eabe95efc292611542e9388b815ddd80c78ad497"
+      },
+      {
+        "bytes": 3429,
+        "name": "CityAdvancedPalmPacket.swift",
+        "sha256": "6dd49b2539a0c3df48dadf72049379ecb45f775fefb82f1c3e14241283faf4fc"
+      },
+      {
+        "bytes": 9606,
+        "name": "CityBuildingsVisualMetal.swift",
+        "sha256": "1f5431a933c65ddb858e47d55e6b17c3148a79791b153c53f18387b3ef613178"
+      },
+      {
+        "bytes": 12222,
+        "name": "CityBuildingsVisualPack.swift",
+        "sha256": "ca3953a6a5f9cd490858f3d3e07d9e41df7265c34ad82debda2bdef2599758ca"
+      },
+      {
+        "bytes": 7970,
+        "name": "CitySkylineMetal.swift",
+        "sha256": "d1c0f2258d4dc74a27402edfad9287c03c3e24e95096a3571425607a2a6625b5"
+      },
+      {
+        "bytes": 6589,
+        "name": "CitySkylineSelection.swift",
+        "sha256": "9bade55fdef0ba8eddc864a5b5f077a52648ec2b2ce8ede7309fbc342e4e4ecd"
+      },
+      {
+        "bytes": 6419,
+        "name": "CitySkylineVisualResources.swift",
+        "sha256": "df882fc82bfb42b9f98773ead578f2ed6b6030d082e5d85a4d20eadc51b3d128"
+      },
+      {
+        "bytes": 5944,
+        "name": "CityParkedTrafficArchive.swift",
+        "sha256": "c5a6e8035a51d007b211c5a7aa461f01c04e409b747f4a24b106e766603da564"
+      },
+      {
+        "bytes": 6054,
+        "name": "CityParkedTrafficAuthority.swift",
+        "sha256": "ba38aaf054af69efe723ca9588bd37076f3024b6292378c364eea90d4917bcb8"
+      },
+      {
+        "bytes": 8591,
+        "name": "CityParkedTrafficMetal.swift",
+        "sha256": "6eb523fbb367537ae954b96737a545f65b0354c81a022940bf1e8b30b4044c67"
+      },
+      {
+        "bytes": 7509,
+        "name": "CityParkedTrafficOrder.swift",
+        "sha256": "98072463b11a9a3572d3306bb1fbbab706fe012c455a1060526c0913710ae3b9"
+      },
+      {
+        "bytes": 2209,
+        "name": "CityParkedTrafficPlan.swift",
+        "sha256": "3c18d12d4038a0a2a82ddf33700e3133a84366249734e88e27dc8befaa06e9b9"
+      },
+      {
+        "bytes": 3267,
+        "name": "CityX34PopulationAssetLoader.swift",
+        "sha256": "b4e86b387a8145a8d2aa5768ed7267f1ff7bb15859170822056fc866fc918a87"
+      },
+      {
+        "bytes": 8195,
+        "name": "CityX34PopulationMetalResources.swift",
+        "sha256": "49d92e2ad9ef9bffef48d2f1f2b79030be1f1786670a188e3ecb14a6acf96162"
+      },
+      {
+        "bytes": 2594,
+        "name": "CityX34SharedPassTransaction.swift",
+        "sha256": "a5f23adcac6d04279677d4c3af05141c57791cad35a3583c124adcaca1630d47"
+      },
+      {
+        "bytes": 12099,
+        "name": "ArrowSurfaceLayout.swift",
+        "sha256": "5b2afa9be8df7329bb012300f29caa1cdcc80dd900288396949482b12b3b33e6"
+      },
+      {
+        "bytes": 23288,
+        "name": "NativeArrowTouchSurface.swift",
+        "sha256": "4cd5846acb89392fed157c2fcea25803a127c19af75afd6193716653caf10641"
+      },
+      {
+        "bytes": 3741,
+        "name": "CityDevRuntimeEvidence.swift",
+        "sha256": "adc41e100b7e8464ee1cd90736a33bbc0f36ffa5def9ff0d01bd5b792ca7d583"
+      },
+      {
+        "bytes": 1518,
+        "name": "Playback.swift",
+        "sha256": "4a165d549220b5c295f368894ace8208782491e023d92852cd7119b6b95416a0"
+      },
+      {
+        "bytes": 7790,
+        "name": "SliceAsset.swift",
+        "sha256": "3f374d0d9ad537701967c48b84f0a34f30650401f24e7988cea45762c2d00e95"
+      },
+      {
+        "bytes": 19082,
+        "name": "GroundedRideFrameAdapter.swift",
+        "sha256": "eff801f06497a28afb3f478711467e7c854ffff43daa342bd1edef5a578051be"
+      },
+      {
+        "bytes": 14528,
+        "name": "GroundedCanyonRide.swift",
+        "sha256": "a2f965f30d4994170ffd5b16b8c0068d3887cc5ef3a9d91036975ba257e91c6e"
+      },
+      {
+        "bytes": 1566,
+        "name": "GroundedZxcSportLab.swift",
+        "sha256": "f0ed081d6a87a2fda7cbdf699e303cb62aa84136fc2d8e1ac8f99336c1be32e2"
+      },
+      {
+        "bytes": 15723,
+        "name": "RelayProtocol.swift",
+        "sha256": "cf7dafe958c1130bc8ce9e4db969b3013030a65e156b54e577b6e0c1c89f6851"
+      },
+      {
+        "bytes": 517,
+        "name": "PlaybackGate.swift",
+        "sha256": "add8e199e26c24ab9db50a894a807415702e1fb8e14c61ca9a63ea47de58c7d7"
+      },
+      {
+        "bytes": 20234,
+        "name": "ZxcSportTouchBinding.swift",
+        "sha256": "1bcd523abddc2e19922e1c8d9b87412063a26449ca8fea51e75fb441345bd9d9"
+      },
+      {
+        "bytes": 29782,
+        "name": "NativeStageModeCoordinator.swift",
+        "sha256": "2ae3b40931a3eef2ee54ff1b78ca4de6c64af4af1d1fb6ca605b439ef04f850e"
+      },
+      {
+        "bytes": 21534,
+        "name": "NativePracticeDiagnostics.swift",
+        "sha256": "2f3e4c839167065c09ad307d5fb33b8a71e88ed7d20088dd2ee77dea6627416c"
+      },
+      {
+        "bytes": 16881,
+        "name": "MetalGeometry.swift",
+        "sha256": "de836e09d484beb9e0c1cd88e40593d9a924696f9055523963f9719c9c489818"
+      },
+      {
+        "bytes": 51118,
+        "name": "NativeRenderer.swift",
+        "sha256": "b31025a5b107fa98d4723c50728c8ddbfd13d9b68fead0a6591b15536d37b843"
+      },
+      {
+        "bytes": 10948,
+        "name": "CanyonLiveCoverage.swift",
+        "sha256": "3b5d333f1f821d6fe0c9c81a59f73b7c85aadda8bbe48d55308a9d550ba2a85a"
+      },
+      {
+        "bytes": 14846,
+        "name": "GroundedFullSceneProjection.swift",
+        "sha256": "87ed5d2b5fb07e8d331c63247a058f2eeed8b8e807f9be2c90f586a5152f0a8d"
+      },
+      {
+        "bytes": 7392,
+        "name": "GroundedSceneProjection.swift",
+        "sha256": "f1e4a9e12ff6dc026abdafb5d3caf77dd4bc098365581968a9767fefede0156b"
+      },
+      {
+        "bytes": 16455,
+        "name": "ZxcLiveVehicleMetal.swift",
+        "sha256": "a03b45ddd1a0f1ef68475a026c8bd1ae8c1e29afed4145b7441f824341ba5954"
+      },
+      {
+        "bytes": 6938,
+        "name": "CanyonScenery.swift",
+        "sha256": "6f973d3663f6b80370d18ba974e3cb7724bba76547b4492ebe1fd22798f733aa"
+      },
+      {
+        "bytes": 20267,
+        "name": "CanyonSceneryData.swift",
+        "sha256": "61b7b36d4a2e618ccea3bc03a085bf224c653e408510d6e0ade217846d05234e"
+      },
+      {
+        "bytes": 9516,
+        "name": "CanyonFullRibbon.swift",
+        "sha256": "3f612daf5f70fca12ab5b095b82908d716dfccfe3d532bb60600c1aeeffde3d7"
+      },
+      {
+        "bytes": 22000,
+        "name": "CanyonFullSceneryData.swift",
+        "sha256": "5c047a6c19c259dc28c5499d9a9ae8706a2bfa6ec8ec2a5d261d0b1b24f2107f"
+      },
+      {
+        "bytes": 7184,
+        "name": "CanyonFullSceneryMetal.swift",
+        "sha256": "9f2afa505dce5da90dbd747c22737a3633a840cbc7ca23290a6879e89ca93e06"
+      },
+      {
+        "bytes": 19837,
+        "name": "CityPracticeStageAdapter.swift",
+        "sha256": "2e1c31bc77e1de53e0da8d35b5eaa5235777bf546c5e311385970123191b51bc"
+      },
+      {
+        "bytes": 91673,
+        "name": "CanyonModeStageController.swift",
+        "sha256": "ff0a3b5785226e8d3c7c38d7051d3b609be26acf2e5acbb2c36d7eec024d5d40"
+      },
+      {
+        "bytes": 20671,
+        "name": "CityModeStageController.swift",
+        "sha256": "2a374682a0328edc2e97cd3f72c3b84da0daba31b90769901984ff89351ca620"
+      },
+      {
+        "bytes": 6955,
+        "name": "NativeModeSwitchOwner.swift",
+        "sha256": "b31dac3c19bcb8e03376bb5d0fd45f7cd30962a22d9ea7d7b092ce1be47009f9"
+      },
+      {
+        "bytes": 11958,
+        "name": "UnifiedNativeModeApplication.swift",
+        "sha256": "3687b7a1d6a7a60de727cd2dad2db6ca6fa3c60c95b6fa05f0ca9509eae779e6"
+      },
+      {
+        "bytes": 6449,
+        "name": "CityX35FramePacing.swift",
+        "sha256": "27c14e12d006a75063175cee99912174003c12e7da35b88b31c2944c2c074442"
+      },
+      {
+        "bytes": 4421,
+        "name": "CityTrafficOnlyTerrain.swift",
+        "sha256": "cbec0b4239403ab43a5999cc02e447dc77a6e58b0ba59e1a47ef06c15a0f8999"
+      },
+      {
+        "bytes": 5616,
+        "name": "CityHeliosAdmission.swift",
+        "sha256": "a9c0e7c5eec55346d03c0e039555f716f2595589158a7b8bbe682fc15fa72063"
+      },
+      {
+        "bytes": 9290,
+        "name": "CityHeliosFacadeSupplement.swift",
+        "sha256": "687ee0eb87499a0d4f3ff3f50ade7e62e148333b9c3ed4643cb4287ec0857aad"
+      },
+      {
+        "bytes": 3417,
+        "name": "CityHeliosFacadeHostPlan.swift",
+        "sha256": "483f6a6c789311f5250b33ee022b52d09a38eae81dde8e2342c89466e9254de9"
+      },
+      {
+        "bytes": 2414,
+        "name": "Node24RelaxationExp.swift",
+        "sha256": "491b57b0c9304f45606b53cc965e590f246aaad02bc911333a91f8c6214c790c"
+      },
+      {
+        "bytes": 7893,
+        "name": "CityHeliosControlledSourceView.swift",
+        "sha256": "82a5c8ded0ed611d221276cfbd64b9aa930975e2e3d89d34d082f86fc5ad45a4"
+      },
+      {
+        "bytes": 5214,
+        "name": "CityHeliosContactHalo.swift",
+        "sha256": "810560f013971d8d5cb6ed8acd0960ddd64d564b4e76d4c1a2d482988916ab6a"
+      }
+    ],
+    "flags": [
+      "HIGHWAY_CITY_CHASE_VIEW",
+      "HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK",
+      "HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE",
+      "HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33",
+      "HIGHWAY_CITY_STAGE_METAL",
+      "HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE",
+      "HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW",
+      "HIGHWAY_X34_SHARED_FACADE",
+      "HIGHWAY_NATIVE_UNIFIED_X34",
+      "HIGHWAY_RESTRICTED_PRACTICE"
+    ],
+    "nonprivate_nominal_count": 596
+  },
+  "common_base": "77631b4e98a22e63f1aa3300a02897752b070c2b",
+  "native_product": {
+    "build": "35",
+    "bundleID": "io.github.triple6xseven.highway.nativeprototype",
+    "executable": "HighwayNative",
+    "icon_sha256": {
+      "AppIcon.appiconset/AppIcon.png": "f00af2252b294b67ceb52d55ec8726f7b30d4fae836a28f60a7f387d612acaa3",
+      "AppIcon.appiconset/Contents.json": "3725fefca1cc2f15dcff52b03b7db47884c8141e5be1d4e559367b76117f8c48",
+      "Contents.json": "0fd49ba3c3585c709678e0046a821c3c60685ec7063720d30d3a3448be3a208b"
+    },
+    "legacy_resources": [
+      "CityComposedVisualAssetsV1",
+      "CityPracticeAdvancedAssetsV1",
+      "CityAdvancedSkyX33",
+      "CityAdvancedChaseObstacles.json",
+      "ZxcAppearanceStockV1",
+      "AdvancedPreviewResourceManifest.json"
+    ],
+    "mode_join_manifest_sha256": "a9d8c8da3cc34d0fe4c21ffe75a795745d458ec4f86c99764aebfaceb93ff932",
+    "preview_archive_sha256": "bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8",
+    "product_metal_libraries": [
+      "Terrain",
+      "Traffic",
+      "Street",
+      "Player",
+      "Sky",
+      "default",
+      "Buildings",
+      "Skyline",
+      "Palm",
+      "Parked"
+    ],
+    "product_paths_sha256": {
+      ".github/workflows/highway-native-frame-pacing-build-x35.yml": "bc5822c422473f1b9d9ffbd4e42427943c11e4c0521a02610787fe9f23178626",
+      "native/ios/city-lab/app/frame-pacing-product-x35/build-product-x35.py": "485077ac80fc2ac1a7de49045fd467c3fe280039e47190372fb17470486c7631",
+      "native/ios/city-lab/app/frame-pacing-product-x35/verify-build-x35.py": "3f67e2e5a1d36765d143664ca33d9ba073e518827877a68c11c9380ec7a1df13"
+    },
+    "product_projection_sha256": "8a7626da6d93a92a18106568302378876a80ac30af5813212bc65c56d55df3b1",
+    "product_resources": [
+      "CityComposedVisualAssetsV1",
+      "CityPracticeAdvancedAssetsV1",
+      "CityAdvancedSkyX33",
+      "CityAdvancedChaseObstacles.json",
+      "ZxcAppearanceStockV1",
+      "AdvancedPreviewResourceManifest.json",
+      "CityPopulationAssetsV1",
+      "Slice.json",
+      "ZxcSlice.json",
+      "V8-LICENSE.txt",
+      "Kaido.json",
+      "ZxcMobile.json",
+      "ZxcMobile.materials.json",
+      "CanyonScenery.bin",
+      "CanyonScenery.json",
+      "CanyonFullScenery.bin",
+      "CanyonFullScenery.json"
+    ],
+    "version": "0.1.4"
+  },
+  "product_commit": "eb200f138079ed132900d3d88c0884c88f887fc0",
+  "replaced_owners": [
+    "CityCheckpoint.swift",
+    "CityTileArchive.swift",
+    "CityTrafficResponse.swift",
+    "CityVehicleSession.swift",
+    "CityVehicleTyres.swift"
+  ],
+  "schema": 1,
+  "union_tree": "5b086fb0abf8d90690711e18f4ec72914827dcf0",
+  "x40_integration": "No new shader implementation; wet-raster proof remains separate test gate. No expanded activation."
+}
