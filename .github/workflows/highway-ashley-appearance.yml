@@ -17,6 +17,7 @@ on:
       - '!native/ios/appearance/integration/garage-frame-pump/**'
       - '!native/ios/appearance/integration/garage-landscape/**'
       - '!native/ios/appearance/integration/garage-controller/**'
+      - '!native/ios/appearance/integration/garage-startup/**'
       - '!native/ios/appearance/integration/extensions/**'
       - '!native/ios/appearance/integration/ZxcNativeGarageHost.swift'
       - '!native/ios/appearance/tuning/NativeGarageTuningEditSession.swift'
