@@ -1,0 +1,38 @@
+
+// BEGIN generated X33 prospective advanced player plan seam.
+// The existing legacy draw initializer remains the sole range/model formula.
+#if HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33 && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK
+extension CityVehicleDrawPlan {
+    /// One-time exact original Three optical triangle order, after the
+    /// deliberately omitted kind0 halo. The existing pinned native sidecar
+    /// groups kind1/kind2, while original source alternates these four runs.
+    /// Original-source indexed XYZ corners were compared byte-for-byte;
+    /// preserve the authenticated sidecar's vertex/normal/sample identity.
+    static func originalOpticalIndices(_ grouped:[UInt32])throws->[UInt32] {
+        guard grouped.count==CityVehicleDrawResource.stock.opticIndices,
+              grouped.allSatisfy({$0<UInt32(CityVehicleDrawResource.stock.opticVertices)}) else{throw CityVehicleDrawError.invalidResource}
+        let runs:[Range<Int>]=[0..<1968,2736..<3564,1968..<2736,3564..<4392]
+        var ordered=[UInt32]();ordered.reserveCapacity(grouped.count)
+        for r in runs {ordered.append(contentsOf:grouped[r])}
+        guard ordered.count==grouped.count else{throw CityVehicleDrawError.invalidResource}
+        return ordered
+    }
+    /// Source-only plan from the actual typed material camera. The outer
+    /// CityAdvancedPlayerDrawPlan verifies accepted scope before/after any
+    /// use. Keep the GL columns for the X33 shader-side depth conversion,
+    /// not the legacy preconverted Metal matrix.
+    static func makeAdvancedStock(_ material:CityAdvancedClearMaterialFrame)throws->Self {
+        let c=material.camera,pose=c.pose.pose,eye=c.view.eye
+        let p=c.view.glClip
+        guard p.count==4,(128...16384).contains(c.width),(128...16384).contains(c.height),
+              p.allSatisfy({v in (0..<4).allSatisfy{v[$0].isFinite}}) else{throw CityVehicleDrawError.invalidView}
+        let projection=p.map{SIMD4(Float($0.x),Float($0.y),Float($0.z),Float($0.w))}
+        guard projection.allSatisfy({v in (0..<4).allSatisfy{v[$0].isFinite}}) else{throw CityVehicleDrawError.invalidView}
+        let view=CityVehicleDrawView(reference:.qualifiedChase,width:c.width,height:c.height,
+                                    eye:.init(Float(eye.x),Float(eye.y),Float(eye.z)),
+                                    projection:projection,chaseViewID:c.id)
+        return try .init(frame:pose,view:view)
+    }
+}
+#endif
+// END generated X33 prospective advanced player plan seam.

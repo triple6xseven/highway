@@ -1,0 +1,109 @@
+
+// BEGIN generated X33 prospective advanced player drawing seam.
+// Same original NativeCityVehicleDraw class and private four immutable GPU buffers.
+#if HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33 && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE
+extension NativeCityVehicleDraw {
+    @MainActor struct AdvancedPrepared {
+        let source:CityAdvancedPlayerDrawPlan
+        let stageReceiptID:UUID
+        fileprivate let owner,token:UUID
+        fileprivate let command:MTLCommandBuffer
+        fileprivate let descriptor:MTLRenderPassDescriptor
+        fileprivate let color,depth:MTLTexture
+        var opaqueRanges:[Range<Int>] {source.opaqueRanges}
+        var opticalRange:Range<Int> {source.opticalRange}
+        var indexCount:Int {source.draw.resource.opaqueIndices+source.draw.resource.opticIndices}
+        var uniformBytes:Int {source.draw.uniformBytes}
+        var actualBufferBytes:Int {source.draw.resource.bufferBytes}
+    }
+    /// The actual Stage creates ONE instance of this original renderer on
+    /// its first current advanced material receipt. This is not a second
+    /// mesh resource or alternate vehicle owner and does not change legacy.
+    static func makeAdvanced(device:MTLDevice,library:MTLLibrary,baseURL:URL,sidecarURL:URL,
+                    materialOwner:CityAdvancedClearMaterialOwner,frame:CityAdvancedClearMaterialFrame)throws->NativeCityVehicleDraw? {
+        guard let plan=try CityAdvancedPlayerDrawPlan.prepare(materialOwner:materialOwner,frame:frame),
+              let resources=try materialOwner.withAccepted(frame,{_ in
+                  try Self.load(device:device,library:library,baseURL:baseURL,sidecarURL:sidecarURL,advancedClip:true)
+              }),plan.matches(materialOwner:materialOwner) else{return nil}
+        return .init(advancedDevice:device,resources:resources,materialOwner:materialOwner)
+    }
+    func isOwned(by expected:MTLDevice)->Bool {
+        advancedMaterialOwner != nil && device===expected && binding==nil
+    }
+    /// Preflight-only. Must be called under the actual Stage admission's
+    /// scoped current predicate. This component independently verifies the
+    /// matching typed material/pose/Chase/Ashley source before/after it.
+    func prepareAdvanced(accepted:CityAdvancedViewAdmission.Candidate,current:@MainActor ()->Bool,
+                         command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor)throws->AdvancedPrepared? {
+        guard !encoding,!advancedBusy else{throw CityVehicleDrawError.nestedPass}
+        advancedBusy=true;defer{advancedBusy=false}
+        guard let materialOwner=advancedMaterialOwner,binding==nil,current() else{return nil}
+        let source=accepted.materialFrameForPlayer
+        let stamp=accepted.stamp
+        guard advancedLastStageReceipt != stamp.receiptID,
+              stamp.materialID==source.id,stamp.viewID==source.camera.id,
+              stamp.physicalOwner==source.camera.pose.physicalOwner,stamp.snapshot==source.camera.pose.pose.snapshot,
+              materialOwner.acceptsLook(accepted.look),materialOwner.acceptsLook(source.look),
+              let plan=try CityAdvancedPlayerDrawPlan.prepare(materialOwner:materialOwner,frame:source),
+              plan.physicalOwner==stamp.physicalOwner,plan.draw.snapshot==stamp.snapshot,
+              plan.materialID==stamp.materialID,plan.cameraID==stamp.viewID,current() else{return nil}
+        advancedToken=nil;advancedPhase=0;advancedEncoder=nil
+        try validate(command:command,descriptor:descriptor,view:plan.draw.view)
+        guard let color=descriptor.colorAttachments[0].texture,let depth=descriptor.depthAttachment.texture,
+              plan.matches(materialOwner:materialOwner),current() else{return nil}
+        let token=UUID();advancedToken=token;advancedLastStageReceipt=stamp.receiptID
+        return .init(source:plan,stageReceiptID:stamp.receiptID,owner:id,token:token,command:command,
+                     descriptor:descriptor,color:color,depth:depth)
+    }
+    private func checkAdvanced(_ p:AdvancedPrepared,current:@MainActor ()->Bool,
+                               command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor)throws {
+        guard !encoding,let materialOwner=advancedMaterialOwner,binding==nil,
+              p.owner==id,advancedToken==p.token,advancedLastStageReceipt==p.stageReceiptID,
+              current(),p.source.matches(materialOwner:materialOwner),current() else{throw CityVehicleDrawError.staleAfterScene}
+        guard p.command===command,p.descriptor===descriptor,
+              descriptor.colorAttachments[0].texture===p.color,descriptor.depthAttachment.texture===p.depth else{throw CityVehicleDrawError.invalidPass}
+        try validate(command:command,descriptor:descriptor,view:p.source.draw.view)
+    }
+    /// Caller validates ALL scene layers, then opens the only encoder.
+    func validateAdvanced(_ prepared:AdvancedPrepared,current:@MainActor ()->Bool,
+                         command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor)throws {
+        guard !advancedBusy else{throw CityVehicleDrawError.nestedPass}
+        advancedBusy=true;defer{advancedBusy=false}
+        guard advancedPhase==0,advancedEncoder==nil else{throw CityVehicleDrawError.invalidPass}
+        try checkAdvanced(prepared,current:current,command:command,descriptor:descriptor)
+    }
+    /// Caller sets the camera viewport/scissor and owns exactly one
+    /// encoder/attachment pair for all layers. Original body then wheels,
+    /// source DoubleSide opaque depth, no clear, end, command or present.
+    func encodeAdvancedOpaque(_ encoder:MTLRenderCommandEncoder,prepared:AdvancedPrepared,
+                              current:@MainActor ()->Bool)throws->Int {
+        guard !advancedBusy else{throw CityVehicleDrawError.nestedPass}
+        advancedBusy=true;defer{advancedBusy=false}
+        try checkAdvanced(prepared,current:current,command:prepared.command,descriptor:prepared.descriptor)
+        guard advancedPhase==0,advancedEncoder==nil,encoder.device===device else{throw CityVehicleDrawError.invalidPass}
+        encoder.setDepthBias(0,slopeScale:0,clamp:0);encoder.setTriangleFillMode(.fill)
+        emitOpaque(encoder,plan:prepared.source.draw)
+        advancedPhase=1;advancedEncoder=ObjectIdentifier(encoder as AnyObject)
+        do{try checkAdvanced(prepared,current:current,command:prepared.command,descriptor:prepared.descriptor)}
+        catch{advancedToken=nil;advancedEncoder=nil;throw error}
+        return prepared.source.draw.opaque.count
+    }
+    /// One actual original combined optical mesh is one transparent sort
+    /// item (halo+glass+cover). Keep its authored contiguous order; do not
+    /// split into independent sort objects or write depth. The coordinator
+    /// chooses its position relative to other original transparent objects.
+    func encodeAdvancedOptics(_ encoder:MTLRenderCommandEncoder,prepared:AdvancedPrepared,
+                              current:@MainActor ()->Bool)throws->Int {
+        guard !advancedBusy else{throw CityVehicleDrawError.nestedPass}
+        advancedBusy=true;defer{advancedBusy=false}
+        try checkAdvanced(prepared,current:current,command:prepared.command,descriptor:prepared.descriptor)
+        guard advancedPhase==1,advancedEncoder==ObjectIdentifier(encoder as AnyObject),encoder.device===device else{throw CityVehicleDrawError.invalidPass}
+        defer{advancedToken=nil;advancedEncoder=nil;advancedPhase=2}
+        encoder.setDepthBias(0,slopeScale:0,clamp:0);encoder.setTriangleFillMode(.fill)
+        emitOptical(encoder,plan:prepared.source.draw)
+        try checkAdvanced(prepared,current:current,command:prepared.command,descriptor:prepared.descriptor)
+        return 1
+    }
+}
+#endif
+// END generated X33 prospective advanced player drawing seam.
