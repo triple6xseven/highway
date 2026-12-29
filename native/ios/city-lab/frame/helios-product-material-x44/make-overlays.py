@@ -9,7 +9,9 @@ def checked(p,pins):
 def one(s,a,b):
     if s.count(a)!=1:raise ValueError('X44 exact anchor '+a[:120]);
     return s.replace(a,b,1)
-s=checked(stage,{'00341e89fafccff5fb4f729dd5ecf3a41d73bea3574d472e871276689396a04a','00a7eefaa7582c36c0674d4d5ce82576c923b44b6e92247b720bec10971d8482'})
+joined=binder.name=='CityHeliosProductBindingX43.swift'
+assert joined or binder.name=='CityHeliosProductBindingX42.swift'
+s=checked(stage,{'47dfe827ce70621151d6e4ac50a1bc993faee10f5a4be1c62158447a8bb11db2','6ab8c08f8ad0bfdb69429752a3b608e86c243c6f18ff094c58fb43355fd10046'} if joined else {'00341e89fafccff5fb4f729dd5ecf3a41d73bea3574d472e871276689396a04a','00a7eefaa7582c36c0674d4d5ce82576c923b44b6e92247b720bec10971d8482'})
 s=one(s,'        let poseRun:CityAdvancedVehiclePoseBinding.Run\n        var clock=0.0,started=false,receipt:CityHeliosRenderReceiptX43?',
        '        let poseRun:CityAdvancedVehiclePoseBinding.Run\n        let x44Material:CityHeliosProductMaterialOwnerX44\n        var clock=0.0,started=false,receipt:CityHeliosRenderReceiptX43?')
 s=one(s,'            camera=CityAdvancedChaseCamera(binding:pose,world:resources.world)\n            skyline=CitySkylineSelector(resource:resources.skyline)',
@@ -55,8 +57,8 @@ extension CityHeliosProductSession {
     #endif
 }
 '''
-b=checked(binder,{'73ceb543212a7d5f888d7675c6ab8a54af42b8d54f1e544454d2cff0b27b958c'})
-b+='''
+b=checked(binder,{'4a64760d5978c0c4f595c494f18d28f72d3a4bca2aeb9620d1ba7ff8c2670dcc'} if joined else {'73ceb543212a7d5f888d7675c6ab8a54af42b8d54f1e544454d2cff0b27b958c'})
+extra='''
 extension CityHeliosProductBindingX42 {
     func x44CurrentRenderMaterial(_ r:CityHeliosRenderReceiptX43)throws->CityHeliosProductMaterialFrameX44?{try session.x44CurrentRenderMaterial(r)}
     func x44AcceptsRenderMaterial(_ m:CityHeliosProductMaterialFrameX44,source r:CityHeliosRenderReceiptX43)throws->Bool{try session.x44AcceptsRenderMaterial(m,source:r)}
@@ -65,10 +67,11 @@ extension CityHeliosProductBindingX42 {
     #endif
 }
 '''
+b+=extra.replace('CityHeliosProductBindingX42','CityHeliosProductBindingX43') if joined else extra
 stage.write_text(s);binder.write_text(b)
 print('X44 generated Stage',sha256(stage.read_bytes()).hexdigest(),'binder',sha256(binder.read_bytes()).hexdigest())
 if len(sys.argv)==4:
-    main=Path(sys.argv[3]);m=checked(main,{'5f5a3aec21aee64079dfcd8a544e4d211caa167dafebb517a5d4e1e0d6b45848'})
+    main=Path(sys.argv[3]);m=checked(main,{'a8ef02f493ac28dac800da58cff1e75e1c81c0fe0a13a15a0184daeaddb10fbf'} if joined else {'5f5a3aec21aee64079dfcd8a544e4d211caa167dafebb517a5d4e1e0d6b45848'})
     m=one(m,'        let audit=X43Audit()','        let audit=X43Audit()\n        try X44MaterialAudit.controlled(world:original.world)')
     m=one(m,'@MainActor final class X43Audit {','@MainActor final class X43Audit {\n    let x44=X44MaterialAudit()')
     m=one(m,'        let camera=got.camera,v=camera.view,p=camera.pose.pose','        try x44.compare(got,want,consumer:consumer)\n        let camera=got.camera,v=camera.view,p=camera.pose.pose')
@@ -78,5 +81,10 @@ if len(sys.argv)==4:
         let actualMaterial=try need(recovery.x44CurrentRenderMaterial(afterRecover),"current recovered material")
         try require(try locked.x44CurrentRenderMaterial(afterRecover)==nil && !locked.x44AcceptsRenderMaterial(actualMaterial,source:afterRecover),"foreign stage material accepted")
         try require(actualMaterial.camera.resetView && actualMaterial.sourceClock==0,"new recovered clock")''')
+    if joined:
+        m=one(m,'                        rendered=frame;outerStructural+=1','''                        let typed=try need(consumer.x44CurrentRenderMaterial(frame),"outer actual typed source missing")
+                        try require(typed.material.words==frame.materialWords && typed.camera.id==frame.camera.id && !typed.productionAvailable && consumer.x44AcceptsRenderMaterial(typed,source:frame),"outer structural material false authority")
+                        rendered=frame;outerStructural+=1''')
+        m=one(m,'                print("X44_OUTER_VISUAL_REFUSED','                print("X44_OUTER_MATERIAL_PASS actual structural source count=\\(outerStructural), owner132 blocked")\n                print("X44_OUTER_VISUAL_REFUSED')
     main.write_text(m)
     print('X44 generated host',sha256(main.read_bytes()).hexdigest())
