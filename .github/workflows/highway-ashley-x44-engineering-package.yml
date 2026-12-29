@@ -1,0 +1,90 @@
+name: Ashley X44 same-bundle engineering IPA
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/product-package/**'
+      - '.github/workflows/highway-ashley-x44-engineering-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      qualified: ${{ steps.qualification.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Seal original X44 same-app link inputs and package recipe
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          lane=native/ios/solo/product-package
+          python3 -B "$lane/build.py" "$owner" "$RUNNER_TEMP/engineering-plan" | tee "$RUNNER_TEMP/plan.log"
+          grep -Fx 'ASHLEY_X44_ENGINEERING_PLAN_PASS inputs=283 resources=82 metalLibraryPlans=10 appEntries=1 graphSHA=e6e54235c40e9d141450a680e0bed4a0fec96a5ade38a39a1fbbc2fcb929ea03 releaseQualified=false' "$RUNNER_TEMP/plan.log"
+          python3 -B "$lane/verify-recipe.py" "$owner" | tee "$RUNNER_TEMP/recipe.log"
+          grep -Fx 'ASHLEY_X44_ENGINEERING_RECIPE_PASS negativeRefusals=3 sameBundle=true noIPA=true' "$RUNNER_TEMP/recipe.log"
+          python3 -B "$lane/qualification.py" | tee "$RUNNER_TEMP/gates.log"
+          grep -Fx 'ASHLEY_X44_PREREQUISITE_FIXTURES_PASS scenarios=24 actualCI=false' "$RUNNER_TEMP/gates.log"
+      - name: Check actual prerequisite Apple CI jobs
+        id: qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B native/ios/solo/product-package/qualification.py --live
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ashley-x44-engineering-build-plan
+          path: ${{ runner.temp }}/engineering-plan/BuildPlan.json
+          if-no-files-found: error
+  apple-engineering-ipa:
+    needs: preflight
+    if: needs.preflight.outputs.qualified == 'true'
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual Metal compiler and optimized iPhoneOS engineering link
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/product-package/build.py "$owner" "$RUNNER_TEMP/engineering" --apple-build | tee "$RUNNER_TEMP/build.log"
+          grep -Fx 'ASHLEY_X44_ENGINEERING_IPA_STRUCTURE_PASS releaseQualified=false physicalDevice=false' "$RUNNER_TEMP/build.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-X44-Engineering-39-unsigned-unqualified
+          path: ${{ runner.temp }}/engineering
+          if-no-files-found: error
