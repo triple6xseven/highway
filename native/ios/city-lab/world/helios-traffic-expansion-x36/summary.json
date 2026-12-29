@@ -26,6 +26,7 @@
     190
   ],
   "fixtureSHA256": "00d03744772802afdb8097dd3e45801cbf4a9fc6101bafff1ae4e36fd680dba7",
+  "stageSHA256": "f6157fc91ad1ed6a6de755c636138106c1d2d0b72e2044283024d764e2a9df61",
   "probes": 1960,
   "contactSamples": 968,
   "rawTicks": 1680,

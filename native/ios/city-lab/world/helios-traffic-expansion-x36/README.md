@@ -6,7 +6,7 @@ r187. New tiles 133,134,135,136,151,154,190. Keep the existing west/legacy
 licenses, resources, vehicle layouts and bundle identities. No new cars,
 spawns, physics authority, app flags or runtime reads.
 
-From this directory run `./verify.sh /path/to/three /path/to/X34-parked.pack /path/to/terrain-west.json`.
+From this directory run `./verify.sh /path/to/three`; it reads the two sealed resources already in the repository. Optional trailing arguments select equivalent X34 parked and X25 west resource files.
 Both resources enforce their existing native SHA seals; `capture.mjs OUT THREE_DIR`
 regenerates the compacted report and full host fixture entirely from Git.
 Do not install the fixture or per-frame checks into the iPhone app.
@@ -48,3 +48,24 @@ Do not install the fixture or per-frame checks into the iPhone app.
   candidate owners would drop the 282 real samples. A lookup can be valid
   without an admissible drive, floor, collision, visible instance, or frame.
   No device/GPU/FPS or end-to-end city gameplay evidence is asserted here.
+
+## Optional X36 post-wheel response replay
+
+`./verify-response.sh THREE_DIR X36_WORLD_DIR [TRAFFIC_ONLY_ELEVATION_BIN]`
+uses the separate X36 archive-loader / 13-tile data proof and, optionally,
+the separate traffic-only terrain decoder beside its authenticated binary.
+All generated sources and executables stay temporary. Without NPC terrain:
+802 consecutive post-wheel proposals match, then the four documented
+frontiers reject (no guessing, skipping ticks or resuming fabricated state).
+With the sealed sampler: only the **one** original unhidden-moving-NPC
+base-elevation read uses that immutable sampler. Both previous and current
+player centres remain authenticated by the existing physical window. The
+session itself is never constructed, widened or replaced.
+
+The oracle replays actual JS City post-wheel inputs, comparing full output
+body, suspension/pulse, signed zero, all 639 last/hide/parked ledger entries,
+burst FIFO/altitudes and full contact cache every step. This qualifies the
+traffic **component**, not a complete native City drive. Set
+`X36_CHECK_TRAFFIC_MUTATION=1` for the extra compiled negative control that
+substitutes the driver's height for the traffic car's height. It must fail
+on the source burst height at tile 133, tick 161.

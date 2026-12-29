@@ -63,7 +63,14 @@ try {
   return {id,kind,x,z,time,query:{reach:reach.value,eco,quiet:true,planes:f.planes.map(p=>({x:p.normal.x,y:p.normal.y,z:p.normal.z,c:p.constant}))},
    hidden:sparse(g.trafficFlow.hiddenUntil),parkedUntil:sparse(g.trafficFlow.parkedUntil),moving,parked}
  }
- const tiles=[],views=[],probes=[],routes=[]
+ const captureBody=p=>({support:{x:p.x,z:p.z,altitude:p.altitude,mx:p.mx,mz:p.mz,v:p.v,vx:p.vx,azimuth:p.azimuth,airborne:p.airborne,loose:p.loose,
+  kerbLift:p.kerbLift,heaveRate:p.dynamics.heaveRate,deflection:p.dynamics.deflection,strut:p.strut,strutRate:p.strutRate,pitchRate:p.pitchRate,
+  rollRate:p.rollRate,roadPulse:p.roadPulse,roadKick:p.roadKick,roadSide:p.roadSide,roadSound:p.roadSound},invulnerable:p.invulnerable,
+  tank:p.tank,empty:p.empty,closePasses:p.closePasses,yawRate:p.dynamics.yawRate})
+ const captureHistory=h=>({clock:h.clock,combo:h.combo,until:h.until,reward:h.reward,serial:h.serial,destroyed:h.destroyed,
+  last:Array.from(h.last,(v,id)=>({id,v})).filter(m=>m.v!==-100),hidden:sparse(h.hiddenUntil),parked:sparse(h.parkedUntil),
+  bursts:h.bursts.map(b=>({...b,neg:Object.is(b.speed,-0)})),cache:cstate(h.contacts)})
+ const tiles=[],views=[],probes=[],routes=[],stages=[]
  for(const id of added){
   const {x,z}=blocks.chunks[id],initialFleet=fleet.filter(c=>owner(c.x,atlas.wrap(sig.lanePosition(c,0)))===id).map(c=>c.id)
   const residentParked=park.parked.filter(c=>owner(c.x,c.z)===id).map(c=>c.id)
@@ -87,13 +94,16 @@ try {
   }
   const game=new drive.City(668,31,'sport');conds.setWeather(game,'clear')
   const start={x:x+(x===180?56:-56),z,azimuth:0};assert(game.travel('orbital',0,start))
-  const rows=[];const dt=1/120,raw={throttle:.55,brake:0,steer:0,handbrake:0,nitro:false}
+  const stage=[];stages.push({id,rows:stage});const rows=[];const dt=1/120,raw={throttle:.55,brake:0,steer:0,handbrake:0,nitro:false}
   const update=game.trafficFlow.update
   game.trafficFlow.update=function(g,px,pz,step){
    assert.equal(step,dt);const p=g.player;assert.equal(owner(p.x,p.z),id);assert(!p.loose&&!p.airborne&&!p.ridge&&!p.prototype)
    const expected=contacts(p,this.clock),terrainOwners=sorted([owner(p.x,p.z),owner(px,pz),...expected.filter(c=>this.hiddenUntil[c.id]<=this.clock).map(c=>c.owner)])
    const input={x:p.x,z:p.z,time:this.clock,previousX:px,previousZ:pz,expected,terrainOwners}
-   update.call(this,g,px,pz,step);rows.push({...input,cache:cstate(this.contacts),destroyed:this.destroyed,bursts:this.bursts.map(b=>b.id),hidden:sparse(this.hiddenUntil)})
+   const before=captureBody(p);update.call(this,g,px,pz,step)
+   stage.push({previousX:px,previousZ:pz,time:this.clock,terrainOwners,input:before,output:captureBody(p),history:captureHistory(this),
+    signs:[p.roadKick,p.roadSide,p.rollRate,p.pitchRate,p.dynamics.heaveRate].map(v=>Object.is(v,-0))})
+   rows.push({...input,cache:cstate(this.contacts),destroyed:this.destroyed,bursts:this.bursts.map(b=>b.id),hidden:sparse(this.hiddenUntil)})
   }
   for(let i=1;i<=240;i++){
    game.step(dt,raw);assert.equal(rows.length,i);if([1,60,120,180,240].includes(i))views.push(view(id,'source-drive',game,true,120))
@@ -104,7 +114,8 @@ try {
   tiles.push({id,initialFleet,residentParked,probeContactIDs:sorted(qs),externalPhysicalOwners:sorted(outside),driveImpactIDs:hits,driveTerrainOwners:sorted(rows.flatMap(r=>r.terrainOwners)),visibleParkedIDs:sorted(parkedViews),visibleMovingIDs:sorted(movingViews)})
  }
  const fixture={pin,tree,added,candidate,tiles,probes,routes,views}
- const bytes=pack(fixture);const summary={pin,tree,added,candidate,fixtureSHA256:digest(bytes),probes:probes.length,contactSamples:probes.reduce((n,r)=>n+r.expected.length,0),
+ const stageBytes=pack({pin,tree,stages});await writeFile(join(out,'stage.json'),stageBytes)
+ const bytes=pack(fixture);const summary={pin,tree,added,candidate,fixtureSHA256:digest(bytes),stageSHA256:digest(stageBytes),probes:probes.length,contactSamples:probes.reduce((n,r)=>n+r.expected.length,0),
  rawTicks:routes.reduce((n,t)=>n+t.rows.length,0),rawContactSamples:routes.flatMap(t=>t.rows).reduce((n,r)=>n+r.expected.length,0),views:views.length,movingMatrixRows:views.flatMap(v=>v.moving.flat()).length,parkedMatrixRows:views.flatMap(v=>v.parked.flat()).length,tiles}
  await writeFile(join(out,'oracle.json'),bytes);await writeFile(join(out,'summary.json'),JSON.stringify(summary,null,2)+'\n')
  console.log(JSON.stringify({...summary,tiles:undefined}))
