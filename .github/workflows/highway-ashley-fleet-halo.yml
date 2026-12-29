@@ -1,0 +1,58 @@
+name: Ashley original fleet lamp qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/pipeline/fleet/halo/**'
+      - '.github/workflows/highway-ashley-fleet-halo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-ashley-fleet-halo-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  original-webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Real original WebGL2 lamp shader and geometry
+        run: |
+          bash native/ios/appearance/pipeline/fleet/halo/verify-halo.sh --source "$RUNNER_TEMP/halo-oracle.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-fleet-original-lamp-oracle
+          path: ${{ runner.temp }}/halo-oracle.json
+          if-no-files-found: error
+  apple-halo:
+    needs: original-webgl
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashley-fleet-original-lamp-oracle
+          path: ${{ runner.temp }}/halo-source
+      - name: iPhoneOS SDK and actual Metal lamp response
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          xcodebuild -version
+          if ! xcrun --sdk iphoneos metal --version || ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+            xcrun --sdk macosx metal --version
+          fi
+          node native/ios/appearance/pipeline/fleet/bake-fleet.mjs "$RUNNER_TEMP/halo-fleet"
+          bash native/ios/appearance/pipeline/fleet/halo/verify-halo.sh --apple "$RUNNER_TEMP/halo-fleet" "$RUNNER_TEMP/halo-source/halo-oracle.json"
