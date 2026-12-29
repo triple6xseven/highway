@@ -1,0 +1,105 @@
+name: Ashley live Native Lab vehicle audio
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/live-product-audio/**'
+      - '.github/workflows/highway-ashley-live-product-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Fetch exact published startup hotfix and its pinned source owners
+        run: |
+          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2
+          git worktree add --detach "$RUNNER_TEMP/x35" 0a7d0cb408d7595b0b17517c0ecad02208e94583
+          python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --host-check
+  apple-product:
+    needs: host
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Qualify audio using real Apple SDK and AVFoundation
+        run: bash native/ios/solo/vehicle-audio/verify.sh --apple
+      - name: Build exact startup-fixed unified Native Lab with live audio
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version
+          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2
+          git worktree add --detach "$RUNNER_TEMP/x35" 0a7d0cb408d7595b0b17517c0ecad02208e94583
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          q="$RUNNER_TEMP/x35/native/ios/city-lab/package/advanced-preview-x33"
+          test "$(shasum -a 256 "$q/Highway-X33-PreviewAssets.tar.gz" | cut -d' ' -f1)" = bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --asset-root "$RUNNER_TEMP/GeneratedPreviewAssets" --output "$RUNNER_TEMP/X35-live-audio"
+          python3 -B native/ios/solo/live-product-audio/verify-ipa.py "$RUNNER_TEMP/x35" "$RUNNER_TEMP/X35-live-audio"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Highway-Native-Lab-X35-Live-Audio-unsigned
+          path: ${{ runner.temp }}/X35-live-audio
+          if-no-files-found: error
+  publish-versioned:
+    needs: apple-product
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: native/ios/solo/live-product-audio
+      - uses: actions/download-artifact@v4
+        with:
+          name: Highway-Native-Lab-X35-Live-Audio-unsigned
+          path: ${{ runner.temp }}/audio
+      - name: Reverify exact same-run binary and append new immutable download
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583
+          b="$RUNNER_TEMP/x35";git worktree add --detach "$b" FETCH_HEAD
+          git -C "$b" sparse-checkout set native/ios/city-lab/app/startup-fix-x35
+          python3 native/ios/solo/live-product-audio/verify-ipa.py "$b" "$RUNNER_TEMP/audio"
+          git fetch --no-tags origin refs/heads/ios-downloads
+          old=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach "$RUNNER_TEMP/download-ledger" "$old"
+          cd "$RUNNER_TEMP/download-ledger"
+          p="downloads/ios/native-x35-live-audio-${GITHUB_SHA:0:7}"
+          ipa=Highway-Native-Lab-X35-Live-Audio-unsigned.ipa
+          if test -n "$(git ls-tree HEAD -- "$p")"; then
+            for f in "$ipa" BUILD-MANIFEST.json SHA256SUMS.txt; do git show "HEAD:$p/$f" | cmp "$RUNNER_TEMP/audio/$f" -; done
+            exit 0
+          fi
+          mkdir -p "$p"
+          for f in "$ipa" BUILD-MANIFEST.json SHA256SUMS.txt; do cp "$RUNNER_TEMP/audio/$f" "$p/$f"; cmp "$RUNNER_TEMP/audio/$f" "$p/$f"; done
+          git add --sparse -- "$p/$ipa" "$p/BUILD-MANIFEST.json" "$p/SHA256SUMS.txt"
+          test "$(git diff --cached --name-status | wc -l)" = 3
+          test "$(git diff --cached --name-only --diff-filter=A | wc -l)" = 3
+          git diff --cached --exit-code -- . ":(exclude)$p/**"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish verified same-ID native live audio ${GITHUB_SHA:0:7}"
+          git diff --exit-code "$old" HEAD -- . ":(exclude)$p/**"
+          git push origin HEAD:refs/heads/ios-downloads
+          test "$(git ls-remote origin refs/heads/ios-downloads | cut -f1)" = "$(git rev-parse HEAD)"
