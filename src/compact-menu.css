@@ -1,0 +1,74 @@
+/* The bundled iOS app's chrome is independent of driving controls.
+   Retain explicit Interface & text size preferences and native scrolling. */
+html.directIosMenu #options .compactMenuDetails{
+  min-width:0;margin:4px 0;border:1px solid #8277b34f;
+  border-radius:9px;padding:0 7px;background:#130e2f80
+}
+html.directIosMenu #options .compactMenuDetails>summary{
+  cursor:pointer;align-content:center;min-height:calc(44px / var(--interface-scale,1));
+  color:#b5eee9;font-size:13px;font-weight:500;line-height:1.15
+}
+html.directIosMenu #options .compactMenuDetails>summary:focus-visible{outline:2px solid white;outline-offset:1px}
+html.directIosMenu #options .compactMenuDetails[open]{padding-bottom:5px}
+html.directIosMenu #options #compactOptics #opticsOptions{margin-top:2px}
+html.directIosMenu #options #compactOptics #opticsOptions>small:first-child{display:none}
+html.directIosMenu #options #compactStations #stations{margin:0 0 3px;max-height:none;overflow:visible}
+html.directIosMenu #options #compactGhostHelp{grid-column:1/-1;margin:0}
+html.directIosMenu #options #compactGhostHelp p{margin:2px 0 5px}
+@media (orientation:landscape) and (max-height:520px) and (min-width:550px){
+  /* The panels are compacted by reflowing chrome and copy, not by zooming
+     the scene or reducing any in-ride touch hit region. */
+  html.directIosMenu #veil:has(>#options:not([hidden])){
+    padding-block:calc(max(5px,env(safe-area-inset-top)) / var(--interface-scale,1))
+      calc(max(5px,env(safe-area-inset-bottom)) / var(--interface-scale,1));
+  }
+  html.directIosMenu #options{
+    --menu-hit:calc(44px / var(--interface-scale,1));
+    padding:5px 8px;column-gap:5px;border-radius:14px;
+  }
+  html.directIosMenu #options .heading{margin-bottom:3px}
+  html.directIosMenu #options #optsTitle{font-size:20px;line-height:1.05;font-weight:600;letter-spacing:-.02em}
+  html.directIosMenu #options #optionTabs{padding:2px;gap:2px;border-radius:10px;margin-bottom:3px}
+  html.directIosMenu #options #optionTabs button{font-size:13px}
+  html.directIosMenu #options #optionBody{padding:0 2px 3px}
+  html.directIosMenu #options .optionPage{gap:6px 10px;padding-block:2px;align-content:start}
+  html.directIosMenu #options :is(p,label){
+    line-height:1.28;font-weight:500
+  }
+  html.directIosMenu #options p{font-size:12px;margin:3px 0 5px}
+  html.directIosMenu #options small{font-weight:600;letter-spacing:.055em;margin-block:5px 3px}
+  html.directIosMenu #options :is(button:not(.round),summary){
+    min-height:var(--menu-hit);font-weight:500;line-height:1.14
+  }
+  html.directIosMenu #options button:not(.round){padding-block:3px;font-size:13px}
+  html.directIosMenu #options button:is([aria-selected=true],[aria-pressed=true],.primary){font-weight:600}
+  html.directIosMenu #options button:active{transform:none;filter:brightness(.92)}
+  html.directIosMenu #options :is(.switches,.group){gap:4px;margin-block:4px}
+  html.directIosMenu #options :is(#viewInterfaceSize,#viewHudLayout,#soundPrefs,#worldGhostOptions){padding:5px 7px}
+  html.directIosMenu #options #graphicsDescription{min-height:0;gap:6px;padding:5px 7px;margin:4px 0 0}
+  html.directIosMenu #options #graphicsDescription b{font-size:13px}
+  html.directIosMenu #options #graphicsDescription span{line-height:1.25}
+  html.directIosMenu #options :is(#renderOptions,#experimentalGraphics,#advancedCameras,#mixBoard){margin-block:4px}
+  html.directIosMenu #options :is(#renderOptions,#experimentalGraphics,#mixBoard)>summary{line-height:1.2;align-content:center}
+  html.directIosMenu #options #pauseButtons{margin-top:3px}
+  html.directIosMenu #options #pauseHint{margin:2px 0 3px}
+  html.directIosMenu #menu #rideType button{font-weight:600;min-height:calc(44px / var(--interface-scale,1))}
+  html.directIosMenu #menu #destinations button{height:clamp(62px,17vh,84px)}
+  html.directIosMenu #menu #launchBar button{font-size:13px;min-height:calc(44px / var(--interface-scale,1))}
+  html.directIosMenu #menu #destinations button b{font-weight:600}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:780px){
+  html.directIosMenu #options #drivePage{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px}
+  html.directIosMenu #options #worldGhostOptions{grid-column:auto;grid-template-columns:minmax(0,1fr)}
+  html.directIosMenu #options #soundPage{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:'mix radio prefs';grid-template-rows:auto;gap:8px 10px}
+}
+/* CSS zoom is a user-selected text preference, not a way to shrink actual
+   hardware insets: compensate on the compact native Home surface. */
+@media(orientation:landscape){
+  html.directIosMenu[data-interface-size] #menu{
+    --l:calc(max(4.7vw,env(safe-area-inset-left) + 10px) / var(--interface-scale));
+    --r:calc(max(3.2vw,env(safe-area-inset-right) + 12px) / var(--interface-scale));
+    --t:calc(max(14px,env(safe-area-inset-top)) / var(--interface-scale));
+    --b:calc(max(17px,env(safe-area-inset-bottom) + 5px) / var(--interface-scale))
+  }
+}
