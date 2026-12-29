@@ -1,0 +1,190 @@
+// X41 additive candidate; this file is appended to the exact Stage owner
+// so no caller can construct or borrow the expanded Stage itself.
+enum CityHeliosPreviewRoute:CaseIterable {
+    case heliosNorthWest,heliosNorth
+    fileprivate var start:CitySessionStart {self == .heliosNorthWest ? .helios134:.helios135}
+    var sourceTileID:Int {self == .heliosNorthWest ? 134:135}
+}
+
+/// Only original sealed physical archive and typed NPC elevation. The
+/// app must locate them from its real resource pack in a future qualified
+/// build; this is not visual, collision halo, or arbitrary route authority.
+struct CityHeliosProductAssets {
+    let terrain,registry:Data
+    let npcGround:CityTrafficOnlyTerrain
+}
+
+/// The actual existing input reducer and Stage scheduler, not a second
+/// physics clock, source steering model, renderer or user pose restore.
+/// This is dormant in the shipping app until expanded material, streets,
+/// traffic and Metal are qualified. The host can exercise the *same* real
+/// consumer in a physical-only lane; that never grants visual authority.
+@MainActor final class CityHeliosProductSession {
+    enum Failure:Error,Equatable {case rendererNotQualified,ineligible,invalidAttachment,unavailableRecovery,staleRun,invalidStage}
+    enum Gate:Equatable {case expandedRendererUnavailable,physicalQualificationOnly}
+    struct InputStatus:Equatable {
+        let accepting:Bool,liveContacts:Int,gasLocked,gasLockArming:Bool,gasLockProgress:Double
+    }
+    private let stage:CityPracticeStage
+    let gate:Gate
+    private var offered=false,attached=false,attachmentTerminal=false,focused=false,layoutCertified=false,closed=false
+    private var run:CityStageRun?
+    private var previousTimestamp:Double?
+    private lazy var input=CityPracticeInputBinding(eligible:{[weak self] in self?.eligible==true},
+        interrupted:{[weak self] reason,captured in self?.interrupt(reason,captured:captured)})
+    private init(stage:CityPracticeStage,gate:Gate,sourceID:Int)throws{
+        let r=stage.readout
+        guard r.phase == .paused(.initial),r.physicsQualification == .qualifiedLocalRecovery,
+              r.snapshot.trafficHistory != nil,r.snapshot.recoveryWarp != nil,r.physicsTileIDs==[sourceID],
+              r.visualAvailability == .unavailableOutsideQualifiedZone else{
+            try? stage.retire()
+            throw Failure.invalidStage
+        }
+        self.stage=stage;self.gate=gate
+    }
+    #if canImport(CryptoKit)
+    /// A real paused product candidate. Compile and package qualification
+    /// may inspect its resource/phase receipts, but no user Resume and no
+    /// fabricated drawable can advance it before the renderer is qualified.
+    static func open(_ a:CityStageAssets,physical:CityHeliosProductAssets,route:CityHeliosPreviewRoute)throws->CityHeliosProductSession{
+        let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:route.start)
+        return try .init(stage:actual,gate:.expandedRendererUnavailable,sourceID:route.sourceTileID)
+    }
+    #endif
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    static func qualificationForHost(_ a:CityStageAssets,physical:CityHeliosProductAssets,route:CityHeliosPreviewRoute,
+          streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityHeliosProductSession{
+        let actual=try CityPracticeStage.openHeliosPhysicalHost(a,physical:physical,start:route.start,streamDigest:streamDigest,digest:digest)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:route.sourceTileID)
+    }
+    // Same product-facing unavailable-renderer gate, with only host digest
+    // plumbing for the existing immutable asset decoder.
+    static func blockedProductForHost(_ a:CityStageAssets,physical:CityHeliosProductAssets,route:CityHeliosPreviewRoute,
+          streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityHeliosProductSession{
+        let actual=try CityPracticeStage.openHeliosPhysicalHost(a,physical:physical,start:route.start,streamDigest:streamDigest,digest:digest)
+        return try .init(stage:actual,gate:.expandedRendererUnavailable,sourceID:route.sourceTileID)
+    }
+    static func boundaryForHost(_ a:CityStageAssets,physical:CityHeliosProductAssets,
+          streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityHeliosProductSession{
+        let actual=try CityPracticeStage.openHeliosPhysicalHost(a,physical:physical,start:.helios133,streamDigest:streamDigest,digest:digest)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:133)
+    }
+    /// Only immutable identity: no session, cache, raw lease or prefetched
+    /// window escapes the consumer.
+    var physicalOwnerForHost:ObjectIdentifier{stage.physicalOwnerForHost}
+    #endif
+
+    /// A physical readout is not a displayed frame. No frame or submission
+    /// API exists on this candidate. Even the physical qualification lane
+    /// cannot authorize a renderer.
+    var presentationAvailable:Bool{false}
+    var readout:CityStageReadout{stage.readout}
+    var activeRun:CityStageRun?{run}
+    var inputStatus:InputStatus{
+        .init(accepting:input.currentLease != nil,liveContacts:input.liveCount,gasLocked:input.gasLocked,
+              gasLockArming:input.gasLockArming,gasLockProgress:input.gasLockProgress)
+    }
+    private var otherwiseEligible:Bool{attached && !attachmentTerminal && focused && layoutCertified && !closed}
+    private var eligible:Bool{
+        gate == .physicalQualificationOnly && otherwiseEligible && stage.readout.phase == .running
+    }
+
+    /// The actual app's NativeArrowTouchSurface.attach result and real
+    /// layout/focus edges belong to the enclosing coordinator. No permit
+    /// for unqualified product input can be fabricated by setting them true.
+    func handlers()->NativeArrowSurfaceHandlers<CityStageRun>?{
+        guard !offered,!attachmentTerminal,!closed,let h=input.handlers() else{return nil}
+        offered=true;return h
+    }
+    @discardableResult func confirmAttachment(_ actual:Bool)->Bool{
+        guard offered,!attached,!attachmentTerminal,!closed else{return false}
+        attached=input.confirmAttachment(actual)
+        if !attached{attachmentTerminal=true}
+        return attached
+    }
+    func setFocused(_ value:Bool){
+        guard !closed,!attachmentTerminal else{return}
+        focused=value
+        if !value{stop(reason:.focusLost)}
+    }
+    func certifyLayout(_ actual:Bool){
+        guard !closed,!attachmentTerminal else{return}
+        layoutCertified=actual && attached
+        if !layoutCertified{stop(reason:.focusLost)}
+    }
+    private func clearRun(){run=nil;previousTimestamp=nil;input.revoke()}
+    private func stop(reason:CityStagePause){
+        if let active=run{_=stage.pause(run:active,reason:reason)}
+        clearRun()
+    }
+    private func interrupt(_ reason:NativeArrowSurfaceInterruption,captured:CityStageRun?){
+        guard !closed else{return}
+        if reason == .detached{attached=false;layoutCertified=false;attachmentTerminal=true}
+        if reason == .layoutUnavailable{layoutCertified=false}
+        if reason == .backgrounded || reason == .focusLost{focused=false}
+        // A genuine attachment/focus loss remains authoritative even if
+        // the OS lost the contact census. A delayed old capture terminal
+        // cannot pause the new actual run on its own.
+        if run==captured || !otherwiseEligible{stop(reason:.focusLost)}
+    }
+
+    /// No implicit resume on focus gain, layer resize or first display
+    /// callback. Each explicit Resume asks the actual Stage once; if the
+    /// real touch owner fails to start, pause the same owner immediately.
+    func resume()throws->CityStageRun{
+        guard gate == .physicalQualificationOnly else{throw Failure.rendererNotQualified}
+        guard otherwiseEligible,run==nil,case .paused = stage.readout.phase else{throw Failure.ineligible}
+        let current=try stage.resume()
+        guard input.start(current)else{
+            _=stage.pause(run:current,reason:.focusLost);clearRun();throw Failure.ineligible
+        }
+        run=current;previousTimestamp=nil
+        return current
+    }
+    @discardableResult func pause(run captured:CityStageRun)->Bool{
+        guard captured==run else{return false}
+        let paused=stage.pause(run:captured,reason:.user)
+        clearRun();return paused
+    }
+
+    /// Sole input sampling route, same X35 callback clock semantics.
+    /// No command argument, raw state injection, catch-up, or externally
+    /// selected resident IDs. First accepted timestamp consumes zero time.
+    func advance(at timestamp:Double,run captured:CityStageRun)->CityStageAdvance?{
+        guard captured==run else{return nil}
+        guard eligible,input.currentLease==captured else{stop(reason:.focusLost);return nil}
+        let elapsed:Double
+        if !timestamp.isFinite || timestamp<0{elapsed = .nan}
+        else{elapsed=previousTimestamp.map{timestamp-$0} ?? 0}
+        previousTimestamp=timestamp
+        let result=stage.advance(seconds:elapsed,run:captured,sampleInput:{try input.sample(run:captured)})
+        if stage.readout.phase != .running || result==nil{clearRun()}
+        return result
+    }
+
+    /// An actual user Recover tap asks the *current* Stage for its own
+    /// safe source receipt and consumes it synchronously. No caller pose
+    /// or speculative prefetch. Missing safety/probe is an explicit error
+    /// without touching either the input or committed owner state.
+    @discardableResult func recover(run captured:CityStageRun)throws->CityStageReadout{
+        guard captured==run,eligible,input.currentLease==captured else{throw Failure.staleRun}
+        guard let receipt=try stage.recoveryPoint(run:captured) else{throw Failure.unavailableRecovery}
+        let result=try stage.recover(receipt,run:captured)
+        clearRun()
+        return result
+    }
+    /// Only an explicit Restart may replace the underlying vehicle owner.
+    /// It uses the immutable named original travel start, not a caller
+    /// coordinate. Running and product renderer-blocked states cannot.
+    func restart()throws{
+        guard gate == .physicalQualificationOnly,otherwiseEligible,run==nil else{throw Failure.ineligible}
+        try stage.restart();clearRun()
+    }
+    func retire()throws{
+        guard !closed else{throw Failure.ineligible}
+        // Expanded Stage cannot own a submitted render command through this
+        // consumer. Do not report a visual drain or presentation anyway.
+        closed=true;attachmentTerminal=true;attached=false;focused=false;layoutCertified=false
+        clearRun();input.retire();try stage.retire()
+    }
+}

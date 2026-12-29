@@ -1,0 +1,202 @@
+@main private enum Checks {
+    @MainActor static func main(){
+        do{try check()}catch{
+            FileHandle.standardError.write(Data(("X41_PRODUCT_FAIL "+String(describing:error)+"\n").utf8))
+            exit(1)
+        }
+    }
+    @MainActor static func check()throws{
+        let a=CommandLine.arguments
+        try require(a.count==10,"oracle, old assets, sealed physical data and traffic")
+        func bytes(_ p:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:p))}
+        func terrain(_ n:String)throws->Data{try bytes(URL(fileURLWithPath:a[9]).appendingPathComponent(n).path)}
+        let assets=try CityStageAssets(world:bytes(a[2]),placement:bytes(a[6]),palmDescriptor:bytes(a[7]),palmPackageRoot:URL(fileURLWithPath:a[8]),
+            terrainManifest:terrain("TerrainManifest.json"),terrainVertices:terrain("TerrainVertices.bin"),terrainIndices:terrain("TerrainIndices.bin"),
+            terrainVertexShader:terrain("TerrainVertex.glsl"),terrainFragmentShader:terrain("TerrainFragment.glsl"))
+        let expanded=try bytes(a[3]),registryBytes=try bytes(a[4])
+        let archive=try CityTileArchive(data:expanded,scope:.qualifiedHeliosX36)
+        let registry=try CityTrafficRegistry(data:registryBytes),ground=try CityTrafficOnlyTerrain.load(from:URL(fileURLWithPath:a[5]))
+        let productAssets=CityHeliosProductAssets(terrain:expanded,registry:registryBytes,npcGround:ground)
+        let oracle=try JSONDecoder().decode(Oracle.self,from:bytes(a[1]))
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree&&oracle.traces.count==3,"source lock")
+        func digest(_ data:Data)throws->String{CityArchiveDigest.hex(data)}
+        func stream(_ read:((Data)throws->Void)throws->Void)throws->String{var data=Data();try read{data.append($0)};return try digest(data)}
+        func open(_ route:CityHeliosPreviewRoute)throws->CityHeliosProductSession{
+            try CityHeliosProductSession.qualificationForHost(assets,physical:productAssets,route:route,streamDigest:stream,digest:digest)
+        }
+        func native(_ start:CitySessionStart,_ ids:[Int])throws->CityVehicleSession{
+            try CityVehicleSession(archive:archive,start:start,tiles:ids,capacity:4,referenceTrig:.node24LinuxX64,
+                wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),
+                greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:ground)
+        }
+        func need<T>(_ value:T?,_ label:String)throws->T{guard let x=value else{throw Fail(label)};return x}
+        let neutral=PassAssistCommand(steer:0,throttle:0,brake:0,handbrake:0,nitro:false)
+        let gas=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+        let point=NativeInputPoint(x:100,y:100),swipe=NativeInputPoint(x:100,y:148)
+        let dt=1.0/120.0
+        func attach(_ c:CityHeliosProductSession)throws->NativeArrowSurfaceHandlers<CityStageRun>{
+            let h=try need(c.handlers(),"one actual control handler offer")
+            try require(c.handlers()==nil && c.confirmAttachment(true) && !c.confirmAttachment(true),"one physical attachment")
+            c.setFocused(true);c.certifyLayout(true)
+            try require(!c.inputStatus.accepting && h.currentLease()==nil && c.activeRun==nil,"eligibility is not implicit resume")
+            return h
+        }
+        // Real original default lane unchanged, including its initial
+        // four qualified visual resources and no traffic authority.
+        let old=try CityPracticeStage.openForHost(assets,trig:.platform,streamDigest:stream,digest:digest)
+        try require(old.readout.physicsQualification == .legacyFourTile && old.readout.snapshot.trafficHistory==nil &&
+                    old.readout.visualAvailability == .qualifiedFourTile,"default lane changed")
+        try old.retire()
+
+        // Actual sealed paused product owner: no visual readiness and no
+        // app Resume even if every real attachment/focus edge is positive.
+        let product=try CityHeliosProductSession.blockedProductForHost(assets,physical:productAssets,route:.heliosNorthWest,streamDigest:stream,digest:digest)
+        let ph=try attach(product),p0=product.readout
+        try require(product.gate == .expandedRendererUnavailable && !product.presentationAvailable,"fake product visual gate")
+        do{_=try product.resume();throw Fail("unqualified product resumed")}catch CityHeliosProductSession.Failure.rendererNotQualified{}
+        do{try product.restart();throw Fail("unqualified product restarted")}catch CityHeliosProductSession.Failure.ineligible{}
+        try require(ph.currentLease()==nil && product.readout==p0,"blocked product changed native body")
+        let lifecycle=try open(.heliosNorthWest),initial=lifecycle.readout,identity=lifecycle.physicalOwnerForHost
+        do{_=try lifecycle.resume();throw Fail("resumed without attachment")}catch CityHeliosProductSession.Failure.ineligible{}
+        let h=try attach(lifecycle)
+        var r=try lifecycle.resume()
+        try require(product.advance(at:1,run:r)==nil && product.readout==p0,"foreign timer advanced blocked product")
+        try product.retire()
+        try require(product.readout.phase == .retired && product.readout.physicsHeightBytes==0 && product.readout.visualHeightBytes==0,"actual paused product retirement")
+        var router=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:h)
+        let ref=try native(.helios134,[133,134])
+        func callback(_ timestamp:Double,_ want:PassAssistCommand,_ count:Int)throws{
+            let read=try need(lifecycle.advance(at:timestamp,run:r),"actual app callback")
+            try require(read.due==count && read.committed==count && read.discarded==0,"actual due-batch")
+            for _ in 0..<count{_=try ref.step(want,lease:ref.lease)}
+            try require(lifecycle.readout.snapshot==ref.snapshot && lifecycle.physicalOwnerForHost==identity,"actual reducer command parity")
+        }
+        // Real canceled contacts cannot synthesize taps. The first
+        // callback and fractional zero batch cannot sample a completed tap.
+        try require(router.begin(1,control:.gas,point:point),"actual gas down")
+        router.end(1,terminal:.cancelled,point:nil);router.finishPhysicalSequence(terminal:.cancelled)
+        try callback(1,neutral,0)
+        try callback(1+dt,neutral,1)
+        try require(router.begin(2,control:.gas,point:point),"actual tap down")
+        router.end(2,terminal:.ended,point:point);router.finishPhysicalSequence(terminal:.ended)
+        try callback(1+dt*1.5,neutral,0)
+        try callback(1+dt*2,gas,1)
+        try callback(1+dt*3,neutral,1)
+        // Gas lock must not survive same-ride City focus cut or new run.
+        try require(router.begin(3,control:.gasLock,point:point),"actual latch down")
+        router.move(3,point:swipe,over:.gasLock)
+        router.end(3,terminal:.ended,point:swipe);router.finishPhysicalSequence(terminal:.ended)
+        try require(lifecycle.inputStatus.gasLocked,"actual reducer latched")
+        try callback(1+dt*4,gas,1)
+        _=router.begin(4,control:.gas,point:point)
+        let stale=r,staleReceipt=try need(h.begin(.right,point,stale),"real old steering receipt")
+        lifecycle.setFocused(false)
+        let frozen=lifecycle.readout
+        try require(frozen.phase == .paused(.focusLost) && lifecycle.activeRun==nil && !lifecycle.inputStatus.gasLocked,"same-owner focus cut")
+        lifecycle.setFocused(true)
+        try require(lifecycle.activeRun==nil && lifecycle.advance(at:2,run:stale)==nil && lifecycle.readout==frozen,"focus gained auto-ran")
+        r=try lifecycle.resume()
+        h.move(staleReceipt,swipe,.gas,stale);h.end(staleReceipt,.ended,point,stale)
+        router.end(4,terminal:.ended,point:point);router.finishPhysicalSequence(terminal:.ended)
+        try require(!lifecycle.pause(run:stale) && lifecycle.advance(at:999,run:stale)==nil && r != stale,"stale run affected new run")
+        do{_=try lifecycle.recover(run:stale);throw Fail("old Recover accepted")}catch CityHeliosProductSession.Failure.staleRun{}
+        try callback(2,neutral,0);try callback(2+dt,neutral,1)
+        // Layout loss and no automatic resume, even a same-tick lease.
+        router.layoutChanged(coordinatesInvalidated:true)
+        try require(lifecycle.readout.phase == .paused(.focusLost) && !lifecycle.inputStatus.accepting,"layout loss leaked")
+        do{_=try lifecycle.resume();throw Fail("uncertified layout resumed")}catch CityHeliosProductSession.Failure.ineligible{}
+        lifecycle.certifyLayout(true);r=try lifecycle.resume()
+        try callback(3,neutral,0)
+        _=router.begin(5,control:.gas,point:point)
+        let gapBefore=lifecycle.readout
+        let gap=try need(lifecycle.advance(at:3+CityPracticeStage.maxCallbackGap+dt,run:r),"real interrupted callback")
+        try require(gap.due==0 && gap.committed==0 && gap.readout.phase == .paused(.interruptedGap) &&
+                    gap.readout.snapshot==gapBefore.snapshot && lifecycle.activeRun==nil && lifecycle.inputStatus.liveContacts==0,"gap caught up or held")
+        r=try lifecycle.resume()
+        router.end(5,terminal:.ended,point:nil);router.finishPhysicalSequence(terminal:.ended)
+        try callback(4,neutral,0)
+        let reverseTime=try need(lifecycle.advance(at:3.9,run:r),"reversed timestamp")
+        try require(reverseTime.readout.phase == .paused(.interruptedGap) && lifecycle.readout.snapshot==gapBefore.snapshot,"reversed timestamp advanced")
+        r=try lifecycle.resume()
+        router.interrupt(.backgrounded)
+        try require(lifecycle.readout.phase == .paused(.focusLost) && lifecycle.activeRun==nil,"background without contacts failed")
+        lifecycle.setFocused(true);r=try lifecycle.resume();try callback(5,neutral,0)
+        // Real Recover at current source safety, no caller pose. Compare
+        // exact committed native baseline with the independent real session.
+        guard let receipt=try ref.recoveryPoint(lease:ref.lease) else{throw Fail("original safe point unavailable")}
+        let recovered=try lifecycle.recover(run:r),expected=try ref.recover(receipt,lease:ref.lease)
+        try require(recovered.phase == .paused(.recovered) && recovered.snapshot==expected &&
+                    lifecycle.physicalOwnerForHost==identity && lifecycle.activeRun==nil && h.currentLease()==nil,"Recover replaced owner or retained input")
+        let recoveredRun=r
+        r=try lifecycle.resume()
+        try callback(6,neutral,0);try callback(6+dt,neutral,1)
+        try require(!lifecycle.pause(run:recoveredRun),"recovery stale run")
+        do{try lifecycle.restart();throw Fail("running restart accepted")}catch CityHeliosProductSession.Failure.ineligible{}
+        try require(lifecycle.pause(run:r),"explicit restart pause")
+        try lifecycle.restart()
+        try require(lifecycle.physicalOwnerForHost != identity && lifecycle.readout==initial && lifecycle.activeRun==nil && h.currentLease()==nil,"restart not exact named fresh owner")
+        r=try lifecycle.resume()
+        router.interrupt(.detached)
+        try require(!lifecycle.inputStatus.accepting && lifecycle.activeRun==nil && lifecycle.handlers()==nil,"detached binding reused")
+        do{_=try lifecycle.resume();throw Fail("detached resume")}catch CityHeliosProductSession.Failure.ineligible{}
+        try lifecycle.retire()
+        try require(lifecycle.readout.physicsHeightBytes==0 && lifecycle.readout.visualHeightBytes==0 && lifecycle.advance(at:9,run:r)==nil,"retired residency/clock")
+        _=try ref.retire(lease:ref.lease)
+        print("X41_PRODUCT_LIFECYCLE_PASS real input, canceled/ended tap, lock, focus/layout/background, stale receipt/run, invalid clock, Recover and explicit named Restart, detached/retire; no Renderer authorization")
+
+        // Actual 600-tick X38 source traces from *touch* pressure/rack,
+        // compared after each committed tick. A source comparison is
+        // never used to set a player's pose or feed a command to this owner.
+        var cmp=ErrorCounts(),matches=0
+        for trace in oracle.traces where trace.name != "helios133"{
+            let route:CityHeliosPreviewRoute=trace.name=="helios134" ? .heliosNorthWest:.heliosNorth
+            let consumer=try open(route),hh=try attach(consumer),run=try consumer.resume()
+            var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:hh)
+            let direct=try native(trace.start,[route.sourceTileID-1,route.sourceTileID])
+            let owner=consumer.physicalOwnerForHost
+            try cmp.compare(consumer.readout.snapshot,trace.initial,trace.name+"/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+            try require(touches.begin(10,control:.left,point:point) && touches.begin(11,control:.gas,point:point),"actual route initial touch")
+            touches.move(11,point:.init(x:100,y:64),over:.gas) // .4 exactly
+            let first=try need(consumer.advance(at:10,run:run),"first callback")
+            try require(first.due==0,"first callback not neutral clock")
+            var crossed=0,previous=route.sourceTileID,reversed=0
+            for (i,row) in trace.rows.enumerated(){
+                if i==300{
+                    touches.end(10,terminal:.ended,point:point);touches.end(11,terminal:.ended,point:point);touches.finishPhysicalSequence(terminal:.ended)
+                    try require(touches.begin(12,control:.brake,point:point),"actual brake contact")
+                    touches.move(12,point:.init(x:100,y:91),over:.brake) // .85 exactly
+                }
+                let actual=try need(consumer.advance(at:10+Double(i+1)*dt,run:run),"route callback \(trace.name)/\(i+1)")
+                try require(actual.due==1 && actual.committed==1 && actual.discarded==0,"route tick refused \(trace.name)/\(i+1)")
+                let r=actual.readout,control=try direct.step(row.command,lease:direct.lease)
+                try require(r.snapshot==control && consumer.physicalOwnerForHost==owner,"actual touch vs independent native command mismatch \(trace.name)/\(i+1)")
+                try require(r.physicsTileIDs.count<=4 && r.physicsHeightBytes==CityTileGrid.tileBytes*r.physicsTileIDs.count &&
+                            r.visualAvailability == .unavailableOutsideQualifiedZone && !consumer.presentationAvailable,"resident/visual authority")
+                try cmp.compare(r.snapshot,row.expected,trace.name+"/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+                let tile=try CityTileGrid.owner(r.snapshot.pose.body.x,r.snapshot.pose.body.z)
+                if tile != previous{crossed+=1;previous=tile}
+                if r.snapshot.pose.reverse{reversed+=1}
+                matches+=1
+            }
+            try require(crossed==1 && reversed>0,"source crossing/reverse lost")
+            touches.end(12,terminal:.cancelled,point:nil);touches.finishPhysicalSequence(terminal:.cancelled)
+            try consumer.retire();_=try direct.retire(lease:direct.lease)
+            print("X41_PRODUCT_ROUTE_PASS \(trace.name) ticks=600 crossings=\(crossed) reverse=\(reversed)")
+        }
+        let edge=try CityHeliosProductSession.boundaryForHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+        let edgeInitial=edge.readout
+        let eh=try attach(edge),er=try edge.resume(),before=edge.readout
+        var et=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:eh)
+        _=et.begin(1,control:.gas,point:point)
+        _=edge.advance(at:12,run:er)
+        let miss=try need(edge.advance(at:12+dt,run:er),"actual boundary callback")
+        try require(miss.due==1 && miss.committed==0 && miss.discarded==1 && miss.readout.phase == .refused(.unavailableTile) &&
+                    miss.readout.snapshot==before.snapshot && miss.readout.physicsTileIDs==before.physicsTileIDs &&
+                    edge.activeRun==nil && eh.currentLease()==nil,"unsupported boundary escaped or changed owner")
+        do{_=try edge.resume();throw Fail("refused stage resumed")}catch CityHeliosProductSession.Failure.ineligible{}
+        try edge.restart();try require(edge.readout==edgeInitial,"named outer restart not preserved")
+        try edge.retire()
+        try require(matches==1200,"source touch coverage")
+        print("X41_PRODUCT_PASS touch-driven actual Stage \(matches)/1200 ticks, product blocked, outer refused; no visual app activation")
+    }
+}
