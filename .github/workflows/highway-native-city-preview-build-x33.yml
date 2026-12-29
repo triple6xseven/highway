@@ -1,0 +1,73 @@
+# X33 optimized physical-device preview in the existing Native Lab identity. Not a stable deployment.
+name: Highway X33 optimized native iPhone preview
+on:
+  push:
+    branches: [agent-x/ios-city-native-preview-build-x33-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-native-preview-build-x33-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '60f19a3af4cd176c6677045c095b4a65c8c8aff2'
+  REVIEWED_TREE: 'd5e43e2e15f04040c75f572bcc11b24bac5d029f'
+  NATIVE_TREE: 'e3a343565a63e5b3f307cf4fde8cea8568a5235d'
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-preview-build-x33.yml
+jobs:
+  actual-native-preview-iphoneos-optimized:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-native-preview-build-x33-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+            LICENSE
+      - name: Seal exact X33 source, foreign owner and actual Apple tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          git fetch --no-tags --filter=blob:none origin "$ASHLEY_SOURCE"
+          test "$(git rev-parse "$ASHLEY_SOURCE:native/ios/appearance")" = "$ASHLEY_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x33-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x33-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x33-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Verify resource archive and build the actual optimized native iPhone preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          q=native/ios/city-lab/package/advanced-preview-x33
+          test "$(shasum -a 256 "$q/Highway-X33-PreviewAssets.tar.gz" | cut -d' ' -f1)" = bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8
+          python3 "$q/stage_preview_assets.py" extract "$q/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          python3 native/ios/city-lab/frame/stage-advanced-metal-x33/verify-apple-sources.py --stage-flight --preview-app --build-app --asset-root "$RUNNER_TEMP/GeneratedPreviewAssets" --output "$RUNNER_TEMP/X33-native-preview"
+          git diff --exit-code
+          test -f "$RUNNER_TEMP/X33-native-preview/Highway-Native-Lab-X33-Preview-unsigned.ipa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Highway-Native-Lab-X33-Preview-unsigned
+          path: ${{ runner.temp }}/X33-native-preview
+          if-no-files-found: error
+          retention-days: 14
