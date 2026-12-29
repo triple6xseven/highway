@@ -1,0 +1,3 @@
+# Exact original shader line spacing retained in source fixture and deterministic translation.
+fixtures/SkyFragment.glsl whitespace=-blank-at-eol
+CityAdvancedSky.metal whitespace=-blank-at-eol
