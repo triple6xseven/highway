@@ -95,7 +95,7 @@ import {installLookPanel} from './look-panel.js'
 
 import { Arcade } from './arcade.js'
 import { assist } from './assist.js'
-import {burnoutRide} from './burnout-control.js'
+import {burnoutRide,manualDonutRide} from './burnout-control.js'
 import { gasLock } from './gas-lock.js'
 import { installViewport } from './viewport.js'
 import { installRoster } from './roster.js'
@@ -271,9 +271,11 @@ const keys=installKeyboard(saved,save)
 const splitKeys=coarse&&!matchMedia('(any-pointer:fine)').matches?null:installSplitControls(saved,save)
 let split=null,pair=null
 const burnoutButton=el('burnout')
-const burnoutAvailable=()=>burnoutRide(race,arcade())&&!pair?.active&&!countdown&&!rewind.active&&!replay.active&&!meet.studio
+const burnoutAvailable=()=>burnoutRide(race)&&!pair?.active&&!countdown&&!rewind.active&&!replay.active&&!meet.studio
+const burnoutInputAllowed=()=>playing()&&burnoutAvailable()&&!touchLayout.editing&&!lost&&!document.hidden&&!hangar.visible&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys,
-  ()=>burnoutAvailable()&&!touchLayout.editing&&!lost&&!document.hidden&&!hangar.visible&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible)
+  burnoutInputAllowed,()=>burnoutInputAllowed()&&manualDonutRide(race,arcade()),
+  ()=>[race,race.match,race.openLAN,race.warps??0,race.match?.host,race.match?.seat,race.openLAN?.host,race.openLAN?.seat])
 const restartInput=passRestartInput(input)
 installLookPanel(saved,save)
 installAnalog(saved,save)
@@ -2024,6 +2026,11 @@ function run(dt){
   if(race.city)race.inspecting=checkingCrew
   if(checkingCrew)cityPark.brake=p.v>.25&&!p.reverse?1:0
   const state=checkingCrew?cityPark:meet.studio?parked:pair?.active?pair.state:input.sample(dt,saved.sensitivity)
+  // A held dedicated pedal command must be real input for the initial
+  // Academy start, just as a physical pedal is. Sample the gesture once;
+  // an idle lesson still never accrues simulation time.
+  const lessonReady=race.lesson&&!race.lesson.started
+  if(lessonReady)input.burnout(state)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
   if(ticks<0&&mayDropDriveTime(race)){
@@ -2052,7 +2059,7 @@ function run(dt){
     else if(race.handling)state.throttle=1
     else assist(race,state,arcade(),drift())
   }
-  input.burnout(state)
+  if(!lessonReady)input.burnout(state)
   if(race.pass&&!activatePass(race,state))return
   const score=race.score
   const contactTime=match?.contact?performance.now():0

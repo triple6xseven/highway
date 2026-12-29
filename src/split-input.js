@@ -3,11 +3,12 @@ import {createKeymap,keyEditor} from './keyboard.js'
 import {onPass} from './pass-run.js'
 import {readGamepads} from './browser-gamepads.js'
 import {PadFeedback} from './pad-feedback.js'
+import {burnoutContact,burnoutRide,DonutGesture} from './burnout-control.js'
 
-const left=['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','KeyC','KeyV','KeyH','KeyX','KeyF','KeyB','KeyG','KeyT','KeyR']
-const right=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyM','ShiftRight','Period','Comma','Slash','KeyL','KeyJ','KeyP','KeyO','KeyU','KeyI']
+const left=['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','KeyC','KeyV','KeyH','KeyX','KeyF','KeyB','KeyG','KeyT','KeyR','KeyE']
+const right=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyM','ShiftRight','Period','Comma','Slash','KeyL','KeyJ','KeyP','KeyO','KeyU','KeyI','KeyN']
 const slots=[left,right]
-const actions=['Throttle','Brake / reverse','Steer left','Steer right','Handbrake','Nitro','Camera','Rear view · hold','Horn','Recover','Gas lock','Center view','Map','Meet up','Restart pass']
+const actions=['Throttle','Brake / reverse','Steer left','Steer right','Handbrake','Nitro','Camera','Rear view · hold','Horn','Recover','Gas lock','Center view','Map','Meet up','Restart pass','Burnout / donut · hold']
 export const splitKeys=slots.map((codes,seat)=>[seat?'P2 · Right':'P1 · Left',codes.map((code,i)=>[actions[i],code])])
 splitKeys.push(['Shared radio',[['Previous station','BracketLeft'],['Next station','BracketRight']]])
 
@@ -155,6 +156,17 @@ export function splitInput(saved,keys,action,devices=readGamepads){
   let defaults=padBindings(saved)
   const states=slots.map(()=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false,rear:false}))
   const last=[-1,-1],previous=[0,0]
+  // Each keyboard seat has a separate owner and a separate gesture. A
+  // reconnect, reset, role/warp or handling change cannot re-arm a key
+  // that was originally pressed at speed or by the other player.
+  const stuntSlot=15,stuntOwners=[null,null],donuts=[new DonutGesture(),new DonutGesture()]
+  let seatGames=[],seatPhase='',lastPoll=null
+  function cutStunt(i){stuntOwners[i]=null;donuts[i].reset()}
+  function armStunt(i){
+    const game=seatGames[i],p=game?.player
+    if(seatPhase==='drive'&&acceptsKeys(i)&&burnoutRide(game)&&burnoutContact(p))
+      stuntOwners[i]={game,p,preset:game.handling,match:game.match,warp:game.warps??0,host:game.match?.host,seat:game.match?.seat}
+  }
   let available=saved.split.usePads&&devices()!==null
   // A browser restriction is not a disconnect. If the context cannot use
   // pads, keep both keyboard layouts working without rewriting preferences.
@@ -162,18 +174,25 @@ export function splitInput(saved,keys,action,devices=readGamepads){
   function key(e){
     const id=keys.code(e.code)
     if(!id)return false
-    if(e.type==='keyup')held.delete(id)
+    if(e.type==='keyup'){
+      held.delete(id)
+      for(let i=0;i<2;i++)if(id===slots[i][stuntSlot])cutStunt(i)
+    }
     else if(!e.repeat&&!held.has(id)){
       held.add(id)
       if(id==='BracketLeft'||id==='BracketRight')action(0,id==='BracketLeft'?'prev':'next')
       for(let i=0;i<2;i++){
         const n=slots[i].indexOf(id)
-        if(acceptsKeys(i)&&(n===6||n>=8))action(i,actions[n])
+        if(n===stuntSlot)armStunt(i)
+        else if(acceptsKeys(i)&&(n===6||n>=8))action(i,actions[n])
       }
     }
     return true
   }
   function poll(now,games,phase){
+    const interval=phase==='drive'&&seatPhase==='drive'&&lastPoll!==null?(now-lastPoll)/1000:0
+    lastPoll=now;seatPhase=phase;seatGames=phase==='drive'?games:[]
+    if(phase!=='drive')for(let i=0;i<2;i++)cutStunt(i)
     const opt=saved.split
     const snapshot=opt.usePads?devices():null
     available=snapshot!==null
@@ -219,6 +238,17 @@ export function splitInput(saved,keys,action,devices=readGamepads){
       s.handbrake=keyboard&&held.has(k[4])?1:value(2)
       if(s.brake||s.handbrake)s.lock=false
       s.throttle=s.lock||keyboard&&held.has(k[0])?1:value(7)
+      // No new wire flag or split physics. This is the seat's own
+      // physical pedal chord, after independent gas lock is resolved.
+      const owner=stuntOwners[i],game=seatGames[i]
+      if(owner&&(!keyboard||phase!=='drive'||!held.has(k[stuntSlot])||
+        owner.game!==game||owner.p!==game?.player||owner.preset!==game.handling||
+        owner.match!==game.match||owner.warp!==(game.warps??0)||owner.host!==game.match?.host||
+        owner.seat!==game.match?.seat||!burnoutRide(game)||!burnoutContact(game.player,true)))cutStunt(i)
+      if(stuntOwners[i]&&!s.nitro&&s.handbrake<.08){
+        if(!donuts[i].apply(s,()=>game.player,true,s.throttle,interval,()=>burnoutRide(game)))
+          s.throttle=s.brake=1
+      }else donuts[i].reset()
       s.boost=s.throttle>.15||s.nitro
       s.rear=keyboard&&(held.has(k[7])||held.has(k[14])&&phase==='drive'&&!onPass(games[i]))||value(4)>.5
       const dead=(saved.padLookDead??16)/100
@@ -227,6 +257,11 @@ export function splitInput(saved,keys,action,devices=readGamepads){
     }
     return states
   }
-  function release(){defaults=padBindings(saved);held.clear();for(const s of states)s.lock=s.rear=false;for(const f of feedback)f.stop()}
+  function release(){
+    defaults=padBindings(saved);held.clear()
+    seatGames=[];seatPhase='';lastPoll=null
+    for(let i=0;i<2;i++){cutStunt(i);Object.assign(states[i],{steer:0,throttle:0,brake:0,handbrake:0,nitro:false,boost:false,lock:false,rear:false})}
+    for(const f of feedback)f.stop()
+  }
   return {poll,key,pads,release,states}
 }
