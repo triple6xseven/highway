@@ -1,0 +1,51 @@
+name: Publish reviewed Highway direct iOS update
+run-name: Publish reviewed direct iOS source 010c7e7
+on:
+  push:
+    branches: [agent-x/direct-ios-wrapper-transport-15de3f197458]
+    paths: [.github/workflows/highway-direct-ios-wrapper-publish.yml]
+permissions:
+  contents: read
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/direct-ios-wrapper-transport-15de3f197458'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      BASE: '15de3f197458577e654bf5d1dd4d99cb92c61ee2'
+      SOURCE: '010c7e72fb021c240abf19f497d4e4e03f867c51'
+      TREE: 'a4ce7eb0b7889a302bd8b2520f3e08aedc29f811'
+      SOURCE_REF: 'refs/heads/agent-x/direct-ios-wrapper-refresh-15de3f197458'
+      BUNDLE_SHA: '387c53b667390319c56ed2886da7628985f13671f89935080249756e0d943051'
+      DIFF_SHA: '371458acc63214cfae4f121085cafafe5b4e002b96b2329ecbdefa933b41bd4f'
+      BUNDLE_REF: 'refs/heads/agent-x/direct-ios-wrapper-preworkflow-15de3f197458'
+      OLD_WRAPPER: '7f48138ee7d418471c6637b3b7ac42daf5f570fa'
+      BUNDLE_PATH: Highway-direct-ios-wrapper-reviewed.bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate exact reviewed source and publish only new isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "$BASE"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$SOURCE $BUNDLE_REF"
+          git fetch "$BUNDLE_PATH" "$BUNDLE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          test "$(git show -s --format=%P "$SOURCE")" = "$OLD_WRAPPER $BASE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-status -z "$BASE" "$SOURCE" > /tmp/direct-diff
+          printf '%s  /tmp/direct-diff\n' "$DIFF_SHA" | sha256sum -c
+          existing=$(git ls-remote --heads origin "$SOURCE_REF")
+          if [[ -z "$existing" ]]; then git push origin "$SOURCE:$SOURCE_REF"; else test "$existing" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"; fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"
+          echo "Published isolated source $SOURCE"
