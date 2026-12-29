@@ -108,3 +108,17 @@ body.reviewing canvas{object-fit:contain}
   font:700 italic 15px/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums
 }
 @media(max-width:390px){#cinema #leaderSpeed{display:none}}
+
+/* Dedicated, intentionally secondary Home entry on the direct iOS app.
+   It is not in the destination launch grid or alongside Exit/Close. */
+#menu #watchmenu{
+  position:absolute;bottom:0;left:calc(100% + 9px);
+  width:clamp(92px,13vw,132px);min-height:calc(44px / var(--interface-scale,1));
+  border-radius:10px;padding:5px 7px;font-size:12px;font-weight:500;
+  gap:4px;line-height:1.15;text-align:center;background:#142639e8;
+}
+#menu #watchmenu svg{width:18px;height:18px}
+#menu #watchmenu:active{transform:none;filter:brightness(.9)}
+@media(orientation:portrait),(orientation:landscape) and (max-width:530px){
+  #menu #watchmenu{position:static;width:100%;margin-top:7px}
+}

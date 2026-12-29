@@ -1,0 +1,665 @@
+name: Publish Highway Native iOS
+run-name: Native iOS qualification and release ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Native source branch (full refs/heads/... name)
+        required: true
+        type: string
+      source_sha:
+        description: Exact reviewed native source commit (40 lowercase hex digits)
+        required: true
+        type: string
+      previous_source_sha:
+        description: Exact native source currently served by latest alias
+        required: true
+        type: string
+      previous_ipa_sha256:
+        description: SHA-256 of currently served native latest IPA (64 lowercase hex digits)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: highway-native-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_REF: ${{ inputs.source_ref }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  PREVIOUS_SHA: ${{ inputs.previous_source_sha }}
+  PREVIOUS_DIGEST: ${{ inputs.previous_ipa_sha256 }}
+
+jobs:
+  identity:
+    if: github.ref == 'refs/heads/main' && github.repository == 'triple6xseven/highway'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Hermetic publisher regression tests
+        run: |
+          python3 tests/native-ios-publication-test.py
+          python3 tests/native-ios-release-test.py
+      - name: Validate explicit source and prior publication identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REF" =~ ^refs/heads/[A-Za-z0-9._/-]+$ ]]
+          git check-ref-format "$SOURCE_REF"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PREVIOUS_DIGEST" =~ ^[0-9a-f]{64}$ && "$SOURCE_SHA" != "$PREVIOUS_SHA" ]]
+          repo="https://github.com/triple6xseven/highway.git"
+          git init -q "$RUNNER_TEMP/source-history"
+          cd "$RUNNER_TEMP/source-history"
+          git fetch --no-tags --filter=blob:none "$repo" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          # New releases must include all native parity gates. Do not select
+          # a weaker qualification via a dispatch option or silently skip a gate.
+          for gate in native/ios/core/physics/crest/tests/verify-crest.sh \
+                      native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh \
+                      native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh \
+                      native/ios/platform/stage/diagnostics/tests/verify_simulator_documents.py \
+                      native/ios/platform/PracticeInfo.plist \
+                      native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh \
+                      native/ios/tools/stamp_native_source.py \
+                      native/ios/tools/test_stamp_native_source.py \
+                      native/ios/tools/test_native_app_icon.py \
+                      native/ios/tools/test_native_icon_bundle.py \
+                      native/ios/tools/verify_native_icon_bundle.py \
+                      native/ios/platform/assets/NativeAppIcon.xcassets/AppIcon.appiconset/AppIcon.png; do
+            if ! git cat-file -e "$SOURCE_SHA:$gate"; then
+              echo "Required native release gate missing: $gate" >&2
+              exit 1
+            fi
+          done
+          git fetch --no-tags --filter=blob:none "$repo" "$PREVIOUS_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$PREVIOUS_SHA"
+          git merge-base "$SOURCE_SHA" "$PREVIOUS_SHA" >/dev/null
+          # Independent native agent branches can diverge legitimately. An explicitly
+          # reviewed newer head may replace the old one; an ancestor or older head cannot.
+          if git merge-base --is-ancestor "$SOURCE_SHA" "$PREVIOUS_SHA"; then
+            echo "Refusing an older native source"
+            exit 1
+          else
+            test "$?" = 1
+          fi
+          test "$(git show -s --format=%ct "$SOURCE_SHA")" -gt "$(git show -s --format=%ct "$PREVIOUS_SHA")"
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/SHA256SUMS.txt \
+            | grep -Fx "$PREVIOUS_DIGEST  Highway-Native-Lab-ZXC-latest-unsigned.ipa"
+
+  qualification:
+    name: Native device and actual ARM64 Simulator qualification
+    needs: identity
+    # One genuine ARM64 reservation, not two competing for the runner pool.
+    # The previous macos-26 job was cancelled before it acquired a runner.
+    # Use the distinct free standard macos-15 ARM64 image, not a larger runner.
+    # Its documented Xcode 26.3 ships the actual iOS 26.2 SDK/runtime;
+    # the image's default Xcode 16.4 is not this qualification toolchain.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    timeout-minutes: 65
+    outputs:
+      sha256: ${{ steps.qualified.outputs.sha256 }}
+      artifact_name: ${{ steps.qualified.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Confirm genuine macOS 15 ARM64 and exact Xcode 26.3 SDKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          [[ "$(sw_vers -productVersion)" == 15.* ]]
+          test "$DEVELOPER_DIR" = /Applications/Xcode_26.3.app/Contents/Developer
+          test -x "$DEVELOPER_DIR/usr/bin/xcodebuild"
+          xcode_version="$(xcodebuild -version)"
+          printf '%s\n' "$xcode_version"
+          test "$xcode_version" = $'Xcode 26.3\nBuild version 17C529'
+          for sdk in macosx iphoneos iphonesimulator; do
+            test -d "$(xcrun --sdk "$sdk" --show-sdk-path)"
+            test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 26.2
+            printf 'Native qualification SDK %s: 26.2\n' "$sdk"
+          done
+          # The stage host gates call swiftc directly. Bind them to this
+          # verified Xcode compiler too, not the image's default toolchain.
+          swift="$(xcrun --sdk macosx --find swiftc)"
+          test "$swift" = "$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+          test -x "$swift"
+          "$swift" --version
+          printf '%s\n' "$(dirname "$swift")" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Native optimized host reverse parity against pinned web oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git cat-file -e '2bb35b1ea71b80acae63d5effbf8e616adc08274^{commit}'
+          bash native/ios/core/physics/reverse/tests/verify-reverse.sh
+      - name: Native optimized host crest/landing parity against pinned web oracle
+        run: bash native/ios/core/physics/crest/tests/verify-crest.sh
+      - name: Native bounded diagnostic capture, input lifecycle and source stamping tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/ios/platform/stage/diagnostics/tests/verify-practice-diagnostics.sh
+          bash native/ios/platform/input/binding/tests/verify-zxc-touch-binding.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_stamp_native_source.py
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_native_app_icon.py
+          PYTHONDONTWRITEBYTECODE=1 python3 native/ios/tools/test_native_icon_bundle.py
+      - name: Install pinned source dependencies for native scene oracle
+        run: npm ci
+      - name: Confirm macOS Metal compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Full native scene projection and actual host Metal render
+        # Default mode exercises MTLDevice, shaders, command submission/readback
+        # and rejects missing GPU capability. CPU-only / SDK-only is not enough.
+        run: bash native/ios/renderer/live/tests/verify-zxc-full-scene-projection.sh
+      - name: Compile explicit restricted practice arm64 candidate (unsigned)
+        shell: bash
+        id: package
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          bash native/ios/tools/build_restricted_practice.sh "$RUNNER_TEMP/highway-practice-device"
+          git diff --exit-code
+          cd "$RUNNER_TEMP/highway-practice-device"
+          test "$(cat source-revision.txt)" = "$SOURCE_SHA"
+          shasum -a 256 -c SHA256.txt
+          # Verify the exact packaged, stamped device app, not a source
+          # plist or a Simulator app. The existing build verifies arm64,
+          # compiled AppIcon, resources and landscape before packaging.
+          python3 - Highway-Native-Practice-unsigned.ipa "$SOURCE_SHA" <<'PY'
+          import plistlib, stat, sys, zipfile
+          def need(ok, why):
+              if not ok:
+                  raise SystemExit(why)
+          member = "Payload/HighwayNative.app/Info.plist"
+          with zipfile.ZipFile(sys.argv[1]) as ipa:
+              matches = [z for z in ipa.infolist() if z.filename == member]
+              need(len(matches) == 1, "Expected one actual packaged practice Info.plist")
+              entry = matches[0]
+              need(not entry.is_dir() and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG)
+                   and 0 < entry.file_size <= 1024 * 1024, "Invalid packaged Info.plist entry")
+              with ipa.open(entry) as stream:
+                  data = stream.read(1024 * 1024 + 1)
+              need(len(data) == entry.file_size, "Incomplete packaged Info.plist")
+              info = plistlib.loads(data)
+          need(info.get("CFBundleIdentifier") == "io.github.triple6xseven.highway.nativeprototype"
+               and info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"], "Not the restricted device app")
+          need(info.get("HighwayNativeSourceRevision") == sys.argv[2], "Packaged native source stamp mismatch")
+          need(info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName") == "AppIcon",
+               "Packaged native AppIcon mismatch")
+          need(info.get("UIFileSharingEnabled") is True and info.get("LSSupportsOpeningDocumentsInPlace") is True,
+               "Packaged device app does not expose deliberate Documents exports in Files")
+          print(f"NATIVE_DEVICE_DOCUMENTS_PLIST_VERIFIED source={sys.argv[2]} platform=iPhoneOS fileSharing=true documentsInPlace=true")
+          PY
+          sha="$(shasum -a 256 Highway-Native-Practice-unsigned.ipa | cut -d' ' -f1)"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=highway-native-practice-device-$SOURCE_SHA-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      # Continue on this same runner and exact checkout. The device build
+      # uses its own output directory; XCTest uses independent derived data.
+      - name: Confirm exact source, genuine ARM64 Simulator SDK and projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          # Fail closed on an unexpected runner/SDK rather than allowing a
+          # nominal Apple job or another Intel pool to stand in for ARM64.
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          test -d "$simulator_sdk"
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 26.2
+          test "$(xcrun --sdk iphonesimulator --find swiftc)" = "$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+          test -x "$(xcrun --sdk iphonesimulator --find swiftc)"
+          xcrun --sdk iphonesimulator swiftc --version
+          python3 native/ios/tools/generate_project.py --check
+          python3 native/ios/tools/generate_project.py --restricted-practice --check
+          python3 native/ios/tools/generate_project.py --practice-ui-tests --check
+          xcodebuild -project native/ios/HighwayNativePracticeUITest.xcodeproj -list
+      - name: Confirm simulator Metal compiler on the ARM64 runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! xcrun --sdk iphonesimulator metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphonesimulator metal --version
+          fi
+      - name: Select and boot actual iPhone simulator with bounded recovery
+        id: simulator
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The prior real Intel run spent its entire 30-minute job waiting
+          # at bootstatus Status=4 (System App), before XCTest ever started.
+          # Keep the actual boot requirement, but stop a stuck candidate and
+          # try a different available synthetic iPhone on this hosted runner.
+          selector="$RUNNER_TEMP/PracticeUI-simulator.py"
+          cat > "$selector" <<'PY'
+          import json, os, re, signal, subprocess, sys, tempfile
+
+          BOOT_SECONDS = 150
+          LIST_SECONDS = 20
+          SHUTDOWN_SECONDS = 20
+          SIGNAL_GRACE_SECONDS = 3
+          MAX_ATTEMPTS = 3
+          REQUIRED_RUNTIME = (26, 2, 0)
+          UDID = re.compile(r"[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}")
+          IOS = re.compile(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+)(?:-(\d+))?(?:-(\d+))?")
+
+          def need(ok, reason):
+              if not ok:
+                  raise RuntimeError(reason)
+
+          def stop_group(process):
+              # macOS has no guaranteed GNU timeout. Own a new process group;
+              # TERM then bounded KILL, including descendants of xcrun only.
+              for action in (signal.SIGTERM, signal.SIGKILL):
+                  try:
+                      os.killpg(process.pid, action)
+                  except ProcessLookupError:
+                      pass
+                  try:
+                      process.wait(timeout=SIGNAL_GRACE_SECONDS)
+                  except subprocess.TimeoutExpired:
+                      if action == signal.SIGKILL:
+                          raise RuntimeError("Timed-out simctl process group did not terminate")
+
+          def run(args, seconds, capture=False):
+              phase = args[0]
+              print(f"NATIVE_SIMCTL_BEGIN {phase} limit={seconds}s", flush=True)
+              # Bootstatus stdout/stderr are live CI evidence (including
+              # actual Status=4 if encountered); list JSON is a bounded file.
+              with tempfile.TemporaryFile() as out:
+                  process = subprocess.Popen(["xcrun", "simctl", *args],
+                      stdout=out if capture else None, start_new_session=True)
+                  try:
+                      code = process.wait(timeout=seconds)
+                  except subprocess.TimeoutExpired:
+                      stop_group(process)
+                      print(f"NATIVE_SIMCTL_TIMEOUT {phase} limit={seconds}s", flush=True)
+                      return 124, b""
+                  print(f"NATIVE_SIMCTL_END {phase} exit={code}", flush=True)
+                  if not capture:
+                      return code, b""
+                  out.seek(0)
+                  data = out.read(4 * 1024 * 1024 + 1)
+                  need(len(data) <= 4 * 1024 * 1024, "Simulator device list exceeds bound")
+                  return code, data
+
+          def devices():
+              code, data = run(["list", "devices", "available", "-j"], LIST_SECONDS, capture=True)
+              need(code == 0, "Could not query actual available Simulator devices")
+              listing = json.loads(data)["devices"]
+              need(isinstance(listing, dict), "Invalid available Simulator device list")
+              found = {}
+              for runtime, entries in listing.items():
+                  match = IOS.fullmatch(runtime)
+                  if not match:
+                      continue
+                  version = tuple(int(v or 0) for v in match.groups())
+                  # The macos-15 image also has older iOS simulators.
+                  # A prebooted older device cannot substitute for iOS 26.2.
+                  if version != REQUIRED_RUNTIME:
+                      continue
+                  for entry in entries:
+                      if entry.get("isAvailable") is not True or not entry.get("name", "").startswith("iPhone"):
+                          continue
+                      udid = entry.get("udid", "")
+                      need(UDID.fullmatch(udid) and udid not in found, "Invalid or repeated available iPhone UDID")
+                      state = entry.get("state")
+                      need(isinstance(state, str) and state, "Missing actual Simulator device state")
+                      found[udid] = (version, entry["name"], state, runtime)
+              return found
+
+          def shutdown(udid):
+              # Exactly the attempted/selected synthetic iPhone only. Never
+              # erase, delete, shutdown all, or touch a physical device.
+              need(UDID.fullmatch(udid), "Invalid synthetic Simulator cleanup UDID")
+              before = devices().get(udid)
+              need(before is not None, "Refusing cleanup of unavailable/unidentified iPhone")
+              if before[2] != "Shutdown":
+                  run(["shutdown", udid], SHUTDOWN_SECONDS)
+              after = devices().get(udid)
+              need(after is not None and after[3] == before[3] and after[2] == "Shutdown",
+                   "Could not confirm attempted synthetic iPhone shutdown")
+              print(f"NATIVE_SIMULATOR_SHUTDOWN_VERIFIED udid={udid}", flush=True)
+
+          def select():
+              tried = set()
+              for ordinal in range(1, MAX_ATTEMPTS + 1):
+                  available = devices()
+                  candidates = [(udid, item) for udid, item in available.items()
+                                if udid not in tried and item[2] in ("Booted", "Shutdown")]
+                  need(candidates, "No distinct eligible actual iOS 26.2 iPhone Simulator remains")
+                  # Already booted first within the pinned iOS 26.2 runtime,
+                  # deterministic model/UDID ordering. Never retry a stuck UDID.
+                  udid, item = min(candidates, key=lambda x:
+                      (x[1][2] != "Booted", tuple(-v for v in x[1][0]), x[1][1].casefold(), x[0]))
+                  tried.add(udid)
+                  print(f"NATIVE_SIMULATOR_BOOT_ATTEMPT ordinal={ordinal} udid={udid} runtime={item[3]} state={item[2]}", flush=True)
+                  # -b includes actual boot if necessary and waits for system
+                  # apps. Success means this real command finished, not just
+                  # that a CoreSimulator device claims state Booted.
+                  code, _ = run(["bootstatus", udid, "-b"], BOOT_SECONDS)
+                  if code == 0:
+                      try:
+                          actual = devices().get(udid)
+                      except Exception:
+                          shutdown(udid)
+                          raise
+                      if actual is not None and actual[3] == item[3] and actual[2] == "Booted":
+                          print(f"NATIVE_SIMULATOR_BOOT_VERIFIED udid={udid} ordinal={ordinal}", flush=True)
+                          return udid
+                  print(f"NATIVE_SIMULATOR_BOOT_REJECTED udid={udid} exit={code}", flush=True)
+                  # If shutdown cannot be demonstrated, do not advance to
+                  # another candidate while the old attempted device is stuck.
+                  shutdown(udid)
+              raise RuntimeError("All bounded distinct iPhone Simulator boot attempts failed; no XCTest or publication")
+
+          if __name__ == "__main__":
+              if len(sys.argv) == 2 and sys.argv[1] == "select":
+                  chosen = select()
+                  try:
+                      with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                          output.write(f"udid={chosen}\n")
+                  except Exception:
+                      shutdown(chosen)
+                      raise
+              elif len(sys.argv) == 3 and sys.argv[1] == "shutdown":
+                  shutdown(sys.argv[2])
+              else:
+                  raise RuntimeError("Invalid Simulator qualification operation")
+          PY
+          python3 "$selector" select
+      - name: Actual iPhone simulator touch, mode transitions and diagnostic export (Release)
+        id: practice_ui
+        timeout-minutes: 30
+        shell: bash
+        env:
+          PRACTICE_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          root="$PWD/native/ios"
+          udid="$PRACTICE_SIMULATOR_UDID"
+          [[ "$udid" =~ ^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$ ]]
+          bundle="io.github.triple6xseven.highway.nativeprototype"
+          raw_receipts="$RUNNER_TEMP/PracticeExport-receipts.raw.log"
+          receipts="$RUNNER_TEMP/PracticeExport-receipts.tmp"
+          helper_proof="$RUNNER_TEMP/PracticeExport-helper.tmp"
+          final_proof="$RUNNER_TEMP/PracticeExport-proof.txt"
+          rm -f "$final_proof"
+          trap 'rm -f "$raw_receipts" "$receipts" "$helper_proof"' EXIT
+          # A fresh app container on this synthetic CI Simulator only;
+          # never inspect or clear a physical device or unrelated app data.
+          if xcrun simctl get_app_container "$udid" "$bundle" app >/dev/null 2>&1; then
+            xcrun simctl uninstall "$udid" "$bundle"
+          fi
+          for kind in app data; do
+            if xcrun simctl get_app_container "$udid" "$bundle" "$kind" >/dev/null 2>&1; then
+              echo "Refusing stale synthetic practice $kind container" >&2
+              exit 1
+            fi
+          done
+          # Simulator log show uses the host's local timestamps. Restrict
+          # the receipt collection to this real, two-test execution.
+          log_start="$(date '+%Y-%m-%d %H:%M:%S')"
+          xcodebuild -project "$root/HighwayNativePracticeUITest.xcodeproj" -scheme HighwayNativePracticeUITest \
+            -configuration Release -destination "id=$udid" -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/highway-practice-ui-build" \
+            -resultBundlePath "$RUNNER_TEMP/PracticeUI.xcresult" \
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testRestrictedPracticeUsesRealTouchAndExplicitModeTransitions \
+            -only-testing:HighwayNativePracticeUITests/HighwayNativePracticeUITests/testNativeDiagnosticsStartsStopsAndExports test
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/PracticeUI.xcresult" > "$RUNNER_TEMP/PracticeUI-summary.json"
+          python3 - "$RUNNER_TEMP/PracticeUI-summary.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as file:
+              report = json.load(file)
+          # Fail closed unless BOTH exact selected real-gesture and diagnostic
+          # Documents export UI tests executed and passed, with no silent skip.
+          assert report["totalTestCount"] == report["passedTests"] == 2, report
+          assert report["failedTests"] == report["skippedTests"] == 0, report
+          assert report.get("expectedFailures", 0) == 0, report
+          PY
+          # Retrieve the actual installed app AND data containers from the
+          # same booted, tested Simulator after both tests passed. No
+          # alternate device, staged app or fake export is admissible.
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          data_container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
+          installed_app="$(xcrun simctl get_app_container "$udid" "$bundle" app)"
+          test -d "$data_container"
+          test -d "$installed_app"
+          test "$data_container" != "$installed_app"
+          test -f "$installed_app/Info.plist"
+          xcrun simctl spawn "$udid" log show --style compact --start "$log_start" \
+            --predicate 'subsystem == "io.github.triple6xseven.highway.nativeprototype" AND category == "diagnostic-export" AND eventMessage CONTAINS "NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED"' \
+            > "$raw_receipts"
+          # Extract only the two actual public aggregate OSLog markers;
+          # never substitute XCTest print output or retain the raw archive.
+          python3 - "$raw_receipts" "$receipts" <<'PY'
+          import pathlib, re, sys
+          raw, out = map(pathlib.Path, sys.argv[1:])
+          def need(ok, why):
+              if not ok:
+                  raise SystemExit(why)
+          need(raw.is_file() and not raw.is_symlink() and 0 < raw.stat().st_size <= 4 * 1024 * 1024, "Missing or oversized Simulator receipt log")
+          pattern = re.compile(r"NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED ordinal=([0-9]+) reports=([0-9]+) stopped=([0-9]+) bytes=([0-9]+) sha256=([0-9a-f]{64})(?=\s|$)")
+          found = {}
+          for line in raw.read_text(encoding="utf-8").splitlines():
+              # log show's predicate-description header is not a receipt.
+              if "NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED ordinal=" not in line:
+                  continue
+              matches = list(pattern.finditer(line))
+              need(line.count("NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED ordinal=") == len(matches) == 1, "Malformed actual export receipt")
+              match = matches[0]
+              ordinal, reports, stopped, count = map(int, match.groups()[:4])
+              receipt = (reports, stopped, count, match.group(5))
+              need(ordinal in (1, 2) and ordinal not in found, "Duplicate or unexpected actual export ordinal")
+              found[ordinal] = receipt
+          need(set(found) == {1, 2}, "Missing two real Simulator OSLog export receipts")
+          for ordinal, (reports, stopped, count, digest) in found.items():
+              need(reports == stopped == ordinal and 0 < count <= 257 * 1024, "Wrong actual stopped export receipt")
+          need(found[1][3] != found[2][3], "Second actual export must replace the first archive")
+          out.write_text("".join(f"NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED ordinal={i} reports={r} stopped={s} bytes={n} sha256={d}\n"
+                                 for i, (r, s, n, d) in sorted(found.items())), encoding="utf-8")
+          PY
+          rm -f "$raw_receipts"
+          # Independent read-only verifier of the actual installed plist,
+          # Documents JSON, both stopped typed reports and second file SHA.
+          python3 native/ios/platform/stage/diagnostics/tests/verify_simulator_documents.py \
+            "$data_container" "$installed_app" "$receipts" --source "$SOURCE_SHA" > "$helper_proof"
+          python3 - "$receipts" "$helper_proof" "$final_proof" "$SOURCE_SHA" <<'PY'
+          import pathlib, re, sys
+          receipts, helper, proof = map(pathlib.Path, sys.argv[1:4])
+          def need(ok, why):
+              if not ok:
+                  raise SystemExit(why)
+          need(0 < helper.stat().st_size <= 1024, "Missing or oversized independent Documents proof")
+          evidence = helper.read_text(encoding="utf-8").splitlines()
+          need(len(evidence) == 1, "Unexpected independent Documents proof output")
+          result = re.fullmatch(r"NATIVE_SIMULATOR_DOCUMENTS_VERIFIED reports=2 stopped=2 bytes=([0-9]+) sha256=([0-9a-f]{64}) workflow_source=([0-9a-f]{40}) embedded_source=([0-9a-f]{40}|unstamped-simulator)", evidence[0])
+          need(result is not None, "Missing actual independent Simulator Documents verification")
+          count, digest, source, stamp = result.groups()
+          lines = receipts.read_text(encoding="utf-8").splitlines()
+          need(len(lines) == 2 and lines[1] == f"NATIVE_DIAGNOSTIC_DOCUMENT_VERIFIED ordinal=2 reports=2 stopped=2 bytes={count} sha256={digest}", "Verified file does not match second actual receipt")
+          need(source == sys.argv[4] and stamp in (source, "unstamped-simulator"), "Simulator source identity mismatch")
+          # This tiny proof (two sanitized OSLog receipts + independent
+          # verifier result) is the ONLY new retained export artifact.
+          proof.write_text("\n".join(lines + evidence) + "\n", encoding="utf-8")
+          print(evidence[0])
+          PY
+          git diff --exit-code
+      - name: Retain actual XCTest result, failure screenshots and bounded export proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highway-native-practice-ui-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/PracticeUI.xcresult
+            ${{ runner.temp }}/PracticeUI-summary.json
+            ${{ runner.temp }}/PracticeExport-proof.txt
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Bounded cleanup of selected synthetic iPhone after evidence upload
+        if: always() && steps.simulator.outputs.udid != ''
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        env:
+          PRACTICE_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          # The original EXIT trap was best-effort cleanup; retain that
+          # semantics without holding the critical gate or evidence upload.
+          python3 "$RUNNER_TEMP/PracticeUI-simulator.py" shutdown "$PRACTICE_SIMULATOR_UDID"
+
+      - name: Confirm both native phases and unchanged qualified device artifact
+        id: qualified
+        shell: bash
+        env:
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          UI_OUTCOME: ${{ steps.practice_ui.outcome }}
+          PRODUCER_SHA256: ${{ steps.package.outputs.sha256 }}
+          ARTIFACT_NAME: ${{ steps.package.outputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          test "$PACKAGE_OUTCOME" = success
+          test "$UI_OUTCOME" = success
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git diff --exit-code HEAD --
+          test -d "$RUNNER_TEMP/PracticeUI.xcresult"
+          test -s "$RUNNER_TEMP/PracticeUI-summary.json"
+          test -s "$RUNNER_TEMP/PracticeExport-proof.txt"
+          # Re-bind the device output after the actual UI tests, so the
+          # same runner cannot accidentally upload changed or stale bytes.
+          [[ "$PRODUCER_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$ARTIFACT_NAME" = "highway-native-practice-device-$SOURCE_SHA-$GITHUB_RUN_ATTEMPT"
+          cd "$RUNNER_TEMP/highway-practice-device"
+          test "$(cat source-revision.txt)" = "$SOURCE_SHA"
+          test "$(cat SHA256.txt)" = "$PRODUCER_SHA256  Highway-Native-Practice-unsigned.ipa"
+          shasum -a 256 -c SHA256.txt
+          echo "sha256=$PRODUCER_SHA256" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+      - name: Retain immutable qualified device IPA after both phases pass
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.qualified.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/highway-practice-device/Highway-Native-Practice-unsigned.ipa
+            ${{ runner.temp }}/highway-practice-device/SHA256.txt
+            ${{ runner.temp }}/highway-practice-device/source-revision.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: qualification
+    if: success() && needs.qualification.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'triple6xseven/highway'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    # GitHub records this environment deployment against the trusted workflow
+    # revision on main. The immutable native source SHA is in the run and release manifest.
+    environment:
+      name: ios-native
+      url: https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa
+    steps:
+      - name: Trusted publication code only (never native source branch)
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Fresh current downloads branch
+        uses: actions/checkout@v6
+        with:
+          ref: ios-downloads
+          path: downloads
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.qualification.outputs.artifact_name }}
+          path: ${{ runner.temp }}/native-artifact
+      - name: Verify package identity, source and current alias; stage intended files
+        env:
+          PRODUCER_SHA256: ${{ needs.qualification.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C trusted rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git -C downloads status --porcelain)"
+          python3 trusted/scripts/publish-native-ios.py prepare \
+            --directory downloads/downloads/ios --artifact "$RUNNER_TEMP/native-artifact" \
+            --source "$SOURCE_SHA" --source-ref "$SOURCE_REF" --previous "$PREVIOUS_SHA" \
+            --prior-digest "$PREVIOUS_DIGEST" --producer-digest "$PRODUCER_SHA256" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Commit and publish exact native candidate without force
+        working-directory: downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa \
+            "downloads/ios/Highway-Native-Lab-Practice-$SOURCE_SHA-unsigned.ipa" \
+            downloads/ios/README.md downloads/ios/SHA256SUMS.txt downloads/ios/native-latest.json
+          # A failed public verification may be retried with "Re-run failed jobs".
+          # prepare permits this only for the exact existing receipt from this run.
+          if git diff --cached --quiet; then
+            echo "Exact release already committed; reverify without writing"
+            exit 0
+          fi
+          local_head="$(git rev-parse HEAD)"
+          test "$(git ls-remote --exit-code origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE_SHA" "$SOURCE_REF")"
+          test "$(git ls-remote --exit-code origin refs/heads/ios-downloads)" = "$(printf '%s\t%s' "$local_head" refs/heads/ios-downloads)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish qualified native iOS practice $SOURCE_SHA"
+          # A concurrent publisher advancing ios-downloads will reject this normal push.
+          git push origin HEAD:refs/heads/ios-downloads
+      - name: Verify plain public latest URL, immutable IPA and manifests before deployment success
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/publish-native-ios.py verify-public downloads/downloads/ios/native-latest.json
+          {
+            echo "### Qualified unsigned Highway Native Lab"
+            printf 'Native source: `%s`\n' "$SOURCE_SHA"
+            printf 'Downloads commit: `%s`\n' "$(git -C downloads rev-parse HEAD)"
+            echo "[Download latest verified IPA](https://raw.githubusercontent.com/triple6xseven/highway/ios-downloads/downloads/ios/Highway-Native-Lab-ZXC-latest-unsigned.ipa)"
+            echo "Optimized native reverse and crest parity, actual host Metal projection, device arm64 build and actual Release simulator practice controls with independently verified Documents export passed. Device Files permissions verified in the packaged app. Physical launch and FPS remain unverified."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish versioned GitHub Release and verify canonical public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/publish-native-release.py \
+            --directory downloads/downloads/ios --source "$SOURCE_SHA"

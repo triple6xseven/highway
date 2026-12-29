@@ -67,3 +67,32 @@ test('independent water effects own only their requested texture or capture targ
   assert.equal(final,1)
   assert.equal(sea.material,base)
 })
+
+test('temporary route park keeps only the material owner, hard disable or geometry loss still disposes it',()=>{
+  const scene=new Scene()
+  makeHorizon(scene,{})
+  const sea=scene.children.find(x=>x.material.vertexShader.includes('p.z-=204.'))
+  const base=sea.material,oldBefore=sea.onBeforeRender,set=attachPcSea(sea,{})
+  for(const retire of [()=>set(false),()=>sea.geometry.dispose()]){
+    set(true)
+    const pc=sea.material,tex=pc.uniforms.pcRipples.value,target=pc.uniforms.pcReflection.value.renderTarget
+    let materialDisposals=0,textureDisposals=0,targetDisposals=0
+    pc.addEventListener('dispose',()=>materialDisposals++)
+    tex.addEventListener('dispose',()=>textureDisposals++)
+    target.addEventListener('dispose',()=>targetDisposals++)
+    set.park();set.park()
+    assert.equal(sea.material,base);assert.equal(sea.onBeforeRender,oldBefore)
+    assert.equal(materialDisposals,0)
+    assert.equal(textureDisposals,1);assert.equal(targetDisposals,1)
+    assert.equal(pc.uniforms.pcRipples.value,null);assert.equal(pc.uniforms.pcReflection.value,null)
+    assert.equal(pc.uniforms.pcMirrorReady.value,0)
+    set(true)
+    assert.equal(sea.material,pc,'reuse only the material/program owner')
+    assert.notEqual(pc.uniforms.pcRipples.value,tex)
+    assert.notEqual(pc.uniforms.pcReflection.value.renderTarget,target)
+    set.park()
+    retire()
+    assert.equal(materialDisposals,1,'hard release drops parked shader')
+    assert.equal(sea.material,base)
+  }
+})

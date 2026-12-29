@@ -6,14 +6,18 @@ working browser release.
 | Target | Status | Source / ownership |
 | --- | --- | --- |
 | Web / PWA | Existing production | `main`, `src/`, `bridge/`, GitHub Pages |
-| Bundled iOS (Capacitor / WKWebView) | Physical owner reports first IPA launches; online, typography and landscape work pending | [Packaging branch](https://github.com/triple6xseven/highway/tree/dot/highway-ipa-20261228/packaging/ios), pinned web source |
-| Native iOS research | Planned, no renderer or game executable yet | [native/ios](../../native/ios/README.md), separate experimental build |
+| Bundled iOS (Capacitor / WKWebView) | Fullscreen R2 packaged, integrity and real Simulator landscape menu verified; physical owner launch only confirmed for first wrapper | [R2 packaging source](https://github.com/triple6xseven/highway/tree/d64b2bb9a18bbbbaabd312b60bbf151cf4d92779/packaging/ios), pinned web source `9c9b6057` |
+| Native iOS research | First restricted real-touch ZXC Sport practice qualified on same-source iPhone Simulator/Metal/arm64 CI | [Exact experimental source](https://github.com/triple6xseven/highway/tree/3ff52b7e027bfcaa8657253a044dd66acfb0e848/native/ios), separate app |
 
 The first IPA contains web source `2bb35b1ea71b80acae63d5effbf8e616adc08274`,
 wrapped by `70a6e96d2721ba3260edbbb11438ce9dd820987c`. Do not infer native
 rendering, sustained FPS, thermals or multiplayer from a successful launch.
 The owner reported running the PC profile without adaptive quality; this is
 the existing compact mobile PC-effects path, not all desktop-only passes.
+
+## Current downloads
+
+Use the [versioned iOS download index](https://github.com/triple6xseven/highway/tree/ios-downloads/downloads/ios). Native Lab starts in Recorded mode; select Practice and Resume to drive offline. The qualified preview is limited to stock ZXC Mobile Sport and grounded Canyon/Midnight Touge; reverse/takeoff explicitly stop, no online or full city, no physical iPhone performance evidence. New formal releases must follow the [native publication gates](NATIVE-RELEASE.md), including crest/landing parity.
 
 ## Read next
 

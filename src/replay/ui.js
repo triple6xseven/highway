@@ -1,4 +1,5 @@
 import {shareGameRoot} from '../link/origins.js'
+import {isDirectIOSMenu} from '../compact-menu.js'
 import {oceanDepth} from '../city/atlas.js'
 import {depthAt,magicAt} from '../districts.js'
 import {recordCarTitle} from '../city/record-identity.js'
@@ -66,16 +67,20 @@ export function instantReplay(saved,renderer,invalidate,radio){
   const slider=get('filmTime'),play=get('filmPlay'),shot=get('filmCamera'),rate=get('filmSpeed')
   const menu=get('filmPanel'),markButton=get('filmMark'),clean=get('filmClean')
   const exportButton=get('filmExport'),stopButton=get('filmStop'),status=get('filmStatus')
-  const buttons=[]
-  for(const key of ['options','results','passResult','lessonResult']){
+  const directIOS=isDirectIOSMenu(),buttons=[]
+  // In the direct iOS app the local film belongs on Home, away from
+  // both Close and Exit/Resume. Browser/result shortcuts stay unchanged.
+  for(const key of directIOS?['menu']:['options','results','passResult','lessonResult']){
     const b=document.createElement('button')
     b.hidden=true
+    b.type='button'
     b.className='watchFilm'
     b.id='watch'+key
-    b.innerHTML=mark+'Replay'
-    b.onclick=open
+    b.innerHTML=mark+(key==='menu'?'<span>Last replay</span>':'Replay')
+    b.onclick=()=>{if(!b.hidden&&!b.disabled)open(key!=='menu')}
     const host=get(key)
-    if(key==='options')get('close').before(b)
+    if(key==='menu'){b.setAttribute('aria-label','Open last ride replay');get('grid').append(b)}
+    else if(key==='options')get('close').before(b)
     else host.querySelector('footer').before(b)
     buttons.push(b)
   }
@@ -167,7 +172,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     panel.classList.add('worldRun')
     open()
   }
-  function open(){
+  function open(autoplay=true){
     if(panel.open||tape.duration<.4)return
     serial++
     document.body.classList.add('reviewing')
@@ -195,7 +200,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     else seek(Math.max(0,tape.duration-12))
     changeCamera(tape!==own||saved.smooth?'chase':'orbit')
     showExport(false)
-    playback(true)
+    playback(autoplay)
     draw(0)
   }
   function close(){
@@ -221,10 +226,23 @@ export function instantReplay(saved,renderer,invalidate,radio){
   }
   function show(phase,race){
     if(panel.open)close()
-    const valid=tape.owner===race&&tape.duration>=.4
-    if(valid&&(phase==='results'||phase==='passResult')&&race.player.alive)tape.note(7)
-    for(const b of buttons)b.hidden=!valid||!['pause','results','passResult','lessonResult'].includes(phase)
-    if(tape.owner&&tape.owner!==race)tape.clear()
+    const valid=own.owner===race&&own.duration>=.4
+    if(valid&&(phase==='results'||phase==='passResult')&&race.player.alive)own.note(7)
+    if(directIOS){
+      // A local film is already a bounded render-only snapshot. Keep the
+      // last accepted clip during menu navigation, but release all live
+      // ride/peer references. Starting another ride invalidates it even
+      // when the new ride has not recorded its first physics sample.
+      if(phase==='drive'&&own.owner!==race)own.clear()
+      else if(own.owner&&own.owner!==race){
+        if(own.duration>=.4)own.park()
+        else own.clear()
+      }
+      for(const b of buttons)b.hidden=phase!=='menu'||!!own.owner||own.duration<.4
+    }else{
+      for(const b of buttons)b.hidden=!valid||!['pause','results','passResult','lessonResult'].includes(phase)
+      if(own.owner&&own.owner!==race)own.clear()
+    }
   }
   function draw(dt,force=false){
     if(!panel.open||(!running&&!dirty&&!force))return

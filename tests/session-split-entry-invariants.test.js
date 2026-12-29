@@ -43,7 +43,8 @@ const create=runInNewContext(`
   let remoteLab=null
   let phase='menu',split=null,pair={pilot:{nick:'Local driver'},phase:idle,warm:()=>true}
   let lost=false,rewindKey=false,rewindTap=false,
-    rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
+    rewindConsumed=false,rearTapEligible=true,padMirror=false,last=0,idleTime=0,dirtyFrame=false
+  const rearTouches=new Map([[123,{type:"touch"}]])
   const phonePressure=new SoloPhonePressure()
   let gpuResets=0
   const localFlightPose=inert,touchLayout=inert,
@@ -72,7 +73,7 @@ const create=runInNewContext(`
     heat(){warmed=true},frames,
     setHidden(hidden){document.hidden=hidden;if(hidden)hide();else showPage()},
     state:()=>({phase,split,pair,stoodDown,gpuResets,disabled:el('splitStart').disabled,
-      warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent})
+      warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent,mirrorContacts:rearTouches.size,rearTapEligible})
   }
 }
 `,{createHandoffOwner,installRidePreparation:createRidePreparation,SoloPhonePressure,passRestartInput,clearRecoveryWings})
@@ -86,6 +87,15 @@ function setup(){
   }})
   return {...app,imports,opened,finish}
 }
+
+test('changing screens retires a captured mirror contact and pending tap',()=>{
+  const game=setup()
+  assert.equal(game.state().mirrorContacts,1)
+  assert.equal(game.state().rearTapEligible,true)
+  game.change('settings')
+  assert.equal(game.state().mirrorContacts,0)
+  assert.equal(game.state().rearTapEligible,false)
+})
 
 test('returning to the same menu does not resurrect an earlier split request',async()=>{
   const game=setup(),pilot=game.state().pair

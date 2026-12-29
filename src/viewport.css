@@ -13,9 +13,9 @@ body:has(> #hud:not([hidden]):not(.editing)):not(:has(dialog[open], #veil:not([h
 
 /* Keep editable overlays native, even when they are open during a ride.
    The pedal has no selectable text run under the iOS touch magnifier. */
-#gas::after { content:"Gas" }
-#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind,#burnout),
-#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind,#burnout) * {
+:is(#gas,[data-hud-action="gas"])::after { content:"Gas" }
+#hud :is(#arrows,#pedals,:is(#nitro,[data-hud-action="nitro"]),:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#handbrake,[data-hud-action="handbrake"]),:is(#driveHorn,[data-hud-action="driveHorn"]),:is(#driveRewind,[data-hud-action="driveRewind"]),:is(#burnout,[data-hud-action="burnout"])),
+#hud :is(#arrows,#pedals,:is(#nitro,[data-hud-action="nitro"]),:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#handbrake,[data-hud-action="handbrake"]),:is(#driveHorn,[data-hud-action="driveHorn"]),:is(#driveRewind,[data-hud-action="driveRewind"]),:is(#burnout,[data-hud-action="burnout"])) * {
   touch-action:none!important;
   -webkit-touch-callout:none!important;
   -webkit-user-select:none!important;
@@ -23,7 +23,7 @@ body:has(> #hud:not([hidden]):not(.editing)):not(:has(dialog[open], #veil:not([h
   -webkit-user-drag:none;
   -webkit-tap-highlight-color:transparent;
 }
-#hud :is(#arrows button,#pedals button,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind,#burnout) > * {pointer-events:none}
+#hud :is(#arrows button,#pedals button,:is(#nitro,[data-hud-action="nitro"]),:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#handbrake,[data-hud-action="handbrake"]),:is(#driveHorn,[data-hud-action="driveHorn"]),:is(#driveRewind,[data-hud-action="driveRewind"]),:is(#burnout,[data-hud-action="burnout"])) > * {pointer-events:none}
 #hud #pedals button:active, #hud #pedals button.active {transform:none}
 #menu, #menu *, #garage .garageHeading { touch-action:manipulation }
 .panel input[type=range] { touch-action:none }
@@ -70,11 +70,11 @@ html.installed #hud{
   html.installed #hud :is(.tools,#arrows,#pedals){gap:clamp(7px,2vw,10px)}
   html.installed #menu>header{left:var(--l);right:var(--l)}
   html.installed #menu #grid{bottom:var(--b)}
-  html.installed #hud.city #cityStop{
+  html.installed #hud.city :is(#cityStop,[data-hud-action="cityStop"]){
     padding:6px 12px;max-width:calc(100% - var(--l) - var(--r) - 155px);
     min-height:44px;font-size:clamp(13px,3.8vw,16px)
   }
-  html.installed #hud.city #cityStop small{font-size:clamp(9px,2.38vw,10px);letter-spacing:.065em}
+  html.installed #hud.city :is(#cityStop,[data-hud-action="cityStop"]) small{font-size:clamp(9px,2.38vw,10px);letter-spacing:.065em}
   html.installed #hud .round{background:linear-gradient(160deg,#32204be0,#100928ed)}
   html.installed #hud.analog:not([data-control=thumb]){--btnW:clamp(79px,20.2vw,100px)}
   html.installed #hud :is(#pedals,#arrows) button{font-size:clamp(11px,3vw,14px)}
@@ -90,29 +90,29 @@ html.installed #hud{
 }
 
 @media(orientation:portrait) and (max-width:670px){
-  #hud.arcade:has(#rideSocial:not([hidden])) {
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) {
     --rideY:calc(var(--t) + 53px);
     --meetY:calc(var(--rideY) + 55px)
   }
-  #hud.arcade:has(#rideSocial:not([hidden])):has(#warp:not([hidden])){
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#warp,[data-hud-action="warp"]):not([hidden])){
     --meetY:calc(var(--rideY) + 108px)
   }
-  #hud.arcade:not(.duel):has(#rideSocial:not([hidden])) #rideSocial,
-  #hud.arcade:has(#rideSocial:not([hidden])) #rideSocial{top:var(--rideY)}
-  #hud.arcade:has(#rideSocial:not([hidden])) #meet,
-  #hud.arcade:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) #meet{
+  #hud.arcade:not(.duel):has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#rideSocial,[data-hud-action="rideSocial"]),
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#rideSocial,[data-hud-action="rideSocial"]){top:var(--rideY)}
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) :is(#meet,[data-hud-action="meet"]),
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#warp,[data-hud-action="warp"]):not([hidden])) :is(#meet,[data-hud-action="meet"]){
     right:var(--r);top:var(--meetY);height:44px
   }
-  #hud.arcade:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #hint{
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#meet,[data-hud-action="meet"]):not([hidden])) #hint{
     top:calc(var(--meetY) + 53px);font-size:13px
   }
-  #hud.arcade:has(#rideSocial:not([hidden])) #flow{
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])) #flow{
     right:var(--r);left:auto;top:var(--meetY);transform:none;font-size:15px
   }
-  #hud.arcade:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #flow{visibility:hidden}
+  #hud.arcade:has(:is(#rideSocial,[data-hud-action="rideSocial"]):not([hidden])):has(:is(#meet,[data-hud-action="meet"]):not([hidden])) #flow{visibility:hidden}
 
   #hud:not([hidden]) ~ #notice{bottom:calc(var(--b) + clamp(148px,23vh,208px));font-size:13px}
-  #hud:not([hidden]):has(#ridePing:not([hidden])) ~ #fps{
+  #hud:not([hidden]):has(:is(#ridePing,[data-hud-original-id="ridePing"]):not([hidden])) ~ #fps{
     top:auto!important;bottom:calc(var(--b) + 57px);right:50%;transform:translateX(50%);
     padding:3px 6px;font-size:10px
   }

@@ -10,11 +10,14 @@ import {playMp3} from './radio-mp3.js'
 import {radioStations as stations,stationURL} from './radio-stations.js'
 
 const ids=['',...Object.keys(stations)]
-const offlineStation=(id,failed)=>!!id&&(failed===id||navigator.onLine===false)
+const localStation=id=>stations[id]?.local===true
+const offlineStation=(id,failed)=>!!id&&(failed===id||!localStation(id)&&navigator.onLine===false)
 const provider=id=>stations[id]?.provider||'Nightride FM'
 const playlistFor=id=>stations[id]?.tracks
 const stationName=id=>id==='plaza'||playlistFor(id)?stations[id].label:provider(id)+' · '+stations[id].label
 const trackName=track=>track.artist+' · '+track.title
+const playlistKind=id=>localStation(id)?'Originals':'CC0'
+const playlistCredit=id=>localStation(id)?'Highway Afterglow · Original instrumental':'Free Music Archive · CC0 1.0'
 
 export function installStreams({saved,radio,save,sync,notify}){
   // A station toggle only silences this visit. Explicit master mute and
@@ -114,7 +117,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const meter=radioSpectrum()
   let reactiveRide=false,streamLive=false,spectrumStation=''
   const canReact=()=>reactiveRide&&phase==='drive'&&!saved.smooth&&musicOn()&&
-    !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!saved.station)
+    !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!saved.station||localStation(saved.station))
   function reactive(active){
     reactiveRide=active===true
     if(!canReact())meter.release()
@@ -198,7 +201,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!picker.hidden)renderReceiver()
   }
   function playlistStatus(id){
-    status.textContent=stationName(id)+' · '+(playlistTrack?trackName(playlistTrack):'Playlist')+' · CC0'
+    status.textContent=stationName(id)+' · '+(playlistTrack?trackName(playlistTrack):'Playlist')+' · '+playlistKind(id)
   }
   function renderReceiver(){
     const id=saved.station,playing=musicOn()
@@ -209,13 +212,13 @@ export function installStreams({saved,radio,save,sync,notify}){
     picker.style.setProperty('--fm',active?stations[id].tone:'#ffc786')
     identity.toggleAttribute('data-playlist',!!(active&&playlist))
     identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
-      playlist?current===id&&streamLive?'PLAYLIST · CC0':'PLAYLIST · TUNING':
+      playlist?current===id&&streamLive?'PLAYLIST · '+playlistKind(id).toUpperCase():'PLAYLIST · TUNING':
       status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
     identity.children[1].textContent=name
     const line=identity.lastElementChild
-    line.textContent=active?playlist?(announced?trackName(announced):stations[id].genre+' · CC0'):
+    line.textContent=active?playlist?(announced?trackName(announced):stations[id].genre+' · '+playlistKind(id)):
       (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
-    if(announced)line.title=trackName(announced)+' · Free Music Archive · CC0 1.0'
+    if(announced)line.title=trackName(announced)+' · '+playlistCredit(id)
     else line.removeAttribute('title')
     toggleButton.textContent=saved.music&&!saved.muted?'Mute music':'Play music'
   }
@@ -266,7 +269,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   function showStation(id){
     hideCard()
     card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
-    card.lastElementChild.textContent=playlistFor(id)?(current===id&&playlistTrack?trackName(playlistTrack):'CC0 playlist · '+stations[id].genre):id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
+    card.lastElementChild.textContent=playlistFor(id)?(current===id&&playlistTrack?trackName(playlistTrack):playlistKind(id)+' playlist · '+stations[id].genre):id?'Live radio':failed||offlineStation(saved.station,failed)||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
@@ -340,7 +343,10 @@ export function installStreams({saved,radio,save,sync,notify}){
       refreshBadge()
       if(!picker.hidden)renderReceiver()
     }
-    const url=playlist?playlist.map(track=>track.url):stationURL(id)
+    // The iOS PCM worker is emitted under assets/. Pass an absolute URL
+    // for the original bundle path, relative to the document (including
+    // GitHub Pages subpath or capacitor://localhost), not the Worker.
+    const url=playlist?playlist.map(track=>new URL(track.url,document.baseURI).href):stationURL(id)
     if(!url)return fail()
     if(ios){
       if(!gain)return fail()
@@ -371,7 +377,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         clearTimeout(timer)
         timer=setTimeout(fail,12000)
       },streamStats,playlist?(index,source)=>{
-        if(playlist[index]?.url===source)showPlaylistTrack(id,index,token)
+        if(url[index]===source)showPlaylistTrack(id,index,token)
       }:undefined).catch(fail)
       return
     }
@@ -397,7 +403,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         if(audio.ended)open((index+1)%playlist.length)
       }
       audio.onwaiting=()=>{if(valid())waiting()}
-      audio.src=playlist?playlist[index].url:url
+      audio.src=playlist?url[index]:url
       function playElement(){
         if(!valid())return
         // Re-arm the same watchdog and error handling on a gesture retry.
@@ -506,7 +512,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
     if(phase!=='menu'||musicOn())radio.unlock()
-    if(phase==='drive')showStation(navigator.onLine===false?'':id)
+    if(phase==='drive')showStation(offlineStation(id,failed)?'':id)
   }
   const closeButton=picker.querySelector('[aria-label="Close radio stations"]')||picker.querySelector('button')
   function setPicker(open){
@@ -565,8 +571,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     button.dataset.id=id
     if(tracks){
       button.dataset.playlist=''
-      button.setAttribute('aria-label',label+' · CC0 playlist')
-      button.title=label+' · '+tracks.length+' tracks from Free Music Archive'
+      button.setAttribute('aria-label',label+' · '+playlistKind(id)+' playlist')
+      button.title=label+' · '+tracks.length+(localStation(id)?' original bundled tracks':' tracks from Free Music Archive')
     }
     button.style.setProperty('--tone',tone)
     button.textContent=label
@@ -587,7 +593,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     choice.replaceChildren()
     const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
     n.innerHTML=stationArt(choice.dataset.id||choice.dataset.track)
-    style.textContent=station?.tracks?'CC0 playlist':station?.genre??'Local soundtrack'
+    style.textContent=station?.tracks?playlistKind(choice.dataset.id)+' playlist':station?.genre??'Local soundtrack'
     name.textContent=label
     choice.style.setProperty('--tone',station?.tone||'#ffc786')
     choice.append(n,name,style)
@@ -607,11 +613,12 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  let swipe,swipeWide,swipeType,suppressClick=false
+  let swipe,swipeWide,swipeType,swipeOwner,suppressClick=false
   const hintSwipe=dir=>{
+    if(!swipeOwner)return
     if(dir){
-      if(gesture.dataset.swipe!==dir)gesture.dataset.swipe=dir
-    }else if(gesture.dataset.swipe)delete gesture.dataset.swipe
+      if(swipeOwner.dataset.swipe!==dir)swipeOwner.dataset.swipe=dir
+    }else if(swipeOwner.dataset.swipe)delete swipeOwner.dataset.swipe
   }
   // A station change belongs to one uninterrupted use of the driving HUD.
   // Pause + resume can finish before the browser delivers this finger's up.
@@ -621,7 +628,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     swipe.cancel(id)
     suppressClick=true
     hintSwipe(null)
-    if(gesture.hasPointerCapture(id))gesture.releasePointerCapture(id)
+    if(swipeOwner?.hasPointerCapture(id))swipeOwner.releasePointerCapture(id)
+    swipeOwner=null
   }
   // A new native primary touch proves the prior touch group ended even
   // if the HUD missed pointerup/cancel/lostpointercapture. Cancel only a
@@ -636,45 +644,59 @@ export function installStreams({saved,radio,save,sync,notify}){
   const wide=()=>window.innerWidth>window.innerHeight
   const checkAspect=()=>{if(swipe?.contact&&wide()!==swipeWide)interruptSwipe()}
   window.addEventListener('resize',checkAspect)
-  const canTune=()=>phase==='drive'&&!gesture.hidden&&!unloaded&&!blurred&&!document.hidden
-  gesture.onpointerdown=e=>{
-    if(!canTune()||e.button!==0||swipe?.contact)return
-    swipeWide=wide()
-    swipeType=e.pointerType
-    swipe=new RadioSwipe(gesture.clientWidth)
-    swipe.begin(e.pointerId,e.clientX,e.clientY)
-    suppressClick=false
-    try{gesture.setPointerCapture(e.pointerId)}catch{}
-  }
-  gesture.onpointermove=e=>{
-    if(swipe?.contact?.id===e.pointerId)hintSwipe(swipe.move(e.pointerId,e.clientX,e.clientY))
-  }
-  gesture.onpointercancel=gesture.onlostpointercapture=e=>{
-    if(swipe?.cancel(e.pointerId)){
-      suppressClick=true
-      hintSwipe(null)
+  const canTune=button=>phase==='drive'&&!gesture.hidden&&!button.hidden&&!unloaded&&!blurred&&!document.hidden
+  function bindGesture(button){
+    button.onpointerdown=e=>{
+      if(!canTune(button)||e.button!==0||swipe?.contact)return
+      swipeWide=wide()
+      swipeType=e.pointerType
+      swipeOwner=button
+      swipe=new RadioSwipe(button.clientWidth)
+      swipe.begin(e.pointerId,e.clientX,e.clientY)
+      suppressClick=false
+      try{button.setPointerCapture(e.pointerId)}catch{}
     }
-  }
-  gesture.onpointerup=e=>{
-    // A native release can precede the coalesced window resize event.
-    checkAspect()
-    const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
-    if(!action)return
-    hintSwipe(null)
-    // Some mobile contacts have no compatibility click. Handle a real
-    // touch tap here; any following pointer click is just a duplicate.
-    const touch=e.pointerType==='touch'||e.pointerType==='pen'
-    suppressClick=touch||action.type!=='tap'
-    if(action.type==='step')step(action.direction)
-    else if(action.type==='tap'&&touch&&gesture.contains(document.elementFromPoint(e.clientX,e.clientY))){
-      if(picker.hidden)popupClick.arm(e)
+    button.onpointermove=e=>{
+      if(swipeOwner===button&&swipe?.contact?.id===e.pointerId)hintSwipe(swipe.move(e.pointerId,e.clientX,e.clientY))
+    }
+    button.onpointercancel=button.onlostpointercapture=e=>{
+      if(swipeOwner===button&&swipe?.cancel(e.pointerId)){
+        suppressClick=true
+        hintSwipe(null)
+        swipeOwner=null
+      }
+    }
+    button.onpointerup=e=>{
+      // A native release can precede the coalesced window resize event.
+      checkAspect()
+      if(swipeOwner!==button)return
+      const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
+      if(!action)return
+      hintSwipe(null)
+      swipeOwner=null
+      // Some mobile contacts have no compatibility click. Handle a real
+      // touch tap here; any following pointer click is just a duplicate.
+      const touch=e.pointerType==='touch'||e.pointerType==='pen'
+      suppressClick=touch||action.type!=='tap'
+      if(action.type==='step')step(action.direction)
+      else if(action.type==='tap'&&touch&&button.contains(document.elementFromPoint(e.clientX,e.clientY))){
+        if(picker.hidden)popupClick.arm(e)
+        setPicker(picker.hidden)
+      }
+    }
+    button.onclick=e=>{
+      if(!canTune(button)||suppressClick&&e.detail)return
       setPicker(picker.hidden)
     }
   }
-  gesture.onclick=e=>{
-    if(!canTune()||suppressClick&&e.detail)return
-    setPicker(picker.hidden)
-  }
+  bindGesture(gesture)
+  const radioHUD=gesture.closest('#hud')
+  radioHUD?.addEventListener('hudcontroladded',({detail})=>{if(detail.action==='radioGesture')bindGesture(detail.button)})
+  radioHUD?.addEventListener('hudcontrolremoved',({detail})=>{if(swipeOwner===detail.button)interruptSwipe()})
+  window.addEventListener('pointerup',e=>{
+    if(swipe?.contact?.id===e.pointerId&&swipeOwner&&!swipeOwner.contains(e.target))interruptSwipe()
+  },true)
+  window.addEventListener('pointercancel',e=>{if(swipe?.contact?.id===e.pointerId)interruptSwipe()},true)
   if(remember)remember.onclick=()=>{
     preset.toggleMemory()
     save()

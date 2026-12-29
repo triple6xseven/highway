@@ -1,4 +1,4 @@
-#rear[aria-pressed=true] {
+:is(#rear,[data-hud-action="rear"])[aria-pressed=true] {
   background:#093143e6;color:var(--mint);border-color:var(--mint);
   box-shadow:0 0 16px #36ffde57
 }
@@ -7,19 +7,19 @@
   color:var(--mint);letter-spacing:.13em;text-transform:uppercase;font-size:12px;
   font-weight:700;background:#0b0c2dbd;padding:7px 12px;border-radius:20px
 }
-#warp {
+:is(#warp,[data-hud-action="warp"]) {
   position:absolute;right:var(--r);top:calc(var(--t) + clamp(53px,4vw + 10px,70px));
   min-height:46px;padding:4px 12px;gap:7px;background:linear-gradient(114deg,#7a2687ed,#271240f2);
   border:1px solid #ffc8ea;border-radius:13px;font-size:14px;box-shadow:0 0 18px #ff56b535;
   line-height:1.15;z-index:2
 }
-#warp b {display:block;color:#9affee;font-size:12px;font-variant-numeric:tabular-nums}
-#warp svg {color:#ffd2f2}
+:is(#warp,[data-hud-action="warp"]) b {display:block;color:#9affee;font-size:12px;font-variant-numeric:tabular-nums}
+:is(#warp,[data-hud-action="warp"]) svg {color:#ffd2f2}
 #dashboard button:before {content:'';margin-right:8px;width:11px;height:11px;border-radius:50%;
   background:linear-gradient(140deg,#fe52b9 48%,#48e2fc 52%)}
 #dashboard button[data-value=emerald]:before {background:#65ff9d;box-shadow:0 0 9px #8aff97a6}
 #dashboard button[data-value=emerald][aria-pressed=true] {border-color:#79ffac;color:#8effb4;background:#123d38}
-#hud:has(#warp:not([hidden])) ~ #fps {top:calc(var(--t) + 122px)}
+#hud:has(:is(#warp,[data-hud-action="warp"]):not([hidden])) ~ #fps {top:calc(var(--t) + 122px)}
 @media(max-width:670px){
   #hud.duel.arcade .tools {gap:5px}
   #hud.duel.arcade .stats {gap:6px;max-width:calc(100vw - var(--l) - var(--r) - 145px)}
@@ -27,7 +27,7 @@
   #hud.duel.arcade .stats>div>b {font-size:clamp(13px,3.8vw,17px)}
   #hud.duel.arcade .stats small {font-size:9px}
   #hud.duel.arcade #flow {display:none}
-  #warp {padding:4px 9px;min-width:101px}
+  :is(#warp,[data-hud-action="warp"]) {padding:4px 9px;min-width:101px}
   #rearLabel {top:calc(var(--t) + 109px);left:auto;right:var(--r);transform:none;font-size:10px}
   #hud.duel.arcade #pass,#hud.duel.arcade #hint {top:calc(var(--t) + 141px)}
   #hud.duel.arcade ~ #fps {top:calc(var(--t) + 145px)}

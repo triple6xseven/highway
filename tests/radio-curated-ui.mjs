@@ -30,11 +30,14 @@ try{
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
   for(const mobile of [false,true]){
     const context=await browser.newContext(mobile?{...devices['iPhone 11 Pro Max'],serviceWorkers:'block'}:{serviceWorkers:'block'})
-    const requests=[],unexpected=[],errors=[]
+    const requests=[],unexpected=[],errors=[],localRequests=[]
     let failSession=false
     await context.route('**/*',async r=>{
       const url=r.request().url()
-      if(new URL(url).origin===origin)return r.continue()
+      if(new URL(url).origin===origin){
+        if(new URL(url).pathname.startsWith('/radio-original/'))localRequests.push(new URL(url).pathname)
+        return r.continue()
+      }
       const track=recordings.find(track=>track.url===url)
       if(!track){unexpected.push(url);return r.abort()}
       requests.push([track.id,track.index])
@@ -80,7 +83,7 @@ try{
     const open=()=>start.click()
     const pick=id=>picker.locator('[data-id="'+id+'"]').click()
     await open()
-    assert.equal(await picker.locator('#rideStations [data-playlist]').count(),3)
+    assert.equal(await picker.locator('#rideStations [data-playlist]').count(),5)
     await pick('club-drift')
     assert.match(await status.textContent(),/Club Drift.*Muted/)
     await p.waitForTimeout(100)
@@ -140,6 +143,40 @@ try{
     assert.deepEqual(await p.evaluate(()=>fixture.radio.track),'classic')
     assert.equal(await p.evaluate(()=>fixture.workers.filter(w=>!w.closed).length),0)
     assert.equal(await p.evaluate(()=>fixture.mediaCount()),mobile?0:1,'Retuning playlists reuses the same media graph')
+    // Original station files are real authored bundled bytes, not the
+    // neutral fixtures above. Simulate a device without network while
+    // its local app origin remains accessible (as in the direct port).
+    await p.evaluate(()=>{
+      fixture.phase('menu')
+      Object.defineProperty(navigator,'onLine',{configurable:true,value:false})
+      window.dispatchEvent(new Event('offline'))
+    })
+    await open()
+    await toggle.click() // muted before changing a title-screen preset
+    await pick('future-synth')
+    assert.match(await status.textContent(),/Future Synth.*Muted/)
+    assert.equal(localRequests.length,0,'Muted tuning must not open even a local archive')
+    await open()
+    await toggle.click()
+    await p.waitForFunction(()=>document.getElementById('radioStatus').textContent.includes('Ion Oversteer'))
+    assert.match(await picker.locator('#radioIdentity').textContent(),/PLAYLIST · ORIGINALS/)
+    assert.match(await picker.locator('#radioIdentity small').getAttribute('title'),/Original instrumental/)
+    assert(!((await status.textContent()).includes('CC0')))
+    assert(localRequests.length>0&&localRequests.every(v=>v.endsWith('/ion-oversteer.mp3')))
+    const synthRequests=localRequests.length
+    const workerBefore=await p.evaluate(()=>fixture.workers.filter(w=>!w.closed).length)
+    assert.equal(workerBefore,mobile?1:0)
+    await pick('drift-phonk')
+    await p.waitForFunction(()=>document.getElementById('radioStatus').textContent.includes('Carbon Sideslip'))
+    assert(localRequests.slice(synthRequests).length>0&&localRequests.slice(synthRequests).every(v=>v.endsWith('/carbon-sideslip.mp3')))
+    assert.equal(requests.length,failedRequests,'No external audio after switching to bundled originals while offline')
+    await open()
+    await toggle.click()
+    assert.equal(await p.evaluate(()=>fixture.workers.filter(w=>!w.closed).length),0)
+    const stopped=localRequests.length
+    await p.waitForTimeout(300)
+    assert.equal(localRequests.length,stopped)
+    assert.equal(await p.evaluate(()=>fixture.mediaCount()),mobile?0:1)
     await p.evaluate(()=>fixture.close())
     assert.deepEqual(unexpected,[],'No unrecognized remote request')
     assert.deepEqual(errors,[])

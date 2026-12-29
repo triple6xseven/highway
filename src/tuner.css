@@ -132,20 +132,20 @@
   border-width:0 1.5px 1.5px 0;opacity:.72}
 .fmSlide::before{transform:rotate(135deg)}
 .fmSlide::after{transform:rotate(-45deg)}
-#radioGesture[data-swipe=left] .fmSlide::before,#radioGesture[data-swipe=right] .fmSlide::after{
+:is(#radioGesture,[data-hud-action="radioGesture"])[data-swipe=left] .fmSlide::before,:is(#radioGesture,[data-hud-action="radioGesture"])[data-swipe=right] .fmSlide::after{
   opacity:1;color:#e7fff9;filter:drop-shadow(0 0 3px currentColor)
 }
 .fmLabel{display:none}
-#radioGesture.withStation .fmSlide{display:none}
-#hud #radioGesture.withStation,.desktop #hud:not(.touchPreview) #radioGesture.withStation{
+:is(#radioGesture,[data-hud-action="radioGesture"]).withStation .fmSlide{display:none}
+#hud :is(#radioGesture,[data-hud-action="radioGesture"]).withStation,.desktop #hud:not(.touchPreview) :is(#radioGesture,[data-hud-action="radioGesture"]).withStation{
   width:149px;height:43px;letter-spacing:0;padding:0 10px 0 7px;
   background:linear-gradient(110deg,#161836eb,#261537da);border-radius:7px 7px 13px 7px;
   border:1px solid #dea7f672;box-shadow:inset 0 -2px #c281ff38
 }
-#radioGesture.withStation .fmLabel{display:flex;align-items:center;gap:4px;width:100%;height:100%;pointer-events:none;color:var(--tone)}
+:is(#radioGesture,[data-hud-action="radioGesture"]).withStation .fmLabel{display:flex;align-items:center;gap:4px;width:100%;height:100%;pointer-events:none;color:var(--tone)}
 .fmLabel i{display:grid;flex:none;place-items:center;filter:drop-shadow(0 0 5px currentColor)}
 .fmLabel b{flex:1;min-width:0;text-align:left;overflow:hidden;font-style:normal;line-height:1.1}
-#radioGesture .fmLabel small{display:block;color:var(--tone);font-size:9px;letter-spacing:.16em;margin:0 0 2px}
+:is(#radioGesture,[data-hud-action="radioGesture"]) .fmLabel small{display:block;color:var(--tone);font-size:9px;letter-spacing:.16em;margin:0 0 2px}
 .fmLabel strong{display:block;font-size:13px;font-weight:650;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fmLabel::before,.fmLabel::after{
   content:"";width:6px;height:6px;flex:none;border:solid currentColor;
@@ -153,16 +153,16 @@
 }
 .fmLabel::before{transform:rotate(135deg)}
 .fmLabel::after{transform:rotate(-45deg)}
-#radioGesture[data-swipe=left] .fmLabel::before,
-#radioGesture[data-swipe=right] .fmLabel::after{opacity:1;color:#e7fff9;filter:drop-shadow(0 0 3px currentColor)}
+:is(#radioGesture,[data-hud-action="radioGesture"])[data-swipe=left] .fmLabel::before,
+:is(#radioGesture,[data-hud-action="radioGesture"])[data-swipe=right] .fmLabel::after{opacity:1;color:#e7fff9;filter:drop-shadow(0 0 3px currentColor)}
 @media(max-width:540px){
-  #hud #radioGesture.withStation,.desktop #hud:not(.touchPreview) #radioGesture.withStation{width:126px;padding:0 5px}
+  #hud :is(#radioGesture,[data-hud-action="radioGesture"]).withStation,.desktop #hud:not(.touchPreview) :is(#radioGesture,[data-hud-action="radioGesture"]).withStation{width:126px;padding:0 5px}
   .fmLabel strong{font-size:11px}
-  #radioGesture.withStation .fmLabel{gap:4px}
+  :is(#radioGesture,[data-hud-action="radioGesture"]).withStation .fmLabel{gap:4px}
 }
 
 /* Keep the radio reachable around dense compact-phone controls. This does
    not change the station-title preference or a user's saved position. */
-#hud #radioGesture.withStation.compactDock{width:54px;height:44px;padding:0 6px}
-#radioGesture.withStation.compactDock .fmLabel{display:none}
-#radioGesture.withStation.compactDock .fmSlide{display:inline-flex}
+#hud :is(#radioGesture,[data-hud-action="radioGesture"]).withStation.compactDock{width:54px;height:44px;padding:0 6px}
+:is(#radioGesture,[data-hud-action="radioGesture"]).withStation.compactDock .fmLabel{display:none}
+:is(#radioGesture,[data-hud-action="radioGesture"]).withStation.compactDock .fmSlide{display:inline-flex}

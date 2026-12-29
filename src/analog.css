@@ -31,24 +31,24 @@
   --btnH:clamp(45px,6vh,60px);
   --rowY:calc(var(--b) + clamp(76px,16vh,120px) + 10px)
 }
-#hud.analog[data-control] :is(#nitro,#autoDrive,#handbrake) {
+#hud.analog[data-control] :is(:is(#nitro,[data-hud-action="nitro"]),:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#handbrake,[data-hud-action="handbrake"])) {
   position:absolute;bottom:var(--rowY);width:var(--btnW);min-width:0;height:var(--btnH);
   padding:0 4px;gap:3px;letter-spacing:.015em;font-size:clamp(10px,2.4vw,12px);z-index:2
 }
-#hud.analog #handbrake {
+#hud.analog :is(#handbrake,[data-hud-action="handbrake"]) {
   right:calc(var(--r) + var(--btnW) + 7px);font-style:italic;text-transform:uppercase;
   background:#391336dd;border-radius:15px;color:#ffbfd6;border:1.5px solid #ff7baf
 }
-#hud.analog #handbrake.active {background:#ff84b4;color:#140e2a;box-shadow:0 0 17px #fa5c9e8c}
-#hud.analog #nitro svg {width:16px!important}
-#hud.analog #nitro b {min-width:20px;font-size:10px}
-#hud.analog.leftHanded :is(#pedals,#nitro) {left:var(--l);right:auto}
+#hud.analog :is(#handbrake,[data-hud-action="handbrake"]).active {background:#ff84b4;color:#140e2a;box-shadow:0 0 17px #fa5c9e8c}
+#hud.analog :is(#nitro,[data-hud-action="nitro"]) svg {width:16px!important}
+#hud.analog :is(#nitro,[data-hud-action="nitro"]) b {min-width:20px;font-size:10px}
+#hud.analog.leftHanded :is(#pedals,:is(#nitro,[data-hud-action="nitro"])) {left:var(--l);right:auto}
 #hud.analog.leftHanded #pedals {flex-direction:row-reverse}
-#hud.analog.leftHanded #handbrake {left:calc(var(--l) + var(--btnW) + 7px);right:auto}
-#hud.analog.leftHanded :is(#arrows,#autoDrive) {left:auto;right:var(--r)}
+#hud.analog.leftHanded :is(#handbrake,[data-hud-action="handbrake"]) {left:calc(var(--l) + var(--btnW) + 7px);right:auto}
+#hud.analog.leftHanded :is(#arrows,:is(#autoDrive,[data-hud-action="autoDrive"])) {left:auto;right:var(--r)}
 @media(max-width:600px){
   #hud.analog {--rowY:calc(var(--b) + 20vw + 10px)}
-  #hud.analog #nitro svg {display:none}
+  #hud.analog :is(#nitro,[data-hud-action="nitro"]) svg {display:none}
 }
 
 /* Keep the steering thumb clear of the two hold buttons in either layout. */
@@ -59,12 +59,12 @@
   --reachX:max(82px,18vw);
   --reachY:calc(var(--b) + var(--btnH) + 54px)
 }
-#hud.analog[data-control=thumb] #nitro {transform:none;transition:background .16s,color .16s,box-shadow .16s}
-#hud.analog[data-control=thumb] #handbrake {bottom:calc(var(--b) + var(--btnH) + 8px)}
-#hud.analog[data-control=thumb] :is(#handbrake,#nitro),
-#hud.analog[data-control=thumb].leftHanded #autoDrive {right:auto;left:var(--l)}
-#hud.analog[data-control=thumb].leftHanded :is(#handbrake,#nitro),
-#hud.analog[data-control=thumb] #autoDrive {left:auto;right:var(--r)}
+#hud.analog[data-control=thumb] :is(#nitro,[data-hud-action="nitro"]) {transform:none;transition:background .16s,color .16s,box-shadow .16s}
+#hud.analog[data-control=thumb] :is(#handbrake,[data-hud-action="handbrake"]) {bottom:calc(var(--b) + var(--btnH) + 8px)}
+#hud.analog[data-control=thumb] :is(:is(#handbrake,[data-hud-action="handbrake"]),:is(#nitro,[data-hud-action="nitro"])),
+#hud.analog[data-control=thumb].leftHanded :is(#autoDrive,[data-hud-action="autoDrive"]) {right:auto;left:var(--l)}
+#hud.analog[data-control=thumb].leftHanded :is(:is(#handbrake,[data-hud-action="handbrake"]),:is(#nitro,[data-hud-action="nitro"])),
+#hud.analog[data-control=thumb] :is(#autoDrive,[data-hud-action="autoDrive"]) {left:auto;right:var(--r)}
 #hud.analog[data-control=thumb] #speed {left:50%}
 #hud:not(.analog)[data-control=thumb]{--btnW:88px;--btnH:52px}
 #hud[data-control=thumb] #thumbGuide {
@@ -107,30 +107,30 @@
   transform:translate(calc(-50% + clamp(-1 * var(--limit),var(--dx) * var(--travel),var(--limit))),
     calc(-50% + clamp(-1 * var(--limit),var(--dy) * var(--travel),var(--limit))))
 }
-#hud[data-control=thumb]:not(.analog) #nitro {transform:scale(min(var(--padScale),1.8))}
+#hud[data-control=thumb]:not(.analog) :is(#nitro,[data-hud-action="nitro"]) {transform:scale(min(var(--padScale),1.8))}
 @media(max-width:600px){
-  #hud[data-control=thumb]:not(.analog) #nitro {transform:scale(min(var(--padScale),1.6))}
+  #hud[data-control=thumb]:not(.analog) :is(#nitro,[data-hud-action="nitro"]) {transform:scale(min(var(--padScale),1.6))}
   #hud[data-control=thumb]:not(.analog) #speed {left:calc(50% - clamp(0px,(var(--padScale) - 1.24) * 9vw,3.24vw))}
 }
 
 /* Keep pedals on the side opposite the steering grip. */
 #hud:is([data-control=wheel],.gripping) :is(#stick,#thumbGuide,#arrows),
-#hud[data-control=wheel][data-rim-side] #autoDrive,
-#hud[data-control=wheel][data-rim-side].gripGas #gas {display:none!important}
+#hud[data-control=wheel][data-rim-side] :is(#autoDrive,[data-hud-action="autoDrive"]),
+#hud[data-control=wheel][data-rim-side].gripGas :is(#gas,[data-hud-action="gas"]) {display:none!important}
 #hud[data-control=wheel][data-rim-side] {--rimW:clamp(54px,16vw,80px);--rimH:clamp(46px,12vh,66px)}
-#hud[data-control=wheel][data-rim-side] :is(#pedals,#nitro,#handbrake){
+#hud[data-control=wheel][data-rim-side] :is(#pedals,:is(#nitro,[data-hud-action="nitro"]),:is(#handbrake,[data-hud-action="handbrake"])){
   left:auto;right:var(--r);position:absolute;transform:none
 }
-#hud[data-control=wheel][data-rim-side=right] :is(#pedals,#nitro,#handbrake){left:var(--l);right:auto}
+#hud[data-control=wheel][data-rim-side=right] :is(#pedals,:is(#nitro,[data-hud-action="nitro"]),:is(#handbrake,[data-hud-action="handbrake"])){left:var(--l);right:auto}
 #hud[data-control=wheel][data-rim-side] #pedals {bottom:var(--b);gap:6px;flex-direction:column-reverse}
-#hud[data-control=wheel][data-rim-side] :is(#pedals button,#nitro,#handbrake){
+#hud[data-control=wheel][data-rim-side] :is(#pedals button,:is(#nitro,[data-hud-action="nitro"]),:is(#handbrake,[data-hud-action="handbrake"])){
   width:var(--rimW);min-width:0;height:var(--rimH);font-size:10px;padding:2px;border-radius:14px
 }
-#hud[data-control=wheel][data-rim-side] #nitro {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
-#hud[data-control=wheel][data-rim-side] #handbrake {bottom:calc(var(--b) + 3 * var(--rimH) + 18px)}
-#hud[data-control=wheel][data-rim-side].gripGas #nitro {bottom:calc(var(--b) + var(--rimH) + 6px)}
-#hud[data-control=wheel][data-rim-side].gripGas #handbrake {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
-#hud[data-control=wheel][data-rim-side] :is(#gas,#nitro) svg {display:none}
+#hud[data-control=wheel][data-rim-side] :is(#nitro,[data-hud-action="nitro"]) {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
+#hud[data-control=wheel][data-rim-side] :is(#handbrake,[data-hud-action="handbrake"]) {bottom:calc(var(--b) + 3 * var(--rimH) + 18px)}
+#hud[data-control=wheel][data-rim-side].gripGas :is(#nitro,[data-hud-action="nitro"]) {bottom:calc(var(--b) + var(--rimH) + 6px)}
+#hud[data-control=wheel][data-rim-side].gripGas :is(#handbrake,[data-hud-action="handbrake"]) {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
+#hud[data-control=wheel][data-rim-side] :is(:is(#gas,[data-hud-action="gas"]),:is(#nitro,[data-hud-action="nitro"])) svg {display:none}
 #options #controls button {min-width:0;padding:0 3px}
 #controls [data-value=wheel][aria-pressed=true] {border-color:#ffe296;color:#ffe9ad;background:#473346}
 #wheelGuide {margin:9px 3px 4px;color:#e5defc;font-size:13px;line-height:1.4}
@@ -146,11 +146,11 @@
 #wheelMeter::after{content:'';display:block;margin-top:3px;height:3px;background:currentColor;transform:scaleX(var(--load));transform-origin:left}
 #arrangeTouch{width:100%;margin:7px 0}
 #touchBounds{position:absolute;inset:var(--t) var(--r) var(--b) var(--l);pointer-events:none;visibility:hidden}
-#hud .placed,#hud[data-control][data-rim-side] :is(#nitro,#handbrake,#gas,#brake,#left,#right,#thumbGuide,#autoDrive,#driveHorn,#driveRewind,#radioGesture).placed{
+#hud .placed,#hud[data-control][data-rim-side] :is(:is(#nitro,[data-hud-action="nitro"]),:is(#handbrake,[data-hud-action="handbrake"]),:is(#gas,[data-hud-action="gas"]),:is(#brake,[data-hud-action="brake"]),:is(#left,[data-hud-action="left"]),:is(#right,[data-hud-action="right"]),#thumbGuide,:is(#autoDrive,[data-hud-action="autoDrive"]),:is(#driveHorn,[data-hud-action="driveHorn"]),:is(#driveRewind,[data-hud-action="driveRewind"]),:is(#radioGesture,[data-hud-action="radioGesture"])).placed{
   position:fixed!important;left:var(--control-x)!important;top:var(--control-y)!important;
   right:auto!important;bottom:auto!important;transition:none!important
 }
-#hud :is(#thumbGuide,#radioGesture,#cityRadar,#streetDuel).placed{transform:none!important}
+#hud :is(#thumbGuide,:is(#radioGesture,[data-hud-action="radioGesture"]),#cityRadar,#streetDuel).placed{transform:none!important}
 #hud .hudLayoutSlot{display:block;flex:none;visibility:hidden;pointer-events:none}
 #hud.editing{z-index:80;background:#080825aa}
 #hud.editing>:not([data-layout-preview]){display:none!important}
@@ -163,8 +163,8 @@
   filter:drop-shadow(0 0 7px #65ffddcc)!important;clip-path:none!important
 }
 #hud.editing .overlap{outline-color:#ff8cae!important}
-#hud.editing #cityStop span:empty::after{content:'City map'}
-#hud.editing #rideSocial span:empty::after{content:'Connection'}
+#hud.editing :is(#cityStop,[data-hud-action="cityStop"]) span:empty::after{content:'City map'}
+#hud.editing :is(#rideSocial,[data-hud-action="rideSocial"]) span:empty::after{content:'Connection'}
 #hud.editing #cityRadar:before{content:'RADAR';display:block;position:static;background:none;text-align:center;width:100%;font-size:10px;letter-spacing:.2em;color:#e3dafb;padding-top:7px}
 #hud.editing #cityRadar i,#hud.editing #relic *{pointer-events:none}
 /* Preview the shared Downhill roster control without its read-only counter. */
@@ -172,7 +172,7 @@
   display:flex!important;left:calc(50% - 22px);right:auto;padding:0;gap:0;
   background:none;border:0;box-shadow:none
 }
-#hud.editing[data-layout-layer=downhill] #driveStats>:not(#rosterToggle,.hudLayoutSlot),
+#hud.editing[data-layout-layer=downhill] #driveStats>:not(:is(#rosterToggle,[data-hud-action="rosterToggle"]),.hudLayoutSlot),
 #hud.editing[data-layout-layer=downhill] #driveStats::before{display:none!important}
 #hud #quickPhrases.hudPopupPlaced:not([hidden]){
   position:fixed;left:var(--hud-popup-x);top:var(--hud-popup-y);right:auto;
@@ -213,17 +213,17 @@
 @media(orientation:portrait){
   #layoutBar.expanded{top:50%;bottom:auto;transform:translate(-50%,-50%)}
   #hud.pcEditor .tools{gap:4px}
-  #hud.pcEditor #cityStop{min-width:80px;max-width:110px}
+  #hud.pcEditor :is(#cityStop,[data-hud-action="cityStop"]){min-width:80px;max-width:110px}
 }
 
 /* A compact two-line hold pad. The same layout editor handles size,
    mirroring and safe stock docking; no effects run when the pad is idle. */
-#burnout{position:absolute;right:calc(var(--r) + 22%);bottom:calc(var(--b) + 11%);z-index:2;
+:is(#burnout,[data-hud-action="burnout"]){position:absolute;right:calc(var(--r) + 22%);bottom:calc(var(--b) + 11%);z-index:2;
   min-width:56px;min-height:44px;padding:4px 8px;line-height:1.04;border:1.5px solid #e2a56d;
   border-radius:14px;background:#302032ed;color:#ffd9ad;touch-action:none}
-#burnout b,#burnout small{display:block;text-transform:uppercase}
-#burnout b{font-style:italic;font-size:12px}
-#burnout small{font-size:9px;letter-spacing:.04em}
-#burnout.active{color:#221429;background:#ffc985}
-#hud.leftHanded #burnout{left:calc(var(--l) + 22%);right:auto}
-#hud[data-control=gamepad]:not(.touchPreview) #burnout{display:none}
+:is(#burnout,[data-hud-action="burnout"]) b,:is(#burnout,[data-hud-action="burnout"]) small{display:block;text-transform:uppercase}
+:is(#burnout,[data-hud-action="burnout"]) b{font-style:italic;font-size:12px}
+:is(#burnout,[data-hud-action="burnout"]) small{font-size:9px;letter-spacing:.04em}
+:is(#burnout,[data-hud-action="burnout"]).active{color:#221429;background:#ffc985}
+#hud.leftHanded :is(#burnout,[data-hud-action="burnout"]){left:calc(var(--l) + 22%);right:auto}
+#hud[data-control=gamepad]:not(.touchPreview) :is(#burnout,[data-hud-action="burnout"]){display:none}
