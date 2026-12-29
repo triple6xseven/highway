@@ -19,7 +19,7 @@ case "${1:-}" in
     sdk=$(xcrun --sdk iphoneos --show-sdk-path)
     xcrun --sdk iphoneos swiftc -swift-version 5 -whole-module-optimization -parse-as-library -emit-object \
       -module-name AshleyGarageFinishBoard -module-cache-path "$tmp/cache" -sdk "$sdk" -target arm64-apple-ios16.0 \
-      "$appearance/BodyKitSelection.swift" "$appearance/BodyLookBook.swift" \
+      "$appearance/BodyKitSelection.swift" "$appearance/BodyLookBook.swift" "$appearance/looks/NativeBodyLookShelfStore.swift" \
       "$appearance/garage/NativeGarageKitStore.swift" "$appearance/garage/NativeGarageEditSession.swift" \
       "$appearance/ui/GarageBodyBoardModel.swift" "$appearance/ui/ZxcBodyBoardCatalog.swift" "$appearance/ui/NativeGarageBodyBoardController.swift" \
       "$finish/NativeVehicleFinish.swift" "$finish/session/NativeFinishFileStore.swift" "$finish/session/NativeFinishEditSession.swift" \

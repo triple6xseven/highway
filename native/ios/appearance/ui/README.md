@@ -41,3 +41,53 @@ An unsupported presentation observer must fail/leave Apply pending, never
 synthesize a positive receipt. The real persistence XCUITest is therefore a
 physical-display acceptance gate until a supported observer is independently
 qualified. The separate SDK gate and receipt-order host test remain valid.
+
+## Saved looks on the same board
+
+The original six named body-kit slots are available when the existing host
+supplies **both** `shelf: NativeBodyLookShelfStore` and
+`readEquipped: () throws -> NativeBodyAppearanceDescriptor` to
+`NativeGarageBodyBoardController.open`. Pass the actual durable body's
+read adapter from the same existing Native Lab owner. The controller checks
+that its vehicle ID and equipped code match the active Body session before
+Save equipped. It never uses the currently previewed code to create a named
+record. Old host-only callers with neither dependency keep the pre-shelf
+panel; providing only one dependency is refused.
+
+The bounded shelf opens within the same scroll panel. Six retained row
+controls are attached only for extant rows; each tap resolves the exact
+stable ID and full shelf record, not a mutable row position. Names use the
+original normalization, duplicate and limit checks in the real shelf store.
+Saving writes only the named body shelf; it does not persist the Body draft.
+No paint, rim, finish, vinyl, mechanical tuning, identity or physics is saved.
+
+The Body session owns the entire pre-look manual draft (including the
+reversible Stock spare). Selecting another look does not change that base.
+**End preview** or closing the shelf restores that exact draft. Manual
+part/preset/Stock edits are calculated from the restored base by the
+session, then close the shelf. No auto camera change on look selection, shelf
+actions or manual exit from a look. The existing footer becomes **Apply
+look** while one is previewed, enforcing both the exact displayed preview
+receipt and a read-only full-row/shelf-revision revalidation before the
+durable Body write. Cancel uses the existing Body cancellation route. A
+failed or stale operation remains a refusal, never a successful visual or
+storage change.
+
+Delete first captures the selected row, record and live Body ticket, then
+shows Keep look / Delete look. Changing row, canceling, saving or any shelf
+mutation invalidates that confirmation and older touch-downs. Confirm
+revalidates captured identity, restores the pre-look draft and only then
+conditionally deletes the exact named row. If restoration fails there is no
+delete. If the shelf write refuses after restoration, the prior draft
+remains visible and the row remains durable. Equipped Body is not changed.
+
+The actual iPhoneOS SDK check includes the real `NativeBodyLookShelfStore`.
+`tests/GarageBodyLookShelfUITests.swift` is a pending physical shown-receipt
+UI test for the existing unified Native Lab target and a disposable fresh
+install. It saves equipped while a different Body draft is active, previews
+and restores that draft, checks Cancel/Apply and relaunch, confirms Keep,
+invalidates a pending Delete by changing rows, and deletes only the selected
+saved row. Do not execute against a user's saves or fake Simulator
+presentation. A screenshot is UI surface evidence only. Existing body
+rows and original 96 preset/source matches remain covered by
+`verify-ui.sh --host`.

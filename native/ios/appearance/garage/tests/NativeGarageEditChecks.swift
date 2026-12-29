@@ -144,6 +144,44 @@ private func check(_ condition: @autoclosure () throws -> Bool, _ why: String) t
         _ = try reopened.apply(using: stock)
         let spare = try disk.load(vehicleID: 31)
         try check(spare.revision == 2 && spare.state.equipped == .stock && spare.state.spare == wing.draft, "Stock spare persists")
+        // Named shelf previews never destroy the earlier draft/spare.
+        let lookA=try NativeBodyLook(id:"000000000000000000000001",name:"One",kit:.stock.fitting(1,at:.front))
+        let lookB=try NativeBodyLook(id:"000000000000000000000002",name:"Two",kit:.stock.fitting(5,at:.rear))
+        let lookBase=try edit.open(vehicleID:31)
+        let firstLook=try edit.previewLook(lookA,using:lookBase)
+        let secondLook=try edit.previewLook(lookB,using:firstLook)
+        try check(firstLook.isLookPreview && secondLook.isLookPreview && secondLook.draft==lookB.kit,"named preview selection")
+        try rejects(NativeGarageEditError.staleView){_=try edit.endLookPreview(using:firstLook)}
+        try check(try disk.load(vehicleID:31)==spare,"browsing wrote durable kit")
+        let end=try edit.endLookPreview(using:secondLook)
+        let undoAfterLook=try edit.previewStock(using:end)
+        try check(!end.isLookPreview && end.draft == .stock && undoAfterLook.draft==wing.draft,"end preview lost complete spare")
+        _=try edit.cancel(using:undoAfterLook)
+        let manualBase=try edit.open(vehicleID:31),manualLook=try edit.previewLook(lookA,using:manualBase)
+        let manual=try edit.preview(slot:.front,part:0,using:manualLook)
+        let manualUndo=try edit.previewStock(using:manual)
+        try check(!manual.isLookPreview && manual.draft == .stock && manualUndo.draft==wing.draft,"manual edit did not restore pre-look spare")
+        _=try edit.cancel(using:manualUndo)
+        let wingLook=try NativeBodyLook(id:"000000000000000000000003",name:"Wing",kit:.stock.fitting(2,at:.wing))
+        let pbase=try edit.open(vehicleID:31),wingBrowsing=try edit.previewLook(wingLook,using:pbase)
+        let preset=try edit.previewTransform(using:wingBrowsing){ code in
+            [NativeBodySlot.front,.skirts,.arches,.rear].reduce(code){$0.fitting(1,at:$1)}
+        }
+        try check(!preset.isLookPreview && preset.draft.part(at:.wing)==pbase.draft.part(at:.wing),"preset inherited transient look wing")
+        _=try edit.cancel(using:preset)
+        let otherCar=try edit.open(vehicleID:1),named=try edit.previewLook(lookA,using:otherCar)
+        try rejects(NativeGarageEditError.staleView){_=try edit.apply(using:named)}
+        try rejects(TestError.refused){_=try edit.apply(using:named,validateLook:{_ in throw TestError.refused})}
+        try check(try disk.load(vehicleID:1).revision==0,"missing/deleted named row saved")
+        try rejects(NativeGarageEditError.stalePresentation){_=try edit.apply(using:named,validateLook:{_ in render.generation+=1})}
+        _=try edit.cancel(using:named)
+        let fresh=try edit.open(vehicleID:1),againNamed=try edit.previewLook(lookA,using:fresh)
+        var validated:NativeBodyLook?
+        _=try edit.apply(using:againNamed,validateLook:{validated=$0})
+        try check(validated==lookA && disk.load(vehicleID:1).state.equipped==lookA.kit,"named apply did not validate exact selected row")
+        try fm.removeItem(at:folder.appendingPathComponent("body-1.kit"))
+        print("NATIVE_GARAGE_NAMED_PREVIEW_PASS lookBrowseWrites=0 endPreservedSpare=1 manualPreservedSpare=1 presetPreservedBaseWing=1 staleRowWrites=0 invalidatedReceiptWrites=0 actualNamedApply=1")
+
         let undo = try edit.open(vehicleID: 31)
         let kitAgain = try edit.previewStock(using: undo)
         try check(kitAgain.draft == wing.draft && kitAgain.canToggleStock, "original reversible Stock")

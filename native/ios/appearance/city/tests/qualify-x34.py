@@ -146,6 +146,9 @@ def qualify(x,out,sdk=False):
             need(all(p.is_file() and not p.is_symlink() for p in garage),'partial garage module in Ashley checkout')
             need(len(set(p.name for p in joined+garage))==len(joined+garage),'garage duplicate basename')
             joined+=garage
+        shelf=ASH/'looks/NativeBodyLookShelfStore.swift'
+        need(shelf.is_file() and not shelf.is_symlink(),'missing named body shelf')
+        joined.append(shelf)
         finish=ASH/'finish/NativeVehicleFinish.swift'
         need(finish.is_file() and not finish.is_symlink(),'missing finish contract')
         joined.append(finish)

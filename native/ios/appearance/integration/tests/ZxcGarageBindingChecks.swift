@@ -101,6 +101,22 @@ import Foundation
         try check(!colorLease.isCurrent() && owner.capture()?.finish==color,"body edit reset finish or revived lease")
         _=try session.cancel(using:changedBody)
         try check(owner.capture()?.finish==color && owner.capture()?.prepared.descriptor==committed,"body cancel reset finish")
+        let shelf=NativeBodyLookShelfStore(directory:root)
+        let empty=try shelf.load(vehicleID:31)
+        let durable=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:file.load(vehicleID:31).state.equipped)
+        let savedLook=try shelf.append(name:"Equipped ZXC",equipped:durable,replacing:empty)
+        guard let row=savedLook.rows.first else{throw Failure.assertion("shelf missing durable kit")}
+        let base=try session.open(vehicleID:31)
+        let beforeBrowse=try session.preview(slot:.rear,part:1,using:base)
+        let named=try session.previewLook(shelf.look(rowID:row.id,in:savedLook),using:beforeBrowse)
+        try check(named.isLookPreview && named.draft==durable.equipped && owner.capture()?.finish==color,"named preview changed finish")
+        displayed=requested
+        _=try shelf.delete(rowID:row.id,replacing:savedLook)
+        do{_=try session.apply(using:named,validateLook:{r in _=try shelf.look(rowID:r.id,in:savedLook)});throw Failure.assertion("deleted shelf row applied")}
+        catch NativeGarageStoreError.conflict {}
+        let returned=try session.endLookPreview(using:named)
+        try check(returned.draft==beforeBrowse.draft && owner.capture()?.finish==color && file.load(vehicleID:31).state.equipped==committed.equipped,"stale row changed body/finish/save")
+        _=try session.cancel(using:returned)
         let old=try binder.present(committed)
         let request=try owner.request(committed,store:alien)
         guard let prepared=try owner.prepare(request,projectedPixels:512),let revision=try owner.commit(prepared)else{throw Failure.assertion("fixture revision")}
@@ -113,6 +129,6 @@ import Foundation
         try check(accepted.isCurrent(),"current scope refusal")
         try owner.retire()
         try check(!accepted.isCurrent(),"retired UI lease still accepted")
-        print("NATIVE_ZXC_GARAGE_BINDING_PASS noOpUploads=0 finishOnlyPrepares=0 bodyPreservedFinish=1 finishSaveCancel=1 previewWrites=0 unconfirmedWrites=0 staleApplyWrites=0 staleABA=0 failedPreparePreserved=1 sameManifestForeign=0 cancelRestored=1 scopeLossPreserved=1 retired=0 (host contract, not Metal)")
+        print("NATIVE_ZXC_GARAGE_BINDING_PASS noOpUploads=0 finishOnlyPrepares=0 bodyPreservedFinish=1 finishSaveCancel=1 staleRealShelfWrites=0 previewWrites=0 unconfirmedWrites=0 staleApplyWrites=0 staleABA=0 failedPreparePreserved=1 sameManifestForeign=0 cancelRestored=1 scopeLossPreserved=1 retired=0 (host contract, not Metal)")
     }
 }

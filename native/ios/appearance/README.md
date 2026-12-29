@@ -263,3 +263,5 @@ pilot. See [X34 handoff](integration/X34-HANDOFF.md), [garage UI](ui/README.md)
 and [asset pipeline](pipeline/README.md). These are explicit single-product
 integration inputs, not an activated release; check the current workflow's
 actual Apple results and the physical device gates separately.
+
+See [Saved looks](looks/README.md) for the original named kits with guarded transient preview, and [Kaido base](pipeline/kaido-base/README.md) for the source-authenticated next vehicle body/wheel material and buffer contract. These do not modify the live shared City or physics owners.

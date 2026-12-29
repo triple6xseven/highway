@@ -4,12 +4,45 @@ import UIKit
 /// storage, vehicle registry, second application or physics is owned here.
 /// Actions update existing buttons; they do not reconstruct the board or orbit.
 @MainActor
-final class NativeGarageBodyBoardController: UIViewController {
-    enum Failure: Error { case unsupportedVehicle, alreadyOpen }
+final class NativeGarageBodyBoardController: UIViewController, UITextFieldDelegate {
+    enum Failure: Error { case unsupportedVehicle, alreadyOpen, incompleteShelfOwner }
     enum Finish { case applied, cancelled }
     private enum Command {
         case part(NativeBodySlot, Int), preset(GarageBodyBoardPreset), stock, apply, cancel
+        case looksToggle, lookSave, lookRow(Int), lookEnd, lookDelete, lookKeep, lookConfirmDelete
     }
+    private struct SelectedLook: Equatable {
+        let record: NativeBodyLookShelfRecord
+        let row: NativeBodyLook
+    }
+    private struct DeleteIntent: Equatable {
+        let selection: SelectedLook
+        let ticket: NativeGarageEditSession.View
+    }
+
+    private let shelf: NativeBodyLookShelfStore?
+    private let readEquipped: (() throws -> NativeBodyAppearanceDescriptor)?
+    private var shelfRecord: NativeBodyLookShelfRecord?
+    private var selectedLook: SelectedLook?
+    private var pendingDelete: DeleteIntent?
+    private var looksExpanded = false
+    private var lookNameDraft = ""
+    private var lookNameTicket: NativeGarageEditSession.View?
+    private var lookNameRecord: NativeBodyLookShelfRecord?
+    private var lookMessage = ""
+    private var lookToggle: UIButton?
+    private weak var lookContainer: UIStackView?
+    private var lookArea: UIStackView?
+    private var lookRowStack: UIStackView?
+    private var lookNameField: UITextField?
+    private var lookSaveButton: UIButton?
+    private var lookRowButtons: [UIButton] = []
+    private var lookTools: UIStackView?
+    private var lookConfirmGroup: UIStackView?
+    private var lookDeleteButton: UIButton?
+    private var lookDetails: UILabel?
+    private var lookWarning: UILabel?
+    private var lookStatus: UILabel?
 
     private let session: NativeGarageEditSession
     private var ticket: NativeGarageEditSession.View?
@@ -28,13 +61,17 @@ final class NativeGarageBodyBoardController: UIViewController {
     /// panel entry. A second owner or unsupported car must not steal a session.
     @discardableResult
     static func open(in parent: UIViewController, vehicleID: Int, session: NativeGarageEditSession,
+                     shelf: NativeBodyLookShelfStore? = nil,
+                     readEquipped: (() throws -> NativeBodyAppearanceDescriptor)? = nil,
                      inspectYaw: @escaping (Double) -> Void = { _ in },
                      didFinish: @escaping (Finish) -> Void = { _ in },
                      didRefuse: @escaping (Error) -> Void = { _ in }) throws -> NativeGarageBodyBoardController {
         guard vehicleID == ZxcBodyBoardCatalog.vehicleID else { throw Failure.unsupportedVehicle }
+        guard (shelf == nil) == (readEquipped == nil) else { throw Failure.incompleteShelfOwner }
         guard !parent.children.contains(where: { $0 is NativeGarageBodyBoardController }) else { throw Failure.alreadyOpen }
         let ticket = try session.open(vehicleID: vehicleID)
-        let board = NativeGarageBodyBoardController(session: session, ticket: ticket, inspectYaw: inspectYaw,
+        let board = NativeGarageBodyBoardController(session: session, ticket: ticket,
+                                                   shelf: shelf, readEquipped: readEquipped, inspectYaw: inspectYaw,
                                                    didFinish: didFinish, didRefuse: didRefuse)
         parent.addChild(board)
         let panel = board.view!
@@ -54,9 +91,11 @@ final class NativeGarageBodyBoardController: UIViewController {
     }
 
     private init(session: NativeGarageEditSession, ticket: NativeGarageEditSession.View,
+                 shelf: NativeBodyLookShelfStore?, readEquipped: (() throws -> NativeBodyAppearanceDescriptor)?,
                  inspectYaw: @escaping (Double) -> Void, didFinish: @escaping (Finish) -> Void,
                  didRefuse: @escaping (Error) -> Void) {
         self.session = session; self.ticket = ticket
+        self.shelf = shelf; self.readEquipped = readEquipped
         self.inspectYaw = inspectYaw; self.didFinish = didFinish; self.didRefuse = didRefuse
         super.init(nibName: nil, bundle: nil)
     }
@@ -68,6 +107,8 @@ final class NativeGarageBodyBoardController: UIViewController {
         // contact instead of retaining duplicate chip hierarchies.
         controls.removeAll(keepingCapacity: true); commands.removeAll(keepingCapacity: true)
         contacts.removeAll(keepingCapacity: true); pendingDisplay = nil
+        endLookNameInput()
+        lookRowButtons.removeAll(keepingCapacity: true)
         let panel = UIView()
         panel.backgroundColor = UIColor(red: 0.06, green: 0.065, blue: 0.10, alpha: 1)
         panel.layer.cornerRadius = 12
@@ -87,6 +128,7 @@ final class NativeGarageBodyBoardController: UIViewController {
         list.showsHorizontalScrollIndicator = false
         list.accessibilityIdentifier = "garage.body.rows"
         list.isDirectionalLockEnabled = true
+        list.keyboardDismissMode = .interactive
         constrain(content, in: list, vertical: true)
         content.addArrangedSubview(row(label: "Kits", choices: [
             button("Stock", .stock, id: "garage.body.stock", voice: "Stock body kit or restore previous kit")
@@ -102,6 +144,7 @@ final class NativeGarageBodyBoardController: UIViewController {
             }
             content.addArrangedSubview(row(label: spec.title, choices: options))
         }
+        if shelf != nil { installLooks(in: content) }
         let footer = stack(.horizontal, gap: 8, items: [
             button("Cancel", .cancel, id: "garage.body.cancel", voice: "Cancel and restore equipped body"),
             button("Apply", .apply, id: "garage.body.apply", voice: "Save and apply this body kit")
@@ -110,11 +153,16 @@ final class NativeGarageBodyBoardController: UIViewController {
         let layout = stack(.vertical, gap: 6, items: [header, list, footer])
         layout.translatesAutoresizingMaskIntoConstraints = false
         panel.addSubview(layout)
+        let bottom = layout.bottomAnchor.constraint(equalTo: panel.bottomAnchor, constant: -8)
+        bottom.priority = .defaultHigh
+        let keyboard = layout.bottomAnchor.constraint(lessThanOrEqualTo: panel.keyboardLayoutGuide.topAnchor, constant: -4)
+        keyboard.priority = UILayoutPriority(751)
         NSLayoutConstraint.activate([layout.topAnchor.constraint(equalTo: panel.topAnchor, constant: 8),
-            layout.bottomAnchor.constraint(equalTo: panel.bottomAnchor, constant: -8),
+            bottom, keyboard, layout.bottomAnchor.constraint(lessThanOrEqualTo: panel.bottomAnchor, constant: -4),
             layout.leadingAnchor.constraint(equalTo: panel.leadingAnchor, constant: 8),
             layout.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -8)])
         if let ticket { refresh(ticket) }
+        refreshShelf()
     }
 
     private func label(_ text: String, _ style: UIFont.TextStyle) -> UILabel {
@@ -181,29 +229,47 @@ final class NativeGarageBodyBoardController: UIViewController {
         // Touch belongs to the revision that was visible on finger-down.
         // VoiceOver, keyboard and programmatic primary actions have no touch.
         guard let token = event?.type == .touches ? captured : (captured ?? live) else { return }
+        perform(cmd, using: token)
+    }
+
+    private func perform(_ cmd: Command, using token: NativeGarageEditSession.View) {
+        guard !dispatching else { return }
         dispatching = true
         defer { dispatching = false }
         do {
+            guard token == ticket else { throw NativeGarageEditError.staleView }
             switch cmd {
             case let .part(slot, id):
                 let next = try session.preview(slot: slot, part: id, using: token)
                 ticket = next
+                clearShelfAfterManualEdit()
                 refresh(next)
-                if let yaw = inspection.accepted(slot: slot, before: token.draft, after: next.draft) {
+                if !token.isLookPreview, let yaw = inspection.accepted(slot: slot, before: token.draft, after: next.draft) {
                     inspectYaw(yaw)
                 }
             case let .preset(preset):
-                let next = try session.preview(kit: preset.kit(from: token.draft), using: token)
-                ticket = next; refresh(next)
+                let next = try session.previewTransform(using: token) { preset.kit(from: $0) }
+                ticket = next; clearShelfAfterManualEdit(); refresh(next)
             case .stock:
                 let next = try session.previewStock(using: token)
-                ticket = next; refresh(next)
+                ticket = next; clearShelfAfterManualEdit(); refresh(next)
             case .apply:
-                _ = try session.apply(using: token)
+                if token.isLookPreview {
+                    guard let shelf, let selected = selectedLook else { throw NativeGarageEditError.staleView }
+                    _ = try session.apply(using: token, validateLook: { exactRow in
+                        guard exactRow == selected.row,
+                              try shelf.look(rowID: exactRow.id, in: selected.record) == exactRow
+                        else { throw NativeGarageStoreError.conflict }
+                    })
+                } else {
+                    _ = try session.apply(using: token)
+                }
                 detach(); didFinish(.applied)
             case .cancel:
                 _ = try session.cancel(using: token)
                 detach(); didFinish(.cancelled)
+            case .looksToggle, .lookSave, .lookRow, .lookEnd, .lookDelete, .lookKeep, .lookConfirmDelete:
+                try performShelf(cmd, using: token)
             }
         } catch {
             // No installed selection or persisted state is inferred from a failed
@@ -215,15 +281,25 @@ final class NativeGarageBodyBoardController: UIViewController {
                       failure == .staleView || failure == .stalePresentation {
                 text = "The preview changed. Cancel and reopen the garage."
             } else if (error as? NativeGarageStoreError) == .conflict {
-                text = "This car changed in another garage. Cancel to reload."
+                text = "The kit or shelf changed. End preview or cancel to reload."
+            } else if let failure = error as? NativeBodyLookError {
+                switch failure {
+                case .invalidName: text = "Choose a name of 1–24 characters."
+                case .duplicate: text = "This car already has a look with that name."
+                case .limit: text = "Shelf full. Delete a look to free a slot."
+                default: text = "This look could not be saved."
+                }
             } else {
                 switch cmd {
                 case .apply: text = "Not saved. Check storage or reopen the garage."
                 case .cancel: text = "Could not restore the equipped kit."
+                case .lookSave, .lookConfirmDelete: text = "Look not saved. Check storage or reopen Saved looks."
+                case .lookEnd, .looksToggle: text = "Could not restore the previous kit. Try again or Cancel."
                 default: text = "Preview unavailable. No change was saved."
                 }
             }
             status.text = text
+            if looksExpanded { lookMessage = text; lookStatus?.text = text }
             UIAccessibility.post(notification: .announcement, argument: text)
             didRefuse(error)
         }
@@ -237,16 +313,258 @@ final class NativeGarageBodyBoardController: UIViewController {
             case let .part(slot, id): selected = v.draft.part(at: slot) == id
             case let .preset(preset): selected = v.draft == preset.kit(from: v.draft)
             case .stock: selected = v.draft == .stock; b.isEnabled = v.canToggleStock
-            case .apply: selected = false; b.isEnabled = v.dirty
+            case .apply:
+                selected = false; b.isEnabled = v.dirty || v.isLookPreview
+                var cfg = b.configuration; cfg?.title = v.isLookPreview ? "Apply look" : "Apply"
+                b.configuration = cfg
+                b.accessibilityLabel = v.isLookPreview ? "Apply saved body look" : "Save and apply this body kit"
             case .cancel: selected = false
+            default: continue // Shelf controls have their own bounded UI refresh.
             }
             if b.isSelected != selected { b.isSelected = selected }
             if selected { b.accessibilityTraits.insert(.selected) }
             else { b.accessibilityTraits.remove(.selected) }
         }
-        let waiting = v.dirty && !session.canApply(using: v)
+        let previewing = v.dirty || v.isLookPreview
+        let waiting = previewing && !session.canApply(using: v)
         pendingDisplay = waiting ? v : nil
-        status.text = v.dirty ? (waiting ? "Preview pending · Not saved" : "Preview · Not saved") : "Equipped"
+        status.text = previewing ? (waiting ? "Preview pending · Not saved" : "Preview · Not saved") : "Equipped"
+    }
+
+    // MARK: Original named body-kit shelf (local save owner)
+    // Layout/controls survive normal changed selections; bounded six rows.
+    private func installLooks(in content: UIStackView) {
+        let toggle = button("Saved looks", .looksToggle, id: "garage.body.looks", voice: "Saved looks")
+        lookToggle = toggle
+        lookContainer = content
+        content.addArrangedSubview(toggle)
+        let field = UITextField()
+        field.placeholder = "Look name"; field.accessibilityLabel = "Look name"
+        field.accessibilityIdentifier = "garage.body.look.name"
+        field.textColor = .white; field.backgroundColor = UIColor(white: 0.18, alpha: 1)
+        field.borderStyle = .roundedRect; field.font = .preferredFont(forTextStyle: .body)
+        field.returnKeyType = .done; field.clearButtonMode = .whileEditing
+        field.autocorrectionType = .no; field.delegate = self
+        field.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        field.addTarget(self, action: #selector(lookNameChanged), for: .editingChanged)
+        lookNameField = field
+        let save = button("Save equipped", .lookSave, id: "garage.body.look.save", voice: "Save the equipped body kit")
+        lookSaveButton = save
+        let area = stack(.vertical, gap: 5, items: [
+            label("Save the equipped body kit", .caption1), field, save,
+            label("Try a saved look", .caption1)
+        ])
+        let rowStack = stack(.vertical, gap: 4, items: [])
+        lookRowStack = rowStack
+        area.addArrangedSubview(rowStack)
+        for i in 0..<NativeBodyLookBook.maximumLooks {
+            let item = button("", .lookRow(i), id: "garage.body.look.row.\(i)", voice: "Saved look")
+            lookRowButtons.append(item)
+        }
+        let details = label("", .caption1)
+        details.accessibilityIdentifier = "garage.body.look.details"
+        lookDetails = details
+        let end = button("End preview", .lookEnd, id: "garage.body.look.end", voice: "Show the previous body draft")
+        let remove = button("Delete…", .lookDelete, id: "garage.body.look.delete", voice: "Delete the selected look")
+        lookDeleteButton = remove
+        let actions = stack(.horizontal, gap: 4, items: [end, remove]); actions.distribution = .fillEqually
+        let warning = label("", .caption1)
+        warning.accessibilityIdentifier = "garage.body.look.warning"
+        lookWarning = warning
+        let keep = button("Keep look", .lookKeep, id: "garage.body.look.keep", voice: "Keep the selected look")
+        let confirm = button("Delete look", .lookConfirmDelete, id: "garage.body.look.confirmDelete", voice: "Confirm delete selected look")
+        let confirmationButtons = stack(.horizontal, gap: 4, items: [keep, confirm]); confirmationButtons.distribution = .fillEqually
+        let confirmGroup = stack(.vertical, gap: 4, items: [warning, confirmationButtons])
+        lookConfirmGroup = confirmGroup
+        let tools = stack(.vertical, gap: 4, items: [details, actions])
+        lookTools = tools
+        let message = label("", .caption1)
+        message.accessibilityIdentifier = "garage.body.look.status"
+        lookStatus = message; area.addArrangedSubview(message)
+        lookArea = area
+    }
+
+    /// Reattach only existing arranged views on explicit shelf events.
+    /// Hiding a required 44pt UIStackView child instead imposes an
+    /// incompatible 0pt constraint; detached controls have no layout/hit area.
+    private func arrange(_ child: UIView?, in stack: UIStackView?, visible: Bool, index: Int? = nil) {
+        guard let child, let stack else { return }
+        let installed = stack.arrangedSubviews.contains(where: { $0 === child })
+        if visible && !installed {
+            if let index { stack.insertArrangedSubview(child, at: index) }
+            else { stack.addArrangedSubview(child) }
+        } else if !visible && installed {
+            stack.removeArrangedSubview(child); child.removeFromSuperview()
+        }
+    }
+
+    private func endLookNameInput() {
+        lookNameTicket = nil; lookNameRecord = nil
+        lookNameField?.resignFirstResponder()
+    }
+
+    func textFieldDidBeginEditing(_ textField: UITextField) {
+        guard textField === lookNameField, looksExpanded else { return }
+        lookNameTicket = ticket; lookNameRecord = shelfRecord
+    }
+    func textFieldDidEndEditing(_ textField: UITextField) {
+        guard textField === lookNameField else { return }
+        lookNameTicket = nil; lookNameRecord = nil
+    }
+    func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+        guard textField === lookNameField, looksExpanded, lookNameTicket == ticket, ticket != nil,
+              lookNameRecord == shelfRecord, shelfRecord != nil,
+              let old = textField.text, let r = Range(range,in:old) else { return false }
+        return old.replacingCharacters(in: r,with:string).utf16.count <= 100
+    }
+    @objc private func lookNameChanged() {
+        guard looksExpanded, lookNameTicket == ticket, ticket != nil,
+              lookNameRecord == shelfRecord, shelfRecord != nil, let text = lookNameField?.text else { return }
+        lookNameDraft = text; lookMessage = ""; lookStatus?.text = ""
+        // A held Save must not capture a newer name or delete intent.
+        contacts.removeAll(keepingCapacity: true)
+    }
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        guard textField === lookNameField, looksExpanded, let token = lookNameTicket,
+              lookNameRecord == shelfRecord else { return false }
+        perform(.lookSave, using: token)
+        return false
+    }
+
+    private func refreshShelf() {
+        guard let area = lookArea else { return }
+        // Every shelf mutation retires old touch-down ownership, even if
+        // the body ticket itself didn't change (Save/Keep/Delete/close).
+        contacts.removeAll(keepingCapacity: true)
+        endLookNameInput()
+        arrange(area, in: lookContainer, visible: looksExpanded)
+        let rows = shelfRecord?.rows ?? []
+        let caption = looksExpanded ? "Saved looks  \(rows.count) / \(NativeBodyLookBook.maximumLooks)" : "Saved looks"
+        var config = lookToggle?.configuration; config?.title = caption
+        lookToggle?.configuration = config
+        lookToggle?.accessibilityValue = looksExpanded ? "Expanded" : "Collapsed"
+        lookNameField?.text = lookNameDraft
+        let canSave = looksExpanded && shelfRecord != nil && rows.count < NativeBodyLookBook.maximumLooks
+        lookSaveButton?.isEnabled = canSave; lookNameField?.isEnabled = canSave
+        lookNameField?.placeholder = canSave ? "Look name" : "Shelf full"
+        for (i,b) in lookRowButtons.enumerated() {
+            guard rows.indices.contains(i) else {
+                arrange(b, in: lookRowStack, visible: false)
+                b.isEnabled = false; b.isSelected = false
+                b.accessibilityTraits.remove(.selected); continue
+            }
+            let row = rows[i]
+            arrange(b, in: lookRowStack, visible: true)
+            b.isEnabled = true
+            var cfg = b.configuration; cfg?.title = row.name; b.configuration = cfg
+            b.accessibilityLabel = row.name
+            b.isSelected = selectedLook?.row == row
+            if b.isSelected { b.accessibilityTraits.insert(.selected) }
+            else { b.accessibilityTraits.remove(.selected) }
+        }
+        let messageIndex = lookStatus.flatMap { message in area.arrangedSubviews.firstIndex(where: { $0 === message }) }
+        arrange(lookTools, in: area, visible: selectedLook != nil, index: messageIndex)
+        arrange(lookConfirmGroup, in: lookTools, visible: pendingDelete != nil)
+        lookDeleteButton?.isEnabled = pendingDelete == nil
+        lookDetails?.text = selectedLook.map { selected in
+            ZxcBodyBoardCatalog.rows.map { row in
+                let part = selected.row.kit.part(at: row.slot)
+                return row.title + ": " + (row.choices.first(where: { $0.id == part })?.title ?? "Unavailable")
+            }.joined(separator: " · ")
+        }
+        lookWarning?.text = pendingDelete.map { "Delete “\($0.selection.row.name)” from this car? The equipped kit stays on." }
+        lookStatus?.text = lookMessage
+    }
+
+    private func clearShelfAfterManualEdit() {
+        selectedLook = nil; pendingDelete = nil; shelfRecord = nil
+        looksExpanded = false; lookNameDraft = ""; lookMessage = ""
+        refreshShelf()
+    }
+
+    private func validated(_ selected: SelectedLook, shelf: NativeBodyLookShelfStore) throws -> NativeBodyLook {
+        let row = try shelf.look(rowID: selected.row.id, in: selected.record)
+        guard row == selected.row else { throw NativeGarageStoreError.conflict }
+        return row
+    }
+
+    private func performShelf(_ cmd: Command, using token: NativeGarageEditSession.View) throws {
+        guard let shelf, let readEquipped else { throw Failure.incompleteShelfOwner }
+        if case .looksToggle = cmd {
+            if looksExpanded {
+                // End restores the exact former draft *including Stock spare*,
+                // using the body session owner; never reconstruct from a code.
+                if token.isLookPreview {
+                    let next = try session.endLookPreview(using: token)
+                    ticket = next; refresh(next)
+                }
+                clearShelfAfterManualEdit()
+            } else {
+                guard !token.isLookPreview else { throw NativeGarageEditError.staleView }
+                let loaded = try shelf.load(vehicleID: token.vehicleID)
+                guard loaded.vehicleID == token.vehicleID else { throw NativeGarageStoreError.invalidRecord }
+                shelfRecord = loaded; looksExpanded = true; lookMessage = ""
+                refreshShelf()
+            }
+            return
+        }
+        guard looksExpanded, let record = shelfRecord, record.vehicleID == token.vehicleID
+        else { throw NativeGarageEditError.staleView }
+        switch cmd {
+        case .lookSave:
+            // Read the authoritative durable equipped value. A dirty named
+            // preview (even if shown) must never be saved as equipped.
+            let descriptor = try readEquipped()
+            guard descriptor.vehicleID == token.vehicleID, descriptor.equipped == token.equipped
+            else { throw NativeGarageStoreError.conflict }
+            let next = try shelf.append(name: lookNameDraft, equipped: descriptor, replacing: record)
+            // Appending is our own checked change; retain selected preview only
+            // if the exact original row survived. Any old Delete is invalid.
+            if let selected = selectedLook, next.rows.contains(selected.row) {
+                selectedLook = SelectedLook(record: next, row: selected.row)
+            }
+            shelfRecord = next; pendingDelete = nil; lookNameDraft = ""
+            lookMessage = "Saved equipped body kit."
+        case let .lookRow(index):
+            guard record.rows.indices.contains(index) else { throw NativeGarageEditError.staleView }
+            let selected = SelectedLook(record: record, row: record.rows[index])
+            let row = try validated(selected, shelf: shelf)
+            let next = try session.previewLook(row, using: token)
+            ticket = next; selectedLook = selected; pendingDelete = nil
+            lookMessage = "Preview only. Apply changes the body parts, not paint or tuning."
+            refresh(next)
+        case .lookEnd:
+            guard selectedLook != nil, token.isLookPreview else { throw NativeGarageEditError.staleView }
+            let next = try session.endLookPreview(using: token)
+            ticket = next; selectedLook = nil; pendingDelete = nil
+            lookMessage = "Showing the previous body draft."
+            refresh(next)
+        case .lookDelete:
+            guard let selected = selectedLook, selected.record == record, token.isLookPreview
+            else { throw NativeGarageEditError.staleView }
+            _ = try validated(selected, shelf: shelf)
+            pendingDelete = DeleteIntent(selection: selected, ticket: token)
+        case .lookKeep:
+            guard let pending = pendingDelete, pending.ticket == token, pending.selection == selectedLook
+            else { throw NativeGarageEditError.staleView }
+            pendingDelete = nil
+        case .lookConfirmDelete:
+            guard let pending = pendingDelete, pending.ticket == token,
+                  pending.selection == selectedLook, pending.selection.record == record, token.isLookPreview
+            else { throw NativeGarageEditError.staleView }
+            let row = try validated(pending.selection, shelf: shelf)
+            // Restore the valid prior manual draft first. A refusal here
+            // must NOT delete a named row. If storage subsequently refuses,
+            // the prior draft remains visible and the row remains durable.
+            let next = try session.endLookPreview(using: token)
+            ticket = next; selectedLook = nil; pendingDelete = nil
+            lookMessage = "Showing the previous body draft."
+            refresh(next); refreshShelf()
+            shelfRecord = try shelf.delete(rowID: row.id, replacing: record)
+            lookMessage = "Deleted “\(row.name)”."
+        default: throw NativeGarageEditError.invalidChoice
+        }
+        refreshShelf()
     }
 
     /// Optional edge-triggered update from the exact presenter receipt. No
@@ -275,6 +593,8 @@ final class NativeGarageBodyBoardController: UIViewController {
     }
     private func detach() {
         ticket = nil; pendingDisplay = nil; contacts.removeAll()
+        endLookNameInput()
+        selectedLook = nil; pendingDelete = nil; shelfRecord = nil
         willMove(toParent: nil)
         viewIfLoaded?.removeFromSuperview()
         removeFromParent()

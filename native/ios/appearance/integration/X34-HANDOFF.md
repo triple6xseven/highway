@@ -41,7 +41,7 @@ Add production Swift files explicitly (no `tests` entry points):
 - `city/ZxcCityOpaqueKit.swift`, `city/ZxcX34KitFrame.swift`;
 - `garage/NativeGarageKitStore.swift`, `garage/NativeGarageEditSession.swift`;
 - `ui/GarageBodyBoardModel.swift`, `ui/ZxcBodyBoardCatalog.swift`,
-  `ui/NativeGarageBodyBoardController.swift`;
+  `ui/NativeGarageBodyBoardController.swift`, `looks/NativeBodyLookShelfStore.swift`;
 - `finish/NativeVehicleFinish.swift`, `finish/session/NativeFinishFileStore.swift`,
   `finish/session/NativeFinishEditSession.swift`, `finish/ui/FinishHexEditor.swift`,
   `finish/ui/NativeFinishBoardController.swift`;
@@ -123,3 +123,5 @@ orientations, manual orbit retention and stable physics. The UI test
 requires the actual app entry and real visible receipt, not a synthetic pass.
 
 The third-stage color seam retains the exact prepared geometry identity on a paint/rim-only change, carries admitted finish colors in Snapshot and passes those existing 176-byte material uniforms to both advanced opaque and optical owners. Original stock color uses the unchanged stock uniform path. Finish Apply requires the same positive real display receipt; Cancel restores only its record. Body and Finish never alter one another or physics. Real installed UI, paused one-shot dirty rendering and actual display receipt remain Agent X integration gates.
+
+Named looks are now inside the existing Body panel. The same host injects a bounded separate shelf record and authoritative durable equipped read. Save equipped never saves a transient draft; End restores full previous body/spare; selected row is revalidated by exact shelf revision before Apply. No new menu/view renderer, no body/finish cross-save, no physical change. The new offline `pipeline/kaido-base` module proves authentic Kaido body+shared wheel mesh, original opaque cabin material tag and wing-cut/stancing contract. Its load/Metal-buffer qualification is not the ZXC period shader or activation of a playable Kaido; Agent X must add its distinct material/physics owner after separate qualification.

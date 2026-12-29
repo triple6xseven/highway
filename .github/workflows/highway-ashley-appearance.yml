@@ -18,6 +18,8 @@ jobs:
   host-parity:
     runs-on: macos-26-intel
     timeout-minutes: 35
+    outputs:
+      unchanged_zxc: ${{ steps.scope.outputs.unchanged_zxc }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -49,26 +51,24 @@ jobs:
         shell: bash
         run: |
           parent=$(git rev-parse HEAD^)
-          if [ "$parent" = 66418e208dfa3e8049f4dd82d9dc888f5f859d0c ]; then
+          if [ "$parent" = 65e93010c0f7c8d7008e3657929b8f54c66133a8 ]; then
             python3 - <<'PY'
           import os,subprocess
           paths=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
-          exact={'.github/workflows/highway-ashley-appearance.yml','native/ios/appearance/ZxcAccessoryMetal.swift',
-                 'native/ios/appearance/ZxcAccessoryKitStore.swift','native/ios/appearance/city/tests/ZxcX34MetalChecks.swift',
-                 'native/ios/appearance/city/tests/qualify-x34.py','native/ios/appearance/city/tests/verify-city.sh',
-                 'native/ios/appearance/city/README.md','native/ios/appearance/city/ZxcX34KitFrame.swift',
-                 'native/ios/appearance/ZxcAppearanceSelectionOwner.swift','native/ios/appearance/tests/ZxcSelectionHostChecks.swift',
-                 'native/ios/appearance/tests/verify-appearance.sh','native/ios/appearance/tests/verify-zxc-metal.sh'}
-          allowed=all(p in exact or p.startswith('native/ios/appearance/finish/') or p.startswith('native/ios/appearance/integration/') for p in paths)
-          # Only the reviewed immediate followup. Any later source change
-          # automatically runs the full source/export/garage gate again.
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('reuse='+str(allowed).lower()+'\n')
+          exact={'.github/workflows/highway-ashley-appearance.yml','native/ios/appearance/city/tests/qualify-x34.py',
+                 'native/ios/appearance/garage/NativeGarageEditSession.swift','native/ios/appearance/garage/tests/NativeGarageEditChecks.swift',
+                 'native/ios/appearance/finish/ui/verify-finish-ui.sh','native/ios/appearance/README.md'}
+          allowed=all(p in exact or p.startswith('native/ios/appearance/looks/') or p.startswith('native/ios/appearance/integration/') or p.startswith('native/ios/appearance/ui/') or p.startswith('native/ios/appearance/pipeline/kaido-base/') for p in paths)
+          # Named shelf and offline Kaido base don't change ZXC's source
+          # pack, selection owner, shared draw adapter or shaders. Requalify
+          # the new SDK/gesture/save/Kaido data; reuse prior ZXC Metal proof.
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('reuse='+str(allowed).lower()+'\nunchanged_zxc='+str(allowed).lower()+'\n')
           PY
           else
-            echo 'reuse=false' >> "$GITHUB_OUTPUT"
+            printf 'reuse=false\nunchanged_zxc=false\n' >> "$GITHUB_OUTPUT"
           fi
       - name: Restore exact pack from successful Apple SDK and Intel qualification
-        if: steps.scope.outputs.reuse == 'true'
+        if: steps.scope.outputs.reuse == 'true' && steps.scope.outputs.unchanged_zxc != 'true'
         uses: actions/download-artifact@v4
         with:
           name: ashley-zxc-body-native-pack-candidate
@@ -76,7 +76,14 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/zxc-body-authoring
       - name: Original native finish source parity
+        if: steps.scope.outputs.unchanged_zxc != 'true'
         run: sh native/ios/appearance/finish/tests/verify-finish.sh
+      - name: Named shelf and original body edit transaction
+        run: |
+          bash native/ios/appearance/looks/tests/verify-look-shelf.sh
+          bash native/ios/appearance/garage/tests/verify-garage.sh
+          sh native/ios/appearance/ui/verify-ui.sh --host
+          sh native/ios/appearance/ui/verify-ui.sh --sdk
       - name: Finish edit persistence, same-owner selection and UIKit host
         run: |
           bash native/ios/appearance/finish/session/tests/verify-finish-session.sh
@@ -84,7 +91,7 @@ jobs:
           sh native/ios/appearance/finish/ui/verify-finish-ui.sh --host
           sh native/ios/appearance/finish/ui/verify-finish-ui.sh --sdk
       - name: Focused native appearance generation regression
-        if: steps.scope.outputs.reuse == 'true'
+        if: steps.scope.outputs.reuse == 'true' && steps.scope.outputs.unchanged_zxc != 'true'
         run: |
           A=native/ios/appearance
           swiftc -O -swift-version 5 -parse-as-library "$A/BodyKitSelection.swift" "$A/BodyLookBook.swift" "$A/finish/NativeVehicleFinish.swift" "$A/ZxcAppearanceSelectionOwner.swift" "$A/tests/ZxcSelectionHostChecks.swift" -o "$RUNNER_TEMP/selection-owner"
@@ -120,14 +127,25 @@ jobs:
       - name: Original ordered accessory triangles in every canonical kit
         if: steps.scope.outputs.reuse != 'true'
         run: python3 native/ios/appearance/city/tests/check-order.py
+      - name: Original Kaido base source, Apple SDK and real GPU upload audit
+        run: |
+          bash native/ios/appearance/pipeline/kaido-base/verify-kaido-base.sh --source "$RUNNER_TEMP/kaido-base"
+          bash native/ios/appearance/pipeline/kaido-base/verify-kaido-base.sh --apple "$RUNNER_TEMP/kaido-base"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashley-kaido-base-native-candidate
+          path: ${{ runner.temp }}/kaido-base
+          if-no-files-found: error
       - name: Exact X34 read-only graph and actual unified Apple SDK
         run: |
           git fetch --no-tags --depth=1 origin 9f121590d9e512a2134ac77395d44f1adf21949d 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f
           git worktree add --detach "$RUNNER_TEMP/x34-reviewed" 9f121590d9e512a2134ac77395d44f1adf21949d
           sh native/ios/appearance/city/tests/verify-city.sh --sdk "$RUNNER_TEMP/x34-reviewed"
       - name: Native accessory Apple SDK and complete GPU harness typecheck
+        if: steps.scope.outputs.unchanged_zxc != 'true'
         run: sh native/ios/appearance/tests/verify-zxc-metal.sh --sdk
       - name: Probe actual Intel-host Metal device and render only if present
+        if: steps.scope.outputs.unchanged_zxc != 'true'
         run: |
           swift -e 'import Metal; if let device = MTLCreateSystemDefaultDevice() { print("ZXC_INTEL_METAL_DEVICE_PRESENT " + device.name) } else { print("ZXC_INTEL_METAL_DEVICE_UNAVAILABLE") }' | tee "$RUNNER_TEMP/metal-device.txt"
           if grep -q '^ZXC_INTEL_METAL_DEVICE_PRESENT ' "$RUNNER_TEMP/metal-device.txt"; then
@@ -143,6 +161,7 @@ jobs:
           path: ${{ runner.temp }}/kaido-authoring
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.unchanged_zxc != 'true'
         with:
           name: ashley-zxc-body-native-pack-candidate
           path: ${{ runner.temp }}/zxc-body-authoring
@@ -150,6 +169,7 @@ jobs:
 
   actual-metal:
     needs: host-parity
+    if: needs.host-parity.outputs.unchanged_zxc != 'true'
     runs-on: macos-15
     timeout-minutes: 25
     steps:

@@ -40,13 +40,19 @@ enum NativeGarageEditError: Error, Equatable {
         let draft: NativeBodyKitCode
         let dirty: Bool
         let canToggleStock: Bool
+        let isLookPreview: Bool
     }
 
+    private struct LookPreview {
+        let base:NativeBodyKitState
+        let selected:NativeBodyLook
+    }
     private struct Editing {
         let saved: NativeGarageKitRecord
         let draft: NativeBodyKitState
         let view: View
         let lease: NativeGaragePresentationLease
+        let look:LookPreview?
     }
     private let owner = UUID()
     private var sequence: UInt64 = 0
@@ -84,14 +90,14 @@ enum NativeGarageEditError: Error, Equatable {
         return lease
     }
 
-    private func publish(saved: NativeGarageKitRecord, draft: NativeBodyKitState) throws -> View {
+    private func publish(saved: NativeGarageKitRecord, draft: NativeBodyKitState, look:LookPreview?=nil) throws -> View {
         guard sequence < UInt64.max else { throw NativeGarageEditError.exhausted }
         let lease = try admitted(descriptor(draft.equipped, saved.vehicleID))
         sequence += 1
         let view = View(owner: owner, generation: sequence, vehicleID: saved.vehicleID,
                         equipped: saved.state.equipped, draft: draft.equipped, dirty: draft != saved.state,
-                        canToggleStock: !draft.isStock)
-        editing = Editing(saved: saved, draft: draft, view: view, lease: lease)
+                        canToggleStock: !draft.isStock,isLookPreview:look != nil)
+        editing = Editing(saved: saved, draft: draft, view: view, lease: lease,look:look)
         return view
     }
 
@@ -109,8 +115,11 @@ enum NativeGarageEditError: Error, Equatable {
         try guarded {
             let e = try current(view)
             guard e.lease.isCurrent() else { throw NativeGarageEditError.stalePresentation }
-            var next = e.draft; try edit(&next)
-            if next == e.draft { return e.view }
+            // Manual fitting first ends a named preview, then operates on
+            // the complete earlier draft including its reversible spare.
+            var next = e.look?.base ?? e.draft; try edit(&next)
+            guard e.lease.isCurrent() else { throw NativeGarageEditError.stalePresentation }
+            if next == e.draft && e.look==nil { return e.view }
             return try publish(saved: e.saved, draft: next)
         }
     }
@@ -128,8 +137,37 @@ enum NativeGarageEditError: Error, Equatable {
         try preview(using: view) { $0.equip(kit) }
     }
 
+    /// Apply a source-authored preset to the effective manual draft, not
+    /// to the transient chosen look. In particular Street/Touring/Rush
+    /// preserve the previous draft's wing, not the browsed look's wing.
+    func previewTransform(using view:View,_ transform:(NativeBodyKitCode)throws->NativeBodyKitCode)throws->View {
+        try preview(using:view){ draft in draft.equip(try transform(draft.equipped)) }
+    }
+
     func previewStock(using view: View) throws -> View {
         try preview(using: view) { $0.toggleStock() }
+    }
+
+    /// Named looks are transient within the existing body edit transaction.
+    /// A→B browsing does not erase the earlier Stock spare; only an explicit
+    /// successful Apply commits the selected resulting kit.
+    func previewLook(_ row:NativeBodyLook,using view:View)throws->View {
+        try guarded {
+            let e=try current(view)
+            guard e.lease.isCurrent()else{throw NativeGarageEditError.stalePresentation}
+            if e.look?.selected==row{return e.view}
+            let base=e.look?.base ?? e.draft
+            var next=base;next.equip(row.kit)
+            return try publish(saved:e.saved,draft:next,look:.init(base:base,selected:row))
+        }
+    }
+    func endLookPreview(using view:View)throws->View {
+        try guarded {
+            let e=try current(view)
+            guard e.lease.isCurrent()else{throw NativeGarageEditError.stalePresentation}
+            guard let look=e.look else{return e.view}
+            return try publish(saved:e.saved,draft:look.base)
+        }
     }
 
     /// For UI affordances only; a positive answer never grants Apply.
@@ -143,13 +181,21 @@ enum NativeGarageEditError: Error, Equatable {
     }
 
     @discardableResult
-    func apply(using view: View) throws -> NativeBodyAppearanceDescriptor {
+    func apply(using view: View, validateLook:((NativeBodyLook)throws->Void)?=nil) throws -> NativeBodyAppearanceDescriptor {
         try guarded {
             let e = try current(view)
             guard e.lease.isCurrent() else { throw NativeGarageEditError.stalePresentation }
             guard e.lease.canConfirm() else {
                 if !e.lease.isCurrent() { throw NativeGarageEditError.stalePresentation }
                 throw NativeGarageEditError.previewNotConfirmed
+            }
+            if let look=e.look {
+                // The shelf's actual record/row is validated synchronously
+                // inside this edit guard. Without it a deleted/changed row
+                // could be persisted after an outdated shelf selection.
+                guard let validateLook else{throw NativeGarageEditError.staleView}
+                try validateLook(look.selected)
+                guard e.lease.canConfirm() else{throw NativeGarageEditError.stalePresentation}
             }
             let result = try descriptor(e.draft.equipped, e.saved.vehicleID)
             // Compare even if clean: a different window may have changed the

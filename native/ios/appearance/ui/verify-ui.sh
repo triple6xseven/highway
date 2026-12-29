@@ -21,6 +21,7 @@ case "${1:-}" in
       -module-name AshleyGarageBodyBoard -module-cache-path "$tmp/cache" -sdk "$sdk" -target arm64-apple-ios16.0 \
       "$appearance/BodyKitSelection.swift" "$appearance/BodyLookBook.swift" \
       "$appearance/garage/NativeGarageKitStore.swift" "$appearance/garage/NativeGarageEditSession.swift" \
+      "$appearance/looks/NativeBodyLookShelfStore.swift" \
       "$here/GarageBodyBoardModel.swift" "$here/ZxcBodyBoardCatalog.swift" "$here/NativeGarageBodyBoardController.swift" \
       -o "$tmp/board.o"
     test -s "$tmp/board.o"

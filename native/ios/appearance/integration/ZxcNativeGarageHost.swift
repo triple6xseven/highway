@@ -9,6 +9,8 @@ import UIKit
     enum Failure:Error {case alreadyOpen, retired}
     private let file:NativeGarageKitFileStore
     private let finishFile:NativeFinishFileStore
+    private let shelf:NativeBodyLookShelfStore
+    private let isInstalledAndEditable:@MainActor ()->Bool
     private let presenter:ZxcGaragePresentationBinding
     private let receipts:NativeGaragePreviewReceiptGate
     private var retired=false
@@ -24,8 +26,10 @@ import UIKit
          requestDirtyFrame:@escaping @MainActor (UInt64)->Void) {
         let receipts=NativeGaragePreviewReceiptGate(scope:scope)
         self.receipts=receipts
+        self.isInstalledAndEditable=isInstalledAndEditable
         file=NativeGarageKitFileStore(directory:directory)
         finishFile=NativeFinishFileStore(directory:directory)
+        shelf=NativeBodyLookShelfStore(directory:directory)
         presenter=ZxcGaragePresentationBinding(owner:owner,store:store,isInstalledAndEditable:isInstalledAndEditable,
             projectedPixels:projectedPixels,requestPresentation:{ [weak receipts] generation in
                 guard receipts?.select(generation)==true else{return}
@@ -54,7 +58,12 @@ import UIKit
         guard !editing else{throw Failure.alreadyOpen}
         opening=true;defer{opening=false}
         let session=NativeGarageEditSession(store:file,present:presenter.present)
-        let opened=try NativeGarageBodyBoardController.open(in:parent,vehicleID:31,session:session,inspectYaw:inspectYaw,
+        let opened=try NativeGarageBodyBoardController.open(in:parent,vehicleID:31,session:session,shelf:shelf,
+            readEquipped:{[weak self] in
+                guard let self,!self.retired,self.isInstalledAndEditable()else{throw NativeGarageEditError.stalePresentation}
+                let saved=try self.file.load(vehicleID:31)
+                return try .init(vehicleID:31,equipped:saved.state.equipped)
+            },inspectYaw:inspectYaw,
             didFinish:{[weak self] result in self?.board=nil;didFinish(result)},didRefuse:didRefuse)
         board=opened
         return opened
