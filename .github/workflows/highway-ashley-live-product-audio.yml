@@ -23,7 +23,8 @@ jobs:
       - run: npm ci
       - name: Fetch exact published startup hotfix and its pinned source owners
         run: |
-          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2
+          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c
+          git cat-file -e 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c:native/ios/city-lab/frame/x30-composition-qualification/verify-perspective-scene.py
           git worktree add --detach "$RUNNER_TEMP/x35" 0a7d0cb408d7595b0b17517c0ecad02208e94583
           python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --host-check
   apple-product:
@@ -45,7 +46,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(uname -s)" = Darwin
           xcodebuild -version
-          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2
+          git fetch --no-tags --depth=1 origin 0a7d0cb408d7595b0b17517c0ecad02208e94583 fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c
+          git cat-file -e 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c:native/ios/city-lab/frame/x30-composition-qualification/verify-perspective-scene.py
           git worktree add --detach "$RUNNER_TEMP/x35" 0a7d0cb408d7595b0b17517c0ecad02208e94583
           if ! xcrun --sdk iphoneos metal --version; then
             xcodebuild -downloadComponent MetalToolchain
