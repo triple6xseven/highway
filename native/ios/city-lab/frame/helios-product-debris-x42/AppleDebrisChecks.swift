@@ -67,14 +67,46 @@ import Metal
         let actual=try render(),again=try render(),n=w*h*4,expected=reference.subdata(in:index*n..<index*n+n)
         guard actual==again,CityArchiveDigest.hex(expected)==source.sha256 else{throw Failure("original or native A/A repeat")}
         let a=[UInt8](actual),b=[UInt8](expected)
-        var coverage=0,delta=0,over=0
+        var coverage=0,sourceCoverage=0,delta=0,over=0,alphaMismatch=0,maskMismatch=0,intersection=0
+        var first=[String]()
+        var nativeBox=[w,h,-1,-1],sourceBox=[w,h,-1,-1]
+        var nativeColors=[UInt32:Int](),sourceColors=[UInt32:Int]()
+        func rgb(_ a:[UInt8],_ i:Int)->UInt32{UInt32(a[i])<<16|UInt32(a[i+1])<<8|UInt32(a[i+2])}
+        func extend(_ box:inout [Int],_ x:Int,_ y:Int){box[0]=min(box[0],x);box[1]=min(box[1],y);box[2]=max(box[2],x);box[3]=max(box[3],y)}
         for i in stride(from:0,to:n,by:4){
-            let hit=a[i] != 0 || a[i+1] != 0 || a[i+2] != 0,original=b[i] != 0 || b[i+1] != 0 || b[i+2] != 0
-            guard hit==original,a[i+3]==255,b[i+3]==255 else{throw Failure("tick \(tick) source debris raster coverage mismatch")}
-            if hit{coverage+=1}
+            let ac=rgb(a,i),bc=rgb(b,i),hit=ac != 0,original=bc != 0,x=(i/4)%w,y=(i/4)/w
+            if hit{coverage+=1;extend(&nativeBox,x,y);nativeColors[ac,default:0]+=1}
+            if original{sourceCoverage+=1;extend(&sourceBox,x,y);sourceColors[bc,default:0]+=1}
+            if hit && original{intersection+=1}
+            if hit != original{maskMismatch+=1}
+            if a[i+3] != 255 || b[i+3] != 255{alphaMismatch+=1}
+            if hit != original || a[i+3] != 255 || b[i+3] != 255{
+                if first.count<16{first.append("(\(x),\(y)) native=\(String(ac,radix:16))/\(a[i+3]) source=\(String(bc,radix:16))/\(b[i+3])")}
+            }
             let e=max(abs(Int(a[i])-Int(b[i])),abs(Int(a[i+1])-Int(b[i+1])),abs(Int(a[i+2])-Int(b[i+2])))
             if e>0{delta+=1};if e>1{over+=1}
         }
+        if maskMismatch != 0 || alphaMismatch != 0 || coverage != source.covered || over != 0 {
+            // Diagnose the actual readback (lower-left RGBA), not a new
+            // accepted orientation or pixel tolerance. Compare transforms
+            // only as evidence; the qualification below remains unchanged.
+            let nativeHits=(0..<(w*h)).filter{rgb(a,$0*4) != 0},sourceHits=Set((0..<(w*h)).filter{rgb(b,$0*4) != 0})
+            func count(_ op:(Int,Int)->(Int,Int))->Int {
+                nativeHits.reduce(0){n,i in
+                    let (x,y)=op(i%w,i/w)
+                    return n+((0..<w).contains(x) && (0..<h).contains(y) && sourceHits.contains(y*w+x) ? 1:0)
+                }
+            }
+            var shifts=[String]()
+            for dy in -2...2{for dx in -2...2{
+                shifts.append("\(dx),\(dy):\(count{(x,y) in (x+dx,y+dy)})")
+            }}
+            func colors(_ c:[UInt32:Int])->String{c.sorted{$0.key<$1.key}.map{"\(String($0.key,radix:16)):\($0.value)"}.joined(separator:",")}
+            print("X42_DEBRIS_RASTER_DIAGNOSTIC tick=\(tick) eco=\(source.eco) quiet=\(source.quiet) native=\(coverage) source=\(sourceCoverage) manifest=\(source.covered) intersection=\(intersection) missing=\(sourceCoverage-intersection) extra=\(coverage-intersection) alphaMismatch=\(alphaMismatch) changed=\(delta) over1=\(over) nativeBBox=\(nativeBox) sourceBBox=\(sourceBox)")
+            print("X42_DEBRIS_RASTER_DIAGNOSTIC orientationHit identity=\(intersection) flipX=\(count{(x,y) in (w-1-x,y)}) flipY=\(count{(x,y) in (x,h-1-y)}) flipXY=\(count{(x,y) in (w-1-x,h-1-y)}) transpose=\(count{(x,y) in (y,x)}) shifted=\(shifts.joined(separator:" "))")
+            print("X42_DEBRIS_RASTER_DIAGNOSTIC palette native=\(colors(nativeColors)) source=\(colors(sourceColors)) first=\(first.joined(separator:"; ")) nativeSHA=\(CityArchiveDigest.hex(actual)) expectedSHA=\(source.sha256)")
+        }
+        guard maskMismatch==0,alphaMismatch==0 else{throw Failure("tick \(tick) source debris raster coverage mismatch")}
         // Original unlit source color should be exact or <=1 U8, including
         // real empty and subpixel images. Never widen to hide a mismatch.
         guard coverage==source.covered,over==0 else{throw Failure("tick \(tick) source debris raster colors")}
