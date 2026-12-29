@@ -1,0 +1,76 @@
+name: Highway X41 product foundations
+run-name: Publish X41 and qualify combined product graph 374ff57
+on:
+  push:
+    branches: [agent-x/ios-helios-wet-raster-ci-x40-20261229]
+    paths: [.github/workflows/highway-native-helios-product-x41.yml]
+permissions:
+  contents: read
+jobs:
+  publish-exact-reviewed-source:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-helios-wet-raster-ci-x40-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      BASE: '241bcd6f769a0cdacbbfa23b2cc4aba84c0b95b0'
+      SOURCE: '374ff5795a0d04923d187716cd58708c8c1cbd8e'
+      TREE: '7fac9f19713a1a554e25f4080d1e397163d0e9b1'
+      SOURCE_REF: 'refs/heads/agent-x/ios-helios-product-graph-x41-20261229'
+      BUNDLE_SHA: '164917b9a5fe321c367f3fc0865671335ffcd081d930754b79d43c6bfc66b756'
+      DIFF_SHA: 'ad5760a7a321fe07f3432f0ce1fbcaab3aa1e3aaae64a29c6a8c40a7fcdafa84'
+      BUNDLE_PATH: Highway-X41-product-reviewed.bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Validate exact reviewed source and publish only new isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "de7894454e5c92306200ecda7a7dcda1efbca376"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$BUNDLE_PATH" | sha256sum -c
+          git bundle verify "$BUNDLE_PATH"
+          git bundle list-heads "$BUNDLE_PATH" | grep -Fx "$SOURCE $SOURCE_REF"
+          git fetch "$BUNDLE_PATH" "$SOURCE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-status -z "$BASE" "$SOURCE" > /tmp/direct-diff
+          printf '%s  /tmp/direct-diff\n' "$DIFF_SHA" | sha256sum -c
+          existing=$(git ls-remote --heads origin "$SOURCE_REF")
+          if [[ -z "$existing" ]]; then git push origin "$SOURCE:$SOURCE_REF"; else test "$existing" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"; fi
+          test "$(git ls-remote --heads origin "$SOURCE_REF")" = "$(printf '%s\t%s' "$SOURCE" "$SOURCE_REF")"
+          echo "Published isolated source $SOURCE"
+  actual-apple-product-graph:
+    needs: publish-exact-reviewed-source
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 374ff5795a0d04923d187716cd58708c8c1cbd8e
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Independently typecheck both original X35 and expanded source graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 374ff5795a0d04923d187716cd58708c8c1cbd8e
+          test "$(git rev-parse HEAD^{tree})" = 7fac9f19713a1a554e25f4080d1e397163d0e9b1
+          xcodebuild -version | tee "$RUNNER_TEMP/x41-product-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x41-product-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x41-product-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          q=native/ios/city-lab/app/x41-product-graph
+          python3 "$q/join-product-graph.py" --output "$RUNNER_TEMP/graph" --apple-sdk
+          python3 "$q/verify-negative.py" "$RUNNER_TEMP/graph"
+          python3 native/ios/city-lab/package/helios-product-assets-x41/package.py check
+          git diff --exit-code
