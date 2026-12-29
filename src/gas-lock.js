@@ -3,6 +3,7 @@
 // taps nor Safari's delayed compatibility click can latch the throttle.
 export function gasLock(button,enabled,toggle){
   let grip=null
+  const bound=new WeakSet()
   function reset(){
     if(!grip)return
     const owner=grip.button
@@ -11,6 +12,8 @@ export function gasLock(button,enabled,toggle){
     owner.style.removeProperty('--progress')
   }
   function bind(owner){
+    if(bound.has(owner))return
+    bound.add(owner)
     owner.addEventListener('pointerdown',e=>{
       if(grip||e.button!==0)return
       e.preventDefault()

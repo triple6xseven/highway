@@ -150,7 +150,7 @@ export function createHudCopies(hud,get){
   function update(entry){
     mirror(entry.source,entry.button)
     const inactive=entry.source.hidden||entry.source.disabled
-    if(inactive&&!entry.inactive)dispatch('hudcontrolremoved',entry)
+    if(inactive!==entry.inactive)dispatch(inactive?'hudcontrolremoved':'hudcontroladded',entry)
     entry.inactive=inactive
   }
   function sync(row,retire){
