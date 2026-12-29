@@ -1,0 +1,13 @@
+// Appended ONLY to a disposable, exact reviewed X31 Stage overlay for the
+// actual native host tests. Production Stage source is never edited.
+// Unlike a copied snapshot/session fixture, this uses its original private
+// physical owner/lease. It exports only a read-only typed pose binding.
+#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE
+extension CityPracticeStage {
+    func advancedPoseForX32Qualification()throws->CityAdvancedVehiclePoseBinding {
+        guard !acceptingFrame,phase == .running,recoveryResources != nil,run != nil,!session.paused
+        else{throw CityVehiclePoseError.unavailableOwner}
+        return try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+    }
+}
+#endif

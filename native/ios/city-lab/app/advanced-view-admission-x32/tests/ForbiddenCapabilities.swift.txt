@@ -1,0 +1,14 @@
+import Foundation
+@MainActor func forge(_ frame:CityAdvancedViewAdmission.Binding.Frame,
+                      _ source:CityAdvancedClearMaterialFrame)->CityAdvancedViewAdmission.Candidate {
+    .init(owner:UUID(),ticket:UUID(),frame:frame,source:source)
+}
+@MainActor func escape(_ admission:CityAdvancedViewAdmission,
+                       _ candidate:CityAdvancedViewAdmission.Candidate)throws->(@MainActor ()->Bool)? {
+    var after:(@MainActor ()->Bool)?
+    _=try admission.withAccepted(candidate){_,_,current in
+        after=current
+        return true
+    }
+    return after
+}
