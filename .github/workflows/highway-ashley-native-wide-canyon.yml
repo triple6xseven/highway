@@ -1,0 +1,63 @@
+name: Ashley native Canyon wider source coverage
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/wide-canyon/**'
+      - '.github/workflows/highway-ashley-native-wide-canyon.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Original Canyon route envelopes and conservative wide ribbon allocation
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/wide-canyon/verify-graph.py "$owner" | tee "$RUNNER_TEMP/wide-canyon.log"
+          grep -Fx 'ASHLEY_WIDE_CANYON_SOURCE_PASS views=14544 comparisons=3199680 oldOmittedViews=365 oldOmittedBoxes=1781 newOmitted=0 proofPlans=12' "$RUNNER_TEMP/wide-canyon.log"
+          grep -Fx 'ASHLEY_WIDE_CANYON_HOST_PASS assertions=156 plans=12 refusals=4 noUIKit=true' "$RUNNER_TEMP/wide-canyon.log"
+          grep -Fx 'ASHLEY_WIDE_CANYON_LEXICAL_PASS inputs=287 sha=033ec619e4e5512298a259de881951bc2e884fb785424a5c055f51300669fc6e appEntries=1 currentProductChanged=false runtime=false physicalDevice=false' "$RUNNER_TEMP/wide-canyon.log"
+  apple-sdk:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual native Canyon mesh, original rail and iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/wide-canyon/verify-graph.py "$owner" --apple | tee "$RUNNER_TEMP/wide-canyon.log"
+          grep -E '^ASHLEY_WIDE_CANYON_NATIVE_PASS views=14544 comparisons=3199680 stockOmittedViews=[1-9][0-9]* newOmitted=0 bodyPlacements=[1-9][0-9]* railViews=[1-9][0-9]* refusals=3 actualMesh=true GPU=false$' "$RUNNER_TEMP/wide-canyon.log"
+          grep -Fx 'ASHLEY_WIDE_CANYON_IPHONEOS_PASS inputs=287 sha=033ec619e4e5512298a259de881951bc2e884fb785424a5c055f51300669fc6e appEntries=1 currentProductChanged=false runtime=false physicalDevice=false' "$RUNNER_TEMP/wide-canyon.log"
