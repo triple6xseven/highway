@@ -1,0 +1,61 @@
+name: Ashley native settings actual consumers
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/product-settings/**'
+      - '.github/workflows/highway-ashley-native-product-settings.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exact settings store, actual menu gate and complete source graph
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/product-settings/verify-graph.py "$owner" | tee "$RUNNER_TEMP/settings.log"
+          grep -Fx 'ASHLEY_NATIVE_SETTINGS_OWNER_PASS assertions=1887 sizes=7 audioModes=2 foregroundCycles=128 preservedUnsupported=true realDisk=true noUIKit=true' "$RUNNER_TEMP/settings.log"
+          grep -Fx 'ASHLEY_NATIVE_SETTINGS_LEXICAL_PASS inputs=284 sha=5820e7a4cc9421af232836d786b794d97cbe399e968b60c40809f680b16367d2 appEntries=1 actualConsumerSource=true runtime=false physicalDevice=false' "$RUNNER_TEMP/settings.log"
+  apple-sdk:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual iPhoneOS SDK of same-app settings consumers
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/product-settings/verify-graph.py "$owner" --apple | tee "$RUNNER_TEMP/settings.log"
+          grep -Fx 'ASHLEY_NATIVE_SETTINGS_IPHONEOS_PASS inputs=284 sha=5820e7a4cc9421af232836d786b794d97cbe399e968b60c40809f680b16367d2 appEntries=1 actualConsumerSource=true runtime=false physicalDevice=false' "$RUNNER_TEMP/settings.log"
