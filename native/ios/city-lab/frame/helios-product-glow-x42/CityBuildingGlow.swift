@@ -77,7 +77,7 @@ final class CityBuildingGlowPack {
         return pointUnchecked(id)
     }
     fileprivate func pointUnchecked(_ id:Int)->CityBuildingGlowPoint{
-        sealed.withUnsafeBytes{raw in
+        sealed.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->CityBuildingGlowPoint in
             let o=Self.header+Self.stride*id
             func f(_ k:Int)->Float{Float(bitPattern:UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:o+4*k,as:UInt32.self)))}
             return .init(x:f(0),y:f(1),z:f(2),extent:f(3),tint:.init(raw[o+16],raw[o+17],raw[o+18]))
@@ -154,8 +154,11 @@ struct CityBuildingGlowUniforms {
               (1...8192).contains(resolution.x),(1...8192).contains(resolution.y),glProjection[5]>0 else{throw CityBuildingGlowError.view}
         self.eye=eye;self.reach=reach
         let m=view+glProjection
-        let matrices:[SIMD4<Float>]=stride(from:0,to:m.count,by:4).map{
-            SIMD4(Float(m[$0]),Float(m[$0+1]),Float(m[$0+2]),Float(m[$0+3]))
+        var matrices=[SIMD4<Float>]()
+        matrices.reserveCapacity(8)
+        for i in stride(from:0,to:m.count,by:4){
+            let x=Float(m[i]),y=Float(m[i+1]),z=Float(m[i+2]),w=Float(m[i+3])
+            matrices.append(SIMD4<Float>(x,y,z,w))
         }
         let eyeWords=SIMD4(Float(eye.x),Float(eye.y),Float(eye.z),0)
         let metrics=SIMD4(Float(reach),Float(resolution.x),Float(resolution.y),0)
