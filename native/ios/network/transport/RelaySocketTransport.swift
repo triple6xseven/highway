@@ -46,7 +46,11 @@ private final class RelayRedirectGuard:NSObject,URLSessionTaskDelegate {
         guard run==nil,let url=address.url,admission.begin(at:Self.now()) else{return false}
         let token=UUID(),cfg=URLSessionConfiguration.ephemeral
         cfg.urlCache=nil;cfg.httpCookieStorage=nil;cfg.urlCredentialStorage=nil
-        let s=URLSession(configuration:cfg,delegate:RelayRedirectGuard(),delegateQueue:nil),ws=s.webSocketTask(with:url)
+        // Dedicated Native Lab origin, never pretend to be Pages or
+        // Capacitor. Worker must explicitly qualify this separate origin.
+        var request=URLRequest(url:url)
+        request.setValue("highway-native://localhost",forHTTPHeaderField:"Origin")
+        let s=URLSession(configuration:cfg,delegate:RelayRedirectGuard(),delegateQueue:nil),ws=s.webSocketTask(with:request)
         ws.maximumMessageSize=RelayWire.maxFrameBytes
         session=s;socket=ws;run=token;readyDeadline=Self.now()+RelayWire.readyTimeoutMilliseconds
         ws.resume()

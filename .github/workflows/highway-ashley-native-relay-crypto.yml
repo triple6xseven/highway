@@ -1,0 +1,29 @@
+name: Ashley native encrypted relay
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/network/crypto/**'
+      - '.github/workflows/highway-ashley-native-relay-crypto.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: bash native/ios/network/crypto/verify.sh --host-crypto
+  apple:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: bash native/ios/network/crypto/verify.sh --apple
