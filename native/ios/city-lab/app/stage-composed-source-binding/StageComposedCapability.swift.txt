@@ -1,0 +1,151 @@
+
+// BEGIN PROPOSED X31 SAME-FILE Stage capability extension.
+// Deliberately .txt here: existing Stage and app target are untouched.
+// make-stage-overlay.py appends this to a verified temporary Stage copy.
+
+/// These constructors remain fileprivate in the Stage's source file, not
+/// the consumer. Neither a copied host snapshot nor an arbitrary caller's
+/// UUID/GL matrix can manufacture a production camera receipt.
+@MainActor final class CityStageComposedReadPermit {
+    let stageID,bindingID:UUID
+    let physicalOwner:ObjectIdentifier
+    let lease:CityTileLease
+    private let current:(CityStageComposedStamp)->Bool
+    fileprivate init(stageID:UUID,bindingID:UUID,physicalOwner:ObjectIdentifier,lease:CityTileLease,
+                     current:@escaping(CityStageComposedStamp)->Bool){
+        self.stageID=stageID;self.bindingID=bindingID;self.physicalOwner=physicalOwner;self.lease=lease;self.current=current
+    }
+    func accepts(_ value:CityStageComposedStamp)->Bool {current(value)}
+}
+struct CityStageComposedCameraReceipt<Look> {
+    let stamp:CityStageComposedStamp
+    let input:CityStageComposedInput
+    let look:Look
+    fileprivate init(stamp:CityStageComposedStamp,input:CityStageComposedInput,look:Look){
+        self.stamp=stamp;self.input=input;self.look=look
+    }
+}
+
+extension CityPracticeStage {
+    /// This is a private-resource factory on the SAME existing Stage. It
+    /// does not expose a raw session or a mutable physical lease capability.
+    func openComposedSourceBinding<Look>(resource:CityComposedVisualResources,terrainCache:CityTerrainVisualSelectionCache,
+                      acceptsLook:@escaping(Look)->Bool)throws->CityStageComposedSourceBinding<Look>? {
+        guard !acceptingFrame,phase == .running,let recovery=recoveryResources,
+              run != nil,!session.paused else{return nil}
+        let id=UUID(),owner=ObjectIdentifier(session),lease=session.lease
+        let permit=CityStageComposedReadPermit(stageID:stageID,bindingID:id,physicalOwner:owner,lease:lease,
+            current:{[weak self] value in
+                guard let self else{return false}
+                return self.composedBindingID==id && self.composedLatestID==value.receiptID &&
+                    self.stageID==value.stageID && id==value.bindingID && self.epoch==value.epoch &&
+                    self.phase == .running && self.run != nil && !self.session.paused &&
+                    ObjectIdentifier(self.session)==owner && owner==value.physicalOwner &&
+                    self.session.lease==lease && self.session.snapshot==value.snapshot
+            })
+        let catalogue=try CityStreetVisualCatalogue(archive:recovery.archive)
+        let candidate=try CityStageComposedSourceBinding(session:session,lease:lease,registry:recovery.registry,
+                resource:resource,catalogue:catalogue,terrainCache:terrainCache,authority:permit,acceptsLook:acceptsLook)
+        // No replacement until the new candidate is fully validated.
+        retireComposedBinding()
+        composedBindingID=id
+        composedInvalidate={candidate.invalidate()}
+        composedRetire={candidate.retire()}
+        return candidate
+    }
+    /// Stage-owned synchronous read guard. This is the intended composition
+    /// entry, not a way to present or to acquire mutable scene ownership.
+    /// No foreground callback can pause/restart/step the Stage in this
+    /// closure; any independent appearance or source invalidation also
+    /// revokes the returned value on the postcondition check.
+    func resolveComposedSource<Look>(binding:CityStageComposedSourceBinding<Look>,
+                receipt:CityStageComposedCameraReceipt<Look>)throws->CityStageComposedSourceBinding<Look>.Frame?{
+        guard !acceptingFrame,phase == .running,binding.bindingID==composedBindingID else{return nil}
+        acceptingFrame=true;defer{acceptingFrame=false}
+        return try binding.resolve(receipt)
+    }
+    func withAcceptedComposedSource<Look,T>(binding:CityStageComposedSourceBinding<Look>,
+            frame:CityStageComposedSourceBinding<Look>.Frame,
+            _ prepare:(CityStageComposedSourceBinding<Look>.Frame)throws->T)throws->T?{
+        guard !acceptingFrame,phase == .running,binding.bindingID==composedBindingID else{return nil}
+        acceptingFrame=true;defer{acceptingFrame=false}
+        guard binding.current(frame)else{return nil}
+        let result=try prepare(frame)
+        return binding.current(frame) ? result:nil
+    }
+    private func retireComposedBinding(){
+        composedLatestID=nil;composedBindingID=nil;composedInvalidate=nil
+        let retire=composedRetire;composedRetire=nil;retire?()
+    }
+    private func revokeComposedFrame(){
+        composedLatestID=nil;composedInvalidate?()
+    }
+    private func issueComposed<Look>(binding:CityStageComposedSourceBinding<Look>,input:CityStageComposedInput,
+                        viewID:UUID,materialID:UUID,look:Look)->CityStageComposedCameraReceipt<Look>?{
+        guard phase == .running,run != nil,!session.paused,recoveryResources != nil,
+              binding.bindingID==composedBindingID else{return nil}
+        // Even a malformed new current source observation must not resurrect
+        // the earlier valid frame. No external acceptance callback here.
+        composedLatestID=nil
+        let s=session.snapshot,p=s.pose.body,t=input.terrain
+        guard t.tick==s.ticks,t.x==p.x,t.z==p.z else{return nil}
+        let id=UUID()
+        let stamp=CityStageComposedStamp(stageID:stageID,bindingID:binding.bindingID,epoch:epoch,receiptID:id,
+            viewID:viewID,materialID:materialID,physicalOwner:ObjectIdentifier(session),snapshot:s)
+        composedLatestID=id
+        return .init(stamp:stamp,input:input,look:look)
+    }
+
+    #if HIGHWAY_CITY_CHASE_VIEW
+    /// Only actual already-minted Stage live Chase+material authority. The
+    /// current advanced Stage's existing withBoundChaseScene deliberately
+    /// refuses all such frames, so this is a future seam, not activation.
+    func composedLiveSource<Look>(binding:CityStageComposedSourceBinding<Look>,frame:CityStageLiveChaseFrame,
+                                  look:Look)throws->CityStageComposedCameraReceipt<Look>?{
+        guard recoveryResources != nil,phase == .running,binding.bindingID==composedBindingID else{return nil}
+        let result:CityStageComposedCameraReceipt<Look>??=try withBoundChaseScene(frame.chase,authority:.live(frame.material.source),
+                width:frame.width,height:frame.height){_,joined,_,_,_,uniform in
+            guard frame.chase.stageFrame.reducedMotion,frame.material.source.viewID==joined.id,
+                  frame.material.source.tick==self.session.snapshot.ticks,
+                  uniform.vectors[13].x==Float(292.0+172.0*0.08) else{return nil}
+            // Existing camera clip is Metal range. Build original GL clip
+            // from its exact Double projection and view, no new camera or pose
+            // sample. This scope stays stock Eco quiet reduced-motion only.
+            let view=joined.cameraFrame.view
+            let projection=view.projection.map{SIMD4($0.x,$0.y,2*$0.z-$0.w,$0.w)}
+            let clip=view.view.map{projection[0]*$0.x+projection[1]*$0.y+projection[2]*$0.z+projection[3]*$0.w}
+            let planes:[[Double]]=[(0,-1.0),(0,1.0),(1,1.0),(1,-1.0),(2,-1.0),(2,1.0)].map{axis,sign in
+                let raw=clip.map{$0.w+sign*$0[axis]},r=1/sqrt(raw[0]*raw[0]+raw[1]*raw[1]+raw[2]*raw[2])
+                return raw.map{$0*r}
+            }
+            let s=self.session.snapshot,p=s.pose.body,eye=view.eye
+            let terrain=CityTerrainVisualInput(x:p.x,z:p.z,eye:[eye.x,eye.y,eye.z],planes:planes,
+                reach:292.0+172.0*0.08,width:joined.width,height:joined.height,tick:s.ticks)
+            let input=CityStageComposedInput(terrain:terrain,glClipColumns:clip,material:uniform,eco:true,reduced:true,quiet:true)
+            return self.issueComposed(binding:binding,input:input,viewID:joined.id,materialID:frame.material.id,look:look)
+        }
+        return result ?? nil
+    }
+    #endif
+
+    #if HIGHWAY_CITY_STAGE_HOST_ONLY
+    // Independent controlled host path: there is no actual renderer in
+    // these tests, so supply a fresh standalone immutable source cache.
+    // The prospective live entry requires the renderer's real cache above.
+    func openComposedSourceBinding<Look>(resource:CityComposedVisualResources,
+                      acceptsLook:@escaping(Look)->Bool)throws->CityStageComposedSourceBinding<Look>?{
+        try openComposedSourceBinding(resource:resource,
+            terrainCache:CityTerrainVisualSelectionCache(resource.terrain.selection),acceptsLook:acceptsLook)
+    }
+    /// Test-only controlled camera/material witness, not actual Stage Chase.
+    /// No arbitrary source state or session can be supplied. The independent
+    /// host fixture must prove these exact source values; absent in shipping
+    /// compilation and unable to produce a real drawable or render command.
+    func controlledComposedSourceForHost<Look>(binding:CityStageComposedSourceBinding<Look>,run request:CityStageRun,
+        input:CityStageComposedInput,viewID:UUID,materialID:UUID,look:Look)->CityStageComposedCameraReceipt<Look>?{
+        guard live(request) else{return nil}
+        return issueComposed(binding:binding,input:input,viewID:viewID,materialID:materialID,look:look)
+    }
+    #endif
+}
+// END PROPOSED X31 SAME-FILE Stage capability extension.
