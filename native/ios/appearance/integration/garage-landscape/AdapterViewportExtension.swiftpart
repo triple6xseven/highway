@@ -1,0 +1,65 @@
+#if canImport(UIKit) && canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && HIGHWAY_CITY_CHASE_VIEW && HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW && !targetEnvironment(simulator)
+extension CityPracticeStageAdapter {
+    /// Called synchronously after the actual editor mounted and laid out,
+    /// before the initial dirty request runs on the next main-actor turn.
+    /// The one existing layer/depth is resized, not duplicated. No drive
+    /// control layout is certified using this partial render-only rect.
+    @discardableResult func configurePausedGarageViewport(panel:UIView)->Bool {
+        guard garageEditable(),let g=garageFlight,g.previewLayout==nil,
+              frames.pending==nil,g.pump.canReleaseScope,g.pump.confirmed==nil,
+              let root,let device=libraries?.device,let oldDepth=depth,let oldExtent=configuredExtent,
+              let next=NativeGaragePreviewAttachment.measure(root:root,panel:panel),
+              let generation=preview?.appearance.capture()?.generation else{return false}
+        let extent=CityPracticeDrawableExtent(width:next.extent.width,height:next.extent.height,scale:CGFloat(next.extent.scale))
+        let previous=surface.frame,mask=surface.autoresizingMask
+        // Explicit CGRect and source-density receipt from actual UIKit.
+        surface.autoresizingMask=[];surface.frame=next.preview
+        guard let texture=surface.configure(extent,device:device),
+              NativeGaragePreviewAttachment.matches(next,root:root,panel:panel,surface:surface,layer:surface.metalLayer,depth:texture) else{
+            // No actual submission was admitted; restore the prior layer
+            // and existing depth object without an extra allocation.
+            surface.frame=previous;surface.autoresizingMask=mask
+            surface.contentScaleFactor=oldExtent.scale;surface.metalLayer.contentsScale=oldExtent.scale
+            surface.metalLayer.drawableSize=CGSize(width:CGFloat(oldDepth.width),height:CGFloat(oldDepth.height))
+            return false
+        }
+        let selection=CityPausedGarageFramePump.Selection(generation:generation,yaw:g.yaw,width:extent.width,height:extent.height)
+        guard g.pump.request(selection) else{
+            surface.frame=previous;surface.autoresizingMask=mask
+            surface.contentScaleFactor=oldExtent.scale;surface.metalLayer.contentsScale=oldExtent.scale
+            surface.metalLayer.drawableSize=CGSize(width:CGFloat(oldDepth.width),height:CGFloat(oldDepth.height))
+            return false
+        }
+        // Existing full-screen depth can now be released. Old GPU commands
+        // were terminal before reconfiguration, and no new one exists yet.
+        g.previewLayout=next;g.panel=panel;g.extent=extent
+        depth=texture;configuredExtent=extent
+        scheduleGarage(g)
+        return true
+    }
+    private func measuredGarageOrDrivingExtent(in root:UIView)->CityPracticeDrawableExtent? {
+        guard let g=garageFlight,let admitted=g.previewLayout else{return surface.measuredExtent(in:root)}
+        guard let depth,let window=root.window,surface.superview===root,surface.window===window,
+              !surface.isHidden,surface.alpha>=0.01 else{return nil}
+        if let panel=g.panel,panel.superview===root {
+            guard NativeGaragePreviewAttachment.matches(admitted,root:root,panel:panel,surface:surface,layer:surface.metalLayer,depth:depth) else{return nil}
+        }else{
+            // Apply/Cancel detaches its panel synchronously. A rollback
+            // still renders into the same admitted preview, until its exact
+            // terminal+shown event; no recomputed/stale panel geometry.
+            guard g.host.editClosed,admitted.matches(root:root.bounds,safe:root.safeAreaLayoutGuide.layoutFrame,
+                panel:admitted.panel,surface:surface.convert(surface.bounds,to:root),
+                drawableWidth:depth.width,drawableHeight:depth.height,nativeScale:Double(window.screen.nativeScale)) else{return nil}
+        }
+        return g.extent
+    }
+    private func restoreFullDrivingViewport(_ g:GarageFlight) {
+        guard g.previewLayout != nil,let root else{return}
+        // Only after actual last preview terminal and shown receipt, never
+        // while a drawable/command owns the existing layer. Next drive
+        // layout preparation creates the single full-screen depth texture.
+        surface.frame=root.bounds;surface.autoresizingMask=[.flexibleWidth,.flexibleHeight]
+        layout=nil;depth=nil;configuredExtent=nil
+    }
+}
+#endif

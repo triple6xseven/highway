@@ -1,0 +1,56 @@
+name: Ashley landscape garage framing
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/garage-landscape/**'
+      - '.github/workflows/highway-ashley-garage-landscape.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Genuine owner camera and all original ZXC mesh vertices
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          combined="$RUNNER_TEMP/combined"
+          paused="$RUNNER_TEMP/paused"
+          adapter="$RUNNER_TEMP/adapter"
+          assets="$RUNNER_TEMP/assets"
+          python3 -B native/ios/appearance/integration/x39/prepare-combined.py "$owner" "$combined"
+          python3 -B native/ios/appearance/integration/paused-garage/overlay.py "$combined" "$paused"
+          python3 -B native/ios/appearance/integration/garage-frame-pump/overlay.py "$paused" "$adapter"
+          python3 - "$owner" "$assets" <<'PY'
+          import hashlib,sys,tarfile
+          from pathlib import Path
+          owner,assets=map(Path,sys.argv[1:])
+          archive=owner/'native/ios/city-lab/package/advanced-preview-x33/Highway-X33-PreviewAssets.tar.gz'
+          if hashlib.sha256(archive.read_bytes()).hexdigest()!='bcef73c573bd56b6b8b69de6bfb90e022d4546967cfebc59a376ade46ad40ac8':raise ValueError('asset archive drift')
+          assets.mkdir()
+          with tarfile.open(archive) as tar:tar.extractall(assets,filter='data')
+          PY
+          lane=native/ios/appearance/integration/garage-landscape
+          swiftc -parse-as-library -swift-version 5 -module-cache-path "$RUNNER_TEMP/layout-modules" \
+            "$paused/CitySourceEcoResolution.swift" "$lane/NativeGarageLandscapePreview.swift" \
+            "$lane/tests/LandscapePreviewChecks.swift" -o "$RUNNER_TEMP/layout"
+          "$RUNNER_TEMP/layout"
+          python3 -B "$lane/verify.py" "$owner" "$paused" "$assets"
+          python3 -B "$lane/verify-graph.py" "$owner" "$combined" "$adapter"

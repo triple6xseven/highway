@@ -15,6 +15,7 @@ on:
       - '!native/ios/appearance/integration/x39/**'
       - '!native/ios/appearance/integration/paused-garage/**'
       - '!native/ios/appearance/integration/garage-frame-pump/**'
+      - '!native/ios/appearance/integration/garage-landscape/**'
       - '!native/ios/appearance/integration/extensions/**'
       - '!native/ios/appearance/integration/ZxcNativeGarageHost.swift'
       - '!native/ios/appearance/tuning/NativeGarageTuningEditSession.swift'
