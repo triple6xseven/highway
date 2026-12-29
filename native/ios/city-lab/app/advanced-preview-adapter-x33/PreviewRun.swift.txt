@@ -1,0 +1,30 @@
+        // Initial upload is not a displayed frame. Prepare only the exact
+        // passive layer/extent while paused; actual installation needs a
+        // live Stage run on explicit Resume, but inputs remain disabled.
+        return true
+    }
+    @discardableResult func resume()->CityStageRun? {
+        guard !reporting,!closing,frames.run==nil,prepareDrawable(),
+              let layout,let lib=libraries,let preview else{return nil}
+        do {
+            let run=try stage.resume()
+            guard frames.start(run) else{_=stage.pause(run:run,reason:.focusLost);return nil}
+            previousTimestamp=nil;lastIssue=nil
+            if let owner=installedOwner {
+                guard try stage.advancedQualificationMetalReady(owner:owner)else{observeStageFailure();return nil}
+                uploadReady=true
+                guard input.start(run)else{observeStageFailure();return nil}
+            } else {
+                uploadReady=false
+                guard let installed=try stage.installAdvancedQualificationMetal(run:run,resources:preview.composed,obstacles:preview.obstacles,
+                    appearance:preview.appearance,queue:lib.queue,terrainLibrary:preview.terrain,trafficLibrary:preview.traffic,
+                    streetLibrary:preview.street,playerLibrary:preview.player,skyLibrary:preview.sky,skyGeometry:preview.skyGeometry,
+                    baseURL:baseURL,sidecarURL:sidecarURL,width:layout.extent.width,height:layout.extent.height,drawableLayer:surface.metalLayer,
+                    completion:{[weak self] terminal in Task { @MainActor in self?.receive(terminal) }}) else{observeStageFailure();return nil}
+                installedOwner=installed.identity
+                guard frames.submittedInitialization(installed.upload,run:run,ownerID:installed.identity)else{fail(.invalidReceipt);return nil}
+                emit(.submitted(installed.upload))
+            }
+            refreshControls();reportReadout();return run
+        }catch{observeStageFailure();return nil}
+    }

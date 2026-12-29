@@ -1,0 +1,42 @@
+        guard actualFocus,layoutCertified else{pause(reason:.focusLost);return}
+        guard let layout,let target=depth,let owner=installedOwner,configuredExtent==layout.extent else{fail(.layoutUnavailable);return}
+        if !uploadReady {
+            // No simulation time or touch input accumulates during initial
+            // actual GPU upload. First post-ready callback starts at dt=0.
+            guard frames.pending==nil else{return}
+            do {
+                guard try stage.advancedQualificationMetalReady(owner:owner)else{fail(.gpuFailed);return}
+                uploadReady=true
+                guard input.start(captured) else{observeStageFailure();return}
+                refreshControls();previousTimestamp=nil
+            }catch{fail(.gpuFailed);return}
+        }
+        guard inputEligible,input.currentLease==captured else{pause(reason:.focusLost);return}
+        let elapsed:Double
+        if !timestamp.isFinite || timestamp<0 {elapsed = .nan}
+        else{elapsed=previousTimestamp.map{timestamp-$0} ?? 0}
+        previousTimestamp=timestamp
+        guard let step=stage.advance(seconds:elapsed,run:captured,sampleInput:{try self.input.sample(run:captured)}) else{fail(.stageUnavailable);return}
+        refreshControls()
+        guard step.readout.phase == .running else{revokeRun();refreshControls();reportReadout();return}
+        let sourceStart=CACurrentMediaTime()
+        do {
+            guard let view=try stage.advancedQualificationFrame(run:captured,dt:elapsed,width:layout.extent.width,height:layout.extent.height),
+                  view.stamp.snapshot==step.readout.snapshot,view.camera.width==layout.extent.width,view.camera.height==layout.extent.height
+                  else{observeStageFailure();return}
+            // Advance exact visual source each display interval even while an
+            // older frame is still in flight; never replay an old candidate.
+            guard frames.pending==nil else{return}
+            guard let submission=try stage.submitAdvancedPreviewDrawable(view,layer:surface.metalLayer,depth:target,
+                completion:{[weak self] terminal in Task { @MainActor in self?.receive(terminal) }},
+                presented:{[weak self] shown in Task { @MainActor in self?.receive(shown) }})else{observeStageFailure();return}
+            let identity=submission.commandIdentity
+            guard identity.materialID==view.stamp.materialID,identity.viewID==view.stamp.viewID,
+                  frames.submitted(identity,run:captured,ownerID:owner,viewID:view.stamp.viewID,tick:view.stamp.snapshot.ticks)else{fail(.invalidReceipt);return}
+            let elapsedCPU=(CACurrentMediaTime()-sourceStart)*1000
+            lastIssue=nil;emit(.submitted(identity))
+            if elapsedCPU.isFinite,elapsedCPU>=0 {emit(.renderTiming(identity:identity,cpuMilliseconds:elapsedCPU))}
+        }catch CityStageError.gpuBusy{return}
+        catch CityStageError.drawableUnavailable{issue(.drawableUnavailable)}
+        catch{observeStageFailure()}
+    }

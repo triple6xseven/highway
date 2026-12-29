@@ -1,0 +1,12 @@
+#if HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW
+extension CityPracticeFrameEvents {
+    /// Initialization uses the one actual Stage command slot but is never a
+    /// presented driving frame. It must still be matched by drain.
+    mutating func submittedInitialization(_ identity:CityStageCommandIdentity,run captured:CityStageRun,ownerID:UUID)->Bool {
+        guard !closing,run==captured,pending==nil,!identity.presentationRequested,identity.ownerID==ownerID,
+              identity.viewID==nil,identity.materialID==nil,(stageID==nil || stageID==identity.stageID),
+              lastTerminal?.identity.id != identity.id else{return false}
+        stageID=identity.stageID;pending=identity;pendingRun=captured;return true
+    }
+}
+#endif
