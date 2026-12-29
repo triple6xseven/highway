@@ -1,0 +1,53 @@
+        // RED: exact prior 13-tile real Stage, not a pure admission helper.
+        let edge=try CityHeliosProductBindingX42.boundaryForHost(assets,physical:oldPhysical,streamDigest:stream,digest:digest)
+        let edgeInitial=edge.readout
+        let eh=try need(edge.handlers(),"old actual handler")
+        try require(edge.confirmAttachment(true),"old attachment")
+        edge.setFocused(true);edge.certifyLayout(true)
+        let er=try edge.resume(),before=edge.readout
+        var et=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:eh)
+        _=et.begin(1,control:.gas,point:point)
+        _=edge.advance(at:12,run:er)
+        let miss=try need(edge.advance(at:12+dt,run:er),"old boundary callback")
+        try require(miss.due==1 && miss.committed==0 && miss.discarded==1 && miss.readout.phase == .refused(.unavailableTile)  &&
+                    miss.readout.snapshot==before.snapshot && miss.readout.physicsTileIDs==before.physicsTileIDs  &&
+                    edge.activeRun==nil && eh.currentLease()==nil,"old unsupported boundary escaped or changed owner")
+        do{_=try edge.resume();throw Fail("old refused stage resumed")}catch CityHeliosProductBindingX42.Failure.ineligible{}
+        try edge.restart();try require(edge.readout==edgeInitial,"old named outer restart not preserved")
+        try edge.retire();try require(edge.resourcesRetired,"old actual drain")
+        // GREEN: real input, starting at named original 133 location.
+        // Steer only the first 170 ticks; keep gas pressure .4 thereafter.
+        // The independent original source tape enters owner131's 9m halo
+        // after 706 valid ticks, without any injected player pose.
+        let exit=try open(.heliosOuterWest),exitInitial=exit.readout
+        let exitH=try attach(exit),exitRun=try exit.resume(),exitID=exit.physicalOwnerForHost,src=next.traces[0]
+        var exitTouch=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:exitH),edgeCmp=ErrorCounts()
+        try require(exitTouch.begin(20,control:.left,point:point)&&exitTouch.begin(21,control:.gas,point:point),"boundary touch")
+        exitTouch.move(21,point:.init(x:100,y:64),over:.gas)
+        let first=try need(exit.advance(at:20,run:exitRun),"boundary first callback")
+        try require(first.due==0&&first.committed==0,"boundary initial clock")
+        try edgeCmp.compare(exit.readout.snapshot,src.initial,"edge/initial",tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        for(i,row) in src.rows.enumerated(){
+            if i==170{exitTouch.end(20,terminal:.ended,point:point)}
+            let step=try need(exit.advance(at:20+Double(i+1)*dt,run:exitRun),"live boundary callback")
+            try require(step.due==1 && step.committed==1 && step.discarded==0,"next-edge route refused at tick \(i+1) \(step.readout.phase)")
+            try require(exit.physicalOwnerForHost==exitID&&step.readout.physicsTileIDs==[132,133]  &&
+                        step.readout.physicsHeightBytes==2*CityTileGrid.tileBytes && !exit.presentationAvailable,"edge resident/owner")
+            try edgeCmp.compare(step.readout.snapshot,row.expected,"edge/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        }
+        let edgeBefore=exit.readout,p=edgeBefore.snapshot.pose.body
+        try require(p.x < -351 && p.x >= -360 && (try CityTileGrid.owner(p.x-9,p.z))==131,"actual source 131 footprint")
+        let denied=try need(exit.advance(at:20+707*dt,run:exitRun),"genuine outer callback")
+        try require(denied.due==1 && denied.committed==0 && denied.discarded==1 && denied.readout.phase == .refused(.unavailableTile)  &&
+                    denied.readout.snapshot==edgeBefore.snapshot && denied.readout.physicsTileIDs==edgeBefore.physicsTileIDs  &&
+                    exit.physicalOwnerForHost==exitID && exit.activeRun==nil && exitH.currentLease()==nil  &&
+                    !exit.inputStatus.accepting && exit.inputStatus.liveContacts==0 && !exit.inputStatus.gasLocked,"missing 131 granted motion/partial state or held input")
+        exitTouch.end(21,terminal:.cancelled,point:nil);exitTouch.finishPhysicalSequence(terminal:.cancelled)
+        try require(exit.advance(at:30,run:exitRun)==nil && exit.readout==denied.readout,"stale 131 callback")
+        do{_=try exit.recover(run:exitRun);throw Fail("refused route Recover escaped")}catch CityHeliosProductBindingX43.Failure.staleRun{}
+        do{_=try exit.resume();throw Fail("refused next edge resumed")}catch CityHeliosProductBindingX43.Failure.ineligible{}
+        try exit.restart();try require(exit.readout==exitInitial && exit.physicalOwnerForHost != exitID && exit.activeRun==nil,"fresh exact named outer Restart")
+        try exit.retire();try require(exit.resourcesRetired,"new boundary retirement")
+        try require(matches==1800,"source touch coverage")
+        print("X43_NEXT_EDGE_PASS 706 original ticks, atomic next-owner131 refusal at 707; old actual owner133 red unchanged; canceled/stale input revoked and fresh Restart")
+        print("X43_PHYSICAL_PASS touch-driven actual Stage \(matches)/1800 route ticks, edge \(edgeCmp.exact)/\(edgeCmp.comparisons) exact + traffic state \(edgeCmp.trafficStateWords); route \(cmp.exact)/\(cmp.comparisons) exact + traffic state \(cmp.trafficStateWords); product blocked, no visual activation")
