@@ -1,0 +1,64 @@
+# X34 prospective advanced source integration. No app, device or deployment.
+name: Highway X34 shared City renderer and Stage iPhoneOS SDK
+on:
+  push:
+    branches: [agent-x/ios-city-populated-sdk-x34-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-advanced-view-sdk-x34-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REVIEWED_SOURCE: '5606e3588e1d896735ee20f40beedd7325f85eb9'
+  REVIEWED_TREE: '161ffb43bdd5e41104e2fef60cbf1775e968a582'
+  NATIVE_TREE: 'ca00cfe4a5209434cd67ab1dc140e1758cb9c809'
+  ASHLEY_SOURCE: 'fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f'
+  ASHLEY_TREE: '6bd93c11701b2041c759f6105c1597246fc93d60'
+  WORKFLOW_PATH: .github/workflows/highway-native-city-populated-x34.yml
+jobs:
+  actual-advanced-source-iphoneos-typecheck:
+    if: github.repository == 'triple6xseven/highway' && github.ref == 'refs/heads/agent-x/ios-city-populated-sdk-x34-20261229'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            native/ios
+            src
+            .github/workflows
+      - name: Seal exact X34 source, foreign owner and actual Apple tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $REVIEWED_SOURCE"
+          test "$(git rev-parse "$REVIEWED_SOURCE^{tree}")" = "$REVIEWED_TREE"
+          test "$(git rev-parse HEAD:native/ios)" = "$NATIVE_TREE"
+          test "$(git diff --name-status "$REVIEWED_SOURCE" HEAD)" = "$(printf 'A\t%s' "$WORKFLOW_PATH")"
+          git fetch --no-tags --filter=blob:none origin "$ASHLEY_SOURCE"
+          test "$(git rev-parse "$ASHLEY_SOURCE:native/ios/appearance")" = "$ASHLEY_TREE"
+          test "$(uname -s)" = Darwin
+          xcodebuild -version | tee "$RUNNER_TEMP/x34-sdk.txt"
+          grep -Fx 'Xcode 26.6' "$RUNNER_TEMP/x34-sdk.txt"
+          grep -Fx 'Build version 17F113' "$RUNNER_TEMP/x34-sdk.txt"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.5
+          xcrun --sdk iphoneos swiftc --version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+      - name: Actual Apple SDK typecheck of isolated advanced source and caller-pass renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native/ios/city-lab/frame/stage-populated-metal-x34/stage-population-assets.py "$RUNNER_TEMP/CityPopulationAssetsV1"
+          python3 native/ios/city-lab/frame/stage-populated-metal-x34/verify-populated-sdk.py
+          git diff --exit-code
+          echo 'Disposable advanced source typecheck only; no production Stage, GPU, app, IPA, Pages or physical iPhone run.'
