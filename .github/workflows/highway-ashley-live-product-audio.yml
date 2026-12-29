@@ -29,7 +29,10 @@ jobs:
           python3 -B native/ios/solo/live-product-audio/build-graph.py "$RUNNER_TEMP/x35" --host-check
   apple-product:
     needs: host
-    runs-on: macos-15
+    # Same Apple Metal/SDK gates and arm64 iPhoneOS target, but use the
+    # currently proven Intel Paravirtual Metal runner. The macos-15 job
+    # for the identical City fix remained queued for more than two hours.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
