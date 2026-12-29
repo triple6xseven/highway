@@ -1,0 +1,400 @@
+{
+  "pin": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "originalSHA": "02a63e6044532aff10354becd779daa58e8839167f8cb2c1d10d4dfcea3aa2b7",
+  "advancedSHA": "af7612dda719c693a770356ccdeab0936738689ec667e81b410919e4592cca2e",
+  "sourceDigests": {
+    "src/city/view.js": "f87b183e9da0231bc4ea34cda854399ab36fd0e8905f6fd4c75c397691c80620",
+    "src/city/air.js": "40acf9c6a2b9cd34ff415e9428f16111c21d87f966b2014b853d906e2565b78e",
+    "src/cars.js": "2d6b60722de347e592a389118e8d3ae48a3707bdce4400ebba9350f3f48b1f33",
+    "src/zxc-glass.js": "a874534bd8404ae89a1ec9b25203bac2be05d4a2e4f5ab1efbf15ea7c36b5738",
+    "src/city/street-view.js": "83520a7d0fd9ba0e61ee3507266d12e73c8deea42182073b46f531842fd00cb1",
+    "src/city/nightlife.js": "6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e",
+    "src/city/glow-window.js": "812594058c23f9dd3d80b4bf539ed4ff25246b6a9e4819214bb59f37c3699b8c",
+    "src/world.js": "e2cca50d1fb4dd7957477d35c875d7796f53fef2cedcf4e0ab94dea7b5229ba2",
+    "src/lens.js": "cf2f5699ef65651abd224e373487305b1bf2b1dc4f871c43c0daa1e30f5c755d",
+    "src/graphics.js": "f55bc3b64aa15509a424ef563106fa4f5d62a10aaaa9dad6016864b61bb0f33e",
+    "src/city/traffic-view.js": "ba748ac01c63221bd87ed87ac3346e8db4af7cee529b8eaa4ea6815e92cb58dd",
+    "src/city/paving.js": "c3770d2665b8d207ad711841694759bce4375e0f164db9c2fd3c56b6e53ecba8"
+  },
+  "threeSource": {
+    "renderer": "d0cee0351c6dab0d57e6de2ca2560378c69605ce3a85e6fb0f3912639e3c4c11",
+    "lists": "3139dfcd01675333266c02d853a768913318f353e694de39545aa50747d2011a",
+    "programs": "d57e49f969ebd4555395a74dc054b6c6bc44330be744d6ac9e1831c21fae998c",
+    "state": "3f03085454dc7f6cb4a9d5120b2c8f4e895153f0b37c0e1d5e443030b65d64df"
+  },
+  "stock": {
+    "paint": 12766168,
+    "rim": 16777215,
+    "plate": "",
+    "kit": 0,
+    "closeCarDetail": true
+  },
+  "geometry": {
+    "legacy": {
+      "body": {
+        "vertices": 20628,
+        "indices": 46236,
+        "positionSHA256": "eb96fa8630d0899131b116bbf49363eab1f24f532a3f4648f946607f39755378",
+        "center": [
+          0,
+          0.7029999904334545,
+          -0.007500052452087402
+        ],
+        "radius": 2.5430514147729437
+      },
+      "optic": {
+        "vertices": 919,
+        "indices": 4416,
+        "positionSHA256": "903730b22f221a31a07f8ee8182110c05b2e738bd11e901535b7266c5a198eea",
+        "center": [
+          0,
+          0.9126139283180237,
+          0.019661664962768555
+        ],
+        "radius": 2.4088959782697184
+      },
+      "wheel": {
+        "vertices": 1118,
+        "indices": 2712,
+        "positionSHA256": "2a37bcb411db620c7a1b36b83024fb8b1b38b8a057e724dab3d275fd1ed9413f",
+        "center": [
+          0.01600000262260437,
+          0,
+          0
+        ],
+        "radius": 0.363593188905594
+      }
+    },
+    "mobileLive": {
+      "body": {
+        "vertices": 20628,
+        "indices": 46236,
+        "positionSHA256": "eb96fa8630d0899131b116bbf49363eab1f24f532a3f4648f946607f39755378",
+        "center": [
+          0,
+          0.7029999904334545,
+          -0.007500052452087402
+        ],
+        "radius": 2.5430514147729437
+      },
+      "optic": {
+        "vertices": 919,
+        "indices": 4416,
+        "positionSHA256": "903730b22f221a31a07f8ee8182110c05b2e738bd11e901535b7266c5a198eea",
+        "center": [
+          0,
+          0.9126139283180237,
+          0.019661664962768555
+        ],
+        "radius": 2.4088959782697184
+      },
+      "wheel": {
+        "vertices": 1114,
+        "indices": 2712,
+        "positionSHA256": "e93fe5294141ddfd5897f3c0577561f9d06b7a940619a35523168e7b72ffb3ae",
+        "center": [
+          0.01600000262260437,
+          0,
+          0
+        ],
+        "radius": 0.363593188905594
+      }
+    }
+  },
+  "glow": {
+    "vertices": 2497,
+    "positionSHA256": "58bbf9056b922a3e188138455eb7cbade7757d02a5d69770d723fa5e6bc4a1eb",
+    "center": [
+      -0.01300048828125,
+      30.118191719055176,
+      0.00048828125
+    ],
+    "radius": 1495.1732046869456
+  },
+  "materials": {
+    "player.body": {
+      "side": 2,
+      "renderOrder": -2,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": true,
+      "forceSinglePass": true,
+      "vertexSHA256": "8dc2251c2441fffe33fbce60c5acadc781e9781ea4683ecc896762b16bf6a933",
+      "fragmentSHA256": "71aa28623f545418fbcd5225339d2ac7813330a6e353dbea90b58c4bdb47b31a",
+      "defines": {
+        "SOLID_COAT": 1,
+        "PERIOD_COAT": 1
+      }
+    },
+    "player.wheels": {
+      "side": 2,
+      "renderOrder": -1,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": true,
+      "forceSinglePass": true,
+      "vertexSHA256": "8dc2251c2441fffe33fbce60c5acadc781e9781ea4683ecc896762b16bf6a933",
+      "fragmentSHA256": "71aa28623f545418fbcd5225339d2ac7813330a6e353dbea90b58c4bdb47b31a",
+      "defines": {
+        "SOLID_COAT": 1,
+        "PERIOD_COAT": 1
+      }
+    },
+    "player.optics": {
+      "side": 0,
+      "renderOrder": 0,
+      "transparent": true,
+      "depthTest": true,
+      "depthWrite": false,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 5,
+      "blendSrc": 201,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": true,
+      "forceSinglePass": true,
+      "vertexSHA256": "6c64167b8e904cc7d62f11e2dac888dfb1257ccba2ec3f2c244b78299c12b138",
+      "fragmentSHA256": "d87f6c0e982d17d5a122469fd13a634ff1086f6b3af5de83686e9b7e1ad47533",
+      "defines": {}
+    },
+    "sky": {
+      "side": 1,
+      "renderOrder": 90,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": false,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "bd0aa8ae6794eebb48c120fbc4ce0c5a7dfca22e95b0a75252d53d908211c83e",
+      "fragmentSHA256": "da6cf47ed14ddbcda9acd0cd3720e030ec118848fe4c016c5c72bfad93965b00",
+      "defines": {}
+    },
+    "street.glow": {
+      "side": 0,
+      "renderOrder": 0,
+      "transparent": true,
+      "depthTest": true,
+      "depthWrite": false,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 2,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "2d27a3c556fc92900d34dc420427c5cd52f0a98696c751d3997752fd8f05a163",
+      "fragmentSHA256": "cfe0770a44eace10149f3b4139f7a2a8d02b4921f4be2834c5534284bfd197ec",
+      "defines": {}
+    },
+    "street.opaque": {
+      "side": 2,
+      "renderOrder": 0,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "2eccf18dd93df086c892b5325c96a1cf8338b126e17b57d10154b04866b077bb",
+      "fragmentSHA256": "34f639426f775100e55212fb479c255af5b176ac06dc0291f6efd568885c7ffc",
+      "defines": {}
+    },
+    "traffic.moving": {
+      "side": 2,
+      "renderOrder": 0,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "db8ccf1f7cea9c95b8ced3602dac91da9dd936aef747b551d39bb6375415081a",
+      "fragmentSHA256": "9dcf3a77bb49d171e5a6547b9954ae08a15544ffdfb1771232410fd6cb617485",
+      "defines": {}
+    },
+    "terrain.inner": {
+      "side": 0,
+      "renderOrder": 1,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "f92a0e2dc10879917a6a993d65027287fa06ea006d097dc68241ea4639b65cf5",
+      "fragmentSHA256": "122e6579da6b5916ec61925a127264346cc24ca43e945c4223b6e4d745b0201d",
+      "defines": {
+        "INSIDE_ROAD": 1
+      }
+    },
+    "terrain.outer": {
+      "side": 0,
+      "renderOrder": 2,
+      "transparent": false,
+      "depthTest": true,
+      "depthWrite": true,
+      "depthFunc": 3,
+      "colorWrite": true,
+      "blending": 1,
+      "blendSrc": 204,
+      "blendDst": 205,
+      "blendSrcAlpha": null,
+      "blendDstAlpha": null,
+      "blendEquation": 100,
+      "premultipliedAlpha": false,
+      "toneMapped": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "vertexSHA256": "f92a0e2dc10879917a6a993d65027287fa06ea006d097dc68241ea4639b65cf5",
+      "fragmentSHA256": "122e6579da6b5916ec61925a127264346cc24ca43e945c4223b6e4d745b0201d",
+      "defines": {}
+    }
+  },
+  "color": {
+    "sceneTargetType": 1009,
+    "sceneWorkingSpace": "srgb-linear",
+    "depthBuffer": true,
+    "finalLens": "sRGBTransferOETF(image)",
+    "fogNear": 1600,
+    "fogFar": 2000,
+    "opaqueBlend": "disabled",
+    "opticsFactors": [
+      "ONE",
+      "ONE_MINUS_SRC_ALPHA",
+      "ONE",
+      "ONE_MINUS_SRC_ALPHA"
+    ],
+    "glowFactors": [
+      "SRC_ALPHA",
+      "ONE",
+      "ONE",
+      "ONE"
+    ]
+  },
+  "coverage": {
+    "actualRows": 3080,
+    "glowThenOptics": 1814,
+    "opticsThenGlow": 1266,
+    "ties": 0,
+    "minGap": 3.2979554724228812,
+    "glowWindowMin": 110,
+    "glowWindowMax": 126,
+    "dirtyGlow": 0,
+    "firstChangedRecompute": null
+  },
+  "base": "fa816bd5069f6e05a76e22c346bb45e296877b43",
+  "orderWitness": {
+    "bytes": 2369941,
+    "sha256": "0b4873512a5bc9baea2b4ad70a3ee2b1d391c89b4ff122e352b511d566baacc1"
+  },
+  "glowCacheWitness": {
+    "bytes": 745,
+    "sha256": "4b16edd14f580f43a1c6fe903f11a9fb7088be89c54cb62f244b70731a378747",
+    "receipt": {
+      "pin": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+      "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+      "source": "local-lamp6033 original raw replay",
+      "sourceSHA256": "879a6eadbd24e36e6e83026a15ed5e069abebe9c31fd9e6659c3827a8617aada",
+      "heldDiagnosticCamera": "recover-orbital-stopped initial actual source camera; no lamp camera/scene claim",
+      "ticks": 120,
+      "damagedRows": 97,
+      "damaged": {
+        "tick": 24,
+        "time": 0.19999999999999998,
+        "site": 6033,
+        "index": 2005,
+        "initialY": 10.871844291687012,
+        "actualY": -4000,
+        "warmZ": 128.19965194538662,
+        "recomputedZ": 379.3245369882627,
+        "warm": {
+          "center": [
+            -0.01300048828125,
+            30.118191719055176,
+            0.00048828125
+          ],
+          "radius": 1495.1732046869456
+        },
+        "recomputed": {
+          "center": [
+            -0.01300048828125,
+            -1968.770751953125,
+            0.00048828125
+          ],
+          "radius": 2475.860136378719
+        }
+      }
+    }
+  },
+  "qualification": "original CPU source draw-list and material contract only; no WebGL framebuffer or native pixels"
+}
