@@ -1,7 +1,7 @@
 name: Highway bundled iOS diagnostics candidate
 on:
   push:
-    branches: [dot/ios-wrapper-diagnostics-20261228]
+    branches: [agent-x/direct-ios-wrapper-refresh-15de3f197458]
 permissions:
   contents: read
 jobs:
@@ -9,11 +9,11 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 45
     env:
-      GAME_REVISION: 9c9b6057e748332cb172de3b7a96a4158debb9c6
-      GAME_TREE: 815ef06854eda7bf56ba400b804e19a02ec5a24c
+      GAME_REVISION: 15de3f197458577e654bf5d1dd4d99cb92c61ee2
+      GAME_TREE: 2b3d158e8c2e2a16834acb555ddf43ef6c7def82
       CAPACITOR_SPM_REVISION: 569aa206ea1f05715ee02dadd70301c969b3fe38
       CAPACITOR_SPM_MANIFEST_SHA256: 506e7a75cf00d2700f509845a09de7c1b0e0ffc02e8b4315a8be9e1a5692cab5
-      IPA_NAME: Highway-Afterglow-WKWebView-9c9b605-diagnostics-${{ github.sha }}-unsigned.ipa
+      IPA_NAME: Highway-Afterglow-WKWebView-15de3f1-diagnostics-${{ github.sha }}-unsigned.ipa
     steps:
       - uses: actions/checkout@v6
         with:
@@ -105,7 +105,7 @@ jobs:
           cat "$RUNNER_TEMP/delivery/SHA256SUMS"
       - uses: actions/upload-artifact@v4
         with:
-          name: Highway-Afterglow-WKWebView-9c9b605-diagnostics-${{ github.sha }}-unsigned
+          name: Highway-Afterglow-WKWebView-15de3f1-diagnostics-${{ github.sha }}-unsigned
           path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 7
