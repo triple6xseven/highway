@@ -6,7 +6,7 @@ r187. New tiles 133,134,135,136,151,154,190. Keep the existing west/legacy
 licenses, resources, vehicle layouts and bundle identities. No new cars,
 spawns, physics authority, app flags or runtime reads.
 
-From this directory run `./verify.sh /path/to/three`; it reads the two sealed resources already in the repository. Optional trailing arguments select equivalent X34 parked and X25 west resource files.
+From this directory run `bash verify.sh /path/to/three`; it reads the two sealed resources already in the repository. Optional trailing arguments select equivalent X34 parked and X25 west resource files.
 Both resources enforce their existing native SHA seals; `capture.mjs OUT THREE_DIR`
 regenerates the compacted report and full host fixture entirely from Git.
 Do not install the fixture or per-frame checks into the iPhone app.
@@ -51,7 +51,7 @@ Do not install the fixture or per-frame checks into the iPhone app.
 
 ## Optional X36 post-wheel response replay
 
-`./verify-response.sh THREE_DIR X36_WORLD_DIR [TRAFFIC_ONLY_ELEVATION_BIN]`
+`bash verify-response.sh THREE_DIR X36_WORLD_DIR [TRAFFIC_ONLY_ELEVATION_BIN]`
 uses the separate X36 archive-loader / 13-tile data proof and, optionally,
 the separate traffic-only terrain decoder beside its authenticated binary.
 All generated sources and executables stay temporary. Without NPC terrain:

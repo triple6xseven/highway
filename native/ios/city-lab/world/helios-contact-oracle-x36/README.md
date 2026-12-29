@@ -9,7 +9,7 @@ From the repository root, with Node 24 and Swift on PATH:
 ```sh
 world=native/ios/city-lab/world
 node "$world/helios-contact-oracle-x36/export-oracle.mjs" /tmp/x36-original-contacts.json
-"$world/helios-contact-oracle-x36/verify.sh" /path/to/generated/CityTileArchive.swift "$world/helios-expansion-data-x36/terrain-helios-13.json"
+bash "$world/helios-contact-oracle-x36/verify.sh" /path/to/generated/CityTileArchive.swift "$world/helios-expansion-data-x36/terrain-helios-13.json"
 ```
 
 The generated Swift input is the integrator's X36 overlay containing the explicit archive scope `.qualifiedHeliosX36`, not the original six-tile loader. The verification script generates a fresh oracle; no 8.4 MB JSON or compiled binary is shipped. The locked oracle is 8,399,997 bytes, SHA-256 `67a2f84555a3fade0b661cae6075bfee686a0773c8237d6499452f1fb5bf7e79`. The tested candidate archive SHA-256 is `deb576054d5169a6f94f14c9ceabe10b6a41458347eb647f69ec29713f450529`, generated Swift SHA-256 `cb0213a769d8c78d455dbb9665e0afd383aaf8b7e3f4ba26dd906f55b0a011e`.
