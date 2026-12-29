@@ -1,0 +1,33 @@
+name: Ashley native Last Light original echo AI
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/last-light/**'
+      - '.github/workflows/highway-ashley-native-last-light.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: bash native/ios/solo/last-light/verify.sh
+  apple-sdk:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: bash native/ios/solo/last-light/verify.sh --apple
