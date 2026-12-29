@@ -48,3 +48,27 @@ appearance generation. No hidden Resume/reconstructed dt or fake display
 time. Retain the old stock fallback without silently dropping saved parts,
 preserve all X44 source/physical constraints, and verify actual UI/Metal
 before changing the release.
+
+## Combined with the actual X44 typed material graph
+
+The later material graph from the same exact joined 165 source has two
+existing Stage/binder replacements and one new owner, source receipt
+`20f7fb58fb64f550394abd0608f7a2949216834920c3d29c2149a78f44460676`.
+Its replacement set is **disjoint** from all nine actual Ashley seams.
+The combined producer preserves the material Stage, binder, palette and
+every unchanged source byte; independently merges only exact appearance
+deltas from the same joined base. No last-writer overwrite, no duplicate
+Stage, no garage capability forged from a typed material receipt.
+
+```sh
+python3 join-with-material.py --prior /absolute/x44-joined --appearance /absolute/x44-appearance \
+  --material /absolute/x44-joined-material --output /absolute/fresh/combined
+python3 verify-combined-negative.py /absolute/fresh/combined
+python3 join-with-material.py --verify-existing --output /absolute/transferred/combined --apple-sdk
+```
+
+Actual Linux parse: **192** candidate/152 released, unchanged flags and one
+existing app entry, receipt
+`6ac9be53388984e113130708e1f1633350245c92c011eba43b79ec4feef9ef55`.
+Five combined source-identity or inventory negatives pass. A source
+receipt is still not actual Metal, garage install, presentation or IPA.
