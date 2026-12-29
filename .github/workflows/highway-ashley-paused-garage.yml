@@ -34,6 +34,7 @@ jobs:
           python3 -B native/ios/solo/live-product-audio/verify-probe-helpers.py "$owner"
           PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" | tee "$RUNNER_TEMP/paused-host.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=[a-f0-9]{64}$' "$RUNNER_TEMP/paused-host.log"
+          grep -Fx 'ASHLEY_PAUSED_PARKED_RUNTIME_SOURCE_PASS live=true paused=true frozen=true scopeRevoked=true retired=true refusals=6' "$RUNNER_TEMP/paused-host.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_SOURCE_PASS .*noGPU=true runtime=false$' "$RUNNER_TEMP/paused-host.log"
   apple-gpu:
     needs: source-host
@@ -62,6 +63,6 @@ jobs:
             57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
           PYTHONDONTWRITEBYTECODE=1 python3 -B native/ios/appearance/integration/paused-garage/verify.py "$owner" --apple | tee "$RUNNER_TEMP/paused-metal.log"
-          grep -Fx 'ASHLEY_PAUSED_GARAGE_IPHONEOS_SDK_PASS inputs=222 changedOwners=4' "$RUNNER_TEMP/paused-metal.log"
+          grep -Fx 'ASHLEY_PAUSED_GARAGE_IPHONEOS_SDK_PASS inputs=222 changedOwners=6' "$RUNNER_TEMP/paused-metal.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=[a-f0-9]{64}$' "$RUNNER_TEMP/paused-metal.log"
           grep -E '^ASHLEY_PAUSED_GARAGE_ACTUAL_METAL_PASS .*exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/paused-metal.log"

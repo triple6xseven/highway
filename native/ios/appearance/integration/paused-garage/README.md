@@ -59,3 +59,34 @@ render-only safe-area layout while panel covers part of view, actual
 durable Apply/reopen and visual UI placement. Until these are proven,
 no new Garage button and no claim of installed preview. Keep existing
 unified Native Lab, direct iOS wrapper and main unchanged.
+
+## 29 Dec real Apple GPU failure and scoped repair
+
+Run 52530010036 completed the exact 222-source Apple SDK and 82-resource
+checks, then stopped at `CityParkedTrafficError.retired`. The real
+population Metal owner uses a distinct parked-traffic authority. Unlike
+moving traffic, it still rejected every paused session, even the existing
+Stage's explicit frozen Garage scope. This is a runtime defect, not a
+driver timeout or missing resource. The earlier CPU path did not exercise
+the parked owner.
+
+The new **parked-overlay.py** is an additional exact three-owner patch on
+the disposable 192-source paused graph (six changed owners overall).
+The Stage lends only its current exact Garage scope UUID, with weak
+ownership. The parked source checks its original lease, exact physical
+history and scope, and stamps the scope in its frame so no pre-pause or
+previous scope receipt is reusable. Ordinary pause and owner retirement
+still fail; no update to parked timers, moving traffic, physics, or GPU
+resource custody. Population Metal uses the same candidate and passes the
+scope provider at construction; no alternate renderer.
+
+The host regression uses the genuine packaged parked mesh and the actual
+private Stage session: live, ordinary pause refused, explicit Garage
+frozen selection identical, ungranted parked authority refused, scope
+close and reopen, return to drive and retire. The original Apple offscreen
+regression still demands changed kit/paint pixels and exact rollback;
+initial and paused stock frames now have distinct terminal markers. No
+GPU check has been bypassed. The old sealed 283-source engineering
+Build 39 **must not be built using the old qualification**. A new complete
+product graph and exact qualification receipts are required before any IPA
+containing this repair is offered.

@@ -63,6 +63,7 @@ private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Fai
         }
         let initial=try nonnil(stage.advancedQualificationFrame(run:run,dt:0,width:w,height:h),"live initial frame")
         _=try render(initial)
+        print("ASHLEY_PAUSED_GARAGE_INITIAL_GPU_PASS tick=\(initial.stamp.snapshot.ticks)")
         try require(stage.pause(run:run),"explicit actual pause")
         let frozen=stage.readout,scope=try nonnil(stage.openPausedGarage(owner:installed.identity),"paused actual GPU scope")
         let stock=try nonnil(r.appearance.capture(),"effective stock")
@@ -70,6 +71,7 @@ private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Fai
             try nonnil(stage.pausedGarageFrame(scope,generation:generation,yaw:yaw,width:w,height:h),"actual frozen frame")
         }
         let a=try frame(stock.generation,1.2),before=try render(a)
+        print("ASHLEY_PAUSED_GARAGE_STOCK_GPU_PASS tick=\(a.stamp.snapshot.ticks)")
         let kit=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:NativeBodyKitCode.stock.signatureKit())
         let paint=try NativeVehicleFinish.stock(vehicleID:31).custom(0xA14AFF)
         func equip(_ d:NativeBodyAppearanceDescriptor,_ finish:NativeVehicleFinish)throws->ZxcAppearanceSelectionOwner.Snapshot{

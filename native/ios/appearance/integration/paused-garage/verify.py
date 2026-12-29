@@ -37,9 +37,10 @@ def check_package(x,assets,work):
  p=x/'native/ios/city-lab/app/native-mode-product-x34/build-unified-product.py'
  pinned(p,'6cf3611cbad9696d354eea3caade889627b01a7ff45f94902cda8257f424e0a5')
  product=load('package_preflight',p);target=work/'package-preflight';target.mkdir()
- _,_,rows=product.stage(target,assets)
+ packed,_,rows=product.stage(target,assets)
  exact_package(rows)
-def host(x,graph,assets,work):
+ return packed
+def host(x,graph,assets,work,packed):
  names=json.loads((HERE/'host-sources.json').read_text())
  if len(names)!=len(set(names)) or not all((graph/n).is_file() and Path(n).name==n for n in names):raise ValueError("host source list")
  extra=x/'native/ios/city-lab/frame/helios-product-visual-admission-x41/CityHeliosProductVisualAdmission.swift'
@@ -56,7 +57,7 @@ def host(x,graph,assets,work):
  swift=os.environ.get('SWIFTC','swiftc')
  args=['-use-ld=lld'] if sys.platform.startswith('linux') else []
  run(swift,'-Onone','-whole-module-optimization','-parse-as-library','-swift-version','5',*args,'-module-cache-path',work/'modules',*defs(FLAGS),*[graph/n for n in names],extra,cfg,fixture,HERE/'PausedSourceChecks.swift','-o',work/'host')
- run(work/'host',assets)
+ run(work/'host',assets,packed)
 def apple(x,combined,graph,assets,work):
  m=json.loads((combined/'CombinedGraph.v1.json').read_text())
  flags=m['default_flags'];diag=m['diagnostic_flags']
@@ -73,7 +74,7 @@ def apple(x,combined,graph,assets,work):
  sdk=subprocess.check_output(['xcrun','--sdk','iphoneos','--show-sdk-path'],text=True).strip()
  for f in [flags,diag]:
   run('xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',sdk,'-swift-version','5','-parse-as-library','-typecheck','-module-cache-path',work/'ios-cache',*defs(f),*files.values())
- print('ASHLEY_PAUSED_GARAGE_IPHONEOS_SDK_PASS inputs=222 changedOwners=4')
+ print('ASHLEY_PAUSED_GARAGE_IPHONEOS_SDK_PASS inputs=222 changedOwners=6')
  # Existing authenticated single bundle assets and shader generators.
  lab=x/'native/ios/city-lab';frame=lab/'frame';ios=lab.parent
  product=load('unified_build',lab/'app/native-mode-product-x34/build-unified-product.py')
@@ -125,13 +126,14 @@ def main():
   work=Path(name)
   if a.resources_only:
    check_package(x,prepare_assets(x,work),work);return
-  combined=work/'combined';graph=work/'overlay'
+  combined=work/'combined';base=work/'overlay';graph=work/'parked-overlay'
   run(sys.executable,HERE.parent/'x39/prepare-combined.py',x,combined)
-  run(sys.executable,HERE/'overlay.py',combined,graph)
+  run(sys.executable,HERE/'overlay.py',combined,base)
+  run(sys.executable,HERE/'parked-overlay.py',base,graph)
   if a.graph_only:return
   assets=prepare_assets(x,work)
   if a.apple:apple(x,combined,graph,assets,work)
   else:
-   check_package(x,assets,work)
-   host(x,graph,assets,work)
+   packed=check_package(x,assets,work)
+   host(x,graph,assets,work,packed)
 if __name__=='__main__':main()

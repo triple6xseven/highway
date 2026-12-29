@@ -39,11 +39,34 @@ private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Fai
             _=try nonnil(stage.advancedQualificationFrame(run:run,dt:TickClock.stepSeconds,width:896,height:414),"live frame")
             _=try nonnil(baseline.advancedQualificationFrame(run:controlRun,dt:TickClock.stepSeconds,width:896,height:414),"baseline live frame")
         }
+        let packed=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
+        let registry=try CityTrafficRegistry(data:advanced.trafficRegistry)
+        let archive=try CityParkedTrafficArchive(data:Data(contentsOf:packed.appendingPathComponent("CityPopulationAssetsV1/ParkedTraffic.native.bin")),registry:registry)
+        let parked=try stage.parkedOwnerForHost(registry:registry,archive:archive,allowGarage:true)
+        let denied=try stage.parkedOwnerForHost(registry:registry,archive:archive,allowGarage:false)
+        let query=CityTrafficVisualQuery(reach:300,eco:true,quiet:true,planes:[
+             .init(x:1,y:0,z:0,c:10000),.init(x:-1,y:0,z:0,c:10000),
+             .init(x:0,y:1,z:0,c:10000),.init(x:0,y:-1,z:0,c:10000),
+             .init(x:0,y:0,z:1,c:10000),.init(x:0,y:0,z:-1,c:10000)])
+        var parkedRun=try parked.begin()
+        let deniedRun=try denied.begin(),liveParked=try parked.capture(query,run:parkedRun)
+        try require(liveParked.stamp.garageScope==nil && parked.matchesCurrent(liveParked,run:parkedRun,query:query)
+            && !liveParked.selection.batches.flatMap{$0.ids}.isEmpty,"real live parked source")
         try require(stage.pause(run:run) && baseline.pause(run:controlRun) && other.pause(run:otherRun),"explicit pause")
+        do{_ = try parked.capture(query,run:parkedRun);throw Failure("ordinary pause admitted parked traffic")}catch CityParkedTrafficError.retired{}
+
         let frozen=stage.readout,sourceClock=stage.x33SourceClockForHost
         try require(frozen==baseline.readout,"identical frozen physical states")
         let scope=try nonnil(stage.openPausedGarageForHost(),"fresh paused scope")
         let foreign=try nonnil(other.openPausedGarageForHost(),"foreign scope")
+        parked.invalidate();parkedRun=try parked.begin()
+        let pausedParked=try parked.capture(query,run:parkedRun)
+        try require(pausedParked.stamp.garageScope != nil && parked.matchesCurrent(pausedParked,run:parkedRun,query:query)
+            && pausedParked.stamp.tick==frozen.snapshot.ticks && pausedParked.stamp.clock==frozen.snapshot.pose.time
+            && pausedParked.selection.batches==liveParked.selection.batches
+            && pausedParked.selection.hiddenIDs==liveParked.selection.hiddenIDs,"same frozen parked mesh and ledger")
+        do{_ = try denied.capture(query,run:deniedRun);throw Failure("owner without scoped grant admitted")}catch CityParkedTrafficError.retired{}
+
         try require(stage.openPausedGarageForHost()==nil,"exclusive preview")
         do{_ = try stage.resume();throw Failure("preview admitted drive")}catch CityStageError.invalidTransition{}
         do{try stage.restart();throw Failure("preview admitted restart")}catch CityStageError.invalidTransition{}
@@ -81,6 +104,16 @@ private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Fai
         let restored=try nonnil(stage.pausedGarageFrame(scope,generation:rollback.generation,yaw:1.2,width:896,height:414),"rollback same view")
         try require(restored.look.prepared.descriptor==stock && restored.look.finish==initial.look.finish && restored.camera.view.eye==colored.camera.view.eye,"rollback exact body, orbit retained")
         try require(stage.closePausedGarage(scope) && !stage.closePausedGarage(scope),"one-shot close")
+        try require(!parked.matchesCurrent(pausedParked,run:parkedRun,query:query),"closed parked receipt refused")
+        do{_ = try parked.capture(query,run:parkedRun);throw Failure("closed parked scope admitted")}catch CityParkedTrafficError.retired{}
+        let reopened=try nonnil(stage.openPausedGarageForHost(),"second actual garage scope")
+        parked.invalidate();parkedRun=try parked.begin()
+        let secondParked=try parked.capture(query,run:parkedRun)
+        try require(secondParked.stamp.garageScope != pausedParked.stamp.garageScope
+            && !parked.matchesCurrent(pausedParked,run:parkedRun,query:query)
+            && parked.matchesCurrent(secondParked,run:parkedRun,query:query),"fresh scope only")
+        try require(stage.closePausedGarage(reopened),"second scope closes")
+
         try require(try stage.withAdvancedQualificationForHost(restored){_,_ in true}==nil,"closed candidate refused")
         run=try stage.resume();controlRun=try baseline.resume()
         try require(try stage.pausedGarageFrame(scope,generation:rollback.generation,yaw:1.2,width:896,height:414)==nil,"retired paused scope cannot resume")
@@ -90,7 +123,15 @@ private func nonnil<T>(_ x:T?,_ what:String)throws->T{guard let x else{throw Fai
         _=try nonnil(stage.advance(seconds:TickClock.stepSeconds,run:run),"actual next drive")
         _=try nonnil(baseline.advance(seconds:TickClock.stepSeconds,run:controlRun),"control next drive")
         try require(stage.readout==baseline.readout,"physics exact after preview")
+        parked.invalidate();parkedRun=try parked.begin()
+        let resumedParked=try parked.capture(query,run:parkedRun)
+        try require(resumedParked.stamp.garageScope==nil && parked.matchesCurrent(resumedParked,run:parkedRun,query:query),"real driving parked source restores")
+        parked.retire()
+        do{_ = try parked.begin();throw Failure("retired owner started")}catch CityParkedTrafficError.retired{}
+        denied.retire()
         try stage.retire();try baseline.retire();try other.retire()
+        print("ASHLEY_PAUSED_PARKED_RUNTIME_SOURCE_PASS live=true paused=true frozen=true scopeRevoked=true retired=true refusals=6")
+
         print("ASHLEY_PAUSED_GARAGE_SOURCE_PASS actualStage=true posesEqual=true sourceClockEqual=true currentFrameOneShot=true ownerRefusals=12 noGPU=true runtime=false")
     }
 }
