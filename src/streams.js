@@ -613,11 +613,12 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  let swipe,swipeWide,swipeType,suppressClick=false
+  let swipe,swipeWide,swipeType,swipeOwner,suppressClick=false
   const hintSwipe=dir=>{
+    if(!swipeOwner)return
     if(dir){
-      if(gesture.dataset.swipe!==dir)gesture.dataset.swipe=dir
-    }else if(gesture.dataset.swipe)delete gesture.dataset.swipe
+      if(swipeOwner.dataset.swipe!==dir)swipeOwner.dataset.swipe=dir
+    }else if(swipeOwner.dataset.swipe)delete swipeOwner.dataset.swipe
   }
   // A station change belongs to one uninterrupted use of the driving HUD.
   // Pause + resume can finish before the browser delivers this finger's up.
@@ -627,7 +628,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     swipe.cancel(id)
     suppressClick=true
     hintSwipe(null)
-    if(gesture.hasPointerCapture(id))gesture.releasePointerCapture(id)
+    if(swipeOwner?.hasPointerCapture(id))swipeOwner.releasePointerCapture(id)
+    swipeOwner=null
   }
   // A new native primary touch proves the prior touch group ended even
   // if the HUD missed pointerup/cancel/lostpointercapture. Cancel only a
@@ -642,45 +644,59 @@ export function installStreams({saved,radio,save,sync,notify}){
   const wide=()=>window.innerWidth>window.innerHeight
   const checkAspect=()=>{if(swipe?.contact&&wide()!==swipeWide)interruptSwipe()}
   window.addEventListener('resize',checkAspect)
-  const canTune=()=>phase==='drive'&&!gesture.hidden&&!unloaded&&!blurred&&!document.hidden
-  gesture.onpointerdown=e=>{
-    if(!canTune()||e.button!==0||swipe?.contact)return
-    swipeWide=wide()
-    swipeType=e.pointerType
-    swipe=new RadioSwipe(gesture.clientWidth)
-    swipe.begin(e.pointerId,e.clientX,e.clientY)
-    suppressClick=false
-    try{gesture.setPointerCapture(e.pointerId)}catch{}
-  }
-  gesture.onpointermove=e=>{
-    if(swipe?.contact?.id===e.pointerId)hintSwipe(swipe.move(e.pointerId,e.clientX,e.clientY))
-  }
-  gesture.onpointercancel=gesture.onlostpointercapture=e=>{
-    if(swipe?.cancel(e.pointerId)){
-      suppressClick=true
-      hintSwipe(null)
+  const canTune=button=>phase==='drive'&&!gesture.hidden&&!button.hidden&&!unloaded&&!blurred&&!document.hidden
+  function bindGesture(button){
+    button.onpointerdown=e=>{
+      if(!canTune(button)||e.button!==0||swipe?.contact)return
+      swipeWide=wide()
+      swipeType=e.pointerType
+      swipeOwner=button
+      swipe=new RadioSwipe(button.clientWidth)
+      swipe.begin(e.pointerId,e.clientX,e.clientY)
+      suppressClick=false
+      try{button.setPointerCapture(e.pointerId)}catch{}
     }
-  }
-  gesture.onpointerup=e=>{
-    // A native release can precede the coalesced window resize event.
-    checkAspect()
-    const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
-    if(!action)return
-    hintSwipe(null)
-    // Some mobile contacts have no compatibility click. Handle a real
-    // touch tap here; any following pointer click is just a duplicate.
-    const touch=e.pointerType==='touch'||e.pointerType==='pen'
-    suppressClick=touch||action.type!=='tap'
-    if(action.type==='step')step(action.direction)
-    else if(action.type==='tap'&&touch&&gesture.contains(document.elementFromPoint(e.clientX,e.clientY))){
-      if(picker.hidden)popupClick.arm(e)
+    button.onpointermove=e=>{
+      if(swipeOwner===button&&swipe?.contact?.id===e.pointerId)hintSwipe(swipe.move(e.pointerId,e.clientX,e.clientY))
+    }
+    button.onpointercancel=button.onlostpointercapture=e=>{
+      if(swipeOwner===button&&swipe?.cancel(e.pointerId)){
+        suppressClick=true
+        hintSwipe(null)
+        swipeOwner=null
+      }
+    }
+    button.onpointerup=e=>{
+      // A native release can precede the coalesced window resize event.
+      checkAspect()
+      if(swipeOwner!==button)return
+      const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
+      if(!action)return
+      hintSwipe(null)
+      swipeOwner=null
+      // Some mobile contacts have no compatibility click. Handle a real
+      // touch tap here; any following pointer click is just a duplicate.
+      const touch=e.pointerType==='touch'||e.pointerType==='pen'
+      suppressClick=touch||action.type!=='tap'
+      if(action.type==='step')step(action.direction)
+      else if(action.type==='tap'&&touch&&button.contains(document.elementFromPoint(e.clientX,e.clientY))){
+        if(picker.hidden)popupClick.arm(e)
+        setPicker(picker.hidden)
+      }
+    }
+    button.onclick=e=>{
+      if(!canTune(button)||suppressClick&&e.detail)return
       setPicker(picker.hidden)
     }
   }
-  gesture.onclick=e=>{
-    if(!canTune()||suppressClick&&e.detail)return
-    setPicker(picker.hidden)
-  }
+  bindGesture(gesture)
+  const radioHUD=gesture.closest('#hud')
+  radioHUD.addEventListener('hudcontroladded',({detail})=>{if(detail.action==='radioGesture')bindGesture(detail.button)})
+  radioHUD.addEventListener('hudcontrolremoved',({detail})=>{if(swipeOwner===detail.button)interruptSwipe()})
+  window.addEventListener('pointerup',e=>{
+    if(swipe?.contact?.id===e.pointerId&&swipeOwner&&!swipeOwner.contains(e.target))interruptSwipe()
+  },true)
+  window.addEventListener('pointercancel',e=>{if(swipe?.contact?.id===e.pointerId)interruptSwipe()},true)
   if(remember)remember.onclick=()=>{
     preset.toggleMemory()
     save()
