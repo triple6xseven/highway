@@ -1,0 +1,57 @@
+name: Ashley Wide City original moving population and native source coverage
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/wide-city-population/**'
+      - '.github/workflows/highway-ashley-wide-city-population.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Replay original source and compare existing native selectors
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583 \
+            9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          out="$RUNNER_TEMP/paired"; mkdir -p "$out"
+          # Only Three is needed; authenticate the lock's full tarball before extraction.
+          export HIGHWAY_NODE_MODULES="$RUNNER_TEMP/deps/node_modules"
+          mkdir -p "$HIGHWAY_NODE_MODULES/three"
+          curl -fsSL --retry 2 https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$out/three.tgz"
+          python3 - "$out/three.tgz" <<'PY'
+          import sys,hashlib,base64
+          assert base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()=='Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=='
+          PY
+          tar -xzf "$out/three.tgz" --strip-components=1 -C "$HIGHWAY_NODE_MODULES/three"
+          node "$owner/native/ios/city-lab/app/helios-runtime-window-x38/generate-route.mjs" "$out/tape.json"
+          lane=native/ios/solo/wide-city-population
+          for profile in reference actual-off actual-wide70 actual-wide100; do
+            python3 -B "$lane/capture.py" "$owner" "$out/tape.json" "$out/$profile.json" "$profile"
+          done
+          node "$lane/parked-seed.mjs" "$owner" "$out/parked-seed.json"
+          python3 -B native/ios/appearance/integration/garage-orbit-continuity/prepare.py "$owner" "$RUNNER_TEMP/build39"
+          python3 -B "$lane/verify.py" "$owner" "$RUNNER_TEMP/build39" "$out" "$RUNNER_TEMP/PopulationHandoff.v1.json" | tee "$RUNNER_TEMP/witness.log"
+          grep -Fx 'ASHLEY_WIDE_POPULATION_SOURCE_PASS views=4808 paired=2404 stockFields=21636 stockTerrain=45553 oldOnlyRejected=1642 missingFacades=0 retainedStreetTrafficTrees=true GPU=false gameplay=false' "$RUNNER_TEMP/witness.log"
+          grep -E '^ASHLEY_WIDE_NATIVE_LANDMARK_PASS views=3606 clipWords=57696 maxMatrixResidual=[0-9.e+-]+ railRows=8792 relicRows=2405 refusals=4 gameplay=false GPU=false$' "$RUNNER_TEMP/witness.log"
+          grep -Fx 'ASHLEY_WIDE_NATIVE_GLOW_PASS views=3606 points=330558 windowUpdates=24 exactIDs=true drawable=985x455 GPU=false gameplay=false' "$RUNNER_TEMP/witness.log"
+          grep -Fx 'ASHLEY_WIDE_NATIVE_PARKED_SEED_PASS profiles=4 rows=24 exactSeed=true exactOrder=true hideRefusals=4 GPU=false gameplay=false' "$RUNNER_TEMP/witness.log"
+          grep -Fx 'ASHLEY_WIDE_POPULATION_ASSET_HANDOFF_PASS originalLeaves=82 candidateLeaves=85 extraBytes=141905 activation=false' "$RUNNER_TEMP/witness.log"
+          cmp "$RUNNER_TEMP/PopulationHandoff.v1.json" "$lane/PopulationHandoff.v1.json"
