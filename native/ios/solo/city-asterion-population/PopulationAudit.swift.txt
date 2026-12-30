@@ -1,0 +1,73 @@
+private struct PopulationWire:Decodable {
+    struct Row:Decodable {
+        struct Instances:Decodable{let ids:[Int],matrixSHA256:String}
+        let tick:Int,dynamicRanges:[[Double]],distant:[Int],instances:[String:Instances],ordered:[[String]]
+    }
+    let rows:[Row]
+}
+private struct MovingWire:Decodable {
+    struct Trace:Decodable{let rows:[Row]}
+    struct Row:Decodable{
+        struct View:Decodable{
+            struct Car:Decodable{let id,paint:Int,truck,braking:Bool,disposition:String,words:[UInt32]?,centerY:Double?,axles:[Double]?}
+            let name:String,rows:[Car],batches:[[Int]],chips:Int
+        }
+        let tick:Int,views:[View]
+    }
+    let traces:[Trace]
+}
+@MainActor private final class PopulationAudit {
+    let source:[PopulationWire.Row],moving:[MovingWire.Row]
+    var frames=0,detail=0,omitted=0,sky=0,palms=0,traffic=0,poses=0,words=0,exact=0,hidden=0,particles=0
+    var extraIDs=Set<Int>()
+    init(_ p:URL,_ t:URL)throws{
+        source=try JSONDecoder().decode(PopulationWire.self,from:Data(contentsOf:p)).rows
+        let wire=try JSONDecoder().decode(MovingWire.self,from:Data(contentsOf:t))
+        try require(wire.traces.count==1 && source.count==2461 && wire.traces[0].rows.count==2461,"original population witnesses")
+        moving=wire.traces[0].rows
+    }
+    func frame(_ f:CityAsterionSourceFrame)throws{
+        let r=source[frames],q=moving[frames]
+        guard let p=f.population else{throw Fail("missing actual population frame")}
+        try require(r.tick==f.tick && q.tick==f.tick && !p.productionAvailable,"same Stage population receipt")
+        let found=p.facades.rows.map{a in [Double(a.mesh.id),Double(a.start),Double(a.count),Double(a.omitted),a.inner ? 1:0,a.offsetX,a.offsetZ]}
+        // Source row order is the original source shadow caster list.
+        try require(found==r.dynamicRanges,"original facade ID/window/offset/unsupported index mismatch \(f.tick)")
+        detail+=found.count;omitted+=p.facades.rows.reduce(0){$0+$1.omitted}
+        for a in p.facades.rows where a.mesh.lane == .asterion{extraIDs.insert(a.mesh.id)}
+        try require(p.skyline.map(\.serial)==r.distant,"original skyline order \(f.tick)");sky+=p.skyline.count
+        let want=r.instances["tree.palm"]
+        try require(p.palms.batch.siteIDs==(want?.ids ?? []),"original palm site order \(f.tick)")
+        if let want{
+            var b=Data()
+            for model in p.palms.batch.models {for x in model.elements {var w=x.bitPattern.littleEndian;withUnsafeBytes(of:&w){b.append(contentsOf:$0)}}}
+            try require(CityArchiveDigest.hex(b)==want.matrixSHA256,"original palm matrix \(f.tick)")
+        }
+        palms+=p.palms.batch.count
+        try require(q.views.count==1 && q.views[0].name=="chase" && q.views[0].chips==0,"actual original quiet traffic")
+        let v=q.views[0],m=p.traffic
+        try require(m.sedanIDs==v.batches[0] && m.truckIDs==v.batches[1] && m.rows.count==v.rows.count,"actual traffic batch/rows \(f.tick)")
+        for(a,b)in zip(m.rows,v.rows){
+            let label:String
+            switch a.disposition{case .hidden:label="hidden";hidden+=1;case .culled:label="culled";case .capped:label="capped";case .pose:label="pose";poses+=1}
+            try require(a.id==b.id && a.paint==b.paint && a.truck==b.truck && a.braking==b.braking && label==b.disposition,"source traffic candidate \(f.tick)")
+            if let x=a.words,let y=b.words{
+                try require(x.count==16 && y.count==16,"traffic instance ABI")
+                for(i,j)in zip(x,y){
+                    words+=1;if i==j{exact+=1}
+                    let u=Float(bitPattern:i),v=Float(bitPattern:j)
+                    try require(abs(u-v)<=2*Float.ulpOfOne*max(1,abs(v)),"traffic word mismatch \(f.tick)")
+                }
+                guard let ah=a.axles,let bh=b.axles,let ay=a.centerY,let by=b.centerY else{throw Fail("missing traffic height")}
+                try require(ah.count==4 && bh.count==4 && zip(ah,bh).allSatisfy{abs($0-$1)<1e-10} && abs(ay-by)<1e-10,"source traffic terrain height")
+            }else{try require(a.words==nil && b.words==nil,"traffic pose unavailable mismatch")}
+        }
+        traffic+=m.rows.count
+        if r.ordered.contains(where:{$0.first=="atmosphere.biomeParticles"}){particles+=1}
+        frames+=1
+    }
+    func finish()throws{
+        try require(frames==2461 && detail==28439 && omitted==654630 && sky==176282 && palms==2097 && traffic==26409 && poses==4051 && hidden==1447 && particles==550 && extraIDs.count==33,"actual population coverage")
+        print("ASHLEY_ASTERION_POPULATION_NATIVE_PASS frames=\(frames) facades=\(detail) missingTiles=0 extraTiles=\(extraIDs.count) unsupportedIndices=\(omitted) skyline=\(sky) palms=\(palms) trafficRows=\(traffic) trafficPoses=\(poses) trafficExact=\(exact)/\(words) hidden=\(hidden) particleFrames=\(particles) GPU=false")
+    }
+}

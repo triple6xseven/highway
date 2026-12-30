@@ -1,0 +1,35 @@
+/// Optional read-only source evidence. The actual Stage and its same current
+/// camera bind every layer; missing dynamic shader kinds remain explicit.
+struct CityAsterionPopulationAssets {
+    let facades:CityHeliosFacadeSupplement,skyline:CitySkylineVisualResources,palms:CityAdvancedPalmCatalogue
+}
+struct CityAsterionPopulationFrame {
+    let facades:CityHeliosFacadeHostPlan,skyline:[CitySkylineInstance],palms:CityAdvancedPalmCatalogue.Selection,traffic:CityTrafficFullContextAuthority.Frame
+    var productionAvailable:Bool{false}
+}
+@MainActor private final class CityAsterionPopulationOwner {
+    private let assets:CityAsterionPopulationAssets,skyline:CitySkylineSelector,traffic:CityTrafficFullContextAuthority
+    private let run:CityTrafficFullContextAuthority.Run
+    init(assets:CityAsterionPopulationAssets,session:CityVehicleSession,registry:CityTrafficRegistry,terrain:CityTerrainVisualResource)throws {
+        guard assets.facades.asterion != nil,assets.palms.physicalIDs.count==17 else{throw CityHeliosRenderFailureX43.scope}
+        self.assets=assets;skyline=CitySkylineSelector(resource:assets.skyline)
+        traffic=try CityTrafficFullContextAuthority(session:session,registry:registry,resource:terrain)
+        run=try traffic.begin()
+    }
+    func retire(){traffic.retire()}
+    func current(_ frame:CityAsterionPopulationFrame)->Bool {
+        traffic.matchesCurrent(frame.traffic,run:run,query:frame.traffic.query)
+    }
+    func prepare(_ camera:CityAdvancedChaseFrame,snapshot s:CitySessionSnapshot)throws->CityAsterionPopulationFrame {
+        let input=camera.terrainInput,view=camera.view
+        guard camera.pose.pose.snapshot==s,input.tick==s.ticks,input.x==s.pose.body.x,input.z==s.pose.body.z else{throw CityHeliosRenderFailureX43.stale}
+        let facades=try CityHeliosFacadeHostPlan(pack:assets.facades,input:input,clip:view.glClip,asterion:true)
+        let distant=try skyline.select(.init(eye:view.eye,planes:view.planes,reach:input.reach,horizon:660.04))
+        let hits=try assets.palms.palmEvents(s.streetHistory,time:s.pose.time)
+        let palms=try assets.palms.project(input,time:s.pose.time,hits:hits)
+        let query=CityTrafficVisualQuery(reach:input.reach,eco:true,quiet:true,planes:view.planes.map{.init(x:$0[0],y:$0[1],z:$0[2],c:$0[3])})
+        let moving=try traffic.capture(query,run:run)
+        guard traffic.matchesCurrent(moving,run:run,query:query),moving.stamp.ticks==s.ticks else{throw CityHeliosRenderFailureX43.stale}
+        return .init(facades:facades,skyline:distant,palms:palms,traffic:moving)
+    }
+}

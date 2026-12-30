@@ -1,0 +1,31 @@
+extension CityHeliosFacadeSupplement {
+    private struct AsterionWire:Decodable {
+        let schema,three,geometryBytes:Int
+        let kind,sourceRevision,sourceTree,baseManifestSHA256,baseGeometrySHA256,priorSupplementSHA256,geometrySHA256:String
+        let conservative:[Int],records:[Record]
+    }
+    static func loadAsterion(base:CityBuildingsVisualPack,priorRoot:URL,asterionRoot:URL)throws->Self {
+        let old=try load(base:base,supplementRoot:priorRoot)
+        let bytes=try read(asterionRoot,"AsterionFacadeReceipt.json",35955,"1f960c5123837cfc3d4b81702f0ac4e92642c0e5cb4ba0910ab4c5360648e76c")
+        let m=try JSONDecoder().decode(AsterionWire.self,from:bytes)
+        guard m.schema==1,m.kind=="city.buildings.asterion.supplement",m.three==187,
+              m.sourceRevision==CityBuildingsVisualPack.sourceRevision,m.sourceTree==CityBuildingsVisualPack.sourceTree,
+              m.baseManifestSHA256==CityBuildingsVisualPack.manifestSHA256,m.baseGeometrySHA256==CityBuildingsVisualPack.geometrySHA256,
+              m.priorSupplementSHA256==payloadSHA,m.geometryBytes==2866988,
+              m.geometrySHA256=="28a3627018205db53aee52ae6a946fc26dcae7f4930d08bf8f7d5e64acd9d166",
+              m.records.count==69,m.conservative.count==167,Set(m.conservative).count==167 else{throw CityHeliosFacadeError.source}
+        let data=try read(asterionRoot,"AsterionFacades.native.bin",m.geometryBytes,m.geometrySHA256)
+        var resident=old.residents,offset=0
+        for r in m.records{
+            guard resident.indices.contains(r.id),resident[r.id]==nil,m.conservative.contains(r.id) else{throw CityHeliosFacadeError.layout}
+            let t=base.manifest.rows[r.id]
+            guard !t.packed,t.vertices==r.vertices,t.indices==r.indices,t.indexStride==r.indexStride else{throw CityHeliosFacadeError.layout}
+            let row=MeshRange(id:r.id,lane:.asterion,vertexOffset:r.vertexOffset,indexOffset:r.indexOffset,vertices:r.vertices,indices:r.indices,indexStride:r.indexStride)
+            let (entry,end)=try qualify(row,data:data,expectedCursor:offset,vHash:r.vertexSHA256,iHash:r.indexSHA256,pHash:r.originalPositionSHA256,tHash:r.originalTintSHA256,kinds:r.kinds)
+            resident[r.id]=entry;offset=end
+        }
+        guard offset==data.count,resident.compactMap({$0}).count==177,
+              m.conservative.allSatisfy({resident.indices.contains($0)&&resident[$0] != nil}) else{throw CityHeliosFacadeError.layout}
+        return .init(base:base,extra:old.extra,residents:resident,asterion:data)
+    }
+}
