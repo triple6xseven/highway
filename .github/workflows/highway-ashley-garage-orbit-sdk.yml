@@ -1,0 +1,38 @@
+name: Ashley native garage continuity Apple SDK
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-garage-orbit-sdk.yml'
+      - 'native/ios/solo/garage-orbit-sdk/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple-sdk:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Actual iPhoneOS SDK for the exact post-39 candidate and UI tests
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          lane=native/ios/appearance/integration/garage-orbit-continuity
+          python3 -B "$lane/prepare.py" "$owner" "$RUNNER_TEMP/build39" | tee "$RUNNER_TEMP/base.log"
+          grep -Fx 'ASHLEY_GARAGE_ORBIT_BASE_PASS inputs=285 graphSHA=c31941ef07fa548357bdf3b272e6b11fad0b9008052d07ed468fc74a32816c9a' "$RUNNER_TEMP/base.log"
+          python3 -B native/ios/solo/garage-orbit-sdk/verify-apple.py "$RUNNER_TEMP/build39" | tee "$RUNNER_TEMP/sdk.log"
+          grep -Fx 'ASHLEY_GARAGE_ORBIT_IPHONEOS_PASS inputs=286 graphSHA=d2f6dbdd572a70ad56d2fd91333b13143027e403d9ecd57ea8785453b34de61a runtime=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
+          grep -Fx 'ASHLEY_GARAGE_ROUTE_XCTEST_IPHONEOS_TYPECHECK_PASS testFiles=4 actualXCTest=true executed=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
