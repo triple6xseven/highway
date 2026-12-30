@@ -1,0 +1,113 @@
+private struct DamageWire:Decodable {
+    struct Hit:Decodable {let id:Int,at:Double,sound:String,vx,vz:Double,seq:Int}
+    struct History:Decodable {let active,queue:[Hit];let total,revision:Int;let until:Double}
+    struct Street:Decodable {let input,output:CityStreetVehicleBody;let time:Double;let history:History}
+    struct Event:Decodable {let id:Int,at,x,z,vx,vz:Double;let sound:String;let seq:Int}
+    struct Wall:Decodable {let input,output:CityWallState;let time:Double;let event:Event?;let writes:Int;let serial:Int?;let face:Bool?}
+    struct Restore:Decodable {let input:CityStreetVehicleBody,time:Double,event:Event?,revision:Int}
+    struct Occupancy:Decodable {let x,y,z,altitude,intactFloor,brokenFloor:Double;let intactSolid,brokenSolid:Bool}
+    let centerline:[Street],sequences:[[Street]],probes:[Wall],broken,second:Wall,restore:[Restore],occupancy:[Occupancy],candidates,tips,multiple:Int
+    let source:String
+}
+@MainActor private func damageCheck(archiveURL:URL,witnessURL:URL)throws {
+    func need<T>(_ value:T?,_ label:String)throws->T{guard let x=value else{throw Fail(label)};return x}
+    let source=try Data(contentsOf:archiveURL),expected=try JSONDecoder().decode(DamageWire.self,from:Data(contentsOf:witnessURL))
+    let archive=try CityTileArchive(data:source,scope:.qualifiedAsterionDamageX45)
+    try require(archive.tileIDs==CityTileGrid.damageIDs && archive.staticCount==160 && archive.streetCount==1414 && expected.source==CityTileGrid.sourceRevision,"exact 38 archive")
+    var corrupted=source;corrupted[corrupted.count-3] ^= 1
+    do{_ = try CityTileArchive(data:corrupted,scope:.qualifiedAsterionDamageX45);throw Fail("mutated archive accepted")}catch CityTileError.unsupportedSource{}
+    do{_ = try CityTileArchive(data:source,scope:.qualifiedAsterionX44);throw Fail("old scope widened")}catch CityTileError.invalidPayload{}
+    let kernel=try CityStreetResponseKernel(archive:archive,referenceTrig:.node24LinuxX64)
+    let cache=try CityTileCache(archive:archive,capacity:4),lease=cache.begin()
+    let arch=try need(cache.admit([167],lease:lease),"admitted original arch")
+    var checks=0,maxError=0.0
+    func near(_ a:Double,_ b:Double,_ label:String)throws {
+        let d=abs(a-b);maxError=max(maxError,d);checks+=1
+        try require(d<1e-8,"\(label): native \(a) vs source \(b)")
+    }
+    func words(_ a:[Double],_ b:[Double],_ label:String)throws {
+        try require(a.count==b.count,"\(label) word count")
+        for (i,p) in zip(a,b).enumerated(){try near(p.0,p.1,label+"."+String(i))}
+    }
+    func bodyWords(_ v:CityStreetVehicleBody)->[Double]{
+        let p=v.support
+        return [p.x,p.z,p.altitude,p.mx,p.mz,p.v,p.vx,p.azimuth,p.loose,p.kerbLift,p.heaveRate,p.deflection,p.strut,p.strutRate,p.pitchRate,p.rollRate,p.roadKick,p.roadSide,v.yawRate,v.airY]
+    }
+    func streetCheck(_ r:CityStreetReceipt,_ exact:DamageWire.Street)throws {
+        try words(bodyWords(r.body),bodyWords(exact.output),"street body")
+        try require(r.body.support.roadPulse==exact.output.support.roadPulse && r.body.support.roadSound==exact.output.support.roadSound && r.body.support.airborne==exact.output.support.airborne,"street discrete")
+        let h=r.history,e=exact.history
+        try require(h.total==e.total && h.revision==e.revision && h.active.count==e.active.count && h.queue.count==e.queue.count,"street sequence count")
+        try near(h.until,e.until,"restore clock")
+        for (a,b) in zip(h.active+h.queue,e.active+e.queue){
+            try require(a.id==b.id && a.seq==b.seq && a.sound==b.sound,"original hit identity")
+            try words([a.at,a.vx,a.vz],[b.at,b.vx,b.vz],"hit words")
+        }
+    }
+    for e in expected.centerline{
+        let r=try kernel.candidate(e.input,history:.init(),time:e.time,window:arch)
+        try streetCheck(r,e)
+        try require(!r.history.active.contains{[11308,11309].contains($0.id)},"centerline no arch contact")
+    }
+    for seq in expected.sequences{
+        var state=CityStreetHistory()
+        for e in seq{
+            let r=try kernel.candidate(e.input,history:state,time:e.time,window:arch)
+            try streetCheck(r,e);state=r.history
+            let active=state.active.filter{[11308,11309].contains($0.id)}
+            try require(active.count<=1,"sibling hit cannot double fracture")
+            let matrices=try CityFacadeDynamic.arch(active.map{.init(id:$0.id,at:$0.at,vx:$0.vx,vz:$0.vz,z:nil)},time:e.time+0.125,reduced:false)
+            if let h=active.first,e.time+0.125<h.at+16.58{try require(matrices.contains{$0.words != CityFacadeMatrix.identity.words},"actual hit feeds moving geometry")}
+        }
+    }
+    let wall=try CityGroundedWallResponseOwner(archive:archive,referenceTrig:.node24LinuxX64)
+    let wl=wall.begin()
+    _=try need(wall.admit([148],lease:wl),"admitted original shelter")
+    func wallWords(_ b:CityWallBody)->[Double]{[b.x,b.z,b.altitude,b.mx,b.mz,b.azimuth,b.s,b.yawRate,b.rollRate,b.pitchRate,b.airV,b.tumbleRoll,b.tumblePitch,b.bankRate,b.endRate]}
+    func eventCheck(_ a:CityShelterLedger.Event?,_ b:DamageWire.Event?)throws {
+        if let a,let b{try require(a.id==b.id && a.seq==b.seq && a.sound==b.sound,"original shelter event identity");try words([a.at,a.x,a.z,a.vx,a.vz],[b.at,b.x,b.z,b.vx,b.vz],"shelter event")}
+        else{try require(a==nil && b==nil,"original shelter fracture threshold")}
+    }
+    func wallCheck(_ r:CityWallReceipt,_ e:DamageWire.Wall)throws {
+        try words(wallWords(r.state.body),wallWords(e.output.body),"wall body")
+        let a=r.state.history,b=e.output.history
+        try require(a.hits==b.hits && a.gameHits==b.gameHits && r.state.body.airborne==e.output.body.airborne && r.state.body.reverse==e.output.body.reverse,"wall discrete")
+        try words([a.invulnerable,a.impact,a.impactSpeed,a.scrape,a.bump],[b.invulnerable,b.impact,b.impactSpeed,b.scrape,b.bump],"wall history")
+        try require((a.hitArm==nil)==(b.hitArm==nil) && a.hitSide==b.hitSide,"wall arm state")
+        if let a=a.hitArm,let b=b.hitArm{try near(a,b,"hit arm")}
+        if (r.shelters.events[3]==nil) != (e.event==nil){print("DAMAGE_EVENT_COUNTEREXAMPLE",e.input.body,e.serial as Any,r.strike as Any,r.shelters.events[3] as Any,e.event as Any)}
+        try eventCheck(r.shelters.events[3],e.event)
+        if let serial=e.serial{try require(r.strike?.serial==serial,"wall source serial")}
+    }
+    var fractures=0
+    for p in expected.probes {
+        try require(p.face==true && p.writes==1,"source-supported face cohort only")
+        let r=try wall.candidate(p.input,previousY:p.input.body.altitude,lease:wl,time:p.time)
+        try wallCheck(r,p);try eventCheck(r.shelterEvent,p.event);if r.shelterEvent != nil{fractures+=1}
+    }
+    let hit=try wall.candidate(expected.broken.input,previousY:expected.broken.input.body.altitude,lease:wl,time:expected.broken.time)
+    try eventCheck(hit.shelterEvent,expected.broken.event)
+    let repeatHit=try wall.candidate(expected.second.input,previousY:expected.second.input.body.altitude,lease:wl,shelters:hit.shelters,time:expected.second.time)
+    try wallCheck(repeatHit,expected.second)
+    try require(repeatHit.strike==nil && repeatHit.shelterEvent==nil && repeatHit.shelters==hit.shelters,"broken members no longer collide")
+    let contact=try CityContactOwner(archive:archive),cl=contact.begin()
+    _=try need(contact.admit([148],lease:cl),"shelter floor owner")
+    for p in expected.occupancy{
+        let before=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:cl)
+        let after=try contact.floor(x:p.x,z:p.z,altitude:p.altitude,lease:cl,shelters:hit.shelters)
+        try near(before.y,p.intactFloor,"intact floor");try near(after.y,p.brokenFloor,"broken floor")
+        try require(try contact.insideSolid(x:p.x,y:p.y,z:p.z,lease:cl)==p.intactSolid,"intact occupancy")
+        try require(try contact.insideSolid(x:p.x,y:p.y,z:p.z,lease:cl,shelters:hit.shelters)==p.brokenSolid,"broken occupancy")
+    }
+    let shelter=try need(cache.admit([148],lease:lease),"shelter street owner")
+    var ledger=try CityStreetHistory().afterWall(hit)
+    for p in expected.restore{
+        let r=try kernel.candidate(p.input,history:ledger,time:p.time,window:shelter)
+        try eventCheck(r.history.shelters.events[3],p.event)
+        try require(r.history.shelters.revision==p.revision,"source vacancy/defer/rebuild")
+        ledger=r.history
+    }
+    try require(ledger.shelters.brokenIDs.isEmpty && ledger.shelters.revision==2,"source restored vacancy")
+    try require(expected.probes.count==748 && fractures==608 && expected.centerline.count==13 && expected.sequences.count==2 && expected.occupancy.count==9 && expected.restore.count==4,"original cohort")
+    print("ASHLEY_DAMAGE_HOST_PASS archive=38 static=160 street=1414 centerline=13 archSequences=2 wallFaces=748 fractures=608 nonFractures=140 originalMultipleExcluded=\(expected.multiple) occupancy=9 restore=4 comparisons=\(checks) maxError=\(maxError) componentOnly=true activation=false")
+}
