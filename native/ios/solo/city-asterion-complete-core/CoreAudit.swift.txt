@@ -1,0 +1,61 @@
+@MainActor private final class CoreAudit {
+    var frames=0,playerRows=0,optics=0,palms=0,parkedRows=0,sky=0,wetSky=0,kit=0,custom=0,stock=0,sorts=Set<String>()
+    func inspect(_ p:CityAsterionScenePacket,expected:[[String]])throws {
+        let c=try CityAsterionCorePacket(p),f=p.source
+        try require(c.player.snapshot==f.sourceReadout.snapshot && c.player.view.chaseViewID==f.camera.id &&
+            c.player.opaque.count==5 && c.player.optical.indices.count==4392,"actual original body/wheels/optic plan")
+        try require(c.sky.fragmentUniforms[4]==p.material.vectors[12] && c.sky.width==p.input.width && c.sky.height==p.input.height,"same exact sky clock and wetness")
+        try require(c.palms.selection.batch.siteIDs==f.population?.palms.batch.siteIDs,"same source palm matrix rows")
+        try require(c.parked.stamp.physicalOwner==f.camera.pose.physicalOwner && c.parked.stamp.tick==f.tick,"same actual parked authority")
+        try require(c.look.generation==f.look?.generation && c.look.finish==f.look?.finish,"actual look generation, not injected raw code")
+        if c.look.prepared.descriptor.equipped == .stock{stock+=1}else{kit+=1}
+        if c.look.finish != (try NativeVehicleFinish.stock(vehicleID:31)){custom+=1}
+        playerRows+=c.player.opaque.count;optics+=1;palms+=c.palms.selection.batch.count
+        parkedRows+=c.parked.selection.batches.reduce(0){$0+$1.ids.count};sky+=1
+        if c.sky.fragmentUniforms[4].z>0.15{wetSky+=1}
+        let original=expected.filter{$0.first=="player.optics" || $0.first=="street.glow"}.compactMap{$0.first}
+        let observed=c.transparentOrder == .glowThenOptics ? ["street.glow","player.optics"]:["player.optics","street.glow"]
+        try require(original==observed,"exact original visible transparent core order")
+        sorts.insert(String(describing:c.transparentOrder));frames+=1
+    }
+    func finish()throws {
+        print("core counts",frames,playerRows,optics,sky,palms,parkedRows,wetSky,kit,stock,custom,sorts.count)
+        try require(frames==2461 && playerRows==12305 && optics==2461 && sky==2461 && palms==2097 && parkedRows==0 && wetSky==635 && kit==1200 && stock==1261 && custom==1200 && sorts.count==1,"all actual core source packets, actual corridor has no parked rows")
+        print("ASHLEY_ASTERION_CORE_HOST_PASS frames=\(frames) playerRows=\(playerRows) optics=\(optics) palms=\(palms) parkedRows=\(parkedRows) sky=\(sky) wetSky=\(wetSky) kit=\(kit) custom=\(custom) stock=\(stock) sortOrders=\(sorts.count) activation=false")
+    }
+}
+@MainActor private func parkedSortCheck(_ registry:CityTrafficRegistry,_ archive:CityParkedTrafficArchive)throws {
+    // Exact original Three r187 Orbital initial Chase from previously
+    // qualified first-visible witness. This is separate from corridor (0
+    // parked visible), not claimed to be a second driven physical route.
+    let clip:[SIMD4<Double>]=[.init(0.9267360928786098,0,0,0),
+        .init(0,1.989814427667084,-0.12563223476614557,-0.12556909126342777),
+        .init(0,-0.25185263402249475,-0.9925837555282698,-0.992084877074173),
+        .init(0,28.91529022156731,131.9839523382036,132.37750082538653)]
+    let planes=[(0,-1.0),(0,1.0),(1,1.0),(1,-1.0),(2,-1.0),(2,1.0)].map{axis,sign -> CityTrafficVisualPlane in
+        let a=clip.map{$0.w+sign*$0[axis]},r=1/sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])
+        return .init(x:a[0]*r,y:a[1]*r,z:a[2]*r,c:a[3]*r)
+    }
+    let q=CityTrafficVisualQuery(reach:305.76,eco:true,quiet:true,planes:planes)
+    let selected=try CityParkedTrafficSelection.select(registry:registry,archive:archive,x:0,z:127,clock:0,parkedUntil:Array(repeating:0,count:63),query:q)
+    try require(CityParkedTrafficSortSource.matchesInitial(selected),"exact old 6 original matrix words")
+    var sort=try CityAsterionParkedSort(archive:archive)
+    let order=try sort.order(selection:selected,clip:clip)
+    try require(order==[0,2,1,3],"exact Three original first order")
+    var maxError=0.0
+    for (a,b) in zip(sort.cached,CityParkedTrafficSortSource.initial){
+        guard let a else{throw Fail("missing actual seed")}
+        maxError=max(maxError,abs(a.radius-b.radius),abs(a.center.x-b.center.x),abs(a.center.y-b.center.y),abs(a.center.z-b.center.z))
+    }
+    try require(maxError<1e-8,"exact original lazy sphere within 10nm")
+    let saved=sort.cached
+    let subset=CityParkedTrafficSelection(batches:selected.batches.enumerated().map{$0.offset==1 ? .init(ids:[],columns:[]):$0.element},hiddenIDs:[28,32])
+    try require(try sort.order(selection:subset,clip:clip)==[0,2,3] && sort.cached==saved,"hide does not change cached center")
+    try require(try sort.order(selection:selected,clip:clip)==order && sort.cached==saved,"reveal does not reseed")
+    var later=try CityAsterionParkedSort(archive:archive)
+    _=try later.order(selection:subset,clip:clip)
+    try require(later.cached[1]==nil,"invisible batch does not seed")
+    _=try later.order(selection:selected,clip:clip)
+    try require(later.cached==saved,"first actual visible order recovers source")
+    print("ASHLEY_ASTERION_PARKED_SORT_PASS originalIds=6 colors=4 maxSphereError=\(maxError) order=0,2,1,3 hiddenPreserved=true revealPreserved=true lateSeed=true")
+}
