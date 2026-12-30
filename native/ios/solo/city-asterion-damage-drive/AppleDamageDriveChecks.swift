@@ -64,8 +64,12 @@ private func nonnil<T>(_ t:T?,_ what:String)throws->T {guard let t else{throw Fa
             let rgba,z:[UInt32],count:CityAsterionSceneMetal.Counts
             let snapshot:CitySessionSnapshot,view:[SIMD4<Double>]
         }
-        let gpu=try makeGPU()
         func drive(_ start:CitySessionStart,intact:Bool)throws->[Int:Capture] {
+            // ParkedTrafficMetal binds its private sort state to the first
+            // actual physical owner. Each independently recreated Stage
+            // needs its own GPU owner. Do not clear the stale-owner guard
+            // or reuse a renderer across retired physical sessions.
+            let gpu=try makeGPU()
             gpu.setIntactDamageComparison(intact)
             let stage=try CityHeliosProductBindingX44.qualificationForDamageMetalTest(old.stageAssets,physical:physical,start:start)
             let input=try nonnil(stage.handlers(),"actual damage touch handlers")

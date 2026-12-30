@@ -44,3 +44,12 @@ Metal test were green at ef2d253, not a proof of this new graph.
 No production activation, no player teleport, no new app, IPA, Bundle ID or
 direct port changes. Wet raster equivalence, unqualified contact shapes, long
 continuous routes and physical iPhone acceptance remain separate blockers.
+
+Apple run 52822883194 compiled all 305 iPhoneOS inputs and 13 Metal
+libraries (47 AIR triples), then rendered five actual damageFoot frames.
+The independent intact run correctly rejected reuse of the previous
+retired Stage's parked GPU owner (CityParkedTrafficError.stale). The test
+now constructs one fresh GPU owner per independent Stage, identical source
+assets/settings, and retains the stale guard, exact A/A baseline and all
+A/B criteria. This is a fixture resource-lifetime correction, not a
+claim that the source raster comparison has passed.
