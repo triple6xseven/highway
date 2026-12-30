@@ -12,7 +12,8 @@ new frame loop, per-frame UI work or new mesh/material allocation.
 Add the two Swift production files here (not `tests/`), the actual
 `finish/session` sources and existing Body/Garage/Finish dependencies to the
 same app target. Do not copy test mains into an app. The integrator opens
-the real paused garage with a single entry `garage.finish.open`. Close
+the real paused City → `city.dev.garage` → Finish (Build 39). The standalone
+`garage.finish.open` entry is obsolete. Close
 Body first; close Finish before returning to Body or selecting another car.
 Both editors must share the same actual appearance owner, stock geometry,
 optics, accessory resources and rendered receipt authority. This panel
@@ -81,7 +82,8 @@ an arm64 Mach-O object against Apple iPhoneOS SDK. SDK compile is not a
 display or physical device result.
 
 `tests/GarageFinishBoardUITests.swift` is a pending actual-app test:
-include it only in the existing Native Lab's UI-test target after the real
+include it and `appearance/ui/tests/NativeCityGarageTestRoute.swift` only in
+the existing Native Lab's UI-test target after the real
 open route, receipt adapter and finish persistence are available. Run with
 a fresh disposable English-language install and actual shown-receipt device
 support. A Simulator build whose real drawable observer is unavailable

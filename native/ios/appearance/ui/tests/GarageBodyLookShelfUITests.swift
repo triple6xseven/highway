@@ -7,7 +7,8 @@ final class GarageBodyLookShelfUITests: XCTestCase {
     func testEquippedNamedPreviewRestoreApplyAndCapturedDelete() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        let open = app.buttons["garage.body.open"], apply = app.buttons["garage.body.apply"], cancel = app.buttons["garage.body.cancel"]
+        let route = NativeCityGarageTestRoute(app: app)
+        let apply = app.buttons["garage.body.apply"], cancel = app.buttons["garage.body.cancel"]
         let stockFront = app.buttons["garage.body.31.0.0"], blade = app.buttons["garage.body.31.0.2"]
         let toggle = app.buttons["garage.body.looks"], name = app.textFields["garage.body.look.name"]
         let row0 = app.buttons["garage.body.look.row.0"], row1 = app.buttons["garage.body.look.row.1"]
@@ -29,16 +30,15 @@ final class GarageBodyLookShelfUITests: XCTestCase {
             try tap(name, lower: true); name.typeText(label+"\n")
         }
         func awaitShownThenApply() throws {
-            let shown = NSPredicate(format: "label == %@", "Preview · Not saved")
-            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: status)], timeout: 10),
-                           .completed, "No actual matching preview receipt; refusing to save")
+            try route.awaitDisplayedPreview(status: status)
             try tap(apply)
-            XCTAssertTrue(open.waitForExistence(timeout: 10) && open.isHittable && !cancel.exists)
+            try route.awaitGarageIdle()
         }
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         defer { app.terminate() }
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.body)
         XCTAssertTrue(stockFront.isSelected && !apply.isEnabled)
         try tap(blade)
         try tap(toggle, lower: true)
@@ -52,14 +52,14 @@ final class GarageBodyLookShelfUITests: XCTestCase {
         try tap(end, lower: true)
         XCTAssertTrue(blade.isSelected && apply.isEnabled, "End preview lost previous manual draft")
         try awaitShownThenApply()
-        try tap(open)
+        try route.open(.body)
         XCTAssertTrue(blade.isSelected && !apply.isEnabled)
         try tap(toggle, lower: true)
         try saveEquipped("Blade witness")
         XCTAssertTrue(row1.waitForExistence(timeout: 10) && row1.label == "Blade witness")
         try tap(row0, lower: true)
         try tap(cancel)
-        try tap(open)
+        try route.open(.body)
         XCTAssertTrue(blade.isSelected && !apply.isEnabled, "Cancel altered equipped kit")
         try tap(toggle, lower: true)
         try tap(row0, lower: true)
@@ -77,7 +77,8 @@ final class GarageBodyLookShelfUITests: XCTestCase {
         app.terminate()
         XCUIDevice.shared.orientation = .landscapeRight
         app.launch()
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.body)
         XCTAssertTrue(stockFront.isSelected && !apply.isEnabled)
         try tap(toggle, lower: true)
         try tap(row1, lower: true)
@@ -91,5 +92,6 @@ final class GarageBodyLookShelfUITests: XCTestCase {
         attachment.name = "Unified Lab named body shelf – opposite landscape (UI surface only)"
         attachment.lifetime = .keepAlways; add(attachment)
         try tap(cancel)
+        try route.awaitGarageIdle()
     }
 }

@@ -8,7 +8,7 @@ final class GarageBodyBoardUITests: XCTestCase {
     func testRealBodyBoardCancelApplyAndRelaunch() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        let open = app.buttons["garage.body.open"]
+        let route = NativeCityGarageTestRoute(app: app)
         let apply = app.buttons["garage.body.apply"], cancel = app.buttons["garage.body.cancel"]
         let blade = app.buttons["garage.body.31.0.2"], none = app.buttons["garage.body.31.4.1"]
         let stockFront = app.buttons["garage.body.31.0.0"], stockWing = app.buttons["garage.body.31.4.0"]
@@ -32,7 +32,8 @@ final class GarageBodyBoardUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         defer { app.terminate() }
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.body)
         XCTAssertTrue(stockFront.isSelected && stockWing.isSelected && !apply.isEnabled,
                       "This fixture requires a fresh disposable native garage")
         try tap(blade)
@@ -41,24 +42,24 @@ final class GarageBodyBoardUITests: XCTestCase {
         try tap(street)
         XCTAssertTrue(frontChin.isSelected && none.isSelected, "Street must keep Wing None")
         try tap(cancel)
-        try tap(open)
+        try route.open(.body)
         XCTAssertTrue(stockFront.isSelected && stockWing.isSelected && !apply.isEnabled)
         try tap(blade)
         // The shipping scene notifies the board on actual presentation of
         // this exact selection. Do not retry Apply in a polling loop.
-        let shown = NSPredicate(format: "label == %@", "Preview · Not saved")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: status)], timeout: 10), .completed,
-                       "No confirmed displayed preview; refusing to save")
+        try route.awaitDisplayedPreview(status: status)
         try tap(apply)
-        XCTAssertTrue(open.waitForExistence(timeout: 10) && open.isHittable && !cancel.exists)
+        try route.awaitGarageIdle()
         app.terminate()
         XCUIDevice.shared.orientation = .landscapeRight
         app.launch()
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.body)
         XCTAssertTrue(blade.isSelected && !apply.isEnabled && status.label == "Equipped")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Unified Lab – ZXC body board in opposite landscape orientation (UI surface only)"
         attachment.lifetime = .keepAlways; add(attachment)
         try tap(cancel)
+        try route.awaitGarageIdle()
     }
 }

@@ -1,0 +1,42 @@
+name: Ashley native garage continuity and route acceptance source
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/appearance/integration/garage-orbit-continuity/**'
+      - 'native/ios/appearance/ui/tests/NativeCityGarageTestRoute.swift'
+      - 'native/ios/appearance/ui/tests/GarageBodyBoardUITests.swift'
+      - 'native/ios/appearance/ui/tests/GarageBodyLookShelfUITests.swift'
+      - 'native/ios/appearance/finish/ui/tests/GarageFinishBoardUITests.swift'
+      - '.github/workflows/highway-ashley-garage-orbit-continuity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Authenticate unchanged Build 39 and independently verify continuity
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          lane=native/ios/appearance/integration/garage-orbit-continuity
+          python3 -B "$lane/prepare.py" "$owner" "$RUNNER_TEMP/build39" | tee "$RUNNER_TEMP/base.log"
+          grep -Fx 'ASHLEY_GARAGE_ORBIT_BASE_PASS inputs=285 graphSHA=c31941ef07fa548357bdf3b272e6b11fad0b9008052d07ed468fc74a32816c9a' "$RUNNER_TEMP/base.log"
+          python3 -B "$lane/verify.py" "$RUNNER_TEMP/build39" | tee "$RUNNER_TEMP/test.log"
+          grep -Fx 'ASHLEY_GARAGE_INSPECTION_MEMORY_PASS rows=5 pairs=25 checks=2500 realOriginalModel=true physicalDevice=false' "$RUNNER_TEMP/test.log"
+          grep -Fx 'ASHLEY_GARAGE_UI_ROUTE_SOURCE_PASS tests=3 relaunches=3 actualGraph=285 candidate=286 refusals=3 UIKitRuntime=false physicalDevice=false' "$RUNNER_TEMP/test.log"

@@ -9,7 +9,7 @@ final class GarageFinishBoardUITests: XCTestCase {
     func testRealFinishCancelApplyRelaunchAndFactoryReset() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        let open = app.buttons["garage.finish.open"]
+        let route = NativeCityGarageTestRoute(app: app)
         let apply = app.buttons["garage.finish.apply"], cancel = app.buttons["garage.finish.cancel"]
         let reset = app.buttons["garage.finish.reset"]
         let flare = app.buttons["garage.finish.paint.0"], silver = app.buttons["garage.finish.rim.0"]
@@ -40,16 +40,15 @@ final class GarageFinishBoardUITests: XCTestCase {
         }
         func awaitShownThenApply() throws {
             // The test fails closed if the exact real receipt is unavailable.
-            let shown = NSPredicate(format: "label == %@", "Preview · Not saved")
-            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: status)], timeout: 10),
-                           .completed, "No confirmed displayed finish; refusing to save")
+            try route.awaitDisplayedPreview(status: status)
             try tap(apply)
-            XCTAssertTrue(open.waitForExistence(timeout: 10) && open.isHittable && !cancel.exists)
+            try route.awaitGarageIdle()
         }
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         defer { app.terminate() }
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.finish)
         XCTAssertTrue(silver.isSelected && !apply.isEnabled && status.label == "Equipped")
         try tap(flare)
         try tap(gold)
@@ -57,7 +56,7 @@ final class GarageFinishBoardUITests: XCTestCase {
         try enter("#GGGGGG")
         XCTAssertFalse(apply.isEnabled, "Unsubmitted invalid field must block Apply")
         try tap(cancel)
-        try tap(open)
+        try route.open(.finish)
         XCTAssertTrue(silver.isSelected && !apply.isEnabled && !flare.isSelected)
 
         try tap(gold)
@@ -69,7 +68,8 @@ final class GarageFinishBoardUITests: XCTestCase {
         app.terminate()
         XCUIDevice.shared.orientation = .landscapeRight
         app.launch()
-        try tap(open)
+        try route.enterAndPauseCity()
+        try route.open(.finish)
         try tap(hex, scrollDown: true)
         XCTAssertEqual(hex.value as? String, "#A14AFF")
         XCTAssertTrue(gold.isSelected && !apply.isEnabled)
@@ -80,8 +80,9 @@ final class GarageFinishBoardUITests: XCTestCase {
         screenshot.name = "Unified Lab – ZXC finish board, opposite landscape (UI surface only)"
         screenshot.lifetime = .keepAlways; add(screenshot)
         try awaitShownThenApply()
-        try tap(open)
+        try route.open(.finish)
         XCTAssertTrue(silver.isSelected && !apply.isEnabled && status.label == "Equipped")
         try tap(cancel)
+        try route.awaitGarageIdle()
     }
 }
