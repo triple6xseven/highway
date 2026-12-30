@@ -1,0 +1,41 @@
+name: Ashley biome-air GPU harness narrow retry
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-biome-air-gpu-retry/**'
+      - '.github/workflows/highway-ashley-city-biome-air-gpu-retry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apple-gpu:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: biome-air-source-witness
+          run-id: 52775838775
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/air-witness
+      - name: Exact source and repaired actual Apple GPU point readback
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-biome-air
+          retry=native/ios/solo/city-biome-air-gpu-retry
+          witness="$RUNNER_TEMP/air-witness/air-witness.json"
+          python3 -B "$retry/prepare.py" "$RUNNER_TEMP/GPUChecks.swift" | tee "$RUNNER_TEMP/repair.log"
+          grep -E '^ASHLEY_BIOME_AIR_GPU_HARNESS_REPAIR_PASS localNameOnly=true oldSHA=1f00c8ce4152ec6518794dcb27cdbe128e7d0c6b7d6a2ee13a0aa465a77cc8ff newSHA=[0-9a-f]{64}$' "$RUNNER_TEMP/repair.log"
+          test "$(shasum -a 256 "$witness" | cut -d ' ' -f 1)" = c1e448c71acc9e234c111920557a52fc77c682c5be6f1f42bd504eacfa418458
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          xcrun --sdk macosx metal -std=metal3.0 -mmacosx-version-min=13.0 -fno-fast-math -c "$lane/CityBiomeAir.metal" -o "$RUNNER_TEMP/air.air"
+          xcrun --sdk macosx metallib "$RUNNER_TEMP/air.air" -o "$RUNNER_TEMP/air.metallib"
+          xcrun --sdk macosx swiftc -parse-as-library -O "$RUNNER_TEMP/GPUChecks.swift" -o "$RUNNER_TEMP/gpu"
+          "$RUNNER_TEMP/gpu" "$RUNNER_TEMP/air.metallib" "$witness" | tee "$RUNNER_TEMP/gpu.log"
+          grep -E '^ASHLEY_BIOME_AIR_GPU_PASS device=.+ cases=24 vertices=[0-9]+ comparisons=[0-9]+ maxClip=[^ ]+ maxAlpha=[^ ]+ maxSize=[^ ]+ ecoPixels=[1-9][0-9]* fullPixels=[1-9][0-9]* depthBlocked=0 actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/gpu.log"
