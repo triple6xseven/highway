@@ -1,0 +1,38 @@
+name: Ashley Asterion moving wet-land actual raster
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-asterion-wet-road/**'
+      - '.github/workflows/highway-ashley-asterion-wet-road.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple-wet:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Actual Apple moving wet road A/B/A
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          lane=native/ios/solo/city-asterion-wet-road
+          pack="$owner/native/ios/city-lab/package/advanced-preview-x33"
+          python3 -B "$pack/stage_preview_assets.py" extract "$pack/Highway-X33-PreviewAssets.tar.gz" "$RUNNER_TEMP/GeneratedPreviewAssets"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$lane/verify-apple.py" "$owner" "$RUNNER_TEMP/GeneratedPreviewAssets/CityComposedVisualAssetsV1" 2>&1 | tee "$RUNNER_TEMP/wet.log"
+          grep -E '^ASHLEY_WET_METAL_TARGET_PASS variant=A ios=16.0 airTriples=[0-9]+ sha=[0-9a-f]{64}$' "$RUNNER_TEMP/wet.log"
+          grep -E '^ASHLEY_WET_METAL_TARGET_PASS variant=B ios=16.0 airTriples=[0-9]+ sha=[0-9a-f]{64}$' "$RUNNER_TEMP/wet.log"
+          grep -Fx 'ASHLEY_WET_HOST_PASS frames=10 active=5 inactive=5 calls=43 triangles=34728 instances=373 probes=8454 refusals=2 GPU=false' "$RUNNER_TEMP/wet.log"
+          grep -Fx 'ASHLEY_ASTERION_WET_RASTER_PASS frames=10 active=5 inactive=5 probes=8454 sameFailures=0 crossFailures=0 originalX40Thresholds=true abyss=0 physicalDevice=false' "$RUNNER_TEMP/wet.log"
