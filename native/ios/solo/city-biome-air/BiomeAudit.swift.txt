@@ -1,0 +1,63 @@
+private struct BiomeWire:Decodable {
+    struct Row:Decodable{
+        let tick:Int,x,z,clock:Double,eco:Bool,mask:[Double],eye,view,projection:[Double],visible:Bool,words:[Float]?,count:Int
+    }
+    let seedWords:[UInt32],verticesSHA:String,actual,controlled:[Row]
+}
+private final class BiomeAudit {
+    let source:[BiomeWire.Row]
+    var frames=0,visible=0,controlled=0,controlledVisible=0,words=0,exact=0,packetWords=0,packetExact=0
+    var error:Float=0,packetError:Float=0
+    init(_ url:URL)throws{
+        let bytes=try Data(contentsOf:url);try require(CityArchiveDigest.hex(bytes)=="c1e448c71acc9e234c111920557a52fc77c682c5be6f1f42bd504eacfa418458","source biome witness")
+        let w=try JSONDecoder().decode(BiomeWire.self,from:bytes)
+        try require(w.actual.count==2461&&w.controlled.count==625&&CityBiomeAir.seeds.map(\.bitPattern)==w.seedWords,"original source seeds")
+        try require(CityArchiveDigest.hex(CityBiomeAir.seeds.withUnsafeBytes{Data($0)})==w.verticesSHA&&w.verticesSHA==CityBiomeAir.seedSHA,"source seed hash")
+        source=w.actual
+        var state=CityBiomeAir()
+        for row in w.controlled{
+            let sample=try state.update(z:row.z,masks:row.mask,clock:row.clock,eco:row.eco)
+            try compare(sample,row)
+            controlled+=1;if sample != nil{controlledVisible+=1}
+        }
+        // Reject invalid input without corrupting the current phase.
+        let prior=state
+        var refusals=0
+        do{_=try state.update(z:Double.nan,masks:[0,0,0,0,0],clock:1,eco:true)}catch{refusals+=1}
+        do{_=try state.update(z:0,masks:[0,0,Double.nan,0,0],clock:1,eco:true)}catch{refusals+=1}
+        do{_=try state.update(z:0,masks:[0,0,0,0,0],clock:Double.infinity,eco:true)}catch{refusals+=1}
+        var reference=prior
+        try require(try state.update(z:0,masks:[0,1,1,1,1],clock:2,eco:true)==reference.update(z:0,masks:[0,1,1,1,1],clock:2,eco:true)&&refusals==3,"invalid source inputs are atomic")
+    }
+    private func compare(_ sample:CityBiomeAir.Sample?,_ row:BiomeWire.Row)throws{
+        try require((sample != nil)==row.visible,"source particle visibility tick \(row.tick)")
+        guard let sample,let expected=row.words else{try require(sample==nil && row.words==nil && row.count==0,"hidden source");return}
+        try require(sample.count==row.count&&sample.words.count==7&&expected.count==7,"source point count/parameters")
+        for (x,y) in zip(sample.words,expected){
+            words+=1;if x.bitPattern==y.bitPattern{exact+=1};error=max(error,abs(x-y))
+            try require(abs(x-y)<=2*Float.ulpOfOne*max(1,abs(y)),"source particle word \(row.tick) \(x) != \(y)")
+        }
+    }
+    func frame(_ f:CityAsterionSourceFrame)throws{
+        let r=source[frames]
+        try require(r.tick==f.tick,"same actual particle Stage tick")
+        try compare(f.biomeAir,r)
+        if let s=f.biomeAir{
+            visible+=1
+            let packet=try CityBiomeAirDrawPacket(sample:s,view:f.camera.view)
+            let w=r.words!
+            var want=r.view.map(Float.init)
+            want += r.projection.map(Float.init)
+            want += r.eye.map(Float.init)
+            want += [Float(r.clock),w[1],w[2],w[3],0,w[4],w[5],w[6],0]
+            let got=packet.words.flatMap{[$0.x,$0.y,$0.z,$0.w]}
+            try require(packet.count==128&&got.count==44&&want.count==44,"point uniform ABI")
+            for (a,b) in zip(got,want){packetWords+=1;if a.bitPattern==b.bitPattern{packetExact+=1};packetError=max(packetError,abs(a-b));try require(abs(a-b)<=2*Float.ulpOfOne*max(1,abs(b)),"actual camera packet")}
+        }
+        frames+=1
+    }
+    func finish()throws{
+        try require(frames==2461&&visible==550&&controlled==625&&controlledVisible==439&&words==(550+439)*7&&packetWords==550*44,"particle coverage")
+        print("ASHLEY_BIOME_AIR_NATIVE_PASS frames=\(frames) visible=\(visible) controlled=\(controlled) controlledVisible=\(controlledVisible) seeds=1152 uniformExact=\(exact)/\(words) max=\(error) packetExact=\(packetExact)/\(packetWords) packetMax=\(packetError) GPU=false activation=false")
+    }
+}

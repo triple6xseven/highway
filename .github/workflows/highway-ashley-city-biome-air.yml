@@ -1,0 +1,120 @@
+name: Ashley original biome particle source and Metal
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-biome-air/**'
+      - '.github/workflows/highway-ashley-city-biome-air.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Actual original biome particle phase on 36-owner Stage
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583 \
+            9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          orbit=native/ios/appearance/integration/garage-orbit-continuity
+          lane=native/ios/solo/city-asterion-population
+          python3 -B "$orbit/prepare.py" "$owner" "$RUNNER_TEMP/build39"
+          python3 -B "$orbit/overlay.py" "$RUNNER_TEMP/build39" "$RUNNER_TEMP/orbit"
+          python3 -B native/ios/solo/city-glow-shared/overlay.py "$RUNNER_TEMP/orbit" "$owner" "$RUNNER_TEMP/glow"
+          python3 -B native/ios/solo/city-landmark-metal/overlay.py "$RUNNER_TEMP/glow" "$RUNNER_TEMP/landmark"
+          python3 -B native/ios/solo/city-live-relics/overlay.py "$RUNNER_TEMP/landmark" "$RUNNER_TEMP/relics"
+          python3 -B native/ios/solo/city-asterion-product/overlay.py "$RUNNER_TEMP/relics" "$owner" "$RUNNER_TEMP/asterion"
+          python3 -B native/ios/solo/city-street-dynamic/overlay.py "$RUNNER_TEMP/asterion" "$owner" "$RUNNER_TEMP/dynamic"
+          python3 -B native/ios/solo/city-street-shared/overlay.py "$RUNNER_TEMP/dynamic" "$RUNNER_TEMP/shared"
+          python3 -B native/ios/solo/city-asterion-palette/overlay.py "$RUNNER_TEMP/shared" "$RUNNER_TEMP/palette"
+          python3 -B native/ios/solo/city-asterion-source-frame/overlay.py "$RUNNER_TEMP/palette" "$RUNNER_TEMP/frame"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/frame" "$RUNNER_TEMP/populated"
+          air=native/ios/solo/city-biome-air
+          python3 -B "$air/overlay.py" "$RUNNER_TEMP/populated" "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_BIOME_AIR_GRAPH_PASS inputs=299 graphSHA=51193e4691981b93d524a32b7c6f9da94048f13fcb4e8a2d4e76e31e475513ae activation=false' "$RUNNER_TEMP/graph.log"
+          mkdir -p "$RUNNER_TEMP/three/node_modules/three"
+          curl -fsSL --retry 2 https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
+          test "$(openssl dgst -sha512 -binary "$RUNNER_TEMP/three.tgz" | openssl base64 -A)" = 'Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=='
+          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/three/node_modules/three"
+          export HIGHWAY_NODE_MODULES="$RUNNER_TEMP/three/node_modules"
+          node "$owner/native/ios/city-lab/world/helios-product-expansion-x44/capture-corridor.mjs" "$RUNNER_TEMP/corridor.json"
+          node "$owner/native/ios/city-lab/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs" "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/components.json"
+          python3 -B native/ios/solo/city-asterion-source-frame/capture.py "$owner" "$RUNNER_TEMP/corridor.json" "$RUNNER_TEMP/frame-witness.json"
+          python3 -B "$lane/capture.py" "$owner" "$RUNNER_TEMP/corridor.json" "$RUNNER_TEMP/frame-witness.json" "$RUNNER_TEMP/population-witness.json"
+          python3 -B "$lane/capture-traffic.py" "$owner" "$RUNNER_TEMP/corridor.json" "$RUNNER_TEMP/frame-witness.json" "$HIGHWAY_NODE_MODULES/three" "$RUNNER_TEMP/traffic-witness.json"
+          python3 -B "$lane/capture-facades.py" "$owner" "$RUNNER_TEMP/asterion-facades"
+          python3 -B "$air/capture.py" "$owner" "$RUNNER_TEMP/frame-witness.json" "$RUNNER_TEMP/population-witness.json" "$RUNNER_TEMP/air-witness.json"
+          python3 -B "$air/verify-host.py" "$owner" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/corridor.json" "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/frame-witness.json" "$RUNNER_TEMP/population-witness.json" "$RUNNER_TEMP/traffic-witness.json" "$RUNNER_TEMP/asterion-facades" "$RUNNER_TEMP/air-witness.json" | tee "$RUNNER_TEMP/host.log"
+          grep -E '^ASHLEY_BIOME_AIR_NATIVE_PASS frames=2461 visible=550 controlled=625 controlledVisible=439 seeds=1152 uniformExact=[0-9]+/6923 max=[^ ]+ packetExact=[0-9]+/24200 packetMax=[^ ]+ GPU=false activation=false$' "$RUNNER_TEMP/host.log"
+          grep -E '^ASHLEY_ASTERION_FRAME_NATIVE_PASS frames=2461 terrainRows=91724 materialExact=157504/157504 maxCamera=[^ ]+ maxMaterial=0.0 oldScopeRefused=2252 wet=1239 caustic=635 duplicate=2461 stale=2460 GPU=false$' "$RUNNER_TEMP/host.log"
+          grep -E '^X44_PRODUCT_CORRIDOR_PASS 2460 actual source ticks, seven crossings into 126, unchanged warm/refusal owner143@2461; actual windows 7 peak resident 2 exact 255015 / 257499 traffic state 1572579 max pose ' "$RUNNER_TEMP/host.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: biome-air-source-witness
+          path: ${{ runner.temp }}/air-witness.json
+          if-no-files-found: error
+  apple-sdk:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: biome-air-source-witness
+          path: ${{ runner.temp }}/air-witness
+      - name: Actual iPhoneOS 16 Metal and hardware point raster
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583 \
+            9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          orbit=native/ios/appearance/integration/garage-orbit-continuity
+          lane=native/ios/solo/city-asterion-population
+          python3 -B "$orbit/prepare.py" "$owner" "$RUNNER_TEMP/build39"
+          python3 -B "$orbit/overlay.py" "$RUNNER_TEMP/build39" "$RUNNER_TEMP/orbit"
+          python3 -B native/ios/solo/city-glow-shared/overlay.py "$RUNNER_TEMP/orbit" "$owner" "$RUNNER_TEMP/glow"
+          python3 -B native/ios/solo/city-landmark-metal/overlay.py "$RUNNER_TEMP/glow" "$RUNNER_TEMP/landmark"
+          python3 -B native/ios/solo/city-live-relics/overlay.py "$RUNNER_TEMP/landmark" "$RUNNER_TEMP/relics"
+          python3 -B native/ios/solo/city-asterion-product/overlay.py "$RUNNER_TEMP/relics" "$owner" "$RUNNER_TEMP/asterion"
+          python3 -B native/ios/solo/city-street-dynamic/overlay.py "$RUNNER_TEMP/asterion" "$owner" "$RUNNER_TEMP/dynamic"
+          python3 -B native/ios/solo/city-street-shared/overlay.py "$RUNNER_TEMP/dynamic" "$RUNNER_TEMP/shared"
+          python3 -B native/ios/solo/city-asterion-palette/overlay.py "$RUNNER_TEMP/shared" "$RUNNER_TEMP/palette"
+          python3 -B native/ios/solo/city-asterion-source-frame/overlay.py "$RUNNER_TEMP/palette" "$RUNNER_TEMP/frame"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/frame" "$RUNNER_TEMP/populated"
+          air=native/ios/solo/city-biome-air
+          python3 -B "$air/overlay.py" "$RUNNER_TEMP/populated" "$RUNNER_TEMP/candidate"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$air/verify-apple.py" "$owner" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/air-witness/air-witness.json" | tee "$RUNNER_TEMP/sdk.log"
+          grep -Fx 'ASHLEY_BIOME_AIR_IPHONEOS_PASS inputs=299 graphSHA=51193e4691981b93d524a32b7c6f9da94048f13fcb4e8a2d4e76e31e475513ae activation=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
+          grep -E '^ASHLEY_BIOME_AIR_METAL_TARGET_PASS ios=16.0 airTriples=[0-9]+ sha=[0-9a-f]{64}$' "$RUNNER_TEMP/sdk.log"
+          grep -E '^ASHLEY_BIOME_AIR_GPU_PASS device=.+ cases=24 vertices=[0-9]+ comparisons=[0-9]+ maxClip=[^ ]+ maxAlpha=[^ ]+ maxSize=[^ ]+ ecoPixels=[1-9][0-9]* fullPixels=[1-9][0-9]* depthBlocked=0 actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/sdk.log"
