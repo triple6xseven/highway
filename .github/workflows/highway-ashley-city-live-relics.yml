@@ -1,0 +1,74 @@
+name: Ashley City real ReflexCore progress and atomic storage
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-live-relics/**'
+      - '.github/workflows/highway-ashley-city-live-relics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Real Stage pickup, exact control physics, failure recovery and separate-process persistence
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          orbit=native/ios/appearance/integration/garage-orbit-continuity
+          lane=native/ios/solo/city-live-relics
+          python3 -B "$orbit/prepare.py" "$owner" "$RUNNER_TEMP/build39"
+          python3 -B "$orbit/overlay.py" "$RUNNER_TEMP/build39" "$RUNNER_TEMP/orbit"
+          python3 -B native/ios/solo/city-glow-shared/overlay.py "$RUNNER_TEMP/orbit" "$owner" "$RUNNER_TEMP/glow"
+          python3 -B native/ios/solo/city-landmark-metal/overlay.py "$RUNNER_TEMP/glow" "$RUNNER_TEMP/landmark"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/landmark" "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_CITY_RELIC_LIVE_GRAPH_PASS inputs=292 graphSHA=85283699490f69345fe0cb4db677917a5f3ced795d125c54f1a6fe69961995c3 activation=false' "$RUNNER_TEMP/graph.log"
+          python3 -B "$lane/verify-host.py" "$owner" "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/host.log"
+          grep -Fx 'ASHLEY_CITY_RELIC_LIVE_HOST_PASS actualPickupID=21 tick=308 comparedTicks=308 idleStorageReads=0 futureBits=true repeatNoWrites=true garageRefused=true restartPreserved=true partialWriteRecovered=true malformedPreserved=true atomicReopen=true staleWriteRefused=true legacyMirror=true GPU=false physicalDevice=false' "$RUNNER_TEMP/host.log"
+          grep -Fx 'ASHLEY_CITY_RELIC_ATOMIC_RELAUNCH_PASS actualNewProcess=true exactIDs=0,1,21 futureBits=true physicalDevice=false' "$RUNNER_TEMP/host.log"
+  apple-sdk:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Actual iPhoneOS SDK with the explicit ledger candidate flag
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          orbit=native/ios/appearance/integration/garage-orbit-continuity
+          lane=native/ios/solo/city-live-relics
+          python3 -B "$orbit/prepare.py" "$owner" "$RUNNER_TEMP/build39"
+          python3 -B "$orbit/overlay.py" "$RUNNER_TEMP/build39" "$RUNNER_TEMP/orbit"
+          python3 -B native/ios/solo/city-glow-shared/overlay.py "$RUNNER_TEMP/orbit" "$owner" "$RUNNER_TEMP/glow"
+          python3 -B native/ios/solo/city-landmark-metal/overlay.py "$RUNNER_TEMP/glow" "$RUNNER_TEMP/landmark"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/landmark" "$RUNNER_TEMP/candidate"
+          python3 -B "$lane/verify-apple.py" "$owner" "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/sdk.log"
+          grep -Fx 'ASHLEY_CITY_RELIC_LIVE_IPHONEOS_PASS inputs=292 graphSHA=85283699490f69345fe0cb4db677917a5f3ced795d125c54f1a6fe69961995c3 candidateFlag=true runtime=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
