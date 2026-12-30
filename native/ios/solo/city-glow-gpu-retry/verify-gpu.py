@@ -46,7 +46,9 @@ def host(compiler):
  with tempfile.TemporaryDirectory(prefix='hwy-glow-cols-') as name:
   d=Path(name);p=d/'check.swift'
   p.write_text('import Foundation\nfunc test(_ a:[Double])->[SIMD4<Double>] {\n let w=896,h=414,stride=((w*4+255)/256)*256\n'+NEW+'\n precondition(stride==3584 && h==414)\n return cols(a)\n}\nlet a=(0..<16).map(Double.init)\nprecondition(test(a)==[SIMD4<Double>(0,1,2,3),SIMD4<Double>(4,5,6,7),SIMD4<Double>(8,9,10,11),SIMD4<Double>(12,13,14,15)])\n')
-  args=[compiler,'-swift-version','5','-module-cache-path',str(d/'modules')]
+  # Absolute Xcode swiftc alone omits the macOS SDK on hosted runners.
+  swift=['xcrun','--sdk','macosx','swiftc'] if sys.platform=='darwin' else [compiler]
+  args=swift+['-swift-version','5','-module-cache-path',str(d/'modules')]
   subprocess.run(args+[str(p),'-o',str(d/'check')],check=True);subprocess.run([str(d/'check')],check=True)
   p.write_text(p.read_text().replace(NEW,OLD))
   # Force a modest solver bound; old shadowed function must fail.
