@@ -1,0 +1,127 @@
+        // Independent, *real* original relic pass on its own private targets.
+        // This is a test-only companion encoder, not another runtime scene or
+        // a modified shader. It uses the same accepted source packet as the
+        // real complete shared scene and the same original mesh/Metal code.
+        let isolatedColor=try target(.bgra8Unorm_srgb),isolatedDepth=try target(.depth32Float)
+        let setup=try nonnil(queue.makeCommandBuffer(),"isolated setup")
+        let terrain=try CityTerrainContextMetal(queue:queue,library:library("Terrain"),mesh:resource.terrain,uploadCommand:setup)
+        let street=try CityStreetDrawMetal(device:device,library:library("Street"),mesh:resource.street,atlas:resource.adverts)
+        let isolatedFacade=try CityBuildingsVisualMetal(device:device,library:library("Buildings"),expansion:facades,
+            terrainTextures:terrain.materialTextures(),adverts:street.sharedAdvertMetal,upload:setup)
+        let isolated=try CityLandmarksMetal(device:device,assets:.init(data:landmarks,library:library("Landmarks")),
+            facadeLibrary:library("Buildings"),shared:isolatedFacade.shared)
+        setup.commit();setup.waitUntilCompleted()
+        try need(setup.status == .completed,"isolated original owner uploads")
+        let temp=FileManager.default.temporaryDirectory.appendingPathComponent("highway-relic-metal-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:temp,withIntermediateDirectories:false)
+        defer{try? FileManager.default.removeItem(at:temp)}
+        let oldKey=NativeRelicHunt.originalKey,fullKey=NativeRelicHunt.ledgerKey
+        struct Capture {
+            let rgba,z,badgeRGBA,badgeZ:[UInt32], ids:[Int],words,uniform:[SIMD4<Float>]
+            let camera:[SIMD4<Double>],snapshot:CitySessionSnapshot
+            let count:Int
+        }
+        func copied(_ c:MTLTexture,_ z:MTLTexture)throws->([UInt32],[UInt32]){
+            let cmd=try nonnil(queue.makeCommandBuffer(),"actual private readback")
+            let blit=try nonnil(cmd.makeBlitCommandEncoder(),"copy original targets")
+            for (texture,buffer) in [(c,readback),(z,depthReadback)] {
+                blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                    to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+            }
+            blit.endEncoding();cmd.commit();cmd.waitUntilCompleted()
+            try need(cmd.status == .completed,"actual copy terminal")
+            func words(_ b:MTLBuffer)->[UInt32]{
+                let p=b.contents().assumingMemoryBound(to:UInt32.self)
+                var result=[UInt32]();result.reserveCapacity(w*h)
+                for y in 0..<h{result.append(contentsOf:UnsafeBufferPointer(start:p.advanced(by:y*row/4),count:w))}
+                return result
+            }
+            let a=words(readback),b=words(depthReadback)
+            try need(a.count==w*h&&b.count==w*h&&b.allSatisfy{let q=Float(bitPattern:$0);return q.isFinite&&(0...1).contains(q)},"valid real color/depth")
+            return(a,b)
+        }
+        func draw(_ name:String,found:Bool)throws->Capture {
+            // Distinct real physical Stage and GPU owner per capture, so
+            // there is no stale ParkedTraffic lease reuse across A/A/B.
+            let gpu=try makeGPU(),gpuOwner=UUID()
+            let folder=temp.appendingPathComponent(name,isDirectory:true)
+            let storage=NativeCityRelicAtomicStorage(directory:folder)
+            let prior:Set<Int>=found ? [0,1,21]:[0,1]
+            let original=bitmap(50,prior),full=bitmap(78,prior.union([75,77]))
+            try storage.write(full,key:fullKey);try storage.write(original,key:oldKey)
+            let audited=AuditedAtomicRelics(storage),progress=NativeCityRelicProgress(storage:audited)
+            let stage=try CityHeliosProductSession.openDrawablePreview(old.stageAssets,physical:physical)
+            try need(stage.installExpandedRelicProgress(progress),"actual product persistence owner")
+            try need(!stage.installExpandedRelicProgress(progress),"second owner declined")
+            let handlers=try nonnil(stage.handlers(),"actual product handlers")
+            try need(stage.confirmAttachment(true),"test attachment, not UIKit")
+            stage.setFocused(true);stage.certifyLayout(true)
+            let run=try stage.beginDrawablePreview()
+            try need(try stage.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual product scene")
+            var proof=CityAsterionPresentationProof()
+            try need(proof.begin(run,tick:0,owner:gpuOwner),"actual first gate")
+            try need(proof.poll(run,time:1,uploadReady:true) == .draw,"real upload ready")
+            try need(try nonnil(stage.initialDrawableInterval(run:run),"actual zero interval").committed==0 && handlers.currentLease()==nil,"input locked")
+            let f=try nonnil(stage.prepareAsterionSource(run:run,width:w,height:h),"actual native product source")
+            let rows=try nonnil(f.population?.decoration?.relic,"original badge draw plan")
+            let ids=rows.map(\.id)
+            try need(ids.count==(found ? 2:3) && ids.contains(21) == !found && !ids.contains(0) && !ids.contains(1),"saved badge omitted from real source")
+            let cmd=try nonnil(queue.makeCommandBuffer(),"one actual shared scene command")
+            let result=try nonnil(stage.withAsterionScene(f){p,authority,r,current in
+                let d=MTLRenderPassDescriptor()
+                d.colorAttachments[0].texture=isolatedColor
+                d.colorAttachments[0].loadAction = .clear;d.colorAttachments[0].storeAction = .store
+                d.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:1)
+                d.depthAttachment.texture=isolatedDepth;d.depthAttachment.loadAction = .clear
+                d.depthAttachment.storeAction = .store;d.depthAttachment.clearDepth=1
+                let e=try nonnil(cmd.makeRenderCommandEncoder(descriptor:d),"isolated actual badge pass")
+                let n:Int
+                do{
+                    defer{e.endEncoding()}
+                    e.setViewport(.init(originX:0,originY:0,width:Double(w),height:Double(h),znear:0,zfar:1))
+                    e.setScissorRect(.init(x:0,y:0,width:w,height:h))
+                    n=try isolated.encodeAsterionRelics(p,on:e,current:{current()})
+                }
+                let count=try gpu.encode(p,authority:authority,run:r,command:cmd,color:color,depth:depth,current:current)
+                try need(n==ids.count&&count.relic==ids.count&&count.terrain>0&&count.facade>0&&count.player>0&&count.parked>0&&count.street>0,"actual isolated and full scene counts")
+                return (count,try stage.drawableIdentity(f,resourceOwner:gpuOwner))
+            },"one actual accepted packet")
+            let (counts,identity)=result
+            try need(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source declined")
+            try need(proof.submit(identity,run:run,view:f.camera.id,tick:0)&&cmd.status == .notEnqueued,"actual typed submission")
+            cmd.commit();cmd.waitUntilCompleted()
+            try need(cmd.status == .completed,"actual Metal command")
+            let terminal=proof.complete(.init(identity:identity,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime))
+            try need(terminal.matched&&terminal.permit==nil && !proof.canDrive && !stage.presentationAvailable && handlers.currentLease()==nil&&stage.readout.snapshot.ticks==0,"no fabricated display")
+            let (rgba,z)=try copied(color,depth)
+            let (badgeRGBA,badgeZ)=try copied(isolatedColor,isolatedDepth)
+            try need(rgba.contains{($0&0x00ffffff) != 0} && z.contains{Float(bitPattern:$0)<1},"valid full render")
+            try need(stage.pause(run:run),"real product pause");proof.stop();try stage.retire()
+            try need(stage.readout.phase == .retired && handlers.currentLease()==nil && progress.commits==0 && audited.writes==0,"no pre-display commits or writes")
+            try need(try storage.read(fullKey)==full && storage.read(oldKey)==original,"original atomic keys preserved")
+            let reopened=NativeCityRelicProgress(storage:storage)
+            try need(reopened.status.found==prior.count,"actual atomic reopen")
+            print("ASHLEY_EXPANDED_RELIC_METAL_CAPTURE name=\(name) found=\(found) actualRelicRows=\(counts.relic) ticks=0 writes=0");fflush(stdout)
+            return .init(rgba:rgba,z:z,badgeRGBA:badgeRGBA,badgeZ:badgeZ,ids:ids,words:try CityLandmarkDrawData.relicWords(rows),uniform:f.materialWords,camera:f.camera.view.glClip,snapshot:f.sourceReadout.snapshot,count:counts.relic)
+        }
+        let control=try autoreleasepool{try draw("control1",found:false)}
+        let repeatControl=try autoreleasepool{try draw("control2",found:false)}
+        let saved=try autoreleasepool{try draw("saved",found:true)}
+        try need(control.snapshot==repeatControl.snapshot&&control.snapshot==saved.snapshot&&control.camera==repeatControl.camera&&control.camera==saved.camera&&control.uniform==repeatControl.uniform&&control.uniform==saved.uniform,"actual exact state camera material")
+        try need(control.ids==repeatControl.ids&&control.words==repeatControl.words&&control.count==repeatControl.count&&control.ids.filter{$0 != 21}==saved.ids&&control.count==saved.count+1,"one original row only")
+        let preserved=control.ids.enumerated().filter{$0.element != 21}.flatMap{Array(control.words[$0.offset*4..<$0.offset*4+4])}
+        try need(preserved==saved.words,"all other original badge matrices exact")
+        // Strict A/A isolation, not control threshold relaxation in the previous
+        // dynamic-facade full raster test. Exact full depth reproducibility.
+        let aaColor=zip(control.rgba,repeatControl.rgba).reduce(0){$0+($1.0==$1.1 ? 0:1)}
+        let aaDepth=zip(control.z,repeatControl.z).reduce(0){$0+($1.0==$1.1 ? 0:1)}
+        try need(control.badgeRGBA==repeatControl.badgeRGBA && control.badgeZ==repeatControl.badgeZ && aaDepth==0,"strict repeat isolated raster and full depth")
+        let mask=(0..<w*h).filter{control.badgeRGBA[$0] != saved.badgeRGBA[$0] || control.badgeZ[$0] != saved.badgeZ[$0]}
+        let isolatedColorChange=mask.filter{control.badgeRGBA[$0] != saved.badgeRGBA[$0]}.count
+        let isolatedDepthChange=mask.filter{control.badgeZ[$0] != saved.badgeZ[$0]}.count
+        let fullColorChange=mask.filter{control.rgba[$0] != saved.rgba[$0]}.count
+        let fullDepthChange=mask.filter{control.z[$0] != saved.z[$0]}.count
+        let totalFullDepthChange=zip(control.z,saved.z).reduce(0){$0+($1.0==$1.1 ? 0:1)}
+        print("ASHLEY_EXPANDED_RELIC_METAL_METRICS aaFullColor=\(aaColor) aaFullDepth=\(aaDepth) isolatedColor=\(isolatedColorChange) isolatedDepth=\(isolatedDepthChange) fullColorInMask=\(fullColorChange) fullDepthInMask=\(fullDepthChange) fullDepthTotal=\(totalFullDepthChange)");fflush(stdout)
+        try need(isolatedColorChange>0&&isolatedDepthChange>0&&fullColorChange>0&&fullDepthChange>0&&totalFullDepthChange==fullDepthChange,"actual original badge removal visible in isolated and shared scenes")
+        print("ASHLEY_EXPANDED_RELIC_METAL_PASS device=\(device.name) extent=\(w)x\(h) captures=3 isolatedColor=\(isolatedColorChange) isolatedDepth=\(isolatedDepthChange) fullColorInMask=\(fullColorChange) fullDepthInMask=\(fullDepthChange) strictIsolatedAA=true exactFullDepthAA=true samePhysicsCamera=true otherRowsExact=true atomicReopen=true noDisplayNoWrites=true physicalDevice=false")

@@ -1,0 +1,10 @@
+@MainActor private final class AuditedAtomicRelics:NativeCityRelicStorage {
+    private let base:NativeCityRelicAtomicStorage
+    private(set) var writes=0
+    init(_ base:NativeCityRelicAtomicStorage){self.base=base}
+    func read(_ key:String)throws->String?{try base.read(key)}
+    func write(_ value:String,key:String)throws{writes+=1;try base.write(value,key:key)}
+}
+private func bitmap(_ n:Int,_ found:Set<Int>)->String {
+    String((0..<n).map{found.contains($0) ? "1":"0"}.joined())
+}
