@@ -1,0 +1,49 @@
+        let orbital=try CityHeliosProductBindingX44.qualificationForAsterionOrbitalHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+        let ih=try attach(orbital),ir=try orbital.resume()
+        try require(try orbital.openAsterionSource(run:ir,terrain:asterionTerrain,obstacles:obstacles,population:pop),"real Orbital source")
+        var input=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:ih)
+        let p=NativeInputPoint(x:100,y:100)
+        try require(try need(orbital.advance(at:80,run:ir),"Orbital initial macro").due==0,"Orbital baseline")
+        var visible=0,hidden=0,rows=0,last = -1,ticks=0,duplicates=0,sort=try CityAsterionParkedSort(archive:parked)
+        for t in 0...450 {
+            if t==1 {
+                try require(input.begin(101,control:.gas,point:p),"real gas")
+                input.move(101,point:.init(x:100,y:64),over:.gas)
+            }
+            if t==180{try require(input.begin(102,control:.left,point:p),"real turn")}
+            if t>0 {
+                let step=try need(orbital.advance(at:80+Double(t)*dt,run:ir),"actual short Orbital callback")
+                try require(step.committed==1,"Orbital physical step \(t)")
+                ticks+=1
+            }
+            let f=try need(orbital.prepareAsterionSource(run:ir,width:986,height:455),"Orbital actual source")
+            guard let p=f.population?.parked else{throw Fail("parked owner")}
+            let n=p.selection.batches.reduce(0){$0+$1.ids.count}
+            if t==0{try require(CityParkedTrafficSortSource.matchesInitial(p.selection),"authored six row Orbital seed")}
+            let order=try sort.order(selection:p.selection,clip:f.camera.view.glClip)
+            if n>0{visible+=1}else{hidden+=1}
+            rows+=n
+            if n != last || t==0 {
+                let b=f.sourceReadout.snapshot.pose.body
+                print("ASHLEY_ASTERION_ORBITAL_HOST_SAMPLE tick=\(t) parked=\(n) order=\(order) x=\(b.x) z=\(b.z)")
+                last=n
+            }
+            let consumed=try orbital.withAsterionScene(f){p,_,_,_ in try CityAsterionCorePacket(p).parked.selection.batches.reduce(0){$0+$1.ids.count}}
+            try require(consumed==n,"actual scene owner visible selection")
+            try require(try orbital.withAsterionScene(f){_,_,_,_ in true}==nil,"one accepted interval")
+            duplicates+=1
+        }
+        try require(ticks==450 && visible==435 && hidden==16 && rows==2529 && duplicates==451,"real short populated drive to hidden state")
+        try require(orbital.pause(run:ir),"retire real Orbital run");try orbital.retire()
+        try require(orbital.resourcesRetired,"first route retired")
+        // A fresh actual scene entry, not a teleport or claim of a continuous
+        // U-turn. The new physical/cache owner must reconstruct the exact seed.
+        let again=try CityHeliosProductBindingX44.qualificationForAsterionOrbitalHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+        _=try attach(again);let ar=try again.resume()
+        try require(try again.openAsterionSource(run:ar,terrain:asterionTerrain,obstacles:obstacles,population:pop),"fresh actual Orbital source")
+        _=try need(again.advance(at:90,run:ar),"new owner callback")
+        let rf=try need(again.prepareAsterionSource(run:ar,width:986,height:455),"fresh source")
+        let seeded=try again.withAsterionScene(rf){p,_,_,_ in try CityParkedTrafficSortSource.matchesInitial(CityAsterionCorePacket(p).parked.selection)}
+        try require(seeded==true && again.pause(run:ar),"new actual entry reconstructs seed")
+        try again.retire()
+        print("ASHLEY_ASTERION_ORBITAL_HOST_PASS ticks=\(ticks) visibleFrames=\(visible) hiddenFrames=\(hidden) selectedRows=\(rows) duplicateRefused=\(duplicates) initialExact=true freshEntry=true continuousReturn=false activation=false")
