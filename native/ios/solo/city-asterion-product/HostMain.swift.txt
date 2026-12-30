@@ -1,0 +1,70 @@
+@main @MainActor enum AsterionProductChecks {
+    static func main()throws {
+        let a=CommandLine.arguments
+        try require(a.count==5,"actual assets, sealed package, source corridor and old terrain")
+        let root=URL(fileURLWithPath:a[1],isDirectory:true)
+        let legacy=try CityPracticeResourceBundle.load(root:root.appendingPathComponent("CityComposedVisualAssetsV1/CityPracticeAssets"))
+        let assets=legacy.stageAssets
+        let folder=URL(fileURLWithPath:a[2],isDirectory:true)
+        let productAssets=try CityHeliosPhysicalResourcesX44.load(root:folder)
+        let archive=try CityTileArchive(data:productAssets.terrain,scope:.qualifiedAsterionX44)
+        try require(archive.tileIDs.count==36 && productAssets.scope == .qualifiedAsterionX44,"exact archive")
+        let corridor=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:a[3])))
+        try require(corridor.sourceRevision==CityTileGrid.sourceRevision&&corridor.sourceTree==CityTileGrid.sourceTree&&corridor.traces.count==1&&corridor.traces[0].rows.count==2460,"original corridor")
+        let old14=CityHeliosProductAssets(terrain:try Data(contentsOf:URL(fileURLWithPath:a[4])),registry:productAssets.registry,npcGround:productAssets.npcGround,scope:.qualifiedHelios132X42)
+        func digest(_ data:Data)throws->String{CityArchiveDigest.hex(data)}
+        func stream(_ read:((Data)throws->Void)throws->Void)throws->String{var data=Data();try read{data.append($0)};return try digest(data)}
+        func need<T>(_ value:T?,_ label:String)throws->T{guard let x=value else{throw Fail(label)};return x}
+        func open(_ route:CityHeliosPreviewRoute)throws->CityHeliosProductBindingX44 {
+            try CityHeliosProductBindingX44.qualificationForHost(assets,physical:productAssets,route:route,streamDigest:stream,digest:digest)
+        }
+        let point=NativeInputPoint(x:100,y:100),dt=TickClock.stepSeconds
+        func attach(_ c:CityHeliosProductBindingX44)throws->NativeArrowSurfaceHandlers<CityStageRun>{
+            let h=try need(c.handlers(),"one actual handler")
+            try require(c.handlers()==nil && c.confirmAttachment(true) && !c.confirmAttachment(true),"one physical attachment")
+            c.setFocused(true);c.certifyLayout(true)
+            try require(!c.inputStatus.accepting && h.currentLease()==nil && c.activeRun==nil,"no implicit resume")
+            return h
+        }
+        let old=try CityPracticeStage.openForHost(assets,trig:.platform,streamDigest:stream,digest:digest)
+        try require(old.readout.physicsQualification == .legacyFourTile && old.readout.snapshot.trafficHistory==nil && old.readout.visualAvailability == .qualifiedFourTile,"legacy scope untouched")
+        try old.retire()
+        let blocked=try CityHeliosProductBindingX44.blockedProductForHost(assets,physical:productAssets,route:.heliosOuterWest,streamDigest:stream,digest:digest),bh=try attach(blocked),b0=blocked.readout
+        do{_=try blocked.resume();throw Fail("renderer bypass")}catch CityHeliosProductBindingX44.Failure.rendererNotQualified{}
+        try require(blocked.readout==b0 && blocked.activeRun==nil && bh.currentLease()==nil && !blocked.presentationAvailable,"blocked actual product unchanged")
+        try blocked.retire();try require(blocked.resourcesRetired,"blocked resources drain")
+        do{_=try CityHeliosAdmission.Scope(sealedIDs:[131]);throw Fail("legacy unsealed scope widened")}catch CityHeliosAdmissionError.unsupportedScope{}
+        do{_=try CityHeliosProductBindingX43.qualificationForHost(assets,physical:productAssets,route:.heliosOuterWest,streamDigest:stream,digest:digest);throw Fail("old binder widened")}catch CityHeliosProductBindingX43.Failure.invalidStage{}
+        do{_=try CityHeliosProductBindingX44.qualificationForHost(assets,physical:old14,route:.heliosOuterWest,streamDigest:stream,digest:digest);throw Fail("wrong scope accepted")}catch CityHeliosProductBindingX44.Failure.invalidStage{}
+        let other=try CityHeliosProductBindingX43.qualificationForHost(assets,physical:old14,route:.heliosOuterWest,streamDigest:stream,digest:digest)
+        let oh=try need(other.handlers(),"legacy14 handlers")
+        try require(other.confirmAttachment(true),"legacy14 attach");other.setFocused(true);other.certifyLayout(true)
+        let or=try other.resume()
+        var ot=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:oh),oldCmp=ErrorCounts()
+        try require(ot.begin(20,control:.left,point:point)&&ot.begin(21,control:.gas,point:point),"old14 same inputs")
+        ot.move(21,point:.init(x:100,y:64),over:.gas)
+        try require(try need(other.advance(at:20,run:or),"first old").due==0,"old baseline")
+        for (i,row) in corridor.traces[0].rows.prefix(706).enumerated(){
+            if i==170{ot.end(20,terminal:.ended,point:point)}
+            let step=try need(other.advance(at:20+Double(i+1)*dt,run:or),"legacy14 callback")
+            try require(step.committed==1,"old14 prematurely refused")
+            try oldCmp.compare(step.readout.snapshot,row.expected,"old14/"+String(i+1),tower:true,localStreet:true,localTraffic:true,localGreen:true,localCheckpoint:true,localRecover:true)
+        }
+        let o0=other.readout
+        let denied=try need(other.advance(at:20+707*dt,run:or),"old boundary")
+        try require(denied.committed==0 && denied.discarded==1 && denied.readout.snapshot==o0.snapshot && denied.readout.phase == .refused(.unavailableTile) && other.activeRun==nil && oh.currentLease()==nil,"legacy boundary still atomic")
+        try other.retire();try require(other.resourcesRetired,"old14 drain")
+        // Real private product resource loader rejects extra and mutated bytes.
+        let fm=FileManager.default,bad=folder.deletingLastPathComponent().appendingPathComponent("bad",isDirectory:true)
+        try fm.createDirectory(at:bad,withIntermediateDirectories:false)
+        defer{try? fm.removeItem(at:bad)}
+        let copy=bad.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName)
+        try fm.copyItem(at:folder,to:copy)
+        let extra=copy.appendingPathComponent("extra")
+        try Data([0]).write(to:extra)
+        do{_=try CityHeliosPhysicalResourcesX44.load(root:copy);throw Fail("extra leaf")}catch CityHeliosPhysicalResourcesX44.Failure.invalidRoot{}
+        try fm.removeItem(at:extra)
+        let file=copy.appendingPathComponent("terrain-asterion-36.json")
+        var corrupt=productAssets.terrain;corrupt[0]^=1;try corrupt.write(to:file)
+        do{_=try CityHeliosPhysicalResourcesX44.load(root:copy);throw Fail("mutated archive")}catch CityHeliosPhysicalResourcesX44.Failure.invalidBytes("terrain-asterion-36.json"){}
+        print("ASHLEY_ASTERION_GATES_PASS oldFour=true old14Ticks=706 oldBoundary=707 blockedResume=true wrongScopeRefused=true packageRefusals=2")
