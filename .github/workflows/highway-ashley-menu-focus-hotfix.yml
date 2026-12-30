@@ -1,0 +1,59 @@
+name: Ashley Native Lab startup focus hotfix IPA
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/startup-menu-focus/**'
+      - '.github/workflows/highway-ashley-menu-focus-hotfix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focus-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Real Swift scene activation reducer and counterexamples
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/startup-menu-focus
+          swiftc -parse-as-library "$lane/NativeMenuSceneFocus.swift" "$lane/FocusChecks.swift" -o "$RUNNER_TEMP/focus"
+          "$RUNNER_TEMP/focus" | tee "$RUNNER_TEMP/focus.log"
+          grep -Fx 'ASHLEY_NATIVE_MENU_FOCUS_HOST_PASS cases=232 oldRaceReproduced=true staleRetryRefused=true actualSceneRequired=true UIKit=false' "$RUNNER_TEMP/focus.log"
+  apple-ipa:
+    needs: focus-host
+    runs-on: macos-26-intel
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Actual Apple SDK and optimized arm64 same-bundle hotfix
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/startup-menu-focus/build.py "$owner" "$RUNNER_TEMP/hotfix" | tee "$RUNNER_TEMP/build.log"
+          grep -Fx 'ASHLEY_NATIVE_MENU_FOCUS_IPHONEOS_PASS inputs=286 graphSHA=74e4ccb7596e5e70b4097599d9fd1a96d96a5f51c979b82bf9593e1f0a2cad4e physicalDevice=false' "$RUNNER_TEMP/build.log"
+          grep -Fx 'ASHLEY_NATIVE_MENU_FOCUS_IPA_PASS version=0.1.9 build=40 exactPreviousResources=true linked=true physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/build.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.9-build40-menu-focus-unsigned
+          path: ${{ runner.temp }}/hotfix
+          if-no-files-found: error
