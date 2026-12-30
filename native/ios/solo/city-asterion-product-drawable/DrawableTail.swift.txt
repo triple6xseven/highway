@@ -1,0 +1,61 @@
+        // Qualification of portable gate, *synthetic* callback receipts in
+        // host only. No Apple drawable or GPU observation is asserted here.
+        typealias FrameWitness=(tick:Int,snapshot:CitySessionSnapshot,camera:[SIMD4<Double>],material:[SIMD4<Float>])
+        var allDrawn=[FrameWitness](),skipDrawn=[FrameWitness](),observed=0
+        for skipping in [false,true] {
+            let s=try CityHeliosProductSession.openDrawablePreviewHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+            let h=try need(s.handlers(),"product controls")
+            try require(s.confirmAttachment(true),"one physical attachment")
+            s.setFocused(true);s.certifyLayout(true)
+            try require(!s.presentationAvailable && h.currentLease()==nil,"paused product has no presentation or input")
+            let run=try s.beginDrawablePreview(),owner=UUID()
+            try require(try s.openAsterionSource(run:run,terrain:asterionTerrain,obstacles:obstacles,population:pop),"real product source")
+            var receipts=CityAsterionPresentationProof()
+            try require(receipts.begin(run,tick:0,owner:owner),"first receipt setup")
+            try require(receipts.poll(run,time:200,uploadReady:false) == .wait && receipts.poll(run,time:201,uploadReady:true) == .draw,"distinct upload and draw")
+            try require(try need(s.initialDrawableInterval(run:run),"initial interval").committed==0 && s.readout.snapshot.ticks==0 && h.currentLease()==nil,"before display zero ticks, disabled controls")
+            let f=try need(s.prepareAsterionSource(run:run,width:986,height:455),"first actual source")
+            let i=try need(s.withAsterionScene(f){_,_,_,current in
+                try require(current(),"current real Stage frame")
+                return try s.drawableIdentity(f,resourceOwner:owner)
+            },"actual identity")
+            let invalid=CityStageCommandIdentity(id:UUID(),stageID:i.stageID,ownerID:UUID(),frameEpoch:i.frameEpoch,tick:i.tick,viewID:i.viewID,presentationRequested:true,materialID:i.materialID)
+            try require(!receipts.submit(invalid,run:run,view:f.camera.id,tick:0) && receipts.pending==nil,"wrong owner refused without mutation")
+            try require(receipts.submit(i,run:run,view:f.camera.id,tick:0) && !receipts.canDrive && h.currentLease()==nil,"submission not a displayed frame")
+            let fakeShown=CityStageDrawablePresentation(identity:i,presentedTime:202)
+            let fakeTerminal=CityStageCommandCompletion(identity:i,status:.completed)
+            let first=skipping ? receipts.presented(fakeShown):receipts.complete(fakeTerminal)
+            try require(first.permit==nil && !receipts.canDrive && h.currentLease()==nil,"one event alone cannot start")
+            let second=skipping ? receipts.complete(fakeTerminal):receipts.presented(fakeShown)
+            let permit=try need(second.permit,"synthetic reconciled receipt")
+            try require(s.acceptDrawableStart(permit)&&s.presentationAvailable&&h.currentLease()==run,"one reconciled permit arms exact product lease")
+            try require(!s.acceptDrawableStart(permit)&&receipts.presented(fakeShown).permit==nil&&s.initialDrawableInterval(run:run)==nil,"duplicate or late startup refused")
+            var input=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:h)
+            let point=NativeInputPoint(x:100,y:100)
+            try require(input.begin(85,control:.gas,point:point),"actual gas after gate")
+            input.move(85,point:.init(x:100,y:64),over:.gas)
+            for t in 0...120 {
+                let r=try need(s.advance(at:220+Double(t)*dt,run:run),"same real product advance")
+                try require(r.committed==(t==0 ? 0:1),"product advance \(t)")
+                if skipping && t%3 != 0{
+                    try require(try s.observeDrawableInterval(run:run,width:986,height:455),"consume actual camera-only interval")
+                    try require(try s.prepareAsterionSource(run:run,width:986,height:455)==nil,"no drawable authority from observe-only")
+                    observed+=1
+                }else{
+                    let frame=try need(s.prepareAsterionSource(run:run,width:986,height:455),"actual product selected frame")
+                    let v:FrameWitness=(t,r.readout.snapshot,frame.camera.view.glClip,frame.materialWords)
+                    if skipping{skipDrawn.append(v)}else if t%3==0{allDrawn.append(v)}
+                }
+            }
+            try require(s.pause(run:run)&&h.currentLease()==nil && !s.presentationAvailable,"pause revokes input and display authority")
+            receipts.stop()
+            try require(!s.acceptDrawableStart(permit)&&s.advance(at:300,run:run)==nil,"old run cannot return")
+            try s.restart();try require(s.readout.snapshot.ticks==0 && !s.presentationAvailable,"real restart exact seed")
+            try s.retire()
+            try require(s.readout.phase == .retired,"product source owner retired")
+        }
+        try require(observed==80 && allDrawn.count==41&&skipDrawn.count==41,"actual skip coverage")
+        for (a,b) in zip(allDrawn,skipDrawn){
+            try require(a.tick==b.tick && a.snapshot==b.snapshot && a.camera==b.camera && a.material==b.material,"no-draw observation preserved source state \(a.tick)")
+        }
+        print("ASHLEY_ASTERION_DRAWABLE_HOST_PASS simulatedReceiptOrders=2 actualTicks=240 observedOnly=80 matchedDraws=41 exactPhysics=true exactCamera=true noPreDisplayInput=true realDrawable=false physicalDevice=false")
