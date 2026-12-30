@@ -1,0 +1,56 @@
+name: Ashley Native Lab Metal iOS 16 compatibility IPA
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/metal-deployment-hotfix/**'
+      - '.github/workflows/highway-ashley-metal-deployment-hotfix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apple-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.9-build40-menu-focus-unsigned
+          run-id: 52756114371
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/build40
+      - name: Reject old incompatible actual IPA and compile ten original Metal libraries
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/metal-deployment-hotfix
+          old="$RUNNER_TEMP/build40/unsigned/Highway-Native-Lab-0.1.9-build40-menu-focus-unsigned.ipa"
+          python3 -B "$lane/compat.py" audit "$old"
+          npm ci
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$lane/build.py" "$owner" "$old" "$RUNNER_TEMP/hotfix41" | tee "$RUNNER_TEMP/build.log"
+          grep -Ex 'ASHLEY_METAL_COMPAT_IPA_PASS build=41 libraries=10 target=16.0 unchangedExecutable=true unchangedResources=82 physicalDevice=false sha=[0-9a-f]{64}' "$RUNNER_TEMP/build.log"
+          python3 -B "$lane/compat.py" check "$old" "$RUNNER_TEMP/hotfix41/Highway-Native-Lab-0.1.10-build41-ios16-metal-unsigned.ipa" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.10-build41-ios16-metal-unsigned
+          path: ${{ runner.temp }}/hotfix41
+          if-no-files-found: error
