@@ -1,0 +1,10 @@
+private struct DriveShelter:Decodable {
+    let id,seq:Int,at,x,z,vx,vz:Double,sound:String
+}
+private struct DriveWitness:Decodable {
+    struct Route:Decodable {
+        struct Row:Decodable{let expected:Expected,shelter:DriveShelter?}
+        let name:String,start:CitySessionStart,initial:Expected,rows:[Row]
+    }
+    let sourceRevision,sourceTree:String,traces:[Route]
+}
