@@ -1,0 +1,21 @@
+// Optional vertex path. Exact original vertex tag remapping, local-space
+// rigid transform before the original periodic translation and clip.
+inline float4 ashleyFacadeLocal(float3 p,uint tag,constant float4x4* matrices,thread uint& material){
+    material=tag;
+    if(tag>=200 && tag<228){material=4;return matrices[3+tag-200]*float4(p,1.f);}
+    if(tag>=160 && tag<184){uint t=tag-160;material=t%8;return matrices[t/8]*float4(p,1.f);}
+    return float4(p,1.f);
+}
+vertex X34BuildingVary cityAshleyDynamicFacadeVertex(uint id [[vertex_id]],device const X34BuildingVertex* vertices [[buffer(0)]],constant X34BuildingUniform& u [[buffer(1)]],constant float4& draw [[buffer(2)]],constant float4x4* matrices [[buffer(3)]]){
+    X34BuildingVertex v=vertices[id];uint material;
+    float3 local=ashleyFacadeLocal(float3(v.p),uint(v.tint.w),matrices,material).xyz;
+    float3 world=local+float3(draw.x,0.f,draw.y);float4 gl=u.clip*float4(world,1.f);
+    uint corner=id%4;X34BuildingVary q;q.position=float4(gl.xy,(gl.z+gl.w)*.5f,gl.w);q.world=world;q.paint=float3(v.tint.xyz)/255.f;q.streetUV=local.xz;q.tile=float2(corner==1||corner==2 ? 1.f:0.f,corner>1 ? 1.f:0.f);q.kind=float(material);return q;
+}
+// Same helper invoked by a standalone actual-GPU readback; no application
+// draw owner, no fake framebuffer, no duplicate gameplay Metal queue.
+kernel void ashleyFacadeDynamicProbe(device const float4* points [[buffer(0)]],constant float4x4* matrices [[buffer(1)]],device float4* result [[buffer(2)]],constant uint& count [[buffer(3)]],uint id [[thread_position_in_grid]]){
+    if(id>=count)return;float4 p=points[id];uint material;
+    float4 local=ashleyFacadeLocal(p.xyz,uint(p.w),matrices,material);
+    result[id]=float4(local.xyz,float(material));
+}
