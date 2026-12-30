@@ -1,0 +1,36 @@
+@MainActor private final class SceneAudit {
+    var frames=0,terrainBatches=0,facadeCalls=0,streetChecks=0,skyRows=0,trafficRows=0,omitted=0,wet=0,duplicate=0
+    var extra=Set<Int>(),prior:CityAsterionSourceFrame?
+    func frame(_ stage:CityHeliosProductBindingX44,_ f:CityAsterionSourceFrame)throws {
+        if let prior {
+            try require(try stage.withAsterionScene(prior){_,_,_,_ in true}==nil,"stale prior cannot acquire encode scope")
+        }
+        let result=try stage.withAsterionScene(f){p,authority,run,current -> Bool in
+            try require(current() && p.source.tick==f.tick && p.material.vectors==f.materialWords && p.input==f.camera.terrainInput,"actual current stage material/clip")
+            guard let pop=f.population else{throw Fail("missing actual population")}
+            try require(authority.matchesCurrent(pop.traffic,run:run,query:pop.traffic.query),"actual traffic lease")
+            try require(p.terrain.batches.reduce(0){$0+$1.origins.count}==f.terrain.reduce(0){$0+$1.rows.count},"exact terrain instances")
+            try require(p.facadeRows.count==pop.facades.rows.count && p.omittedDynamicIndices==pop.facades.rows.reduce(0){$0+$1.omitted},"actual facade windows and explicit dynamic omissions")
+            for row in p.facadeRows where row.mesh.lane == .asterion{extra.insert(row.mesh.id)}
+            try require(p.facadeRows.map(\.mesh.id)==pop.facades.rows.sorted{a,b in
+                if a.inner != b.inner{return a.inner}
+                if a.clipZ != b.clipZ{return a.clipZ<b.clipZ}
+                return a.mesh.id<b.mesh.id
+            }.map(\.mesh.id),"original sorting")
+            try require(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"nested scene rejected")
+            try require(current(),"rejected nested attempt did not revoke accepted scope")
+            terrainBatches+=p.terrain.batches.count;facadeCalls+=p.expectedFacadeDraws
+            streetChecks+=1;skyRows+=pop.skyline.count;trafficRows+=pop.traffic.sedanIDs.count+pop.traffic.truckIDs.count
+            omitted+=p.omittedDynamicIndices
+            if p.material.vectors[12].z>0.15{wet+=1}
+            return true
+        }
+        try require(result==true,"one real source scope")
+        try require(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"same receipt consumed")
+        duplicate+=1;frames+=1;prior=f
+    }
+    func finish()throws {
+        try require(frames==2461 && duplicate==frames && streetChecks==frames && skyRows==176282 && trafficRows==4051 && omitted==654630 && wet==635 && extra.count==33,"complete actual route")
+        print("ASHLEY_ASTERION_SHARED_SCENE_HOST_PASS frames=\(frames) terrainBatches=\(terrainBatches) facadeCalls=\(facadeCalls) streetPackets=\(streetChecks) skyline=\(skyRows) traffic=\(trafficRows) dynamicOmitted=\(omitted) wetFrames=\(wet) duplicateRefused=\(duplicate) activation=false")
+    }
+}
