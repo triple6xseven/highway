@@ -1,0 +1,53 @@
+private struct AsterionFrameWire:Decodable {
+    struct Trace:Decodable{let rows:[Row]}
+    struct Row:Decodable {
+        struct Camera:Decodable{let permitted:Bool,eye,target,glClip:[Double],boom:Double}
+        struct Terrain:Decodable{let bins:[[[UInt32]]]}
+        let tick:Int,camera:Camera,terrain:Terrain,material:[[Float]]
+    }
+    let pin,tree:String,traces:[Trace]
+}
+@MainActor private final class AsterionFrameAudit{
+    let rows:[AsterionFrameWire.Row]
+    var count=0,exact=0,words=0,terrainRows=0,oldRefused=0,wet=0,caustic=0,duplicate=0,stale=0
+    var cameraError=0.0,wordError:Float=0
+    var prior:CityAsterionSourceFrame?
+    init(_ url:URL)throws {
+        let q=try JSONDecoder().decode(AsterionFrameWire.self,from:Data(contentsOf:url))
+        try require(q.pin==CityTileGrid.sourceRevision&&q.tree==CityTileGrid.sourceTree&&q.traces.count==1&&q.traces[0].rows.count==2461,"actual original camera witness")
+        rows=q.traces[0].rows
+    }
+    func frame(_ stage:CityHeliosProductBindingX44,_ run:CityStageRun)throws{
+        if let prior{try require(!stage.acceptsAsterionSource(prior),"old frame survived new interval");stale+=1}
+        let r=rows[count]
+        guard let f=try stage.prepareAsterionSource(run:run,width:896,height:414) else{throw Fail("actual typed frame tick \(r.tick)")}
+        try require(stage.acceptsAsterionSource(f) && f.tick==r.tick && f.sourceReadout==stage.readout && !f.productionAvailable,"same stage source, no product admission")
+        try require(try stage.prepareAsterionSource(run:run,width:896,height:414)==nil,"duplicate interval");duplicate+=1
+        let v=f.camera.view,eye=[v.eye.x,v.eye.y,v.eye.z],target=[v.target.x,v.target.y,v.target.z]
+        let clip=v.glClip.flatMap{[$0.x,$0.y,$0.z,$0.w]}
+        let actualCamera:[Double]=eye+target+clip+[f.camera.boom]
+        let sourceCamera:[Double]=r.camera.eye+r.camera.target+r.camera.glClip+[r.camera.boom]
+        for(a,b)in zip(actualCamera,sourceCamera){
+            let e=abs(a-b);cameraError=max(cameraError,e);try require(e<3e-7,"camera mismatch tick \(r.tick) actual \(a) expected \(b)")
+        }
+        let actual=f.terrain.map{$0.rows.map{[UInt32($0.patch),UInt32($0.owner),$0.worldXWord,$0.worldZWord]}}
+        try require(actual==r.terrain.bins,"original terrain ordered bin tick \(r.tick)")
+        terrainRows+=actual.reduce(0){$0+$1.count}
+        try require(f.materialWords.count==16 && r.material.count==16 && r.material.allSatisfy{$0.count==4},"material ABI")
+        for (a,b) in zip(f.materialWords,r.material){for j in 0..<4{
+            let x=a[j],y=b[j],e=abs(x-y);words+=1
+            if x.bitPattern==y.bitPattern{exact+=1}
+            wordError=max(wordError,e)
+            try require(e<=2*Float.ulpOfOne*max(1,abs(y)),"material mismatch tick \(r.tick) actual \(x) expected \(y)")
+        }}
+        if !r.camera.permitted{oldRefused+=1}
+        if f.palette.words[12]>CityStockTerrainUniforms.maximumClearHeliosFourTileSubmerged{wet+=1}
+        if f.palette.words[12]>0.15{caustic+=1}
+        prior=f;count+=1
+    }
+    func finish(_ stage:CityHeliosProductBindingX44)throws{
+        try require(count==rows.count && oldRefused==2252 && duplicate==count && stale==count-1 && wet==1239 && caustic==635,"all actual source frames")
+        try require(prior.map{!stage.acceptsAsterionSource($0)}==true,"atomic physical refusal revoked final view")
+        print("ASHLEY_ASTERION_FRAME_NATIVE_PASS frames=\(count) terrainRows=\(terrainRows) materialExact=\(exact)/\(words) maxCamera=\(cameraError) maxMaterial=\(wordError) oldScopeRefused=\(oldRefused) wet=\(wet) caustic=\(caustic) duplicate=\(duplicate) stale=\(stale) GPU=false")
+    }
+}

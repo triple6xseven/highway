@@ -1,0 +1,93 @@
+/// Source-only receipt minted by the actual private Stage after one current
+/// callback. It is not accepted by the existing compositor, a drawable or
+/// a product Resume grant. Wet values are preserved rather than clamped.
+struct CityAsterionSourceFrame {
+    fileprivate let owner:UUID,interval:CityHeliosRenderIntervalX43
+    let camera:CityAdvancedChaseFrame
+    let palette:CityAsterionSourcePalette.Value
+    let materialWords:[SIMD4<Float>]
+    let terrain:[CityTerrainVisualBin]
+    var tick:Int{interval.readout.snapshot.ticks}
+    var sourceReadout:CityStageReadout{interval.readout}
+    var productionAvailable:Bool{false}
+}
+extension CityPracticeStage {
+    @MainActor private final class AsterionFrameSource {
+        let id=UUID(),run:CityStageRun
+        let pose:CityAdvancedVehiclePoseBinding,camera:CityAdvancedChaseCamera,terrain:CityTerrainVisualResource
+        let poseRun:CityAdvancedVehiclePoseBinding.Run
+        var receipt:CityAsterionSourceFrame?,clock=0.0,started=false
+        init(run:CityStageRun,pose:CityAdvancedVehiclePoseBinding,terrain:CityTerrainVisualResource,world:CityAdvancedChaseWorld)throws{
+            self.run=run;self.pose=pose;self.terrain=terrain
+            poseRun=try pose.begin();camera=CityAdvancedChaseCamera(binding:pose,world:world)
+        }
+        func retire(){receipt=nil;try? camera.retire();try? pose.retire()}
+        func prepare(_ i:CityHeliosRenderIntervalX43,width:Int,height:Int)throws->CityAsterionSourceFrame{
+            let s=i.readout.snapshot,dt=i.seconds,p=s.pose,b=p.body
+            guard i.readout.physicsTileIDs.contains(try CityTileGrid.owner(b.x,b.z)),
+                  started || dt==0 else{throw CityHeliosRenderFailureX43.scope}
+            let palette=try CityAsterionSourcePalette.sample(snapshot:s)
+            guard palette.words.count==16,
+                  let f=try camera.sample(displaySeconds:dt,resetView:!started,width:width,height:height,reach:305.76,
+                    poseRun:poseRun,pose:{[pose,poseRun] a,reset in try pose.sample(run:poseRun,displaySeconds:a,resetView:reset)}),
+                  f.pose.pose.snapshot==s,f.displaySeconds==dt
+            else{throw CityHeliosRenderFailureX43.stale}
+            let next=clock+dt,tide=p.time*0.31
+            guard next.isFinite,next>=clock,next<=1_000_000,tide.isFinite,tide>=0,tide<=1_000_000 else{throw CityHeliosRenderFailureX43.sourceDiscontinuity}
+            guard let result=try camera.withAccepted(f,{ actual -> CityAsterionSourceFrame in
+                let eye=actual.view.eye,m=actual.pose.pose.sprung,v=palette.words
+                let y=0.680/2+0.690/2,z=2.230/2+2.228/2
+                let lamp=SIMD4(Float(m.position.x+y*m.up.x+z*m.back.x),Float(m.position.z+y*m.up.z+z*m.back.z),Float(m.right.x),Float(m.right.z))
+                // Original clear stock Eco source material; source clock is
+                // callback time, tide is committed physical time. No raw
+                // source oracle or arbitrary caller-supplied uniform enters.
+                let words:[SIMD4<Float>]=[SIMD4(Float(eye.x),Float(eye.y),Float(eye.z),0),SIMD4(v[0],v[1],v[2],0),SIMD4(v[3],v[4],v[5],0),SIMD4(v[6],v[7],v[8],0),.zero,SIMD4(v[9],v[10],v[11],0),lamp,
+                    SIMD4(Float(0.520/2+0.760/2),10.6,0,0),.zero,SIMD4(Float(actual.pose.pose.braking),0,0,0),.zero,.zero,SIMD4(Float(next),Float(tide),v[12],v[13]),SIMD4(305.76,660.04,v[14],0),SIMD4(0,0,0,38),.zero]
+                let bins=try terrain.selection.select(actual.terrainInput)
+                return .init(owner:id,interval:i,camera:actual,palette:palette,materialWords:words,terrain:bins)
+            })else{throw CityHeliosRenderFailureX43.stale}
+            clock=next;started=true;receipt=result;return result
+        }
+    }
+    func openAsterionSource(run request:CityStageRun,terrain:CityTerrainVisualResource,obstacles:Data)throws->Bool{
+        // Mutually exclusive with the old X43 source, on the real qualified
+        // physical owner only. No implicit opening in the shipped app.
+        guard live(request),recoveryResources?.archive.scope == .qualifiedAsterionX44,
+              !heliosX43SeenInterval,!heliosX43Offered,heliosX43Source==nil,asterionFrameSource==nil else{return false}
+        heliosX43Offered=true
+        let world=try CityAdvancedChaseWorld.load(terrain:terrain,obstacleBytes:obstacles)
+        let pose=try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease)
+        asterionFrameSource=try AsterionFrameSource(run:request,pose:pose,terrain:terrain,world:world)
+        return true
+    }
+    func prepareAsterionSource(run request:CityStageRun,width:Int,height:Int)throws->CityAsterionSourceFrame?{
+        guard live(request),let source=asterionFrameSource,let i=heliosX43Interval,source.run==request,
+              i.run==request,i.stageID==stageID,i.epoch==epoch,i.readout==readout else{return nil}
+        heliosX43Interval=nil
+        acceptingFrame=true;defer{acceptingFrame=false}
+        do{
+            let result=try source.prepare(i,width:width,height:height)
+            guard result.camera.pose.physicalOwner==ObjectIdentifier(session),result.sourceReadout==readout,
+                  asterionFrameSource===source else{throw CityHeliosRenderFailureX43.stale}
+            return result
+        }catch{x43DropSource();throw error}
+    }
+    func acceptsAsterionSource(_ receipt:CityAsterionSourceFrame)->Bool{
+        guard live(receipt.interval.run),let source=asterionFrameSource,source.id==receipt.owner,
+              source.receipt?.interval.id==receipt.interval.id,receipt.interval.stageID==stageID,
+              receipt.interval.epoch==epoch,receipt.sourceReadout==readout,
+              receipt.camera.pose.physicalOwner==ObjectIdentifier(session) else{return false}
+        return (try? source.camera.withAccepted(receipt.camera,{_ in true}))==true
+    }
+}
+extension CityHeliosProductSession {
+    func openAsterionSource(run:CityStageRun,terrain:CityTerrainVisualResource,obstacles:Data)throws->Bool{
+        guard activeRun==run else{return false}
+        return try stage.openAsterionSource(run:run,terrain:terrain,obstacles:obstacles)
+    }
+    func prepareAsterionSource(run:CityStageRun,width:Int,height:Int)throws->CityAsterionSourceFrame?{
+        guard activeRun==run else{return nil}
+        return try stage.prepareAsterionSource(run:run,width:width,height:height)
+    }
+    func acceptsAsterionSource(_ receipt:CityAsterionSourceFrame)->Bool{stage.acceptsAsterionSource(receipt)}
+}
