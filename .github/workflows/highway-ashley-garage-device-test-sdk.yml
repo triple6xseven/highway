@@ -1,0 +1,22 @@
+name: Ashley real device garage XCTest Swift support
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-garage-device-test-sdk.yml'
+      - 'native/ios/solo/garage-device-test-sdk/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple-device-test-sdk:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Actual XCTest Swift support and exact existing device test sources
+        run: |
+          set -euo pipefail
+          python3 -B native/ios/solo/garage-device-test-sdk/verify.py | tee "$RUNNER_TEMP/test-sdk.log"
+          grep -Fx 'ASHLEY_GARAGE_XCTEST_SWIFT_SUPPORT_PASS actualXCTest=true executed=false' "$RUNNER_TEMP/test-sdk.log"
+          grep -Fx 'ASHLEY_GARAGE_ROUTE_XCTEST_IPHONEOS_TYPECHECK_PASS testFiles=4 actualXCTest=true executed=false physicalDevice=false' "$RUNNER_TEMP/test-sdk.log"
