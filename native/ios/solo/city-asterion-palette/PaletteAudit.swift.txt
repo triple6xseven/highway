@@ -1,0 +1,50 @@
+private struct AsterionPaletteRow:Decodable {
+    let x,z:Double,tick,id:Int,palette:[Float],masks:[Double]
+}
+private struct AsterionPaletteWitness:Decodable {
+    let schema:Int,sourceRevision,sourceTree,corridorSHA:String,samples:[AsterionPaletteRow]
+}
+@MainActor private final class AsterionPaletteAudit {
+    let actual:[AsterionPaletteRow],grid:[AsterionPaletteRow]
+    var frames=0,controls=0,exact=0,values=0,maskActive=0,wet=0,caustic=0,old=0,maxError:Float=0,maxMask=0.0
+    init(_ url:URL)throws {
+        let q=try JSONDecoder().decode(AsterionPaletteWitness.self,from:Data(contentsOf:url))
+        try require(q.schema==1 && q.sourceRevision==CityTileGrid.sourceRevision && q.sourceTree==CityTileGrid.sourceTree && q.corridorSHA=="f32167e4431675c33c746e4f92ceae1bf454594499c738b28d844da19145aa6b","source palette witness")
+        actual=q.samples.filter{$0.tick>=0};grid=q.samples.filter{$0.tick == -1}
+        try require(actual.count==2461 && grid.count==900 && Set(grid.map(\.id))==Set(CityTileGrid.qualifiedAsterionX44IDs),"source sample inventory")
+    }
+    private func compare(_ p:CityAsterionSourcePalette.Value,_ r:AsterionPaletteRow)throws {
+        try require(p.owner==r.id && p.words.count==16 && r.palette.count==16 && p.masks.count==9 && r.masks.count==9,"palette packet shape")
+        for (a,b) in zip(p.words,r.palette) {
+            if a.bitPattern==b.bitPattern{exact+=1}
+            let e=abs(a-b);maxError=max(maxError,e);values+=1
+            try require(e<=2*Float.ulpOfOne,"palette mismatch \(r.tick) \(r.id) \(a) vs \(b)")
+        }
+        for (a,b) in zip(p.masks,r.masks){let e=abs(a-b);maxMask=max(maxMask,e);try require(e<1e-12,"source influence mismatch")}
+        if r.masks.contains(where:{$0>0}){maskActive+=1}
+        if r.palette[12]>CityStockTerrainUniforms.maximumClearHeliosFourTileSubmerged{wet+=1}
+        if r.palette[12]>0.15{caustic+=1}
+        let expected:CityAsterionSourcePalette.Band=r.palette[13]>0 ? .abyss:r.palette[12]>0.15 ? .caustic:r.palette[12]>CityStockTerrainUniforms.maximumClearHeliosFourTileSubmerged ? .overHistorical:.belowHistorical
+        try require(p.band==expected,"incorrect material band")
+        if CityHeliosControlledSourceView.owner(x:r.x,z:r.z) != nil {
+            let legacy=try CityHeliosControlledSourceView.x43SourcePaletteWords(x:r.x,z:r.z)
+            try require(legacy==p.words,"legacy overlapping palette changed");old+=1
+        }
+    }
+    func frame(_ snapshot:CitySessionSnapshot)throws {
+        let r=actual[frames],b=snapshot.pose.body
+        try require(snapshot.ticks==r.tick && abs(b.x-r.x)<1e-9 && abs(b.z-r.z)<1e-9,"actual Stage location")
+        let p=try CityAsterionSourcePalette.sample(snapshot:snapshot)
+        try compare(p,r);frames+=1
+    }
+    func finish()throws {
+        try require(frames==actual.count,"actual source ticks")
+        for r in grid{try compare(CityAsterionSourcePalette.sample(x:r.x,z:r.z),r);controls+=1}
+        var refusals=0
+        for (x,z) in [(Double.nan,0),(0,Double.infinity),(1080,0),(-1080.0001,0),(600,600),(0,-900)] {
+            do{_=try CityAsterionSourcePalette.sample(x:x,z:z);throw Fail("unsealed palette accepted")}catch CityAsterionSourcePalette.Failure.scope{refusals+=1}
+        }
+        try require(maskActive==863 && wet>0 && caustic>0 && old>0 && refusals==6,"source material coverage")
+        print("ASHLEY_ASTERION_PALETTE_NATIVE_PASS actualSnapshots=\(frames) grid=\(controls) exact=\(exact)/\(values) maxError=\(maxError) maxMask=\(maxMask) maskActive=\(maskActive) wet=\(wet) caustic=\(caustic) old=\(old) refused=\(refusals) GPU=false")
+    }
+}
