@@ -1,0 +1,9 @@
+@MainActor private final class ExpandedRelicAuditStore:NativeCityRelicStorage {
+    var values:[String:String],reads=0,writes=[String]()
+    init(_ values:[String:String]){self.values=values}
+    func read(_ key:String)throws->String?{reads+=1;return values[key]}
+    func write(_ value:String,key:String)throws{writes.append(key);values[key]=value}
+}
+private func expandedRelicBits(_ n:Int,_ found:Set<Int>)->String{
+    String((0..<n).map{found.contains($0) ? "1":"0"}.joined())
+}

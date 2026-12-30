@@ -1,0 +1,77 @@
+        // Actual product owner: no collection from the first rendered
+        // source, a lone command receipt, or suspended callbacks.
+        let oldKey=NativeRelicHunt.originalKey,fullKey=NativeRelicHunt.ledgerKey
+        let initialOld=expandedRelicBits(50,[0,1]),initialFull=expandedRelicBits(78,[0,1,75,77])
+        let relicStore=ExpandedRelicAuditStore([oldKey:initialOld,fullKey:initialFull])
+        let progress=NativeCityRelicProgress(storage:relicStore)
+        func openExpandedRelic(_ ledger:NativeCityRelicProgress?)throws->CityHeliosProductSession {
+            let s=try CityHeliosProductSession.openDrawablePreviewHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+            if let ledger {
+                try require(s.installExpandedRelicProgress(ledger) && !s.installExpandedRelicProgress(ledger),"exclusive collection owner")
+                try require(s.expandedRelicStatus?.found==ledger.status.found,"initial persistent count")
+            }
+            return s
+        }
+        let noAuthority=try CityHeliosProductSession.qualificationForAsterionOrbitalHost(assets,physical:productAssets,streamDigest:stream,digest:digest)
+        try require(!noAuthority.installExpandedRelicProgress(progress),"diagnostic owner cannot collect")
+        try noAuthority.retire()
+        let relicLive=try openExpandedRelic(progress),relicBaseline=try openExpandedRelic(nil)
+        func startExpandedRelic(_ s:CityHeliosProductSession,at time:Double)throws->(CityStageRun,NativeArrowTouchDispatch<Int,CityStageRun>,CityAsterionSourceFrame) {
+            let h=try need(s.handlers(),"actual product control")
+            try require(s.confirmAttachment(true),"actual attachment")
+            s.setFocused(true);s.certifyLayout(true)
+            let run=try s.beginDrawablePreview(),owner=UUID()
+            try require(!s.installExpandedRelicProgress(progress),"late installation refused")
+            try require(try s.openAsterionSource(run:run,terrain:asterionTerrain,obstacles:obstacles,population:pop),"actual scene")
+            var receipts=CityAsterionPresentationProof()
+            try require(receipts.begin(run,tick:s.readout.snapshot.ticks,owner:owner),"actual run receipt")
+            try require(receipts.poll(run,time:time,uploadReady:true) == .draw,"first frame")
+            try require(s.initialDrawableInterval(run:run)?.committed==0 && h.currentLease()==nil,"pre-display no input")
+            let f=try need(s.prepareAsterionSource(run:run,width:986,height:455),"first actual source")
+            let i=try need(s.withAsterionScene(f){_,_,_,_ in try s.drawableIdentity(f,resourceOwner:owner)},"real scene identity")
+            try require(receipts.submit(i,run:run,view:f.camera.id,tick:f.tick),"submitted identity")
+            try require(receipts.complete(.init(identity:i,status:.completed)).permit==nil && h.currentLease()==nil,"command only no driving")
+            try require(s.readout.snapshot.ticks==0 && relicStore.writes.isEmpty,"no pre-display commits")
+            let permit=try need(receipts.presented(.init(identity:i,presentedTime:time+1)).permit,"host-only synthetic presentation")
+            try require(s.acceptDrawableStart(permit),"actual lease")
+            var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:h)
+            let pt=NativeInputPoint(x:100,y:100)
+            try require(touches.begin(55,control:.gas,point:pt),"actual gas")
+            touches.move(55,point:.init(x:100,y:64),over:.gas)
+            try require(s.advance(at:time+2,run:run)?.committed==0,"relicBaseline")
+            try require(try s.observeDrawableInterval(run:run,width:986,height:455),"consume actual baseline interval without draw")
+            return (run,touches,f)
+        }
+        let (lr,li,first)=try startExpandedRelic(relicLive,at:400), (br,bi,controlFirst)=try startExpandedRelic(relicBaseline,at:400)
+        _=li;_=bi
+        try require(first.sourceReadout.snapshot==controlFirst.sourceReadout.snapshot,"same physical seed")
+        let startReads=relicStore.reads
+        var picked:Int?,seenBefore=false,controlVisibleAfter=false,renderedAfter=false
+        for t in 1...450{
+            let a=try need(relicLive.advance(at:402+Double(t)*dt,run:lr),"relicLive actual tick")
+            let b=try need(relicBaseline.advance(at:402+Double(t)*dt,run:br),"relicBaseline actual tick")
+            try require(a.committed==1 && a.readout.snapshot==b.readout.snapshot,"relic is not physics \(t)")
+            let f=try need(relicLive.prepareAsterionSource(run:lr,width:986,height:455),"relicLive draw plan")
+            let g=try need(relicBaseline.prepareAsterionSource(run:br,width:986,height:455),"relicBaseline draw plan")
+            try require(f.materialWords==g.materialWords && f.camera.view.glClip==g.camera.view.glClip,"same material/camera")
+            let ids=f.population?.decoration?.relic.map(\.id) ?? [],other=g.population?.decoration?.relic.map(\.id) ?? []
+            try require(!ids.contains(0) && !ids.contains(1),"saved finds cannot render")
+            if progress.visualHunt.found.contains(21){
+                picked=t;controlVisibleAfter=other.contains(21);renderedAfter=ids.contains(21)
+                try require(!renderedAfter,"collected source badge absent on committed frame")
+                break
+            }
+            seenBefore=seenBefore || ids.contains(21)
+            try require(relicStore.reads==startReads && relicStore.writes.isEmpty,"no disk I/O on clean ticks")
+        }
+        let pickup=try need(picked,"actual expanded route pickup")
+        try require(seenBefore && controlVisibleAfter && !renderedAfter,"actual original visible badge disappears")
+        try require(progress.commits==pickup && progress.status.found==3 && progress.status.save == .clean,"actual persistent collection")
+        try require(relicStore.writes==[fullKey,oldKey] && relicStore.values[fullKey]==expandedRelicBits(78,[0,1,21,75,77]) && relicStore.values[oldKey]==expandedRelicBits(50,[0,1,21]),"existing keys + unknown suffix intact")
+        try require(relicLive.pause(run:lr)&&relicBaseline.pause(run:br),"actual pause")
+        try require(relicLive.advance(at:500,run:lr)==nil,"old run cannot collect")
+        try relicLive.restart();try require(relicLive.expandedRelicStatus?.found==3,"restart keeps same owner")
+        try relicLive.retire();try relicBaseline.retire()
+        let reopened=NativeCityRelicProgress(storage:relicStore)
+        try require(reopened.status.found==3 && relicStore.writes.count==2,"reopen exact persistent count")
+        print("ASHLEY_EXPANDED_RELIC_HOST_PASS originalID=21 tick=\(pickup) comparedTicks=\(pickup) badgeBefore=true badgeAfter=false unchangedControlBadge=true preDisplayNoWrites=true cleanTickIO=0 oldRunRefused=true restartPreserved=true futureBits=true reopened=true physicalDevice=false")
