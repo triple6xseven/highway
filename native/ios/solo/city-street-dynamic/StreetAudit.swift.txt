@@ -1,0 +1,58 @@
+private struct DamageHit:Decodable {
+    let id,seq:Int,at:Double,sound:String,vx,vz:Double
+    var native:CityStreetHit{.init(id:id,at:at,sound:sound,vx:vx,vz:vz,seq:seq)}
+}
+private struct DamageBatch:Decodable {let kind:String,ids:[Int],matrixTintEventSHA:String}
+private struct DamageRow:Decodable {
+    let tick:Int,label:String,time,clock:Double,body,eye:[Double],planes:[[Double]],hits:[DamageHit],batches:[DamageBatch],glowIDs:[Int],glowSHA:String
+    var input:X44StreetInput{.init(eye:SIMD3(eye[0],eye[1],eye[2]),planes:planes,body:SIMD3(body[0],body[1],body[2]),trafficClock:clock,reach:305.76)}
+}
+private struct DamageWitness:Decodable {let schema,lamp:Int,sourceRevision,sourceTree,corridorSHA:String,rows:[DamageRow]}
+@MainActor private final class DamageAudit{
+    let selector:CityX44StreetSelector,rows:[Int:DamageRow],controls:[DamageRow]
+    var frames=0,opaque=0,glows=0,hitFrames=0,controlsChecked=0
+    init(assets:URL,street:URL,witness:URL)throws {
+        let wire=try JSONDecoder().decode(DamageWitness.self,from:Data(contentsOf:witness))
+        try require(wire.schema==1 && wire.sourceRevision==CityTileGrid.sourceRevision && wire.sourceTree==CityTileGrid.sourceTree && wire.rows.count==75,"sealed original damage witness")
+        let data=try CityPracticeAdvancedResourcesV1.load(root:assets.appendingPathComponent("CityPracticeAdvancedAssetsV1"))
+        let archive=try CityTileArchive(data:data.terrainWest,scope:.qualifiedWest)
+        let catalogue=try CityStreetVisualCatalogue(archive:archive)
+        let meshes=assets.appendingPathComponent("CityComposedVisualAssetsV1/StreetMeshes")
+        let mesh=try CityStreetMeshPack.load(manifestURL:meshes.appendingPathComponent("street-mesh-catalog.v1.json"),geometryURL:meshes.appendingPathComponent("StreetMeshes.native.bin"),materialURL:meshes.appendingPathComponent("StreetMaterial.source.bin"),catalogue:catalogue)
+        selector=try CityX44StreetSelector(pack:CityX44StreetPlacements.load(root:street),mesh:mesh)
+        rows=Dictionary(uniqueKeysWithValues:wire.rows.filter{$0.label=="actualCorridor"}.map{($0.tick,$0)})
+        controls=wire.rows.filter{$0.label != "actualCorridor"}
+        try require(rows.count==66 && controls.count==9,"actual and control separation")
+    }
+    private func hash(_ x:[SIMD4<Float>])->String {
+        var data=Data();data.reserveCapacity(x.count*16)
+        for q in x{for i in 0..<4{var bits=q[i].bitPattern.littleEndian;withUnsafeBytes(of:&bits){data.append(contentsOf:$0)}}}
+        return CityArchiveDigest.hex(data)
+    }
+    private func compare(_ p:X44StreetPlan,_ row:DamageRow)throws {
+        try require(p.batches.count==row.batches.count && p.glowIDs==row.glowIDs,"original draw counts/point order tick \(row.tick) \(row.label)")
+        for (a,b) in zip(p.batches,row.batches){
+            try require(a.model.kind==b.kind && a.ids==b.ids && hash(a.words)==b.matrixTintEventSHA,"original matrix/tint/event tick \(row.tick) \(row.label) \(b.kind) actual \(hash(a.words)) expected \(b.matrixTintEventSHA)")
+        }
+        try require(hash(p.glowWords)==row.glowSHA,"original point positions including extinguished bulb tick \(row.tick) \(row.label)")
+        opaque+=p.opaqueRows;glows+=p.glowIDs.count
+    }
+    func frame(_ snapshot:CitySessionSnapshot)throws {
+        guard let r=rows[snapshot.ticks] else{return}
+        try require(snapshot.pose.time==r.time && snapshot.trafficHistory?.clock==r.clock && snapshot.streetHistory.active==r.hits.map(\.native),"actual physical source snapshot/history")
+        try compare(selector.selectReduced(eye:r.input.eye,planes:r.input.planes,snapshot:snapshot,reach:305.76),r)
+        frames+=1;if !r.hits.isEmpty{hitFrames+=1}
+    }
+    func finish()throws {
+        try require(frames==rows.count && hitFrames>0,"all actual source frames")
+        // Real original draw compared with explicitly controlled lamp hit,
+        // restore and fractional regrow. No physical pickup/impact claim.
+        for r in controls {
+            try compare(selector.qualificationReduced(r.input,time:r.time,hits:r.hits.map(\.native)),r)
+            controlsChecked+=1
+        }
+        let r=controls[1]
+        do{_=try selector.qualificationReduced(r.input,time:r.time,hits:r.hits.map(\.native)+r.hits.map(\.native));throw Fail("duplicate history admitted")}catch X44StreetError.dynamicContact{}
+        print("ASHLEY_CITY_STREET_DYNAMIC_HOST_PASS actualFrames=\(frames) hitFrames=\(hitFrames) controls=\(controlsChecked) opaqueRows=\(opaque) pointRows=\(glows) exactSourceWords=true actualPhysical=true controlledCamera=true duplicateRefused=true GPU=false")
+    }
+}
