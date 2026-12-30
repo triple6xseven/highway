@@ -1,0 +1,22 @@
+@MainActor private final class DecorAudit {
+    var frames=0,railFrames=0,railRows=0,relicRows=0,glowRows=0,airFrames=0,dynamicIndices=0
+    func inspect(_ p:CityAsterionScenePacket,expected:PopulationWire.Row)throws {
+        guard let d=p.source.population?.decoration else{throw Fail("authentic supplementary frame required")}
+        let actual=d.order.map(\.rawValue)
+        let order=expected.ordered.compactMap{$0.first}.filter{["player.optics","street.glow","building.glow","atmosphere.biomeParticles"].contains($0)}
+        try require(actual==order,"original full transparent order at \(p.source.tick): \(actual) / \(order)")
+        try require(d.glow.ids.count==expected.glowPoints,"source glow point count at \(p.source.tick)")
+        let relic=expected.instances["landmark.relics"]
+        try require(d.relic.map(\.id)==(relic?.ids ?? []),"source relic rows at \(p.source.tick)")
+        try require((d.railKey != nil)==(!d.rail.isEmpty),"rail sort visibility")
+        try require(d.matrices.count==124 && d.matrices==Array(repeating:CityFacadeMatrix.identity.floats,count:31).flatMap{$0},"intact geometry matrices, no fake damage")
+        let visible=expected.ordered.contains{$0.first=="landmark.skyrail"}
+        try require(visible == !d.rail.isEmpty,"source rail visibility at \(p.source.tick)")
+        frames+=1;railFrames+=visible ? 1:0;railRows+=d.rail.count;relicRows+=d.relic.count;glowRows+=d.glow.ids.count
+        airFrames+=actual.contains("atmosphere.biomeParticles") ? 1:0;dynamicIndices+=p.omittedDynamicIndices
+    }
+    func finish()throws {
+        try require(frames==2461 && relicRows==798 && airFrames==550 && dynamicIndices==654630 && railFrames==1926 && railRows==6741 && glowRows==364412,"complete extended source route")
+        print("ASHLEY_ASTERION_DECOR_HOST_PASS frames=\(frames) railFrames=\(railFrames) railRows=\(railRows) relicRows=\(relicRows) glowRows=\(glowRows) airFrames=\(airFrames) recoveredIndices=\(dynamicIndices) actualDamage=false activation=false")
+    }
+}
