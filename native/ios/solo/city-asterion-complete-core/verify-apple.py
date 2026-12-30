@@ -4,7 +4,7 @@ import importlib.util,platform,subprocess,sys,tempfile
 from pathlib import Path
 import overlay
 HERE=Path(__file__).resolve().parent
-EXPECTED='fedfecd1ca1fad8d3188a014767bc9ebf685afa274da99d17eb76fdb3aac1693'
+EXPECTED='cbda81b9e53b24e44a9d7379378d04531d3e95128a721505e994b219f205ce13'
 def load(n,p):
  s=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 def run(*a):subprocess.run(list(map(str,a)),check=True)

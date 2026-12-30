@@ -7,7 +7,7 @@ spec=importlib.util.spec_from_file_location('overlay',OLD/'overlay.py');overlay=
 sys.modules['overlay']=overlay
 owner,g,corridor,registry,frame,pop,traffic,facades=map(lambda p:Path(p).resolve(),sys.argv[1:])
 p=OLD/'verify-host.py';s=p.read_text()
-s=overlay.edit(s,"EXPECTED='7aec9598cf3a530ff112b6f8407547ef5bd7fb754ac98b539e5831dcc43fc309'","EXPECTED='fedfecd1ca1fad8d3188a014767bc9ebf685afa274da99d17eb76fdb3aac1693'")
+s=overlay.edit(s,"EXPECTED='7aec9598cf3a530ff112b6f8407547ef5bd7fb754ac98b539e5831dcc43fc309'","EXPECTED='cbda81b9e53b24e44a9d7379378d04531d3e95128a721505e994b219f205ce13'")
 s=overlay.edit(s,"  harness=d/'HostChecks.swift';harness.write_text(comp+(HERE/'PopulationAudit.swift.txt').read_text()+(HERE/'FrameAudit.swift.txt').read_text()+prefix+tail+'    }\\n}\\n')",'''  audit=(HERE/'FrameAudit.swift.txt').read_text()
   audit=overlay.edit(audit,'    let pop:PopulationAudit','    let pop:PopulationAudit\\n    let scene=SceneAudit()')
   audit=overlay.edit(audit,'        try pop.frame(f);prior=f;count+=1','        try scene.frame(stage,f,expected:pop.source[count].ordered);try pop.frame(f);prior=f;count+=1')

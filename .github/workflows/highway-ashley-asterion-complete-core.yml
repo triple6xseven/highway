@@ -50,7 +50,7 @@ jobs:
           python3 -B "$scene/overlay.py" "$RUNNER_TEMP/air" "$RUNNER_TEMP/shared-scene"
           core=native/ios/solo/city-asterion-complete-core
           python3 -B "$core/overlay.py" "$RUNNER_TEMP/shared-scene" "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/graph.log"
-          grep -Fx 'ASHLEY_ASTERION_COMPLETE_CORE_GRAPH_PASS inputs=303 graphSHA=fedfecd1ca1fad8d3188a014767bc9ebf685afa274da99d17eb76fdb3aac1693 activation=false' "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_ASTERION_COMPLETE_CORE_GRAPH_PASS inputs=303 graphSHA=cbda81b9e53b24e44a9d7379378d04531d3e95128a721505e994b219f205ce13 activation=false' "$RUNNER_TEMP/graph.log"
           mkdir -p "$RUNNER_TEMP/three/node_modules/three"
           curl -fsSL --retry 2 https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
           test "$(openssl dgst -sha512 -binary "$RUNNER_TEMP/three.tgz" | openssl base64 -A)" = 'Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=='
@@ -124,6 +124,6 @@ jobs:
             xcrun --sdk iphoneos metal --version
           fi
           python3 -B "$core/verify-apple.py" "$owner" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" | tee "$RUNNER_TEMP/sdk.log"
-          grep -Fx 'ASHLEY_ASTERION_CORE_IPHONEOS_PASS inputs=303 graphSHA=fedfecd1ca1fad8d3188a014767bc9ebf685afa274da99d17eb76fdb3aac1693 activation=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
+          grep -Fx 'ASHLEY_ASTERION_CORE_IPHONEOS_PASS inputs=303 graphSHA=cbda81b9e53b24e44a9d7379378d04531d3e95128a721505e994b219f205ce13 activation=false physicalDevice=false' "$RUNNER_TEMP/sdk.log"
           grep -E '^ASHLEY_ASTERION_CORE_METAL_TARGET_PASS libraries=10 ios=16.0 airTriples=37$' "$RUNNER_TEMP/sdk.log"
           grep -E '^ASHLEY_ASTERION_CORE_GPU_PASS device=.+ extent=986x455 frames=12 committedTicks=2460 crossings=7 wetFrames=[1-9][0-9]* terrain=[1-9][0-9]* facades=[1-9][0-9]* street=[1-9][0-9]* traffic=[1-9][0-9]* skyline=[1-9][0-9]* player=[1-9][0-9]* sky=12 palms=[1-9][0-9]* parked=0 optics=12 kitFrames=[1-9][0-9]* paintReuse=true nonblack=[1-9][0-9]* omitted=[0-9]+ duplicateRefused=12 partialScene=true wetParity=false physicalDevice=false$' "$RUNNER_TEMP/sdk.log"

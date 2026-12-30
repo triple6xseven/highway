@@ -51,7 +51,7 @@ def player(s,edit):
         fileprivate let owner,ticket,receipt:UUID
         fileprivate let command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor,color,depth:MTLTexture
         fileprivate let draw:CityVehicleDrawPlan,look:ZxcAppearanceSelectionOwner.Snapshot,kit:ZxcX34KitFrame?
-        var expectedOpaque:Int {kit?.expectedOpaque ?? 5}
+        @MainActor var expectedOpaque:Int {kit?.expectedOpaque ?? 5}
     }
     func prepareAsterion(_ p:CityAsterionCorePacket,command:MTLCommandBuffer,descriptor:MTLRenderPassDescriptor,current:()->Bool)throws->AsterionPrepared {
         guard asterionOwned,!encoding,!advancedBusy,current(),binding==nil,
