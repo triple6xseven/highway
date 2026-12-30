@@ -25,7 +25,9 @@ jobs:
           set -euo pipefail
           gh api repos/triple6xseven/highway/actions/jobs/163197166599 > "$RUNNER_TEMP/prior-job.json"
           gh api repos/triple6xseven/highway/actions/runs/52730003544 > "$RUNNER_TEMP/prior-run.json"
-          gh api repos/triple6xseven/highway/actions/jobs/163197166599/logs > "$RUNNER_TEMP/prior-log.txt"
+          # Raw job log goes ONLY to a file. Never render its terminal control
+          # sequences; the Python verifier matches exact timestamped receipt lines.
+          gh api --allow-escape-sequences repos/triple6xseven/highway/actions/jobs/163197166599/logs > "$RUNNER_TEMP/prior-log.txt"
           lane=native/ios/solo/city-glow-gpu-retry
           python3 -B "$lane/verify-gpu.py" --host "$(xcrun --find swiftc)" | tee "$RUNNER_TEMP/helper.log"
           grep -Fx 'ASHLEY_CITY_GLOW_COLS_REPAIR_PASS actualFixedHelper=true exactOldRefused=true matrixWords=16 GPU=false' "$RUNNER_TEMP/helper.log"
