@@ -1,0 +1,99 @@
+name: Ashley native City atlas and gated Metal build 47
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/product-city-map/**'
+      - '.github/workflows/highway-ashley-city-map.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Original roads and labels, viewport, actual parked Stage and prior regressions
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate" | tee "$RUNNER_TEMP/map-graph.log"
+          grep -Fx 'ASHLEY_CITY_MAP_GRAPH_PASS inputs=314 graphSHA=09fecc521a9652fdbb24e92bd3738d4f00ca1db3f207140e01ecf0000ac198ef changedOwner=1 noPhysicsChanges=true' "$RUNNER_TEMP/map-graph.log"
+          bash native/ios/solo/product-city-map/verify-source.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-map-source-assets
+          path: |
+            ${{ runner.temp }}/registry.json
+            ${{ runner.temp }}/asterion-facades/
+          if-no-files-found: error
+  map-uikit:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Real UIKit component, landscape sizes and map buttons on iOS Simulator
+        run: bash native/ios/solo/product-city-map/verify-simulator.sh "$RUNNER_TEMP/map-ui"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-map-uikit-evidence
+          path: ${{ runner.temp }}/map-ui/evidence/
+          if-no-files-found: ignore
+  apple-metal:
+    needs: [source-host,map-uikit]
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - name: Require actual qualified Build 46 base before expensive Apple package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 24); do
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/triple6xseven/highway/actions/runs/52879733597 -o "$RUNNER_TEMP/base46.json"
+            status="$(python3 - "$RUNNER_TEMP/base46.json" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          assert d['head_sha']=='40138b5767d10dd831470145924192aa982e5655' and d['id']==52879733597
+          print(d.get('conclusion') if d['status']=='completed' else 'pending')
+          PY
+            )"
+            if [[ "$status" == success ]]; then echo "Exact Build 46 base qualified";exit 0;fi
+            if [[ "$status" != pending ]]; then echo "Build 46 base not qualified: $status";exit 1;fi
+            sleep 30
+          done
+          echo "Build 46 base still pending";exit 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-map-source-assets
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual iPhoneOS 16 SDK, City/Garage Metal and same-bundle unsigned IPA
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/product-city-map/verify-apple.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build47" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=314 graphSHA=09fecc521a9652fdbb24e92bd3738d4f00ca1db3f207140e01ecf0000ac198ef activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_EXPANDED_RELIC_METAL_PASS device=.+ extent=986x455 captures=3 isolatedColor=[1-9][0-9]* isolatedDepth=[1-9][0-9]* fullColorInMask=[1-9][0-9]* fullDepthInMask=[1-9][0-9]* strictIsolatedAA=true exactFullDepthAA=true samePhysicsCamera=true otherRowsExact=true atomicReopen=true noDisplayNoWrites=true physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.16 build=47 libraries=13 airTriples=47 resources=94 expandedScope=36 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.16-build47-city-map-unsigned
+          path: ${{ runner.temp }}/build47
+          if-no-files-found: error
