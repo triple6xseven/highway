@@ -1,0 +1,79 @@
+name: Ashley City first-frame recovery (Build 50 candidate)
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-first-frame-recovery/**'
+      - '.github/workflows/highway-ashley-city-first-frame-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-first-frame-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.18-build49-city-38-unsigned
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/old
+      - name: Exact delivered package and attachment negatives
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-first-frame-recovery
+          ipa="$RUNNER_TEMP/old/unsigned/Highway-Native-Lab-0.1.18-build49-city-38-unsigned.ipa"
+          test "$(sha256sum "$ipa" | cut -d' ' -f1)" = '983a09a1c06569358d98cf3f1ee796dfa0394bbd05dc4da10068e9c04a3e3cd2'
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
+          swiftc -O "$lane/CityDrawableAttachmentPolicy.swift" "$lane/Checks.swift" -o "$RUNNER_TEMP/policy"
+          "$RUNNER_TEMP/policy" "$RUNNER_TEMP/ipa/Payload/HighwayNative.app" | tee "$RUNNER_TEMP/policy.log"
+          grep -Fx 'ASHLEY_CITY_FIRST_FRAME_POLICY_PASS rows=16 exactBuild49Package=true oldPathsMissing=true newPathsReadable=true ordinarySharedRefused=true memorylessRefused=true negatives=2 actualDrawable=false' "$RUNNER_TEMP/policy.log"
+  apple-entry:
+    needs: source-policy
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact Build49 graph plus actual iOS SDK and Metal first-frame recovery
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-first-frame-recovery
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/first-frame-fix" | tee "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_CITY_FIRST_FRAME_GRAPH_PASS inputs=314 graphSHA=15e42e866bd0108982f1ab2d7f685a5675296fb58a6df45f2223b6ad770b09de originalDepthAndGeometry=true' "$RUNNER_TEMP/graph.log"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$lane/build.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/first-frame-fix" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build50" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=314 graphSHA=15e42e866bd0108982f1ab2d7f685a5675296fb58a6df45f2223b6ad770b09de activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_CITY_ENTRY_BUNDLE_METAL_PASS originalAsset=true oneLibrary=true' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_CITY_LAYER_ATTACHMENT_(PASS |UNAVAILABLE )' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_CITY_EXTENDED_APPLE_ROUTE_PASS device=.+ ticks=11262 owners=8 actualRenderedOwners=8 frames=[1-9][0-9]* skipped=[1-9][0-9]* readbacks=[1-9][0-9]* peakTiles=[1-4] maxPose=.+ cpuP95Ms=.+ gpuP95Ms=.+ gpuSamples=[0-9]+ peakMetalBytes=[1-9][0-9]* actualDrawable=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.19 build=50 libraries=13 airTriples=47 resources=95 expandedScope=38 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.19-build50-city-entry-unsigned
+          path: ${{ runner.temp }}/build50
+          if-no-files-found: error

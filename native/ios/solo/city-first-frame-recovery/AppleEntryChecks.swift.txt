@@ -1,0 +1,26 @@
+        // Unlike the historical source-directory probes, use the actual
+        // package layout assembled by the identical shipping resource plan.
+        guard let installed=Bundle(path:a[7]),let bundleRoot=installed.resourceURL else{throw Fail.message("actual bundle root")}
+        let entryFiles=try CityLandmarkBundlePaths.resolve(root:bundleRoot)
+        let entryLibrary=try device.makeLibrary(URL:entryFiles.library)
+        _=try CityLandmarkDrawData(CityHeliosRailRelicAssets.load(from:entryFiles.source))
+        try need(entryLibrary.device===device,"shared City landmark bundle contract")
+        print("ASHLEY_CITY_ENTRY_BUNDLE_METAL_PASS originalAsset=true oneLibrary=true")
+        // Actual Core Animation texture, if available on the Apple runner.
+        // An unattached/headless layer is allowed to be unavailable and that
+        // is not recorded as display evidence. This does not grant driving.
+        let entryLayer=CAMetalLayer();entryLayer.device=device;entryLayer.pixelFormat = .bgra8Unorm_srgb
+        entryLayer.framebufferOnly=true;entryLayer.allowsNextDrawableTimeout=true
+        entryLayer.frame=CGRect(x:0,y:0,width:128,height:128);entryLayer.drawableSize=CGSize(width:128,height:128)
+        if let layerDrawable=entryLayer.nextDrawable(){
+            let t=layerDrawable.texture
+            try need(layerDrawable.layer===entryLayer&&t.device===device&&t.isFramebufferOnly&&CityDrawableAttachmentPolicy.color(t)&&t.width==128&&t.height==128,"actual Metal layer texture contract: "+CityDrawableAttachmentPolicy.facts(t))
+            let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=t
+            pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store
+            pass.colorAttachments[0].clearColor=MTLClearColorMake(0.25,0.5,0.75,1)
+            let command=try nonnil(queue.makeCommandBuffer(),"actual drawable probe command")
+            let encoder=try nonnil(command.makeRenderCommandEncoder(descriptor:pass),"actual drawable render attachment")
+            encoder.endEncoding();command.commit();command.waitUntilCompleted()
+            try need(command.status == .completed,"actual layer texture rendered")
+            print("ASHLEY_CITY_LAYER_ATTACHMENT_PASS \(CityDrawableAttachmentPolicy.facts(t)) actualLayerTexture=true actualPresented=false physicalDevice=false")
+        }else{print("ASHLEY_CITY_LAYER_ATTACHMENT_UNAVAILABLE actualPresented=false physicalDevice=false")}
