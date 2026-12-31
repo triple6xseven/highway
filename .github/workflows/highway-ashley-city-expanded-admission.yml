@@ -1,0 +1,106 @@
+name: Ashley City 38-owner selected product candidate
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-expanded-admission/**'
+      - '.github/workflows/highway-ashley-city-expanded-admission.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-expanded-admission-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Selected extended archive, original route, saved progress, old strict checks
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-host"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-host" "$RUNNER_TEMP/expanded-admission" | tee "$RUNNER_TEMP/admission-graph.log"
+          grep -Fx 'ASHLEY_CITY_EXPANDED_ADMISSION_GRAPH_PASS inputs=314 graphSHA=0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed changedOwners=6 candidateFlag=HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE productionRelease=false' "$RUNNER_TEMP/admission-graph.log"
+          python3 -B native/ios/solo/city-playability/verify-raster-evidence.py
+          python3 -B native/ios/solo/city-expanded-admission/verify-source.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-expanded-admission-source-assets
+          path: |
+            ${{ runner.temp }}/registry.json
+            ${{ runner.temp }}/asterion-facades/
+            ${{ runner.temp }}/damage38.json
+            ${{ runner.temp }}/apple-route.json
+          if-no-files-found: error
+  fixed-map-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Reuse exact unchanged Build 48 real UIKit qualification (no extra simulator job)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 80); do
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/triple6xseven/highway/actions/runs/52887695434 -o "$RUNNER_TEMP/base48.json"
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/triple6xseven/highway/actions/runs/52887695434/jobs -o "$RUNNER_TEMP/base48-jobs.json"
+            status="$(python3 - "$RUNNER_TEMP/base48.json" "$RUNNER_TEMP/base48-jobs.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]));j=json.load(open(sys.argv[2]))
+          assert r['id']==52887695434 and r['head_sha']=='c7bd2c4e590036afdc64c26db9ec9c50fbab5540'
+          k=[x for x in j['jobs'] if x['name']=='map-uikit']
+          assert len(k)<=1
+          print(k[0]['conclusion'] if k and k[0]['status']=='completed' else 'pending')
+          PY
+            )"
+            if [[ "$status" == success ]]; then echo "Exact unchanged map UIKit gate qualified";exit 0;fi
+            if [[ "$status" != pending ]]; then echo "Map UIKit gate not qualified: $status";exit 1;fi
+            sleep 30
+          done
+          echo "Map UIKit gate still pending";exit 1
+  apple-metal:
+    needs: [source-host,fixed-map-gate]
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual Apple SDK and Metal continuous route, same-bundle unsigned 38 owner candidate
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-host"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-host" "$RUNNER_TEMP/expanded-admission"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/city-expanded-admission/verify-apple.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build49" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=314 graphSHA=0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_CITY_EXTENDED_APPLE_ROUTE_PASS device=.+ ticks=11262 owners=8 actualRenderedOwners=8 frames=[1-9][0-9]* skipped=[1-9][0-9]* readbacks=[1-9][0-9]* peakTiles=[1-4] maxPose=.+ cpuP95Ms=.+ gpuP95Ms=.+ gpuSamples=[0-9]+ peakMetalBytes=[1-9][0-9]* actualDrawable=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_EXPANDED_RELIC_METAL_PASS device=.+ extent=986x455 captures=3 isolatedColor=[1-9][0-9]* isolatedDepth=[1-9][0-9]* fullColorInMask=[1-9][0-9]* fullDepthInMask=[1-9][0-9]* strictIsolatedAA=true exactFullDepthAA=true samePhysicsCamera=true otherRowsExact=true atomicReopen=true noDisplayNoWrites=true physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.18 build=49 libraries=13 airTriples=47 resources=95 expandedScope=38 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.18-build49-city-38-unsigned
+          path: ${{ runner.temp }}/build49
+          if-no-files-found: error

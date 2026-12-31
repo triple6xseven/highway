@@ -1,0 +1,89 @@
+        // Actual Apple Metal route qualification: no manufactured display
+        // receipt. Explicit test-only physical owner receives real touches.
+        struct RoutePose:Decodable{
+            let pose:[Double],gear:Int,airborne:Bool,wall,street,traffic:Int
+        }
+        struct RouteRow:Decodable{let command:PassAssistCommand,expected:RoutePose}
+        struct Route:Decodable{let sourceRevision,sourceTree:String,initial:RoutePose,rows:[RouteRow]}
+        let routeData=try Data(contentsOf:URL(fileURLWithPath:a[8]))
+        try need(CityArchiveDigest.hex(routeData)=="1f466df4008b4131e5f71ebde649732d426a16fdc31c7b94e92b76a136761293","exact compact original route")
+        let journey=try JSONDecoder().decode(Route.self,from:routeData)
+        try need(journey.sourceRevision==CityTileGrid.sourceRevision&&journey.sourceTree==CityTileGrid.sourceTree&&journey.rows.count==11262,"original route identity")
+        let routeStage=try CityHeliosProductSession.expandedOrbitalQualificationForMetalTest(old.stageAssets,physical:physical)
+        let routeHandlers=try nonnil(routeStage.handlers(),"physical qualification controls")
+        try need(routeStage.confirmAttachment(true),"test attachment")
+        routeStage.setFocused(true);routeStage.certifyLayout(true)
+        let routeRun=try routeStage.resume(),routeGPU=try makeGPU()
+        try need(!routeStage.presentationAvailable,"offscreen cannot grant product display")
+        try need(try routeStage.openAsterionSource(run:routeRun,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual extended route render source")
+        var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:routeHandlers),routeSteer=0.0
+        let point=NativeInputPoint(x:100,y:100)
+        try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual route pedal pair")
+        touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+        var routeMax=0.0,routeOwners=[189],routeWindow=routeStage.readout.physicsTileIDs
+        var routeGPUms=[Double](),routeCPUms=[Double](),routeSkipped=0,routeRenders=0,routeReadbacks=0,peakWindow=routeWindow.count
+        var peakAllocated=device.currentAllocatedSize,renderedOwners=Set<Int>()
+        func checkPose(_ actual:CitySessionSnapshot,_ ref:RoutePose)throws{
+            let p=actual.pose,b=p.body
+            let values=[b.x,b.z,b.altitude,b.mx,b.mz,b.v,b.azimuth,p.yawRate]
+            try need(values.count==ref.pose.count&&p.gear==ref.gear&&b.airborne==ref.airborne&&actual.wallHistory.gameHits==ref.wall&&actual.streetHistory.total==ref.street&&actual.trafficHistory?.destroyed==ref.traffic,"exact discrete original route state")
+            for (x,y) in zip(values,ref.pose){
+                let e=abs(x-y);try need(e.isFinite&&e<=1e-5,"actual Apple gameplay coordinate/velocity bound")
+                routeMax=max(routeMax,e)
+            }
+        }
+        try checkPose(routeStage.readout.snapshot,journey.initial)
+        for t in 0...journey.rows.count {
+            if t>0 {
+                let r=journey.rows[t-1].command
+                try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"original arrow input bounds")
+                touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+                touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                if routeSteer != r.steer{
+                    if routeSteer != 0{touches.end(902,terminal:.ended,point:point)}
+                    if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"actual steering touch")}
+                    routeSteer=r.steer
+                }
+            }
+            let step=try nonnil(routeStage.advance(at:800+Double(t)*TickClock.stepSeconds,run:routeRun),"actual Apple physical callback")
+            try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running,"route committed exactly one tick")
+            try checkPose(step.readout.snapshot,t==0 ? journey.initial:journey.rows[t-1].expected)
+            let b=step.readout.snapshot.pose.body,at=try CityTileGrid.owner(b.x,b.z),ids=step.readout.physicsTileIDs
+            try need(ids.count<=4&&ids.contains(at)&&step.readout.physicsHeightBytes<=4*CityTileGrid.tileBytes,"bounded physical streaming")
+            peakWindow=max(peakWindow,ids.count)
+            let changed=routeOwners.last != at,windowChanged=routeWindow != ids
+            if changed{routeOwners.append(at)};routeWindow=ids
+            if t==0 || changed || windowChanged || t%240==0 || t==journey.rows.count {
+                // One live renderer/command at a time; no added per-frame
+                // GPU allocation or quality reduction on the actual path.
+                let start=DispatchTime.now().uptimeNanoseconds
+                let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"actual route source frame")
+                let cmd=try nonnil(queue.makeCommandBuffer(),"route GPU command")
+                let counts=try nonnil(routeStage.withAsterionScene(f){p,auth,run,current in
+                    let n=try routeGPU.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                    try need(current()&&n.terrain>0&&n.facade>0&&n.player>0,"actual populated original rendered scene")
+                    return n
+                },"actual one-shot GPU route packet")
+                _=counts
+                try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate route source refused")
+                routeCPUms.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+                cmd.commit();cmd.waitUntilCompleted()
+                try need(cmd.status == .completed,"route GPU completed")
+                let gpuMS=(cmd.gpuEndTime-cmd.gpuStartTime)*1000
+                if gpuMS.isFinite&&gpuMS>0{routeGPUms.append(gpuMS)}
+                routeRenders+=1;peakAllocated=max(peakAllocated,device.currentAllocatedSize)
+                if renderedOwners.insert(at).inserted || t==journey.rows.count {
+                    let (rgba,z)=try copied(color,depth)
+                    try need(rgba.contains{($0&0x00ffffff) != 0}&&z.contains{Float(bitPattern:$0)<1},"nonblank actual owner GPU readback")
+                    routeReadbacks+=1
+                }
+            }else{
+                try need(try routeStage.observeExpandedQualificationForMetalTest(run:routeRun,width:w,height:h),"no material/draw work on skipped actual Apple interval")
+                routeSkipped+=1
+            }
+        }
+        try need(routeOwners==[189,188,170,169,168,167,149,148]&&renderedOwners==Set(routeOwners)&&routeRenders+routeSkipped==11263,"all eight visited owners actually rendered")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"physical-only run paused")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"actual physical cache released")
+        func p95(_ v:[Double])->Double{guard !v.isEmpty else{return -1};let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*0.95))-1)]}
+        print("ASHLEY_CITY_EXTENDED_APPLE_ROUTE_PASS device=\(device.name) ticks=11262 owners=8 actualRenderedOwners=8 frames=\(routeRenders) skipped=\(routeSkipped) readbacks=\(routeReadbacks) peakTiles=\(peakWindow) maxPose=\(routeMax) cpuP95Ms=\(p95(routeCPUms)) gpuP95Ms=\(p95(routeGPUms)) gpuSamples=\(routeGPUms.count) peakMetalBytes=\(peakAllocated) actualDrawable=false physicalDevice=false")

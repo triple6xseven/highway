@@ -1,0 +1,27 @@
+        // Actual package selection; legacy 36 loader remains available for
+        // existing diagnostics. Extended archive never silently falls back.
+        let admFM=FileManager.default
+        let admTmp=admFM.temporaryDirectory.appendingPathComponent("hwy-city-38-"+UUID().uuidString,isDirectory:true)
+        try admFM.createDirectory(at:admTmp,withIntermediateDirectories:false)
+        defer{try? admFM.removeItem(at:admTmp)}
+        let admFolder=admTmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true)
+        try admFM.copyItem(at:folder,to:admFolder)
+        do{_=try CityHeliosPhysicalResourcesX44.load(root:admFolder,domain:.extended38);throw Fail("missing extended archive accepted")}catch CityHeliosPhysicalResourcesX44.Failure.invalidRoot{}
+        let extURL=admFolder.appendingPathComponent(CityHeliosPhysicalResourcesX44.expandedTerrain.name)
+        var corrupted=damageBytes;corrupted[corrupted.startIndex]^=1
+        try corrupted.write(to:extURL)
+        do{_=try CityHeliosPhysicalResourcesX44.load(root:admFolder,domain:.extended38);throw Fail("tampered extended archive accepted")}catch CityHeliosPhysicalResourcesX44.Failure.invalidBytes(_){}
+        try damageBytes.write(to:extURL,options:.atomic)
+        let selected=try CityHeliosPhysicalResourcesX44.load(root:admFolder,domain:.extended38)
+        let selectedBase=try CityHeliosPhysicalResourcesX44.load(root:admFolder,domain:.base36)
+        try require(selected.scope == .qualifiedAsterionDamageX45 && selected.terrain==damagePhysical.terrain && selected.registry==productAssets.registry && selectedBase.terrain==productAssets.terrain,"scope-specific authenticated package")
+        try require(CityExpandedWorldDomain.product == .extended38 && CityExpandedWorldDomain.product.tileIDs==CityTileGrid.damageIDs && CityExpandedWorldDomain.base36.tileIDs==CityTileGrid.qualifiedAsterionX44IDs,"explicit scope, map uses same scope")
+        do{_=try CityHeliosProductSession.openSelectedDrawablePreviewHost(assets,physical:selected,domain:.base36,streamDigest:stream,digest:digest);throw Fail("wrong expanded domain accepted")}catch CityHeliosProductSession.Failure.invalidStage{}
+        do{_=try CityHeliosProductSession.openSelectedDrawablePreviewHost(assets,physical:selectedBase,domain:.extended38,streamDigest:stream,digest:digest);throw Fail("wrong base domain accepted")}catch CityHeliosProductSession.Failure.invalidStage{}
+        let continuous=try CityHeliosProductSession.openSelectedDrawablePreviewHost(assets,physical:selected,domain:.extended38,streamDigest:stream,digest:digest)
+        let admRelicFolder=admTmp.appendingPathComponent("saves",isDirectory:true)
+        let admStore=NativeCityRelicAtomicStorage(directory:admRelicFolder)
+        try admStore.write(expandedRelicBits(50,[0,1]),key:NativeRelicHunt.originalKey)
+        try admStore.write(expandedRelicBits(78,[0,1,75,77]),key:NativeRelicHunt.ledgerKey)
+        let admProgress=NativeCityRelicProgress(storage:admStore)
+        try require(continuous.installExpandedRelicProgress(admProgress) && !continuous.installExpandedRelicProgress(admProgress) && admProgress.status.found==2,"expanded product same persisted pickup owner")

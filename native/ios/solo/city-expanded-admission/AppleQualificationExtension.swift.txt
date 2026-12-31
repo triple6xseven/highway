@@ -1,0 +1,14 @@
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+// Test-only on the Mac offscreen graph, never a production display grant.
+extension CityHeliosProductSession {
+    static func expandedOrbitalQualificationForMetalTest(_ a:CityStageAssets,physical:CityHeliosProductAssets)throws->CityHeliosProductSession{
+        guard physical.scope == .qualifiedAsterionDamageX45 else{throw Failure.invalidStage}
+        let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:.orbital,damageOrbitalWitness:true)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:189,orbitalWitness:true)
+    }
+    func observeExpandedQualificationForMetalTest(run captured:CityStageRun,width:Int,height:Int)throws->Bool{
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{return false}
+        return try stage.observeDrawableInterval(run:captured,width:width,height:height)
+    }
+}
+#endif
