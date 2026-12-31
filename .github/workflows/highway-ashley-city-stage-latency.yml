@@ -1,0 +1,47 @@
+name: Ashley City Stage latency diagnostic (no IPA)
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-stage-latency/apple-profile.py'
+      - '.github/workflows/highway-ashley-city-stage-latency.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-stage-latency-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-stage:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact selected Build49 graph and two offscreen timing runs (no iOS package)
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B native/ios/solo/city-stage-latency/apple-profile.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" | tee "$RUNNER_TEMP/stage-latency.log"
+          test "$(grep -Fxc 'ASHLEY_APPLE_STAGE_LATENCY_PASS ticks=11262 windows=5 ownerOnly=7 steady=11250 actualOffscreen=true actualDrawable=false physicalDevice=false' "$RUNNER_TEMP/stage-latency.log")" = 2
+          test "$(grep -Ec '^ASHLEY_APPLE_STAGE_LATENCY group=steady.advance count=11250 ' "$RUNNER_TEMP/stage-latency.log")" = 2
+          test "$(grep -Ec '^ASHLEY_APPLE_STAGE_LATENCY group=windowChange.advance count=5 ' "$RUNNER_TEMP/stage-latency.log")" = 2
+          test "$(grep -Ec '^ASHLEY_CITY_EXTENDED_APPLE_ROUTE_PASS device=.+ ticks=11262 owners=8 actualRenderedOwners=8 frames=60 skipped=11203 readbacks=9 peakTiles=4 ' "$RUNNER_TEMP/stage-latency.log")" = 2
+          grep -Fx 'ASHLEY_APPLE_STAGE_REPEAT_PASS runs=2 noIPA=true qualityUnchanged=true physicalDevice=false' "$RUNNER_TEMP/stage-latency.log"
