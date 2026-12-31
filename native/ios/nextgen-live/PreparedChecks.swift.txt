@@ -1,0 +1,23 @@
+import Foundation
+@main @MainActor enum PreparedChecks {
+    static func main()throws{
+        let d=try TidalPreparedDistrict(),s=try TidalSportSession(prepared:d,road:"sluice-approach",fraction:0)
+        var hits=[TidalObstacleField.Hit]()
+        hits.reserveCapacity(16)
+        let p=s.snapshot
+        let above=SIMD3(p.x,p.y+5,p.z)
+        precondition(d.cameraClearFraction(from:above,to:above+SIMD3(0,0.5,0),hits:&hits)==1)
+        precondition(d.cameraClearFraction(from:above,to:above-SIMD3(0,10,0),hits:&hits)<1)
+        precondition(d.cameraClearFraction(from:above,to:.init(.nan,0,0),hits:&hits)==0)
+        let old=try TidalSportSession(road:"sluice-approach",fraction:0)
+        precondition(old.snapshot==s.snapshot)
+        try old.resume(old.lease);try s.resume(s.lease)
+        for _ in 0..<180{
+            _ = try old.advance(.init(steer:0,throttle:0.3,brake:0,handbrake:0,nitro:false),lease:old.lease)
+            _ = try s.advance(.init(steer:0,throttle:0.3,brake:0,handbrake:0,nitro:false),lease:s.lease)
+            precondition(old.snapshot==s.snapshot)
+        }
+        precondition(s.snapshot.distance>0.01);try old.retire(old.lease);try s.retire(s.lease)
+        print("ASHLEY_TIDAL_PREPARED_PASS sameCommittedTicks=180 groundOcclusion=true clearRay=true invalidRayRefused=true")
+    }
+}

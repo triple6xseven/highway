@@ -1,0 +1,141 @@
+import Foundation
+#if TIDAL_COUNT_ALLOC
+@_silgen_name("tidal_count_start") private func startCounting()
+@_silgen_name("tidal_count_end") private func endCounting()->UInt64
+@_silgen_name("tidal_opaque_sink") private func opaqueSink(_ p:UnsafeMutableRawPointer)
+private final class AllocationCanary { var counter: Int; init(_ i:Int){counter=i} }
+@inline(never) private func coldCanary(_ i:Int)->AllocationCanary { AllocationCanary(i) }
+#endif
+
+@main struct TidalPresentationChecks {
+    private static func dot(_ a:SIMD3<Float>,_ b:SIMD3<Float>)->Float{a.x*b.x+a.y*b.y+a.z*b.z}
+    private static func ndc(_ p:SIMD3<Float>,_ c:TidalLiveCamera)->SIMD3<Float>{
+        let clip=c.clip0*p.x+c.clip1*p.y+c.clip2*p.z+c.clip3
+        return SIMD3(clip.x,clip.y,clip.z)/clip.w
+    }
+    private static func near(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->Bool {
+        let v=a-b;return max(abs(v.x),max(abs(v.y),abs(v.z)))<1e-10
+    }
+    private static func cameraCheck(_ c:TidalLiveCamera) {
+        precondition(abs(dot(c.forward,c.right))<2e-6 && abs(dot(c.forward,c.up))<2e-6 && abs(dot(c.right,c.up))<2e-6)
+        precondition(abs(dot(c.up,c.up)-1)<2e-6 && c.up.y>0)
+        let n=ndc(c.target,c)
+        precondition(abs(n.x)<0.00005 && abs(n.y)<0.00005 && n.z>0 && n.z<1)
+        precondition(ndc(c.target+c.right,c).x>0 && ndc(c.target+c.up,c).y>0)
+        precondition(abs(ndc(c.eye+c.forward*0.15,c).z)<0.003 && abs(ndc(c.eye+c.forward*800,c).z-1)<0.0001)
+    }
+    @inline(never) private static func readRepeated(_ s:TidalSportSession.Snapshot,_ r:UInt64,_ count:Int,
+                                                     _ owner:inout TidalLivePresentation)->Float{
+        var v:Float=0
+        for i in 0..<count{
+            let f=owner.sample(s,revision:r,width:1000+(i&1),height:480)!
+            v+=f.camera.clip0.x
+        }
+        return v
+    }
+
+    @inline(never) private static func movingSamples(_ path:[TidalSportSession.Snapshot],_ passes:Int)->Float {
+        var result:Float=0
+        for _ in 0..<passes {
+            var owner=TidalLivePresentation()
+            for s in path {
+                guard let f=owner.sample(s,revision:UInt64(s.ticks),width:986,height:455) else{fatalError("lost committed tick")}
+                result+=f.camera.target.x
+            }
+        }
+        return result
+    }
+    @MainActor static func main()throws{
+        let car=try TidalSportSession(), token=car.lease,initial=car.snapshot
+        var live=TidalLivePresentation()
+        let w=986,h=455
+        let first=try car.withFrame(token,tick:car.snapshot.ticks,revision:car.revision){_,s in
+            live.sample(s,revision:car.revision,width:w,height:h)!
+        }
+        cameraCheck(first.camera)
+        let portrait=live.sample(initial,revision:0,width:h,height:w)!
+        precondition(portrait.pose==first.pose && portrait.camera.aspect<1 && portrait.camera.clip0 != first.camera.clip0)
+        precondition(live.sample(initial,revision:0,width:w,height:h)==first)
+        precondition(live.sample(initial,revision:0,width:0,height:h)==nil)
+        let noClear=live.sample(initial,revision:0,width:w,height:h,clearFraction:{_,_ in .nan})
+        precondition(noClear==nil && live.sample(initial,revision:0,width:w,height:h)==first)
+        var tight=TidalLivePresentation()
+        let clipped=tight.sample(initial,revision:0,width:w,height:h,clearFraction:{_,_ in 0.2})!
+        let arm=SIMD3(Float(initial.x),Float(initial.y+1.12),Float(initial.z))
+        precondition(dot(clipped.camera.eye-arm,clipped.camera.eye-arm)<0.05*dot(first.camera.eye-arm,first.camera.eye-arm))
+        cameraCheck(clipped.camera)
+
+        try car.resume(token)
+        var previous=first,differentAxles=false
+        var path=[initial];path.reserveCapacity(181)
+        let fc=SIMD3(-0.849,0.339,-1.38),rc=SIMD3(-0.87,0.339,1.38)
+        for i in 0..<180{
+            let s=try car.advance(.init(steer:i<90 ? 0:0.21,throttle:1,brake:0,handbrake:0,nitro:false),lease:token)
+            let next=try car.withFrame(token,tick:s.ticks,revision:car.revision){_,snapshot in
+                live.sample(snapshot,revision:car.revision,width:w,height:h)!
+            }
+            path.append(s);cameraCheck(next.camera)
+            precondition(next.tick==s.ticks && next.revision==car.revision && s==car.snapshot)
+            precondition(near(next.pose.frontLeft.point(fc),next.pose.chassis.point(fc)))
+            precondition(near(next.pose.rearLeft.point(rc),next.pose.chassis.point(rc)))
+            let expected=(previous.pose.rearSpin+s.tyres.tyres.rear.wheel*TidalSportSession.step/0.35).truncatingRemainder(dividingBy:2*Double.pi)
+            precondition(abs(expected-next.pose.rearSpin)<1e-8)
+            differentAxles=differentAxles || abs(next.pose.frontSpin-next.pose.rearSpin)>0.001
+            previous=next
+        }
+        precondition(previous.camera.eye != first.camera.eye && previous.camera.target != first.camera.target && differentAxles)
+        let last=car.snapshot,lastRev=car.revision
+        precondition(live.sample(initial,revision:0,width:w,height:h)==nil)
+        precondition(live.sample(last,revision:lastRev-1,width:w,height:h)==nil)
+        precondition(live.sample(last,revision:lastRev,width:w,height:h)==previous)
+        var beforeClosing=live
+        let reset=try car.recover(token)
+        let after=live.sample(reset,revision:car.revision,width:w,height:h)!
+        var clean=TidalLivePresentation()
+        precondition(after==clean.sample(reset,revision:car.revision,width:w,height:h)!)
+        // Same-tick recovery can be skipped entirely by the display callback.
+        let post=try car.advance(.init(steer:0,throttle:0.2,brake:0,handbrake:0,nitro:false),lease:token)
+        clean.reset()
+        precondition(beforeClosing.sample(post,revision:car.revision,width:w,height:h)==clean.sample(post,revision:car.revision,width:w,height:h))
+
+        func synthetic(_ t:Int,_ angle:Double,_ spd:Double)->TidalSportSession.Snapshot{
+            .init(ticks:t,time:Double(t)/120,distance:initial.distance,
+                  x:initial.x,z:initial.z,y:initial.y,azimuth:angle,mx:sin(angle)*spd,mz:-cos(angle)*spd,
+                  slip:0,yawRate:0,grade:0,bank:0,pitch:0,wheel:initial.wheel,contacts:initial.contacts,
+                  controls:initial.controls,tyres:initial.tyres,longitudinal:spd,lateral:0,ax:0,ay:0,impact:0,backTimer:0,
+                  reverse:false,section:initial.section,flight:initial.flight)
+        }
+        var wrap=TidalLivePresentation()
+        let left=wrap.sample(synthetic(0,.pi-0.01,0),revision:0,width:w,height:h)!
+        let right=wrap.sample(synthetic(1,-Double.pi+0.01,0),revision:1,width:w,height:h)!
+        precondition(dot(left.camera.forward,right.camera.forward)>0.999)
+        var fast=TidalLivePresentation()
+        let rush=fast.sample(synthetic(2,.pi-0.01,70),revision:2,width:w,height:h)!
+        precondition(rush.camera.tanHalfVerticalFOV>left.camera.tanHalfVerticalFOV)
+        precondition(dot(rush.camera.target-left.camera.target,left.camera.forward)>1)
+        let stateSize=MemoryLayout<TidalLivePresentation>.stride
+        precondition(stateSize<=128)
+        _=readRepeated(post,car.revision,3,&beforeClosing)
+        #if TIDAL_COUNT_ALLOC
+        // Positive control: an escaped heap object must trip the same direct-call wrappers.
+        startCounting()
+        let box=coldCanary(post.ticks)
+        opaqueSink(Unmanaged.passUnretained(box).toOpaque())
+        let positive=endCounting()
+        withExtendedLifetime(box){precondition(positive>0 && box.counter==post.ticks)}
+        startCounting()
+        #endif
+        let checksum=readRepeated(post,car.revision,20_000,&beforeClosing)
+        #if TIDAL_COUNT_ALLOC
+        let allocations=endCounting();precondition(allocations==0,"camera hot path allocated")
+        _=movingSamples(path,1)
+        startCounting()
+        let movingChecksum=movingSamples(path,100)
+        let motionAllocations=endCounting()
+        precondition(movingChecksum.isFinite && movingChecksum != 0 && motionAllocations==0)
+        print("20,000 warmed redraws + 18,100 moving samples: \(allocations+motionAllocations) direct Swift heap allocation calls; positive control=\(positive)")
+        #endif
+        precondition(checksum.isFinite && checksum != 0)
+        print("TIDAL_CAMERA_HOST_PASS actualSportTicks=180 yawWrap=true resetSameTickAndSkipped=true phases=true projection=true stateBytes=\(stateSize)")
+    }
+}

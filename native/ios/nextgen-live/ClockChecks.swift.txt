@@ -1,0 +1,21 @@
+import Foundation
+@main struct TidalClockChecks {
+    static func main(){
+        for rate in [30,60,120]{
+            var clock=TidalLiveClock(),total=0
+            for i in 0...rate*60 { total += clock.advance(at:Double(i)/Double(rate)).steps }
+            precondition(total==7200,"fixed physics cadence")
+        }
+        var c=TidalLiveClock()
+        precondition(c.advance(at:0).steps==0)
+        let gap=c.advance(at:4)
+        precondition(gap.steps==12&&gap.discardedSeconds>3.8)
+        precondition(c.advance(at:4).steps==0)
+        precondition(c.advance(at:4.016666666666667).steps==2)
+        precondition(c.advance(at:3).steps==0)
+        precondition(c.advance(at:.nan).steps==0)
+        precondition(c.advance(at:8).steps==0)
+        c.reset();precondition(c.advance(at:100).steps==0)
+        print("ASHLEY_TIDAL_LIVE_CLOCK_PASS rates=3 ticksPerMinute=7200 maxCatchup=12 largeGapContinues=true invalidTimeRefused=true")
+    }
+}

@@ -1,0 +1,46 @@
+import Foundation
+@main @MainActor enum MenuChecks {
+    static func main()throws{
+        let sha=String(repeating:"a",count:40),build=NativeEditionBuild(version:"0.1.21",build:"52",canyonSource:sha,citySource:sha)!
+        var checks=0
+        func check(_ v:Bool){precondition(v);checks+=1}
+        for i in 0..<128 {
+            let owner=NativeModeSwitchOwner()
+            var pub=NativeSoloEditionMenuPublication(build:build)
+            check(pub.publish(eligible:true,owner:owner))
+            var effects=[NativeEditionEffect]()
+            let gate=NativeSoloLaunchGate(owner:pub.ownerID,currentSnapshot:{pub.current(eligible:true,owner:owner)},admit:{r in
+                effects=pub.admit(r,eligible:true,owner:owner)
+                return effects.isEmpty ? .refused:.acceptedForPreparation
+            })
+            let shown=gate.present()!
+            check(shown.offers.count==4 && shown.offers[.tidal] == .tidalPreview)
+            check(shown.offers[.city] == .boundedCityPreview && shown.offers[.expandedCity] == .expandedCityPreview)
+            check(NativeSoloLaunchCatalog.choices.count==161)
+            check(try NativeSoloLaunchCatalog.lookup(stableID:"city/tidal-preview") == .tidal)
+            let wrong=try NativeSoloDriver(vehicleID:1,handling:.sport,weather:.clear,configuration:UUID())
+            check((try? NativeSoloLaunchSnapshot(scope:shown.scope,sourceRevision:sha,driver:wrong,offers:[.tidal:.tidalPreview]))==nil)
+            check((try? NativeSoloLaunchSnapshot(scope:shown.scope,sourceRevision:sha,driver:shown.driver,offers:[.city:.tidalPreview]))==nil)
+            check(try gate.request(.tidal,from:shown) == .acceptedForPreparation)
+            guard case .prepare(let lease)=effects.first else{fatalError("real lease")}
+            check(lease.mode == .tidal && owner.heldLease==lease)
+            check(gate.present()==nil)
+            check((try? gate.request(.tidal,from:shown))==nil)
+            check(owner.prepared(lease,result:.installed).isEmpty)
+            check(owner.acceptsInteraction(lease))
+            guard case .retire(let ticket,false)=owner.returnToMenu(lease).first else{fatalError("retire")}
+            check(!pub.publish(eligible:true,owner:owner))
+            let e=NativeEditionDrainEvidence(preparationSettled:true,callbacksRetired:true,inputRetired:true,submittedWorkDrained:i%2==0,ownedResourcesReleased:true)
+            let after=owner.retired(ticket,result:.drained(e))
+            check(e.complete ? after==[.showMenu] && owner.heldLease==nil : after.isEmpty && owner.heldLease==lease)
+            if e.complete {
+                check(pub.publish(eligible:true,owner:owner))
+                check((try? gate.request(.tidal,from:shown))==nil)
+                let fresh=gate.present()!
+                check(try gate.request(.city,from:fresh) == .acceptedForPreparation)
+                check(owner.heldLease?.mode == .city)
+            }else{check(!pub.publish(eligible:true,owner:owner))}
+        }
+        print("ASHLEY_TIDAL_LIVE_MENU_PASS checks=\(checks) offers=4 exclusiveSlot=true staleRefused=true incompleteDrainRefused=true legacyCity=true")
+    }
+}

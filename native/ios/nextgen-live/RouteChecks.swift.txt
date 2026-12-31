@@ -1,0 +1,162 @@
+import Foundation
+
+// Host-only qualification. HAWorldTopology supplies waypoints to a test driver,
+// not to the physical owner. Every simulation state is returned by advance().
+@main struct TidalRouteChecks {
+    struct Path {
+        let p:HAPlanPoint, s:Double
+    }
+    struct Spec {
+        let id:String, roads:[String], junctions:[String]
+    }
+    enum Invalid:Error {case topology,qualification}
+    static func fmt(_ v:Double)->String{String(format:"%.3f",v)}
+    static func phase(_ s:String){FileHandle.standardError.write(Data((s+"\n").utf8))}
+    // Exact per-run witness for replay on the same host only, not a portable float oracle.
+    struct Replay:Equatable {
+        let ticks:Int, witness:UInt64, sections:[String], final:TidalSportSession.Snapshot
+    }
+    static let routes=[
+        Spec(id:"quay",roads:["sluice-approach","tidal-quay","kiln-bank"],junctions:["drydock","foundry"]),
+        Spec(id:"ridge",roads:["switchback-rise","glasshouse-crest","orchard-cut"],junctions:["terraces","glasshouse"]),
+        Spec(id:"market",roads:["sluice-approach","traders-row","lantern-run","orchard-cut"],junctions:["drydock","spindle","glasshouse"])
+    ]
+    @MainActor static func run(_ spec:Spec, cruise:Double, corner:Double)throws->Replay{
+        let map=try HAWorldTopology(HATidalSwitchyard.district())
+        // A reversed one-way exit and a disconnected pair must not generate a turn.
+        guard map.turn(from:.init(road:"traders-row",reverse:false),to:.init(road:"freight-chute",reverse:true))==nil,
+              map.turn(from:.init(road:"sluice-approach",reverse:false),to:.init(road:"orchard-cut",reverse:false))==nil
+        else{throw Invalid.topology}
+        let arcs=spec.roads.map{HAStreetArc(road:$0,reverse:false)}
+        guard map.routeLength(from:"signal",arcs:arcs,to:"east-gate") != nil else{throw Invalid.topology}
+        let turns=try zip(arcs,arcs.dropFirst()).map {pair->HAStreetTurn in
+            guard let t=map.turn(from:pair.0,to:pair.1)else{throw Invalid.topology};return t
+        }
+        var path=[Path](),corners=[Double]()
+        func append(_ p:HAPlanPoint){
+            if let last=path.last {
+                let d=(p-last.p).length
+                if d>1e-8{path.append(.init(p:p,s:last.s+d))}
+            } else { path.append(.init(p:p,s:0)) }
+        }
+        for i in arcs.indices{
+            let l=map.length(of:arcs[i].road)!, start=i>0 ? turns[i-1].trimMeters:0, end=i<turns.count ? l-turns[i].trimMeters:l
+            let count=Int(ceil((end-start)/0.5))
+            for j in 0...count{
+                append(map.pose(on:arcs[i],meters:min(l,start+(end-start)*Double(j)/Double(count)))!.point)
+            }
+            if i<turns.count{
+                let firstS=path.last!.s
+                for j in 1...40{append(turns[i].pose(at:Double(j)/40)!.point)}
+                corners.append((firstS+path.last!.s)/2)
+            }
+        }
+        let drive=try TidalSportSession(road:arcs[0].road,fraction:0.0), lease=drive.lease
+        let first=drive.snapshot, expected=spec.roads.enumerated().flatMap{index,r in index<spec.junctions.count ? ["road."+r,"junction."+spec.junctions[index]]:["road."+r]}+["junction.east-gate"]
+        let start=DispatchTime.now().uptimeNanoseconds
+        try drive.resume(lease)
+        var record=[String](), notes=[String](), nearest=0
+        var maxSide=0.0, steerTicks=0, brakeTicks=0, cornerBrakeTicks=0, hold=0, maxSpeed=0.0, allContacts=0, wheelOff=0, missed=0, originS=0.0, prevMileage=first.distance
+        var maxBrake=0.0, slowestAtCorner=[Double](repeating:.infinity,count:corners.count)
+        var end=0.0, apronRearSamples=0, rearCleared=[false,false], witness:UInt64=14695981039346656037
+        var contrary=[String:Int]()
+        let maxStartRearApronSeconds=1.0
+        var xs=[Double]();xs.reserveCapacity(12000)
+        for i in 0..<24000 {
+            let frame=drive.snapshot, p=HAPlanPoint(frame.x,frame.z)
+            let firstIdx=i==0 ? 0:max(0,nearest-8),lastIdx=i==0 ? min(200,path.count-1):min(path.count-1,nearest+55)
+            var k=firstIdx, ds=Double.infinity
+            for j in firstIdx...lastIdx {
+                let d=(path[j].p-p).length
+                if d<ds{k=j;ds=d}
+            }
+            nearest=k
+            let s=path[k].s, remaining=path.last!.s-s
+            if i==0{originS=s;phase("route=\(spec.id) sourceMetersSkippedBeforeFirstStrip=\(fmt(s)) spawn=\(fmt(p.x)),\(fmt(p.z))")}
+            // Exact distance to adjacent segments, not to the discrete waypoint.
+            func distanceToSegment(_ j:Int)->Double{
+                guard j>=0 && j+1<path.count else{return .infinity}
+                let a=path[j].p, d=path[j+1].p-a
+                return (p-a-d*max(0,min(1,(p-a).dot(d)/d.dot(d)))).length
+            }
+            maxSide=max(maxSide,min(distanceToSegment(k-1),distanceToSegment(k)))
+            if record.last != frame.section {
+                record.append(frame.section);notes.append("\(frame.section)@\(frame.ticks)")
+            }
+            if !expected.contains(frame.section) {missed+=1}
+            for v in [frame.x,frame.y,frame.z,frame.azimuth,frame.mx,frame.mz,frame.distance] {
+                witness=(witness ^ v.bitPattern) &* 1099511628211
+            }
+            allContacts+=frame.contacts.count
+            // At the real start the COM is at the first road-strip boundary; its
+            // rear wheels are physically on Signal apron until they roll onto
+            // that strip. Permit only these rear wheels and only BEFORE clearance.
+            for w in 0..<4 {
+                let on=frame.wheel[w].section
+                if expected.contains(on){
+                    if w>=2{rearCleared[w-2]=true};continue
+                }
+                if on=="junction.signal" && w>=2 && !rearCleared[w-2] && frame.section==expected[0] &&
+                    frame.time<maxStartRearApronSeconds {apronRearSamples+=1;continue}
+                wheelOff+=1;contrary[on,default:0]+=1
+            }
+            guard frame.distance>=prevMileage, frame.ticks==i, frame.wheel.count==4 else {throw Invalid.qualification}
+            prevMileage=frame.distance
+            for (j,c) in corners.enumerated() where abs(s-c)<4 {slowestAtCorner[j]=min(slowestAtCorner[j],frame.speed)}
+            end=(p-path.last!.p).length
+            if end<2.1 && frame.speed<0.24 {hold+=1;if hold>=30{break}}else{hold=0}
+            let look=min(12,max(5.5,5+0.38*frame.speed))
+            var ahead=k;while ahead+1<path.count && path[ahead].s<s+look{ahead+=1}
+            let to=path[ahead].p-p
+            let angular=atan2(to.x,-to.z)-frame.azimuth
+            let steer=remaining<1.6 ? 0:max(-0.77,min(0.77,atan2(sin(angular),cos(angular))*1.6-frame.yawRate*0.08))
+            // A real braking decision before junctions, then resume crossing. Hold
+            // the service brake at the destination instead of teleport / recover.
+            var target=cruise
+            for c in corners{
+                let delta=c-s
+                if delta >= -6{target=min(target,sqrt(corner*corner+2*2.7*max(0,delta-5)))}
+            }
+            target=min(target,sqrt(2*1.35*max(0,remaining-0.8)))
+            let gas=max(0,min(0.85,(target-frame.speed)*0.27))
+            let brake=remaining<1.6 ? min(1,max(0.24,frame.speed*0.34)):max(0,min(0.85,(frame.speed-target)*0.35))
+            if brake>0.04 {brakeTicks+=1;maxBrake=max(maxBrake,brake)
+                if remaining>50 && corners.contains(where:{$0-s > -6 && $0-s < 55}){cornerBrakeTicks+=1}
+            }
+            if abs(steer)>0.025{steerTicks+=1}
+            let cmd=PassAssistCommand(steer:steer,throttle:gas,brake:brake,handbrake:0,nitro:false)
+            do {
+                let t=DispatchTime.now().uptimeNanoseconds
+                let v=try drive.advance(cmd,lease:lease)
+                xs.append(Double(DispatchTime.now().uptimeNanoseconds-t)/1e6)
+                maxSpeed=max(maxSpeed,v.speed)
+            }catch{
+                phase("FAIL \(spec.id) beforeTick=\(i) s=\(fmt(s)) pos=\(fmt(frame.x)),\(fmt(frame.z)) speed=\(fmt(frame.speed)) signed=\(fmt(frame.longitudinal)) yaw=\(fmt(frame.azimuth)) section=\(frame.section) wheel=\((0..<4).map{frame.wheel[$0].section}) steer=\(fmt(steer)) brake=\(fmt(brake)) cause=\(error) route=\(notes.joined(separator:","))")
+                throw error
+            }
+        }
+        let f=drive.snapshot
+        xs.sort()
+        func percentile(_ p:Double)->Double{xs[Int(ceil(p*Double(xs.count)))-1]}
+        let core=String("route=\(spec.id) ticks=\(f.ticks) drivingSeconds=\(fmt(f.time)) distanceM=\(fmt(f.distance)) guideM=\(fmt(path.last!.s-originS)) maxDeviationM=\(fmt(maxSide)) endpointErrorM=\(fmt(end)) finalSpeed=\(fmt(f.speed)) maxSpeed=\(fmt(maxSpeed)) cornerSpeeds=\(slowestAtCorner.map(fmt)) steerTicks=\(steerTicks) brakeTicks=\(brakeTicks) cornerBraking=\(cornerBrakeTicks) maxBrake=\(fmt(maxBrake)) sectionFailures=\(missed) wheelOff=\(wheelOff) initialRearApronSamples=\(apronRearSamples) wrongWheelSections=\(contrary) obstacleContacts=\(allContacts) launches=\(f.flight.launches) landings=\(f.flight.landings) sections=\(notes.joined(separator:","))")
+        print(core)
+        print("hostTiming route=\(spec.id) cpuOwnerP50/P95/P99/maxMs=\(fmt(percentile(0.5)))/\(fmt(percentile(0.95)))/\(fmt(percentile(0.99)))/\(fmt(xs.last!)) elapsedWallSeconds=\(fmt(Double(DispatchTime.now().uptimeNanoseconds-start)/1e9))")
+        guard hold==30,record==expected, maxSide<2.8, missed==0,wheelOff==0,apronRearSamples>0,rearCleared.allSatisfy({$0}),allContacts==0,steerTicks>80,brakeTicks>50,cornerBrakeTicks>20,slowestAtCorner.allSatisfy({$0<corner+1.5}),f.ticks<24000, abs(f.distance-(path.last!.s-originS))<10 else{phase("QUALIFICATION FAILED: "+core);throw Invalid.qualification}
+        try drive.retire(lease)
+        return .init(ticks:f.ticks,witness:witness,sections:notes, final:f)
+    }
+    @MainActor static func main(){
+        do{
+            let args=Array(CommandLine.arguments.dropFirst())
+            let selected=args.first ?? "all", cruise=args.count>1 ? Double(args[1])!:13, corner=args.count>2 ? Double(args[2])!:6
+            let specs=routes.filter{selected=="all" || $0.id==selected}
+            guard !specs.isEmpty else{throw Invalid.topology}
+            for spec in specs{
+                let first=try run(spec,cruise:cruise,corner:corner), second=try run(spec,cruise:cruise,corner:corner)
+                guard first==second else{phase("replay diverged "+spec.id);throw Invalid.qualification}
+                print("TIDAL_ROUTE_REPLAY_MATCH route=\(spec.id) witness=\(String(first.witness,radix:16))")
+            }
+            print("TIDAL_CONTINUOUS_SPORT_ROUTES_PASS count=\(specs.count)")
+        }catch{phase("TIDAL_CONTINUOUS_SPORT_ROUTES_FAIL \(error)");exit(1)}
+    }
+}

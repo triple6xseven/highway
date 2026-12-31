@@ -1,0 +1,91 @@
+import Foundation
+
+var checks = 0
+func check(_ value: Bool, _ why: String) {
+    if !value { fatalError(why) }
+    checks += 1
+}
+func command(_ turn:Double = 0,_ gas:Double = 0,_ brake:Double = 0,_ hand:Double = 0,_ boost:Bool = false) -> PassAssistCommand {
+    .init(steer:turn,throttle:gas,brake:brake,handbrake:hand,nitro:boost)
+}
+let here = NativeInputPoint(x:80,y:160)
+var router = TidalHUDInput<Int>()
+check(!router.begin(0,.gas,here) && router.sample() == command(),"disabled initial")
+router.setEnabled(true)
+check(router.begin(1,.left,here),"left")
+check(router.begin(2,.gas,here),"gas")
+check(!router.begin(1,.right,here),"duplicate begin ignored")
+check(router.sample() == command(-1,1),"two thumb drive")
+check(router.begin(3,.right,here) && router.sample() == command(0,1),"opposed steering")
+router.end(3,terminal:.ended,at:here)
+check(router.begin(4,.nitro,here) && router.sample() == command(-1,1,0,0,true),"steer gas nitro")
+check(router.begin(5,.handbrake,here) && router.sample() == command(-1,1,0,1,true),"independent e-brake")
+router.move(2,.init(x:100,y:180),over:.brake)
+check(!router.pressed(.gas) && router.pressed(.brake),"sliding pigment")
+check(router.sample() == command(-1,0,1,1,false),"slide onto brake inhibits nitro as original")
+router.move(1,.init(x:2,y:40),over:.gas)
+check(router.pressed(.left) && !router.pressed(.gas),"arrows retain capture")
+router.end(2,terminal:.cancelled,at:here); router.end(5,terminal:.ended,at:here)
+check(router.sample() == command(-1,1,0,0,true),"independent terminal")
+router.cancel()
+router.end(4,terminal:.ended,at:here); router.end(1,terminal:.ended,at:here)
+check(router.sample() == command(),"focus loss, stale terminal and no synthetic tap")
+for a in [NativeArrowControl.left,.right,.gas,.brake] {
+    check(router.begin(9,a,here),"buffer down")
+    router.end(9,terminal:.ended,at:here)
+    check(router.sample() != command() && router.sample() == command(),"exactly one short tap")
+    router.begin(9,a,here); router.end(9,terminal:.cancelled,at:here)
+    check(router.sample() == command(),"no buffered system cancellation")
+}
+check(!router.begin(9,.gasLock,here),"no invisible lock")
+check(!router.begin(10,.gas,.init(x:.nan,y:1)),"invalid hit")
+for i in 0..<8 { check(router.begin(i,.gas,here),"real touch capacity") }
+check(!router.begin(8,.brake,here),"cap")
+check(router.sample() == command(0,1),"eight fingers one pedal")
+router.end(0,terminal:.ended,at:here)
+check(router.sample() == command(0,1),"one release cannot erase other fingers")
+router.setEnabled(false); router.setEnabled(true)
+check(router.sample() == command(),"disabled then resumed is neutral")
+router.begin(5,.gas,here); router.move(5,.init(x:80,y:130),over:.gas)
+check(router.sample() == command(0,0.5),"feathering uses original 60pt scale")
+router.move(5,.init(x:.nan,y:180),over:.handbrake)
+check(router.pressed(.gas) && !router.pressed(.handbrake),"invalid movement not reflected or applied")
+router.setEnabled(true)
+check(router.sample() == command(0,0.5),"owner reassertion does not steal held gas")
+router.setEnabled(false)
+check(router.sample() == command(),"paused")
+var layouts = 0
+for percent in NativeSoloSettings.interfaceChoices {
+for w in stride(from:354,through:1100,by:17) {
+    for h in [210,280,320,375,414,455,550,768] where h < w {
+        for origin in [CGPoint.zero,CGPoint(x:44,y:4), CGPoint(x:0,y:8)] {
+            let r = CGRect(origin:origin,size:.init(width:w,height:h))
+            guard let l = TidalHUDLayout.make(safe:r,interfaceScale:percent) else { fatalError("refused supported safe rectangle \(r)") }
+            let buttons = Array(l.pads.values) + [l.menu,l.recover]
+            let surfaces = buttons + [l.gauge,l.legend]
+            check(l.pads.count == 6 && surfaces.allSatisfy{r.contains($0)},"containment")
+            check(buttons.allSatisfy{$0.width >= 44 && $0.height >= 44},"minimum hit targets")
+            for i in surfaces.indices {
+                for j in surfaces.indices where j > i {
+                    check(!surfaces[i].intersects(surfaces[j]),"overlap \(r)")
+                }
+            }
+            check(l.recover.maxY < l.pads[.left]!.minY && l.menu.maxY < l.recover.minY,"left access")
+            layouts += 1
+        }
+    }
+}
+}
+let wide = CGRect(x:44,y:8,width:780,height:400)
+let small = TidalHUDLayout.make(safe:wide,interfaceScale:80)!
+let large = TidalHUDLayout.make(safe:wide,interfaceScale:110)!
+check(small.pads[.gas]!.width < large.pads[.gas]!.width && small.gauge.height < large.gauge.height,"actual scale sizing")
+check(TidalHUDLayout.make(safe:wide,interfaceScale:87) == nil,"reject non-catalogue scale")
+for r in [CGRect.zero,.init(x:0,y:0,width:375,height:812),.init(x:0,y:0,width:530,height:158)] {
+    check(TidalHUDLayout.make(safe:r) == nil,"refuse unsafe shape")
+}
+let v = TidalHUDReading(metresPerSecond:25,gear:3,reverse:false,tank:0.335)
+check(v.kmh == 90 && v.gear == 3 && v.tankPercent == 34 && !v.reverse,"physical rendering fields")
+let rev = TidalHUDReading(metresPerSecond:.nan,gear:0,reverse:true,tank:.infinity)
+check(rev.kmh == 0 && rev.gear == 1 && rev.tankPercent == 0 && rev.reverse,"invalid sample not fabricated speed")
+print("TidalHUD: \(checks) host checks; \(layouts) disjoint safe-area layouts; original LandscapeArrowInput → PassAssistCommand.")

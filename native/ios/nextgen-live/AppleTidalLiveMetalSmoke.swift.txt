@@ -1,0 +1,132 @@
+#if os(macOS) && HIGHWAY_TIDAL_LIVE_METAL_TEST
+import Foundation
+import Metal
+import CoreGraphics
+import ImageIO
+
+/// Shares the shipping encoder. Real Apple SDK + real GPU targets, not a
+/// screenshot from a replay and not a claim that a physical screen presented.
+@main private struct AppleTidalLiveMetalSmoke {
+    struct Problem: Error { let message: String; init(_ s: String) { message = s } }
+    static func require(_ yes: Bool, _ why: String) throws { if !yes { throw Problem(why) } }
+    static func unwrap<T>(_ value: T?, _ why: String) throws -> T {
+        guard let value else { throw Problem(why) }; return value
+    }
+    @MainActor static func main() async throws {
+        let args = CommandLine.arguments
+        try require(args.count == 6, "district + ZXC macOS libraries, original base + sidecar, image directory")
+        let path = { (s: String) in URL(fileURLWithPath:s) }
+        let output = path(args[5])
+        try FileManager.default.createDirectory(at: output,withIntermediateDirectories:true)
+        let device = try unwrap(MTLCreateSystemDefaultDevice(),"actual Metal device required")
+        let district = try device.makeLibrary(URL:path(args[1])), car = try device.makeLibrary(URL:path(args[2]))
+        let base = path(args[3]), sidecar = path(args[4])
+        let session = try TidalSportSession(road:"sluice-approach",fraction:0)
+        let renderer = try session.withFrame(session.lease,tick:0,revision:0) { mesh,_ in
+            try TidalLiveMetal(device:device,mesh:mesh,districtLibrary:district,carLibrary:car,baseURL:base,sidecarURL:sidecar)
+        }
+        let w = 896,h = 416, row = ((w*4+255)/256)*256
+        var live = TidalLivePresentation()
+        let f = try session.withFrame(session.lease,tick:0,revision:0) { _,s in
+            try unwrap(live.sample(s,revision:0,width:w,height:h,contactSupport:renderer.contactSupport),"camera spawn frame")
+        }
+        func texture(_ format: MTLPixelFormat) throws -> MTLTexture {
+            let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false)
+            td.usage = .renderTarget; td.storageMode = .private
+            return try unwrap(device.makeTexture(descriptor:td),"offscreen target")
+        }
+        let color = try texture(.bgra8Unorm_srgb), depth = try texture(.depth32Float)
+        let d = MTLRenderPassDescriptor()
+        d.colorAttachments[0].texture = color; d.colorAttachments[0].loadAction = .clear; d.colorAttachments[0].storeAction = .store
+        d.depthAttachment.texture = depth; d.depthAttachment.clearDepth = 1; d.depthAttachment.loadAction = .clear; d.depthAttachment.storeAction = .store
+        let q = try unwrap(device.makeCommandQueue(),"readback queue")
+        let cb = try unwrap(device.makeBuffer(length:row*h,options:.storageModeShared),"color bytes")
+        let db = try unwrap(device.makeBuffer(length:row*h,options:.storageModeShared),"depth bytes")
+        func readback(_ name: String) async throws -> (Data, Data) {
+            let cmd = try unwrap(q.makeCommandBuffer(),"readback command"), b = try unwrap(cmd.makeBlitCommandEncoder(),"blit")
+            for (texture,buffer) in [(color,cb),(depth,db)] {
+                b.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                       to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+            }
+            b.endEncoding()
+            try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Void,Error>) in
+                cmd.addCompletedHandler { ended in
+                    if ended.status == .completed { reply.resume() } else { reply.resume(throwing: Problem("readback GPU failure")) }
+                }; cmd.commit()
+            }
+            func pack(_ src: MTLBuffer) -> Data {
+                var out = Data(); out.reserveCapacity(w*h*4)
+                for y in 0..<h { out.append(src.contents().advanced(by:y*row).assumingMemoryBound(to:UInt8.self),count:w*4) }
+                return out
+            }
+            let bytes=pack(cb),z=pack(db)
+            let provider=try unwrap(CGDataProvider(data:bytes as CFData),"PNG provider"), space=try unwrap(CGColorSpace(name:CGColorSpace.sRGB),"sRGB")
+            let img=try unwrap(CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:space,
+                                     bitmapInfo:[.byteOrder32Little,CGBitmapInfo(rawValue:CGImageAlphaInfo.noneSkipFirst.rawValue)],
+                                     provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent),"CG image")
+            let dest=try unwrap(CGImageDestinationCreateWithURL(output.appendingPathComponent(name+".png") as CFURL,"public.png" as CFString,1,nil),"PNG output")
+            CGImageDestinationAddImage(dest,img,nil); try require(CGImageDestinationFinalize(dest),"image write")
+            return (bytes,z)
+        }
+        func render(_ withCar: Bool, _ name: String, _ expectedPages: Int) async throws -> (Data,Data) {
+            try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Void,Error>) in
+                do {
+                    let s = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:f.pose.braking,includeCar:withCar) { e in
+                        switch e {
+                        case .completed: reply.resume()
+                        case .failed(_,let why): reply.resume(throwing:Problem(why))
+                        case .presented,.unshown: preconditionFailure("offscreen produced onscreen evidence")
+                        }
+                    }
+                    guard let s else { throw Problem("unexpected backpressure") }
+                    precondition(s.shadowPagesRendered == expectedPages,"shadow cache budget")
+                } catch { reply.resume(throwing:error) }
+            }
+            return try await readback(name)
+        }
+        let (street,streetZ) = try await render(false,"tidal-world",2)
+        let (tuned,tunedZ) = try await render(true,"tidal-world-with-stock-ZXC31",0)
+        var covered=0, changed=0, carNearer=0, behind=0
+        street.withUnsafeBytes { a in tuned.withUnsafeBytes { b in streetZ.withUnsafeBytes { az in tunedZ.withUnsafeBytes { bz in
+            for i in 0..<w*h {
+                let d0 = az.loadUnaligned(fromByteOffset:i*4,as:Float.self), d1 = bz.loadUnaligned(fromByteOffset:i*4,as:Float.self)
+                precondition(d0.isFinite && d1.isFinite && (0...1).contains(d0) && (0...1).contains(d1),"valid depth")
+                if d0<1 { covered+=1 }
+                if a.loadUnaligned(fromByteOffset:i*4,as:UInt32.self) != b.loadUnaligned(fromByteOffset:i*4,as:UInt32.self) { changed+=1 }
+                if d1 < d0 { carNearer+=1 }; if d1 > d0 { behind+=1 }
+            }
+        }}}}
+        try require(covered>w*h/20 && changed>100 && carNearer>100 && behind==0,"real occluding ZXC over actual district")
+        try require(renderer.carMeshBytes==1_415_328,"original GPU upload byte count")
+        d.colorAttachments[0].loadAction = .load
+        do {
+            _ = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:0,includeCar:true) { _ in }
+            throw Problem("invalid pass accepted")
+        } catch TidalLiveMetal.Failure.invalidPass {}
+        d.colorAttachments[0].loadAction = .clear
+        do {
+            _ = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:.nan,includeCar:true) { _ in }
+            throw Problem("NaN accepted")
+        } catch TidalLiveMetal.Failure.invalidFrame {}
+        var completed = 0
+        // No suspension between these three submits. Completion callbacks hop
+        // back to this actor, so this also tests bound and retirement ordering.
+        let record: @MainActor (TidalLiveMetal.Event)->Void = { e in
+            switch e { case .completed: completed+=1; default: preconditionFailure("unexpected GPU event") }
+        }
+        for _ in 0..<2 {
+            let accepted = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:0,includeCar:true,event:record)
+            try require(accepted != nil,"two accepted")
+        }
+        let busy = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:0,includeCar:true,event:record)
+        try require(busy == nil,"in-flight limit")
+        await withCheckedContinuation { (reply: CheckedContinuation<Void,Never>) in renderer.retire { reply.resume() } }
+        try require(completed==2,"drain to terminal GPU status")
+        do {
+            _ = try renderer.offscreenForQualification(descriptor:d,frame:f,brake:0,includeCar:true,event:record)
+            throw Problem("retired renderer accepted")
+        } catch TidalLiveMetal.Failure.retired {}
+        print("ASHLEY_TIDAL_LIVE_METAL_PASS device=\(device.name) landscape=\(w)x\(h) covered=\(covered) carChanged=\(changed) carNearer=\(carNearer) farther=\(behind) carBytes=\(renderer.carMeshBytes) worldBytes=\(renderer.staticMeshBytes) shadowRefresh=2,0 inFlightLimit=2 retiredAfterGPU=true actualOffscreen=true actualPresented=false physicalIPhone=false")
+    }
+}
+#endif

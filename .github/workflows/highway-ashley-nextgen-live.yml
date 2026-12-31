@@ -1,0 +1,92 @@
+name: Ashley Nextgen live Tidal candidate
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen-live/**'
+      - '.github/workflows/highway-ashley-nextgen-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-nextgen-live-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Reconstruct sealed Native Lab graph and live adapter
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          python3 -B "$b/nextgen-live/overlay.py" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/live"
+      - name: Exclusive menu, timing, actual Sport route, camera and touch
+        run: |
+          set -euo pipefail
+          b=native/ios/nextgen-live
+          bash "$b/check-graph.sh" "$RUNNER_TEMP/live"
+          bash "$b/check-prepared.sh" "$RUNNER_TEMP/projected" "$RUNNER_TEMP/live"
+          bash "$b/hud-tests/check.sh" "$PWD"
+          bash "$b/check-camera.sh" "$RUNNER_TEMP/projected" "$RUNNER_TEMP/sport-graph"
+          bash "$b/check-routes.sh" "$PWD" "$RUNNER_TEMP/build51"
+      - uses: actions/download-artifact@v5
+        if: runner.os == 'macOS'
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
+      - name: Apple SDK and real GPU stock car + live district
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          b=native/ios/nextgen-live
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          python3 -B "$b/package.py" extract "$donor" "$RUNNER_TEMP/stock"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$b/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/live"
+          bash "$b/check-metal.sh" "$RUNNER_TEMP/projected" "$RUNNER_TEMP/sport-graph" native/ios/nextgen "$b/TidalLivePresentation.swift" "$RUNNER_TEMP/stock/ZxcMobile.json" "$RUNNER_TEMP/stock/ZxcMobile.materials.json" "$RUNNER_TEMP/tidal-images"
+      - name: Link single iOS 16 app and verify unsigned IPA
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          b=native/ios/nextgen-live
+          python3 -B "$b/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/live" "$RUNNER_TEMP/HighwayNative"
+          xcrun --sdk iphoneos metal -mios-version-min=16.0 -c native/ios/nextgen/district/TidalDistrictPreview.metal -o "$RUNNER_TEMP/tidal.air"
+          xcrun --sdk iphoneos metallib "$RUNNER_TEMP/tidal.air" -o "$RUNNER_TEMP/Tidal.metallib"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          python3 -B "$b/package.py" "$donor" "$RUNNER_TEMP/HighwayNative" "$RUNNER_TEMP/Tidal.metallib" "$RUNNER_TEMP/tidal-ipa"
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'macOS' && success()
+        with:
+          name: Highway-Native-Lab-0.1.21-build52-tidal-unsigned
+          path: ${{ runner.temp }}/tidal-ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'macOS' && always()
+        with:
+          name: tidal-live-gpu-evidence
+          path: ${{ runner.temp }}/tidal-images
+          if-no-files-found: ignore
