@@ -1,0 +1,23 @@
+name: Ashley Nextgen matched performance evidence source
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen-performance/**'
+      - '.github/workflows/highway-ashley-nextgen-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/performance-owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$owner" show FETCH_HEAD:native/ios/city-lab/app/frame-pacing-x35/CityX35FramePacing.swift > "$RUNNER_TEMP/CityX35FramePacing.swift"
+          bash native/ios/nextgen-performance/check.sh "$RUNNER_TEMP/CityX35FramePacing.swift"

@@ -1,0 +1,208 @@
+#if os(macOS) && HIGHWAY_TIDAL_VISIBILITY_TEST
+import Foundation
+import Metal
+import CryptoKit
+
+@main private struct AppleTidalVisibilityChecks {
+    struct Problem: Error,CustomStringConvertible {let description:String; init(_ s:String){description=s}}
+    static func require(_ value:Bool,_ why:String)throws{if !value{throw Problem(why)}}
+    static func unwrap<T>(_ value:T?,_ why:String)throws->T{guard let value else{throw Problem(why)};return value}
+    struct Readback {
+        let color,depth:Data
+        let timing:TidalLiveMetal.VisibilityTiming
+    }
+    struct Sample:Codable {
+        let variant:String
+        let serial:UInt64
+        let worldIndices,mergedRanges,shadowPages:Int
+        let cpuEncodeMs:Double
+        let gpuStartSeconds,gpuEndSeconds,gpuMs:Double?
+        init(_ value:TidalLiveMetal.VisibilityTiming,variant:String){
+            self.variant=variant;serial=value.serial;worldIndices=value.worldIndices;mergedRanges=value.drawRanges
+            shadowPages=value.shadowPagesRendered;cpuEncodeMs=value.cpuEncodeMS
+            gpuStartSeconds=value.gpuStartSeconds.isFinite ? value.gpuStartSeconds:nil
+            gpuEndSeconds=value.gpuEndSeconds.isFinite ? value.gpuEndSeconds:nil
+            gpuMs=value.gpuMS
+        }
+    }
+    struct Pair:Codable {
+        let frame:Int
+        let route,section:String
+        let tick:Int
+        let revision:UInt64
+        let distance,speed:Double
+        let kind:String,repeatIndex:Int,firstVariant:String
+        let full,culled:Sample
+        let comparedColorWords,comparedDepthWords,occupied:Int
+        let colorSHA256,depthSHA256:String
+    }
+    struct Stats:Codable {
+        let n:Int
+        let p50,p95,max:Double?
+        init(_ values:[Double]){
+            let sorted=values.sorted(),count=values.count
+            func pct(_ p:Double)->Double?{count==0 ? nil:sorted[Swift.max(0,Int(ceil(p*Double(count)))-1)]}
+            n=count;p50=pct(0.5);p95=pct(0.95);max=sorted.last
+        }
+    }
+    struct Stratum:Codable {
+        let pairs:Int,gpuTimestampPairs:Int
+        let cpuFull,cpuCulled,cpuPairedDeltaMs:Stats
+        let gpuFull,gpuCulled,gpuPairedDeltaMs:Stats
+        init(_ p:[Pair]){
+            pairs=p.count
+            let gpu=p.compactMap{q->(Double,Double)? in
+                guard let f=q.full.gpuMs,let c=q.culled.gpuMs else{return nil};return(f,c)
+            }
+            gpuTimestampPairs=gpu.count
+            cpuFull=Stats(p.map(\.full.cpuEncodeMs));cpuCulled=Stats(p.map(\.culled.cpuEncodeMs))
+            cpuPairedDeltaMs=Stats(p.map{$0.culled.cpuEncodeMs-$0.full.cpuEncodeMs})
+            gpuFull=Stats(gpu.map{$0.0});gpuCulled=Stats(gpu.map{$0.1});gpuPairedDeltaMs=Stats(gpu.map{$0.1-$0.0})
+        }
+    }
+    struct Receipt:Codable {
+        let device:String,os:String,width,height,frames,fullIndices,worldBytes,carBytes,chunkTriangles:Int
+        let comparedColorWords,comparedDepthWords:UInt64
+        let shadowCoverageUnchanged,stockCar,actualOffscreen,actualPresented,physicalIPhone,productEnabled:Bool
+        let timingScope:String
+        let warm,cold:Stratum
+        let pairs:[Pair]
+    }
+    @MainActor static func main()async throws{
+        let args=CommandLine.arguments
+        try require(args.count==6,"district metallib, car metallib, pinned base and sidecar, receipt directory")
+        let path={ (s:String) in URL(fileURLWithPath:s) }
+        let output=path(args[5]);try FileManager.default.createDirectory(at:output,withIntermediateDirectories:true)
+        let device=try unwrap(MTLCreateSystemDefaultDevice(),"actual Metal device required")
+        let lib=try device.makeLibrary(URL:path(args[1])),car=try device.makeLibrary(URL:path(args[2]))
+        let prepared=try TidalPreparedDistrict()
+        let renderer=try TidalLiveMetal(device:device,mesh:prepared.mesh,districtLibrary:lib,carLibrary:car,baseURL:path(args[3]),sidecarURL:path(args[4]))
+        let chunkTriangles=2048
+        try renderer.installQualificationPlan(prepared.mesh,triangles:chunkTriangles)
+        try require(renderer.carMeshBytes==1_415_328,"authentic stock mesh GPU bytes")
+        // Actual prior landscape render extent reported on the target device.
+        // Identical color, depth, camera and shadow setup for BOTH variants.
+        let w=986,h=455,row=((w*4+255)/256)*256
+        let fixtures=try TidalVisibilityFrames.collect(prepared:prepared,width:w,height:h,contactSupport:renderer.contactSupport)
+        func texture(_ format:MTLPixelFormat)throws->MTLTexture {
+            let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false)
+            d.storageMode = .private; d.usage = .renderTarget
+            return try unwrap(device.makeTexture(descriptor:d),"offscreen texture")
+        }
+        let color=try texture(.bgra8Unorm_srgb), depth=try texture(.depth32Float)
+        let pass=MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store
+        pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store
+        let q=try unwrap(device.makeCommandQueue(),"dedicated readback queue")
+        let cbuf=try unwrap(device.makeBuffer(length:row*h,options:.storageModeShared),"BGRA readback")
+        let zbuf=try unwrap(device.makeBuffer(length:row*h,options:.storageModeShared),"depth readback")
+        func packed(_ buf:MTLBuffer)->Data {
+            var out=Data();out.reserveCapacity(w*h*4)
+            for y in 0..<h{out.append(buf.contents().advanced(by:y*row).assumingMemoryBound(to:UInt8.self),count:w*4)}
+            return out
+        }
+        func render(_ f:TidalLiveFrame,culled:Bool,refresh:Bool)async throws->Readback {
+            let t=try await withCheckedThrowingContinuation { (reply:CheckedContinuation<TidalLiveMetal.VisibilityTiming,Error>) in
+                do{
+                    guard try renderer.qualifyVisibility(descriptor:pass,frame:f,culled:culled,forceShadowRefresh:refresh,result:{reply.resume(with:$0)}) != nil
+                    else{throw Problem("unexpected test backpressure")}
+                }catch{reply.resume(throwing:error)}
+            }
+            try require(t.cpuEncodeMS.isFinite && t.cpuEncodeMS>=0,"CPU encode timestamp")
+            // Separate queue and command from the measured scene: these
+            // transfers and CPU comparisons do not enter renderer timing.
+            let cmd=try unwrap(q.makeCommandBuffer(),"readback command"), b=try unwrap(cmd.makeBlitCommandEncoder(),"readback encoder")
+            for (texture,buffer) in [(color,cbuf),(depth,zbuf)]{
+                b.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                    to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+            }
+            b.endEncoding()
+            try await withCheckedThrowingContinuation{(reply:CheckedContinuation<Void,Error>) in
+                cmd.addCompletedHandler{c in
+                    if c.status == .completed {reply.resume()}
+                    else{reply.resume(throwing:Problem(c.error?.localizedDescription ?? "readback GPU failure"))}
+                };cmd.commit()
+            }
+            return .init(color:packed(cbuf),depth:packed(zbuf),timing:t)
+        }
+        func compare(_ full:Readback,_ culled:Readback,label:String)throws->(Int,String,String) {
+            let bytes=w*h*4
+            try require(full.color.count==bytes && culled.color.count==bytes && full.depth.count==bytes && culled.depth.count==bytes,"pixel lengths "+label)
+            var badColor=0,badDepth=0,invalidDepth=0,occupied=0,firstColor:String?,firstDepth:String?
+            full.color.withUnsafeBytes{a in culled.color.withUnsafeBytes{b in full.depth.withUnsafeBytes{az in culled.depth.withUnsafeBytes{bz in
+                for i in 0..<w*h{
+                    let ac=a.loadUnaligned(fromByteOffset:i*4,as:UInt32.self),bc=b.loadUnaligned(fromByteOffset:i*4,as:UInt32.self)
+                    let ad=az.loadUnaligned(fromByteOffset:i*4,as:UInt32.self),bd=bz.loadUnaligned(fromByteOffset:i*4,as:UInt32.self)
+                    if ac != bc{badColor+=1;if firstColor==nil{firstColor="(\(i%w),\(i/w)) \(String(ac,radix:16)) vs \(String(bc,radix:16))"}}
+                    if ad != bd{badDepth+=1;if firstDepth==nil{firstDepth="(\(i%w),\(i/w)) \(String(ad,radix:16)) vs \(String(bd,radix:16))"}}
+                    let f=Float(bitPattern:ad),g=Float(bitPattern:bd)
+                    if !f.isFinite || !g.isFinite || !(0...1).contains(f) || !(0...1).contains(g){invalidDepth+=1}
+                    if f<1{occupied+=1}
+                }
+            }}}}
+            try require(badColor==0 && badDepth==0 && invalidDepth==0,
+                "PIXEL_MISMATCH \(label) BGRA=\(badColor) first=\(firstColor ?? "-") depth=\(badDepth) first=\(firstDepth ?? "-") invalid=\(invalidDepth)")
+            try require(occupied>w*h/20,"not enough actual visible geometry "+label)
+            func sha(_ d:Data)->String{SHA256.hash(data:d).map{String(format:"%02x",$0)}.joined()}
+            return (occupied,sha(full.color),sha(full.depth))
+        }
+
+        var pairs=[Pair](),rowNumber=0
+        pairs.reserveCapacity(fixtures.count*7)
+        let fullIndices=prepared.mesh.indices.count
+        for (i,witness) in fixtures.enumerated(){
+            let f=witness.frame
+            // Initial pair at EACH route pose warms actual shaders and
+            // deterministically fills both entire shadow pages. Then alternate
+            // order for cached pairs. A second cold stratum deliberately
+            // refreshes both pages in both variants. Never compare a warm
+            // command with a cold one in measured statistics.
+            let schedule:[(kind:String,repetition:Int,refresh:Bool)]=[
+                ("warmup-cold",0,true),("warmup-cached",0,false),
+                ("cached",0,false),("cached",1,false),("cached",2,false),
+                ("cold",0,true),("cold",1,true)]
+            for s in schedule {
+                let cFirst=rowNumber%2==1;rowNumber+=1
+                let full:Readback,culled:Readback
+                if cFirst {culled=try await render(f,culled:true,refresh:s.refresh);full=try await render(f,culled:false,refresh:s.refresh)}
+                else{full=try await render(f,culled:false,refresh:s.refresh);culled=try await render(f,culled:true,refresh:s.refresh)}
+                let tag="frame=\(i) route=\(witness.route) section=\(witness.section) tick=\(f.tick) \(s.kind)[\(s.repetition)]"
+                let expectedShadows=s.refresh ? 2:0
+                try require(full.timing.shadowPagesRendered==expectedShadows && culled.timing.shadowPagesRendered==expectedShadows,"identical shadow refresh "+tag)
+                try require(full.timing.worldIndices==fullIndices && full.timing.drawRanges==1 &&
+                    culled.timing.worldIndices>0 && culled.timing.worldIndices<=fullIndices && culled.timing.drawRanges>0 &&
+                    culled.timing.drawRanges<=culled.timing.worldIndices/3,"submitted immutable index ranges "+tag)
+                let (covered,bgraSHA,depthSHA)=try compare(full,culled,label:tag)
+                let a=Sample(full.timing,variant:"full"),b=Sample(culled.timing,variant:"culled")
+                if s.kind=="cached" && s.repetition==0 {
+                    print("TIDAL_VISIBILITY_FRAME \(tag) full=\(fullIndices) culled=\(b.worldIndices) ranges=\(b.mergedRanges) covered=\(covered) words=\(w*h*2) exact=true")
+                }
+                pairs.append(.init(frame:i,route:witness.route,section:witness.section,tick:f.tick,revision:f.revision,
+                    distance:witness.distance,speed:witness.speed,kind:s.kind,repeatIndex:s.repetition,firstVariant:cFirst ? "culled":"full",
+                    full:a,culled:b,comparedColorWords:w*h,comparedDepthWords:w*h,occupied:covered,colorSHA256:bgraSHA,depthSHA256:depthSHA))
+            }
+        }
+        await withCheckedContinuation{(reply:CheckedContinuation<Void,Never>) in renderer.retire{reply.resume()}}
+        let warm=Stratum(pairs.filter{$0.kind=="cached"}),cold=Stratum(pairs.filter{$0.kind=="cold"})
+        try require(warm.pairs==fixtures.count*3 && cold.pairs==fixtures.count*2,"complete paired repeats")
+        let words=UInt64(w*h)*UInt64(pairs.count)
+        let result=Receipt(device:device.name,os:ProcessInfo.processInfo.operatingSystemVersionString,width:w,height:h,frames:fixtures.count,
+            fullIndices:fullIndices,worldBytes:renderer.staticMeshBytes,carBytes:renderer.carMeshBytes,chunkTriangles:chunkTriangles,
+            comparedColorWords:words,comparedDepthWords:words,shadowCoverageUnchanged:true,stockCar:true,actualOffscreen:true,actualPresented:false,physicalIPhone:false,productEnabled:false,
+            timingScope:"CPU encode prep + culling + state + actual encoders (excludes commit/callback/readback). GPU command start/end for original scene, includes same shadows when forced. Sequential isolated offscreen, not FPS.",
+            warm:warm,cold:cold,pairs:pairs)
+        let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
+        try encoder.encode(result).write(to:output.appendingPathComponent("tidal-visibility-metal.json"),options:.atomic)
+        func p95(_ s:Stats)->String{s.p95.map{String(format:"%.3f",$0)} ?? "unavailable"}
+        for (name,s) in [("cached",warm),("cold",cold)]{
+            print("TIDAL_VISIBILITY_TIMING kind=\(name) pairs=\(s.pairs) validGPUTimestamps=\(s.gpuTimestampPairs) cpuP95MsFull=\(p95(s.cpuFull)) cpuP95MsCulled=\(p95(s.cpuCulled)) gpuP95MsFull=\(p95(s.gpuFull)) gpuP95MsCulled=\(p95(s.gpuCulled))")
+        }
+        print("ASHLEY_TIDAL_VISIBILITY_METAL_PASS device=\(device.name) views=\(fixtures.count) pairs=\(pairs.count) BGRAWords=\(words) depthWords=\(words) bitExact=true shadowCoverageUnchanged=true actualOffscreen=true actualPresented=false productEnabled=false physicalDevice=false")
+        if warm.gpuTimestampPairs==warm.pairs && cold.gpuTimestampPairs==cold.pairs{
+            print("TIDAL_VISIBILITY_GPU_TIMESTAMPS_PASS warm=\(warm.pairs) cold=\(cold.pairs)")
+        }else{
+            print("TIDAL_VISIBILITY_GPU_TIMESTAMPS_INCOMPLETE warm=\(warm.gpuTimestampPairs)/\(warm.pairs) cold=\(cold.gpuTimestampPairs)/\(cold.pairs) noPerformanceQualification=true")
+        }
+    }
+}
+#endif

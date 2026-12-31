@@ -1,0 +1,61 @@
+import Foundation
+@main enum Checks {
+    static func main()throws{
+        func near(_ a:Double?,_ b:Double,tol:Double=1e-8){precondition(a != nil && abs(a!-b)<tol)}
+        var t=TidalPresentedTail()
+        let n=TidalPresentedTail.maxSamples
+        var state=UInt64(0xf39251),all=[Double]();all.reserveCapacity(n)
+        for i in 0..<n{
+            state=state &* 6364136223846793005 &+ 1
+            let v=8+Double((state>>32)%100000)/10000+Double(i%9==0 ? 100:0)
+            all.append(v);t.add(v)
+            if [1,99,100,101,4320,4321,10000,n].contains(i+1){
+                let k=(all.count+99)/100,x=t.export()
+                precondition(x.slowestIntervals==k && x.retained<=TidalPresentedTail.capacity && x.intervals==all.count)
+                near(x.meanFPS,1000*Double(all.count)/all.reduce(0,+))
+                near(x.onePercentLowFPS,1000*Double(k)/all.sorted(by:>).prefix(k).reduce(0,+))
+            }
+        }
+        t.add(42);precondition(t.export().truncated && t.export().intervals==n)
+        var empty=TidalPresentedTail();empty.add(.nan);empty.add(0);empty.add(-10)
+        precondition(empty.export().refused==3 && empty.export().meanFPS==nil)
+        let recipe=try TidalPerformanceEvidence.Recipe(sourceRevision:String(repeating:"a",count:40),route:"tidal/sluice-quay",quality:"native-full",width:986,height:455,requestedFPS:60)
+        var run=try TidalPerformanceEvidence(recipe:recipe,at:0)
+        precondition(run.report()==nil)
+        let a=run.activate(at:0.1)!
+        precondition(run.activate(at:0.2)==nil)
+        var samples=0
+        func sample()->PracticeDiagnosticResource{samples+=1;return .init(physicalFootprintBytes:UInt64(samples*100),residentBytes:nil,metalAllocatedBytes:UInt64(samples*5),thermal:.nominal)}
+        for i in 1...600 {
+            let time=1+Double(i)/60
+            run.enter(a,at:time,pending:.none);run.cpuEncoding(a,milliseconds:1.25)
+            run.completed(a,serial:UInt64(i),gpuStart:time,gpuEnd:time+0.002)
+            run.presented(a,serial:UInt64(i),time:time)
+            run.exit(a,at:time+0.003);run.sampleResources(a,at:time,sample)
+        }
+        run.completed(a,serial:600,gpuStart:1,gpuEnd:2)
+        run.presented(a,serial:600,time:15)
+        run.cut(at:12);run.sampleResources(a,at:20,sample);run.presented(a,serial:601,time:20)
+        precondition(run.activate(at:11)==nil)
+        let b=run.activate(at:31)!
+        run.completed(b,serial:1000,gpuStart:nil,gpuEnd:nil)
+        // Actual command completions can arrive out of order but must count once.
+        run.completed(b,serial:999,gpuStart:31,gpuEnd:31.001)
+        run.completed(b,serial:999,gpuStart:31,gpuEnd:31.002)
+        run.presented(b,serial:1000,time:31)
+        run.presented(b,serial:1001,time:31.1)
+        run.sampleResources(b,at:31,sample)
+        run.stop(at:32);run.presented(b,serial:1002,time:32)
+        let report=run.report()!
+        precondition(report.actualCompletions==602 && report.actualPresentations==602)
+        precondition(report.actualPresentedIntervals.intervals==600 && report.actualPresentedIntervals.slowestIntervals==6)
+        precondition(report.gpuUnavailable==1 && report.duplicateOrInvalidReceipts==3 && report.staleReceipts==3)
+        precondition(report.resources.totalSamples==3 && samples==3 && report.pacing.valid)
+        near(report.actualPresentedIntervals.meanFPS,600.0/(599/60.0+0.1))
+        near(report.actualPresentedIntervals.onePercentLowFPS,6.0/(5/60.0+0.1))
+        precondition(report.pacing.presented.samples==600 && report.pacing.gpuCommand.samples==601)
+        let bytes=try JSONEncoder().encode(report)
+        precondition(bytes.count<20_000)
+        print("ASHLEY_TIDAL_PERFORMANCE_SOURCE_PASS exactHeapOracle=\(n) sampleLimit=true stale=3 duplicate=3 intervals=600 actualGPUTimeSamples=601 outOfOrderTerminal=true resources=3 backgroundExcluded=true boundedReportBytes=\(bytes.count) physicalDevice=false")
+    }
+}

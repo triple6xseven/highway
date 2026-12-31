@@ -1,0 +1,16 @@
+import Foundation
+@main struct VisibilityHostChecks {
+    @MainActor static func main()throws{
+        let prepared=try TidalPreparedDistrict()
+        let frames=try TidalVisibilityFrames.collect(prepared:prepared,width:986,height:455,contactSupport:nil)
+        let plan=try TidalVisibilityPlan(mesh:prepared.mesh,maxTriangles:2048)
+        var range=[TidalVisibilityPlan.Range]();range.reserveCapacity(plan.chunkCount)
+        var minIndices=plan.indexCount,maxIndices=0,total=0
+        for w in frames {
+            let c=w.frame.camera, n=plan.ranges(clip:.init(c0:c.clip0,c1:c.clip1,c2:c.clip2,c3:c.clip3),into:&range)
+            guard n==range.reduce(0,{$0+$1.count}),n>0,n<=plan.indexCount else{throw TidalVisibilityFrames.Failure.range}
+            minIndices=min(minIndices,n); maxIndices=max(maxIndices,n); total+=n
+        }
+        print("TIDAL_VISIBILITY_ROUTE_HOST_PASS frames=\(frames.count) minIndices=\(minIndices) maxIndices=\(maxIndices) reduction=\(1-Double(total)/Double(plan.indexCount*frames.count)) actualGPU=false")
+    }
+}
