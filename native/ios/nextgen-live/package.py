@@ -7,7 +7,7 @@ PREFIX='Payload/HighwayNative.app/'
 EXE=PREFIX+'HighwayNative'; PLIST=PREFIX+'Info.plist'; INNER=PREFIX+'X44EngineeringBuildManifest.json'
 TIDAL=PREFIX+'Tidal.metallib'
 VERSION='0.1.22'; BUILD='53'
-GRAPH='f9d7cb1ed0ec061b7afb3e61e16349bce4a805fe70e1cbf66743f939bbea5b9e'
+GRAPH='864ecd2c872fe157ab8e2374daa177cb077856e0bdbc24535bbe6b07f5dcc133'
 DONOR='af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730'
 REPO=here.parents[2]
 def sha(b):return hashlib.sha256(b).hexdigest()

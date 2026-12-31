@@ -5,7 +5,7 @@ here=Path(__file__).resolve().parent
 owner,graph=map(Path,sys.argv[1:3])
 files=sorted(graph.glob('*.swift'))
 digest=lambda files:hashlib.sha256((json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files},sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest()
-assert len(files)==341 and digest(files)=='f9d7cb1ed0ec061b7afb3e61e16349bce4a805fe70e1cbf66743f939bbea5b9e'
+assert len(files)==341 and digest(files)=='864ecd2c872fe157ab8e2374daa177cb077856e0bdbc24535bbe6b07f5dcc133'
 spec=importlib.util.spec_from_file_location('nextgen_build',here.parent/'solo/product-package/build.py')
 build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build)
 with tempfile.TemporaryDirectory() as td:

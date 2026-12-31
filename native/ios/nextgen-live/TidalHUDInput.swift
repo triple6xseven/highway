@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// A UIKit contact identity never escapes this bridge. All steering, feathering,
 /// Nitro/brake priority and short-tap decisions remain in the original input owner.
