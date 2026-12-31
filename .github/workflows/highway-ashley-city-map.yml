@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: highway-city-map-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   source-host:
     runs-on: ubuntu-24.04

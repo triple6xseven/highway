@@ -29,7 +29,7 @@ Uses the existing presentation scale and one stage lifecycle.
 - Source/host: 4,921 exact projected positions, 9,842 original district/pocket
   comparisons, 9,842 viewport checks, 776 refusals and 70 non-overlapping
   landscape layouts (44pt Close). Real Stage parked-state/old-run
-  controls regression in source-host. No physical iPhone claim.
+  controls regression at the already authenticated 120-tick paused route in source-host (no second input recipe). No physical iPhone claim.
 - Disposable actual UIKit simulator component: two landscape safe-area
   sizes, four image states, three actual controls, exact same UI source.
   No test app IPA is delivered. Apple package is gated on successful
