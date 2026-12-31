@@ -1,0 +1,22 @@
+import Foundation
+struct Source:Decodable{let rows:[[Double]],gains:[Double]}
+let s=try JSONDecoder().decode(Source.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
+precondition(s.rows.count==11184 && s.gains.count==3)
+var differentPow=0
+for r in s.rows{
+    precondition(r.count==3 && r[1]>=1)
+    if pow(r[1],1.5) != r[2]{differentPow+=1}
+}
+// Not a universal pow proof: only samples of actual original route poses.
+precondition(differentPow==0)
+let rates:[Double]=[25,19,14]
+var differentGain=0
+for (i,rate) in rates.enumerated(){
+    let exponent = -rate*(1.0/120.0)
+    let platform=1-exp(exponent),pinned=1-Node24RelaxationExp.evaluate(exponent)
+    precondition(pinned.bitPattern==s.gains[i].bitPattern)
+    if platform.bitPattern != s.gains[i].bitPattern{differentGain+=1}
+    print("ASHLEY_CITY_NUMERIC_GAIN rate=\(Int(rate)) original=\(String(s.gains[i].bitPattern,radix:16)) platform=\(String(platform.bitPattern,radix:16)) pinned=\(String(pinned.bitPattern,radix:16))")
+}
+precondition(differentGain==1)
+print("ASHLEY_CITY_NUMERIC_CONTROL_PASS powSamples=11184 powDifferences=0 gainSamples=3 gainDifferences=1 pinnedGainExact=3 causeProven=false")

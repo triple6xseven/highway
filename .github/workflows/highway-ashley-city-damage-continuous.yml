@@ -1,0 +1,30 @@
+name: Ashley host-only continuous city damage archive ingress
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-damage-continuous/**'
+      - '.github/workflows/highway-ashley-city-damage-continuous.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-damage-continuous-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Uninterrupted original spawn, exact source replay and bounded streaming (no product activation)
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate" | tee "$RUNNER_TEMP/continuous-graph.log"
+          grep -Fx 'ASHLEY_CITY_CONTINUOUS_GRAPH_PASS inputs=314 graphSHA=18b1c82f590e34dacc8788fe7800d0bb7e4ca7e82ccaa56ef8ec9729311acd70 changedOwners=2 hostOnly=true productionActivation=false' "$RUNNER_TEMP/continuous-graph.log"
+          python3 -B native/ios/solo/city-damage-continuous/verify-source.py
