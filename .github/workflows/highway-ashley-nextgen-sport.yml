@@ -45,5 +45,6 @@ jobs:
           set -euo pipefail
           b=native/ios
           python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
-          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph" | tee "$RUNNER_TEMP/sport-graph.log"
+          grep -Fx 'ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=329 graphSHA=ca9773f560e3fbeda421da5f931679f77938b75c2339d43debac650cc9946958 originalOwnersUnchanged=true activation=false noIPA=true' "$RUNNER_TEMP/sport-graph.log"
           python3 -B "$b/nextgen-sport/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph"
