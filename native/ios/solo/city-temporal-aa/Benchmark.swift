@@ -56,10 +56,15 @@ private func nonnil<T>(_ t:T?,_ what:String)throws->T{guard let x=t else{throw F
             // Relative/noise guard, NOT a full-scene timing proof.
             let pass=timed && nm<=1.1*om+0.05 && np<=1.1*op+0.10
             print("ASHLEY_CITY_TEMPORAL_AA_GPU_SAMPLE load=\(label) device=\(device.name) elements=\(count) dispatches=\(repeats) near=\(near) broad=\(wide) baselineMedianMs=\(om) candidateMedianMs=\(nm) baselineP95Ms=\(op) candidateP95Ms=\(np) timed=\(timed) budget=\(pass)")
+            print("ASHLEY_CITY_TEMPORAL_AA_GPU_TIMINGS load=\(label) baseline=\(before) candidate=\(after)")
+            fflush(stdout) // Preserve actual timing even when the budget rejects.
             return pass
         }
         let a=try sample(close,"near"),b=try sample(mix,"mixed")
         print("ASHLEY_CITY_TEMPORAL_AA_GPU_COMPLETE microbenchmarkBudget=\(a&&b) fullSceneQualified=false productionActivation=false physicalDevice=false")
-        try need(a&&b,"actual GPU microbenchmark timing budget (no activation)")
+        fflush(stdout)
+        // Rejection is still a nonzero CI result; do not trap before the
+        // receipt is flushed into the runner's pipe.
+        if !(a&&b){exit(1)}
     }
 }

@@ -39,3 +39,13 @@ real full-scene A/B using several moving camera phases, exact unaffected
 geometry/depth, and CPU/GPU/memory timing at identical render resolution
 on Apple Metal, then same-device XS Max testing. Do not silently enable
 the new shader or claim faster device FPS based on the analytic test.
+
+## Initial Apple run
+
+Run 52889047925, job 163736357966: real iPhoneOS 16 compilation of all
+three libraries passed (7 AIR triples); the Metal executable rejected its
+timing budget, but a top-level Swift trap discarded buffered stdout
+including the measured values. The candidate remains inactive. The
+diagnostic-only follow-up flushes both timing vectors and summary before
+returning the same nonzero failure. The shader, workload, repetition
+count, tolerance and no-activation gate are unchanged.
