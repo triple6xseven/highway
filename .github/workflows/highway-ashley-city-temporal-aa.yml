@@ -1,0 +1,51 @@
+name: Ashley City analytic temporal AA candidate (no activation)
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-temporal-aa/**'
+      - '.github/workflows/highway-ashley-city-temporal-aa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-temporal-aa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pinned original texture-free shader and analytic reference
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/owner"
+          git -C "$RUNNER_TEMP/owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$RUNNER_TEMP/owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/city-temporal-aa/prepare.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/aa-source" | tee "$RUNNER_TEMP/aa.log"
+          grep -Fx 'ASHLEY_CITY_TEMPORAL_AA_SOURCE_PASS nearExact=6144 broadSamples=18432 oldRMSE=0.216247594 candidateRMSE=0.033625494 broadPhaseConstant=true periodicError=1.49e-14 productionActivation=false' "$RUNNER_TEMP/aa.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: temporal-aa-candidate-source
+          path: ${{ runner.temp }}/aa-source/
+          if-no-files-found: error
+  apple-gpu:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: temporal-aa-candidate-source
+          path: ${{ runner.temp }}/aa-source
+      - name: Apple iOS16 shader compilation and paired actual GPU kernel benchmark
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/city-temporal-aa/verify-apple.py "$RUNNER_TEMP/aa-source" "$RUNNER_TEMP/aa-apple" | tee "$RUNNER_TEMP/aa-apple.log"
+          grep -Fx 'ASHLEY_CITY_TEMPORAL_AA_GPU_COMPLETE microbenchmarkBudget=true fullSceneQualified=false productionActivation=false physicalDevice=false' "$RUNNER_TEMP/aa-apple.log"
