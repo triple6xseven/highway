@@ -1,0 +1,42 @@
+        var strict=true
+        func difference(_ a:Capture,_ b:Capture,route:CitySessionStart,tick:Int,label:String)->Bool {
+            let full=(0..<w*h).filter{a.rgba[$0] != b.rgba[$0] || a.z[$0] != b.z[$0]}
+            let iso=(0..<w*h).filter{a.facadeRGBA[$0] != b.facadeRGBA[$0] || a.facadeDepth[$0] != b.facadeDepth[$0]}
+            let mask=Set(iso)
+            let outside=full.filter{!mask.contains($0)}
+            func packed(_ words:[SIMD4<Float>])->[UInt32]{words.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}}
+            func packedView(_ columns:[SIMD4<Double>])->[UInt64]{columns.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}}
+            let sourceEqual=a.snapshot==b.snapshot && packedView(a.view)==packedView(b.view) && packed(a.words)==packed(b.words)
+                && a.rows==b.rows && packed(a.matrices)==packed(b.matrices) && a.count.dynamicIndices==b.count.dynamicIndices
+            let fc=full.filter{a.rgba[$0] != b.rgba[$0]}.count,fd=full.filter{a.z[$0] != b.z[$0]}.count
+            let ic=iso.filter{a.facadeRGBA[$0] != b.facadeRGBA[$0]}.count,id=iso.filter{a.facadeDepth[$0] != b.facadeDepth[$0]}.count
+            print("ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=\(route) tick=\(tick) pair=\(label) sourceExact=\(sourceEqual) fullColor=\(fc) fullDepth=\(fd) facadeColor=\(ic) facadeDepth=\(id) fullOutsideFacadeMask=\(outside.count)")
+            for p in (label=="AA" || tick==0 ? full:outside).prefix(16){
+                print("ASHLEY_DAMAGE_RASTER_PIXEL route=\(route) tick=\(tick) pair=\(label) x=\(p%w) y=\(p/w) rgba=\(String(a.rgba[p],radix:16))/\(String(b.rgba[p],radix:16)) z=\(String(a.z[p],radix:16))/\(String(b.z[p],radix:16)) isolated=\(mask.contains(p))")
+            }
+            if label=="AA" || tick==0 {
+                for p in iso.prefix(16){
+                    print("ASHLEY_DAMAGE_RASTER_ISOLATED_PIXEL route=\(route) tick=\(tick) pair=\(label) x=\(p%w) y=\(p/w) rgba=\(String(a.facadeRGBA[p],radix:16))/\(String(b.facadeRGBA[p],radix:16)) z=\(String(a.facadeDepth[p],radix:16))/\(String(b.facadeDepth[p],radix:16))")
+                }
+            }
+            fflush(stdout)
+            guard sourceEqual else{return false}
+            if label=="AA" || tick==0{return full.isEmpty && iso.isEmpty}
+            return fc>0 && fd>0 && ic>0 && id>0 && outside.isEmpty
+        }
+        // Every route gets an independent live repeat and an intact control.
+        // Do not stop at the first differing pixel: report both routes and
+        // isolated/full differences, then retain the original strict gate.
+        for start in [CitySessionStart.damageFoot,.damageShelter]{
+            let live=try autoreleasepool{try drive(start,intact:false)}
+            let repeated=try autoreleasepool{try drive(start,intact:false)}
+            let intact=try autoreleasepool{try drive(start,intact:true)}
+            for tick in live.keys.sorted(){
+                let aa=difference(live[tick]!,repeated[tick]!,route:start,tick:tick,label:"AA")
+                let ab=difference(live[tick]!,intact[tick]!,route:start,tick:tick,label:"AB")
+                strict=strict && aa && ab
+            }
+        }
+        print("ASHLEY_DAMAGE_RASTER_DIAGNOSTIC_COMPLETE strict=\(strict) routes=2 independentOwners=6 fullAndIsolated=true activation=false physicalDevice=false")
+        fflush(stdout)
+        try need(strict,"strict A/A and masked A/B; no threshold relaxation")

@@ -1,0 +1,53 @@
+        // Actual bounded City source, the same owner used by the direct
+        // garage menu. Only host receipt order is synthetic. Zero physics
+        // ticks and exact frozen pose through Body, Finish and rollback.
+        let garageAdvanced=try CityPracticeAdvancedResourcesV1.load(root:root.appendingPathComponent("CityPracticeAdvancedAssetsV1"))
+        let garageComposed=try CityComposedVisualResources.load(root:root.appendingPathComponent("CityComposedVisualAssetsV1"))
+        for presentedFirst in [false,true] {
+            let stage=try CityPracticeStage.openQualifiedLocalRecoveryForHost(assets,recoveryAssets:.init(world:garageAdvanced.terrainWest,trafficRegistry:garageAdvanced.trafficRegistry),start:.orbital,streamDigest:stream,digest:digest)
+            let look=try ZxcAppearanceSelectionOwner(store:store,initial:stock,projectedPixels:512,finish:factory)
+            let run=try stage.resume(),ownerID=UUID()
+            var launch=CityDriveLaunchReceipt(),frames=CityPracticeFrameEvents()
+            try require(!launch.begin(run,tick:1,garagePreview:true)&&launch.begin(run,tick:0,garagePreview:true)&&frames.start(run),"only freshly launched garage")
+            try require(launch.poll(run,at:1,uploadReady:true,gpuPending:false) == .draw,"real first-frame decision")
+            try require(try stage.openAdvancedQualificationForHost(run:run,resources:garageComposed,obstacles:obstacles,appearance:look,cache:CityTerrainVisualSelectionCache(garageComposed.terrain.selection)),"same bounded original source")
+            let first=try need(stage.advancedQualificationFrame(run:run,dt:0,width:986,height:455),"initial garage frame")
+            let initial=first.stamp.snapshot
+            try require(initial.ticks==0 && !launch.canDrive(run) && !launch.garageAfterPause,"no predisplay driving or editor")
+            let identity=CityStageCommandIdentity(id:UUID(),stageID:first.stamp.stageID,ownerID:ownerID,frameEpoch:first.stamp.epoch,tick:0,viewID:first.stamp.viewID,presentationRequested:true,materialID:first.stamp.materialID)
+            try require(frames.submitted(identity,run:run,ownerID:ownerID,viewID:first.stamp.viewID,tick:0)&&launch.submitted(identity,run:run,owner:ownerID),"actual source identity")
+            let shown=CityStageDrawablePresentation(identity:identity,presentedTime:2),terminal=CityStageCommandCompletion(identity:identity,status:.completed)
+            try require(frames.presented(.init(identity:identity,presentedTime:0))==nil,"invalid display")
+            if presentedFirst {
+                try require(frames.presented(shown)==nil && !launch.canDrive(run),"presentation by itself not enough")
+            }else{
+                try require(frames.complete(terminal)?.presented==nil && !launch.canDrive(run),"terminal by itself not enough")
+            }
+            let accepted=try need(presentedFirst ? frames.complete(terminal)?.presented:frames.presented(shown),"both notices reconciled")
+            try require(launch.observe(accepted,run:run) && !launch.canDrive(run) && !launch.garageAfterPause&&frames.pending==nil,"real gate preview cannot drive")
+            try require(stage.pause(run:run),"explicit source pause");launch.stop();frames.stop()
+            try require(launch.garageAfterPause && !launch.isGaragePreview && !launch.canDrive(run) && stage.readout.snapshot==initial,"frozen at initial pose")
+            try require(!launch.observe(accepted,run:run)&&frames.presented(shown)==nil,"duplicate or stale display refused")
+            let scope=try need(stage.openPausedGarageForHost(),"same real garage")
+            let g=try need(look.capture(),"stock look").generation
+            let a=try need(stage.pausedGarageFrame(scope,generation:g,yaw:1.2,width:986,height:455),"stock frozen preview")
+            let paint=try factory.custom(0xA14AFF)
+            func select(_ desc:NativeBodyAppearanceDescriptor,_ finish:NativeVehicleFinish)throws->ZxcAppearanceSelectionOwner.Snapshot {
+                let ticket=try look.request(desc,store:store,finish:finish)
+                return try need(look.commit(need(look.prepare(ticket,projectedPixels:512),"prepared look")),"accepted look")
+            }
+            let changed=try select(kit,paint)
+            let b=try need(stage.pausedGarageFrame(scope,generation:changed.generation,yaw:1.2,width:986,height:455),"actual body and finish")
+            try require(b.look.finish==paint && a.camera.view.eye==b.camera.view.eye && a.stamp.snapshot==b.stamp.snapshot && b.stamp.snapshot==initial,"body and finish preserve orbit and physics")
+            let restored=try select(stock,factory)
+            let c=try need(stage.pausedGarageFrame(scope,generation:restored.generation,yaw:1.2,width:986,height:455),"cancel restore")
+            try require(c.look.finish==factory && c.camera.view.eye==b.camera.view.eye && c.stamp.snapshot==initial,"rollback exact")
+            try require(stage.advance(seconds:TickClock.stepSeconds,run:run)==nil && stage.closePausedGarage(scope),"old drive cannot advance")
+            try require(try stage.pausedGarageFrame(scope,generation:restored.generation,yaw:1.2,width:986,height:455)==nil,"old editor refused")
+            try stage.retire()
+            // Ordinary City still accepts the same real first display for
+            // driving in the non-garage policy, but not a stale preview.
+            var ordinary=CityDriveLaunchReceipt()
+            try require(ordinary.begin(run,tick:0)&&ordinary.poll(run,at:1,uploadReady:true,gpuPending:false) == .draw && ordinary.submitted(identity,run:run,owner:ownerID)&&ordinary.observe(shown,run:run)&&ordinary.canDrive(run),"ordinary policy unchanged (host-only receipt)")
+        }
+        print("ASHLEY_GARAGE_ENTRY_STAGE_PASS orders=2 ticks=0 realFrozenOwner=true noInputGrant=true bodyFinish=true exactOrbit=true rollback=true staleRefused=true actualDrawable=false")

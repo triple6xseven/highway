@@ -1,0 +1,64 @@
+name: Ashley native garage menu and Metal build 46
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/product-garage-entry/**'
+      - '.github/workflows/highway-ashley-garage-entry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Exact source graph, original routes and frozen Garage entry
+        run: |
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          bash native/ios/solo/product-garage-entry/verify-source.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: garage-entry-source-assets
+          path: |
+            ${{ runner.temp }}/registry.json
+            ${{ runner.temp }}/asterion-facades/
+          if-no-files-found: error
+  apple-metal:
+    needs: source-host
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: garage-entry-source-assets
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual iPhoneOS SDK, prior expanded City and real Garage offscreen Metal
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          owner="$RUNNER_TEMP/owner"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/product-garage-entry/verify-apple.py "$owner" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build46" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=311 graphSHA=4096c9c3ce183988eafc998de039583836d343d95baa970db645c7ad86e9703a activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_EXPANDED_RELIC_METAL_PASS device=.+ extent=986x455 captures=3 isolatedColor=[1-9][0-9]* isolatedDepth=[1-9][0-9]* fullColorInMask=[1-9][0-9]* fullDepthInMask=[1-9][0-9]* strictIsolatedAA=true exactFullDepthAA=true samePhysicsCamera=true otherRowsExact=true atomicReopen=true noDisplayNoWrites=true physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_EXPANDED_RELIC_METAL_QUALIFIED graphSHA=4096c9c3ce183988eafc998de039583836d343d95baa970db645c7ad86e9703a resources=94 libraries=13 airTriples=47 physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.15 build=46 libraries=13 airTriples=47 resources=94 expandedScope=36 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.15-build46-garage-entry-unsigned
+          path: ${{ runner.temp }}/build46
+          if-no-files-found: error

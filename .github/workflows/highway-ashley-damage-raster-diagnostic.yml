@@ -1,0 +1,73 @@
+name: Ashley City damage raster isolation diagnostic
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-damage-raster-diagnostic/**'
+      - '.github/workflows/highway-ashley-damage-raster-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Authenticate unchanged 38-owner source and diagnostic-only graph
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh --damage-base-only
+          owner="$RUNNER_TEMP/owner"
+          python3 -B native/ios/solo/city-damage-raster-diagnostic/overlay.py "$RUNNER_TEMP/damage-drive" "$RUNNER_TEMP/diagnostic"
+          node "$owner/native/ios/city-lab/world/vehicle-traffic-qualification/tests/generate-traffic-oracle.mjs" "$RUNNER_TEMP/registry.json" "$RUNNER_TEMP/components.json"
+          mkdir -p "$RUNNER_TEMP/three/node_modules/three"
+          curl -fsSL --retry 2 https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
+          test "$(openssl dgst -sha512 -binary "$RUNNER_TEMP/three.tgz" | openssl base64 -A)" = 'Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=='
+          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/three/node_modules/three"
+          export HIGHWAY_NODE_MODULES="$RUNNER_TEMP/three/node_modules"
+          python3 -B native/ios/solo/city-asterion-population/capture-facades.py "$owner" "$RUNNER_TEMP/asterion-facades"
+          python3 -B native/ios/solo/city-asterion-damage/export.py "$owner" "$RUNNER_TEMP/damage38.json"
+          test "$(sha256sum "$RUNNER_TEMP/registry.json" | cut -d' ' -f1)" = '913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5'
+          test "$(sha256sum "$RUNNER_TEMP/damage38.json" | cut -d' ' -f1)" = '52f941e8d7ee83c3f15552267e5ee8438f058bf2be6a5561734b6bf368fb0de4'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: damage-raster-source-assets
+          path: |
+            ${{ runner.temp }}/registry.json
+            ${{ runner.temp }}/asterion-facades/
+            ${{ runner.temp }}/damage38.json
+          if-no-files-found: error
+  apple-diagnostic:
+    needs: source-assets
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: damage-raster-source-assets
+          path: ${{ runner.temp }}/scene-assets
+      - name: Independent A/A/B with full and isolated facade readback
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh --damage-base-only
+          python3 -B native/ios/solo/city-damage-raster-diagnostic/overlay.py "$RUNNER_TEMP/damage-drive" "$RUNNER_TEMP/diagnostic"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/city-damage-raster-diagnostic/verify-apple.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/diagnostic" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" | tee "$RUNNER_TEMP/diagnostic.log"
+          grep -Fx 'ASHLEY_DAMAGE_RASTER_DIAGNOSTIC_COMPLETE strict=true routes=2 independentOwners=6 fullAndIsolated=true activation=false physicalDevice=false' "$RUNNER_TEMP/diagnostic.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: damage-raster-diagnostic-log
+          path: ${{ runner.temp }}/diagnostic.log
+          if-no-files-found: ignore
