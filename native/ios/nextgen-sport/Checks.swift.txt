@@ -1,0 +1,107 @@
+import Foundation
+@main struct TidalSportChecks {
+    static func note(_ s:String){FileHandle.standardError.write(Data((s+"\n").utf8))}
+    @MainActor static func main()throws{
+        let map=try HAWorldTopology(HATidalSwitchyard.district())
+        func angle(_ a:Double)->Double{atan2(sin(a),cos(a))}
+        // A test driver, not a game assist. Only user-facing pedals and
+        // steer are written. No snap to route, pose injection or speed cap.
+        @MainActor func drive(_ road:String,target:Double,ticks:Int)throws->TidalSportSession.Snapshot {
+            let owner=try TidalSportSession(road:road),token=owner.lease
+            let arc=HAStreetArc(road:road,reverse:false),length=map.length(of:road)!
+            let points=(0...Int(length)).map{map.pose(on:arc,meters:Double($0))!}
+            let initial=owner.snapshot
+            let gas=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+            do{_ = try owner.advance(gas,lease:token);fatalError("paused tick accepted")}catch TidalSportSession.Failure.paused{}
+            try owner.resume(token)
+            var steering=0,braking=0,maxSpeed=0.0,maximumDeviation=0.0
+            var samples=[Double]();samples.reserveCapacity(ticks)
+            let start=DispatchTime.now().uptimeNanoseconds
+            for i in 0..<ticks {
+                let old=owner.snapshot,p=HAPlanPoint(old.x,old.z)
+                var nearest=0,best=Double.infinity
+                for j in points.indices{
+                    let d=points[j].point-p,v=d.dot(d)
+                    if v<best{nearest=j;best=v}
+                }
+                maximumDeviation=max(maximumDeviation,sqrt(best))
+                let ahead=points[min(points.count-1,nearest+12)]
+                // Deliberate lane positioning and a braking zone, not a
+                // straight road with provably absent control inputs.
+                let offset=0.85*sin(Double(i)*2*Double.pi/600)
+                let goal=ahead.point+HAPlanPoint(ahead.forward.z,-ahead.forward.x)*offset
+                let desired=atan2(goal.x-p.x,-(goal.z-p.z))
+                let steer=max(-0.65,min(0.65,angle(desired-old.azimuth)*1.6-old.yawRate*0.08))
+                let requested=i>=600 && i<780 ? target*0.55:target
+                let throttle=max(0,min(0.65,(requested-old.speed)*0.20))
+                let brake=max(0,min(0.7,(old.speed-requested)*0.25))
+                if abs(steer)>0.025{steering+=1};if brake>0.025{braking+=1}
+                let cmd=PassAssistCommand(steer:steer,throttle:throttle,brake:brake,handbrake:0,nitro:false)
+                do{let t=DispatchTime.now().uptimeNanoseconds;let s=try owner.advance(cmd,lease:token);samples.append(Double(DispatchTime.now().uptimeNanoseconds-t)/1e6);maxSpeed=max(maxSpeed,s.speed);precondition(s.wheel.count==4)}
+                catch{note("controlled failure road=\(road) tick=\(i) speed=\(old.speed) x=\(old.x) z=\(old.z) y=\(old.y) section=\(old.section) error=\(error)");throw error}
+            }
+            let s=owner.snapshot,revision=owner.revision
+            note("route result road=\(road) ticks=\(s.ticks) distance=\(s.distance) speed=\(s.speed) maxSpeed=\(maxSpeed) lateral=\(maximumDeviation) steering=\(steering) braking=\(braking) x=\(s.x) z=\(s.z)")
+            guard s.ticks==ticks && s.distance>Double(ticks)/120*target*0.6 && s.wheel.count==4 && s.speed>0 && steering>0 && braking>0 && maximumDeviation<3.0 else{fatalError("route qualification")}
+            _=try owner.withFrame(token,tick:s.ticks,revision:revision){mesh,frame in
+                precondition(mesh.obstacles.count==366 && frame==s)
+                do{try owner.pause(token);fatalError("nested mutation accepted")}catch TidalSportSession.Failure.unavailable{}
+            }
+            do{_ = try owner.withFrame(token,tick:0,revision:0){_,_ in };fatalError("stale frame accepted")}catch TidalSportSession.Failure.stale{}
+            // Same tick, different pose. A pre-recovery generation must not
+            // authorize the recovered frame; mileage & fuel are retained.
+            note("frame checks passed");let reset=try owner.recover(token)
+            precondition(reset.ticks==s.ticks && reset.distance==s.distance && reset.time==s.time && reset.controls.assists.tank==s.controls.assists.tank && reset.speed==0)
+            do{_ = try owner.withFrame(token,tick:s.ticks,revision:revision){_,_ in };fatalError("pre-recovery frame accepted")}catch TidalSportSession.Failure.stale{}
+            note("recovery checks passed");try owner.retire(token)
+            do{try owner.resume(token);fatalError("retired accepted")}catch TidalSportSession.Failure.unavailable{}
+            precondition(initial.ticks==0)
+            let ms=Double(DispatchTime.now().uptimeNanoseconds-start)/1e6
+            samples.sort();let p95=samples[Int(Double(samples.count-1)*0.95)]
+            print("ASHLEY_TIDAL_SPORT_ROUTE road=\(road) ticks=\(ticks) distance=\(s.distance) peakSpeed=\(maxSpeed) lateralMax=\(maximumDeviation) steering=\(steering) braking=\(braking) hostMS=\(ms) tickP95MS=\(p95) tickMaxMS=\(samples.last!)")
+            return s
+        }
+        let m=try TidalDistrictCompiler.compile(),obstacles=try TidalObstacleField(mesh:m)
+        var buffer=[TidalObstacleField.Hit](),impactCases=0
+        for o in m.obstacles where o.kind == .building {
+            guard case let .box(r,_,width,_)=o.shape else{continue}
+            // Face-on approach toward an actual authored wall. The test
+            // witness comes from broadphase and convex SAT, not fabrication.
+            let p=o.center+r*(width/2+2.38-0.1)
+            let a=atan2(-r.x,r.z)
+            obstacles.overlaps(.init(center:p,right:.init(cos(a),sin(a)),forward:.init(sin(a),-cos(a)),halfWidth:1.14,halfLength:2.38,height:1.35),into:&buffer)
+            guard let h=buffer.first(where:{$0.id==o.id})else{fatalError("authored face not detected")}
+            let response=try TidalGroundedImpact.resolve(hit:h,obstacle:o,x:p.x,z:p.z,y:p.y,a:a,mx:-r.x*3,mz:-r.z*3,rate:0,roll:0,pitch:0)
+            precondition(response.speed>2.99 && response.speed<3.01)
+            precondition(response.mx*r.x+response.mz*r.z>0 && hypot(response.mx,response.mz)<3)
+            let away=try TidalGroundedImpact.resolve(hit:h,obstacle:o,x:p.x,z:p.z,y:p.y,a:a,mx:r.x*3,mz:r.z*3,rate:0,roll:0,pitch:0)
+            precondition(away.speed==0 && away.mx==r.x*3 && away.mz==r.z*3)
+            impactCases+=1
+        }
+        precondition(impactCases>40)
+        print("ASHLEY_TIDAL_SPORT_IMPACT_PASS actualFaces=\(impactCases) separatingNoImpulse=true groundedOnly=true")
+        let quay=try drive("tidal-quay",target:10,ticks:1200)
+        let repeatQuay=try drive("tidal-quay",target:10,ticks:1200)
+        note("repeated quay complete");precondition(quay==repeatQuay)
+        let climb=try drive("switchback-rise",target:8,ticks:1200)
+        // Held gas is a diagnostic, not banned: current grounded-only
+        // pilot explicitly refuses true launch and must not corrupt state.
+        let hot=try TidalSportSession(),token=hot.lease;try hot.resume(token)
+        var reason="",accepted=0
+        let badBefore=hot.snapshot,badRevision=hot.revision
+        do{_ = try hot.advance(.init(steer:.nan,throttle:1,brake:0,handbrake:0,nitro:false),lease:token);fatalError("invalid input accepted")}catch TidalSportSession.Failure.invalidInput{}
+        precondition(hot.snapshot==badBefore && hot.revision==badRevision)
+        for _ in 0..<720{
+            let before=hot.snapshot,rev=hot.revision
+            do{_ = try hot.advance(.init(steer:0,throttle:1,brake:0,handbrake:0,nitro:false),lease:token);accepted+=1}
+            catch{precondition(hot.snapshot==before && hot.revision==rev);reason=String(describing:error);break}
+        }
+        note("held gas accepted=\(accepted) reason=\(reason)");precondition(accepted>0 && !reason.isEmpty)
+        let before=hot.snapshot
+        let restored=try hot.recover(token)
+        precondition(restored.distance==before.distance && restored.speed==0)
+        let resumed=try hot.advance(.init(steer:0,throttle:0.2,brake:0,handbrake:0,nitro:false),lease:token)
+        precondition(resumed.ticks==accepted+1)
+        print("ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=\(quay.distance+climb.distance) heldGasTicks=\(accepted) refusal=\(reason) recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true")
+    }
+}

@@ -1,0 +1,49 @@
+name: Ashley Nextgen stock Sport drive
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen-sport/**'
+      - '.github/workflows/highway-ashley-nextgen-sport.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-nextgen-sport-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Reconstruct the verified Native Lab graph
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B native/ios/solo/city-budget-product/overlay.py "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+      - name: Native drive with original force code and authored geometry
+        run: |
+          set -euo pipefail
+          bash native/ios/nextgen-sport/check.sh "$RUNNER_TEMP/build51" | tee "$RUNNER_TEMP/sport.log"
+          grep -Fx 'ASHLEY_TIDAL_SPORT_IMPACT_PASS actualFaces=52 separatingNoImpulse=true groundedOnly=true' "$RUNNER_TEMP/sport.log"
+          grep -E '^ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=.+ heldGasTicks=[0-9]+ refusal=.+ recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true$' "$RUNNER_TEMP/sport.log"
+      - name: Real iPhoneOS SDK typecheck
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          b=native/ios
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph"
