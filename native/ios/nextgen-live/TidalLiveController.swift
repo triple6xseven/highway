@@ -15,11 +15,12 @@ import QuartzCore
     private var preparation:Task<Prepared,Error>?
     private var cameraDistrict:TidalPreparedDistrict?
     private var awaitingPreparation=false,closing=false,focused=false,attached=false
-    private var firstPresented=false,blocked=false
+    private var firstPresented=false,blocked=false,canRecover=false
     private var epoch=UUID(),clock=TidalLiveClock(),presentation=TidalLivePresentation()
     private var retirement:((NativeEditionRetirementResult)->Void)?
     private var status="Preparing Tidal Switchyard"
     private var rendererDraining=false
+    private var diagnostics=TidalLiveDiagnostics()
     var onUnifiedReturn:(()->Void)?
     init(preferences:NativeSoloAppliedPreferences){
         self.preferences=preferences;super.init(nibName:nil,bundle:nil)
@@ -43,6 +44,7 @@ import QuartzCore
         surface.enableSetNeedsDisplay=false;surface.isPaused=true;surface.delegate=self
         hud.onUserMenu={[weak self] in self?.onUnifiedReturn?()}
         hud.onRecover={[weak self] in self?.recover()}
+        hud.onCopyLog={[weak self] in self?.copyLog()}
         hud.setDrivingEnabled(false);hud.configureScale(preferences.interfaceScale);hud.showStatus(status)
         prepare()
     }
@@ -102,6 +104,7 @@ import QuartzCore
     func focus(_ value:Bool){
         guard focused != value else{reconcile();return}
         focused=value;epoch=UUID();firstPresented=false;clock.reset();hud.cancelInput()
+        if !value{diagnostics.record(.focusLost)}
         reconcile()
     }
     private func reconcile(){
@@ -111,8 +114,9 @@ import QuartzCore
             // Do not advance physics or accept driving before an actual
             // drawable presentation from this foreground generation.
             if firstPresented && !blocked,let session{try? session.resume(session.lease);hud.setDrivingEnabled(true)}
+            hud.setRecoveryEnabled(canRecover && (firstPresented || blocked))
         }else{
-            surface.isPaused=true;firstPresented=false;epoch=UUID();clock.reset();hud.cancelInput();hud.setDrivingEnabled(false)
+            surface.isPaused=true;firstPresented=false;epoch=UUID();clock.reset();hud.cancelInput();hud.setDrivingEnabled(false);hud.setRecoveryEnabled(false)
             if let session{try? session.pause(session.lease)}
         }
     }
@@ -124,32 +128,35 @@ import QuartzCore
     func draw(in view:MTKView){
         guard view===surface,actualFocus,let session,let renderer else{return}
         let generation=epoch
+        diagnostics.record(.callback)
         if firstPresented && !blocked {
             let advance=clock.advance(at:CACurrentMediaTime())
+            diagnostics.committed(0,discarded:advance.discardedSeconds)
             do{
-                for _ in 0..<advance.steps{_ = try session.advance(hud.command,lease:session.lease)}
+                for _ in 0..<advance.steps{_ = try session.advance(hud.command,lease:session.lease);diagnostics.committed(1,discarded:0)}
             }catch{
                 // A genuinely unsupported preview physics path is explicit.
                 // This is not a low-FPS safeguard or automatic Recover.
                 blocked=true;try? session.pause(session.lease);hud.cancelInput();hud.setDrivingEnabled(false)
-                status="Preview contact requires Recover · \(error)"
+                diagnostics.record(.physicsRefused);canRecover=true;hud.setRecoveryEnabled(true);status="Preview contact requires Recover · \(error)"
             }
         }
         let snapshot=session.snapshot,revision=session.revision
         hud.render(snapshot,status:blocked || !firstPresented ? status:nil)
         guard let drawable=view.currentDrawable,let descriptor=view.currentRenderPassDescriptor,
-              descriptor.colorAttachments[0].texture === drawable.texture else{return}
+              descriptor.colorAttachments[0].texture === drawable.texture else{diagnostics.record(.missingDrawable);return}
         let width=drawable.texture.width,height=drawable.texture.height
-        guard width>0,height>0 else{return}
+        guard width>0,height>0 else{diagnostics.record(.invalidFrame);return}
         do{
             try session.withFrame(session.lease,tick:snapshot.ticks,revision:revision){_,state in
-                guard let frame=presentation.sample(state,revision:revision,width:width,height:height,clearFraction:{[weak self] from,to in self?.cameraClear(from:from,to:to) ?? 1},contactSupport:renderer.contactSupport)else{return}
-                _=try renderer.submit(descriptor:descriptor,drawable:drawable,frame:frame,brake:frame.pose.braking){[weak self] event in
+                guard let frame=presentation.sample(state,revision:revision,width:width,height:height,clearFraction:{[weak self] from,to in self?.cameraClear(from:from,to:to) ?? 1},contactSupport:renderer.contactSupport)else{diagnostics.record(.invalidFrame);return}
+                let submission=try renderer.submit(descriptor:descriptor,drawable:drawable,frame:frame,brake:frame.pose.braking){[weak self] event in
                     self?.observed(event,generation:generation)
                 }
+                diagnostics.record(submission == nil ? .backpressure:.submitted)
             }
         }catch{
-            blocked=true;try? session.pause(session.lease);hud.setDrivingEnabled(false);hud.cancelInput();status="Metal frame refused · \(error)"
+            blocked=true;canRecover=false;hud.setRecoveryEnabled(false);try? session.pause(session.lease);hud.setDrivingEnabled(false);hud.cancelInput();diagnostics.record(.failed);status="Metal frame refused · \(error)"
             hud.render(session.snapshot,status:status)
         }
     }
@@ -162,23 +169,41 @@ import QuartzCore
         guard !closing,generation==epoch,actualFocus,let session else{return}
         switch event{
         case .presented(_,let presentedAt):
-            guard presentedAt.isFinite,presentedAt>0 else{return}
+            guard presentedAt.isFinite,presentedAt>0 else{diagnostics.record(.unshown);return}
+            diagnostics.record(.presented,time:presentedAt)
             if !firstPresented {
-                firstPresented=true;clock.reset();showNotice(nil);hud.showStatus(blocked ? status:"Tidal Switchyard")
-                if !blocked{try? session.resume(session.lease);hud.setDrivingEnabled(true)}
+                firstPresented=true;clock.reset();showNotice(nil);if !blocked{status="Tidal · hold here for log"};hud.showStatus(status)
+                if !blocked{canRecover=true;try? session.resume(session.lease);hud.setDrivingEnabled(true);hud.setRecoveryEnabled(true)}
             }
         case .failed(_,let detail):
-            blocked=true;try? session.pause(session.lease);hud.cancelInput();hud.setDrivingEnabled(false);status="Metal command failed · "+detail;hud.render(session.snapshot,status:status)
-        case .completed,.unshown:break
+            blocked=true;canRecover=false;hud.setRecoveryEnabled(false);try? session.pause(session.lease);hud.cancelInput();hud.setDrivingEnabled(false);diagnostics.record(.failed);status="Metal command failed · "+detail;hud.render(session.snapshot,status:status)
+        case .completed:diagnostics.record(.completed)
+        case .unshown:diagnostics.record(.unshown)
         }
     }
     private func recover(){
-        guard actualFocus,let session,!closing else{return}
-        hud.cancelInput();hud.setDrivingEnabled(false);clock.reset();epoch=UUID();firstPresented=false
+        guard actualFocus,let session,!closing,canRecover else{return}
+        diagnostics.record(.recover);hud.cancelInput();hud.setDrivingEnabled(false);hud.setRecoveryEnabled(false);clock.reset();epoch=UUID();firstPresented=false
         do{
             try session.pause(session.lease);_ = try session.recover(session.lease);presentation.reset();blocked=false
             status="Waiting for recovered frame";hud.render(session.snapshot,status:status)
-        }catch{blocked=true;status="Recover refused · \(error)";hud.render(session.snapshot,status:status)}
+        }catch{blocked=true;hud.setRecoveryEnabled(canRecover);status="Recover refused · \(error)";hud.render(session.snapshot,status:status)}
+    }
+    private func copyLog(){
+        guard actualFocus,!closing else{return}
+        var report=diagnostics.export()
+        report["schema"]="highway-tidal-live-v1"
+        report["build"]=Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "unknown"
+        report["sourceRevision"]=Bundle.main.object(forInfoDictionaryKey:"HighwaySourceRevision") as? String ?? "unknown"
+        report["firstFrameDisplayed"]=firstPresented
+        report["status"]=status
+        report["committedTick"]=session?.snapshot.ticks ?? 0
+        report["renderExtent"]=["width":Int(surface.drawableSize.width),"height":Int(surface.drawableSize.height)]
+        report["thermalState"]=ProcessInfo.processInfo.thermalState.rawValue
+        report["metalAllocatedBytes"]=surface.device?.currentAllocatedSize ?? 0
+        guard let data=try? JSONSerialization.data(withJSONObject:report,options:[.sortedKeys]),let string=String(data:data,encoding:.utf8)else{return}
+        UIPasteboard.general.setItems([["public.utf8-plain-text":string]],options:[.localOnly:true])
+        hud.showStatus("Local log copied")
     }
     func retireForUnifiedMode(completion:@escaping(NativeEditionRetirementResult)->Void){
         guard retirement==nil,!closing else{completion(.blocked(retryable:false));return}

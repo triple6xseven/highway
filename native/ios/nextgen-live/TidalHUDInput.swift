@@ -103,3 +103,15 @@ struct TidalHUDReading: Equatable {
         tankPercent = t.isFinite ? Int((min(1,max(0,t))*100).rounded()) : 0
     }
 }
+
+/// Recover is a session action, not a held pedal. A refused physics tick
+/// disables drive input while leaving a user-controlled way out. No
+/// permission persists over layout loss, background or retirement.
+struct TidalHUDActionAvailability:Equatable {
+    let drive,recover:Bool
+    init(attached:Bool,focused:Bool,laidOut:Bool,retired:Bool,drivingRequested:Bool,recoveryRequested:Bool){
+        let ready=attached && focused && laidOut && !retired
+        drive=ready && drivingRequested
+        recover=ready && recoveryRequested
+    }
+}

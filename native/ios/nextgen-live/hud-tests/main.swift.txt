@@ -88,4 +88,12 @@ let v = TidalHUDReading(metresPerSecond:25,gear:3,reverse:false,tank:0.335)
 check(v.kmh == 90 && v.gear == 3 && v.tankPercent == 34 && !v.reverse,"physical rendering fields")
 let rev = TidalHUDReading(metresPerSecond:.nan,gear:0,reverse:true,tank:.infinity)
 check(rev.kmh == 0 && rev.gear == 1 && rev.tankPercent == 0 && rev.reverse,"invalid sample not fabricated speed")
+// A blocked physics owner must still allow explicit Recover; inactive or
+// retired owners must reject both actions independently.
+for bits in 0..<64 {
+    let v=(0..<6).map{(bits & (1 << $0)) != 0}
+    let a=TidalHUDActionAvailability(attached:v[0],focused:v[1],laidOut:v[2],retired:v[3],drivingRequested:v[4],recoveryRequested:v[5])
+    let valid=v[0] && v[1] && v[2] && !v[3]
+    check(a.drive == (valid && v[4]) && a.recover == (valid && v[5]),"independent recover permission")
+}
 print("TidalHUD: \(checks) host checks; \(layouts) disjoint safe-area layouts; original LandscapeArrowInput → PassAssistCommand.")

@@ -170,11 +170,12 @@ import UIKit
     private var virtualReceipts = Set<ObjectIdentifier>()
     private var pads: [NativeArrowControl:TidalDrivePad] = [:]
     private let menu = UIButton(type:.system), recover = UIButton(type:.system), legend = UILabel()
+    var onCopyLog:(()->Void)?
     private let gauge = TidalSeatGauge()
     private var layout: TidalHUDLayout?
     private var measuredSafe: CGRect?
     private var interfacePercent = 100
-    private var requestedDriving = false, focusAvailable = true, retired = false
+    private var requestedDriving = false, requestedRecovery = false, focusAvailable = true, retired = false
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear; isOpaque = false
@@ -192,6 +193,10 @@ import UIKit
         legend.textColor = TidalInk.paper; legend.backgroundColor = TidalInk.asphalt
         legend.textAlignment = .center; legend.numberOfLines = 2; legend.lineBreakMode = .byTruncatingTail
         legend.text = "Tidal Switchyard"; legend.accessibilityIdentifier = "tidal.status"
+        legend.isUserInteractionEnabled=true
+        legend.accessibilityHint="Hold to copy local diagnostics"
+        legend.addGestureRecognizer(UILongPressGestureRecognizer(target:self,action:#selector(copyLocalLog(_:))))
+        legend.accessibilityCustomActions=[UIAccessibilityCustomAction(name:"Copy diagnostics",target:self,selector:#selector(copyAccessibleLog))]
         gauge.accessibilityIdentifier = "tidal.gauge"
         addSubview(legend); addSubview(gauge)
         let nc = NotificationCenter.default
@@ -244,15 +249,18 @@ import UIKit
         guard !retired else { return }
         requestedDriving = enabled; refreshAvailability()
     }
+    func setRecoveryEnabled(_ enabled:Bool) {
+        guard !retired else{return};requestedRecovery=enabled;refreshAvailability()
+    }
     func cancelInput() {
         input.cancel(); virtualReceipts.removeAll(keepingCapacity:true); refreshHighlights()
     }
     func retire() {
         guard !retired else { return }
-        retired = true; requestedDriving = false
+        retired = true; requestedDriving = false; requestedRecovery = false
         refreshAvailability(); cancelInput()
         NotificationCenter.default.removeObserver(self)
-        onUserMenu = nil; onRecover = nil; isHidden = true
+        onUserMenu = nil; onRecover = nil; onCopyLog=nil; isHidden = true
     }
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -278,26 +286,29 @@ import UIKit
         focusAvailable = activeScene(); refreshAvailability()
     }
     private func refreshAvailability() {
-        let drive = !retired && requestedDriving && window != nil && focusAvailable && layout != nil
+        let availability=TidalHUDActionAvailability(attached:window != nil,focused:focusAvailable,laidOut:layout != nil,retired:retired,drivingRequested:requestedDriving,recoveryRequested:requestedRecovery)
+        let drive=availability.drive
         input.setEnabled(drive)
         if !drive { virtualReceipts.removeAll(keepingCapacity:true) }
         for p in pads.values {
             p.isUserInteractionEnabled = drive; p.alpha = drive ? 1 : 0.45
             p.accessibilityElementsHidden = !drive
         }
-        recover.isEnabled = drive; recover.alpha = drive ? 1 : 0.45
+        recover.isEnabled = availability.recover; recover.alpha = availability.recover ? 1 : 0.45
         menu.isEnabled = !retired
         refreshHighlights()
     }
     private func refreshHighlights() {
         for (c,p) in pads { p.showPressed(input.pressed(c)) }
     }
+    @objc private func copyLocalLog(_ sender:UILongPressGestureRecognizer){if sender.state == .began && !retired{onCopyLog?()}}
+    @objc private func copyAccessibleLog()->Bool {guard !retired,onCopyLog != nil else{return false};onCopyLog?();return true}
     @objc private func userMenu() {
         guard !retired else { return }
         cancelInput(); onUserMenu?()
     }
     @objc private func userRecover() {
-        guard input.enabled, !retired else { return }
+        guard recover.isEnabled, !retired else { return }
         cancelInput(); onRecover?()
     }
     fileprivate func route(_ touches:Set<UITouch>, phase:UITouch.Phase, origin:NativeArrowControl) {

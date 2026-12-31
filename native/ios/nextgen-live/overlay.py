@@ -31,14 +31,14 @@ edit(name,'                case .city:\n                    let city=CityDevCont
 edit(name,'                if let city=slot.controller as? CityDevController{city.focus(false)}','                if let city=slot.controller as? CityDevController{city.focus(false)}\n                '+flag('                if let tidal=slot.controller as? TidalLiveController{tidal.focus(false)}'))
 edit(name,'                else {\n                    #if HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW\n                    if let city=slot.controller as? CityAsterionProductController,!retry','                else {\n                    '+flag('                    if let tidal=slot.controller as? TidalLiveController,!retry{tidal.retireForUnifiedMode(completion:done);continue}')+'\n                    #if HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW\n                    if let city=slot.controller as? CityAsterionProductController,!retry')
 edit('TidalSportSession.swift','    init(road:String="tidal-quay",fraction:Double=0.13)throws {\n        let m=try TidalDistrictCompiler.compile(),f=try TidalWorldSurface(mesh:m),o=try TidalObstacleField(mesh:m)\n        let map=try HAWorldTopology(HATidalSwitchyard.district())','    convenience init(road:String="tidal-quay",fraction:Double=0.13)throws {try self.init(prepared:TidalPreparedDistrict(),road:road,fraction:fraction)}\n    init(prepared:TidalPreparedDistrict,road:String="tidal-quay",fraction:Double=0.13)throws {\n        let m=prepared.mesh,f=prepared.field,o=prepared.obstacles,map=prepared.topology')
-new=[here/n for n in ('TidalLiveClock.swift','TidalPreparedDistrict.swift','TidalLiveController.swift','TidalLiveHUD.swift','TidalHUDInput.swift','TidalLivePresentation.swift','TidalLiveMetal.swift')]
+new=[here/n for n in ('TidalLiveClock.swift','TidalLiveDiagnostics.swift','TidalPreparedDistrict.swift','TidalLiveController.swift','TidalLiveHUD.swift','TidalHUDInput.swift','TidalLivePresentation.swift','TidalLiveMetal.swift')]
 new += [here.parent/'nextgen'/'lighting'/n for n in ('AfterglowLighting.swift','AfterglowShadowGrid.swift')]
 for p in new:
     assert p.name not in f
     f[p.name]=p.read_bytes()
 changed=sorted(k for k in original if f[k]!=original[k])
 assert changed==sorted(('NativeModeSwitchOwner.swift','NativeSoloLaunchCatalog.swift','NativeSoloLaunchGate.swift','NativeSoloEditionMenuPublication.swift','NativeSoloMenuController.swift','UnifiedNativeModeApplication.swift','TidalSportSession.swift'))
-assert len(f)==340
+assert len(f)==341
 out.mkdir()
 for name,body in f.items():(out/name).write_bytes(body)
-print('ASHLEY_TIDAL_LIVE_GRAPH_PASS inputs=340 graphSHA='+digest(f)+' sevenStagedAdapters=true legacyFilesUnchanged=true')
+print('ASHLEY_TIDAL_LIVE_GRAPH_PASS inputs=341 graphSHA='+digest(f)+' sevenStagedAdapters=true legacyFilesUnchanged=true')

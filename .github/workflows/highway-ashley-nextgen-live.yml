@@ -81,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: runner.os == 'macOS' && success()
         with:
-          name: Highway-Native-Lab-0.1.21-build52-tidal-unsigned
+          name: Highway-Native-Lab-0.1.22-build53-tidal-unsigned
           path: ${{ runner.temp }}/tidal-ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v6

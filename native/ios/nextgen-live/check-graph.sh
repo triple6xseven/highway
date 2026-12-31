@@ -11,3 +11,6 @@ for f in NativeModeSwitchOwner NativeSoloLaunchCatalog NativeSoloLaunchSource.ge
 "$tmp/menu"
 "${SWIFTC:-swiftc}" -O -parse-as-library "$here/TidalLiveClock.swift" "$tmp/ClockChecks.swift" -o "$tmp/clock"
 "$tmp/clock"
+cp "$here/DiagnosticsChecks.swift.txt" "$tmp/DiagnosticsChecks.swift"
+"${SWIFTC:-swiftc}" -O -parse-as-library "$here/TidalLiveDiagnostics.swift" "$tmp/DiagnosticsChecks.swift" -o "$tmp/diagnostics"
+"$tmp/diagnostics"

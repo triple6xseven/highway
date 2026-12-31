@@ -1,0 +1,19 @@
+import Foundation
+@main enum DiagnosticsChecks {
+    static func main()throws{
+        var d=TidalLiveDiagnostics()
+        for _ in 0..<20{d.record(.callback);d.record(.submitted);d.record(.completed)}
+        precondition(d.intervalSamples==0)
+        d.record(.presented,time:1);d.record(.presented,time:1.016);d.record(.presented,time:1.116)
+        precondition(d.intervalSamples==2 && d.maxIntervalMs>99)
+        d.record(.focusLost);d.record(.presented,time:600)
+        precondition(d.intervalSamples==2)
+        d.record(.recover);d.record(.unshown);d.record(.presented,time:601)
+        precondition(d.intervalSamples==2)
+        d.committed(120,discarded:0.4);d.committed(-1,discarded:.nan)
+        precondition(d.actualTicks==120 && d.discardedSeconds==0.4)
+        let json=try JSONSerialization.data(withJSONObject:d.export(),options:[.sortedKeys])
+        precondition(json.count<1500)
+        print("ASHLEY_TIDAL_DIAGNOSTICS_PASS actualPresentedIntervals=2 completionDoesNotCount=true boundedJSON=true focusGapExcluded=true")
+    }
+}

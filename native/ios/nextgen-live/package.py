@@ -6,8 +6,8 @@ here=Path(__file__).resolve().parent
 PREFIX='Payload/HighwayNative.app/'
 EXE=PREFIX+'HighwayNative'; PLIST=PREFIX+'Info.plist'; INNER=PREFIX+'X44EngineeringBuildManifest.json'
 TIDAL=PREFIX+'Tidal.metallib'
-VERSION='0.1.21'; BUILD='52'
-GRAPH='119af2d5f3156d10adc9226a8c00d6478721dd10cd033d7eab5ff97b701aef8c'
+VERSION='0.1.22'; BUILD='53'
+GRAPH='f9d7cb1ed0ec061b7afb3e61e16349bce4a805fe70e1cbf66743f939bbea5b9e'
 DONOR='af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730'
 REPO=here.parents[2]
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -72,7 +72,7 @@ m['metal_source_sha256']=sha(canonical({'previous':m['metal_source_sha256'],'Tid
 m['donor_ipa_sha256']=DONOR
 data.update({EXE:e,PLIST:plistlib.dumps(p,fmt=plistlib.FMT_BINARY),INNER:pretty(m),TIDAL:l})
 out.mkdir()
-ipa=out/'Highway-Native-Lab-0.1.21-build52-tidal-unsigned.ipa'
+ipa=out/'Highway-Native-Lab-0.1.22-build53-tidal-unsigned.ipa'
 with zipfile.ZipFile(ipa,'w') as z:
     for info in infos:z.writestr(info,data[info.filename])
     info=zipfile.ZipInfo(TIDAL);info.external_attr=0o100644<<16;info.create_system=3;info.compress_type=zipfile.ZIP_DEFLATED
