@@ -1,0 +1,23 @@
+name: Ashley Nextgen world-space contact integration
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen-contact/**'
+      - '.github/workflows/highway-ashley-nextgen-contact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-nextgen-contact-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          bash native/ios/nextgen-contact/check.sh | tee "$RUNNER_TEMP/contact.log"
+          grep -E '^ASHLEY_NEXTGEN_WORLD_CONTACT_PASS chartChecks=7077 maxHeightMM=.+ stationMM=.+ bucketRoad=[0-9]+ bucketFloor=[0-9]+ queries=50000 hits=50000 hostMS=.+ gameplay=false physicalDevice=false$' "$RUNNER_TEMP/contact.log"

@@ -1,0 +1,40 @@
+import Foundation
+@main struct TidalContactChecks {
+    static func main()throws{
+        let mesh=try TidalDistrictCompiler.compile(),field=try TidalWorldSurface(mesh:mesh),map=try HAWorldTopology(HATidalSwitchyard.district())
+        var checks=0,maximum=0.0,projection=0.0
+        for (id,road) in mesh.roadSurfaces.sorted(by:{$0.key<$1.key}){
+            let arc=HAStreetArc(road:id,reverse:false)
+            for i in 0...100{
+                let station=i==100 ? road.end:road.start+(road.end-road.start)*Double(i)/100
+                let pose=map.pose(on:arc,meters:station)!
+                let right=HAPlanPoint(pose.forward.z,-pose.forward.x)
+                for lateral in [-1.0,-0.8,-0.5,0,0.5,0.8,1.0].map({$0*road.halfWidth}){
+                    let p=pose.point+right*lateral
+                    let expected=road.sample(station:station,lateral:lateral)!
+                    guard let actual=field.contact(x:p.x,z:p.z),actual.kind == .road,actual.roadID==expected.roadID else{fatalError("road projection \(id) \(station) \(lateral)")}
+                    maximum=max(maximum,abs(actual.height-expected.height))
+                    projection=max(projection,abs(actual.station!-station))
+                    let n=actual.normal
+                    precondition(abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<1e-7 && n.y>0)
+                    checks+=1
+                }
+            }
+        }
+        precondition(maximum<0.0015 && projection<0.006)
+        for n in HATidalSwitchyard.district().nodes {
+            guard let c=field.contact(x:n.point.x,z:n.point.z)else{fatalError("junction missing")}
+            precondition(c.kind == .junction)
+            checks+=1
+        }
+        precondition(field.contact(x:99_999,z:99_999)==nil && field.contact(x:.nan,z:0)==nil)
+        let st=DispatchTime.now().uptimeNanoseconds
+        var valid=0
+        for i in 0..<50_000 {
+            let x = -245.0+Double((i*173)%490),z = -140.0+Double((i*139)%320)
+            if let c=field.contact(x:x,z:z){precondition(c.height.isFinite);valid+=1}
+        }
+        let ms=Double(DispatchTime.now().uptimeNanoseconds-st)/1e6
+        print("ASHLEY_NEXTGEN_WORLD_CONTACT_PASS chartChecks=\(checks) maxHeightMM=\(maximum*1000) stationMM=\(projection*1000) bucketRoad=\(field.peakRoadCandidates) bucketFloor=\(field.peakFloorCandidates) queries=50000 hits=\(valid) hostMS=\(ms) gameplay=false physicalDevice=false")
+    }
+}
