@@ -2,7 +2,7 @@ import Foundation
 
 /// A render resource compiler, not a second application/world simulation.
 /// Native 48-byte GPU vertex: position.xyz/metalness, normal.xyz/roughness,
-/// linear base color.rgb/AO. Geometry from one authored district graph and
+/// linear base color.rgb/(AO + 2 × material style). Geometry from one authored district graph and
 /// the exact same road-space surface contract intended for future contact.
 struct TidalDistrictMesh {
     struct Vertex {
@@ -14,7 +14,7 @@ struct TidalDistrictMesh {
     enum Failure:Error {case topology,surface,geometry,capacity}
     let vertices:[Vertex], indices:[UInt32], sections:[Section]
     let roadSurfaces:[String:AfterglowRoadSurface], roadLengths:[String:Double]
-    let junctionVertices:Int, frontageCount:Int, defectCount:Int
+    let junctionVertices:Int, frontageCount:Int, defectCount:Int, fabricCount:Int, treeCount:Int
     let contactInterpolationMax:Double,contactProbes:Int
     static let maxVertices=240_000, maxIndices=1_200_000
 }
@@ -27,14 +27,14 @@ private func unit(_ p:P)->P {let l=sqrt(dot(p,p));return l>1e-12 ? p/l:P(0,1,0)}
 private func hashID(_ s:String)->UInt32 {s.utf8.reduce(UInt32(2166136261)){($0 ^ UInt32($1)) &* 16777619}}
 
 private struct TidalMaterial {
-    let c:C;let rough,metal,ao:Float
-    init(_ r:Float,_ g:Float,_ b:Float,_ rough:Float=0.8,_ metal:Float=0,_ ao:Float=1){c=C(r,g,b);self.rough=rough;self.metal=metal;self.ao=ao}
+    let c:C;let rough,metal,ao:Float;let style:UInt8
+    init(_ r:Float,_ g:Float,_ b:Float,_ rough:Float=0.8,_ metal:Float=0,_ ao:Float=1,_ style:UInt8=0){c=C(r,g,b);self.rough=rough;self.metal=metal;self.ao=ao;self.style=style}
 }
 private struct TidalMeshWriter {
     var vertices=[TidalDistrictMesh.Vertex](),indices=[UInt32](),sections=[TidalDistrictMesh.Section]()
     func vertex(_ p:P,_ normal:P,_ m:TidalMaterial)->TidalDistrictMesh.Vertex {
         .init(positionMetal:.init(Float(p.x),Float(p.y),Float(p.z),m.metal),
-              normalRough:.init(Float(normal.x),Float(normal.y),Float(normal.z),m.rough),albedoAO:.init(m.c,m.ao))
+              normalRough:.init(Float(normal.x),Float(normal.y),Float(normal.z),m.rough),albedoAO:.init(m.c,m.ao+2*Float(m.style)))
     }
     mutating func begin()->Int{indices.count}
     mutating func end(_ id:String,_ start:Int)throws {
@@ -79,6 +79,23 @@ private struct TidalMeshWriter {
             }
         }
     }
+    mutating func canopy(center:P,scale:P,material:TidalMaterial) {
+        // Smooth shading, no repeated opaque billboard trees. Stable low
+        // vertex count so the future asset pipeline can instance this mesh.
+        let start=UInt32(vertices.count),lat=8,lon=12
+        for i in 0...lat {
+            let a=Double.pi*Double(i)/Double(lat)
+            for j in 0...lon{
+                let b=2*Double.pi*Double(j)/Double(lon),v=P(sin(a)*cos(b),cos(a),sin(a)*sin(b))
+                let n=unit(v/scale)
+                _=append(vertex(center+v*scale,n,material))
+            }
+        }
+        for i in 0..<lat {for j in 0..<lon {
+            let a=start+UInt32(i*(lon+1)+j),b=a+1,c=a+UInt32(lon+1),d=c+1
+            if i>0{tri(a,b,c)};if i<lat-1{tri(b,d,c)}
+        }}
+    }
     /// Real rectangular volume, oriented with the frontage. Corners are
     /// flat-shaded on purpose: bevels/asset LOD can replace this authoring
     /// geometry without changing the frontage or surface IDs.
@@ -90,17 +107,53 @@ private struct TidalMeshWriter {
     }
 }
 enum TidalDistrictCompiler {
-    private static let asphalt=TidalMaterial(0.085,0.091,0.103,0.83)
-    private static let curb=TidalMaterial(0.39,0.37,0.32,0.94)
-    private static let path=TidalMaterial(0.23,0.24,0.235,0.87)
+    private static let asphalt=TidalMaterial(0.085,0.091,0.103,0.83,0,1,1)
+    private static let curb=TidalMaterial(0.39,0.37,0.32,0.94,0,1,2)
+    private static let path=TidalMaterial(0.23,0.24,0.235,0.87,0,1,2)
     private static let marking=TidalMaterial(0.64,0.52,0.28,0.82)
+    private struct Lot {
+        let id:String,p:HAPlanPoint,forward:HAPlanPoint,length,depth:Double
+        var right:HAPlanPoint{.init(forward.z,-forward.x)}
+        func local(_ q:HAPlanPoint)->HAPlanPoint {let d=q-p;return .init(d.dot(right),d.dot(forward))}
+        var corners:[HAPlanPoint]{
+            [-1.0,1.0].flatMap{x in [-1.0,1.0].map{z in p+right*(x*depth/2)+forward*(z*length/2)}}
+        }
+        func overlaps(_ b:Lot)->Bool{
+            let d=b.p-p
+            for axis in [right,forward,b.right,b.forward] {
+                let r0=abs(axis.dot(right))*depth/2+abs(axis.dot(forward))*length/2
+                let r1=abs(axis.dot(b.right))*b.depth/2+abs(axis.dot(b.forward))*b.length/2
+                if abs(axis.dot(d))>r0+r1+1.4{return false}
+            }
+            return true
+        }
+        func distanceToSegment(_ a:HAPlanPoint,_ b:HAPlanPoint)->Double{
+            let x=local(a),y=local(b),d=y-x,hx=depth/2,hz=length/2
+            func pointDistance(_ p:HAPlanPoint)->Double{hypot(max(0,abs(p.x)-hx),max(0,abs(p.z)-hz))}
+            var lo=0.0,hi=1.0,hit=true
+            for (p,v,h) in [(x.x,d.x,hx),(x.z,d.z,hz)] {
+                if abs(v)<1e-9{if abs(p)>h{hit=false};continue}
+                let c=(-h-p)/v,e=(h-p)/v
+                lo=max(lo,min(c,e));hi=min(hi,max(c,e))
+            }
+            if hit && lo<=hi{return 0}
+            let len=d.dot(d)
+            var result=min(pointDistance(x),pointDistance(y))
+            if len>0{
+                for p in [HAPlanPoint(-hx,-hz),.init(hx,-hz),.init(hx,hz),.init(-hx,hz)]{
+                    let t=max(0,min(1,(p-x).dot(d)/len));result=min(result,(p-(x+d*t)).length)
+                }
+            }
+            return result
+        }
+    }
     static func groundHeight(_ x:Double,_ z:Double)->Double {
         2.8+0.013*(z+40)+0.006*x+0.7*sin(x/90)*sin(z/68)
     }
     private static func tint(_ m:TidalMaterial,_ p:P,road:Bool=false)->TidalMaterial {
         guard let s=TidalBiomeField.sample(xz:SIMD2(p.x,p.z)) else{return m}
         let v=s.look.groundTintRoughness
-        return TidalMaterial(m.c.x*v.x,m.c.y*v.y,m.c.z*v.z,road ? v.w:m.rough,m.metal,m.ao)
+        return TidalMaterial(m.c.x*v.x,m.c.y*v.y,m.c.z*v.z,road ? v.w:m.rough,m.metal,m.ao,m.style)
     }
     private struct Edge {
         let road:HAPlanRoad,surface:AfterglowRoadSurface,len:Double,trimA:Double,trimB:Double
@@ -217,7 +270,7 @@ enum TidalDistrictCompiler {
             for ix in 0...nx {
                 let x=minX+Double(ix)*dx,z=minZ+Double(iz)*dx,y=ground(x,z)
                 let n=unit(P(ground(x-0.5,z)-ground(x+0.5,z),1,ground(x,z-0.5)-ground(x,z+0.5)))
-                let p=P(x,y,z),m=tint(TidalMaterial(0.16,0.20,0.16,0.94),p)
+                let p=P(x,y,z),m=tint(TidalMaterial(0.16,0.20,0.16,0.94,0,1,3),p)
                 _=writer.append(writer.vertex(p,n,m))
             }
         }
@@ -303,7 +356,7 @@ enum TidalDistrictCompiler {
         for f in map.frontages.sorted(by:{$0.id<$1.id}) {
             let start=writer.begin(),c=P(f.center.x,ground(f.center.x,f.center.z)+0.18,f.center.z)
             let forward=P(f.forward.x,0,f.forward.z),right=P(forward.z,0,-forward.x)
-            let brick=TidalMaterial(0.27,0.13,0.075,0.9),steel=TidalMaterial(0.11,0.17,0.20,0.38,0.72)
+            let brick=TidalMaterial(0.27,0.13,0.075,0.9,0,1,5),steel=TidalMaterial(0.11,0.17,0.20,0.38,0.72)
             let glass=TidalMaterial(0.10,0.26,0.28,0.22,0.25),stone=TidalMaterial(0.36,0.31,0.25,0.92)
             writer.box(center:c,right:right,forward:forward,width:f.depth,length:f.length,height:0.2,base:stone,roof:tint(path,c))
             let base=c+P(0,0.2,0),height=f.id.contains("orchard") ? 8.5:f.id.contains("kiln") ? 10.0:f.id.contains("quay") ? 3.8:5.8
@@ -347,7 +400,84 @@ enum TidalDistrictCompiler {
             }
             try writer.end("frontage."+f.id,start)
         }
+        // Authoring-time urban fabric infill. Vary parcels by frontage
+        // direction, local biome and stable ID. A conservative road-envelope
+        // test and OBB intersection test reject lots near curves/junctions,
+        // never rely on a procedural collision with the future car.
+        var reserved=map.frontages.map{Lot(id:$0.id,p:$0.center,forward:$0.forward,length:$0.length,depth:$0.depth)}
+        var fabric=[Lot](),treeCount=0
+        for e in edges {
+            var s=e.trimA+16,ordinal=0
+            let arc=HAStreetArc(road:e.road.id,reverse:false)
+            while s<e.trimB-14{
+                guard let p=map.pose(on:arc,meters:s)else{throw TidalDistrictMesh.Failure.topology}
+                let right=HAPlanPoint(p.forward.z,-p.forward.x)
+                for side in [-1.0,1.0] {
+                    let id=e.road.id+"."+String(ordinal)+(side<0 ? ".l":".r")
+                    let seed=hashID(id),depth=11+Double(seed%6),length=15+Double((seed>>8)%9)
+                    let center=p.point+right*(side*(e.road.width/2+depth/2+5.0+Double((seed>>15)%3)))
+                    let lot=Lot(id:id,p:center,forward:p.forward,length:length,depth:depth)
+                    guard lot.corners.allSatisfy({abs($0.x)<242 && $0.z > -134 && $0.z < 185}),
+                          !reserved.contains(where:{lot.overlaps($0)}),
+                          !spec.nodes.contains(where:{lot.distanceToSegment($0.point,$0.point)<13.5}),
+                          !groundLines.contains(where:{lot.distanceToSegment($0.a,$0.b)<$0.halfWidth+3.1}) else{continue}
+                    reserved.append(lot);fabric.append(lot)
+                }
+                ordinal+=1;s+=27+Double(hashID(e.road.id+String(ordinal))%7)
+            }
+        }
+        let stone=TidalMaterial(0.31,0.29,0.24,0.92,0,1,2),brick=TidalMaterial(0.28,0.125,0.075,0.89,0,1,5)
+        let plaster=TidalMaterial(0.34,0.30,0.24,0.92),steel=TidalMaterial(0.095,0.15,0.17,0.36,0.65)
+        let glass=TidalMaterial(0.09,0.23,0.27,0.24,0.22),wood=TidalMaterial(0.19,0.105,0.052,0.92),leaves=TidalMaterial(0.105,0.23,0.115,0.91,0,0.83,4)
+        for lot in fabric {
+            let start=writer.begin(),seed=hashID(lot.id),f=P(lot.forward.x,0,lot.forward.z),r=P(lot.right.x,0,lot.right.z)
+            let groundCorners=lot.corners.map{ground($0.x,$0.z)},baseY=groundCorners.min()!,level=groundCorners.max()!+0.16
+            let p=P(lot.p.x,baseY,lot.p.z),base=P(lot.p.x,level,lot.p.z)
+            let weights=TidalBiomeField.sample(xz:SIMD2(lot.p.x,lot.p.z))?.weights ?? SIMD3(0,1,0)
+            writer.box(center:p,right:r,forward:f,width:lot.depth,length:lot.length,height:level-baseY,base:stone,roof:tint(path,base))
+            // Waterfront warehouses, market terraces, orchard/public
+            // gardens: distinctive silhouettes, not cloned neon cubes.
+            if (weights.z>0.42 && seed%3 != 0) || seed%7==0 {
+                for j in 0..<4{
+                    let pos=base+r*(Double(j%2)-0.5)*lot.depth*0.58+f*(Double(j/2)-0.5)*lot.length*0.65,variation=Double((seed>>j)%5)/5
+                    writer.cylinder(center:pos,radius:0.19,topRadius:0.12,height:2.7+variation,sides:10,material:wood)
+                    writer.canopy(center:pos+P(0,3.8+variation,0),scale:P(1.65+variation,1.9,1.55),material:leaves)
+                    writer.canopy(center:pos+r*0.65+P(0,4.7+variation,0),scale:P(1.05,1.2,0.95),material:tint(leaves,pos))
+                    treeCount+=1
+                }
+                writer.box(center:base+r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.54,height:0.44,base:stone,roof:wood)
+                writer.box(center:base-r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.42,height:0.44,base:stone,roof:wood)
+            } else {
+                let w=lot.depth*0.78,len=lot.length*0.9
+                let h=weights.x>0.50 ? 4.6+Double(seed%3):5.6+Double(seed%4)*1.8
+                let wall=seed%3==0 ? brick:plaster
+                writer.box(center:base,right:r,forward:f,width:w,length:len,height:h,base:wall,roof:steel)
+                if seed%3==0 || weights.x>0.5{
+                    writer.gable(center:base+P(0,h,0),right:r,forward:f,width:w*1.12,length:len*1.05,rise:1.55+Double(seed%3)*0.3,material:steel)
+                }else{
+                    writer.box(center:base+P(0,h,0),right:r,forward:f,width:w*1.04,length:len*1.03,height:0.28,base:stone,roof:steel)
+                    writer.box(center:base+P(0,h,0)+f*(len*0.23),right:r,forward:f,width:w*0.55,length:len*0.31,height:1.4,base:wall,roof:steel)
+                }
+                let bays=max(2,Int(len/3.2)),floors=max(1,Int(h/3.0))
+                for j in 0..<bays{for floor in 0..<floors{
+                    for side in [-1.0,1.0] {
+                        let q=base+f*((Double(j)+0.5)/Double(bays)-0.5)*len+r*(side*(w/2+0.035))+P(0,1.05+Double(floor)*2.65,0)
+                        writer.box(center:q,right:r,forward:f,width:0.07,length:len/Double(bays)*0.61,height:1.38,base:glass,roof:steel)
+                        if floor==0 && seed%2==0{writer.box(center:q+P(0,1.66,0),right:r,forward:f,width:0.8,length:len/Double(bays)*0.78,height:0.13,base:steel,roof:steel)}
+                    }
+                }}
+                // Loading dock / stoop into pedestrian space, covered
+                // storefront support, small street-side details.
+                for side in [-1.0,1.0]{
+                    let q=base+r*(side*lot.depth*0.43)+f*(lot.length*0.26)
+                    writer.cylinder(center:q,radius:0.105,topRadius:0.08,height:3.6,sides:8,material:steel)
+                    writer.box(center:q+P(0,3.5,0),right:r,forward:f,width:0.65,length:0.25,height:0.19,base:steel,roof:stone)
+                }
+            }
+            try writer.end("fabric."+lot.id,start)
+        }
+        guard fabric.count>=18 else{throw TidalDistrictMesh.Failure.geometry}
         guard maxGap<0.0015 else{throw TidalDistrictMesh.Failure.geometry}
-        return .init(vertices:writer.vertices,indices:writer.indices,sections:writer.sections,roadSurfaces:surfaces,roadLengths:lengths,junctionVertices:junctionVertexCount,frontageCount:map.frontages.count,defectCount:defects,contactInterpolationMax:maxGap,contactProbes:probes)
+        return .init(vertices:writer.vertices,indices:writer.indices,sections:writer.sections,roadSurfaces:surfaces,roadLengths:lengths,junctionVertices:junctionVertexCount,frontageCount:map.frontages.count,defectCount:defects,fabricCount:fabric.count,treeCount:treeCount,contactInterpolationMax:maxGap,contactProbes:probes)
     }
 }

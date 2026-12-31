@@ -21,8 +21,8 @@ import Foundation
             precondition(s.firstIndex==at && s.indexCount>0 && s.indexCount%3==0)
             at+=s.indexCount
         }
-        precondition(at==a.indices.count && a.frontageCount==5 && a.roadSurfaces.count==10 && a.defectCount==20 && a.junctionVertices>80)
+        precondition(at==a.indices.count && a.frontageCount==5 && a.roadSurfaces.count==10 && a.defectCount==20 && a.junctionVertices>80 && a.fabricCount>=18 && a.treeCount>0)
         let bytes=a.vertices.count*MemoryLayout<TidalDistrictMesh.Vertex>.stride+a.indices.count*4
-        print("ASHLEY_NEXTGEN_TIDAL_DISTRICT_MESH_PASS vertices=\(a.vertices.count) triangles=\(a.indices.count/3) sections=\(a.sections.count) roads=\(a.roadSurfaces.count) frontages=\(a.frontageCount) defects=\(a.defectCount) bytes=\(bytes) contactProbes=\(a.contactProbes) chartGapMM=\(a.contactInterpolationMax*1000) deterministic=true compileMs=\(ms) GPU=false physicalDevice=false")
+        print("ASHLEY_NEXTGEN_TIDAL_DISTRICT_MESH_PASS vertices=\(a.vertices.count) triangles=\(a.indices.count/3) sections=\(a.sections.count) roads=\(a.roadSurfaces.count) frontages=\(a.frontageCount) defects=\(a.defectCount) fabric=\(a.fabricCount) trees=\(a.treeCount) bytes=\(bytes) contactProbes=\(a.contactProbes) chartGapMM=\(a.contactInterpolationMax*1000) deterministic=true compileMs=\(ms) GPU=false physicalDevice=false")
     }
 }

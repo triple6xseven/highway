@@ -66,5 +66,41 @@ inline float shadowVisibility(depth2d_array<float> atlas,constant Page* pages,ui
     if(d>34.f && (readyMask&2u)!=0u)far=pageVisibility(atlas,pages[1],1,world,nDotL);
     return mix(mix(near,far,smoothstep(34.f,42.f,d)),1.f,smoothstep(112.f,128.f,d));
 }
+
+// Receiver-plane PCF: each tap compares the depth at that tap's own
+// position on the actual rasterized triangle. The old constant receiver
+// depth causes visible bands on sloped surfaces with a low sun. Keep four
+// nearest comparisons, same depth16 pages, same fade/caster budget.
+inline float pageVisibilityPlane(depth2d_array<float> atlas,constant Page& p,uint slice,float3 world,float3 normal,float nDotL) {
+    constexpr sampler cmp(coord::normalized,address::clamp_to_edge,filter::nearest,compare_func::less_equal);
+    float3 c=coords(p,world); float2 size=float2(atlas.get_width(),atlas.get_height());
+    float2 tex=c.xy*size-.5f,cell=floor(tex),w=fract(tex);
+    if(any(cell<0.f)||any(cell+1.f>=size)||c.z<=0.f||c.z>=1.f) return 1.f;
+    float lu=length(p.u.xyz),lv=length(p.v.xyz),lz=length(p.depth.xyz);
+    float3 u=p.u.xyz/lu,v=p.v.xyz/lv,zdir=p.depth.xyz/lz;
+    float denom=dot(normal,zdir);
+    // Extremely grazing receivers have negligible direct illumination;
+    // smooth out unstable division rather than creating a shadow flash.
+    if(abs(denom)<.035f)return 1.f;
+    float2 slope=-lz/denom*float2(dot(normal,u)/lu,dot(normal,v)/lv);
+    float2 uv=(cell+.5f)/size,delta=1.f/size;
+    float base=c.z-(1.8f/65535.f+.00007f);
+    float da=base+dot(slope,uv-c.xy);
+    float db=base+dot(slope,uv+float2(delta.x,0)-c.xy);
+    float dd=base+dot(slope,uv+float2(0,delta.y)-c.xy);
+    float de=base+dot(slope,uv+delta-c.xy);
+    float a=atlas.sample_compare(cmp,uv,slice,da);
+    float b=atlas.sample_compare(cmp,uv+float2(delta.x,0),slice,db);
+    float d=atlas.sample_compare(cmp,uv+float2(0,delta.y),slice,dd);
+    float e=atlas.sample_compare(cmp,uv+delta,slice,de);
+    return mix(1.f,mix(mix(a,b,w.x),mix(d,e,w.x),w.y),smoothstep(.035f,.09f,abs(denom)));
+}
+inline float shadowVisibilityPlane(depth2d_array<float> atlas,constant Page* pages,uint readyMask,float3 world,float d,float3 normal,float nDotL) {
+    if(d>=128.f||nDotL<=0.f||readyMask==0u)return 1.f;
+    float near=1.f,far=1.f;
+    if(d<42.f && (readyMask&1u)!=0u)near=pageVisibilityPlane(atlas,pages[0],0,world,normal,nDotL);
+    if(d>34.f && (readyMask&2u)!=0u)far=pageVisibilityPlane(atlas,pages[1],1,world,normal,nDotL);
+    return mix(mix(near,far,smoothstep(34.f,42.f,d)),1.f,smoothstep(112.f,128.f,d));
+}
 }
 #endif

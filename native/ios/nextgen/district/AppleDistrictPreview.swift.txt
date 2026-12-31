@@ -98,7 +98,7 @@ private struct Camera {
             }
             shadowCommand.commit();shadowCommand.waitUntilCompleted();try need(shadowCommand.status == .completed,"shadow GPU completion")
             var previous:Data?,previousDepth:Data?
-            for enabled in [false,true] {
+            for option in [0,3,7] {
                 let command=try nonnil(queue.makeCommandBuffer(),"view command")
                 let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store
                 pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store
@@ -110,7 +110,7 @@ private struct Camera {
                 enc.setVertexBuffer(verts,offset:0,index:0);enc.setVertexBytes(&camera,length:MemoryLayout<Camera>.stride,index:1)
                 enc.setFragmentBytes(&camera,length:MemoryLayout<Camera>.stride,index:0);enc.setFragmentBytes(&light,length:MemoryLayout<AfterglowLighting.Frame>.stride,index:1)
                 p.withUnsafeBytes{enc.setFragmentBytes($0.baseAddress!,length:$0.count,index:2)}
-                var mask:UInt32=enabled ? 3:0;enc.setFragmentBytes(&mask,length:4,index:3);enc.setFragmentTexture(atlas,index:0)
+                var mask=UInt32(option);enc.setFragmentBytes(&mask,length:4,index:3);enc.setFragmentTexture(atlas,index:0)
                 enc.drawIndexedPrimitives(type:.triangle,indexCount:mesh.indices.count,indexType:.uint32,indexBuffer:ids,indexBufferOffset:0);enc.endEncoding()
                 let blit=try nonnil(command.makeBlitCommandEncoder(),"readback")
                 for (texture,buffer) in [(color,readColor),(depth,readDepth)] {
@@ -124,7 +124,7 @@ private struct Camera {
                     return occupied
                 }
                 try need(valid>w*h/20,"actual district occupies view")
-                try png(bytes,name+(enabled ? "-lit":"-no-shadow"))
+                try png(bytes,name+(option==0 ? "-no-shadow":option==3 ? "-legacy-shadow":"-lit"))
                 if let before=previous,let previousDepth{
                     try need(previousDepth==z,"shadow does not modify camera depth/geometry")
                     let different=bytes.withUnsafeBytes{left in before.withUnsafeBytes{right in
@@ -134,13 +134,13 @@ private struct Camera {
                     // that the renderer is already an in-game scene.
                     try need(different>50 || name=="overview","actual visible receiver shadow")
                     let gpuMs=(command.gpuEndTime-command.gpuStartTime)*1000,shadowMS=(shadowCommand.gpuEndTime-shadowCommand.gpuStartTime)*1000
-                    print("ASHLEY_NEXTGEN_TIDAL_METAL_VIEW name=(name) pixels=(w*h) occupied=(valid) changedShadowPixels=(different) depthExact=true gpuMs=(gpuMs) shadowMs=(shadowMS)")
-                    summaries.append(["name":name,"occupied":valid,"changedShadowPixels":different,"gpuMS":gpuMs,"shadowMS":shadowMS])
+                    print("ASHLEY_NEXTGEN_TIDAL_METAL_VIEW name=\(name) variant=\(option) pixels=\(w*h) occupied=\(valid) changedShadowPixels=\(different) depthExact=true gpuMs=\(gpuMs) shadowMs=\(shadowMS)")
+                    summaries.append(["name":name,"variant":option,"occupied":valid,"changedShadowPixels":different,"gpuMS":gpuMs,"shadowMS":shadowMS])
                 }else{previous=bytes;previousDepth=z}
             }
         }
         try JSONSerialization.data(withJSONObject:summaries,options:[.prettyPrinted,.sortedKeys]).write(to:root.appendingPathComponent("receipt.json"))
-        print("ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=(device.name) views=3 shadowPairs=3 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false")
+        print("ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=\(device.name) views=3 shadowPairs=6 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false")
     }
 }
 #endif

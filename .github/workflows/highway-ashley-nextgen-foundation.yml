@@ -10,13 +10,27 @@ permissions:
   contents: read
 concurrency:
   group: highway-nextgen-foundation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   host:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      ui_changed: ${{ steps.scope.outputs.ui_changed }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git diff --name-only "$BEFORE" HEAD | grep -Eq '^native/ios/(nextgen/interface/|solo/city-budget-product/)'; then
+            echo "ui_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui_changed=false" >> "$GITHUB_OUTPUT"
+          fi
       - run: |
           set -euo pipefail
           bash native/ios/nextgen/check-host.sh | tee "$RUNNER_TEMP/nextgen-host.log"
@@ -35,7 +49,8 @@ jobs:
             xcrun --sdk iphoneos metal --version
           fi
           bash native/ios/nextgen/district/check-apple.sh "$RUNNER_TEMP/tidal-preview" | tee "$RUNNER_TEMP/tidal.log"
-          grep -E '^ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=.+ views=3 shadowPairs=3 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false$' "$RUNNER_TEMP/tidal.log"
+          grep -E '^ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=.+ views=3 shadowPairs=6 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false$' "$RUNNER_TEMP/tidal.log"
+          python3 -B native/ios/nextgen/district/verify-preview.py "$RUNNER_TEMP/tidal-preview"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -46,6 +61,7 @@ jobs:
           if-no-files-found: warn
   apple-interface:
     needs: host
+    if: needs.host.outputs.ui_changed == 'true'
     runs-on: macos-26-intel
     timeout-minutes: 35
     steps:

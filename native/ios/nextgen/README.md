@@ -83,3 +83,18 @@ physical-iPhone claim. Existing scene and source gameplay remain untouched.
 5. Expand authored districts in vertical slices only. Online uses existing
    authenticated protocol semantics and separate live parity qualification.
    Do not automatically copy content simply because it exists in Web.
+
+### Second vertical-slice iteration (after actual Apple render)
+The first actual Apple render (run 53031524861) showed two specific
+problems: receiver-plane shadow acne on the road and indeed unacceptably
+sparse fabric. These aren't hidden behind a screenshot quality claim.
+Follow-up adds receiver-plane tap depth gradients (same 4 PCF taps,
+same depth atlas size) and a controlled old/new shadow comparison on the
+*same* newly authored geometry. 68 additional distinct tested parcel
+placements (road envelope and OBB exclusion), 84 trees, waterfront roofs,
+freight-market windows/awnings, garden/terrace spaces and world-space
+band-limited material grain. Retains the exact contact road chart lattice.
+The prototype's full precompiled mesh size is measured separately from
+runtime streaming; do not activate the whole scene in a game without
+section budgets/fences and collision proxies. This is still a visual
+qualification candidate, not an installed map or finished art.
