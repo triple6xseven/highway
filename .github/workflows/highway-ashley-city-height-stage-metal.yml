@@ -1,0 +1,77 @@
+name: Ashley City seek Stage Metal A-A-B seam qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-height-stage-metal/**'
+      - '.github/workflows/highway-ashley-city-height-stage-metal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-height-stage-metal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pinned probe construction and comparator counterexamples
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-height-stage-metal
+          python3 -B "$lane/probe.py" "$RUNNER_TEMP/SeekStage.swift"
+          swiftc -parse "$RUNNER_TEMP/SeekStage.swift"
+          python3 -B "$lane/compare.py" --self-test | tee "$RUNNER_TEMP/comparator.log"
+          grep -Fx 'ASHLEY_CITY_SEEK_STAGE_COMPARATOR_PASS negatives=8 syntheticComparatorOnly=true' "$RUNNER_TEMP/comparator.log"
+  apple-stage:
+    needs: source-contract
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/height-source
+      - name: Exact combined Build50 transport, original Stage and real moving seam GPU frames
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-height-stage-metal
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/seek-stage-candidate" | tee "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_CITY_SEEK_STAGE_GRAPH_PASS inputs=316 graphSHA=b52863058539a3aef2273bb4c09d6ac3f1561cafff559c80a02229baee3420bc noIPA=true' "$RUNNER_TEMP/graph.log"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$lane/run.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/seek-stage-candidate" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" "$RUNNER_TEMP/height-source" "$RUNNER_TEMP/seek-stage-result" | tee "$RUNNER_TEMP/seek-stage.log"
+          grep -Fx 'ASHLEY_CITY_SEEK_STAGE_IPHONEOS_PASS inputs=316 target=arm64-apple-ios16.0 noIPA=true physicalDevice=false' "$RUNNER_TEMP/seek-stage.log"
+          test "$(grep -Ec '^ASHLEY_CITY_SEEK_STAGE_CROSS mode=(A1|A2|B) tick=(1909|3961|5874|8938|10253) ' "$RUNNER_TEMP/seek-stage.log")" = 15
+          test "$(grep -Ec '^ASHLEY_CITY_SEEK_STAGE_PASS mode=(A1|A2|B) ticks=11262 windows=5 readbacks=10 ' "$RUNNER_TEMP/seek-stage.log")" = 3
+          grep -Fx 'ASHLEY_CITY_SEEK_STAGE_AAB_PASS ticksPerRun=11262 runs=3 capturesPerRun=10 exactColorDepth=true exactMaterialCamera=true exactDrawCounts=true exactState=true actualOffscreen=true actualPresented=false physicalDevice=false noIPA=true' "$RUNNER_TEMP/seek-stage.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-height-stage-metal-seam-receipts
+          path: |
+            ${{ runner.temp }}/seek-stage-result/
+            ${{ runner.temp }}/seek-stage.log
+          if-no-files-found: warn
