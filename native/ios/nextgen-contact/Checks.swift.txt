@@ -28,6 +28,45 @@ import Foundation
             checks+=1
         }
         precondition(field.contact(x:99_999,z:99_999)==nil && field.contact(x:.nan,z:0)==nil)
+        // Cover both pavement/verge and verge/soil seams in the actual
+        // physical triangles, 19 stations per side on all ten roads.
+        var maxWalk=0.0,maxToe=0.0,seams=0
+        for (id,road) in mesh.roadSurfaces.sorted(by:{$0.key<$1.key}){
+            let arc=HAStreetArc(road:id,reverse:false)
+            for i in 1...19 {
+                let st=road.start+(road.end-road.start)*Double(i)/20
+                let p=map.pose(on:arc,meters:st)!,r=HAPlanPoint(p.forward.z,-p.forward.x)
+                for side in [-1.0,1.0]{
+                    let heights=try [2.30,2.40,6.30,6.40].map{off -> Double in
+                        let q=p.point+r*(side*(road.halfWidth+off))
+                        guard let hit=field.contact(x:q.x,z:q.z) else{throw TidalDistrictMesh.Failure.geometry}
+                        return hit.height
+                    }
+                    maxWalk=max(maxWalk,abs(heights[0]-heights[1]));maxToe=max(maxToe,abs(heights[2]-heights[3]));seams+=1
+                }
+            }
+        }
+        precondition(seams==380 && maxWalk<0.08 && maxToe<0.08)
+        print("ASHLEY_NEXTGEN_SHOULDER_PASS seams=\(seams) walkMaxM=\(maxWalk) toeMaxM=\(maxToe) actualMesh=true")
+        // The extra verge must not appear above another drivable road.
+        // Query the actual rendered triangle vertices and centroids.
+        var shoulderPoints=0,roadOverlaps=0,raised=0
+        for sec in mesh.sections where sec.id.hasPrefix("shoulder.") {
+            for i in stride(from:sec.firstIndex,to:sec.firstIndex+sec.indexCount,by:3) {
+                func v(_ j:Int)->SIMD3<Double>{let p=mesh.vertices[Int(mesh.indices[j])].positionMetal;return .init(Double(p.x),Double(p.y),Double(p.z))}
+                let a=v(i),b=v(i+1),c=v(i+2)
+                for p in [a,b,c,(a+b+c)/3]{
+                    shoulderPoints+=1
+                    if let hit=field.contact(x:p.x,z:p.z),hit.kind == .road{
+                        roadOverlaps+=1
+                        if p.y>hit.height+0.015{raised+=1}
+                    }
+                }
+            }
+        }
+        precondition(shoulderPoints==126336 && raised==0)
+        print("ASHLEY_NEXTGEN_SHOULDER_OVERLAP_PASS probes=\(shoulderPoints) roadOverlaps=\(roadOverlaps) raised=0")
+
         // Geometry-owned collision coverage and independent car-body probes.
         let obstacles=try TidalObstacleField(mesh:mesh)
         func note(_ s:String){FileHandle.standardError.write(Data((s+"\n").utf8))}

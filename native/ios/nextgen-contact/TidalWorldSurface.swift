@@ -59,7 +59,7 @@ struct TidalWorldSurface {
         }
         for section in mesh.sections {
             let kind:Kind
-            if section.id.hasPrefix("terrain."){kind = .soil}
+            if section.id.hasPrefix("terrain.") || section.id.hasPrefix("shoulder."){kind = .soil}
             else if section.id.hasPrefix("junction."){kind = .junction}
             else if section.id.hasPrefix("walk."){kind = .pedestrian}
             else{continue}

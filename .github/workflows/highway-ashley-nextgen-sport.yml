@@ -36,9 +36,10 @@ jobs:
       - name: Native drive with original force code and authored geometry
         run: |
           set -euo pipefail
-          bash native/ios/nextgen-sport/check.sh "$RUNNER_TEMP/build51" | tee "$RUNNER_TEMP/sport.log"
+          bash native/ios/nextgen-sport/check.sh "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" | tee "$RUNNER_TEMP/sport.log"
+          grep -E '^ASHLEY_TIDAL_AIR_SOURCE_PARITY_PASS cases=45 fields=2565 maxRelativeError=.+ zeroAxleLoad=true$' "$RUNNER_TEMP/sport.log"
           grep -Fx 'ASHLEY_TIDAL_SPORT_IMPACT_PASS actualFaces=52 separatingNoImpulse=true groundedOnly=true' "$RUNNER_TEMP/sport.log"
-          grep -E '^ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=.+ heldGasTicks=[0-9]+ refusal=.+ recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true$' "$RUNNER_TEMP/sport.log"
+          grep -E '^ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=.+ flightRouteTicks=[0-9]+ airTicks=[0-9]+ zeroLoadTicks=[0-9]+ landings=[0-9]+ postLanding=30 gravityErrorM=.+ recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true$' "$RUNNER_TEMP/sport.log"
       - name: Real iPhoneOS SDK typecheck
         if: runner.os == 'macOS'
         run: |
@@ -46,5 +47,6 @@ jobs:
           b=native/ios
           python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
           python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph" | tee "$RUNNER_TEMP/sport-graph.log"
-          grep -Fx 'ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=329 graphSHA=ca9773f560e3fbeda421da5f931679f77938b75c2339d43debac650cc9946958 originalOwnersUnchanged=true activation=false noIPA=true' "$RUNNER_TEMP/sport-graph.log"
-          python3 -B "$b/nextgen-sport/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph"
+          grep -Fx 'ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=331 graphSHA=0c3e62a4f9f6c6ca5ab29481e9b8b0663832c0a1797085c0fa3f2e461bb64f2d originalOwnersUnchanged=true activation=false noIPA=true' "$RUNNER_TEMP/sport-graph.log"
+          python3 -B "$b/nextgen-sport/verify-sdk.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph" | tee "$RUNNER_TEMP/sport-sdk.log"
+          grep -Fx 'ASHLEY_TIDAL_SPORT_IPHONEOS_PASS inputs=331 target=arm64-apple-ios16.0 activation=false noIPA=true physicalDevice=false' "$RUNNER_TEMP/sport-sdk.log"

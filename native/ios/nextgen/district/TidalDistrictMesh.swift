@@ -297,6 +297,16 @@ enum TidalDistrictCompiler {
             writer.tri(i,j,i+1);writer.tri(i+1,j,j+1)
         }}
         try writer.end("terrain.tidal-soil",terrainStart)
+        // Barycentric height from the actual Float32 terrain triangles.
+        // Shoulder toe ends on the rendered soil, not on a parallel function.
+        func soilAt(_ x:Double,_ z:Double)->Double {
+            let tx=max(0,min(Double(nx)-1e-8,(x-minX)/dx)),tz=max(0,min(Double(nz)-1e-8,(z-minZ)/dx))
+            let ix=Int(tx),iz=Int(tz),u=tx-Double(ix),v=tz-Double(iz)
+            let i=iz*(nx+1)+ix,j=i+nx+1
+            func y(_ k:Int)->Double{Double(writer.vertices[k].positionMetal.y)}
+            if u+v<=1{return y(i)*(1-u-v)+y(i+1)*u+y(j)*v}
+            return y(i+1)*(1-v)+y(j)*(1-u)+y(j+1)*(u+v-1)
+        }
         var rings=[String:[P]]()
         for e in edges {
             let start=writer.begin(),base=UInt32(writer.vertices.count),width=e.lateral.count
@@ -319,8 +329,10 @@ enum TidalDistrictCompiler {
                 for side in [-1.0,1.0] {
                     let s0=e.rows[i],s1=e.rows[i+1],l=side*half
                     let (p0,_)=try roadPoint(e,s0,l),(p1,_)=try roadPoint(e,s1,l)
-                    let v=unit(p1-p0),right=P(v.z,0,-v.x)*side
-                    let u=P(0,0.16,0),q0=p0+right*2.35+u,q1=p1+right*2.35+u
+                    let arc=HAStreetArc(road:e.road.id,reverse:false)
+                    guard let a=map.pose(on:arc,meters:s0),let b=map.pose(on:arc,meters:s1)else{throw TidalDistrictMesh.Failure.topology}
+                    let r0=P(a.forward.z,0,-a.forward.x)*side,r1=P(b.forward.z,0,-b.forward.x)*side
+                    let u=P(0,0.16,0),q0=p0+r0*2.35+u,q1=p1+r1*2.35+u
                     if side>0 {
                         writer.quad(p0+u,p1+u,q1,q0,tint(path,p0))
                         writer.quad(p0,p1,p1+u,p0+u,curb)
@@ -341,6 +353,35 @@ enum TidalDistrictCompiler {
                 }
             }
             try writer.end("walk."+e.road.id,ped)
+            // The curb itself remains 16cm. Outside the walk, grade a real
+            // verge down to the actual triangulated ground over 4m. Shared
+            // station vertices avoid sub-centimeter cracks between strips.
+            let shoulder=writer.begin(),arc=HAStreetArc(road:e.road.id,reverse:false)
+            for side in [-1.0,1.0] {
+                let base=UInt32(writer.vertices.count)
+                for s in e.rows {
+                    guard let pose=map.pose(on:arc,meters:s)else{throw TidalDistrictMesh.Failure.topology}
+                    let edge=try roadPoint(e,s,side*half).0
+                    let r=P(pose.forward.z,0,-pose.forward.x)*side
+                    let q=edge+r*2.35+P(0,0.16,0),toe=q+r*4.0
+                    let low=soilAt(toe.x,toe.z)
+                    // Two intermediate bands give soft derivative changes
+                    // at the pavement and soil ends. Positions and visible
+                    // normals are authored from the same cross-section.
+                    let drop=low-q.y
+                    for t in [0.0,0.25,0.5,0.75,1.0] {
+                        let w=t*t*(3-2*t),p=q+r*(4*t)+P(0,drop*w,0)
+                        let normal=unit(P(-r.x*drop*6*t*(1-t)/4,1,-r.z*drop*6*t*(1-t)/4))
+                        _=writer.append(writer.vertex(p,normal,tint(TidalMaterial(0.16,0.20,0.16,0.94,0,1,3),p)))
+                    }
+                }
+                for i in 0..<(e.rows.count-1){for j in 0..<4{
+                    let a=base+UInt32(i*5+j),b=a+1,c=a+5,d=c+1
+                    if side>0{writer.tri(a,c,b);writer.tri(b,c,d)}
+                    else{writer.tri(a,b,c);writer.tri(b,d,c)}
+                }}
+            }
+            try writer.end("shoulder."+e.road.id,shoulder)
         }
         var junctionVertexCount=0
         for n in spec.nodes.sorted(by:{$0.id<$1.id}) {

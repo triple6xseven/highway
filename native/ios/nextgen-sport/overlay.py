@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory() as td:
  s=(proj/'TidalSignedMotion.swift').read_text()
  assert 'struct TidalSignedMotion {' in s
  f['TidalSignedMotion.swift']=('import Foundation\n'+s[s.index('struct TidalSignedMotion {'):]).encode()
+ for n in ('TidalAirControls.swift','TidalFlightTyres.swift'):
+  assert n not in f
+  f[n]=(proj/n).read_bytes()
 ng=here.parent/'nextgen'
 new=[ng/'world-topology'/n for n in ('WorldTopology.swift','TidalSwitchyard.swift')]
 new += [ng/'road-surface'/n for n in ('AfterglowRoadSurface.swift','AfterglowRoadMeshPatch.swift')]
@@ -29,7 +32,7 @@ new += [here/n for n in ('TidalSportSession.swift','TidalGroundedImpact.swift')]
 for p in new:
  assert p.name not in f
  f[p.name]=p.read_bytes()
-assert len(f)==329 and all(f[k]==v for k,v in before.items())
+assert len(f)==331 and all(f[k]==v for k,v in before.items())
 out.mkdir()
 for n,b in f.items():(out/n).write_bytes(b)
-print('ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=329 graphSHA='+digest(f)+' originalOwnersUnchanged=true activation=false noIPA=true')
+print('ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=331 graphSHA='+digest(f)+' originalOwnersUnchanged=true activation=false noIPA=true')

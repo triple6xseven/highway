@@ -22,3 +22,5 @@ jobs:
           bash native/ios/nextgen-contact/check.sh | tee "$RUNNER_TEMP/contact.log"
           grep -E '^ASHLEY_NEXTGEN_WORLD_CONTACT_PASS chartChecks=7077 maxHeightMM=.+ stationMM=.+ bucketRoad=[0-9]+ bucketFloor=[0-9]+ queries=50000 hits=50000 hostMS=.+ gameplay=false physicalDevice=false$' "$RUNNER_TEMP/contact.log"
           grep -E '^ASHLEY_NEXTGEN_OBSTACLE_FIELD_PASS proxies=366 vertexProbes=20064 solidProbes=293 platformProbes=73 clearDrivingProbes=6037 peakBucket=5 edgeMisses=115 geometryOnly=true gameplay=false physicalDevice=false$' "$RUNNER_TEMP/contact.log"
+          grep -E '^ASHLEY_NEXTGEN_SHOULDER_PASS seams=380 walkMaxM=.+ toeMaxM=.+ actualMesh=true$' "$RUNNER_TEMP/contact.log"
+          grep -E '^ASHLEY_NEXTGEN_SHOULDER_OVERLAP_PASS probes=126336 roadOverlaps=[0-9]+ raised=0$' "$RUNNER_TEMP/contact.log"

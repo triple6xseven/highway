@@ -2,6 +2,42 @@ import Foundation
 @main struct TidalSportChecks {
     static func note(_ s:String){FileHandle.standardError.write(Data((s+"\n").utf8))}
     @MainActor static func main()throws{
+        struct Row:Decodable {
+            let input:CityControlsInput,initialControls:CityControlsState,initialTyres:CityTyreState,tyreRoad:CityTyreRoad
+            let airV:Double,expectedControls:CityControlsState,expectedTyres:CityTyreState,expectedFrame:PassMotionState
+        }
+        let oracle=try JSONDecoder().decode([Row].self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
+        let sourceControl=try TidalAirControls(referenceTrig:.node24LinuxX64)
+        let sourceTyres=try TidalFlightTyres(referenceTrig:.node24LinuxX64)
+        let sourceMotion=TidalSignedMotion(trig:.node24LinuxX64)
+        let sourceSuspension=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+        var compared=0,maximum=0.0
+        func compare(_ actual:Any,_ expected:Any,_ key:String){
+            if let a=actual as? [String:Any],let e=expected as? [String:Any]{
+                if Set(a.keys) != Set(e.keys){note("oracle keys differ \(key) actual=\(a.keys.sorted()) expected=\(e.keys.sorted())");fatalError("oracle schema mismatch")}
+                for k in a.keys.sorted(){compare(a[k]!,e[k]!,key+"."+k)}
+            }else if let a=actual as? NSNumber,let e=expected as? NSNumber{
+                let d=abs(a.doubleValue-e.doubleValue)/max(1,abs(e.doubleValue))
+                if d>1e-9{note("air oracle mismatch \(key) actual=\(a) expected=\(e) error=\(d)")}
+                precondition(d<=1e-9);maximum=max(maximum,d);compared+=1
+            }else{fatalError("unexpected oracle schema")}
+        }
+        func compareValue<T:Encodable>(_ actual:T,_ expected:T,_ key:String)throws{
+            let enc=JSONEncoder()
+            compare(try JSONSerialization.jsonObject(with:enc.encode(actual)),try JSONSerialization.jsonObject(with:enc.encode(expected)),key)
+        }
+        for (i,r) in oracle.enumerated(){
+            let c=try sourceControl.candidate(state:r.initialControls,input:r.input)
+            try compareValue(c.state,r.expectedControls,"case\(i).control")
+            let o=r.input.observation
+            let force=try sourceTyres.candidate(state:r.initialTyres,input:.init(body:o.body,controls:c.state,road:r.tyreRoad,axPrevious:o.axPrevious,ayPrevious:o.ayPrevious,impact:0),airV:r.airV,suspension:sourceSuspension)
+            try compareValue(force.state,r.expectedTyres,"case\(i).tyres")
+            let motion=try sourceMotion.finish(initial:o.body,source:.init(x:0,z:0,azimuth:0),stationBefore:0,crossSlope:r.tyreRoad.crossSlope,after:force.motion)
+            try compareValue(motion.frame,r.expectedFrame,"case\(i).motion")
+        }
+        note("air oracle compared \(compared) max error \(maximum)")
+        precondition(oracle.count==45 && compared==2565)
+        print("ASHLEY_TIDAL_AIR_SOURCE_PARITY_PASS cases=\(oracle.count) fields=\(compared) maxRelativeError=\(maximum) zeroAxleLoad=true")
         let map=try HAWorldTopology(HATidalSwitchyard.district())
         func angle(_ a:Double)->Double{atan2(sin(a),cos(a))}
         // A test driver, not a game assist. Only user-facing pedals and
@@ -84,24 +120,40 @@ import Foundation
         let repeatQuay=try drive("tidal-quay",target:10,ticks:1200)
         note("repeated quay complete");precondition(quay==repeatQuay)
         let climb=try drive("switchback-rise",target:8,ticks:1200)
-        // Held gas is a diagnostic, not banned: current grounded-only
-        // pilot explicitly refuses true launch and must not corrupt state.
-        let hot=try TidalSportSession(),token=hot.lease;try hot.resume(token)
-        var reason="",accepted=0
+        // A real authorized road departure. The authored one-way chute
+        // launches this stock vehicle under gas, without an injected pose.
+        let hot=try TidalSportSession(road:"freight-chute"),token=hot.lease;try hot.resume(token)
+        var reason="",accepted=0,airTicks=0,landed=0,postLanding=0,maxVerticalError=0.0,zeroLoad=0
         let badBefore=hot.snapshot,badRevision=hot.revision
         do{_ = try hot.advance(.init(steer:.nan,throttle:1,brake:0,handbrake:0,nitro:false),lease:token);fatalError("invalid input accepted")}catch TidalSportSession.Failure.invalidInput{}
         precondition(hot.snapshot==badBefore && hot.revision==badRevision)
-        for _ in 0..<720{
+        for _ in 0..<900{
             let before=hot.snapshot,rev=hot.revision
-            do{_ = try hot.advance(.init(steer:0,throttle:1,brake:0,handbrake:0,nitro:false),lease:token);accepted+=1}
-            catch{precondition(hot.snapshot==before && hot.revision==rev);reason=String(describing:error);break}
+            do{
+                let next=try hot.advance(.init(steer:0,throttle:landed>0 ? 0:1,brake:landed>0 ? 0.65:0,handbrake:0,nitro:false),lease:token);accepted+=1
+                if next.flight.airborne{airTicks+=1}
+                if before.flight.airborne && next.flight.airborne{
+                    let dt=TidalSportSession.step,g=9.81+before.flight.downforce
+                    maxVerticalError=max(maxVerticalError,abs(next.y-(before.y+dt*(before.flight.velocity-0.5*g*dt))))
+                    precondition(abs(next.flight.velocity-(before.flight.velocity-g*dt))<1e-10)
+                    precondition(next.tyres.suspension.frontLoad==0 && next.tyres.suspension.rearLoad==0 && next.ax==0 && next.ay==0 && next.controls.drivetrain.gear==before.controls.drivetrain.gear)
+                    precondition(next.speed<=before.speed+1e-8)
+                    zeroLoad+=1
+                }
+                if next.flight.airborne != before.flight.airborne{note("flight transition tick=\(accepted) air=\(next.flight.airborne) x=\(next.x) z=\(next.z) y=\(next.y) v=\(next.flight.velocity) roll=\(next.tyres.suspension.tumbleRoll) bankRate=\(next.tyres.suspension.bankRate)")}
+                landed=next.flight.landings
+                if landed>0 && !next.flight.airborne{postLanding+=1}
+                if postLanding>=30{break}
+            }
+            catch{precondition(hot.snapshot==before && hot.revision==rev);reason=String(describing:error);note("flight refusal at x=\(before.x) z=\(before.z) y=\(before.y) air=\(before.flight.airborne) roll=\(before.tyres.suspension.tumbleRoll) error=\(error)");break}
         }
-        note("held gas accepted=\(accepted) reason=\(reason)");precondition(accepted>0 && !reason.isEmpty)
+        note("held gas accepted=\(accepted) airTicks=\(airTicks) landings=\(landed) postLanding=\(postLanding) reason=\(reason)")
+        precondition(accepted>300 && airTicks>20 && zeroLoad>20 && landed>0 && postLanding>=30 && maxVerticalError<1e-10 && reason.isEmpty)
         let before=hot.snapshot
         let restored=try hot.recover(token)
-        precondition(restored.distance==before.distance && restored.speed==0)
+        precondition(restored.distance==before.distance && restored.speed==0 && restored.flight.landings==before.flight.landings && !restored.flight.airborne)
         let resumed=try hot.advance(.init(steer:0,throttle:0.2,brake:0,handbrake:0,nitro:false),lease:token)
         precondition(resumed.ticks==accepted+1)
-        print("ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=\(quay.distance+climb.distance) heldGasTicks=\(accepted) refusal=\(reason) recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true")
+        print("ASHLEY_TIDAL_SPORT_SESSION_PASS controlledTicks=3600 routes=2 deterministic=true distance=\(quay.distance+climb.distance) flightRouteTicks=\(accepted) airTicks=\(airTicks) zeroLoadTicks=\(zeroLoad) landings=\(landed) postLanding=\(postLanding) gravityErrorM=\(maxVerticalError) recovered=true wheelSamples=4 actualInput=true gameplayEntry=false noIPA=true")
     }
 }
