@@ -1,0 +1,59 @@
+name: Ashley City full physical source and bounded native height store
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-full-height-store/**'
+      - '.github/workflows/highway-ashley-city-full-height-store.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple-storage:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Pinned original geometry and full tile words
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-full-height-store
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2 9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B native/ios/solo/city-asterion-damage/export.py "$owner" "$RUNNER_TEMP/damage38.json"
+          node "$lane/export.mjs" "$owner" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/damage38.json"
+          python3 - "$RUNNER_TEMP/full-source" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          expected={
+            'height.bin':'0b86e390819762845c5cfd38571ff7f766a767436902c86aeb9055bf2874419a',
+            'height.json':'2ac62fddc0a7c0b1209890f62996390b18e726e431fcde569d14cec66726bf42',
+            'collision-source.json':'cf0d54ecb8574020c3b4c44e2a196e181be88de91cececbbafa2780bcddebd48',
+            'last-light-height-coverage.json':'da5deb89802e92a3a55608476931b130350f0deb572bfb8d06e52f03a3f8bcd7'}
+          assert {p.name for p in root.iterdir()}==set(expected)
+          for name,digest in expected.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
+          PY
+      - name: Native Mac storage, negatives and actual ARM64 iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-full-height-store
+          xcrun swiftc -O "$lane/CityFullHeightStore.swift" "$lane/StoreChecks.swift" -o "$RUNNER_TEMP/store-check"
+          "$RUNNER_TEMP/store-check" "$RUNNER_TEMP/full-source" | tee "$RUNNER_TEMP/storage.log"
+          grep -Fx 'ASHLEY_CITY_FULL_NATIVE_STORAGE_PASS words=544644 tiles=324 peakCommittedHeightBytes=26896 sameWindowReads=0 samplingReads=0 invalidAndCorruptRefused=true atomicSwap=true gameplayAdmission=false physicalDevice=false' "$RUNNER_TEMP/storage.log"
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios16.0 -sdk "$sdk" -parse-as-library -O -emit-object "$lane/CityFullHeightStore.swift" -o "$RUNNER_TEMP/CityFullHeightStore.o"
+          file "$RUNNER_TEMP/CityFullHeightStore.o" | grep 'Mach-O 64-bit object arm64'
+          echo 'ASHLEY_CITY_FULL_STORAGE_IPHONEOS_PASS target=arm64-apple-ios16.0 actualMetal=false physicalDevice=false'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-full-source-storage-candidate
+          path: |
+            ${{ runner.temp }}/full-source/
+            ${{ runner.temp }}/storage.log
+          if-no-files-found: error
