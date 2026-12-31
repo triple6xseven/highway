@@ -1,0 +1,20 @@
+        // Exact shipping path: the selected 38-owner product requires the
+        // new resource directory and authenticates each tile before admission.
+        let installedPhysical=try CityHeliosPhysicalResourcesX44.load(
+            root:bundleRoot.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),domain:.extended38,
+            heightRoot:bundleRoot.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true))
+        let installedArchive=try CityTileArchive(data:installedPhysical.terrain,scope:installedPhysical.scope,heightRoot:installedPhysical.heightRoot)
+        try need(installedPhysical.heightRoot != nil && installedArchive.archiveHeightBytes==0 && installedArchive.seekReads==38,
+                 "actual bundle height store replaces duplicate sealed heights")
+        let wrongRoot=bundleRoot.appendingPathComponent("MissingHeight",isDirectory:true)
+        do {
+            _=try CityHeliosPhysicalResourcesX44.load(root:bundleRoot.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),
+                domain:.extended38,heightRoot:wrongRoot)
+            throw Fail.message("wrong height root accepted")
+        } catch CityHeliosPhysicalResourcesX44.Failure.invalidRoot {}
+        do {
+            _=try CityHeliosPhysicalResourcesX44.load(root:bundleRoot.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),
+                domain:.base36,heightRoot:bundleRoot.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true))
+            throw Fail.message("legacy domain accepted seek store")
+        } catch CityHeliosPhysicalResourcesX44.Failure.invalidRoot {}
+        print("ASHLEY_CITY_BUILD51_BUNDLE_HEIGHT_PASS authenticatedTiles=38 retainedSealedHeightBytes=0 invalidRootRefused=true legacyDomainRefused=true")

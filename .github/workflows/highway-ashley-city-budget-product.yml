@@ -1,0 +1,86 @@
+name: Ashley City single-flight Build51 candidate
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-budget-product/**'
+      - '.github/workflows/highway-ashley-city-budget-product.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-budget-product-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.19-build50-city-entry-unsigned
+          run-id: 53016270285
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/old
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/height
+      - name: Independent old IPA and additive exact resource inventory
+        run: |
+          set -euo pipefail
+          python3 -B native/ios/solo/city-budget-product/check-assets.py "$RUNNER_TEMP/old/unsigned/Highway-Native-Lab-0.1.19-build50-city-entry-unsigned.ipa" "$RUNNER_TEMP/old/unsigned/BUILD-MANIFEST.json" "$RUNNER_TEMP/height"
+  apple-product:
+    needs: source-policy
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/height
+      - name: One native Build51 graph, real Metal and unsigned iOS16 app
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-budget-product
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51-candidate" | tee "$RUNNER_TEMP/graph.log"
+          grep -Fx 'ASHLEY_CITY_BUDGET_PRODUCT_GRAPH_PASS inputs=316 graphSHA=379efd336cc9dc873b38e6c6dd960e15dee3d428c22e7de0e0ce34135e3bd408 singleFlight=true' "$RUNNER_TEMP/graph.log"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$lane/build.py" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build51-candidate" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" "$RUNNER_TEMP/height" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=316 graphSHA=379efd336cc9dc873b38e6c6dd960e15dee3d428c22e7de0e0ce34135e3bd408 activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_CITY_BUILD51_BUNDLE_HEIGHT_PASS authenticatedTiles=38 retainedSealedHeightBytes=0 invalidRootRefused=true legacyDomainRefused=true' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_CITY_ENTRY_BUNDLE_METAL_PASS originalAsset=true oneLibrary=true' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_CITY_LAYER_ATTACHMENT_(PASS |UNAVAILABLE )' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_CITY_EXTENDED_APPLE_ROUTE_PASS device=.+ ticks=11262 owners=8 actualRenderedOwners=8 frames=[1-9][0-9]* skipped=[1-9][0-9]* readbacks=[1-9][0-9]* peakTiles=[1-4] maxPose=.+ cpuP95Ms=.+ gpuP95Ms=.+ gpuSamples=[0-9]+ peakMetalBytes=[1-9][0-9]* actualDrawable=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.20 build=51 libraries=13 airTriples=47 resources=97 expandedScope=38 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          path: ${{ runner.temp }}/build51
+          if-no-files-found: error
