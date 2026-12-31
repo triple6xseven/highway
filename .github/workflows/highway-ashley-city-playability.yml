@@ -1,0 +1,90 @@
+name: Ashley City playable route and no-draw optimization
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-playability/**'
+      - '.github/workflows/highway-ashley-city-playability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-playability-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Perceptual rubric on immutable prior Apple GPU evidence
+        run: python3 -B native/ios/solo/city-playability/verify-raster-evidence.py
+      - name: Exact source snapshots and no-draw candidate graph
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/playability-product" | tee "$RUNNER_TEMP/product-graph.log"
+          grep -Fx 'ASHLEY_CITY_FAST_OBSERVE_GRAPH_PASS inputs=314 graphSHA=d10e632c66d993bcc9da34b86e5924b1a2ac404a9a002ceaee8f030ee20f0be9 changedOwners=2 hostWitness=false physicsUnchanged=true qualityUnchanged=true' "$RUNNER_TEMP/product-graph.log"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-host" | tee "$RUNNER_TEMP/host-graph.log"
+          grep -Fx 'ASHLEY_CITY_FAST_OBSERVE_GRAPH_PASS inputs=314 graphSHA=98c9de2baa995703f39c6d8d00616ced6fd446b83d53644eeb266435deec5fdf changedOwners=2 hostWitness=true physicsUnchanged=true qualityUnchanged=true' "$RUNNER_TEMP/host-graph.log"
+      - name: Full City route, bounded residency and previous strict checks
+        run: python3 -B native/ios/solo/city-playability/verify-source.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-playability-source-assets
+          path: |
+            ${{ runner.temp }}/registry.json
+            ${{ runner.temp }}/asterion-facades/
+          if-no-files-found: error
+  map-uikit:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Reachable fixed map controls, actual raster glyph checks
+        run: python3 -B native/ios/solo/city-playability/verify-simulator.py native/ios/solo/product-city-map "$RUNNER_TEMP/map-ui"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-fixed-map-uikit-evidence
+          path: ${{ runner.temp }}/map-ui/evidence/
+          if-no-files-found: ignore
+  apple-metal:
+    needs: [source-host,map-uikit]
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-playability-source-assets
+          path: ${{ runner.temp }}/scene-assets
+      - name: Qualified 36-owner same-bundle optimized build; no activation of 38
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/playability-product"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B native/ios/solo/city-playability/verify-apple.py "$RUNNER_TEMP/owner" "$RUNNER_TEMP/playability-product" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/build48" | tee "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPHONEOS_PASS inputs=314 graphSHA=d10e632c66d993bcc9da34b86e5924b1a2ac404a9a002ceaee8f030ee20f0be9 activation=explicitPreviewOnly physicalDevice=false' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_DIRECT_GARAGE_OFFSCREEN_METAL_PASS device=.+ pixels=[1-9][0-9]* changed=[1-9][0-9]* exactRollback=true zeroTicks=true actualDisplay=false physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -E '^ASHLEY_EXPANDED_RELIC_METAL_PASS device=.+ extent=986x455 captures=3 isolatedColor=[1-9][0-9]* isolatedDepth=[1-9][0-9]* fullColorInMask=[1-9][0-9]* fullDepthInMask=[1-9][0-9]* strictIsolatedAA=true exactFullDepthAA=true samePhysicsCamera=true otherRowsExact=true atomicReopen=true noDisplayNoWrites=true physicalDevice=false$' "$RUNNER_TEMP/metal.log"
+          grep -Fx 'ASHLEY_ASTERION_PRODUCT_IPA_PASS version=0.1.17 build=48 libraries=13 airTriples=47 resources=94 expandedScope=36 legacyCity=true actualDrawable=false physicalDevice=false releaseQualified=false' "$RUNNER_TEMP/metal.log"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.17-build48-city-pacing-map-unsigned
+          path: ${{ runner.temp }}/build48
+          if-no-files-found: error

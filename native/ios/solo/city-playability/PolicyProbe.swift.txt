@@ -1,0 +1,20 @@
+        // Reject visible drift and invalid numeric state; never turn
+        // earlier exact-source tests into the new behavior contract.
+        do {
+            var strict=ErrorCounts(),game=ErrorCounts()
+            game.gameplayBounds=true
+            func rejects(_ work:()throws->Void)throws {
+                var refused=false
+                do{try work()}catch{refused=true}
+                try require(refused,"numeric gate accepted a forbidden change")
+            }
+            try rejects{try strict.numbers([1e-8],[0],"probe pose",stage:\.pose)}
+            try game.numbers([1e-8],[0],"probe pose",stage:\.pose)
+            try game.numbers([0.005],[0],"probe actual tyre/moment",stage:\.forces)
+            try rejects{try game.numbers([0.001],[0],"probe pose",stage:\.pose)}
+            try rejects{try game.numbers([0.02],[0],"probe actual tyre/moment",stage:\.forces)}
+            try rejects{try game.numbers([0,0,0,0.001],[0,0,0,0],"probe actual tyre/moment",stage:\.forces)}
+            try rejects{try game.numbers([.nan],[0],"probe pose",stage:\.pose)}
+            try rejects{try game.numbers([0],[.infinity],"probe pose",stage:\.pose)}
+            print("ASHLEY_CITY_GAMEPLAY_BOUNDS_NEGATIVES_PASS strictPreserved=true acceptedMicroscopic=2 refused=6")
+        }

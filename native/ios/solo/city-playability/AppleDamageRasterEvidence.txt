@@ -1,0 +1,14 @@
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC_GRAPH inputs=305 graphSHA=38ea3cdd530e79420dff554e37e04bea4fa190cc60179773138e3f192d9c6822 productionUnchanged=true
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageFoot tick=0 pair=AA sourceExact=true fullColor=0 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageFoot tick=0 pair=AB sourceExact=true fullColor=0 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageFoot tick=443 pair=AA sourceExact=true fullColor=0 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageFoot tick=443 pair=AB sourceExact=true fullColor=132942 fullDepth=133368 facadeColor=132942 facadeDepth=133368 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageShelter tick=0 pair=AA sourceExact=true fullColor=1 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=1
+ASHLEY_DAMAGE_RASTER_PIXEL route=damageShelter tick=0 pair=AA x=867 y=123 rgba=ff544b44/ff544b45 z=3f7f0d71/3f7f0d71 isolated=false
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageShelter tick=0 pair=AB sourceExact=true fullColor=1 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=1
+ASHLEY_DAMAGE_RASTER_PIXEL route=damageShelter tick=0 pair=AB x=867 y=123 rgba=ff544b44/ff544b45 z=3f7f0d71/3f7f0d71 isolated=false
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageShelter tick=366 pair=AA sourceExact=true fullColor=0 fullDepth=0 facadeColor=0 facadeDepth=0 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC route=damageShelter tick=366 pair=AB sourceExact=true fullColor=41510 fullDepth=41532 facadeColor=42991 facadeDepth=43013 fullOutsideFacadeMask=0
+ASHLEY_DAMAGE_RASTER_DIAGNOSTIC_COMPLETE strict=false routes=2 independentOwners=6 fullAndIsolated=true activation=false physicalDevice=false
+ASHLEY_DAMAGE_DRIVE_IPHONEOS_PASS inputs=305 graphSHA=38ea3cdd530e79420dff554e37e04bea4fa190cc60179773138e3f192d9c6822 activation=false physicalDevice=false
+ASHLEY_DAMAGE_DRIVE_METAL_TARGET_PASS libraries=13 ios=16.0 airTriples=47
