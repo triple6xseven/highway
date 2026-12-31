@@ -53,3 +53,17 @@ Stage physical owner, compare actual route and retention; separately
 qualify the additional styles of floor/road/static/prop collision and
 visual draw owners before admitting new districts. Full-height storage
 alone never grants a drive lease.
+
+## Whole-world base ground queries
+
+The same storage candidate now supplies native triangle interpolation,
+centered elevation gradient, and the original hairpin-aware street-distance
+query. A separate sealed 2,880-byte Float32 bend lattice is reused, not
+calculated each tick. Preparation admits a four-tile +/-9 m address halo;
+sampling reads only those retained words, never disk. It fails on an
+unresident tile or invalid coordinate. Tests cover 1,392 original source
+positions, including noninteger lattice points, toroidal boundaries,
+hairpin branch edges and wrapped coordinates. The original source yields
+5,568 comparison values; the native parity tolerance is 1e-10 m/gradient,
+not a new collision or drive qualification. No floor ramp, sidewalk,
+water, static or prop contact decision is silently substituted by ground.

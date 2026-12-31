@@ -8,10 +8,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: highway-city-full-height-store-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  apple-storage:
-    runs-on: macos-26
-    timeout-minutes: 20
+  source-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -35,19 +38,37 @@ jobs:
             'height.bin':'0b86e390819762845c5cfd38571ff7f766a767436902c86aeb9055bf2874419a',
             'height.json':'2ac62fddc0a7c0b1209890f62996390b18e726e431fcde569d14cec66726bf42',
             'collision-source.json':'cf0d54ecb8574020c3b4c44e2a196e181be88de91cececbbafa2780bcddebd48',
-            'last-light-height-coverage.json':'da5deb89802e92a3a55608476931b130350f0deb572bfb8d06e52f03a3f8bcd7'}
+            'last-light-height-coverage.json':'da5deb89802e92a3a55608476931b130350f0deb572bfb8d06e52f03a3f8bcd7',
+            'bends.bin':'2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8',
+            'ground-witness.json':'dd9cfcf9b129c1f331324c2380701143bded4224bdfb71d2d2d3f9f05678e46a'}
           assert {p.name for p in root.iterdir()}==set(expected)
           for name,digest in expected.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
           PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-full-source-input
+          path: ${{ runner.temp }}/full-source/
+          if-no-files-found: error
+  apple-storage:
+    needs: source-host
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          path: ${{ runner.temp }}/full-source
       - name: Native Mac storage, negatives and actual ARM64 iPhoneOS SDK
         run: |
           set -euo pipefail
           lane=native/ios/solo/city-full-height-store
-          xcrun swiftc -O "$lane/CityFullHeightStore.swift" "$lane/StoreChecks.swift" -o "$RUNNER_TEMP/store-check"
+          xcrun swiftc -O "$lane/CityFullHeightStore.swift" "$lane/CityFullGroundSampler.swift" "$lane/StoreChecks.swift" -o "$RUNNER_TEMP/store-check"
           "$RUNNER_TEMP/store-check" "$RUNNER_TEMP/full-source" | tee "$RUNNER_TEMP/storage.log"
           grep -Fx 'ASHLEY_CITY_FULL_NATIVE_STORAGE_PASS words=544644 tiles=324 peakCommittedHeightBytes=26896 sameWindowReads=0 samplingReads=0 invalidAndCorruptRefused=true atomicSwap=true gameplayAdmission=false physicalDevice=false' "$RUNNER_TEMP/storage.log"
+          grep -E '^ASHLEY_CITY_FULL_GROUND_PASS samples=1392 comparisons=5568 exact=[0-9]+ maxResidual=.+ noQueryDisk=true gameplayAdmission=false physicalDevice=false$' "$RUNNER_TEMP/storage.log"
           sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
-          xcrun --sdk iphoneos swiftc -target arm64-apple-ios16.0 -sdk "$sdk" -parse-as-library -O -emit-object "$lane/CityFullHeightStore.swift" -o "$RUNNER_TEMP/CityFullHeightStore.o"
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios16.0 -sdk "$sdk" -parse-as-library -O -whole-module-optimization -emit-object "$lane/CityFullHeightStore.swift" "$lane/CityFullGroundSampler.swift" -o "$RUNNER_TEMP/CityFullHeightStore.o"
           file "$RUNNER_TEMP/CityFullHeightStore.o" | grep 'Mach-O 64-bit object arm64'
           echo 'ASHLEY_CITY_FULL_STORAGE_IPHONEOS_PASS target=arm64-apple-ios16.0 actualMetal=false physicalDevice=false'
       - uses: actions/upload-artifact@v6

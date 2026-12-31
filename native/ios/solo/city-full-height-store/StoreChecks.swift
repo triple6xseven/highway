@@ -73,6 +73,32 @@ import Foundation
         refuses(.tile){_ = try bad.heightWord(tileID:6,column:0,row:0)}
         bad.retire();s.retire()
         require(s.residentHeightBytes==0 && bad.residentHeightBytes==0,"retirement")
+        struct Ground:Decodable {
+            struct Row:Decodable{let x,z,height,gx,gz,street:Double;let owners:[Int]}
+            let sourceRevision,sourceTree:String;let samples:[Row]
+        }
+        let witness=try JSONDecoder().decode(Ground.self,from:Data(contentsOf:root.appendingPathComponent("ground-witness.json")))
+        require(witness.sourceRevision==CityFullHeightStore.sourceRevision && witness.sourceTree==CityFullHeightStore.sourceTree && witness.samples.count==1392,"pinned ground witness")
+        let sampler=try CityFullGroundSampler(store:s,bendsURL:root.appendingPathComponent("bends.bin"))
+        var maxResidual=0.0,groundExact=0
+        for row in witness.samples{
+            try sampler.prepare(x:row.x,z:row.z)
+            require(s.residentIDs==row.owners,"wrong +/-9 m owner halo")
+            let reads=s.verifiedReads,actual=try sampler.sample(x:row.x,z:row.z)
+            require(s.verifiedReads==reads,"query accessed disk")
+            for (a,b) in zip([actual.height,actual.gx,actual.gz,actual.street],[row.height,row.gx,row.gz,row.street]){
+                let error=abs(a-b)
+                require(a.isFinite && b.isFinite && error<=1e-10,"full source ground mismatch at \(row.x),\(row.z)")
+                maxResidual=max(maxResidual,error);if a==b{groundExact+=1}
+            }
+        }
+        do{try sampler.prepare(x:.nan,z:0);fatalError("NaN accepted")}catch CityFullGroundSampler.Failure.coordinate{}
+        do{try sampler.prepare(x:0,z:10000001);fatalError("out of range accepted")}catch CityFullGroundSampler.Failure.coordinate{}
+        try sampler.prepare(x:0,z:127)
+        refuses(.tile){_ = try sampler.elevation(x:960,z:960)}
+        s.retire()
+        print("ASHLEY_CITY_FULL_GROUND_PASS samples=1392 comparisons=5568 exact=\(groundExact) maxResidual=\(maxResidual) noQueryDisk=true gameplayAdmission=false physicalDevice=false")
+
         print("ASHLEY_CITY_FULL_NATIVE_STORAGE_PASS words=\(words) tiles=324 peakCommittedHeightBytes=\(peakBytes) sameWindowReads=0 samplingReads=0 invalidAndCorruptRefused=true atomicSwap=true gameplayAdmission=false physicalDevice=false")
     }
 }

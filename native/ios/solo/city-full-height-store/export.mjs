@@ -116,13 +116,28 @@ try{
   const covered=rows=>rows.filter(r=>r.tiles.every(t=>admitted.has(t))).length
   const coverage=Buffer.from(JSON.stringify({sourceRevision:pin,sourceTree:tree,nodeCoverage,edgeCoverage,
     currentHeightHaloNodes:covered(nodeCoverage),currentHeightHaloEdges:covered(edgeCoverage),fullHeightDataOnly:true,liveGeometryQualified:false})+'\n')
+  // Raw authored Float32 bend values are the exact hairpin street source.
+  const bends=Buffer.alloc(a.bends.length*4)
+  assert.equal(a.bends.length,720)
+  for(let i=0;i<a.bends.length;i++)bends.writeFloatLE(a.bends[i],i*4)
+  assert.equal(sha(bends),'2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8')
+  // Non-lattice samples, crossings, wrapped world seam, and branch edges.
+  // Source state is untouched; queries are original atlas functions.
+  const positions=tiles.flatMap(t=>[[t.x+60.11,t.z+61.37],[t.x+.125,t.z+.875],[t.x+119.79,t.z+119.91],[t.x+38.713,t.z+22.917]])
+  for(const x of [-1080,-1079.999,-660.0001,-660,-659.9999,-480,-300.0001,-300,-299.9999,1079.999,1080,3240])
+    for(const z of [-1080,-1079.999,-60.5,0,127.123,1079.999,1080,3240])positions.push([x,z])
+  const samples=positions.map(([x,z])=>{
+    const gradient={};a.elevationGradient(x,z,gradient)
+    return {x,z,height:a.elevation(x,z),gx:gradient.gx,gz:gradient.gz,street:a.street(x,z),owners:sorted(halo(x,z))}
+  })
+  const ground=Buffer.from(JSON.stringify({sourceRevision:pin,sourceTree:tree,samples})+'\n')
   const payload=Buffer.concat([header,...heights])
   const manifest=Buffer.from(JSON.stringify({version:1,sourceRevision:pin,sourceTree:tree,tileCount:324,tileBytes,fileBytes:payload.length,
     tiles:heights.map((b,id)=>({id,sha256:sha(b)}))})+'\n')
   await mkdir(out)
-  for(const [name,data] of [['height.bin',payload],['height.json',manifest],['collision-source.json',metadata],['last-light-height-coverage.json',coverage]])await writeFile(join(out,name),data,{flag:'wx'})
+  for(const [name,data] of [['height.bin',payload],['height.json',manifest],['collision-source.json',metadata],['last-light-height-coverage.json',coverage],['bends.bin',bends],['ground-witness.json',ground]])await writeFile(join(out,name),data,{flag:'wx'})
   console.log('ASHLEY_CITY_FULL_SOURCE_PASS',JSON.stringify({tiles:324,heightWords:324*side*side,seamWords,priorTiles:prior.tiles.length,
     staticRecords:staticRecords.length,streetRecords:streetRecords.length,ramps:a.ramps.length,wallBins:324*256,streetBins:324*36,
     bytes:payload.length,base64HeightBytes:324*Math.ceil(tileBytes/3)*4,manifestBytes:manifest.length,
-    heightSHA:sha(payload),manifestSHA:sha(manifest),metadataSHA:sha(metadata),metadataBytes:metadata.length,lastLightNodes:graph.length,lastLightEdges:edgeCoverage.length,oldHeightHaloNodes:covered(nodeCoverage),oldHeightHaloEdges:covered(edgeCoverage),coverageSHA:sha(coverage),liveAdmission:false}))
+    heightSHA:sha(payload),manifestSHA:sha(manifest),metadataSHA:sha(metadata),metadataBytes:metadata.length,lastLightNodes:graph.length,lastLightEdges:edgeCoverage.length,oldHeightHaloNodes:covered(nodeCoverage),oldHeightHaloEdges:covered(edgeCoverage),coverageSHA:sha(coverage),groundSamples:samples.length,groundSHA:sha(ground),bendsSHA:sha(bends),liveAdmission:false}))
 }finally{await rm(temp,{recursive:true,force:true})}
