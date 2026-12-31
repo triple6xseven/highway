@@ -1,0 +1,20 @@
+name: Ashley Nextgen lossless visibility source
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen-visibility/**'
+      - '.github/workflows/highway-ashley-nextgen-visibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-nextgen-visibility-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash native/ios/nextgen-visibility/check.sh

@@ -1,0 +1,76 @@
+import Foundation
+@main enum Checks {
+    static func main()throws{
+        let mesh=try TidalDistrictCompiler.compile()
+        let plans=try [512,1024,2048,4096].map{try TidalVisibilityPlan(mesh:mesh,maxTriangles:$0)}
+        let topology=try HAWorldTopology(HATidalSwitchyard.district()),surface=try TidalWorldSurface(mesh:mesh)
+        var views=[TidalVisibilityPlan.Clip]()
+        // Use the actual district road coordinates; use perspective + Metal
+        // depth and both travel directions, not an axis-aligned box cheat.
+        func clip(eye:SIMD3<Double>,forward:SIMD3<Double>,aspect:Double)->TidalVisibilityPlan.Clip {
+            func cross(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->SIMD3<Double>{.init(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)}
+            func norm(_ a:SIMD3<Double>)->SIMD3<Double>{a/sqrt(a.x*a.x+a.y*a.y+a.z*a.z)}
+            func dot(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->Double{a.x*b.x+a.y*b.y+a.z*b.z}
+            let z=norm(forward),x=norm(cross(z,.init(0,1,0))),y=cross(x,z)
+            let t=tan(55*Double.pi/360),n=0.2,far=800.0,A=far/(far-n),B = -n*A
+            let r0=SIMD4(x/(aspect*t),-dot(x,eye)/(aspect*t)),r1=SIMD4(y/t,-dot(y,eye)/t),r2=SIMD4(z*A,-dot(z,eye)*A+B),r3=SIMD4(z,-dot(z,eye))
+            func col(_ i:Int)->SIMD4<Float>{.init(Float(r0[i]),Float(r1[i]),Float(r2[i]),Float(r3[i]))}
+            return .init(c0:col(0),c1:col(1),c2:col(2),c3:col(3))
+        }
+        for road in ["sluice-approach","tidal-quay","kiln-bank","switchback-rise","glasshouse-crest","orchard-cut","traders-row","lantern-run"]{
+            let len=topology.length(of:road)!
+            for progress in [0.1,0.5,0.9]{
+                let p=topology.pose(on:.init(road:road,reverse:false),meters:len*progress)!
+                // Real contact surface, then two chase heights relative to it.
+                for side in [-1.0,1.0]{
+                    let direction=SIMD3(p.forward.x*side,-0.09,p.forward.z*side)
+                    let x=p.point.x,z=p.point.z
+                    let cx=x-direction.x*7,cz=z-direction.z*7
+                    guard let ground=surface.contact(x:cx,z:cz) else{fatalError("authored road camera outside world")}
+                    for h in [3.2,5.2]{
+                        views.append(clip(eye:.init(cx,ground.height+h,cz),forward:direction,aspect:2.16))
+                    }
+                }
+            }
+        }
+        // Precompute independent clip classifications only in the host test,
+        // once per actual view, so all four plans can be checked exhaustively.
+        let masks:[[UInt8]]=views.map{c in mesh.vertices.map{vertex in
+            let p=vertex.positionMetal,v=c.c0*p.x+c.c1*p.y+c.c2*p.z+c.c3
+            var b:UInt8=0
+            if v.x < -v.w {b|=1};if v.x>v.w{b|=2};if v.y < -v.w{b|=4};if v.y>v.w{b|=8};if v.z<0{b|=16};if v.z>v.w{b|=32}
+            return b
+        }}
+        let total=mesh.indices.count
+        var results=[(chunks:Int,mean:Double,p95:Int,max:Int)]()
+        for plan in plans {
+            var out=[TidalVisibilityPlan.Range]();out.reserveCapacity(plan.chunkCount)
+            var submitted=0,draws=[Int]()
+            for (i,c) in views.enumerated(){
+                let n=plan.ranges(clip:c,into:&out);submitted+=n;draws.append(out.count)
+                precondition(n==out.reduce(0){$0+$1.count})
+                var last=0
+                for r in out{precondition(r.start>=last && r.count>0 && r.start%3==0 && r.count%3==0 && r.start+r.count<=total);last=r.start+r.count}
+                // Exhaustive independent triangle-plane oracle. A culled
+                // triangle must share a strict outside clip plane in every
+                // tested view, not just at a representative camera.
+                var range=0
+                let mask=masks[i]
+                for k in stride(from:0,to:total,by:3){
+                    while range<out.count && out[range].start+out[range].count<=k{range+=1}
+                    if range<out.count && out[range].start<=k{continue}
+                    precondition(mask[Int(mesh.indices[k])]&mask[Int(mesh.indices[k+1])]&mask[Int(mesh.indices[k+2])] != 0,"false-negative triangle")
+                }
+            }
+            let sorted=draws.sorted()
+            let bad=TidalVisibilityPlan.Clip(c0:.init(.nan,0,0,0),c1:.zero,c2:.zero,c3:.zero)
+            precondition(plan.ranges(clip:bad,into:&out)==total && out==[.init(start:0,count:total)])
+            let reduction=1-Double(submitted)/Double(total*views.count)
+            let p95=sorted[Int(Double(sorted.count-1)*0.95)]
+            results.append((plan.chunkCount,reduction,p95,sorted.last!))
+            print("TIDAL_VISIBILITY candidateChunks=\(plan.chunkCount) views=\(views.count) indexReduction=\(reduction) p95DrawRanges=\(p95) maxDrawRanges=\(sorted.last!) noFalseNegativeInOracle=true")
+        }
+        precondition(results.allSatisfy{$0.mean>0.15 && $0.max<256})
+        print("ASHLEY_TIDAL_VISIBILITY_SOURCE_PASS indices=\(total) views=\(views.count) candidates=\(plans.count) cameraOnly=true noQualityReduction=true actualGPU=false")
+    }
+}
