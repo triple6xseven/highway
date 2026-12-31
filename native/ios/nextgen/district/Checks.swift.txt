@@ -7,7 +7,7 @@ import Foundation
         let b=try TidalDistrictCompiler.compile()
         precondition(MemoryLayout<TidalDistrictMesh.Vertex>.stride==48)
         precondition(a.vertices.count==b.vertices.count && a.indices==b.indices)
-        precondition(a.sections.map{$0.id}==b.sections.map{$0.id})
+        precondition(a.sections.map{$0.id}==b.sections.map{$0.id} && a.obstacles==b.obstacles)
         for i in a.vertices.indices{
             let v=a.vertices[i],u=b.vertices[i]
             precondition(v.positionMetal==u.positionMetal && v.normalRough==u.normalRough && v.albedoAO==u.albedoAO)

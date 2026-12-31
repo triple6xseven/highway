@@ -8,7 +8,7 @@ height and world-space unit normal. Small authored bumps and potholes are
 not visual-only textures. Junction/raised pavement/soil support is taken
 from **actual compiled floor triangles**, not an arbitrary flat fallback.
 Return nil out of world or on invalid input. Decorative volumes are not
-silently treated as floors; separate wall/prop collision records are next.
+silently treated as floors; separate wall/prop collision records are authored at emission.
 
 TidalWorldSurface is pure immutable read-only geometry, constructed at
 load time. Buckets are bounded and group by stable road order. A query
@@ -26,3 +26,24 @@ or alter tyre/assist constants merely to make this district playable.
 
 The coordinate query and host proof do not themselves grant a native
 driving lease, render a frame, enable online or produce an IPA.
+
+
+## Authored physical intent
+
+TidalDistrictMesh emits stable geometry-owned obstacles for solid building
+bodies, raised lot platforms, benches, pole fixtures, and tapering tree
+trunks. Each records the exact source index range. Windows, leaves, roof
+ornament and awnings are intentionally not registered as walls. The immutable
+TidalObstacleField compiles a bounded 8 m grid and tests actual oriented
+convex outlines (not enclosing boxes for rotated shapes or blanket parcels),
+with vertical overlap and explicit low-step support. No impulse, destructible
+ledger, roof/flight contacts, or gameplay admission is asserted by this
+geometry-only test. A reusable hit buffer and first-overlapping-cell rule
+avoid allocating a candidate set and returning duplicate strikes.
+
+Checks compare every registered mesh index against the analytic proxy,
+verify each solid and platform independently, reject positions above the
+shape and outside its outline, and drive the stock-body footprint along all
+ten road strips and seven junctions. Existing road chart checks remain
+unchanged. The next step is a Stage-owned lease over these immutable
+resources, four wheel samples and the existing Sport movement/impact owner.

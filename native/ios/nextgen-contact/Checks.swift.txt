@@ -28,6 +28,92 @@ import Foundation
             checks+=1
         }
         precondition(field.contact(x:99_999,z:99_999)==nil && field.contact(x:.nan,z:0)==nil)
+        // Geometry-owned collision coverage and independent car-body probes.
+        let obstacles=try TidalObstacleField(mesh:mesh)
+        func note(_ s:String){FileHandle.standardError.write(Data((s+"\n").utf8))}
+        var hits=[TidalObstacleField.Hit]();hits.reserveCapacity(32)
+        var authoredVertexProbes=0,solidProbes=0,platformProbes=0,drivingProbes=0,edgeMisses=0
+        let up=SIMD2<Double>(0,1),right=SIMD2<Double>(1,0)
+        func dot(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->Double{a.x*b.x+a.y*b.y+a.z*b.z}
+        for o in mesh.obstacles{
+            var low=Double.infinity,high = -Double.infinity
+            for i in o.firstIndex..<(o.firstIndex+o.indexCount){
+                let v=mesh.vertices[Int(mesh.indices[i])].positionMetal
+                let d=SIMD3(Double(v.x),Double(v.y),Double(v.z))-o.center
+                low=min(low,d.y);high=max(high,d.y)
+                precondition(d.y > -0.00005 && d.y<o.height+0.00005)
+                switch o.shape{
+                case let .box(r,f,w,l):
+                    precondition(abs(dot(d,r))<=w/2+0.00005 && abs(dot(d,f))<=l/2+0.00005)
+                case let .taperedPolygon(r,t,_):
+                    let fraction=max(0,min(1,d.y/o.height)),radius=r+(t-r)*fraction
+                    precondition(hypot(d.x,d.z)<=radius+0.00005)
+                }
+                authoredVertexProbes+=1
+            }
+            precondition(abs(low)<0.00005 && abs(high-o.height)<0.00005)
+            if o.kind == .platform {
+                let v=obstacles.platformSupport(x:o.center.x,z:o.center.z,altitude:o.center.y+o.height)
+                precondition(v?.id==o.id && abs(v!.y-o.center.y-o.height)<1e-8)
+                precondition(obstacles.platformSupport(x:o.center.x,z:o.center.z,altitude:o.center.y+o.height-0.28)?.id != o.id)
+                platformProbes+=1
+            } else{
+                let b=TidalObstacleField.Body(center:o.center+SIMD3(0,min(o.height/3,0.1),0),right:right,forward:up,halfWidth:0.05,halfLength:0.05,height:0.08)
+                obstacles.overlaps(b,into:&hits)
+                precondition(hits.contains(where:{$0.id==o.id && $0.depth>0 && abs(hypot($0.normal.x,$0.normal.y)-1)<1e-8}))
+                let above=TidalObstacleField.Body(center:o.center+SIMD3(0,o.height+0.01,0),right:right,forward:up,halfWidth:0.05,halfLength:0.05,height:0.08)
+                obstacles.overlaps(above,into:&hits)
+                precondition(!hits.contains(where:{$0.id==o.id}))
+                // Outside the actual convex outline; an enclosing AABB or
+                // radius-only proxy would report false strikes here.
+                let outside:SIMD3<Double>
+                switch o.shape{
+                case let .box(r,f,w,l):outside=o.center+r*(w/2+0.02)+f*(l/2+0.02)+SIMD3(0,0.01,0)
+                case let .taperedPolygon(radius,_,sides):
+                    let a=Double.pi/Double(sides)
+                    let d=radius*(1+cos(a))/2
+                    outside=o.center+SIMD3(d*cos(a),0.001,d*sin(a))
+                }
+                let miss=TidalObstacleField.Body(center:outside,right:right,forward:up,halfWidth:0.01,halfLength:0.01,height:0.01)
+                // Narrow poles have less than 1cm separation between their
+                // hull and circle at mid-edge. Restrict exact tiny-probe
+                // counterexample to polygon radii with measurable clearance.
+                if case let .taperedPolygon(radius,_,sides)=o.shape,radius*(1-cos(Double.pi/Double(sides)))/2<0.015{
+                    // Above-body test already covers this narrow pole.
+                }else{
+                    obstacles.overlaps(miss,into:&hits);precondition(!hits.contains(where:{$0.id==o.id}))
+                    edgeMisses+=1
+                }
+                solidProbes+=1
+            }
+        }
+        // Every road and junction is traversable by the original ZXC-sized
+        // body envelope: no invisible collision against empty sidewalks.
+        for (id,road) in mesh.roadSurfaces.sorted(by:{$0.key<$1.key}){
+            let arc=HAStreetArc(road:id,reverse:false)
+            for i in 0...200{
+                let st=i==200 ? road.end:road.start+(road.end-road.start)*Double(i)/200
+                let q=map.pose(on:arc,meters:st)!,r=HAPlanPoint(q.forward.z,-q.forward.x)
+                for side in [-0.38,0,0.38]{
+                    let lateral=road.halfWidth*side,point=q.point+r*lateral
+                    let surface=road.sample(station:st,lateral:lateral)!
+                    let b=TidalObstacleField.Body(center:.init(point.x,surface.height,point.z),right:.init(r.x,r.z),forward:.init(q.forward.x,q.forward.z),halfWidth:1.14,halfLength:2.38,height:1.35)
+                    obstacles.overlaps(b,into:&hits)
+                    if !hits.isEmpty{note("blocked road \(id) \(st) \(side) \(hits)");fatalError("blocked road")}
+                    drivingProbes+=1
+                }
+            }
+        }
+        for n in HATidalSwitchyard.district().nodes{
+            let floor=field.contact(x:n.point.x,z:n.point.z)!
+            let b=TidalObstacleField.Body(center:.init(n.point.x,floor.height,n.point.z),right:right,forward:up,halfWidth:1.14,halfLength:2.38,height:1.35)
+            obstacles.overlaps(b,into:&hits);precondition(hits.isEmpty);drivingProbes+=1
+        }
+        obstacles.overlaps(.init(center:.init(.nan,0,0),right:right,forward:up,halfWidth:1.14,halfLength:2.38,height:1.35),into:&hits)
+        precondition(hits.isEmpty && obstacles.platformSupport(x:.nan,z:0,altitude:0)==nil)
+        let count=mesh.obstacles.count
+        precondition(count==solidProbes+platformProbes && platformProbes==mesh.fabricCount+mesh.frontageCount)
+        print("ASHLEY_NEXTGEN_OBSTACLE_FIELD_PASS proxies=\(count) vertexProbes=\(authoredVertexProbes) solidProbes=\(solidProbes) platformProbes=\(platformProbes) clearDrivingProbes=\(drivingProbes) peakBucket=\(obstacles.peakBucket) edgeMisses=\(edgeMisses) geometryOnly=true gameplay=false physicalDevice=false")
         let st=DispatchTime.now().uptimeNanoseconds
         var valid=0
         for i in 0..<50_000 {

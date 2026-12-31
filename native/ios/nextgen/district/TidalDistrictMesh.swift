@@ -11,6 +11,19 @@ struct TidalDistrictMesh {
     struct Section {
         let id:String, firstIndex,indexCount:Int
     }
+    /// Physical intent is authored at the geometry emission site. Decoration
+    /// stays visual-only; an authored platform supplies top support, not a
+    /// solid lot-sized invisible wall above the rendered surface.
+    struct Obstacle: Equatable {
+        enum Kind: String {case building,platform,streetFurniture,treeTrunk}
+        enum Shape: Equatable {
+            case box(right: SIMD3<Double>, forward: SIMD3<Double>, width:Double, length:Double)
+            case taperedPolygon(radius:Double,topRadius:Double,sides:Int)
+        }
+        let id:String, kind:Kind, center:SIMD3<Double>, height:Double, shape:Shape
+        let firstIndex,indexCount:Int
+    }
+    let obstacles:[Obstacle]
     enum Failure:Error {case topology,surface,geometry,capacity}
     let vertices:[Vertex], indices:[UInt32], sections:[Section]
     let roadSurfaces:[String:AfterglowRoadSurface], roadLengths:[String:Double]
@@ -32,6 +45,7 @@ private struct TidalMaterial {
 }
 private struct TidalMeshWriter {
     var vertices=[TidalDistrictMesh.Vertex](),indices=[UInt32](),sections=[TidalDistrictMesh.Section]()
+    var obstacles=[TidalDistrictMesh.Obstacle]()
     func vertex(_ p:P,_ normal:P,_ m:TidalMaterial)->TidalDistrictMesh.Vertex {
         .init(positionMetal:.init(Float(p.x),Float(p.y),Float(p.z),m.metal),
               normalRough:.init(Float(normal.x),Float(normal.y),Float(normal.z),m.rough),albedoAO:.init(m.c,m.ao+2*Float(m.style)))
@@ -51,13 +65,15 @@ private struct TidalMeshWriter {
     mutating func triangle(_ a:P,_ b:P,_ c:P,_ m:TidalMaterial) {
         let n=unit(cross(b-a,c-a));let i=append(vertex(a,n,m)),j=append(vertex(b,n,m)),k=append(vertex(c,n,m));tri(i,j,k)
     }
-    mutating func cylinder(center:P,radius:Double,topRadius:Double,height:Double,sides:Int,material:TidalMaterial) {
+    mutating func cylinder(center:P,radius:Double,topRadius:Double,height:Double,sides:Int,material:TidalMaterial,obstacleID:String?=nil,kind:TidalDistrictMesh.Obstacle.Kind = .streetFurniture) {
+        let first=indices.count
         for j in 0..<sides {
             let a=Double(j)*2*Double.pi/Double(sides),b=Double(j+1)*2*Double.pi/Double(sides)
             let da=P(cos(a),0,sin(a)),db=P(cos(b),0,sin(b)),top=center+P(0,height,0)
             let p=center+da*radius,q=center+db*radius,r=top+db*topRadius,s=top+da*topRadius
             quad(q,p,s,r,material);triangle(top,r,s,material)
         }
+        if let id=obstacleID{obstacles.append(.init(id:id,kind:kind,center:center,height:height,shape:.taperedPolygon(radius:radius,topRadius:topRadius,sides:sides),firstIndex:first,indexCount:indices.count-first))}
     }
     mutating func gable(center:P,right:P,forward:P,width:Double,length:Double,rise:Double,material:TidalMaterial) {
         let r=right*(width/2), f=forward*(length/2),u=P(0,rise,0)
@@ -99,11 +115,13 @@ private struct TidalMeshWriter {
     /// Real rectangular volume, oriented with the frontage. Corners are
     /// flat-shaded on purpose: bevels/asset LOD can replace this authoring
     /// geometry without changing the frontage or surface IDs.
-    mutating func box(center:P,right:P,forward:P,width:Double,length:Double,height:Double,base:TidalMaterial,roof:TidalMaterial) {
+    mutating func box(center:P,right:P,forward:P,width:Double,length:Double,height:Double,base:TidalMaterial,roof:TidalMaterial,obstacleID:String?=nil,kind:TidalDistrictMesh.Obstacle.Kind = .building) {
+        let first=indices.count
         let r=right*(width/2), f=forward*(length/2), u=P(0,height,0)
         let a=center-r-f,b=center+r-f,c=center+r+f,d=center-r+f
         quad(b,a,a+u,b+u,base);quad(c,b,b+u,c+u,base);quad(d,c,c+u,d+u,base);quad(a,d,d+u,a+u,base)
         quad(a+u,d+u,c+u,b+u,roof)
+        if let id=obstacleID{obstacles.append(.init(id:id,kind:kind,center:center,height:height,shape:.box(right:right,forward:forward,width:width,length:length),firstIndex:first,indexCount:indices.count-first))}
     }
 }
 enum TidalDistrictCompiler {
@@ -358,18 +376,18 @@ enum TidalDistrictCompiler {
             let forward=P(f.forward.x,0,f.forward.z),right=P(forward.z,0,-forward.x)
             let brick=TidalMaterial(0.27,0.13,0.075,0.9,0,1,5),steel=TidalMaterial(0.11,0.17,0.20,0.38,0.72)
             let glass=TidalMaterial(0.10,0.26,0.28,0.22,0.25),stone=TidalMaterial(0.36,0.31,0.25,0.92)
-            writer.box(center:c,right:right,forward:forward,width:f.depth,length:f.length,height:0.2,base:stone,roof:tint(path,c))
+            writer.box(center:c,right:right,forward:forward,width:f.depth,length:f.length,height:0.2,base:stone,roof:tint(path,c),obstacleID:"frontage."+f.id+".platform",kind:.platform)
             let base=c+P(0,0.2,0),height=f.id.contains("orchard") ? 8.5:f.id.contains("kiln") ? 10.0:f.id.contains("quay") ? 3.8:5.8
             let wall=f.id.contains("orchard") ? glass:f.id.contains("kiln") ? brick:stone
             // Different façade rhythm, overhang, stacked roof profile.
-            writer.box(center:base,right:right,forward:forward,width:f.depth*0.68,length:f.length*0.84,height:height,base:wall,roof:steel)
+            writer.box(center:base,right:right,forward:forward,width:f.depth*0.68,length:f.length*0.84,height:height,base:wall,roof:steel,obstacleID:"frontage."+f.id+".body")
             let top=base+P(0,height,0)
             if f.id.contains("orchard") {
                 writer.vault(center:top,right:right,forward:forward,width:f.depth*0.73,length:f.length*0.89,rise:2.9,glass:glass,rib:steel)
             }else if f.id.contains("kiln") {
                 writer.gable(center:top,right:right,forward:forward,width:f.depth*0.77,length:f.length*0.90,rise:2.2,material:brick)
                 let chimney=base+forward*(f.length*0.29)+right*(f.depth*0.19)
-                writer.cylinder(center:chimney,radius:1.55,topRadius:1.05,height:height+7.5,sides:14,material:brick)
+                writer.cylinder(center:chimney,radius:1.55,topRadius:1.05,height:height+7.5,sides:14,material:brick,obstacleID:"frontage."+f.id+".chimney",kind:.building)
                 writer.cylinder(center:chimney+P(0,height+7.3,0),radius:1.15,topRadius:1.15,height:0.45,sides:14,material:steel)
             }else if f.id.contains("quay") {
                 writer.box(center:top,right:right,forward:forward,width:f.depth*0.78,length:f.length*0.91,height:0.32,base:steel,roof:steel)
@@ -393,9 +411,9 @@ enum TidalDistrictCompiler {
             // use solid 3D meshes, each tied to this frontage.
             for side in [-1.0,1.0] {
                 let q=base+right*(side*f.depth*0.42)+forward*(f.length*0.18)
-                writer.box(center:q,right:right,forward:forward,width:0.42,length:2.3,height:0.48,base:steel,roof:brick)
+                writer.box(center:q,right:right,forward:forward,width:0.42,length:2.3,height:0.48,base:steel,roof:brick,obstacleID:"frontage."+f.id+".bench."+String(Int(side)),kind:.streetFurniture)
                 let p=base+right*(side*f.depth*0.42)-forward*(f.length*0.25)
-                writer.box(center:p,right:right,forward:forward,width:0.28,length:0.28,height:4.1,base:steel,roof:steel)
+                writer.box(center:p,right:right,forward:forward,width:0.28,length:0.28,height:4.1,base:steel,roof:steel,obstacleID:"frontage."+f.id+".lamp."+String(Int(side)),kind:.streetFurniture)
                 writer.box(center:p+P(0,4.0,0),right:right,forward:forward,width:1.1,length:0.46,height:0.22,base:steel,roof:stone)
             }
             try writer.end("frontage."+f.id,start)
@@ -434,24 +452,24 @@ enum TidalDistrictCompiler {
             let groundCorners=lot.corners.map{ground($0.x,$0.z)},baseY=groundCorners.min()!,level=groundCorners.max()!+0.16
             let p=P(lot.p.x,baseY,lot.p.z),base=P(lot.p.x,level,lot.p.z)
             let weights=TidalBiomeField.sample(xz:SIMD2(lot.p.x,lot.p.z))?.weights ?? SIMD3(0,1,0)
-            writer.box(center:p,right:r,forward:f,width:lot.depth,length:lot.length,height:level-baseY,base:stone,roof:tint(path,base))
+            writer.box(center:p,right:r,forward:f,width:lot.depth,length:lot.length,height:level-baseY,base:stone,roof:tint(path,base),obstacleID:"fabric."+lot.id+".platform",kind:.platform)
             // Waterfront warehouses, market terraces, orchard/public
             // gardens: distinctive silhouettes, not cloned neon cubes.
             if (weights.z>0.42 && seed%3 != 0) || seed%7==0 {
                 for j in 0..<4{
                     let pos=base+r*(Double(j%2)-0.5)*lot.depth*0.58+f*(Double(j/2)-0.5)*lot.length*0.65,variation=Double((seed>>j)%5)/5
-                    writer.cylinder(center:pos,radius:0.19,topRadius:0.12,height:2.7+variation,sides:10,material:wood)
+                    writer.cylinder(center:pos,radius:0.19,topRadius:0.12,height:2.7+variation,sides:10,material:wood,obstacleID:"fabric."+lot.id+".trunk."+String(j),kind:.treeTrunk)
                     writer.canopy(center:pos+P(0,3.8+variation,0),scale:P(1.65+variation,1.9,1.55),material:leaves)
                     writer.canopy(center:pos+r*0.65+P(0,4.7+variation,0),scale:P(1.05,1.2,0.95),material:tint(leaves,pos))
                     treeCount+=1
                 }
-                writer.box(center:base+r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.54,height:0.44,base:stone,roof:wood)
-                writer.box(center:base-r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.42,height:0.44,base:stone,roof:wood)
+                writer.box(center:base+r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.54,height:0.44,base:stone,roof:wood,obstacleID:"fabric."+lot.id+".bench.r",kind:.streetFurniture)
+                writer.box(center:base-r*(lot.depth*0.34),right:r,forward:f,width:0.45,length:lot.length*0.42,height:0.44,base:stone,roof:wood,obstacleID:"fabric."+lot.id+".bench.l",kind:.streetFurniture)
             } else {
                 let w=lot.depth*0.78,len=lot.length*0.9
                 let h=weights.x>0.50 ? 4.6+Double(seed%3):5.6+Double(seed%4)*1.8
                 let wall=seed%3==0 ? brick:plaster
-                writer.box(center:base,right:r,forward:f,width:w,length:len,height:h,base:wall,roof:steel)
+                writer.box(center:base,right:r,forward:f,width:w,length:len,height:h,base:wall,roof:steel,obstacleID:"fabric."+lot.id+".body")
                 if seed%3==0 || weights.x>0.5{
                     writer.gable(center:base+P(0,h,0),right:r,forward:f,width:w*1.12,length:len*1.05,rise:1.55+Double(seed%3)*0.3,material:steel)
                 }else{
@@ -470,7 +488,7 @@ enum TidalDistrictCompiler {
                 // storefront support, small street-side details.
                 for side in [-1.0,1.0]{
                     let q=base+r*(side*lot.depth*0.43)+f*(lot.length*0.26)
-                    writer.cylinder(center:q,radius:0.105,topRadius:0.08,height:3.6,sides:8,material:steel)
+                    writer.cylinder(center:q,radius:0.105,topRadius:0.08,height:3.6,sides:8,material:steel,obstacleID:"fabric."+lot.id+".lamp."+String(Int(side)),kind:.streetFurniture)
                     writer.box(center:q+P(0,3.5,0),right:r,forward:f,width:0.65,length:0.25,height:0.19,base:steel,roof:stone)
                 }
             }
@@ -478,6 +496,7 @@ enum TidalDistrictCompiler {
         }
         guard fabric.count>=18 else{throw TidalDistrictMesh.Failure.geometry}
         guard maxGap<0.0015 else{throw TidalDistrictMesh.Failure.geometry}
-        return .init(vertices:writer.vertices,indices:writer.indices,sections:writer.sections,roadSurfaces:surfaces,roadLengths:lengths,junctionVertices:junctionVertexCount,frontageCount:map.frontages.count,defectCount:defects,fabricCount:fabric.count,treeCount:treeCount,contactInterpolationMax:maxGap,contactProbes:probes)
+        guard Set(writer.obstacles.map(\.id)).count == writer.obstacles.count else{throw TidalDistrictMesh.Failure.geometry}
+        return .init(obstacles:writer.obstacles,vertices:writer.vertices,indices:writer.indices,sections:writer.sections,roadSurfaces:surfaces,roadLengths:lengths,junctionVertices:junctionVertexCount,frontageCount:map.frontages.count,defectCount:defects,fabricCount:fabric.count,treeCount:treeCount,contactInterpolationMax:maxGap,contactProbes:probes)
     }
 }
