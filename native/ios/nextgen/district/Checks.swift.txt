@@ -1,0 +1,28 @@
+import Foundation
+@main struct TidalDistrictMeshChecks {
+    static func main()throws {
+        let start=DispatchTime.now().uptimeNanoseconds
+        let a=try TidalDistrictCompiler.compile()
+        let ms=Double(DispatchTime.now().uptimeNanoseconds-start)/1e6
+        let b=try TidalDistrictCompiler.compile()
+        precondition(MemoryLayout<TidalDistrictMesh.Vertex>.stride==48)
+        precondition(a.vertices.count==b.vertices.count && a.indices==b.indices)
+        precondition(a.sections.map{$0.id}==b.sections.map{$0.id})
+        for i in a.vertices.indices{
+            let v=a.vertices[i],u=b.vertices[i]
+            precondition(v.positionMetal==u.positionMetal && v.normalRough==u.normalRough && v.albedoAO==u.albedoAO)
+            let n=v.normalRough
+            precondition([v.positionMetal.x,v.positionMetal.y,v.positionMetal.z,n.x,n.y,n.z,v.albedoAO.x,v.albedoAO.y,v.albedoAO.z].allSatisfy{$0.isFinite})
+            precondition(abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<0.001)
+        }
+        precondition(a.indices.allSatisfy{Int($0)<a.vertices.count})
+        var at=0
+        for s in a.sections {
+            precondition(s.firstIndex==at && s.indexCount>0 && s.indexCount%3==0)
+            at+=s.indexCount
+        }
+        precondition(at==a.indices.count && a.frontageCount==5 && a.roadSurfaces.count==10 && a.defectCount==20 && a.junctionVertices>80)
+        let bytes=a.vertices.count*MemoryLayout<TidalDistrictMesh.Vertex>.stride+a.indices.count*4
+        print("ASHLEY_NEXTGEN_TIDAL_DISTRICT_MESH_PASS vertices=\(a.vertices.count) triangles=\(a.indices.count/3) sections=\(a.sections.count) roads=\(a.roadSurfaces.count) frontages=\(a.frontageCount) defects=\(a.defectCount) bytes=\(bytes) contactProbes=\(a.contactProbes) chartGapMM=\(a.contactInterpolationMax*1000) deterministic=true compileMs=\(ms) GPU=false physicalDevice=false")
+    }
+}

@@ -1,0 +1,5 @@
+Swift 6.2.3 Linux x86_64, -O, 48000 synthetic ticks per preset; baseline/probes independent of the product renderer.
+quality=eco frames=48000 reached=324 issuedUploads=11143 staleCompletions=3804 peakSlots=12 peakCPUReserved=6280000 peakGPUReserved=12560000 peakInFlight=1 peakUploadBytesPerFrame=303000 finalSlots=0
+quality=sharp frames=48000 reached=324 issuedUploads=11914 staleCompletions=4144 peakSlots=14 peakCPUReserved=8192000 peakGPUReserved=14779000 peakInFlight=2 peakUploadBytesPerFrame=606000 finalSlots=0
+quality=high frames=48000 reached=324 issuedUploads=11913 staleCompletions=4143 peakSlots=16 peakCPUReserved=8192000 peakGPUReserved=16584000 peakInFlight=2 peakUploadBytesPerFrame=606000 finalSlots=0
+Allocation reservations use declared aligned fixture bytes. This is not an Apple GPU, iPhone FPS, per-frame runtime I/O or thermal benchmark.

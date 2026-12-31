@@ -1,0 +1,146 @@
+#if canImport(Metal)
+import Foundation
+import Metal
+import simd
+import CryptoKit
+import CoreGraphics
+import ImageIO
+private enum PreviewError:Error {case missing(String)}
+private func need(_ ok:Bool,_ what:String)throws {if !ok{throw PreviewError.missing(what)}}
+private func nonnil<T>(_ x:T?,_ what:String)throws->T {guard let x else{throw PreviewError.missing(what)};return x}
+private struct Camera {
+    let clip:simd_float4x4
+    let eye,forward,right,up:SIMD4<Float>
+    init(eye e:SIMD3<Float>,target:SIMD3<Float>,aspect:Float){
+        let f=simd_normalize(target-e),r=simd_normalize(simd_cross(SIMD3<Float>(0,1,0),f)),u=simd_cross(f,r)
+        let view=simd_float4x4(rows:[.init(r,-simd_dot(r,e)),.init(u,-simd_dot(u,e)),.init(f,-simd_dot(f,e)),.init(0,0,0,1)])
+        let t:Float=tan(55*Float.pi/360),near:Float=0.15,far:Float=850,z=far/(far-near)
+        let projection=simd_float4x4(rows:[.init(1/(t*aspect),0,0,0),.init(0,1/t,0,0),.init(0,0,z,-z*near),.init(0,0,1,0)])
+        self.clip=projection*view;eye = .init(e,1);forward = .init(f,0);right = .init(r,t*aspect);up = .init(u,t)
+    }
+}
+@main struct AppleDistrictPreview {
+    static func main()throws{
+        let a=CommandLine.arguments;try need(a.count==3,"library and output")
+        let root=URL(fileURLWithPath:a[2],isDirectory:true)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:false)
+        let device=try nonnil(MTLCreateSystemDefaultDevice(),"Metal device")
+        let lib=try device.makeLibrary(URL:URL(fileURLWithPath:a[1]))
+        let queue=try nonnil(device.makeCommandQueue(),"queue")
+        let mesh=try TidalDistrictCompiler.compile()
+        try need(MemoryLayout<TidalDistrictMesh.Vertex>.stride==48,"vertex ABI")
+        let verts=try nonnil(mesh.vertices.withUnsafeBytes{device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)},"vertices")
+        let ids=try nonnil(mesh.indices.withUnsafeBytes{device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)},"indices")
+        let w=1120,h=518,row=((w*4+255)/256)*256
+        func texture(_ format:MTLPixelFormat)throws->MTLTexture {
+            let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false);d.storageMode = .private;d.usage = .renderTarget
+            return try nonnil(device.makeTexture(descriptor:d),"actual view target")
+        }
+        let color=try texture(.bgra8Unorm_srgb),depth=try texture(.depth32Float)
+        let shadowDesc=MTLTextureDescriptor();shadowDesc.textureType = .type2DArray;shadowDesc.pixelFormat = .depth16Unorm;shadowDesc.width=512;shadowDesc.height=512;shadowDesc.arrayLength=2;shadowDesc.storageMode = .private;shadowDesc.usage=[.shaderRead,.renderTarget]
+        let atlas=try nonnil(device.makeTexture(descriptor:shadowDesc),"actual two depth pages")
+        let readColor=try nonnil(device.makeBuffer(length:row*h,options:.storageModeShared),"color bytes")
+        let readDepth=try nonnil(device.makeBuffer(length:row*h,options:.storageModeShared),"depth bytes")
+        func state(_ v:String,_ f:String?,_ shadow:Bool=false)throws->MTLRenderPipelineState {
+            let desc=MTLRenderPipelineDescriptor();desc.vertexFunction=try nonnil(lib.makeFunction(name:v),v)
+            if let f{desc.fragmentFunction=try nonnil(lib.makeFunction(name:f),f);desc.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb}
+            desc.depthAttachmentPixelFormat=shadow ? .depth16Unorm:.depth32Float
+            return try device.makeRenderPipelineState(descriptor:desc)
+        }
+        let opaque=try state("tidalVertex","tidalFragment"),sky=try state("tidalSkyVertex","tidalSkyFragment"),shadow=try state("tidalShadow",nil,true)
+        func depthState(write:Bool)throws->MTLDepthStencilState {
+            let d=MTLDepthStencilDescriptor();d.depthCompareFunction=write ? .lessEqual:.always;d.isDepthWriteEnabled=write
+            return try nonnil(device.makeDepthStencilState(descriptor:d),"depth state")
+        }
+        let worldDepth=try depthState(write:true),skyDepth=try depthState(write:false)
+        var light=AfterglowLighting.Frame.dusk
+        let sun=SIMD3<Float>(light.toSunExposure.x,light.toSunExposure.y,light.toSunExposure.z)
+        // Authored route-height reference is used for preview camera, not
+        // physical vehicle authorization or input.
+        let spec=HATidalSwitchyard.district(),map=try HAWorldTopology(spec)
+        func roadCamera(_ road:String,_ fraction:Double)throws->Camera {
+            let len=try nonnil(map.length(of:road),"road")
+            let pose=try nonnil(map.pose(on:.init(road:road,reverse:false),meters:len*fraction),"camera station")
+            let s=try nonnil(mesh.roadSurfaces[road]?.sample(station:len*fraction,lateral:0),"road height")
+            let p=SIMD3<Float>(Float(pose.point.x),Float(s.height)+2.5,Float(pose.point.z)),f=SIMD3<Float>(Float(pose.forward.x),0,Float(pose.forward.z))
+            return Camera(eye:p-f*5,target:p+f*35+SIMD3(0,1.0,0),aspect:Float(w)/Float(h))
+        }
+        let cameras:[(String,Camera)]=[
+            ("quay",try roadCamera("tidal-quay",0.30)),
+            ("market",try roadCamera("traders-row",0.35)),
+            ("overview",Camera(eye:SIMD3(-85,150,-185),target:SIMD3(0,6,0),aspect:Float(w)/Float(h)))]
+        func packed(_ buffer:MTLBuffer)->Data {
+            var bytes=Data();bytes.reserveCapacity(w*h*4)
+            for y in 0..<h{bytes.append(buffer.contents().advanced(by:y*row).assumingMemoryBound(to:UInt8.self),count:w*4)}
+            return bytes
+        }
+        func png(_ d:Data,_ name:String)throws {
+            let provider=try nonnil(CGDataProvider(data:d as CFData),"PNG provider"),space=try nonnil(CGColorSpace(name:CGColorSpace.sRGB),"sRGB")
+            let image=try nonnil(CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:space,bitmapInfo:[.byteOrder32Little,CGBitmapInfo(rawValue:CGImageAlphaInfo.noneSkipFirst.rawValue)],provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent),"CG image")
+            let destination=try nonnil(CGImageDestinationCreateWithURL(root.appendingPathComponent(name+".png") as CFURL,"public.png" as CFString,1,nil),"PNG output")
+            CGImageDestinationAddImage(destination,image,nil);try need(CGImageDestinationFinalize(destination),"PNG written")
+        }
+        var summaries=[[String:Any]]()
+        for (name,c) in cameras {
+            var camera=c
+            let e=SIMD3<Float>(c.eye.x,c.eye.y,c.eye.z)
+            let anchor=SIMD3<Float>(e.x,e.y-2,e.z)
+            let pages=try nonnil(AfterglowShadowGrid.layout(anchor:anchor,toSun:sun),"shadow layout")
+            var p=[pages.near.gpu,pages.far.gpu]
+            let shadowCommand=try nonnil(queue.makeCommandBuffer(),"shadow command")
+            for slice in 0..<2 {
+                let pass=MTLRenderPassDescriptor();pass.depthAttachment.texture=atlas;pass.depthAttachment.slice=slice;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store
+                let enc=try nonnil(shadowCommand.makeRenderCommandEncoder(descriptor:pass),"shadow encoder")
+                enc.setViewport(.init(originX:0,originY:0,width:512,height:512,znear:0,zfar:1))
+                enc.setRenderPipelineState(shadow);enc.setDepthStencilState(worldDepth);enc.setCullMode(.none)
+                enc.setVertexBuffer(verts,offset:0,index:0);enc.setVertexBytes(&p[slice],length:MemoryLayout<AfterglowShadowGrid.GPUPage>.stride,index:1)
+                enc.drawIndexedPrimitives(type:.triangle,indexCount:mesh.indices.count,indexType:.uint32,indexBuffer:ids,indexBufferOffset:0);enc.endEncoding()
+            }
+            shadowCommand.commit();shadowCommand.waitUntilCompleted();try need(shadowCommand.status == .completed,"shadow GPU completion")
+            var previous:Data?,previousDepth:Data?
+            for enabled in [false,true] {
+                let command=try nonnil(queue.makeCommandBuffer(),"view command")
+                let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store
+                pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store
+                let enc=try nonnil(command.makeRenderCommandEncoder(descriptor:pass),"view encoder")
+                enc.setViewport(.init(originX:0,originY:0,width:Double(w),height:Double(h),znear:0,zfar:1))
+                enc.setRenderPipelineState(sky);enc.setDepthStencilState(skyDepth);enc.setFragmentBytes(&camera,length:MemoryLayout<Camera>.stride,index:0);enc.setFragmentBytes(&light,length:MemoryLayout<AfterglowLighting.Frame>.stride,index:1)
+                enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+                enc.setRenderPipelineState(opaque);enc.setDepthStencilState(worldDepth);enc.setCullMode(.none)
+                enc.setVertexBuffer(verts,offset:0,index:0);enc.setVertexBytes(&camera,length:MemoryLayout<Camera>.stride,index:1)
+                enc.setFragmentBytes(&camera,length:MemoryLayout<Camera>.stride,index:0);enc.setFragmentBytes(&light,length:MemoryLayout<AfterglowLighting.Frame>.stride,index:1)
+                p.withUnsafeBytes{enc.setFragmentBytes($0.baseAddress!,length:$0.count,index:2)}
+                var mask:UInt32=enabled ? 3:0;enc.setFragmentBytes(&mask,length:4,index:3);enc.setFragmentTexture(atlas,index:0)
+                enc.drawIndexedPrimitives(type:.triangle,indexCount:mesh.indices.count,indexType:.uint32,indexBuffer:ids,indexBufferOffset:0);enc.endEncoding()
+                let blit=try nonnil(command.makeBlitCommandEncoder(),"readback")
+                for (texture,buffer) in [(color,readColor),(depth,readDepth)] {
+                    blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+                }
+                blit.endEncoding();command.commit();command.waitUntilCompleted();try need(command.status == .completed,"view GPU completion")
+                let bytes=packed(readColor),z=packed(readDepth)
+                let valid=try z.withUnsafeBytes{raw->Int in
+                    var occupied=0
+                    for i in stride(from:0,to:raw.count,by:4){let d=Float(bitPattern:raw.loadUnaligned(fromByteOffset:i,as:UInt32.self));try need(d.isFinite&&(0...1).contains(d),"valid rendered depth");if d<1{occupied+=1}}
+                    return occupied
+                }
+                try need(valid>w*h/20,"actual district occupies view")
+                try png(bytes,name+(enabled ? "-lit":"-no-shadow"))
+                if let before=previous,let previousDepth{
+                    try need(previousDepth==z,"shadow does not modify camera depth/geometry")
+                    let different=bytes.withUnsafeBytes{left in before.withUnsafeBytes{right in
+                        var count=0;for i in stride(from:0,to:left.count,by:4){if left.loadUnaligned(fromByteOffset:i,as:UInt32.self) != right.loadUnaligned(fromByteOffset:i,as:UInt32.self){count+=1}};return count
+                    }}
+                    // A real shadow comparison on the ground, not a claim
+                    // that the renderer is already an in-game scene.
+                    try need(different>50 || name=="overview","actual visible receiver shadow")
+                    let gpuMs=(command.gpuEndTime-command.gpuStartTime)*1000,shadowMS=(shadowCommand.gpuEndTime-shadowCommand.gpuStartTime)*1000
+                    print("ASHLEY_NEXTGEN_TIDAL_METAL_VIEW name=(name) pixels=(w*h) occupied=(valid) changedShadowPixels=(different) depthExact=true gpuMs=(gpuMs) shadowMs=(shadowMS)")
+                    summaries.append(["name":name,"occupied":valid,"changedShadowPixels":different,"gpuMS":gpuMs,"shadowMS":shadowMS])
+                }else{previous=bytes;previousDepth=z}
+            }
+        }
+        try JSONSerialization.data(withJSONObject:summaries,options:[.prettyPrinted,.sortedKeys]).write(to:root.appendingPathComponent("receipt.json"))
+        print("ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=(device.name) views=3 shadowPairs=3 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false")
+    }
+}
+#endif

@@ -1,0 +1,237 @@
+--- a/native/ios/solo/launch/NativeSoloMenuController.swift
++++ b/native/ios/solo/launch/NativeSoloMenuController.swift
+@@ -46,10 +46,11 @@
+ @MainActor final class NativeSoloMenuController: UIViewController {
+     private enum Page {case home, passes, events, trials, hangar, academy}
+     private let gate:NativeSoloLaunchGate
++    private var folio: RouteFolioSpread?
+     private var interface=NativeSoloAppliedPreferences.factory
+     var settingsReadFailed=false
+     func configureInterface(_ value:NativeSoloAppliedPreferences){
+-        interface=value
++        interface=value;folio?.interfaceScale = Double(value.scale)
+         if isViewLoaded {applyTypography()}
+     }
+     func setSettingsCovered(_ covered:Bool) {
+@@ -62,7 +63,8 @@
+         UIFontMetrics(forTextStyle:style).scaledFont(for:.systemFont(ofSize:size*CGFloat(interface.scale),weight:weight))
+     }
+     private func applyTypography(){
+-        header.font=scaledFont(26,.bold,.title2)
++        header.font=scaledFont(26,.medium,.title2);header.numberOfLines=0
++        if let descriptor=header.font.fontDescriptor.withDesign(.serif) {header.font=UIFont(descriptor:descriptor,size:header.font.pointSize)}
+         subhead.font=scaledFont(15,.regular,.subheadline)
+         status.font=scaledFont(12,.regular,.footnote)
+     }
+@@ -87,19 +89,20 @@
+     override var supportedInterfaceOrientations:UIInterfaceOrientationMask{.landscape}
+     override var prefersStatusBarHidden:Bool{true}
+     override func viewDidLoad(){
+-        super.viewDidLoad();view.backgroundColor=UIColor(red:0.055,green:0.035,blue:0.12,alpha:1)
++        super.viewDidLoad();view.backgroundColor=RouteFolio.asphalt.ui
+         view.accessibilityIdentifier="native.solo.menu"
+-        header.font=UIFont.systemFont(ofSize:26,weight:.heavy);header.textColor = .white;header.adjustsFontForContentSizeCategory=true
+-        subhead.font = .preferredFont(forTextStyle:.subheadline);subhead.textColor=UIColor(red:0.49,green:0.97,blue:1,alpha:1)
++        header.font=UIFont.systemFont(ofSize:26,weight:.heavy);header.textColor = RouteFolio.paper.ui;header.adjustsFontForContentSizeCategory=true
++        subhead.font = .preferredFont(forTextStyle:.subheadline);subhead.textColor=RouteFolio.ember.ui
+         subhead.adjustsFontForContentSizeCategory=true;subhead.numberOfLines=0
+-        status.font = .preferredFont(forTextStyle:.footnote);status.textColor=UIColor(red:0.98,green:0.70,blue:0.87,alpha:1)
++        status.font = .preferredFont(forTextStyle:.footnote);status.textColor=RouteFolio.pencil.ui
+         status.adjustsFontForContentSizeCategory=true;status.numberOfLines=0;status.accessibilityIdentifier="native.solo.status"
+         for s in [top,body]{s.axis = .vertical;s.spacing=6;s.translatesAutoresizingMaskIntoConstraints=false}
+-        scroll.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(top);view.addSubview(scroll);scroll.addSubview(body)
+-        let safe=view.safeAreaLayoutGuide, c=scroll.contentLayoutGuide, f=scroll.frameLayoutGuide
+-        NSLayoutConstraint.activate([top.leadingAnchor.constraint(equalTo:safe.leadingAnchor,constant:12),top.trailingAnchor.constraint(equalTo:safe.trailingAnchor,constant:-12),top.topAnchor.constraint(equalTo:safe.topAnchor,constant:3),
+-            scroll.leadingAnchor.constraint(equalTo:top.leadingAnchor),scroll.trailingAnchor.constraint(equalTo:top.trailingAnchor),scroll.topAnchor.constraint(equalTo:top.bottomAnchor,constant:5),scroll.bottomAnchor.constraint(equalTo:safe.bottomAnchor,constant:-4),
+-            body.leadingAnchor.constraint(equalTo:c.leadingAnchor),body.trailingAnchor.constraint(equalTo:c.trailingAnchor),body.topAnchor.constraint(equalTo:c.topAnchor),body.bottomAnchor.constraint(equalTo:c.bottomAnchor),body.widthAnchor.constraint(equalTo:f.widthAnchor)])
++        let spread = RouteFolioSpread(ledger:top,list:body,scroll:scroll)
++        spread.interfaceScale = Double(interface.scale); folio=spread
++        spread.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(spread)
++        let safe=view.safeAreaLayoutGuide
++        NSLayoutConstraint.activate([spread.leadingAnchor.constraint(equalTo:safe.leadingAnchor),spread.trailingAnchor.constraint(equalTo:safe.trailingAnchor),
++            spread.topAnchor.constraint(equalTo:safe.topAnchor),spread.bottomAnchor.constraint(equalTo:safe.bottomAnchor)])
+         applyTypography();refreshOwner()
+     }
+     override func viewDidAppear(_ animated:Bool){
+@@ -108,7 +111,7 @@
+     override func viewDidLayoutSubviews(){
+         super.viewDidLayoutSubviews()
+         let w=view.safeAreaLayoutGuide.layoutFrame.width
+-        let n=w>=1100 ? 5:w>=850 ? 4:w>=530 ? 3:2
++        let n=RouteFolio.page(width:w,height:view.safeAreaLayoutGuide.layoutFrame.height,scale:Double(interface.scale),accessibility:traitCollection.preferredContentSizeCategory.isAccessibilityCategory).columns
+         if columns != n {columns=n;render()}
+     }
+     /// Call from real parent on opening/returning to menu and any capability,
+@@ -127,7 +130,8 @@
+     private func row(_ views:[UIView])->UIStackView {
+         let s=UIStackView(arrangedSubviews:views);s.axis = .horizontal;s.distribution = .fillEqually;s.spacing=6;return s
+     }
+-    private func grid(_ views:[UIView],count:Int){
++    private func grid(_ views:[UIView],count originalCount:Int){
++        let count = max(1,min(max(columns,1),originalCount))
+         for i in stride(from:0,to:views.count,by:count){
+             var chunk=Array(views[i..<min(i+count,views.count)])
+             while chunk.count<count{chunk.append(UIView())}
+@@ -136,10 +140,9 @@
+     }
+     private func button(_ title:String,_ subtitle:String?=nil,id:String,enabled:Bool=true,chosen:Bool=false,
+                         action:@escaping @MainActor ()->Void)->UIButton {
+-        let token=epoch,b=UIButton(type:.system);var config=UIButton.Configuration.tinted()
++        let token=epoch,b=UIButton(type:.system);var config=UIButton.Configuration.filled()
+         config.title=title;config.subtitle=subtitle;config.titleAlignment = .leading;config.titlePadding=3
+-        config.cornerStyle = .medium;config.baseForegroundColor=enabled ? .white:UIColor(white:0.70,alpha:1)
+-        config.baseBackgroundColor=chosen ? UIColor(red:0.25,green:0.72,blue:0.68,alpha:1):UIColor(red:0.32,green:0.20,blue:0.54,alpha:1)
++        RouteFolio.printEntry(b,config:&config,enabled:enabled,selected:chosen)
+         let scale=CGFloat(interface.scale)
+         let titleFont=scaledFont(15,.semibold,.body),subtitleFont=scaledFont(12,.regular,.caption1)
+         config.titleTextAttributesTransformer=UIConfigurationTextAttributesTransformer { incoming in
+@@ -178,8 +181,13 @@
+     }
+     private func show(_ p:Page){page=p;message="";render();scroll.setContentOffset(.zero,animated:false)}
+     private func source(_ id:String)->NativeSoloMenuRow{NativeSoloLaunchSource.menuRows.first(where:{$0.id==id})!}
++    private func headerChoices(_ items: [UIView]) -> UIStackView {
++        let v = UIStackView(arrangedSubviews:items)
++        v.axis = .vertical; v.spacing = 2
++        return v
++    }
+     private func worldPicker()->UIStackView {
+-        row(NativeSoloWorld.allCases.map { w in button(w.title,id:"native.solo.world."+w.rawValue,chosen:world==w){[weak self] in self?.world=w;self?.render()} })
++        headerChoices(NativeSoloWorld.allCases.map { w in button(w.title,id:"native.solo.world."+w.rawValue,chosen:world==w){[weak self] in self?.world=w;self?.render()} })
+     }
+     private func render(){
+         epoch=UUID();clear(top);clear(body)
+@@ -194,7 +202,7 @@
+         status.text=message.isEmpty ? (shown?.offers.isEmpty != false ? "Catalog only. The current native stage has not admitted a launch." : "Choose an available destination. Preview and practice are limited; full modes appear only after qualification.") : message
+         if settingsReadFailed {status.text=(status.text ?? "")+" Settings file unavailable; factory UI/audio used without overwriting it."}
+         status.isHidden=false
+-        let titleRow=UIStackView(arrangedSubviews:[header]);titleRow.axis = .horizontal;titleRow.spacing=8
++        let titleRow=UIStackView(arrangedSubviews:[header]);titleRow.axis = .vertical;titleRow.spacing=8
+         if page != .home {
+             let back=button("Back",id:"native.solo.back"){[weak self] in
+                 guard let self else{return};switch self.page{case .trials,.hangar,.academy:self.show(.events);default:self.show(.home)}
+@@ -236,9 +244,9 @@
+                   choose(.freeDrift(world),title:source("drift").title,detail:source("drift").subtitle),
+                   pageButton(source("tougeEvents"),.trials),pageButton(source("testFleet"),.hangar),pageButton(source("explore"),.academy)],count:max(2,columns))
+         case .passes,.trials:
+-            top.addArrangedSubview(row(NativeSoloDirection.allCases.map{ d in button(d.title,id:"native.solo.direction.\(d.rawValue)",chosen:direction==d){[weak self] in self?.direction=d;self?.render()} }))
++            top.addArrangedSubview(headerChoices(NativeSoloDirection.allCases.map{ d in button(d.title,id:"native.solo.direction.\(d.rawValue)",chosen:direction==d){[weak self] in self?.direction=d;self?.render()} }))
+             if page == .trials {
+-                top.addArrangedSubview(row(NativeSoloObjective.allCases.map { o in button(o.source.label,id:"native.solo.objective."+o.rawValue,chosen:objective==o){[weak self] in self?.objective=o;self?.render()} }))
++                top.addArrangedSubview(headerChoices(NativeSoloObjective.allCases.map { o in button(o.source.label,id:"native.solo.objective."+o.rawValue,chosen:objective==o){[weak self] in self?.objective=o;self?.render()} }))
+             }
+             let cards:[UIView]=NativeSoloLaunchSource.routes.map { route in
+                 // All controlled rows are the exact generated source identities.
+--- a/native/ios/appearance/ui/NativeGarageBodyBoardController.swift
++++ b/native/ios/appearance/ui/NativeGarageBodyBoardController.swift
+@@ -8,6 +8,7 @@
+     enum Failure: Error { case unsupportedVehicle, alreadyOpen, incompleteShelfOwner }
+     enum Finish { case applied, cancelled }
+     private enum Command {
++        case step(NativeBodySlot, RouteFolio.Step)
+         case part(NativeBodySlot, Int), preset(GarageBodyBoardPreset), stock, apply, cancel
+         case looksToggle, lookSave, lookRow(Int), lookEnd, lookDelete, lookKeep, lookConfirmDelete
+     }
+@@ -51,6 +52,7 @@
+     private let didFinish: (Finish) -> Void
+     private let didRefuse: (Error) -> Void
+     private let status = UILabel()
++    private var partIndicators: [NativeBodySlot:UIButton] = [:]
+     private var commands: [ObjectIdentifier: Command] = [:]
+     private var controls: [UIButton] = []
+     private var contacts: [ObjectIdentifier: NativeGarageEditSession.View] = [:]
+@@ -109,11 +111,11 @@
+         // contact instead of retaining duplicate chip hierarchies.
+         controls.removeAll(keepingCapacity: true); commands.removeAll(keepingCapacity: true)
+         contacts.removeAll(keepingCapacity: true); pendingDisplay = nil
+-        endLookNameInput()
++        endLookNameInput(); partIndicators.removeAll(keepingCapacity:true)
+         lookRowButtons.removeAll(keepingCapacity: true)
+         let panel = UIView()
+-        panel.backgroundColor = UIColor(red: 0.06, green: 0.065, blue: 0.10, alpha: 1)
+-        panel.layer.cornerRadius = 12
++        panel.backgroundColor = RouteFolio.asphalt.ui
++        panel.layer.cornerRadius = 0
+         panel.clipsToBounds = true
+         panel.accessibilityIdentifier = "garage.body.board"
+         view = panel
+@@ -144,7 +146,27 @@
+                        id: "garage.body.31.\(spec.slot.rawValue).\(choice.id)",
+                        voice: spec.title + ", " + choice.title)
+             }
+-            content.addArrangedSubview(row(label: spec.title, choices: options))
++            let previous = button("Prev", .step(spec.slot,.previous), id:"garage.body.31.\(spec.slot.rawValue).previous",voice:"Previous "+spec.title)
++            let next = button("Next", .step(spec.slot,.next), id:"garage.body.31.\(spec.slot.rawValue).next",voice:"Next "+spec.title)
++            let optionsRow = row(label: spec.title, choices: options);optionsRow.isHidden=true
++            let name = UIButton(type:.system)
++            name.titleLabel?.font = .preferredFont(forTextStyle:.subheadline)
++            name.titleLabel?.numberOfLines=0;name.titleLabel?.adjustsFontForContentSizeCategory=true
++            name.titleLabel?.textAlignment = .center;name.setTitleColor(RouteFolio.paper.ui,for:.normal)
++            name.accessibilityIdentifier="garage.body.31.\(spec.slot.rawValue).current"
++            name.accessibilityHint="Show or hide individual "+spec.title+" choices."
++            name.accessibilityValue="Collapsed"
++            name.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
++            name.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
++            name.widthAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
++            name.addAction(UIAction { [weak optionsRow,weak name] _ in
++                guard let optionsRow else { return };optionsRow.isHidden.toggle()
++                name?.accessibilityValue=optionsRow.isHidden ? "Collapsed" : "Expanded"
++            },for:.primaryActionTriggered)
++            partIndicators[spec.slot]=name
++            content.addArrangedSubview(stack(.horizontal,gap:6,items:[previous,name,next]))
++            // Expand at the row to retain every original named choice and accessibility identifier.
++            content.addArrangedSubview(optionsRow)
+         }
+         if shelf != nil { installLooks(in: content) }
+         let footer = stack(.horizontal, gap: 8, items: [
+@@ -202,16 +224,16 @@
+     }
+     private func button(_ title: String, _ cmd: Command, id: String, voice: String) -> UIButton {
+         let b = UIButton(type: .system)
+-        var style = UIButton.Configuration.tinted()
+-        style.title = title; style.cornerStyle = .medium
++        var style = UIButton.Configuration.filled()
++        style.title = title; style.cornerStyle = .fixed;style.background.cornerRadius = 0
+         style.contentInsets = .init(top: 5, leading: 8, bottom: 5, trailing: 8)
+-        style.baseForegroundColor = .white
+-        style.baseBackgroundColor = UIColor(red: 0.38, green: 0.40, blue: 0.57, alpha: 1)
++        style.baseForegroundColor = RouteFolio.paper.ui
++        style.baseBackgroundColor = RouteFolio.asphalt.ui
+         b.configuration = style
+         b.configurationUpdateHandler = { button in
+             var cfg = button.configuration
+-            cfg?.baseBackgroundColor = button.isSelected ? .systemTeal : UIColor(red: 0.38, green: 0.40, blue: 0.57, alpha: 1)
+-            cfg?.baseForegroundColor = button.isEnabled ? .white : .lightGray
++            cfg?.baseBackgroundColor = button.isSelected ? RouteFolio.ember.ui : RouteFolio.asphalt.ui
++            cfg?.baseForegroundColor = button.isSelected ? RouteFolio.asphalt.ui : button.isEnabled ? RouteFolio.paper.ui : RouteFolio.pencil.ui
+             button.configuration = cfg
+         }
+         b.accessibilityIdentifier = id; b.accessibilityLabel = voice
+@@ -241,7 +263,16 @@
+         do {
+             guard token == ticket else { throw NativeGarageEditError.staleView }
+             switch cmd {
+-            case let .part(slot, id):
++            case .step, .part:
++                let slot: NativeBodySlot, id: Int
++                switch cmd {
++                case let .part(s,p): slot=s; id=p
++                case let .step(s,d):
++                    guard let row=ZxcBodyBoardCatalog.rows.first(where: { $0.slot==s }),
++                          let valid=RouteFolio.neighbor(in:row.choices.map(\.id),current:token.draft.part(at:s),toward:d) else { return }
++                    slot=s;id=valid
++                default: return
++                }
+                 let next = try session.preview(slot: slot, part: id, using: token)
+                 ticket = next
+                 clearShelfAfterManualEdit()
+@@ -327,6 +358,10 @@
+             if selected { b.accessibilityTraits.insert(.selected) }
+             else { b.accessibilityTraits.remove(.selected) }
+         }
++        for row in ZxcBodyBoardCatalog.rows {
++            let item = row.choices.first(where:{ $0.id == v.draft.part(at:row.slot) })
++            partIndicators[row.slot]?.setTitle(row.title+" / "+(item?.title ?? "Unavailable"), for:.normal)
++        }
+         let previewing = v.dirty || v.isLookPreview
+         let waiting = previewing && !session.canApply(using: v)
+         pendingDisplay = waiting ? v : nil

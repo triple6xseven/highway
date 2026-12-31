@@ -1,0 +1,18 @@
+# Route Folio / native interface candidate
+
+A landscape route book, not a reskinned drift dashboard: the leading leaf is the trip context (serif destination, narrow route facts in quiet paper tones); the trailing leaf is an index of actual destinations. Small widths and Accessibility text sizes use one scroll, not a fixed header that can push the launch target off screen. A restrained amber registration mark, dark asphalt and warm paper replace identical rounded neon tiles. Ink contrast for primary, secondary and selected text is checked against the substrate.
+
+The workshop uses fixed previous/next targets and an expandable named choice per body slot, in original catalogue order. Direct choice, stock, presets, shelf, visible-preview requirement, Apply, Cancel and once-per-category inspection still use the original owners. No new camera, gameplay physics, save schema, per-frame job, entitlement or stage owner.
+
+## Integration, not a fourth app
+
+1. Include only `RouteFolio.swift` and `RouteFolioSpread.swift` in the unified Native Lab target. Keep `tests/main.swift` OUT of the target. No new UI framework dependencies other than Foundation/UIKit.
+2. `STAGE-OWNERS.patch` is an optional **integration diff**, generated against the two Swift *Build 51 candidate* owners: `native/ios/solo/launch/NativeSoloMenuController.swift` and `native/ios/appearance/ui/NativeGarageBodyBoardController.swift`. The stage integrator should run `git apply --check` against their actual source revision; do not overwrite newer owners or apply blindly. Scope includes menu and body UI only, not garage coordinator/tuning physics, original speedometer or drive HUD. The module alone does not change installed gameplay.
+3. For an optional **first-launch** HUD default, call `RouteFolio.instruments(safe:steering:occupied:)` on a layout change, AFTER collecting exact measured controls in one point coordinate space. `steering` is the bounding box of the steering pair; pass all other active controls (in particular pedals, gas lock and the actual PS/gamepad gauge) as occupied. Pass no active custom positions through this default. On refusal retain the verified HUD; do not hide controls. No gameplay HUD installation is part of the diff. It returns an upper ping, reset above steering and lower-right radio only if *all three* fit.
+4. For rollback, revert only these two reviewed owner hunks and remove the two Folio sources from packaging. Saves/physics remain unchanged. No release, IPA or ownership changes implied.
+
+## Qualification
+
+`tests/check.sh /path/to/highway` builds an optimized Swift host executable against the real body catalogue, body kit codes and garage-inspection implementation. Swift 6.2.3 Linux: **1,411 checks**, including 28 actual catalogue steps and reverse navigation, preserved sibling slots and no repeated yaw hints. Layout cases: 568×320 through 1024×768; left/right safe area; 80/90/100/110%; accessibility fallback; 44-point minimum, disjoint reserved controls, opaque speedometer collision, deterministic order, failure on impossibly crowded HUD. Patch applied to a temporary copy of both Build 51 owners, and all four Swift files passed frontend parsing. No release pipeline was changed.
+
+**Still required:** iOS 16+ UIKit typecheck; on landscape simulator and XS Max verify actual first frame after launch, accessible scroll in large text, labels at 110%, per-slot fast swapping plus Apply/Cancel at a verified preview, and change orientation/notch side with a saved HUD. Acceptance includes real screenshots and device traces. This is not a FPS, Apple GPU or physical-device performance result.

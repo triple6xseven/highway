@@ -1,0 +1,70 @@
+#ifndef HIGHWAY_NEXTGEN_AFTERGLOW_LIGHTING
+#define HIGHWAY_NEXTGEN_AFTERGLOW_LIGHTING
+#include <metal_stdlib>
+namespace afterglow {
+using namespace metal;
+struct Frame {float4 toSunExposure, sun, skyIrradiance, streetBounce;};
+struct Page {float4 u, v, depth;};
+inline float3 unit(float3 v, float3 fallback=float3(0,1,0)) {
+    float q=dot(v,v); return isfinite(q)&&q>1e-10f ? v*rsqrt(q) : fallback;
+}
+inline float3 displayLinear(float3 radiance, float exposure) {
+    float3 c=max(radiance,0.f)*max(0.f,exposure);
+    float y=dot(c,float3(.2126,.7152,.0722));
+    float3 mapped=c/(1.f+y); float peak=max(mapped.x,max(mapped.y,mapped.z));
+    if(peak<=1.f) return mapped;
+    float l=y/(1.f+y); return mix(float3(l),mapped,(1.f-l)/max(1e-6f,peak-l));
+}
+inline float3 shade(constant Frame& f,float3 albedo,float3 normal,float3 toEye,
+                    float roughness,float metalness,float ao,float sunVisible,float3 emissive=float3(0)) {
+    float3 n=unit(normal),v=unit(toEye,n),l=f.toSunExposure.xyz,h=unit(l+v,n);
+    float nv=max(.001f,saturate(dot(n,v))),nl=saturate(dot(n,l)),nh=saturate(dot(n,h)),vh=saturate(dot(v,h));
+    float3 base=saturate(albedo); float m=saturate(metalness),r=max(.18f,saturate(roughness)),a=r*r,a2=a*a;
+    float denom=nh*nh*(a2-1.f)+1.f,d=a2/(M_PI_F*denom*denom);
+    float vis=.5f/max(.0001f,nl*sqrt(nv*nv*(1.f-a2)+a2)+nv*sqrt(nl*nl*(1.f-a2)+a2));
+    float3 f0=mix(float3(.04f),base,m);float one=1.f-vh,k=one*one;
+    float3 fr=f0+(1.f-f0)*(k*k*one);
+    float3 direct=((1.f-fr)*base*((1.f-m)/M_PI_F)+fr*(d*vis))*f.sun.xyz*(nl*saturate(sunVisible));
+    float3 ambient=mix(f.streetBounce.xyz,f.skyIrradiance.xyz,saturate(.5f*n.y+.5f));
+    float3 reflected=unit(2.f*dot(n,v)*n-v,n);
+    float3 env=mix(f.streetBounce.xyz,f.skyIrradiance.xyz,saturate(.5f*reflected.y+.5f));
+    float3 indirect=(base*((1.f-m)*.96f/M_PI_F)*ambient+f0*env*(.30f-.18f*r))*saturate(ao);
+    return displayLinear(direct+indirect+emissive,f.toSunExposure.w);
+}
+inline float contactVisibility(float2 tangent,float2 radii,float gap) {
+    if(any(radii<=0.f)||gap<-.02f) return 1.f;
+    float2 uv=tangent/radii;
+    return 1.f-.52f*(1.f-smoothstep(0.f,1.f,dot(uv,uv)))*(1.f-smoothstep(0.f,.70f,max(0.f,gap)));
+}
+// Matrices produced by Swift. For a Metal shadow-caster vertex, use this directly
+// for [[position]]: UV flips exactly once; near the sun is smaller clip Z.
+inline float3 coords(constant Page& p,float3 world) {
+    float4 w=float4(world,1); return float3(dot(p.u,w),dot(p.v,w),dot(p.depth,w));
+}
+inline float4 casterClip(constant Page& p,float3 world) {
+    float3 c=coords(p,world);return float4(c.x*2.f-1.f,1.f-c.y*2.f,c.z,1.f);
+}
+// Explicit nearest comparison: exactly four comparisons, no hidden 4x4 PCF
+// cost. Bilinear weights interpolate on the texel lattice (no screen-space noise).
+inline float pageVisibility(depth2d_array<float> atlas,constant Page& p,uint slice,float3 world,float nDotL) {
+    constexpr sampler cmp(coord::normalized,address::clamp_to_edge,filter::nearest,compare_func::less_equal);
+    float3 c=coords(p,world); float2 size=float2(atlas.get_width(),atlas.get_height());
+    float2 tex=c.xy*size-.5f,cell=floor(tex),w=fract(tex);
+    if(any(cell<0.f)||any(cell+1.f>=size)||c.z<=0.f||c.z>=1.f) return 1.f;
+    float z=c.z-(.25f+1.25f*(1.f-saturate(nDotL)))/(2.f*size.x);
+    float2 uv=(cell+.5f)/size,delta=1.f/size;
+    float a=atlas.sample_compare(cmp,uv,slice,z);
+    float b=atlas.sample_compare(cmp,uv+float2(delta.x,0),slice,z);
+    float d=atlas.sample_compare(cmp,uv+float2(0,delta.y),slice,z);
+    float e=atlas.sample_compare(cmp,uv+delta,slice,z);
+    return mix(mix(a,b,w.x),mix(d,e,w.x),w.y);
+}
+inline float shadowVisibility(depth2d_array<float> atlas,constant Page* pages,uint readyMask,float3 world,float d,float nDotL) {
+    if(d>=128.f||nDotL<=0.f||readyMask==0u)return 1.f;
+    float near=1.f,far=1.f;
+    if(d<42.f && (readyMask&1u)!=0u)near=pageVisibility(atlas,pages[0],0,world,nDotL);
+    if(d>34.f && (readyMask&2u)!=0u)far=pageVisibility(atlas,pages[1],1,world,nDotL);
+    return mix(mix(near,far,smoothstep(34.f,42.f,d)),1.f,smoothstep(112.f,128.f,d));
+}
+}
+#endif
