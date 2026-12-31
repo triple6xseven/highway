@@ -15,10 +15,11 @@ edit('GRAPH = "0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed"
 edit('owner, graph, registry, facades, damage, route =','owner, graph, registry, facades, damage, route, result =')
 edit('probe.write_text(probe_source())','probe.write_text(OVERLAP_PROBE())')
 edit('        for i in (1,2):\n            print(f"ASHLEY_APPLE_STAGE_SAMPLE_BEGIN run={i} graphSHA={GRAPH}",flush=True)\n            run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)\n        print("ASHLEY_APPLE_STAGE_REPEAT_PASS runs=2 noIPA=true qualityUnchanged=true physicalDevice=false",flush=True)','''        result.mkdir()
-        for mode in ("A1","A2","B"):
+        for mode in ("A1","A2","B","C"):
             print(f"ASHLEY_CITY_PAIR_BEGIN mode={mode} graphSHA={GRAPH}",flush=True)
             with (result/(mode+".log")).open("w") as log:
-                subprocess.run(list(map(str,[d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route,mode])),stdout=log,check=True)
+                subprocess.run(list(map(str,[d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route,mode,result/mode])),stdout=log,check=True)
             print((result/(mode+".log")).read_text().splitlines()[-1],flush=True)
+        run(sys.executable,DIAGNOSE,result)
         run(sys.executable,COMPARE,result)''')
-exec(compile(s,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','OVERLAP_PROBE':probe.source,'COMPARE':HERE/'overlap-compare.py'})
+exec(compile(s,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','OVERLAP_PROBE':probe.source,'COMPARE':HERE/'overlap-compare.py','DIAGNOSE':HERE/'diagnose.py'})

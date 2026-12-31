@@ -34,6 +34,7 @@ jobs:
           python3 -B "$lane/overlap-probe.py" "$RUNNER_TEMP/OverlapProbe.swift"
           swiftc -parse "$RUNNER_TEMP/OverlapProbe.swift"
           python3 -B "$lane/overlap-compare.py" --self-test
+          python3 -B "$lane/diagnose.py" --self-test
           bash native/ios/solo/product-garage-entry/prepare.sh
           python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
           python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"

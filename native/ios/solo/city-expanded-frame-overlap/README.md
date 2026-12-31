@@ -18,3 +18,23 @@ A Mac measurement is not XS Max FPS, and blit/readback is test overhead.
 No drawable or control grant is fabricated, and no product switch, IPA,
 or new edition is created here. Follow up only with actual GPU evidence;
 a queue with zero witnessed overlap cannot establish overlap performance.
+
+## First Apple outcome and targeted second experiment
+
+Artifact 18353857092 (run 53022434710) was hash-verified. A/A color
+differed at tick 0 only; A1/B differed at 9120, 9121 only. Depth,
+owner and draw counts matched for every one of the 104 frames in all
+three lanes. B witnessed a nonterminal first command in all 52 pairs.
+This is a failed exact-equivalence qualification, not permission to
+activate overlap. Raw pixel evidence was missing from that run.
+
+The second experiment retains the exact acceptance comparator and adds
+authenticated raw color/depth captures at the three divergent ticks and
+five adjacent controls, stable material/camera/traffic/parked/damage/glow/
+facade/draw-order fingerprints on all 104 frames, and C with independent
+second depth storage to separate a shared attachment hazard from other
+sources. All four modes allocate the same two depths. The diagnostic
+report contains pixel bounds, channel deltas and source differences; it
+does not relax even one mismatching pixel, and it lists mismatches outside
+the captured subset. The additional CPU instrumentation means elapsed
+times here are diagnostic, not comparable performance measurements.

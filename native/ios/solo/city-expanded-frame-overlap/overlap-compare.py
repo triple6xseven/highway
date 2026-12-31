@@ -2,7 +2,7 @@
 from pathlib import Path
 import re,sys
 FRAME=re.compile(r'^ASHLEY_CITY_PAIR_FRAME tick=(\d+) owner=(\d+) color=([a-f0-9]{64}) depth=([a-f0-9]{64}) draws=(\d+(?:,\d+){15})$')
-PASS=re.compile(r'^ASHLEY_CITY_PAIR_PASS mode=(A1|A2|B) width=(\d+) height=(\d+) pairs=(\d+) frames=(\d+) maxRetained=(\d+) busyAtSecond=(\d+) totalPairMs=([\d.]+) peakMetalBytes=(\d+) actualOffscreen=true actualPresented=false physicalDevice=false$')
+PASS=re.compile(r'^ASHLEY_CITY_PAIR_PASS mode=(A1|A2|B|C) width=(\d+) height=(\d+) pairs=(\d+) frames=(\d+) maxRetained=(\d+) busyAtSecond=(\d+) totalPairMs=([\d.]+) peakMetalBytes=(\d+) actualOffscreen=true actualPresented=false physicalDevice=false$')
 FIRST=set(range(0,11041,240))|{1908,3960,5873,8937,10252}
 TICKS=sorted(FIRST|{x+1 for x in FIRST})
 def parse(path,label):
@@ -18,7 +18,7 @@ def parse(path,label):
  assert sorted(rows)==TICKS and len(ending)==1
  mode,w,h,pairs,frames,retained,busy,ms,peak=ending[0]
  assert mode==label and (int(w),int(h))==(986,455) and int(pairs)==len(FIRST) and int(frames)==len(TICKS) and int(retained)==2
- assert (0<=int(busy)<=len(FIRST)) if label=='B' else int(busy)==0
+ assert (0<=int(busy)<=len(FIRST)) if label in ('B','C') else int(busy)==0
  assert float(ms)>0 and int(peak)>0
  return rows,ending[0]
 def compare(root,emit=True):
