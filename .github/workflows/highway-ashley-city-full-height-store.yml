@@ -44,6 +44,14 @@ jobs:
           assert {p.name for p in root.iterdir()}==set(expected)
           for name,digest in expected.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
           PY
+      - name: Actual Swift Linux sampler against original witnesses
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-full-height-store
+          swiftc -O "$RUNNER_TEMP/owner/native/ios/city-lab/world/CityTileArchive.swift" "$lane/CityFullHeightStore.swift" "$lane/CityFullGroundSampler.swift" "$lane/StoreChecks.swift" -o "$RUNNER_TEMP/store-check"
+          "$RUNNER_TEMP/store-check" "$RUNNER_TEMP/full-source" | tee "$RUNNER_TEMP/linux-storage.log"
+          grep -Fx 'ASHLEY_CITY_FULL_NATIVE_STORAGE_PASS words=544644 tiles=324 peakCommittedHeightBytes=26896 sameWindowReads=0 samplingReads=0 invalidAndCorruptRefused=true atomicSwap=true gameplayAdmission=false physicalDevice=false' "$RUNNER_TEMP/linux-storage.log"
+          grep -Fx 'ASHLEY_CITY_FULL_GROUND_PASS samples=1392 comparisons=5568 exact=5568 maxResidual=0.0 noQueryDisk=true gameplayAdmission=false physicalDevice=false' "$RUNNER_TEMP/linux-storage.log"
       - uses: actions/upload-artifact@v6
         with:
           name: city-full-source-input

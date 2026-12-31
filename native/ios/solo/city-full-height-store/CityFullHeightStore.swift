@@ -1,5 +1,19 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#endif
+
+// On non-Apple qualification hosts, reuse the existing pinned City archive
+// SHA-256 implementation. The actual iOS build uses CryptoKit.
+enum CityFullHeightDigest {
+    static func hex(_ data:Data)->String {
+        #if canImport(CryptoKit)
+        return SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
+        #else
+        return CityArchiveDigest.hex(data)
+        #endif
+    }
+}
 
 /// Exact source Float32 heights, read a tile at a time. This is a storage
 /// candidate only; it confers no collision, visual or gameplay admission.
@@ -18,11 +32,12 @@ final class CityFullHeightStore {
     private let file:FileHandle,manifest:Directory
     private var cache:[Int:Data]=[:]
     private(set) var verifiedReads=0
+    private(set) var verifiedReadNS:UInt64=0
     var residentIDs:[Int]{cache.keys.sorted()}
     var residentHeightBytes:Int{cache.count*Self.tileBytes}
 
     private static func digest(_ data:Data)->String{
-        SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
+        CityFullHeightDigest.hex(data)
     }
     private static func word(_ data:Data,_ index:Int)->UInt32{
         let p=data.startIndex+index
@@ -64,13 +79,20 @@ final class CityFullHeightStore {
         next.reserveCapacity(ids.count)
         for id in ids.sorted(){
             if let data=cache[id]{next[id]=data;continue}
-            try file.seek(toOffset:UInt64(Self.headerBytes+id*Self.tileBytes))
-            guard let data=try file.read(upToCount:Self.tileBytes),data.count==Self.tileBytes,
-                  Self.digest(data)==manifest.tiles[id].sha256 else{throw Failure.tile}
-            verifiedReads+=1
-            next[id]=data
+            next[id]=try verifiedTile(id)
         }
         cache=next
+    }
+    /// One verified immutable tile for the existing physical cache. Do not
+    /// populate a second resident cache when the Stage owns the snapshots.
+    func verifiedTile(_ id:Int)throws->Data {
+        guard (0..<Self.tileCount).contains(id) else{throw Failure.tile}
+        let start=DispatchTime.now().uptimeNanoseconds
+        try file.seek(toOffset:UInt64(Self.headerBytes+id*Self.tileBytes))
+        guard let data=try file.read(upToCount:Self.tileBytes),data.count==Self.tileBytes,
+              Self.digest(data)==manifest.tiles[id].sha256 else{throw Failure.tile}
+        verifiedReads+=1;verifiedReadNS &+= DispatchTime.now().uptimeNanoseconds-start
+        return data
     }
     func heightWord(tileID:Int,column:Int,row:Int)throws->UInt32{
         guard (0..<Self.side).contains(column),(0..<Self.side).contains(row)else{throw Failure.coordinate}

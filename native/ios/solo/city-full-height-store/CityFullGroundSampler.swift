@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 /// Ground-only source queries. Address coverage is not admission for a
 /// ramp, pool, building, damage, foreground route or visual owner.
@@ -11,7 +10,7 @@ final class CityFullGroundSampler {
         let file=try FileHandle(forReadingFrom:bendsURL)
         defer {try? file.close()}
         guard let data=try file.read(upToCount:2881),data.count==2880,
-              SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()=="2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8"
+              CityFullHeightDigest.hex(data)=="2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8"
         else{throw Failure.bends}
         var decoded:[Float]=[];decoded.reserveCapacity(720)
         for i in 0..<720{

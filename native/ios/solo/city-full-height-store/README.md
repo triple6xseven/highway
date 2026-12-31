@@ -67,3 +67,17 @@ hairpin branch edges and wrapped coordinates. The original source yields
 5,568 comparison values; the native parity tolerance is 1e-10 m/gradient,
 not a new collision or drive qualification. No floor ramp, sidewalk,
 water, static or prop contact decision is silently substituted by ground.
+
+## Independent Swift host gate and transport seam
+
+Swift 6.2.3 Linux (actual compiler, not a JS reimplementation): **544,644**
+height words, **5,568/5,568** original ground values exactly matched,
+no query disk work, original negative/atomic checks retained. Linux reuses
+the pinned existing `CityArchiveDigest` implementation; Apple still uses
+CryptoKit. `verifiedTile` exposes one authenticated 6,724-byte immutable
+payload to the existing Stage cache without installing a second cache;
+invalid IDs are refused before disk access. The independent borrowing test
+checks zero resident payload and the measured read count. Timing is sampled
+only when loading a tile, not when reading each height. The physical cache
+can hold the current immutable snapshots itself. This is a new source
+qualification, not an enabled product/Metal route or device FPS result.

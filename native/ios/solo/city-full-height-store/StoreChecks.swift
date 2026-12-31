@@ -16,6 +16,14 @@ import Foundation
         require(s.residentHeightBytes==0 && s.verifiedReads==0,"cold admission must not read heights")
         // Test-only full bytes; the storage owner never loads the whole file.
         let reference=try Data(contentsOf:file)
+        // A caller which already owns immutable decoded snapshots may
+        // borrow authenticated bytes without installing a duplicate cache.
+        let detached=try CityFullHeightStore(fileURL:file,manifestURL:index)
+        let separate=try detached.verifiedTile(0)
+        require(separate==reference.subdata(in:16..<6740) && detached.residentIDs.isEmpty && detached.verifiedReads==1 && detached.verifiedReadNS>0,"independent transport without second cache")
+        refuses(.tile){_ = try detached.verifiedTile(-1)}
+        refuses(.tile){_ = try detached.verifiedTile(324)}
+        require(detached.verifiedReads==1 && detached.residentHeightBytes==0,"bad transport ID accessed disk/cache")
         var words=0,peakBytes=0
         for start in stride(from:0,to:324,by:4){
             let ids=Array(start..<min(start+4,324))
