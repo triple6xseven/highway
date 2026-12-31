@@ -1,0 +1,89 @@
+@main struct WindowChecks {
+    static func need(_ ok:Bool,_ what:String){if !ok{fatalError(what)}}
+    static func main(){
+        let stage=UUID(),owner=UUID(),epoch=UUID(),r=CityStageRun(token:UUID())
+        func identity(_ tick:Int,owner o:UUID?=nil,epoch e:UUID?=nil,material:UUID?=UUID())->CityStageCommandIdentity{
+            .init(id:UUID(),stageID:stage,ownerID:o ?? owner,frameEpoch:e ?? epoch,tick:tick,viewID:UUID(),presentationRequested:true,materialID:material)
+        }
+        func submit(_ p:inout CityAsterionPresentationProof,_ i:CityStageCommandIdentity,_ run:CityStageRun=r)->Bool{p.submit(i,run:run,view:i.viewID!,tick:i.tick)}
+        func complete(_ p:inout CityAsterionPresentationProof,_ i:CityStageCommandIdentity,_ success:Bool=true)->CityAsterionPresentationProof.Completion{p.complete(.init(identity:i,status:success ? .completed:.failed))}
+        func present(_ p:inout CityAsterionPresentationProof,_ i:CityStageCommandIdentity,_ t:Double)->CityAsterionPresentationProof.Completion{p.presented(.init(identity:i,presentedTime:t))}
+        func launch(_ p:inout CityAsterionPresentationProof,displayFirst:Bool){
+            let first=identity(0),notFirst=identity(1)
+            need(p.begin(r,tick:0,owner:owner),"begin")
+            need(p.poll(r,time:1,uploadReady:true) == .draw,"actual upload ready")
+            need(submit(&p,first) && p.pendingCount==1 && !p.canDrive && !p.canSubmitFrame,"one command first, no input")
+            need(!submit(&p,notFirst),"second frame before first display")
+            if displayFirst {
+                need(present(&p,first,2).permit==nil && !p.canDrive,"display alone not enough")
+                need(complete(&p,first).permit != nil && p.canDrive,"matching terminal permits")
+            }else{
+                need(complete(&p,first).permit==nil && !p.canDrive,"terminal alone not enough")
+                need(!submit(&p,notFirst),"terminal without display blocks another launch")
+                need(present(&p,first,2).permit != nil && p.canDrive,"matching display permits")
+            }
+            need(p.pendingCount==0 && p.canSubmitFrame,"driving readiness")
+            need(present(&p,first,2).permit==nil && !complete(&p,first).matched,"duplicate receipt")
+        }
+        var n=0
+        // All 24 callback orderings (terminal/present each of two frames).
+        func permute(_ v:[Int])->[[Int]] {if v.isEmpty{return [[]]};return v.flatMap{x in permute(v.filter{$0 != x}).map{[x]+$0}}}
+        for displayFirst in [false,true] {for order in permute([0,1,2,3]){
+            var p=CityAsterionPresentationProof(maxPending:2);launch(&p,displayFirst:displayFirst)
+            let a=identity(2),b=identity(3),c=identity(4)
+            need(submit(&p,a) && submit(&p,b) && p.pendingCount==2 && !p.canSubmitFrame,"bounded overlap")
+            need(!submit(&p,c) && !submit(&p,a),"no third or duplicate")
+            var shows=Set<UUID>(),matched=0
+            for operation in order {
+                let result:CityAsterionPresentationProof.Completion
+                switch operation{case 0:result=complete(&p,a);case 1:result=present(&p,a,3);case 2:result=complete(&p,b);default:result=present(&p,b,4)}
+                if operation==0 || operation==2{need(result.matched,"terminal identity matched");matched+=1}
+                if let shown=result.shown{need(shows.insert(shown.identity.id).inserted,"unique real presentation")}
+                need(result.permit==nil && !result.failed,"no renewed grant")
+            }
+            need(matched==2 && p.pendingCount==0 && p.canSubmitFrame && shows.contains(b.id),"drained both, latest real display")
+            need(submit(&p,c) && complete(&p,c).matched,"reuse after drain")
+            n+=1
+        }}
+        for cutOrder in [0,1] {
+            var p=CityAsterionPresentationProof(maxPending:2);launch(&p,displayFirst:true)
+            let a=identity(2),b=identity(3);need(submit(&p,a) && submit(&p,b),"two before cut")
+            p.stop();let next=CityStageRun(token:UUID())
+            need(!p.canDrive && !p.canSubmitFrame && !p.begin(next,tick:3,owner:owner),"no restart while old work pending")
+            let ordered=cutOrder==0 ? [a,b]:[b,a]
+            for i in ordered{need(present(&p,i,5).shown==nil,"late shown refused");let x=complete(&p,i,false);need(x.matched && !x.failed && x.permit==nil,"old terminal drains without renewing")}
+            need(p.pendingCount==0 && p.begin(next,tick:3,owner:owner),"only after both old commands drain")
+            n+=1
+        }
+        var p=CityAsterionPresentationProof(maxPending:2);launch(&p,displayFirst:false)
+        need(!submit(&p,identity(2,owner:UUID())) && !submit(&p,identity(2,epoch:UUID())) && !submit(&p,identity(2,material:nil)),"foreign owner/epoch/invalid material")
+        let a=identity(2),b=identity(3);need(submit(&p,a) && submit(&p,b),"failure setup")
+        need(complete(&p,b,false).failed && p.pendingCount==1,"current failed GPU detected")
+        p.stop();need(complete(&p,a).matched && p.pending==nil,"old other flight drained")
+        for _ in 0..<2 {
+            var legacy=CityAsterionPresentationProof();launch(&legacy,displayFirst:true)
+            let a=identity(2),b=identity(3);need(submit(&legacy,a) && !submit(&legacy,b),"legacy stays single")
+            need(complete(&legacy,a).matched && submit(&legacy,b),"single reuse")
+            n+=1
+        }
+        var budget=CityFrameBudgetWitness()
+        for d in [CityFrameBudgetWitness.Disposition.waitingFirst,.attemptedFirst,.gpuBusy,.gpuBusy,.rateLimited,.attemptedDriving,.interrupted]{budget.record(d)}
+        budget.drawableUnavailable();budget.failed()
+        need(budget.valid && budget.callbacks==7 && budget.gpuBusy==2 && budget.rateLimited==1 && budget.attemptedDriving==1,"one classification per callback")
+        let tail=CityFrameTail.sample((1...60).map(Double.init))
+        need(tail.count==60 && tail.p95Ms==57 && tail.p99Ms==60 && tail.maxMs==60,"nearest rank")
+        need(CityFrameTail.sample([.nan,-1,.infinity]).p95Ms==nil,"invalid empty")
+        need(CityFrameTail.sample([0.0167,0.0333],scale:1000).p99Ms==33.3,"seconds to milliseconds")
+        let decoded=try! JSONSerialization.jsonObject(with:JSONEncoder().encode(budget)) as! [String:Any]
+        need(decoded["gpuBusy"] as? Int==2 && decoded["callbacks"] as? Int==7,"export actual counts")
+        for _ in 0...CityFrameBudgetWitness.cap{budget.record(.gpuBusy)}
+        need(budget.valid && budget.callbacks==CityFrameBudgetWitness.cap && budget.saturated,"bounded counters")
+        var waits=CityDrawableWaitSamples()
+        for i in 1...100{waits.record(seconds:Double(i)/1000)}
+        waits.record(seconds:.nan);waits.record(seconds:-1)
+        need(waits.export().count==60 && waits.export().p95Ms==97 && waits.export().maxMs==100,"last 60 drawable times")
+        waits.reset();need(waits.export().count==0 && waits.export().maxMs==nil,"reset without stale samples")
+        print("ASHLEY_CITY_FRAME_BUDGET_PASS classified=7 nearestRank=true bounded=true invalidRejected=true")
+        print("ASHLEY_CITY_EXPANDED_WINDOW_PASS schedules=\(n) twoFlightBound=true firstGateSingle=true staleAndFailureRefused=true drainBoth=true legacySingle=true syntheticReceiptsOnly=true")
+    }
+}
