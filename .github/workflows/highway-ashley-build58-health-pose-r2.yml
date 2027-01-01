@@ -1,0 +1,67 @@
+name: Ashley Native Lab health pose R2 iPhoneOS SDK
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-58-health-pose-r2/**'
+      - '.github/workflows/highway-ashley-build58-health-pose-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-build58-health-pose-r2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-link:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Optimized actual iPhoneOS16 SDK ARM64 link of exact seven-owner private candidate
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          mkdir "$RUNNER_TEMP/linked58"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/verify-link.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/linked58/HighwayNative"
+          python3 -B - "$RUNNER_TEMP/linked58" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" <<'PYCODE'
+          import hashlib,json,pathlib,subprocess,sys
+          d,g,n,a,w=map(pathlib.Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          files={p.name:sha(p.read_bytes()) for p in g.iterdir()}
+          graph=sha((json.dumps(files,sort_keys=True,separators=(',',':'))+'\n').encode())
+          assert len(files)==344 and graph=="342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617"
+          north=sha(n.read_bytes());archive=sha(a.read_bytes())
+          assert north=="df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22" and archive=="3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69"
+          wave=sha(w.read_bytes());assert wave=="1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+          receipt={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"graph":graph,"sources":len(files),"northArchive":north,"archive":archive,"executable_sha256":sha((d/"HighwayNative").read_bytes()),"sdk":"arm64-apple-ios16.0","productScope":48,"waveArchive":wave,"healthPoseOwners":7,"lightQualification":True,"noIPA":True}
+          (d/"LINK-RECEIPT.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: build58-r2-health-pose-ios16-linked-executable-only
+          path: ${{ runner.temp }}/linked58
+          if-no-files-found: error
