@@ -1,6 +1,6 @@
 """Actual expanded City same-packet ABBA/BAAB; no IPA, no activation.
 Usage:
- python3 -B verify-depth.py [--check-plan] REPO OWNER GRAPH REGISTRY FACADES DAMAGE38 ROUTE
+ python3 -B verify-depth.py [--check-plan] REPO OWNER GRAPH REGISTRY FACADES DAMAGE38 ROUTE HEIGHT_ROOT
 Do not pass a modified or unauthenticated graph. Input never mutated.
 """
 from pathlib import Path
@@ -11,8 +11,8 @@ def load(name,p):
 def main():
  plan_only=sys.argv[1:2]==['--check-plan']
  args=sys.argv[2:] if plan_only else sys.argv[1:]
- assert len(args)==7
- repo,owner,graph,registry,facades,damage,route=map(lambda p:Path(p).resolve(),args)
+ assert len(args)==8
+ repo,owner,graph,registry,facades,damage,route,height=map(lambda p:Path(p).resolve(),args)
  P=repo/'native/ios/solo/city-stage-latency/apple-profile.py'
  raw=P.read_bytes();assert hashlib.sha256(raw).hexdigest()=='2caabeb6424bcd6f5aad5aded22e4f7b25cd326ac27c1c1be6f3c90f1b83bc29'
  script=raw.decode()
@@ -33,19 +33,18 @@ def main():
             print(f"ASHLEY_APPLE_STAGE_SAMPLE_BEGIN run={i} graphSHA={GRAPH}",flush=True)
             run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)
         print("ASHLEY_APPLE_STAGE_REPEAT_PASS runs=2 noIPA=true qualityUnchanged=true physicalDevice=false",flush=True)''','''        run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)''')
- # Use actual SDK typecheck for the PRODUCT variant, separate from the
- # test-only offscreen extension and main executable.
- edit('        rows,old_shader,shader_paths=build.assembly.asset_and_shaders(owner,d)',
- '''        if not check_plan:
-            sdk=subprocess.check_output(["xcrun","--sdk","iphoneos","--show-sdk-path"],text=True).strip()
-            iphone_flags=flags + (["HIGHWAY_TIDAL_LIVE_CANDIDATE"] if len(files)==341 else [])
-            run("xcrun","--sdk","iphoneos","swiftc","-target","arm64-apple-ios16.0","-sdk",sdk,"-swift-version","5","-parse-as-library","-typecheck","-module-cache-path",d/"ios-cache",*[x for f in iphone_flags for x in ("-D",f)],*sorted(graph.glob("*.swift")))
-            print("ASHLEY_CITY_DEPTH_IOS16_SDK_PASS physicalDevice=false noIPA=true",flush=True)
-        rows,old_shader,shader_paths=build.assembly.asset_and_shaders(owner,d)''')
+ # The identical product graph already passed actual iPhoneOS SDK twice.
+ # Use this run for the failing Mac-specific comparison, not another SDK compile.
+ height_data={n:(height/n).read_bytes() for n in ('height.bin','height.json')}
+ assert hashlib.sha256(height_data['height.bin']).hexdigest()=='0b86e390819762845c5cfd38571ff7f766a767436902c86aeb9055bf2874419a'
+ assert hashlib.sha256(height_data['height.json']).hexdigest()=='2ac62fddc0a7c0b1209890f62996390b18e726e431fcde569d14cec66726bf42'
+ edit('        physical.mkdir()','''        physical.mkdir()
+        hp=d/"CityFullHeightStoreV1";hp.mkdir()
+        for n,b in HEIGHT_DATA.items():(hp/n).write_bytes(b)''')
  with tempfile.TemporaryDirectory(prefix='hwy-depth-graph-') as name:
   g=Path(name)
   for n,b in out.items():(g/n).write_bytes(b)
   sys.argv=[str(P),*(['--check-plan'] if plan_only else []),*map(str,[owner,g,registry,facades,damage,route])]
   print(f"ASHLEY_DEPTH_STORE_GRAPH_CANDIDATE baseline={overlay.digest(files)} candidate={overlay.digest(out)} sources={len(out)} shippingFilesChanged=2 noIPA=true",flush=True)
-  exec(compile(script,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','DEPTH_PROBE':lambda:probe.source(repo)})
+  exec(compile(script,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','DEPTH_PROBE':lambda:probe.source(repo),'HEIGHT_DATA':height_data})
 if __name__=='__main__':main()

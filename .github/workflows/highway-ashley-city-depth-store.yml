@@ -27,6 +27,12 @@ jobs:
           run-id: 52888624109
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
       - name: Reconstruct sealed Build51 City graph and compare same packet depth store policy
         run: |
           set -euo pipefail
@@ -41,4 +47,14 @@ jobs:
             xcodebuild -downloadComponent MetalToolchain
             xcrun --sdk iphoneos metal --version
           fi
-          python3 -B "$b/solo/city-depth-store/verify-depth.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          python3 -B - "$donor" "$RUNNER_TEMP/height" <<'PYCODE'
+          import hashlib,zipfile,sys,pathlib
+          p,d=map(pathlib.Path,sys.argv[1:])
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730"
+          d.mkdir()
+          with zipfile.ZipFile(p) as z:
+              for n in ("height.bin","height.json"):
+                  (d/n).write_bytes(z.read("Payload/HighwayNative.app/CityFullHeightStoreV1/"+n))
+          PYCODE
+          python3 -B "$b/solo/city-depth-store/verify-depth.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" "$RUNNER_TEMP/height"

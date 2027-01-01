@@ -1,0 +1,43 @@
+name: Ashley City original pool flight and landing qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-pool-flight/**'
+      - '.github/workflows/highway-ashley-city-pool-flight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-pool-flight-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
+      - name: Real City physical owner pool exit and landing, original JS tape
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          test "$(sha256sum "$donor" | cut -d' ' -f1)" = af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730
+          bash "$b/solo/city-pool-flight/check.sh" "$RUNNER_TEMP/build51" "$donor" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/projected"

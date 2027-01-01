@@ -109,3 +109,12 @@ per-flight color/depth captures, compare all render-source fingerprints and
 test both completion order permutations, focus/resize/retire while two
 commands are pending, duplicate/foreign terminal IDs and no first-display
 receipt from terminal-only completion.
+
+Retry evidence: job 164303161682, run 53060226076, passed the unchanged
+actual iOS16 SDK typecheck, but the Mac harness's nested render function
+was not MainActor isolated. Correct only the harness annotation and supply
+the two exact Build51 height-store files (actual product seek mode), which
+the old probe did not explicitly supply. Local generated Swift parse and
+exact 212-source Mac plan passed. Skip another identical iOS SDK compile:
+this run now tests the previously unqualified real Mac comparison. Retain
+the strict exact output gate; any A/A mismatch remains a refusal.

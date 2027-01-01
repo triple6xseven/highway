@@ -1,0 +1,53 @@
+import Foundation
+@main struct FlightProbe {
+    @MainActor static func main()throws{
+        let root=URL(fileURLWithPath:CommandLine.arguments[1]),r=root.appendingPathComponent("CityHeliosPhysicalAssetsX44"),out=URL(fileURLWithPath:CommandLine.arguments[2])
+        let archive=try CityTileArchive(data:Data(contentsOf:r.appendingPathComponent("terrain-asterion-38.json")),scope:.qualifiedAsterionDamageX45,heightRoot:root.appendingPathComponent("CityFullHeightStoreV1"))
+        let reg=try CityTrafficRegistry(data:Data(contentsOf:r.appendingPathComponent("traffic-registry.json"))), terrain=try CityTrafficOnlyTerrain(data:Data(contentsOf:r.appendingPathComponent("traffic-only-elevation.bin")))
+        let enabled=ProcessInfo.processInfo.environment["POOL_FLIGHT_OFF"] != "1"
+        for (name,heading,slow,maxTicks) in [("NW",-Double.pi/4,false,620),("NE-slow",Double.pi/4,true,1250),("NE-impact",Double.pi/4,false,600),("N",0.0,false,1000)]{
+            let s=try CityVehicleSession(archive:archive,start:.orbital,tiles:CityTileGrid.scopeIDs,capacity:4,referenceTrig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(reg),greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:terrain,damageOrbitalWitness:true,poolFlightEnabled:enabled)
+            try s.resume(lease:s.lease)
+            let adm=try CityHeliosSessionAdmission(session:s,archive:archive,run:1)
+            var tape=[[String:Any]](),first=0,lastAir=0,land=0,terminal="none",maxLift=0.0,minimumVelocity=0.0,negativeCount=0
+            for i in 0..<maxTicks{
+                let b=s.snapshot,p=b.pose.body,angle=atan2(sin(heading-p.azimuth),cos(heading-p.azimuth)),speed=hypot(p.mx,p.mz)
+                let steer=max(-0.9,min(0.9,angle*1.35-b.pose.yawRate*0.1)),target=slow ? 9.0 : abs(angle)>0.25 ? 8.0:35
+                let gas=name=="N" ? 1:max(0,min(slow ? 0.65:1,(target-speed)*0.27)),brake=name=="N" ? 0:max(0,min(0.85,(speed-target)*0.35))
+                if p.airborne && negativeCount==0 {
+                    guard try s.recoveryPoint(lease:s.lease)==nil,s.snapshot==b else{throw CityPoolFlightError.geometry}
+                    negativeCount+=1
+                    do{_=try s.step(.init(steer:.nan,throttle:0,brake:0,handbrake:0,nitro:false),lease:s.lease);throw CityPoolFlightError.geometry}catch CityMotionError.invalidCommand{}
+                    guard s.snapshot==b else{throw CityPoolFlightError.geometry};negativeCount+=1
+                    try s.pause(lease:s.lease)
+                    do{_=try s.step(.init(steer:0,throttle:1,brake:0,handbrake:0,nitro:false),lease:s.lease);throw CityPoolFlightError.geometry}catch CitySessionError.paused{}
+                    guard s.snapshot==b else{throw CityPoolFlightError.geometry};negativeCount+=1
+                    try s.resume(lease:s.lease)
+                }
+                let cmd=PassAssistCommand(steer:steer,throttle:gas,brake:brake,handbrake:0,nitro:false)
+                do{
+                    _=try adm.admit(request:1,liveRun:1,lease:s.lease)
+                    let q=try s.step(cmd,lease:s.lease),z=q.pose.body,u=q.tyres.suspension,d=q.poolFlight
+                    if z.airborne{if first==0{first=q.ticks};lastAir=q.ticks;maxLift=max(maxLift,z.altitude-q.ground.y);minimumVelocity=min(minimumVelocity,d.velocity)}
+                    if p.airborne && !z.airborne{land=q.ticks}
+                    let floor:String
+                    switch q.ground.kind{case .terrain:floor="terrain";case .pool(let id):floor="pool:"+String(id);case .solid(let id):floor="solid:"+String(id);case .mouthRail(let id):floor="rail:"+String(id)}
+                    let state:[String:Any]=["x":z.x,"z":z.z,"altitude":z.altitude,"mx":z.mx,"mz":z.mz,"yaw":q.pose.yawRate,"a":z.azimuth,"distance":q.pose.s,"airborne":z.airborne,"airV":d.velocity,"grade":q.pose.grade,"bank":q.pose.bank,"airPitch":q.pose.airPitch,"bankRate":q.pose.bankRate,"tumbleRoll":q.pose.tumbleRoll,"endRate":q.pose.endRate,"tumblePitch":q.pose.tumblePitch,"roll":u.roll,"pitch":u.pitch,"rollRate":u.rollRate,"pitchRate":u.pitchRate,"heaveRate":u.heaveRate,"deflection":u.deflection,"frontLoad":u.frontLoad,"rearLoad":u.rearLoad,"flightAngle":u.flightAngle,"flightRate":u.flightRate,"preLanding":u.preLanding,"landing":u.landing,"airTime":u.airTime,"wheelImpulse":u.wheelImpulse,"touchSpeed":u.touchSpeed,"ground":floor,"hits":q.wallHistory.gameHits,"streetHits":q.streetHistory.total,"trafficHits":q.trafficHistory?.destroyed ?? -1,"reverse":q.pose.reverse,"landAt":q.pose.landAt,
+                        "frontWheel":q.pose.frontWheel,"rearWheel":q.pose.rearWheel,"longitudinal":q.pose.longitudinal,"lateral":q.pose.lateral,
+                        "patchReady":q.patch.patchMemory.ready,"patchQuiet":q.patch.patchMemory.quiet,
+                        "patch0":q.patch.patchMemory.words[0],"patch1":q.patch.patchMemory.words[1],"patch2":q.patch.patchMemory.words[2],"patch3":q.patch.patchMemory.words[3],
+                        "streetClock":q.streetHistory.time ?? -1,"trafficClock":q.trafficHistory?.clock ?? -1]
+                    tape.append(["command":["steer":steer,"throttle":gas,"brake":brake,"handbrake":0.0,"nitro":false],"state":state])
+                }catch{
+                    guard s.snapshot==b else{throw CityPoolFlightError.geometry}
+                    terminal=String(describing:error)
+                    print("STOP \(name) tick=\(i) kind=\(type(of:error)) cause=\(terminal) prior=\(b.ground.kind) y=\(p.altitude) air=\(p.airborne) x=\(p.x) z=\(p.z) roll=\(b.pose.tumbleRoll) bank=\(b.pose.bankRate)")
+                    break
+                }
+            }
+            print("FLIGHT_ROUTE \(name) ticks=\(s.snapshot.ticks) first=\(first) lastAir=\(lastAir) landing=\(land) returns=\(s.snapshot.poolFlight.landings) maxLift=\(maxLift) minVy=\(minimumVelocity) negativeChecks=\(negativeCount) terminal=\(terminal)")
+            try JSONSerialization.data(withJSONObject:tape,options:[.sortedKeys]).write(to:out.appendingPathComponent(name+".json"))
+            try s.retire(lease:s.lease)
+        }
+    }
+}

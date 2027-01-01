@@ -1,0 +1,11 @@
+{
+  "CityGroundedWallResponse.swift": "1686303aa731e9ce0d7dd76508e49edabfc41bc7589bca52b8c66e6700102992",
+  "CityStreetResponse.swift": "fb2d9542e2b22b14740589139b2c35ef9e16f3d164fcaac0079ae9686fe00bc1",
+  "CityTrafficResponse.swift": "e5338da4fde7129be2c37e25dc32c6b96ad3f1864dc904e31148d2e9ad9bf410",
+  "CityVehicleMotion.swift": "e90e5f52164180e9913c0765cf2fea085cdca51a1be373de3e936f6947be6d9b",
+  "CityVehicleSession.swift": "981755e63c997c666ae554a3f7fe036eafa36a355b91941a645fd26e70c31dd0",
+  "CityVehicleSupport.swift": "31f41a8844b7273f86b3ef25e89d1826ee6372e4847621d74a4cfa42599d1e3a",
+  "TidalAirControls.swift": "ec2e8ed3c81bd5db4bb2743a327f0ce65f92346b629731980396dd472e55626b",
+  "TidalFlightTyres.swift": "987cc7265d266004606b9a2ee70f1b6a06afb08c3072ab5b4f945662c6f02b2c",
+  "TidalSignedMotion.swift": "e4ca7b75e79aaeef656613698aace5adf6b27597c723057338ca22113911db49"
+}

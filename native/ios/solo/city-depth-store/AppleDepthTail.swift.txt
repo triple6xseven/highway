@@ -5,7 +5,7 @@
                 try autoreleasepool {
                     let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"live route source")
                     try need(try routeStage.withAsterionScene(f){p,auth,run,current in
-                        func render(discard:Bool)throws->Capture {
+                        @MainActor func render(discard:Bool)throws->Capture {
                             let cmd=try nonnil(queue.makeCommandBuffer(),"new real render command")
                             let begin=DispatchTime.now().uptimeNanoseconds
                             let count=try routeGPU.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,

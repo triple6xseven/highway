@@ -1,0 +1,33 @@
+--- a/CityGroundedWallResponse.swift
++++ b/CityGroundedWallResponse.swift
+@@ -111,7 +111,14 @@
+                                shelters:CityShelterLedger = .init(),time:Double=0,query:(Int,CityWallBody)throws->CityStockWallContact?)throws->CityWallReceipt{
+         let b=old.body
+         try validate(old,previousY:previousY)
+-        guard floor.kind == .terrain,floor.y==b.altitude else{throw CityWallError.inconsistentGround}
++        // Qualified original pool floor, not a generic non-terrain allowance.
++        // floorAt/ground and wall contacts use the same validated selected floor.
++        let pool:Bool
++        switch floor.kind{
++        case .pool(let index):pool=archive.scope == .qualifiedAsterionDamageX45 && (0...1).contains(index)
++        default:pool=false
++        }
++        guard (floor.kind == .terrain || pool),floor.y==b.altitude else{throw CityWallError.inconsistentGround}
+         let ids=try w.wallCandidateIDs(x:b.x,z:b.z),tile=try CityTileGrid.owner(b.x,b.z)
+         var next=old,strike:CityWallStrike?,ledger=shelters
+         var event:CityShelterLedger.Event?
+@@ -126,7 +133,13 @@
+             let ordinary=archive.scope == .qualifiedAsterionX44 && CityTileGrid.asterionOwnerIDs.contains(tile) && collider.area==3 &&
+                 CityTileGrid.asterionStaticIDs.contains(id) && ["marble","column","sceneProp"].contains(collider.kind)
+             let damage=archive.scope == .qualifiedAsterionDamageX45 && CityTileGrid.damageStaticIDs.contains(id) && collider.area==3 && ["marble","column","sceneProp"].contains(collider.kind)
+-            guard (collider.kind=="tower" || marble || ordinary || damage),collider.rail==nil else{throw CityWallError.unsupportedCollider(id)}
++            // Exact ordinary rectangular portal pier 1335 in the sealed
++            // Orbital archive. Rotated rails/decks and other portal shapes
++            // remain outside this grounded face qualification.
++            let portal=archive.scope == .qualifiedAsterionDamageX45 && id==1335 &&
++                collider.kind=="portal" && collider.area==4 && collider.extensionMouth==true &&
++                collider.x==53 && collider.z==144 && collider.w==1.26 && collider.d==18
++            guard (collider.kind=="tower" || marble || ordinary || damage || portal),collider.rail==nil else{throw CityWallError.unsupportedCollider(id)}
+             guard hit.shape == .faceSAT else{throw CityWallError.unsupportedRounded(id)}
+             strike=try apply(&next,hit:hit,collider:collider)
+             if let strike,collider.tapeBeachShelter==true {
