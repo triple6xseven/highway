@@ -1,0 +1,14 @@
+{
+  "archive": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69",
+  "executable_sha256": "386816331082ca2ccf43ef24773901ea812ccbd89275605311f1394177c714a0",
+  "graph": "e34fae5923447e54daab317cdb770c4b4b34644c077fde90dcf01652cf5e4805",
+  "lightQualification": true,
+  "newHealthGlowOwners": 3,
+  "noIPA": true,
+  "northArchive": "df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22",
+  "productScope": 48,
+  "sdk": "arm64-apple-ios16.0",
+  "source": "188613b0ec92c7845b1d75ef1ccf6fafed9cd205",
+  "sources": 344,
+  "waveArchive": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+}
