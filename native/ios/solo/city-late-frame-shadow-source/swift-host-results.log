@@ -1,0 +1,6 @@
+BASE health-send59 97e2016bcb66ef4bc784e86c206296031fbf71e4ef180a3c6a53df2380302027 SHADOW_OWNER e29275ac01d4f16f5dbe163eb6febf693130d437fd1febebf0c6547995e6ddb2
+FLAG_OFF_EXACT_SOURCE 13 insertions; unchanged Stage, driver, drawable, frame grants; no product activation.
+Swift version 6.1.2 (swift-6.1.2-RELEASE)
+Target: x86_64-unknown-linux-gnu
+CITY_SINGLE_FLIGHT_SHADOW_CHECKS_PASS 39
+CITY_SINGLE_FLIGHT_SHADOW_CHECKS_PASS 39

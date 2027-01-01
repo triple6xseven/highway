@@ -1,0 +1,125 @@
+--- health-send59/CityAsterionProductController.swift
++++ single-flight-shadow/CityAsterionProductController.swift
+@@ -79,6 +79,9 @@
+     private var budget=CityFrameBudgetWitness(),lastPresentedTick:Int?
+     private var drawableWait=CityDrawableWaitSamples()
+     private var commandLatency=CityCommandLatency()
++    #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++    private var lateShadow=CityLateFrameShadow<CityStageRun,CityStageCommandIdentity>()
++    #endif
+     // One retained observation; proof.pending is still the sole gate.
+     private var observedCommand:(identity:CityStageCommandIdentity,command:MTLCommandBuffer)?
+     private var resourceTrace=CityResourceTrace()
+@@ -191,6 +194,9 @@
+     }
+     private func stopAudio(){audio?.stop(audioLease);audioLease=nil}
+     private func pause(_ message:String){
++        #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++        lateShadow.cut()
++        #endif
+         link?.invalidate();link=nil;stopAudio()
+         if let run=session?.activeRun{_=session?.pause(run:run)}
+         proof.stop();metrics.phase(running:false);notice=message;diagnostics.phase(.pausedUser);refresh()
+@@ -218,6 +224,9 @@
+                   try session.openAsterionSource(run:run,terrain:resources.source.composed.terrain,obstacles:resources.source.obstacles,population:resources.population)else{throw CityHeliosRenderFailureX43.scope}
+             routeStopTrail.beginRun()
+             drawCadence.reset();budget = .init();drawableWait.reset();commandLatency.reset();observedCommand=nil;lastPresentedTick=nil;metrics.phase(running:true);diagnostics.phase(.running)
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            lateShadow.begin(run)
++            #endif
+             let d=CADisplayLink(target:CityAsterionPulse(self,run:run),selector:#selector(CityAsterionPulse.tick(_:)))
+             link=d;d.add(to:.main,forMode:.common);notice="Preparing first frame";refresh()
+         }catch{pause("Start failed: "+String(String(describing:error).prefix(65)))}
+@@ -262,6 +271,13 @@
+                     return
+                 }
+                 let busy=proof.pending != nil
++                #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++                // Copy only. The real busy/rate gate below stays unchanged.
++                var cadenceShadow=drawCadence
++                lateShadow.callback(run:run,tick:step.readout.snapshot.ticks,busy:proof.pending,
++                    timestamp:d.timestamp,target:d.targetTimestamp,beforeSource:CACurrentMediaTime(),
++                    due:cadenceShadow.permit(at:d.timestamp),enabled:drawCadence.rate != .fps30)
++                #endif
+                 let permitted = !busy && drawCadence.permit(at:d.timestamp)
+                 if !permitted {
+                     budget.record(busy ? .gpuBusy : .rateLimited)
+@@ -275,13 +291,25 @@
+                             }
+                         }else{commandLatency.skipped(.unavailable)}
+                     }
++                    #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++                    let shadowObserveStart=CACurrentMediaTime()
++                    #endif
+                     guard try session.observeDrawableInterval(run:run,width:layout.extent.width,height:layout.extent.height)else{throw CityHeliosRenderFailureX43.stale}
++                    #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++                    lateShadow.actualObserve(run:run,start:shadowObserveStart,end:CACurrentMediaTime())
++                    #endif
+                     return
+                 }
+                 budget.record(.attemptedDriving)
+             }
+             let started=CACurrentMediaTime()
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            lateShadow.renderStart(run:run,time:started)
++            #endif
+             guard let f=try session.prepareAsterionSource(run:run,width:layout.extent.width,height:layout.extent.height)else{throw CityHeliosRenderFailureX43.stale}
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            let shadowSourceReady=CACurrentMediaTime()
++            #endif
+             guard let submitted=try session.withAsterionScene(f,{p,authority,r,current -> Submission in
+                 let layer=surface.metalLayer
+                 guard current(),layer.device===queue.device,layer.pixelFormat == .bgra8Unorm_srgb,layer.allowsNextDrawableTimeout,
+@@ -320,6 +348,10 @@
+                 Task{@MainActor in self?.presented(value)}
+             }
+             submitted.command.present(submitted.drawable);submitted.command.commit()
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            lateShadow.submitted(run:run,command:i,driving:!first)
++            lateShadow.actualEncode(run:run,start:started,sourceReady:shadowSourceReady,committed:CACurrentMediaTime(),first:first)
++            #endif
+             if d.timestamp-lastStatusAt>=0.25{lastStatusAt=d.timestamp;refresh()}
+         }catch CityHeliosRenderFailureX43.drawableUnavailable{
+             budget.drawableUnavailable();notice="Waiting for City drawable";diagnostics.issue(.drawableUnavailable);refresh()
+@@ -329,6 +361,11 @@
+         let consumedAt=CACurrentMediaTime()
+         let result=proof.complete(event)
+         if result.matched{
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            let shadowLive = !closing && actualFocus && layout != nil && configuredExtent==layout?.extent && gpuID==event.identity.ownerID && proof.canDrive && session?.activeRun==proof.run
++            lateShadow.terminal(run:shadowLive ? session?.activeRun:nil,tick:shadowLive ? session?.readout.snapshot.ticks:nil,
++                                command:event.identity,success:event.completed,consumed:consumedAt)
++            #endif
+             if observedCommand?.identity==event.identity{
+                 commandLatency.matchedTerminal(commit:issuedAt,gpuStart:gpuStart,gpuEnd:gpuEnd,handler:arrivedAt,consumed:consumedAt,success:event.completed)
+                 observedCommand=nil
+@@ -394,6 +431,9 @@
+         let perf=metrics.summary(at:CACurrentMediaTime(),requireFresh:false)
+         let startupNotice=notice,shown=lastPresentedTick != nil,observedTick=lastPresentedTick,committedTick=session?.readout.snapshot.ticks ?? 0
+         let actualBudget=budget,tail=metrics.exportTail(),wait=drawableWait.export(),latency=commandLatency.export()
++        #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++        let shadowReport=lateShadow.report()
++        #endif
+         // Explicit Copy log only; use one sample even when opt-in recording is off.
+         let copyTime=CACurrentMediaTime(),healthAtCopy=NativePracticeDeviceSampler.sample(device:queue?.device)
+         pause(forSend ? "Paused · Send log" : "Paused · Copy log")
+@@ -410,6 +450,9 @@
+             if let bytes=try? JSONEncoder().encode(wait),let obj=try? JSONSerialization.jsonObject(with:bytes){report["drawableAcquireLast60"]=obj}
+             if let bytes=try? JSONEncoder().encode(tail),let obj=try? JSONSerialization.jsonObject(with:bytes){report["frameTailLast60"]=obj}
+             if let bytes=try? JSONEncoder().encode(latency),let obj=try? JSONSerialization.jsonObject(with:bytes){report["commandLatencyLastRun"]=obj}
++            #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++            if let bytes=try? JSONEncoder().encode(shadowReport),let obj=try? JSONSerialization.jsonObject(with:bytes){report["singleFlightShadowLastRun"]=obj}
++            #endif
+             if let e=configuredExtent{report["cityRenderExtent"]=["width":e.width,"height":e.height,"scale":Double(e.scale)]}
+             if resourceTrace.totalSamples>0,let data=try? JSONEncoder().encode(resourceTrace),let object=try? JSONSerialization.jsonObject(with:data){report["cityResources"]=object}
+             if let bytes=try? JSONEncoder().encode(healthAtCopy),let object=try? JSONSerialization.jsonObject(with:bytes){report["cityHealthAtCopy"]=object}
+@@ -477,6 +520,9 @@
+         nativeRideSender.retire()
+         guard !closing else{completion(.blocked(retryable:false));return}
+         closing=true;revokeMap();retirement=completion;link?.invalidate();link=nil;stopAudio();proof.stop()
++        #if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW
++        lateShadow.cut()
++        #endif
+         session?.setFocused(false);controls.detach();attached=false;layout=nil
+         finishRetirementIfDrained()
+     }

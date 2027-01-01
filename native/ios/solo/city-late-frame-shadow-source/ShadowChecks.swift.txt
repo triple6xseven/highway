@@ -1,0 +1,95 @@
+import Foundation
+
+@main struct ShadowChecks {
+    typealias S=CityLateFrameShadow<Int,Int>
+    static let period=1.0/60
+    static var assertions=0
+    static func check(_ x:@autoclosure ()->Bool,_ reason:String) {
+        assertions+=1
+        precondition(x(),reason)
+    }
+    static func warm(_ s:inout S,run:Int){
+        for i in 0..<8{
+            let t=10+Double(i)
+            s.actualEncode(run:run,start:t,sourceReady:t+0.003,committed:t+0.008,first:false)
+        }
+    }
+    static func slot(_ s:inout S,run:Int=1,command:Int,at:Double=100,tick:Int=10,due:Bool=true,enabled:Bool=true,target:Double?=nil){
+        s.callback(run:run,tick:tick,busy:command,timestamp:at,target:target ?? at+period,beforeSource:at+0.001,due:due,enabled:enabled)
+        check(s.report().validAccounting,"busy accounting after callback")
+    }
+    static func main()throws{
+        var s=S();s.begin(1)
+        s.submitted(run:1,command:1,driving:false)
+        s.terminal(run:1,tick:0,command:1,success:true,consumed:1)
+        s.renderStart(run:1,time:2)
+        check(s.report().actualTerminalToNextRenderStart.count==0,"first-frame terminal is not driving")
+        s.actualEncode(run:1,start:1,sourceReady:2,committed:3,first:true)
+        check(s.report().actualFullRenderCPU.count==0,"cold launch not included")
+        s.submitted(run:1,command:2,driving:true);slot(&s,command:2)
+        s.terminal(run:1,tick:10,command:2,success:true,consumed:100.002)
+        check(s.report().warmup==1 && s.report().fullLateOpportunity==0,"no warmed bound")
+        warm(&s,run:1)
+        check(s.report().actualFullRenderCPU.count==8,"eight actual samples")
+        check(abs(s.report().candidateFullReserveMs!-10)<1e-8,"full reserve minimum")
+        check(abs(s.report().candidateSourceReserveMs!-4)<1e-8,"source margin")
+        check(abs(s.report().candidatePostSourceReserveMs!-6)<1e-8,"post-source margin")
+        s.submitted(run:1,command:3,driving:true);slot(&s,command:3,at:101,tick:11)
+        s.terminal(run:1,tick:11,command:3,success:true,consumed:101.005)
+        check(s.report().fullLateOpportunity==1 && s.report().prepareAheadOpportunity==1,"full/prepared opportunities")
+        s.terminal(run:1,tick:11,command:3,success:true,consumed:101.009)
+        check(s.report().matchedTerminal==2 && s.report().fullLateOpportunity==1,"late duplicate cannot grant twice")
+        s.renderStart(run:1,time:101.020)
+        check(s.report().actualTerminalToNextRenderStart.maxMs==15,"duplicate cannot move actual idle anchor")
+        s.submitted(run:1,command:4,driving:true);slot(&s,command:4,at:102,tick:12)
+        s.terminal(run:1,tick:12,command:4,success:true,consumed:102.009)
+        check(s.report().fullLateOpportunity==1 && s.report().prepareAheadOpportunity==2,"prepare-ahead only")
+        s.submitted(run:1,command:5,driving:true);slot(&s,command:5,at:103,tick:13)
+        s.terminal(run:1,tick:13,command:5,success:true,consumed:103.018)
+        check(s.report().noHeadroom==1,"queue lag past target refuses")
+        s.submitted(run:1,command:6,driving:true);slot(&s,command:6,at:104,tick:14)
+        slot(&s,command:6,at:104+period,tick:15)
+        s.terminal(run:1,tick:15,command:999,success:true,consumed:104+period+0.002)
+        check(s.report().slotPending,"wrong owner terminal cannot spend slot")
+        s.terminal(run:1,tick:15,command:6,success:true,consumed:104+period+0.005)
+        check(s.report().superseded==1 && s.report().fullLateOpportunity==2 && s.report().prepareAheadOpportunity==3,"newest authentic callback only")
+        s.submitted(run:1,command:7,driving:true);slot(&s,command:7,at:105,tick:16)
+        s.terminal(run:1,tick:17,command:7,success:true,consumed:105.002)
+        check(s.report().staleTerminal==1 && s.report().fullLateOpportunity==2,"stale source tick refuses")
+        s.submitted(run:1,command:8,driving:true);slot(&s,command:8,at:106,tick:18,due:false)
+        s.terminal(run:1,tick:18,command:8,success:true,consumed:106.002)
+        check(s.report().notDue==1,"existing rate gate not due")
+        s.submitted(run:1,command:9,driving:true);slot(&s,command:9,at:107,tick:19,enabled:false)
+        s.terminal(run:1,tick:19,command:9,success:true,consumed:107.002)
+        check(s.report().rateRefused==1,"requested 30 untouched")
+        s.submitted(run:1,command:10,driving:true);slot(&s,command:10,at:108,tick:20,target:108+1.0/120)
+        s.terminal(run:1,tick:20,command:10,success:true,consumed:108.002)
+        check(s.report().invalidClock==1,"unqualified 120Hz")
+        s.submitted(run:1,command:11,driving:true);slot(&s,command:11,at:109,tick:21)
+        s.terminal(run:1,tick:21,command:11,success:false,consumed:109.002)
+        check(s.report().failedTerminal==1,"GPU error no opportunity")
+        s.submitted(run:1,command:12,driving:true);slot(&s,command:12,at:110,tick:22)
+        s.cut()
+        s.terminal(run:1,tick:22,command:12,success:true,consumed:110.002)
+        check(s.report().revoked==1 && !s.report().slotPending && s.report().validAccounting,"focus pause/cancel once")
+        s.submitted(run:1,command:13,driving:true);s.callback(run:1,tick:23,busy:13,timestamp:111,target:111+period,beforeSource:111.001,due:true,enabled:true)
+        check(s.report().callbacksWhileBusy==12,"stopped run cannot create slot")
+        s.begin(2);warm(&s,run:2)
+        s.submitted(run:2,command:14,driving:true);slot(&s,run:2,command:14,at:112,tick:24)
+        s.terminal(run:1,tick:24,command:12,success:true,consumed:112.002)
+        check(s.report().slotPending && s.report().matchedTerminal==0,"prior run cannot alter new slot")
+        s.terminal(run:nil,tick:nil,command:14,success:true,consumed:112.002)
+        check(s.report().revoked==1 && s.report().fullLateOpportunity==0,"same actual terminal after layout/lease cut")
+        s.callback(run:2,tick:25,busy:15,timestamp:113,target:113+period,beforeSource:113.001,due:true,enabled:true)
+        check(s.report().untrackedBusy==1 && s.report().validAccounting,"unknown command counted, no invented ticket")
+        // Invalid timing must not insert a bound, change a rate, or admit.
+        let n=s.report().actualFullRenderCPU.count
+        s.actualEncode(run:2,start:120,sourceReady:121,committed:119,first:false)
+        check(s.report().actualFullRenderCPU.count==n,"bad CPU timing rejected")
+        // No absolute clock, run token or command ID in exported schema.
+        let data=try JSONEncoder().encode(s.report())
+        let keys=(try JSONSerialization.jsonObject(with:data) as! [String:Any]).keys
+        check(!keys.contains("run") && !keys.contains("timestamp") && !keys.contains("command"),"private transient keys")
+        print("CITY_SINGLE_FLIGHT_SHADOW_CHECKS_PASS",assertions)
+    }
+}
