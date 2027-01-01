@@ -1,0 +1,46 @@
+/// Host-only evidence from the SAME Stage-owned physical cache, no fake
+/// resource/drive grant. Compare every committed callback and each actual
+/// source packet/observation/Recover against the matched window receipt.
+@MainActor final class MatchedStageAudit {
+    private let enabled:Bool,route:String,archiveCount:Int,owner:ObjectIdentifier
+    private var prior:CityMatchedStageCollisionWitness?
+    private var callbacks=0,reads=0,transitions=0
+    private(set) var maxCollisionEncodedBytes=0
+    init(enabled:Bool,route:String,archiveCount:Int,session:CityHeliosProductSession){
+        self.enabled=enabled;self.route=route;self.archiveCount=archiveCount;owner=session.physicalOwnerForHost
+    }
+    private func witness(_ s:CityHeliosProductSession)->CityMatchedStageCollisionWitness{
+        guard let w=s.matchedStageCollisionWitness else{fatalError("matched actual cache unavailable \(route)")}
+        precondition(s.physicalOwnerForHost==owner && w.heightIDs==s.readout.physicsTileIDs && w.heightBytes==s.readout.physicsHeightBytes,"actual same matched owner/height window \(route)")
+        precondition(w.enabled==enabled && w.heightStoreInternalIDs.isEmpty && w.collisionStoreInternalIDs.isEmpty,"one actual physical resident set")
+        precondition(w.heightSeekReads==archiveCount+w.metrics.decoded,"actual source height verified once per missing owner")
+        if enabled{
+            precondition(w.collisionIDs==w.heightIDs && w.collisionEncodedBytes>0 && w.collisionEncodedBytes<=4*CityFullCollisionStore.maxTileBytes,"lease current height/collision IDs")
+            precondition(w.collisionSeekReads==w.metrics.collisionDecoded && w.metrics.decoded==w.metrics.collisionDecoded && w.metrics.reused==w.metrics.collisionReused && w.metrics.retired==w.metrics.collisionRetired,"matched actual committed residency deltas")
+            precondition(w.metrics.peakTransientCollisionEncodedBytes<=8*CityFullCollisionStore.maxTileBytes,"bounded temporary collision bytes")
+        }else{
+            precondition(w.collisionIDs.isEmpty && w.collisionEncodedBytes==0 && w.collisionSeekReads==0 && w.metrics.collisionDecoded==0,"old39 has no collision lane")
+        }
+        return w
+    }
+    @discardableResult func checkpoint(_ s:CityHeliosProductSession)->CityMatchedStageCollisionWitness{
+        let w=witness(s)
+        if let prior{
+            if prior.revision==w.revision{precondition(prior==w,"physical callback without new window performed source IO")}
+            else{
+                let a=Set(prior.heightIDs),b=Set(w.heightIDs),missing=b.subtracting(a).count,reuse=b.intersection(a).count,retire=a.subtracting(b).count
+                precondition(w.revision==prior.revision+1 && w.metrics.decoded-prior.metrics.decoded==missing && w.metrics.reused-prior.metrics.reused==reuse && w.metrics.retired-prior.metrics.retired==retire,"exact matched transition")
+                precondition(w.heightSeekReads-prior.heightSeekReads==missing && (enabled ? w.collisionSeekReads-prior.collisionSeekReads==missing:w.collisionSeekReads==0),"only actual missing owners read")
+                transitions+=1
+            }
+        }else{precondition(w.revision==1 && w.heightIDs==CityTileGrid.scopeIDs,"initial actual Orbital matched window")}
+        prior=w;callbacks+=1;maxCollisionEncodedBytes=max(maxCollisionEncodedBytes,w.collisionEncodedBytes)
+        return w
+    }
+    func unchanged(_ s:CityHeliosProductSession){let w=witness(s);precondition(w==prior,"source packet/map/Recover query changed physical cache or IO");reads+=1}
+    func finish(_ s:CityHeliosProductSession){
+        let w=witness(s);precondition(w==prior,"terminal matched witness")
+        print("CITY_MATCHED_STAGE_CACHE_PASS route=\(route) enabled=\(enabled) callbacks=\(callbacks) sourceReadChecks=\(reads) transitions=\(transitions) committedTicks=\(s.readout.snapshot.ticks) heightReads=\(w.heightSeekReads) collisionReads=\(w.collisionSeekReads) collisionBytes=\(w.collisionSeekBytes) currentRevision=\(w.revision) peakEncoded=\(maxCollisionEncodedBytes) peakTransientEncoded=\(w.metrics.peakTransientCollisionEncodedBytes) sameActualOwner=true noQueryIO=true noDriveGrant=true")
+    }
+    func retired(_ s:CityHeliosProductSession){precondition(s.matchedStageCollisionWitness==nil && s.readout.physicsHeightBytes==0,"retired actual matched cache unavailable")}
+}

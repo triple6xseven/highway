@@ -1,0 +1,109 @@
+/// Asset boundary and mutation-after-seal negative controls. All corrupt
+/// bytes are isolated copies; the original resource root is immutable.
+@MainActor enum MatchedStageAssetNegatives {
+    enum Failure:Error {case unexpected(String)}
+    struct CollisionDirectory:Decodable{struct Entry:Decodable{let id,offset,bytes:Int};let tiles:[Entry]}
+    static func mutate(_ url:URL,_ offset:UInt64)throws->(FileHandle,Data){
+        let f=try FileHandle(forUpdating:url);try f.seek(toOffset:offset);let one=try f.read(upToCount:1)!
+        try f.seek(toOffset:offset);try f.write(contentsOf:Data([one[0]^0xff]));try f.synchronize();return(f,one)
+    }
+    static func restore(_ h:FileHandle,_ offset:UInt64,_ bytes:Data)throws{
+        try h.seek(toOffset:offset);try h.write(contentsOf:bytes);try h.synchronize();try h.close()
+    }
+    static func run(root:URL,work:URL,a:CityStageAssets,eastTape:URL,
+                    stream:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws{
+        let fm=FileManager.default,base=work.appendingPathComponent("MatchedNegativeResources",isDirectory:true)
+        try fm.createDirectory(at:base,withIntermediateDirectories:true)
+        let physName=CityHeliosPhysicalResourcesX44.directoryName,heightName=CityHeliosPhysicalResourcesX44.heightDirectoryName,collName=CityMatchedCollisionAssetReceipt.directoryName
+        for name in [physName,heightName]{try fm.copyItem(at:root.appendingPathComponent(name),to:base.appendingPathComponent(name))}
+        let phys=base.appendingPathComponent(physName),height=base.appendingPathComponent(heightName),coll=base.appendingPathComponent(collName)
+        let domain=CityExpandedWorldDomain.extended41
+        func load()throws->CityHeliosProductAssets{try CityHeliosPhysicalResourcesX44.load(root:phys,domain:domain,heightRoot:height)}
+        do{_=try load();throw Failure.unexpected("missing collision sibling accepted")}
+        catch CityMatchedCollisionAssetReceipt.Failure.invalidRoot{}
+        try fm.copyItem(at:root.appendingPathComponent(collName),to:coll)
+        let bin=coll.appendingPathComponent("collision.bin"),manifest=coll.appendingPathComponent("collision.json")
+        let dir=try JSONDecoder().decode(CollisionDirectory.self,from:Data(contentsOf:manifest))
+        let extra=coll.appendingPathComponent("unapproved-extra.bin");try Data([1]).write(to:extra)
+        do{_=try load();throw Failure.unexpected("unapproved sibling inventory")}
+        catch CityMatchedCollisionAssetReceipt.Failure.invalidRoot{};try fm.removeItem(at:extra)
+        let backup=base.appendingPathComponent("manifest-backup.json");try fm.moveItem(at:manifest,to:backup)
+        try fm.createSymbolicLink(at:manifest,withDestinationURL:backup)
+        do{_=try load();throw Failure.unexpected("symlink leaf accepted")}
+        catch CityMatchedCollisionAssetReceipt.Failure.invalidLeaf(let n){precondition(n=="collision.json")}
+        try fm.removeItem(at:manifest);try fm.moveItem(at:backup,to:manifest)
+        let m=try mutate(manifest,17)
+        do{_=try load();throw Failure.unexpected("corrupt manifest accepted")}
+        catch CityMatchedCollisionAssetReceipt.Failure.invalidBytes(let n){precondition(n=="collision.json")}
+        try restore(m.0,17,m.1)
+        let bodyOffset=UInt64(dir.tiles[172].offset+dir.tiles[172].bytes/2),cold=try mutate(bin,bodyOffset)
+        do{_=try load();throw Failure.unexpected("corrupt source pack accepted at cold asset boundary")}
+        catch CityMatchedCollisionAssetReceipt.Failure.invalidBytes(let n){precondition(n=="collision.bin")}
+        try restore(cold.0,bodyOffset,cold.1)
+        let receipt=try load()
+        precondition(receipt.matchedCollisionReceipt != nil,"actual selected typed resource receipt")
+        // Bypassing the actual selected resource adapter cannot silently
+        // construct a flag-ON 41 Stage without the matched sibling receipt.
+        let stripped=CityHeliosProductAssets(terrain:receipt.terrain,registry:receipt.registry,npcGround:receipt.npcGround,scope:receipt.scope,heightRoot:receipt.heightRoot)
+        do{_=try CityHeliosProductSession.qualifySelectedOrbitalHost(a,physical:stripped,domain:domain,streamDigest:stream,digest:digest);throw Failure.unexpected("manually stripped receipt opened Stage")}
+        catch CityStageError.unsupportedScope{}
+        let initialOffset=UInt64(dir.tiles[170].offset+dir.tiles[170].bytes/2),initial=try mutate(bin,initialOffset)
+        do{_=try CityHeliosProductSession.qualifySelectedOrbitalHost(a,physical:receipt,domain:domain,streamDigest:stream,digest:digest);throw Failure.unexpected("post-seal corrupted initial owner opened Stage")}
+        catch CityFullCollisionStore.Failure.tile{}
+        try restore(initial.0,initialOffset,initial.1)
+        print("CITY_MATCHED_STAGE_ASSET_PASS missingSiblingRefused=true extraLeafRefused=true symlinkRefused=true corruptManifestRefused=true corruptColdBinRefused=true receiptRequired=true postSealInitialOwnerRefused=true")
+        // Source asset was authentically sealed. Mutate only the not-yet-
+        // visited East172 owner afterwards. Actual initial Orbital still
+        // valid; actual source input tape reaches the original halo at
+        // the real warm-prefetch tick (before required halo1252) and must fail closed with old committed physical state.
+        let late=try mutate(bin,bodyOffset)
+        let session=try CityHeliosProductSession.qualifySelectedOrbitalHost(a,physical:receipt,domain:domain,streamDigest:stream,digest:digest)
+        let handlers=session.handlers()!,point=NativeInputPoint(x:100,y:100)
+        precondition(session.confirmAttachment(true));session.setFocused(true);session.certifyLayout(true)
+        let run=try session.resume(),physical=session.physicalOwnerForHost
+        let tape=try JSONDecoder().decode(EastRouteChecks.Witness.self,from:Data(contentsOf:eastTape))
+        // Actual native warm footprint uses 17 m before the mandatory
+        // 9 m read footprint. Derive first requested new owner against
+        // the untouched original trajectory, not old39's later refusal.
+        let sourceArchive=try CityTileArchive(data:receipt.terrain,scope:receipt.scope,heightRoot:receipt.heightRoot)
+        let scope=try CityHeliosAdmission.Scope(archive:sourceArchive)
+        var wanted=CityTileGrid.scopeIDs,sx=0.0,sz=127.0,expectedTick=0,expectedMissing=[Int]()
+        for (i,row) in tape.rows.enumerated(){
+            let next=try CityHeliosAdmission.wanted(x:sx,z:sz,current:wanted,scope:scope)
+            if next.contains(172) && !wanted.contains(172){expectedTick=i+1;expectedMissing=next.filter{!wanted.contains($0)};break}
+            wanted=next;sx=row.state.x;sz=row.state.z
+        }
+        precondition(expectedTick==1172 && expectedMissing==[172,190],"exact actual source warm-prefetch boundary \(expectedTick) \(expectedMissing)")
+        var touch=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:handlers),steer=0.0,stopped=false
+        precondition(touch.begin(900,control:.gas,point:point) && touch.begin(901,control:.brake,point:point))
+        touch.move(900,point:.init(x:100,y:40),over:.gas);touch.move(901,point:.init(x:100,y:40),over:.brake)
+        precondition(session.advance(at:1000,run:run)!.committed==0)
+        for (i,row) in tape.rows.enumerated(){
+            let prev=session.readout.snapshot,before=session.matchedStageCollisionWitness!,r=row.command
+            touch.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+            touch.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+            if steer != r.steer{
+                if steer != 0{touch.end(902,terminal:.ended,point:point)}
+                if r.steer != 0{precondition(touch.begin(902,control:r.steer<0 ? .left:.right,point:point))}
+                steer=r.steer
+            }
+            let step=session.advance(at:1000+Double(i+1)*TickClock.stepSeconds,run:run)!
+            if step.committed==0{
+                let after=session.matchedStageCollisionWitness!,evidence=session.routeStopEvidence
+                print("CITY_MATCHED_STAGE_CORRUPT_ATTEMPT expectedTick=\(expectedTick) observedTick=\(i+1) expectedMissing=\(expectedMissing) committedBefore=\(prev.ticks) after=\(step.readout.snapshot.ticks) heightDelta=\(after.heightSeekReads-before.heightSeekReads) collisionDelta=\(after.collisionSeekReads-before.collisionSeekReads) evidence=\(String(describing:evidence))")
+                precondition(i+1==expectedTick && prev.ticks==expectedTick-1 && step.readout.snapshot==prev && step.discarded==1 && session.activeRun==nil && handlers.currentLease()==nil && session.physicalOwnerForHost==physical,"actual source warm-prefetch failed tick")
+                precondition(after.revision==before.revision && before.heightIDs==wanted && after.heightIDs==before.heightIDs && after.collisionIDs==before.collisionIDs && after.metrics==before.metrics && after.heightSeekReads==before.heightSeekReads+expectedMissing.count && after.collisionSeekReads==before.collisionSeekReads,"actual old matched physical window preserved")
+                precondition(evidence?.stage == .admission && evidence?.cause.hasSuffix(".tile")==true,"exact source collision tile refusal, not fake terrain \(String(describing:evidence))")
+                print("CITY_MATCHED_STAGE_CORRUPT_ROUTE_PASS refusedTick=\(i+1) committedTick=\(prev.ticks) oldHeightIDs=\(before.heightIDs) oldCollisionIDs=\(before.collisionIDs) verifiedMissingHeight=\(expectedMissing.count) verifiedMissingCollision=0 prefetchBeforeMandatoryHalo=true actualOwnerUnchanged=true currentRevisionUnchanged=true committedMetricsUnchanged=true evidence=\(String(describing:evidence))")
+                stopped=true;break
+            }
+            precondition(step.committed==1 && i<expectedTick-1,"corrupt missing owner bypassed")
+            let s=step.readout.snapshot,p=s.pose.body,q=row.state
+            precondition(s.ticks==i+1 && s.wallHistory.gameHits==q.hits && s.streetHistory.total==q.streetTotal && s.trafficHistory?.destroyed==q.trafficDestroyed && s.pose.gear==q.gear && s.pose.reverse==q.reverse,"actual source prefix discrete")
+            for (v,w) in zip([p.x,p.z,p.altitude,p.azimuth,p.mx,p.mz,s.pose.yawRate,s.pose.s],[q.x,q.z,q.y,q.a,q.mx,q.mz,q.yaw,q.s]){precondition(abs(v-w)<=max(2e-12,abs(w)*2e-13),"actual original source prefix continuous")}
+        }
+        precondition(stopped,"late corruption never reached")
+        try session.retire();precondition(session.matchedStageCollisionWitness==nil && session.readout.physicsHeightBytes==0)
+        try restore(late.0,bodyOffset,late.1)
+    }
+}
