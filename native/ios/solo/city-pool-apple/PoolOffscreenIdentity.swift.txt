@@ -1,0 +1,15 @@
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_POOL_FLIGHT_VISUAL_CANDIDATE
+// Qualification only. No drawable, permit, or successful display is implied.
+extension CityPracticeStage {
+    fileprivate func poolOffscreenIdentity(_ f:CityAsterionSourceFrame,resourceOwner:UUID)throws->CityStageCommandIdentity {
+        guard acceptingFrame,asterionSceneCurrent(f),asterionFrameSource?.attempted==f.interval.id else{throw CityHeliosRenderFailureX43.stale}
+        return .init(id:UUID(),stageID:stageID,ownerID:resourceOwner,frameEpoch:epoch,tick:f.tick,viewID:f.camera.id,presentationRequested:false,materialID:f.sourceID)
+    }
+}
+extension CityHeliosProductSession {
+    func poolOffscreenIdentity(_ f:CityAsterionSourceFrame,run captured:CityStageRun,resourceOwner:UUID)throws->CityStageCommandIdentity {
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{throw Failure.staleRun}
+        return try stage.poolOffscreenIdentity(f,resourceOwner:resourceOwner)
+    }
+}
+#endif

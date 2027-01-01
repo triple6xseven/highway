@@ -1,0 +1,103 @@
+        // This is the actual qualification owner, not a fabricated drawer.
+        struct RoutePose:Decodable{let pose:[Double],gear:Int,airborne:Bool,wall,street,traffic:Int}
+        struct RouteRow:Decodable{let command:PassAssistCommand,expected:RoutePose}
+        struct Route:Decodable{let name:String,first,land:Int,initial:RoutePose,rows:[RouteRow]}
+        struct Tape:Decodable{let sourceRevision,sourceTree:String,routes:[Route]}
+        let routeData=try Data(contentsOf:URL(fileURLWithPath:a[7]))
+        let tape=try JSONDecoder().decode(Tape.self,from:routeData)
+        try need(tape.sourceRevision==CityTileGrid.sourceRevision&&tape.sourceTree==CityTileGrid.sourceTree&&tape.routes.count==2,"original route identity")
+        for (index,journey) in tape.routes.enumerated(){
+            try need(journey.name==(index==0 ? "NW":"NE-slow")&&journey.first==(index==0 ? 570:1158)&&journey.land==(index==0 ? 602:1188)&&journey.rows.count==journey.land+60,"exact source route shape")
+            let routeStage=try CityHeliosProductSession.expandedOrbitalQualificationForMetalTest(old.stageAssets,physical:physical)
+            let routeHandlers=try nonnil(routeStage.handlers(),"actual physical qualification controls")
+            try need(routeStage.confirmAttachment(true),"test attachment")
+            routeStage.setFocused(true);routeStage.certifyLayout(true)
+            let routeRun=try routeStage.resume(),routeGPU=try makeGPU(),gpuOwner=UUID()
+            try need(!routeStage.presentationAvailable,"offscreen cannot grant product display")
+            try need(try routeStage.openAsterionSource(run:routeRun,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual source")
+            var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:routeHandlers),routeSteer=0.0
+            let point=NativeInputPoint(x:100,y:100)
+            try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual pedal pair")
+            touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+            var routeMax=0.0,air=0,land=0,draws=0,skipped=0,stale=0,readbacks=0,minimumPixels=w*h,minimumDepth=w*h,peakTiles=0,maxMetal=device.currentAllocatedSize,actualGPU=[Double](),actualCPU=[Double]()
+            var ids=Set<UUID>(),stageID:UUID?,epoch:UUID?,prior:CityAsterionSourceFrame?,physicalOwner:ObjectIdentifier?,priorAir=false
+            @MainActor func compare(_ actual:CitySessionSnapshot,_ ref:RoutePose)throws{
+                let p=actual.pose,b=p.body,s=actual.tyres.suspension,d=actual.poolFlight
+                let values=[b.x,b.z,b.altitude,b.mx,b.mz,b.v,b.azimuth,p.yawRate,d.velocity,p.tumbleRoll,p.bankRate,p.landAt,try CityPoolVisualAdmission.airLift(actual),p.bank,p.airPitch,s.roll,s.pitch]
+                try need(values.count==ref.pose.count&&p.gear==ref.gear&&b.airborne==ref.airborne&&actual.wallHistory.gameHits==ref.wall&&actual.streetHistory.total==ref.street&&actual.trafficHistory?.destroyed==ref.traffic,"original discrete physics")
+                for (i,pair) in zip(values,ref.pose).enumerated(){
+                    let e=abs(pair.0-pair.1);try need(e.isFinite&&e<=1e-5,"physics mismatch route=\(journey.name) tick=\(actual.ticks) field=\(i) native=\(pair.0) original=\(pair.1)");routeMax=max(routeMax,e)
+                }
+            }
+            for t in 0...journey.rows.count{
+                if t>0{
+                    let r=journey.rows[t-1].command
+                    try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"original digital arrow input only")
+                    touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+                    touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                    if routeSteer != r.steer{
+                        if routeSteer != 0{touches.end(902,terminal:.ended,point:point)}
+                        if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"actual steering touch")}
+                        routeSteer=r.steer
+                    }
+                }
+                let step=try nonnil(routeStage.advance(at:800+Double(t)*TickClock.stepSeconds,run:routeRun),"actual physical callback")
+                let actual=step.readout.snapshot,expected=t==0 ? journey.initial:journey.rows[t-1].expected
+                try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running&&actual.ticks==t,"one actual physical tick")
+                try compare(actual,expected)
+                if actual.pose.body.airborne {air+=1}
+                if priorAir && !actual.pose.body.airborne{try need(t==journey.land,"original landing tick");land+=1}
+                priorAir=actual.pose.body.airborne
+                let b=actual.pose.body,at=try CityTileGrid.owner(b.x,b.z),window=step.readout.physicsTileIDs
+                try need(window.count<=4&&window.contains(at)&&step.readout.physicsHeightBytes<=4*CityTileGrid.tileBytes,"bounded current owner")
+                peakTiles=max(peakTiles,window.count)
+                if let p=prior {
+                    try need(try routeStage.withAsterionScene(p){_,_,_,_ in true}==nil,"stale prior interval refused")
+                    stale+=1;prior=nil
+                }
+                if t==0 || t==journey.first-1 || (journey.first...journey.land+1).contains(t) || t==journey.rows.count{
+                    let start=DispatchTime.now().uptimeNanoseconds
+                    let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"actual accepted flight scene")
+                    try need(f.tick==t&&f.sourceReadout.snapshot==actual&&f.camera.pose.pose.snapshot==actual,"current exact scene owner snapshot")
+                    if let p=physicalOwner{try need(p==f.camera.pose.physicalOwner,"same physical owner")};physicalOwner=f.camera.pose.physicalOwner
+                    try need(f.materialWords[14].y.bitPattern==Float(expected.pose[12]).bitPattern,"exact original Float32 airborne material lift")
+                    // The identity is not mintable outside the real accepted
+                    // scene closure, even when the frame snapshot is current.
+                    do{_=try routeStage.poolOffscreenIdentity(f,run:routeRun,resourceOwner:gpuOwner);throw Fail.message("identity minted before scene")}
+                    catch CityHeliosRenderFailureX43.stale{}
+                    let cmd=try nonnil(queue.makeCommandBuffer(),"flight GPU command")
+                    let (counts,identity)=try nonnil(routeStage.withAsterionScene(f){p,auth,run,current in
+                        let n=try routeGPU.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                        let i=try routeStage.poolOffscreenIdentity(f,run:routeRun,resourceOwner:gpuOwner)
+                        try need(current()&&n.terrain>0&&n.facade>0&&n.player>0&&n.sky>0,"actual populated source and stock vehicle")
+                        return(n,i)
+                    },"actual one-shot GPU flight packet")
+                    _=counts
+                    try need(identity.ownerID==gpuOwner&&identity.tick==t&&identity.viewID==f.camera.id&&identity.materialID==f.sourceID && !identity.presentationRequested&&ids.insert(identity.id).inserted,"exact offscreen command identity")
+                    if let s=stageID{try need(s==identity.stageID,"same stage ownership")};stageID=identity.stageID
+                    if let e=epoch{try need(e==identity.frameEpoch,"same uninterrupted stage epoch")};epoch=identity.frameEpoch
+                    try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source refused")
+                    try need(cmd.status == .notEnqueued,"no prior queue submission")
+                    actualCPU.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+                    cmd.commit();cmd.waitUntilCompleted()
+                    try need(cmd.status == .completed,"real GPU terminal")
+                    let completion=CityStageCommandCompletion(identity:identity,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime)
+                    if let ms=completion.gpuMilliseconds{actualGPU.append(ms)}
+                    try need(completion.identity==identity && !routeStage.presentationAvailable&&routeStage.readout.snapshot==actual,"offscreen does not present or mutate physics")
+                    let (rgba,z)=try copied(color,depth)
+                    let visible=rgba.reduce(0){$0+(($1&0x00ffffff) != 0 ? 1:0)},occupied=z.reduce(0){$0+(Float(bitPattern:$1)<1 ? 1:0)}
+                    try need(visible>w*h/2&&occupied>0,"valid actual GPU color/depth")
+                    print("CITY_POOL_OFFSCREEN_FRAME route=\(journey.name) tick=\(t) command=\(identity.id) stage=\(identity.stageID) owner=\(identity.ownerID) epoch=\(identity.frameEpoch) view=\(f.camera.id) material=\(f.sourceID) presentationRequested=\(identity.presentationRequested) nonBlack=\(visible) occupiedDepth=\(occupied)")
+                    readbacks+=1;minimumPixels=min(minimumPixels,visible);minimumDepth=min(minimumDepth,occupied)
+                    draws+=1;maxMetal=max(maxMetal,device.currentAllocatedSize);prior=f
+                }else{
+                    try need(try routeStage.observeExpandedQualificationForMetalTest(run:routeRun,width:w,height:h),"real camera observing skipped draw")
+                    skipped+=1
+                }
+            }
+            try need(air==journey.land-journey.first&&land==1&&draws==air+5&&readbacks==draws&&stale==draws-1&&draws+skipped==journey.rows.count+1,"complete actual air and landing render coverage")
+            try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"current qualification run paused")
+            try routeStage.retire();try need(routeStage.readout.phase == .retired&&routeStage.readout.physicsHeightBytes==0,"physical owner/cache retired")
+            func p95(_ v:[Double])->Double{guard !v.isEmpty else{return -1};let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*0.95))-1)]}
+            print("CITY_POOL_APPLE_INTEGRATION_PASS route=\(journey.name) device=\(device.name) ticks=\(journey.rows.count) takeoff=\(journey.first) landing=\(journey.land) air=\(air) frames=\(draws) skipped=\(skipped) readbacks=\(readbacks) stale=\(stale) minNonBlack=\(minimumPixels) minOccupiedDepth=\(minimumDepth) peakTiles=\(peakTiles) maxPose=\(routeMax) cpuP95Ms=\(p95(actualCPU)) gpuP95Ms=\(p95(actualGPU)) gpuSamples=\(actualGPU.count) peakMetalBytes=\(maxMetal) offscreen=true actualDrawable=false physicalDevice=false")
+        }
