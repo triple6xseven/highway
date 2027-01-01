@@ -1,0 +1,9 @@
+# Build58 candidate, exact seven-owner health and pose graph
+
+Selected graph **8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654** (344 Swift, 18 existing product flags), exactly seven nonoverlapping source owners. Current Build57 48 physical scope and all visuals/physics/control/assets/shaders unchanged. This source selection does not yet authenticate a new IPA.
+
+Actual Linux original guard microbench (2321 native ticks, 64084 exact words, 231 owner/negative checks): median full Stage current guard 13.8798→11.6155µs, 8→7 allocations/read and 512→448B/read. Not a whole-frame CPU or iPhone FPS result. Other five changes: actual background MTKView transient lifetime proof and bounded rare Tidal failure evidence. See their exact independent proofs and source composition. The 3D collision replacements, indexed324, 91/134 and reef rendering are not activated in this build.
+
+Actual iPhoneOS SDK optimized link plan and actual Apple resource/shader plan generated for this combined graph on Linux (95 original resource leaves and 13 original shader libraries, 215 Mac Swift input count). New actual Apple workflow: exact full iPhoneOS16 ARM64 link and targeted real offscreen initial City scene plus South206 original route, with actual source identity/geometry/draw, bounded resident owner, no fake display, exact original physics, explicit Recover and map/retire guards. Avoid re-running other four already qualified route suites unchanged while this pose admission change does not alter physics. Independent package/IPA verification after real success only. No physical iPhone claim; separate actual device performance log needed.
+
+Prior overlap experiment SDK passed then actual Mac handler timeout, remains unselected; no fabricated completion. Near opaque diagnosis independently pending, remains unselected pending real strict image and timing gates.
