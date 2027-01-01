@@ -1,0 +1,129 @@
+WRAITH_GEOMETRY_HOST_PASS near=2518/11004 far=949/3480 dust178 bytes=100444
+REEF_WRAITH_ACTUAL route=north-spine tick=0 owner=189 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=north-spine tick=0 owner=189 wet=0.00041808866 depth=0.0 draws=40 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5034 owner=119 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=north-spine tick=5034 owner=119 wet=0.039794844 depth=0.0 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5456 owner=119 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=north-spine tick=5456 owner=119 wet=0.035024013 depth=0.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5457 owner=119 visible=false depth=3.7418882e-05 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=north-spine tick=5457 owner=119 wet=0.035008635 depth=3.7418882e-05 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5462 owner=119 visible=false depth=0.0018181794 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=north-spine tick=5462 owner=119 wet=0.03493131 depth=0.0018181794 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5463 owner=119 visible=true depth=0.002489078 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5463 owner=119 wet=0.034915734 depth=0.002489078 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5515 owner=119 visible=true depth=0.15711072 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5515 owner=119 wet=0.15711072 depth=0.15711072 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5516 owner=119 visible=true depth=0.16194305 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5516 owner=119 wet=0.16194305 depth=0.16194305 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5523 owner=119 visible=true depth=0.19719195 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5523 owner=119 wet=0.19719195 depth=0.19719195 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5524 owner=119 visible=true depth=0.20243172 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=north-spine tick=5524 owner=119 wet=0.20243172 depth=0.20243172 draws=39 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5574 owner=119 visible=true depth=0.50335354 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=north-spine tick=5574 owner=119 wet=0.50335354 depth=0.50335354 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5575 owner=119 visible=true depth=0.50975025 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5575 owner=119 wet=0.50975025 depth=0.50975025 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=5691 owner=119 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=5691 owner=119 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=6053 owner=119 visible=true depth=1.0 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=north-spine tick=6053 owner=119 wet=1.0 depth=1.0 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=6054 owner=119 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=6054 owner=119 wet=1.0 depth=1.0 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=6419 owner=101 visible=true depth=1.0 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=6419 owner=101 wet=1.0 depth=1.0 draws=35 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=6420 owner=101 visible=true depth=1.0 near=2 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=6420 owner=101 wet=1.0 depth=1.0 draws=35 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=10000 owner=47 visible=true depth=1.0 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=10000 owner=47 wet=1.0 depth=1.0 draws=34 noDrawable=true
+REEF_WRAITH_ACTUAL route=north-spine tick=12582 owner=11 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=north-spine tick=12582 owner=11 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_ROUTE_PASS north-spine ticks=12582 all original palettes exact timeline
+REEF_WRAITH_ACTUAL route=east-glassline tick=0 owner=189 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=0 owner=189 wet=0.00041808866 depth=0.0 draws=40 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5457 owner=119 visible=false depth=3.7418882e-05 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=5457 owner=119 wet=0.035008635 depth=3.7418882e-05 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5462 owner=119 visible=false depth=0.0018181794 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=5462 owner=119 wet=0.03493131 depth=0.0018181794 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5463 owner=119 visible=true depth=0.002489078 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=5463 owner=119 wet=0.034915734 depth=0.002489078 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5574 owner=119 visible=true depth=0.50335354 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=east-glassline tick=5574 owner=119 wet=0.50335354 depth=0.50335354 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5575 owner=119 visible=true depth=0.50975025 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=5575 owner=119 wet=0.50975025 depth=0.50975025 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=5691 owner=119 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=5691 owner=119 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10000 owner=65 visible=true depth=1.0 near=2 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=10000 owner=65 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10850 owner=65 visible=true depth=0.26205772 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=10850 owner=65 wet=0.26205772 depth=0.26205772 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10927 owner=65 visible=true depth=0.0020815032 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=east-glassline tick=10927 owner=65 wet=0.028855108 depth=0.0020815032 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10928 owner=65 visible=false depth=0.0015057467 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=10928 owner=65 wet=0.028884906 depth=0.0015057467 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10933 owner=65 visible=false depth=1.9682011e-05 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=10933 owner=65 wet=0.029034136 depth=1.9682011e-05 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10934 owner=65 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=10934 owner=65 wet=0.029064102 depth=0.0 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=10950 owner=65 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=10950 owner=65 wet=0.029546691 depth=0.0 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=east-glassline tick=22919 owner=143 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=east-glassline tick=22919 owner=143 wet=0.14942761 depth=0.0 draws=34 noDrawable=true
+REEF_ROUTE_PASS east-glassline ticks=22919 all original palettes exact timeline
+REEF_WRAITH_ACTUAL route=west-lateral tick=0 owner=189 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-lateral tick=0 owner=189 wet=0.00041808866 depth=0.0 draws=40 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5457 owner=119 visible=false depth=3.7418882e-05 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-lateral tick=5457 owner=119 wet=0.035008635 depth=3.7418882e-05 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5462 owner=119 visible=false depth=0.0018181794 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-lateral tick=5462 owner=119 wet=0.03493131 depth=0.0018181794 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5463 owner=119 visible=true depth=0.002489078 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=5463 owner=119 wet=0.034915734 depth=0.002489078 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5574 owner=119 visible=true depth=0.50335354 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=west-lateral tick=5574 owner=119 wet=0.50335354 depth=0.50335354 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5575 owner=119 visible=true depth=0.50975025 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=5575 owner=119 wet=0.50975025 depth=0.50975025 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=5691 owner=119 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=5691 owner=119 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=9357 owner=82 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=9357 owner=82 wet=1.0 depth=1.0 draws=39 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=12688 owner=79 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=12688 owner=79 wet=1.0 depth=1.0 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-lateral tick=12783 owner=79 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-lateral tick=12783 owner=79 wet=1.0 depth=1.0 draws=42 noDrawable=true
+REEF_ROUTE_PASS west-lateral ticks=12783 all original palettes exact timeline
+REEF_WRAITH_ACTUAL route=west-bridge tick=0 owner=189 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-bridge tick=0 owner=189 wet=0.00041808866 depth=0.0 draws=40 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12161 owner=116 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-bridge tick=12161 owner=116 wet=0.016035471 depth=0.0 draws=40 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12619 owner=116 visible=false depth=0.0 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-bridge tick=12619 owner=116 wet=0.016616408 depth=0.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12620 owner=116 visible=false depth=1.3356308e-05 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-bridge tick=12620 owner=116 wet=0.016618513 depth=1.3356308e-05 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12625 owner=116 visible=false depth=0.001456005 near=0 far=0 dust=0 draws=0
+REEF_ACTUAL_FRAME route=west-bridge tick=12625 owner=116 wet=0.01662899 depth=0.001456005 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12626 owner=116 visible=true depth=0.0020253875 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12626 owner=116 wet=0.016631074 depth=0.0020253875 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12654 owner=116 visible=true depth=0.05224197 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12654 owner=116 wet=0.05224197 depth=0.05224197 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12682 owner=116 visible=true depth=0.15715986 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12682 owner=116 wet=0.15715986 depth=0.15715986 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12683 owner=116 visible=true depth=0.16171163 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12683 owner=116 wet=0.16171163 depth=0.16171163 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12690 owner=116 visible=true depth=0.19482522 near=1 far=3 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12690 owner=116 wet=0.19482522 depth=0.19482522 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12691 owner=116 visible=true depth=0.19972423 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=west-bridge tick=12691 owner=116 wet=0.19972423 depth=0.19972423 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12744 owner=116 visible=true depth=0.49923328 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=west-bridge tick=12744 owner=116 wet=0.49923328 depth=0.49923328 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12745 owner=116 visible=true depth=0.50524354 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12745 owner=116 wet=0.50524354 depth=0.50524354 draws=42 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=12869 owner=116 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=12869 owner=116 wet=1.0 depth=1.0 draws=38 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=13254 owner=116 visible=true depth=1.0 near=0 far=3 dust=87 draws=2
+REEF_ACTUAL_FRAME route=west-bridge tick=13254 owner=116 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=13255 owner=116 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=13255 owner=116 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_WRAITH_ACTUAL route=west-bridge tick=14767 owner=80 visible=true depth=1.0 near=1 far=2 dust=87 draws=3
+REEF_ACTUAL_FRAME route=west-bridge tick=14767 owner=80 wet=1.0 depth=1.0 draws=37 noDrawable=true
+REEF_ROUTE_PASS west-bridge ticks=14767 all original palettes exact timeline
+OBSERVED91_REEF_WRAITH_STAGE_PASS rows=63055 visible=22048 hidden=41007 nearRows=22964 farRows=48487 exactMatrixWords=1143216 exactClockWords=126110 maxCombined=4 nearDraws=20868 farDraws=22048 dustDraws=22048 batchCountChanges=119 actualVisiblePackets=40 hiddenPackets=21 packetMatrixWords=2048 packetUniformWords=1120 maxRawDepthResidual=0.0 noGPU=true
+OBSERVED91_REEF_SOURCE_PASS rows=63055 words=1008880 exactFloatWords=1008880 maxULP=0 maxAbsolute=0.0 depthRows=22078 packets=61 staleDenied=61 rawDenied=150 oldDryEqual=4 oldScopeDenied=57 drawEntries=2352 actualDisplay=false

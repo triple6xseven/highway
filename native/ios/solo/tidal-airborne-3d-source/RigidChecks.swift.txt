@@ -1,0 +1,60 @@
+import Foundation
+@main @MainActor enum RigidChecks {
+ typealias R=TidalPostImpactRigidCandidate
+ typealias C=TidalAirborneBoxContact
+ static func main()throws {
+    let district=try TidalPreparedDistrict();var sourceCases=0,substeps=0,freeSteps=0,neg=0,support=0,obstacle=0,blocked=0,maxDrift=0.0
+    func denied(_ why:R.Failure,_ body:()throws->Void){do{try body();fatalError("unapproved crash action")}catch let e as R.Failure{precondition(e==why);neg+=1}catch{fatalError("unexpected \(error)")}}
+    for (road,tick,id) in [("tidal-quay",481,"fabric.tidal-quay.4.r.body"),("glasshouse-crest",295,"fabric.glasshouse-crest.2.l.platform")] {
+        let session=try WitnessTidalSportSession(prepared:district,road:road,fraction:0.13)
+        try session.resume(session.lease)
+        for i in 0..<tick{
+            let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+            do{_=try session.advance(c,lease:session.lease);precondition(i+1<tick)}catch{precondition(i+1==tick && String(describing:error)=="unsupportedFlight")}
+        }
+        let baseline=session.snapshot,revision=session.revision,w=session.witness!
+        let r=try R(district:district,previous:w.before,proposed:w.proposed,velocity:w.velocity,obstacleID:id)
+        let original=r.state,other=try R(district:district,previous:w.before,proposed:w.proposed,velocity:w.velocity,obstacleID:id)
+        denied(.unavailable){_=try r.advance(other.token)}
+        denied(.invalidSeed){_=try R(district:district,previous:w.before,proposed:w.proposed,velocity:w.velocity,obstacleID:"invented")}
+        precondition(original==r.state && original.axes.valid && C.norm(R.omega(original)-r.initialResponse.worldOmega)<1e-12 && !r.initialResponse.withinSourceRateBounds)
+        // Independent, world-free check of the full 3D rigid body integrator
+        // starting at each genuine crash (not a claimed driven trajectory).
+        var f=original,energy=R.angularEnergyForQualification(f),drift=0.0
+        for i in 0..<240 {
+            f=try R.freeSubstepForQualification(f);precondition(f.axes.valid&&f.worldMomentum==original.worldMomentum&&f.substeps==i+1)
+            let e=R.angularEnergyForQualification(f);drift=max(drift,abs(e-energy)/max(1,energy));freeSteps+=1
+            let expected=original.com+original.velocity*f.time+C.V(0,-9.81,0)*(0.5*f.time*f.time)
+            precondition(C.norm(f.com-expected)<1e-10)
+        }
+        maxDrift=max(maxDrift,drift);precondition(drift<5e-4)
+        // Never allow an actual source game session to consume this rigid owner.
+        // Record its first genuine source-floor contact witness or an explicit
+        // secondary obstacle/unsupported branch. No snap to a fake landing.
+        if let samples=try? r.supportSamples(r.state){let wheel=samples.filter{if case .wheel=$0.feature{return true};return false};let body=samples.filter{if case .bodyProxyCorner=$0.feature{return true};return false};print("SEED_SUPPORT",road,"wheelMin",wheel.map(\.gap).min() as Any,"bodyMin",body.map(\.gap).min() as Any,"wheels",wheel,"bodyMinWitness",body.min(by:{$0.gap<$1.gap}) as Any)}
+        for _ in 0..<240 where r.phase == .airborne{
+            let previous=r.state,receipt=try r.advance(r.token)
+            if receipt.phase == .airborne{precondition(receipt.state.substeps==previous.substeps+1&&receipt.state.worldMomentum==previous.worldMomentum&&receipt.state.axes.valid);substeps+=1}
+            else{precondition(receipt.state==previous);break}
+        }
+        switch r.phase {
+        case .supportPending(let g):
+            guard let floor=district.field.contact(x:g.point.x,z:g.point.z)else{fatalError("invented support")}
+            precondition(g.sourceHeight.bitPattern==floor.height.bitPattern&&g.section==floor.sectionID&&g.kind==floor.kind&&g.normal==floor.normal&&g.gap==g.point.y-floor.height&&g.gap<=0)
+            support+=1;print("RIGID_SUPPORT_PENDING",road,g)
+        case .obstaclePending(let h):precondition(district.mesh.obstacles.contains(where:{$0.id==h.id}));obstacle+=1;print("RIGID_OBSTACLE_PENDING",road,h)
+        case .blocked(let e):blocked+=1;print("RIGID_BLOCKED",road,e)
+        default:fatalError("crash lifecycle escaped pending support")
+        }
+        let final=r.state
+        denied(.unavailable){_=try r.advance(r.token)}
+        precondition(final==r.state&&baseline==session.snapshot&&revision==session.revision)
+        precondition(r.retire(r.token));denied(.unavailable){_=try r.advance(r.token)}
+        precondition(r.phase == .retired && final==r.state)
+        _=other.retire(other.token);try session.retire(session.lease);sourceCases+=1
+        print("RIGID_ACTUAL",road,"rawOmega",R.omega(original),"rawMomentum",original.worldMomentum,"freeEnergyDrift",drift,"committedOfflineSubsteps",final.substeps,"nativeSourceUnchanged",true)
+    }
+    precondition(sourceCases==2&&freeSteps==480&&support+obstacle+blocked==2&&neg==8)
+    print("RIGID_LIFECYCLE_ONLY actualCases=\(sourceCases) isolatedCommittedSubsteps=\(substeps) pureInertiaSubsteps=\(freeSteps) maxEnergyDrift=\(maxDrift) actualSupportPending=\(support) obstaclePending=\(obstacle) blocked=\(blocked) negatives=\(neg) stockLanding=false product=false")
+ }
+}

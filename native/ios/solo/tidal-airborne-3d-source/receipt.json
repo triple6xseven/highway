@@ -1,0 +1,139 @@
+{
+  "sourceGraph": {
+    "files": 344,
+    "sha256": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f"
+  },
+  "forceGraph": {
+    "files": 25,
+    "sha256": "754c1ecfbc185d388c266d90940103deeb612551c592b1f625a926f93751fbc0"
+  },
+  "sourceSessionSHA256": "57d9990f891b91168ee8d51e8d862d395bf520321629f37656a0c4284091c831",
+  "sourceControls": {
+    "fraction": 0.13,
+    "steer": 0,
+    "throttle": 1,
+    "brake": 0,
+    "handbrake": 0,
+    "nitro": "i>120&&i<250"
+  },
+  "paired": {
+    "committedTicks": 774,
+    "numericWordsBitwise": 30186,
+    "unchangedActualRefusals": 2,
+    "actualTargetsPriorAirFrames": [
+      30,
+      40
+    ],
+    "observedEarlierTargetOverlaps": 0,
+    "observedEarlierTargetSweeps": 0
+  },
+  "geometry": {
+    "SAT": 3000,
+    "intersections": 1524,
+    "dissipativeImpulses": 750,
+    "outOfStockRateBounds": 287,
+    "fixedOrientationSweeps": 1476,
+    "analyticContacts": 166,
+    "uncertain": 0,
+    "endpointClearContacts": 5,
+    "negatives": 8
+  },
+  "actual": [
+    {
+      "road": "tidal-quay",
+      "tick": 481,
+      "obstacle": "fabric.tidal-quay.4.r.body",
+      "priorGap": 0.10890052488892721,
+      "proposedGap": -0.2580594394446756,
+      "sweep": [
+        0.29676246643066406,
+        0.29676294326782227
+      ],
+      "closing": 43.89189480147579,
+      "endpointEnergy": [
+        969.8313721820302,
+        130.44481138384782
+      ],
+      "endpointRates": [
+        -8.996935738449569,
+        3.8172960288216413,
+        -0.2554361078730616
+      ],
+      "firstTouchEnergy": [
+        969.8313721819242,
+        158.52640460821658
+      ],
+      "firstTouchRates": [
+        -4.313479318799604,
+        9.283788058607504,
+        -0.18770778312625683
+      ],
+      "sourceSupportPending": {
+        "sourceKind": "soil",
+        "section": "shoulder.tidal-quay",
+        "wheelProxyGap": -0.07016011339274475,
+        "wheelProxyClosing": 21.288447647357305,
+        "boxCornerGap": -0.17772317017124895,
+        "boxCornerClosing": 32.853955414968226
+      }
+    },
+    {
+      "road": "glasshouse-crest",
+      "tick": 295,
+      "obstacle": "fabric.glasshouse-crest.2.l.platform",
+      "priorGap": 0.042547393646842124,
+      "proposedGap": -0.19470422875152238,
+      "sweep": [
+        0.17934608459472656,
+        0.17934703826904297
+      ],
+      "closing": 28.316976227859513,
+      "endpointEnergy": [
+        402.2295849020592,
+        91.33068542944825
+      ],
+      "endpointRates": [
+        8.302078388842393,
+        0.0328299811854775,
+        0.6655394080842753
+      ],
+      "firstTouchEnergy": [
+        402.2295849043083,
+        91.80547830977652
+      ],
+      "firstTouchRates": [
+        7.290808888014352,
+        3.771617890196835,
+        0.5340737340737606
+      ],
+      "sourceSupportPending": {
+        "sourceKind": "soil",
+        "section": "shoulder.glasshouse-crest",
+        "wheelProxyMinGap": 0.057434492867558085,
+        "boxCornerGap": -0.09574883174667903,
+        "boxCornerClosing": 16.376617603995474
+      }
+    }
+  ],
+  "rigid": {
+    "freeSubsteps": 480,
+    "fixedDt": 0.0020833333333333333,
+    "maximumRelativeAngularEnergyDrift": 2.4428258648017744e-07,
+    "actualWorldCommittedSubsteps": 0,
+    "actualSourceSupportPending": 2,
+    "negatives": 8,
+    "stockLanding": false,
+    "terrainSweepQualified": false
+  },
+  "liveActivation": false,
+  "physicalDeviceClaim": false,
+  "userActualRefusalsIdentified": false,
+  "files": {
+    "TidalAirborneBoxContact.swift": "fea4ffb961e1d34d63f6b27605bb9bf5c3b168eb9a4673211ca1c621f49fa3a8",
+    "TidalPostImpactRigidCandidate.swift": "9a4d77db4e9452820b59a87ccd7b4feb2dc5dbb1c2c1fc8d13a1f9425866f982",
+    "qualify.py": "625e83d772df4fe58b706a6c31a4013911b0b59bc41689eaddd08ed351b9c657",
+    "Checks.swift.txt": "e550cd9b871cd62eacf36cbd3fe04794a2e5b590216432104fb6919ae3b5dc60",
+    "RigidChecks.swift.txt": "fae3cb69db599b248cf22a25afea5ba7a4f160ee3cd28f2eab642a3c93f0af9a",
+    "check.sh": "34e0b210e6af5f62dc8061bec28bf3809d955a79f5aa32eefaba675033a62dd8"
+  }
+}

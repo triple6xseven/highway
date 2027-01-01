@@ -1,0 +1,5 @@
+PURE_WRAITH_ROUTE north-spine words 373136
+PURE_WRAITH_ROUTE east-glassline words 293008
+PURE_WRAITH_ROUTE west-lateral words 365008
+PURE_WRAITH_ROUTE west-bridge words 112064
+WRAITH_PURE_SOURCE_PASS visible=22048 nearRows=22964 farRows=48487 matrixWords=1143216 exact=1143216 maxULP=0 maxAbsolute=0.0 probes=336 probeWords=20736 probeExact=20736 geometryBytes=100444 noStage=true

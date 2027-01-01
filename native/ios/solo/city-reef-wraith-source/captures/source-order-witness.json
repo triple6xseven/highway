@@ -1,0 +1,814 @@
+[
+  {
+    "route": "north-spine",
+    "tick": 5463,
+    "origin": [
+      0,
+      0,
+      -285.7271950382207
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": true,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 84.80093688308307
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": true,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          10.570260167121887,
+          17.565704375505447,
+          2.331839144229889
+        ],
+        "radius": 10.398231739804192,
+        "clipZ": 2.3691750003817447
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -35.489913677390945
+      }
+    ]
+  },
+  {
+    "route": "north-spine",
+    "tick": 5488,
+    "origin": [
+      0,
+      0,
+      -288.3911558752594
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 84.63332545849664
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          10.570260167121887,
+          17.565704375505447,
+          2.331839144229889
+        ],
+        "radius": 10.398231739804192,
+        "clipZ": 2.1839173905129314
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -35.689431788150245
+      }
+    ]
+  },
+  {
+    "route": "north-spine",
+    "tick": 5574,
+    "origin": [
+      0,
+      0,
+      -297.55589293710597
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 3,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 84.14169412363674
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -36.407499694449655
+      }
+    ]
+  },
+  {
+    "route": "north-spine",
+    "tick": 5691,
+    "origin": [
+      0,
+      0,
+      -310.027620306894
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 83.72359339552645
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          10.570260167121887,
+          17.565704375505447,
+          2.331839144229889
+        ],
+        "radius": 10.398231739804192,
+        "clipZ": 0.8292025055823729
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -37.41081197798775
+      }
+    ]
+  },
+  {
+    "route": "north-spine",
+    "tick": 10000,
+    "origin": [
+      0,
+      0,
+      -746.0968693782384
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 3,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 88.12948370702156
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          10.570260167121887,
+          17.565704375505447,
+          2.331839144229889
+        ],
+        "radius": 10.398231739804192,
+        "clipZ": 2.170404461016574
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -39.09333516709489
+      }
+    ]
+  },
+  {
+    "route": "north-spine",
+    "tick": 12582,
+    "origin": [
+      0,
+      0,
+      -1005.0050844679682
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          4.529173784519038,
+          15.299474439127014,
+          -83.96325867401387
+        ],
+        "radius": 44.20615603988388,
+        "clipZ": 87.03892337940249
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          10.570260167121887,
+          17.565704375505447,
+          2.331839144229889
+        ],
+        "radius": 10.398231739804192,
+        "clipZ": 1.1068526165171306
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -40.205304553622796
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 12626,
+    "origin": [
+      0,
+      0,
+      -285.6553325598588
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": true,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 85.7740358885111
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": true,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          19.58224391937256,
+          15.062499433755875,
+          8.61230231821537
+        ],
+        "radius": 10.39823159078685,
+        "clipZ": -2.8575733180890097
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -38.47338864242647
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 12654,
+    "origin": [
+      0,
+      0,
+      -288.4628038564876
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 85.38274053228531
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          19.58224391937256,
+          15.062499433755875,
+          8.61230231821537
+        ],
+        "radius": 10.39823159078685,
+        "clipZ": -3.3397579084198696
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -38.888229498171654
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 12701,
+    "origin": [
+      0,
+      0,
+      -293.1738580378307
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 3,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 85.25915917276211
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -39.01796145763518
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 12745,
+    "origin": [
+      0,
+      0,
+      -297.5873940250358
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 84.83430617651618
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          19.58224391937256,
+          15.062499433755875,
+          8.61230231821537
+        ],
+        "radius": 10.39823159078685,
+        "clipZ": -4.009318068663617
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -39.46180844508007
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 12869,
+    "origin": [
+      0,
+      0,
+      -310.0211322964402
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 84.75315250561891
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          19.58224391937256,
+          15.062499433755875,
+          8.61230231821537
+        ],
+        "radius": 10.39823159078685,
+        "clipZ": -4.112432098072986
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -39.551822981265275
+      }
+    ]
+  },
+  {
+    "route": "west-bridge",
+    "tick": 14767,
+    "origin": [
+      0,
+      0,
+      -500.0794723146541
+    ],
+    "rows": [
+      {
+        "name": "far",
+        "sourceChildOrder": 1,
+        "renderOrder": -5,
+        "active": 2,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          -4.298684488262591,
+          17.55454108584234,
+          -81.30118380753883
+        ],
+        "radius": 48.025803942839886,
+        "clipZ": 85.85726145962224
+      },
+      {
+        "name": "near",
+        "sourceChildOrder": 0,
+        "renderOrder": -4,
+        "active": 1,
+        "newly": false,
+        "geometryCenter": [
+          0,
+          0.5,
+          3
+        ],
+        "geometryRadius": 3.2015621187164243,
+        "localCenter": [
+          19.58224391937256,
+          15.062499433755875,
+          8.61230231821537
+        ],
+        "radius": 10.39823159078685,
+        "clipZ": -3.6016384338747116
+      },
+      {
+        "name": "dust",
+        "sourceChildOrder": 2,
+        "renderOrder": -2,
+        "active": 87,
+        "newly": false,
+        "geometryCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "geometryRadius": 46.95116600304858,
+        "localCenter": [
+          -0.06148529052734375,
+          9.9451824426651,
+          44.90361600369215
+        ],
+        "radius": 46.95116600304858,
+        "clipZ": -39.196884717930175
+      }
+    ]
+  }
+]
