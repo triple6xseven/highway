@@ -1,0 +1,185 @@
+import Foundation
+@main @MainActor enum Checks {
+    typealias Owner=NativeOnlineForegroundOwner
+    static var assertions=0
+    static func check(_ actual:Bool,_ what:String="assertion"){precondition(actual,what);assertions+=1}
+    static let room=RelayEndpoint("r0")!,other=RelayEndpoint("r1")!
+    static let driver=NativeOnlineLobbyWire.Driver(nick:"NativeProbe",hero:0,variant:31,paint:0,rim:0,stripe:false)!
+    static let host=NativeOnlineLobbyWire.Driver(nick:"Host",hero:1,variant:31,paint:1,rim:1,stripe:false)!
+    static let hostJSON:[String:Any]=["nick":"Host","hero":1,"variant":31,"paint":1,"rim":1,"stripe":false]
+    static let rules:[String:Any]=["length":-5,"lives":1,"traffic":false,"abyss":false,"collisions":true,"physics":"sport"]
+    static func json(_ data:[String:Any])->String{String(data:try! JSONSerialization.data(withJSONObject:data,options:[.sortedKeys]),encoding:.utf8)!}
+    static func preview(_ ride:UInt32=41)->String{json(["type":"preview","data":["driver":hostJSON,"rules":rules,"compat":NativeOnlineLobbyWire.compatibility,"openRide":1,"rideId":Int64(ride),"size":1,"max":2]])}
+    static let allow="{\"type\":\"allow\",\"seat\":1,\"party\":1}"
+    static let profile=json(["type":"profile","pause":1,"sky":2,"city":NativeOnlineLobbyWire.city,"drive":NativeOnlineLobbyWire.drive,"fleet":33,"arcade":true,"driverId":String(repeating:"a",count:32),"data":hostJSON])
+    static let rule=json(["type":"rules","data":rules,"revision":0])
+    static func selection(_ n:Int)->Owner.Selection{
+        .init(id:RelayScopeID(String(repeating:"0",count:32))!,tag:RelayScopeTag(String(repeating:"1",count:32))!,
+              local:RelayEndpoint("g"+String(format:"%024llx",UInt64(n)))!,driver:driver)!
+    }
+    static func setup(_ o:Owner,_ n:Int,now:UInt64=100)->(Owner.Focus,Owner.Run){
+        check(o.foreground(true,now:now).isEmpty)
+        let f=o.focus!
+        check(o.foreground(true,now:now).isEmpty && o.focus==f)
+        let e=o.begin(focus:f,selection:selection(n),now:now)
+        check(e.count==1 && o.permits(e[0]))
+        let run=e[0].ticket.run
+        check(o.begin(focus:f,selection:selection(n+100),now:now).isEmpty)
+        check(o.complete(e[0],result:.accepted,now:now+1).isEmpty && o.phase == .waitingDirectory)
+        check(o.receive(run,event:.directoryReady,now:now+2).isEmpty && o.phase == .directory)
+        check(o.receive(run,event:.directory([room,other]),now:now+3).isEmpty)
+        let d=o.directory!;check(d.rooms==[room,other])
+        check(o.receive(run,event:.directory([other,room]),now:now+4).isEmpty && o.directory==d)
+        return (f,run)
+    }
+    static func encrypted(_ o:Owner,_ f:Owner.Focus,_ r:Owner.Run,now:UInt64=105){
+        let e=o.select(room,from:o.directory!,focus:f,now:now)
+        check(e.count==1 && o.permits(e[0]))
+        if case .dial(let p)=e[0].command{check(p==room)}else{fatalError()}
+        check(o.complete(e[0],result:.accepted,now:now+1).isEmpty)
+        check(o.receive(r,event:.encryptedPeer(other),now:now+2).isEmpty && o.phase == .awaitingEncryption)
+        check(o.receive(r,event:.encryptedPeer(room),now:now+3).isEmpty && o.phase == .awaitingPreview)
+        check(o.receive(r,event:.encryptedPeer(room),now:now+4).isEmpty && o.membership==nil)
+    }
+    static func card(_ o:Owner,_ f:Owner.Focus,_ r:Owner.Run,now:UInt64=110)->Owner.Card{
+        check(o.receive(r,event:.decrypted(other,preview()),now:now).isEmpty && o.card==nil)
+        check(o.receive(r,event:.decrypted(room,preview()),now:now+1).isEmpty)
+        let first=o.card!
+        check(o.receive(r,event:.decrypted(room,preview()),now:now+2).isEmpty && o.card==first)
+        check(o.receive(r,event:.decrypted(room,preview(42)),now:now+3).isEmpty && o.card != first)
+        check(o.join(from:first,focus:f,now:now+4).isEmpty)
+        return o.card!
+    }
+    static func knock(_ o:Owner,_ f:Owner.Focus,_ r:Owner.Run,from c:Owner.Card,now:UInt64=115)->Owner.Effect{
+        let e=o.join(from:c,focus:f,now:now)
+        check(e.count==1 && o.permits(e[0]) && o.phase == .knockPending)
+        if case .send(let p,let wire)=e[0].command{
+            check(p==room)
+            let data=(try! JSONSerialization.jsonObject(with:Data(wire.utf8))) as! [String:Any]
+            check(Set(data.keys)==["type","party","openRide","rideId","data"] && data["type"] as? String=="knock" && data["rideId"] as? Int==42 && data["party"] as? Int==1)
+        }else{fatalError()}
+        check(o.join(from:c,focus:f,now:now+1).isEmpty)
+        return e[0]
+    }
+    static func admit(_ o:Owner,_ f:Owner.Focus,_ r:Owner.Run,now:UInt64=117){
+        check(o.receive(r,event:.decrypted(room,allow),now:now).isEmpty && o.phase == .seatAllowed && o.membership==nil)
+        check(o.receive(r,event:.decrypted(room,allow),now:now+1).isEmpty && o.membership==nil)
+        check(o.receive(r,event:.directory([]),now:now+2).isEmpty && o.phase == .seatAllowed)
+        check(o.receive(r,event:.decrypted(room,profile),now:now+3).isEmpty && o.membership==nil)
+        check(o.receive(r,event:.decrypted(room,rule),now:now+4).isEmpty && o.phase == .lobby)
+        let m=o.membership!;check(m.room==room && m.rideID==42 && m.localSeat==1 && !m.canDrive && !o.canDrive)
+        check(o.receive(r,event:.decrypted(room,rule),now:now+5).isEmpty && o.membership==m)
+        check(o.receive(r,event:.decrypted(room,profile),now:now+6).isEmpty && o.membership==m)
+    }
+    static func finish(_ o:Owner,_ r:Owner.Run,_ e:[Owner.Effect],cause:Owner.RetirementCause,now:UInt64=130){
+        check(e.count==1 && o.phase == .retiring && o.membership==nil && !o.canDrive)
+        let a=e[0];var stop=a
+        if case .leave(let p)=a.command {
+            check(p==room)
+            check(o.receive(r,event:.peerClosed(p),now:now+1).isEmpty)
+            let f=o.complete(a,result:.accepted,now:now+2)
+            check(f.count==1);stop=f[0]
+        }
+        check(stop.command == .stop && o.permits(stop))
+        check(o.complete(stop,result:.accepted,now:now+3).isEmpty && o.phase == .retiring && o.run==r)
+        check(o.receive(r,event:.decrypted(room,allow),now:now+4).isEmpty)
+        check(o.receive(r,event:.ended(.cancelled),now:now+5).isEmpty && o.phase == .idle && o.run==nil)
+        let retired=o.lastRetirement!;check(retired.run==r && retired.cause==cause && retired.release == .ended(.cancelled) && !retired.remoteByeConfirmed && !retired.cleanWebSocketHandshakeConfirmed)
+    }
+    static func main(){
+        for n in 1...96 {
+            let o=Owner();check(o.run==nil && o.focus==nil)
+            let (f,r)=setup(o,n);encrypted(o,f,r)
+            let c=card(o,f,r);let e=knock(o,f,r,from:c)
+            // Genuine Web LanLink host may hide the room before encrypted
+            // allow arrives. Hold only the selected requested channel, never a seat.
+            if n%2==0{check(o.receive(r,event:.directory([]),now:116).isEmpty && o.phase == .knockPending && o.membership==nil)}
+            check(o.complete(e,result:.accepted,now:117).isEmpty && o.phase == .awaitingAllow)
+            if n%2==1{check(o.receive(r,event:.directory([]),now:117).isEmpty && o.phase == .awaitingAllow && o.membership==nil)}
+            admit(o,f,r,now:118)
+            switch n%3{
+            case 0:finish(o,r,o.stop(now:130),cause:.userStop)
+            case 1:finish(o,r,o.foreground(false,now:130),cause:.focusLost)
+            default:finish(o,r,o.pause(now:130),cause:.pause)
+            }
+            check(o.receive(r,event:.directoryReady,now:1000).isEmpty)
+            check(o.complete(e,result:.accepted,now:1000).isEmpty)
+            check(o.foreground(true,now:200).isEmpty)
+            check(o.begin(focus:f,selection:selection(n+1000),now:201).isEmpty)
+            let fresh=o.focus!
+            check(o.begin(focus:fresh,selection:selection(n),now:202).isEmpty) // same wire identity never reused
+            let next=o.begin(focus:fresh,selection:selection(n+1000),now:203)
+            check(next.count==1 && next[0].ticket.run != r)
+            check(o.receive(r,event:.ended(.socketFailure),now:99999).isEmpty && o.phase == .opening)
+            check(o.complete(next[0],result:.notConstructed,now:204).isEmpty && o.phase == .idle && o.lastRetirement?.release == .notConstructed)
+        }
+        // Real semantic negatives in every irreversible boundary, no live socket fabricated.
+        do{
+            let o=Owner();let (f,r)=setup(o,2000);encrypted(o,f,r);let c=card(o,f,r);let e=knock(o,f,r,from:c)
+            let stop=o.receive(r,event:.decrypted(room,allow),now:117)
+            check(o.complete(e,result:.accepted,now:118).isEmpty)
+            finish(o,r,stop,cause:.invalidPeerPacket)
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2001);encrypted(o,f,r)
+            finish(o,r,o.receive(r,event:.directory([other]),now:111),cause:.roomWithdrawn)
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2002);encrypted(o,f,r);let c=card(o,f,r);let e=knock(o,f,r,from:c);_ = o.complete(e,result:.accepted,now:117)
+            admit(o,f,r,now:118)
+            finish(o,r,o.receive(r,event:.decrypted(room,"{\"type\":\"live\",\"id\":42}"),now:130),cause:.unsupportedGameplay)
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2003);encrypted(o,f,r);let c=card(o,f,r);let e=knock(o,f,r,from:c);_ = o.complete(e,result:.accepted,now:117)
+            finish(o,r,o.poll(now:35_000),cause:.timeout,now:35_001)
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2006);encrypted(o,f,r);let c=card(o,f,r)
+            let e=knock(o,f,r,from:c);_ = o.complete(e,result:.accepted,now:117)
+            check(o.receive(r,event:.directory([]),now:118).isEmpty && o.membership==nil)
+            finish(o,r,o.receive(r,event:.peerClosed(room),now:119),cause:.transportEnded)
+        }
+        do{
+            let o=Owner();let (_,r)=setup(o,2004)
+            let stop=o.stop(now:130)[0]
+            check(o.complete(stop,result:.notConstructed,now:131).isEmpty && o.run==r) // cannot fabricate release after acquired start
+            check(o.poll(now:10_000).isEmpty && o.phase == .retirementBlocked)
+            check(o.begin(focus:o.focus!,selection:selection(3000),now:10_001).isEmpty)
+            _=o.receive(r,event:.ended(.cancelled),now:10_002)
+            check(o.phase == .idle && o.lastRetirement?.release == .ended(.cancelled))
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2005);encrypted(o,f,r)
+            finish(o,r,o.poll(now:101),cause:.badClock)
+        }
+        do{
+            let o=Owner();let (f,r)=setup(o,2007)
+            let old=o.directory!
+            check(o.receive(r,event:.directory([room]),now:105).isEmpty)
+            check(o.select(room,from:old,focus:f,now:106).isEmpty)
+            encrypted(o,f,r,now:107);let c=card(o,f,r,now:112)
+            let e=knock(o,f,r,from:c,now:117);_ = o.complete(e,result:.accepted,now:119)
+            check(o.receive(r,event:.decrypted(other,allow),now:120).isEmpty && o.phase == .awaitingAllow && o.membership==nil)
+            admit(o,f,r,now:121)
+            // Advertised driver identity can change only by a new explicit
+            // session, never by a stale/conflicting current profile.
+            let conflict=profile.replacingOccurrences(of:String(repeating:"a",count:32),with:String(repeating:"b",count:32))
+            finish(o,r,o.receive(r,event:.decrypted(room,conflict),now:130),cause:.invalidPeerPacket)
+        }
+        do{
+            let o=Owner();_ = o.foreground(true,now:50);let f=o.focus!
+            let e=o.begin(focus:f,selection:selection(2008),now:51)[0]
+            let stop=o.stop(now:52)[0]
+            check(!o.permits(e) && o.permits(stop))
+            check(o.complete(e,result:.accepted,now:53).isEmpty && o.phase == .retiring)
+            // Executor proves the start never constructed. This is not a
+            // fabricated ended event or a clean WebSocket receipt.
+            _ = o.complete(stop,result:.notConstructed,now:54)
+            check(o.run==nil && o.lastRetirement?.release == .notConstructed && o.lastRetirement?.cleanWebSocketHandshakeConfirmed==false)
+        }
+        let mutations=[allow.replacingOccurrences(of:"1,\"party",with:"true,\"party"),allow.replacingOccurrences(of:"\"seat\":1",with:"\"seat\":2"),allow.replacingOccurrences(of:"\"party\":1",with:"\"party\":0"),"{\"type\":\"allow\",\"seat\":1,\"seat\":1,\"party\":1}",preview().replacingOccurrences(of:"cg4-a41",with:"cg4-a42"),preview().replacingOccurrences(of:"\"size\":1",with:"\"size\":2"),preview().replacingOccurrences(of:"\"rideId\":41",with:"\"rideId\":-1"),preview().replacingOccurrences(of:"\"physics\":\"sport\"",with:"\"physics\":\"pro\""),profile.replacingOccurrences(of:"\"pause\":1",with:"\"pause\":true"),profile.replacingOccurrences(of:String(repeating:"a",count:32),with:"invalid"),rule.replacingOccurrences(of:"\"traffic\":false",with:"\"traffic\":true"),String(repeating:"[",count:12)+"0"+String(repeating:"]",count:12),String(repeating:"x",count:8193)]
+        for wire in mutations{check(NativeOnlineLobbyWire.decode(wire)==nil,wire.prefix(40).description)}
+        check(Owner.Selection(id:selection(1).id,tag:selection(1).tag,local:RelayEndpoint("gnativeprobe")!,driver:driver)==nil)
+        print("NATIVE_ONLINE_FOREGROUND_STATE_PASS assertions=\(assertions) generations=192 exactMenuUnchanged=true singleSelectedRoom=true staleCallbacksRejected=true genuineSockets=false gameplayAdmission=false cleanCloseClaim=false")
+    }
+}

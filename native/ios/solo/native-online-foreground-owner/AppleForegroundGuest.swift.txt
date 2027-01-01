@@ -1,0 +1,47 @@
+#if canImport(CryptoKit)
+import Foundation
+import CryptoKit
+@main @MainActor enum AppleForegroundGuest {
+    enum Failure:Error{case timeout(String)}
+    static func wait(_ title:String,_ predicate:() -> Bool)async throws{
+        for _ in 0..<240{if predicate(){return};try await Task.sleep(nanoseconds:25_000_000)}
+        throw Failure.timeout(title)
+    }
+    static func main()async throws{
+        let a=try NativeForegroundRelayAdapter(explicitWorldGroup:"LOBBYPROOF")
+        let who=NativeOnlineLobbyWire.Driver(nick:"NativeProbe",hero:0,variant:31,paint:0,rim:0,stripe:false)!
+        let room=RelayEndpoint("r0")!,local1=RelayEndpoint("g"+String(repeating:"a",count:24))!,local2=RelayEndpoint("g"+String(repeating:"b",count:24))!
+        a.foreground(true);let originalFocus=a.state.focus!
+        guard a.begin(focus:originalFocus,local:local1,driver:who)else{throw Failure.timeout("begin")}
+        try await wait("directory"){a.state.directory?.rooms.contains(room)==true}
+        guard a.select(room,from:a.state.directory!,focus:originalFocus)else{throw Failure.timeout("room selection")}
+        try await wait("selected host preview"){a.state.card != nil}
+        let oldCard=a.state.card!
+        guard a.join(from:oldCard,focus:originalFocus)else{throw Failure.timeout("explicit knock")}
+        try await wait("real allow/profile/rules"){a.state.membership != nil}
+        let admitted=a.state.membership!
+        guard admitted.room==room,admitted.rideID==42,admitted.localSeat==1,!admitted.canDrive,!a.state.canDrive else{throw Failure.timeout("validated lobby seat")}
+        a.stop()
+        try await wait("local retirement"){a.state.run==nil}
+        guard let retired=a.state.lastRetirement,retired.cause == .userStop,retired.release == .ended(.cancelled),
+              !retired.remoteByeConfirmed,!retired.cleanWebSocketHandshakeConfirmed else{throw Failure.timeout("actual local retirement receipt")}
+        guard !a.join(from:oldCard,focus:originalFocus),!a.begin(focus:originalFocus,local:local2,driver:who)else{throw Failure.timeout("stale tap")}
+        let fresh=a.state.focus!
+        guard a.begin(focus:fresh,local:local2,driver:who)else{throw Failure.timeout("explicit fresh run")}
+        try await wait("new directory"){a.state.directory?.rooms.contains(room)==true}
+        guard a.select(room,from:a.state.directory!,focus:fresh)else{throw Failure.timeout("new selection")}
+        try await wait("new encrypted preview"){a.state.card != nil}
+        let second=a.state.card!
+        a.pause() // stop before any knock in this second actual encrypted room
+        try await wait("pause local retirement"){a.state.run==nil}
+        guard a.state.focus==nil,a.state.membership==nil,a.state.lastRetirement?.cause == .pause,
+              !a.join(from:second,focus:fresh),a.actualStartCalls==2,a.actualDialCalls==2,
+              a.actualSendCalls==1,a.actualLeaveCalls==2,a.actualStopCalls==2 else{throw Failure.timeout("effect multiplicity")}
+        a.foreground(true)
+        try await Task.sleep(nanoseconds:200_000_000)
+        guard a.actualStartCalls==2 && a.state.run==nil else{throw Failure.timeout("automatic reconnect")}
+        try Data("done\n".utf8).write(to:URL(fileURLWithPath:CommandLine.arguments[1]),options:[.withoutOverwriting])
+        print("APPLE_FOREGROUND_REAL_LOBBY_PASS actualStart=2 actualDial=2 actualKnock=1 actualHostSeat=1 actualStop=2 staleTapRefused=true noAutomaticReconnect=true gameplayAdmission=false cleanCloseClaim=false")
+    }
+}
+#endif

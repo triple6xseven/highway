@@ -1,0 +1,759 @@
+{
+  "owners": [
+    116,
+    98
+  ],
+  "bounds": {
+    "x": [
+      -4,
+      -2
+    ],
+    "z": [
+      -471,
+      -240
+    ],
+    "zUpperExclusive": true
+  },
+  "halo": 9,
+  "support": {
+    "x": [
+      -13,
+      7
+    ],
+    "z": [
+      -480,
+      -231
+    ]
+  },
+  "analyticalReefBoundaryMin": -190,
+  "wallMasks": [
+    {
+      "owner": 116,
+      "col": 15,
+      "first": 0,
+      "last": 15
+    },
+    {
+      "owner": 98,
+      "col": 15,
+      "first": 1,
+      "last": 15
+    }
+  ],
+  "staticClearance": [
+    {
+      "id": 273,
+      "dx": 16.069056836515664,
+      "dz": 15.650700188116849,
+      "x": -83.93385148467496,
+      "z": -275.40298770880327,
+      "clearance": 63.86479464815929
+    },
+    {
+      "id": 699,
+      "dx": 7,
+      "dz": 7,
+      "x": -27,
+      "z": -306,
+      "clearance": 16
+    },
+    {
+      "id": 700,
+      "dx": 7,
+      "dz": 7,
+      "x": -24.241813835208838,
+      "z": -342,
+      "clearance": 13.241813835208838
+    },
+    {
+      "id": 1274,
+      "dx": 6.9,
+      "dz": 7.35,
+      "x": -12.7,
+      "z": -290,
+      "clearance": 1.799999999999999
+    },
+    {
+      "id": 1275,
+      "dx": 6.05,
+      "dz": 6.3100000000000005,
+      "x": -12.7,
+      "z": -290,
+      "clearance": 2.6499999999999995
+    },
+    {
+      "id": 1276,
+      "dx": 6.22,
+      "dz": 6.455,
+      "x": -12.7,
+      "z": -289.98,
+      "clearance": 2.4799999999999995
+    },
+    {
+      "id": 701,
+      "dx": 7,
+      "dz": 7,
+      "x": -18.503118980717147,
+      "z": -410,
+      "clearance": 7.503118980717147
+    },
+    {
+      "id": 702,
+      "dx": 7,
+      "dz": 7,
+      "x": -15.060045020397327,
+      "z": -462,
+      "clearance": 4.060045020397327
+    }
+  ],
+  "propClearance": [
+    {
+      "id": 1913,
+      "r": 5,
+      "clearance": 87.92615589383058
+    },
+    {
+      "id": 1914,
+      "r": 5,
+      "clearance": 61.61283827922307
+    },
+    {
+      "id": 1915,
+      "r": 5,
+      "clearance": 58.512838279223075
+    },
+    {
+      "id": 1916,
+      "r": 5,
+      "clearance": 14.297861162340268
+    },
+    {
+      "id": 1917,
+      "r": 5,
+      "clearance": 65.35695140552707
+    },
+    {
+      "id": 1918,
+      "r": 5,
+      "clearance": 84.99287221976556
+    },
+    {
+      "id": 1919,
+      "r": 5,
+      "clearance": 88.09287221976555
+    },
+    {
+      "id": 1920,
+      "r": 5,
+      "clearance": 97.12813115160913
+    },
+    {
+      "id": 1921,
+      "r": 5,
+      "clearance": 97.17046369809657
+    },
+    {
+      "id": 1922,
+      "r": 5,
+      "clearance": 97.35250063467771
+    },
+    {
+      "id": 5842,
+      "r": 5,
+      "clearance": 98.5
+    },
+    {
+      "id": 5843,
+      "r": 5,
+      "clearance": 98.5
+    },
+    {
+      "id": 8001,
+      "r": 5,
+      "clearance": -3.5
+    },
+    {
+      "id": 9303,
+      "r": 5,
+      "clearance": 68.83263820689172
+    },
+    {
+      "id": 9304,
+      "r": 5,
+      "clearance": 73.83263820689172
+    },
+    {
+      "id": 9305,
+      "r": 5,
+      "clearance": 43.54597437009215
+    },
+    {
+      "id": 9306,
+      "r": 5,
+      "clearance": 38.54597437009215
+    },
+    {
+      "id": 9307,
+      "r": 5,
+      "clearance": 33.54597437009215
+    },
+    {
+      "id": 9308,
+      "r": 5.31,
+      "clearance": 96.59
+    },
+    {
+      "id": 9309,
+      "r": 5.31,
+      "clearance": 96.59
+    },
+    {
+      "id": 9310,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9311,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9312,
+      "r": 5,
+      "clearance": 59
+    },
+    {
+      "id": 9313,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9314,
+      "r": 5,
+      "clearance": 43
+    },
+    {
+      "id": 11257,
+      "r": 5,
+      "clearance": 3.3200000000000003
+    },
+    {
+      "id": 1592,
+      "r": 5,
+      "clearance": 84.83163064043038
+    },
+    {
+      "id": 1593,
+      "r": 5,
+      "clearance": 81.73163064043038
+    },
+    {
+      "id": 1594,
+      "r": 5,
+      "clearance": 40.905000833794475
+    },
+    {
+      "id": 1595,
+      "r": 5,
+      "clearance": 37.80500083379447
+    },
+    {
+      "id": 1596,
+      "r": 5,
+      "clearance": 16.512729128589854
+    },
+    {
+      "id": 1597,
+      "r": 5,
+      "clearance": 36.61922503239475
+    },
+    {
+      "id": 1598,
+      "r": 5,
+      "clearance": 97.71480483695865
+    },
+    {
+      "id": 1599,
+      "r": 5,
+      "clearance": 98.00705710075796
+    },
+    {
+      "id": 5774,
+      "r": 5,
+      "clearance": 98.5
+    },
+    {
+      "id": 5775,
+      "r": 5,
+      "clearance": 98.5
+    },
+    {
+      "id": 8003,
+      "r": 5,
+      "clearance": -3.8
+    },
+    {
+      "id": 9100,
+      "r": 5,
+      "clearance": 28.696270098909736
+    },
+    {
+      "id": 9101,
+      "r": 5,
+      "clearance": 50.65312390914187
+    },
+    {
+      "id": 9102,
+      "r": 5,
+      "clearance": 44.65312390914187
+    },
+    {
+      "id": 9103,
+      "r": 5,
+      "clearance": 55.65312390914187
+    },
+    {
+      "id": 9104,
+      "r": 5,
+      "clearance": 96.3
+    },
+    {
+      "id": 9105,
+      "r": 5,
+      "clearance": 96.3
+    },
+    {
+      "id": 9106,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9107,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9108,
+      "r": 5,
+      "clearance": 59
+    },
+    {
+      "id": 9109,
+      "r": 5,
+      "clearance": 51
+    },
+    {
+      "id": 9110,
+      "r": 5,
+      "clearance": 43
+    }
+  ],
+  "latticeWords": 240,
+  "probes": 15725,
+  "sourceProps": 6834,
+  "wetProbes": 12648,
+  "postEnvelopeObservations": 1394,
+  "postTicks": [
+    [
+      740,
+      8001
+    ],
+    [
+      741,
+      8001
+    ],
+    [
+      742,
+      8001
+    ],
+    [
+      743,
+      8001
+    ],
+    [
+      744,
+      8001
+    ],
+    [
+      745,
+      8001
+    ],
+    [
+      746,
+      8001
+    ],
+    [
+      747,
+      8001
+    ],
+    [
+      748,
+      8001
+    ],
+    [
+      749,
+      8001
+    ],
+    [
+      750,
+      8001
+    ],
+    [
+      751,
+      8001
+    ],
+    [
+      752,
+      8001
+    ],
+    [
+      753,
+      8001
+    ],
+    [
+      754,
+      8001
+    ],
+    [
+      755,
+      8001
+    ],
+    [
+      756,
+      8001
+    ],
+    [
+      757,
+      8001
+    ],
+    [
+      865,
+      8003
+    ],
+    [
+      866,
+      8003
+    ],
+    [
+      867,
+      8003
+    ],
+    [
+      868,
+      8003
+    ],
+    [
+      869,
+      8003
+    ],
+    [
+      870,
+      8003
+    ],
+    [
+      871,
+      8003
+    ],
+    [
+      872,
+      8003
+    ],
+    [
+      873,
+      8003
+    ],
+    [
+      874,
+      8003
+    ],
+    [
+      875,
+      8003
+    ],
+    [
+      876,
+      8003
+    ],
+    [
+      877,
+      8003
+    ],
+    [
+      878,
+      8003
+    ],
+    [
+      879,
+      8003
+    ],
+    [
+      880,
+      8003
+    ],
+    [
+      881,
+      8003
+    ]
+  ],
+  "sourceEntry": 552,
+  "physicalPrefixLastTick": 965,
+  "supportEnvelopeRefusal": 966,
+  "actualCenterWetTick": 645,
+  "actualCenterFullDepthTick": 694,
+  "sourceMissingNextOwners": [
+    80,
+    81
+  ],
+  "exit": {
+    "prior": [
+      -3,
+      -470.4842394381762,
+      0,
+      0,
+      77.73603549639985,
+      366.4842394381761,
+      0,
+      -77.73603549639985,
+      0
+    ],
+    "pose": [
+      -3,
+      -471.1323090471834,
+      0,
+      0,
+      77.80067066534019,
+      367.1323090471833,
+      0,
+      -77.80067066534019,
+      0
+    ],
+    "owner": 98,
+    "rank": 2,
+    "overdrive": 0.063,
+    "refill": 0,
+    "priorControls": [
+      1,
+      0,
+      1584.5456120885651,
+      4843.8253695963085,
+      7867.416277758891,
+      6,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "controls": [
+      1,
+      0,
+      1583.3089152659159,
+      4840.044889313287,
+      7873.7791582646705,
+      6,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "depth": 1,
+    "probeDepth": 1,
+    "reefBoundary": -181.1323090471834,
+    "region": 1,
+    "grip": 1,
+    "loose": 0,
+    "recovery": {
+      "x": -3,
+      "z": -467.2519911322932,
+      "azimuth": 0,
+      "s": 363.2519911322931
+    },
+    "gateEnabled": false,
+    "postQueries": [],
+    "postTouches": [],
+    "weather": false,
+    "streetHits": 0,
+    "wallHits": 0,
+    "airborne": false,
+    "ground": [
+      0,
+      0,
+      0
+    ],
+    "ramp": false,
+    "structure": false,
+    "traffic": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      8.050000000000184
+    ]
+  },
+  "wetFirst": {
+    "prior": [
+      -3,
+      -284.5995940912181,
+      0,
+      0,
+      61.19057499561457,
+      180.59959409121805,
+      0,
+      -61.19057499561457,
+      0
+    ],
+    "pose": [
+      -3,
+      -285.1096955364311,
+      0,
+      0,
+      61.23377185550663,
+      181.10969553643105,
+      0,
+      -61.23377185550663,
+      0
+    ],
+    "owner": 116,
+    "rank": 2,
+    "overdrive": 0.063,
+    "refill": 0,
+    "priorControls": [
+      1,
+      0,
+      745.4445954131754,
+      3212.7236772241426,
+      8590.360938074378,
+      4,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "controls": [
+      1,
+      0,
+      736.532551049459,
+      3174.3144699994077,
+      8592.376954528216,
+      4,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "depth": 0.00005758997416949185,
+    "probeDepth": 0.30156972792604,
+    "reefBoundary": 4.890304463568896,
+    "region": 1,
+    "grip": 1,
+    "loose": 0,
+    "recovery": {
+      "x": -3,
+      "z": -272.9801391814326,
+      "azimuth": 0,
+      "s": 168.98013918143243
+    },
+    "gateEnabled": false,
+    "postQueries": [],
+    "postTouches": [],
+    "weather": false,
+    "streetHits": 0,
+    "wallHits": 0,
+    "airborne": false,
+    "ground": [
+      0,
+      0,
+      0
+    ],
+    "ramp": false,
+    "structure": false,
+    "traffic": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5.375000000000057
+    ]
+  },
+  "sourceCheckpointAtStop": {
+    "x": -3,
+    "z": -467.2519911322932,
+    "azimuth": 0,
+    "s": 363.2519911322931
+  },
+  "sourceRainGrip": 0.795,
+  "nativeRainAdmitted": false,
+  "sourceUsePins": [
+    {
+      "p": "src/city/air.js",
+      "git": "cd8cb4985ace0fed42a697e201c260694f3e4ebf"
+    },
+    {
+      "p": "src/city/atlas.js",
+      "git": "1b0bb1011f8626b2b3f56802ab8363fbde595287"
+    },
+    {
+      "p": "src/city/monuments.js",
+      "git": "55e91c94069a967a8ce13b449274415da152fd60"
+    },
+    {
+      "p": "src/city/orchid-stems.js",
+      "git": "9e437784025fb3b7d176627d6396472d3a8bd477"
+    },
+    {
+      "p": "src/city/orchid-wash-art.js",
+      "git": "1e209f0db01b504461751990e1f6f90ee328e005"
+    },
+    {
+      "p": "src/city/reef-boundary.js",
+      "git": "82c1e589107e8357f6ac73b3e0ae862587c01fa0"
+    },
+    {
+      "p": "src/city/siren-dune-art.js",
+      "git": "0ec4c9273e0bf51e5776945b0a38a1e222bd05ba"
+    },
+    {
+      "p": "src/city/street-plan.js",
+      "git": "90f4c831bf8110e38c47c3328b0e81b87fd79d47"
+    },
+    {
+      "p": "src/main.js",
+      "git": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+    },
+    {
+      "p": "src/replay/ui.js",
+      "git": "1afe1d38d4e106cfb23883a44a72dd27978a888e"
+    },
+    {
+      "p": "src/split-view.js",
+      "git": "f8c07113c24a8308368b8fb193bb17937fa030a7"
+    }
+  ],
+  "sourceUses": [
+    "src/city/air.js:5:import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'",
+    "src/city/air.js:268:    const depth=u.abyss.value=oceanDepth(p.x,p.z)",
+    "src/city/atlas.js:33:export function reefBoundary(x,z){",
+    "src/city/atlas.js:51:export function oceanDepth(x,z){",
+    "src/city/atlas.js:52:  return 1-smooth(-20,5,reefBoundary(x,z))",
+    "src/city/monuments.js:19:import {oceanDepth,size,block,hash,elevation,region,hairpin} from './atlas.js'",
+    "src/city/monuments.js:406:  if(oceanDepth(x,z)>.5){",
+    "src/city/orchid-stems.js:1:import {block,elevation,gates,half,hash,oceanDepth,region,street} from './atlas.js'",
+    "src/city/orchid-stems.js:19:  if(oceanDepth(x,z)===0)rootedOrchids.push(plant)",
+    "src/city/orchid-wash-art.js:1:import {cell,elevation,hash,oceanDepth,region} from './atlas.js'",
+    "src/city/orchid-wash-art.js:28:  if(x!==-540||z!==-780||region(x,z)!==0||oceanDepth(x,z)>.5||hash(seed*83+11)<.39)return false",
+    "src/city/reef-boundary.js:2:import {reefCenter,reefBoundary,reefOutline,wrap} from './atlas.js'",
+    "src/city/reef-boundary.js:63:    wall.visible=Math.abs(reefBoundary(p.x,p.z))<182",
+    "src/city/siren-dune-art.js:1:import {elevation,hash,oceanDepth,region} from './atlas.js'",
+    "src/city/siren-dune-art.js:48:  if(!scene||region(x,z)!==7||oceanDepth(x,z)>.5||hash(seed*83+11)<.39)return false",
+    "src/city/street-plan.js:6:import {size,half,reefBoundary,gates,category,eventById,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'",
+    "src/city/street-plan.js:145:  if(reefBoundary(x,z)<10)return",
+    "src/city/street-plan.js:166:  if(reefBoundary(x,z)<10)return",
+    "src/main.js:53:import { zones,eventById,oceanDepth,districtName } from './city/atlas.js'",
+    "src/main.js:2133:    const sea=p.ridge?0:oceanDepth(p.x,p.z)",
+    "src/main.js:2336:    city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,",
+    "src/replay/ui.js:2:import {oceanDepth} from '../city/atlas.js'",
+    "src/replay/ui.js:240:      const water=p.ridge?0:scene.city?oceanDepth(p.x,p.z):scene.course?0:depthAt(p.s,scene.abyss)",
+    "src/split-view.js:7:import {oceanDepth,districtName} from './city/atlas.js'",
+    "src/split-view.js:186:    const sea=g.city?(p.ridge?0:oceanDepth(p.x,p.z)):g.course?0:depthAt(p.s,saved.abyss)"
+  ],
+  "environmentalRenderingAudioReplayStillUnqualified": true
+}

@@ -1,0 +1,6 @@
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_LIFETIME {"accepted": 2, "closed": 1, "frames": 8, "encryptedFrames": 5, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}]}
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_LIFETIME {"accepted": 3, "closed": 2, "frames": 13, "encryptedFrames": 6, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}]}
+WORKER_LIFETIME {"accepted": 3, "closed": 3, "frames": 13, "encryptedFrames": 6, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}]}

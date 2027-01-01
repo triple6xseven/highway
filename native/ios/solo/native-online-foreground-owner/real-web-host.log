@@ -1,0 +1,3 @@
+ORIGINAL_LANLINK_ACTUAL_HOST_ALLOW seat=1 party=true profileAndRulesQueued=true gameStarted=false
+ORIGINAL_LANLINK_HOST_SEAT_RETIRED actualHostRosterReleased=true closeHandshakeClaim=false
+ORIGINAL_LANLINK_HOST_GUEST_BOUNDARY_PASS selectedRoom=true actualSeatAllowed=1 actualHostVacant=1 unsupportedGuestGamePackets=0 noGameStart=true

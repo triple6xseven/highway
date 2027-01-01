@@ -1,0 +1,94 @@
+name: Ashley private foreground open City lobby qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/native-online-foreground-owner/**'
+      - '.github/workflows/highway-ashley-native-online-foreground-owner.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-online-foreground-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    if: github.ref == 'refs/heads/Ashley'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-24.04
+            test: host
+          - platform: macos-26-intel
+            test: apple-native
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 18
+    steps:
+      - name: Initialize evidence
+        run: mkdir -p "$RUNNER_TEMP/foreground-evidence"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exact original web source commit
+        uses: actions/checkout@v6
+        with:
+          ref: b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+          path: web-reference
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Retrieve authenticated exact original Build58-R2 source graph
+        uses: actions/download-artifact@v5
+        with:
+          name: native-online-build58-exact-swift-sources
+          run-id: 53184444472
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/online-build58
+      - name: Verify all source and harness pins, install only local WS fixture
+        run: |
+          set -euo pipefail
+          b=native/ios/solo/native-online-runtime-boundary
+          d=native/ios/solo/native-online-foreground-owner
+          {
+            (cd "$d" && shasum -a 256 -c SHA256SUMS)
+            python3 -B "$d/pin-boundary.py" "$b"
+            python3 -B "$b/verify-ci-graph.py" "$RUNNER_TEMP/online-build58"
+            test "$(git -C web-reference rev-parse HEAD)" = b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+            cp "$RUNNER_TEMP/online-build58/GRAPH-RECEIPT.json" "$RUNNER_TEMP/foreground-evidence/"
+            node --version
+            python3 --version
+            swift --version
+            python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --require-hashes -r "$b/requirements-ci.txt"
+            test "$(python3 -c 'import websockets;print(websockets.__version__)')" = 16.0
+          } 2>&1 | tee "$RUNNER_TEMP/foreground-evidence/tools.log"
+      - name: Exact source state or real Apple Native-to-LanLink local loopback
+        env:
+          MODE: --${{ matrix.test }}
+        run: |
+          set -euo pipefail
+          b=native/ios/solo/native-online-runtime-boundary
+          d=native/ios/solo/native-online-foreground-owner
+          ONLINE_FOREGROUND_EVIDENCE_DIR="$RUNNER_TEMP/foreground-evidence" bash "$d/check-foreground.sh" "$MODE" "$RUNNER_TEMP/online-build58/graph" "$PWD/web-reference" "$b" 2>&1 | tee "$RUNNER_TEMP/foreground-evidence/qualification.log"
+          grep -q '^ORIGINAL_LANLINK_HOST_GUEST_BOUNDARY_PASS selectedRoom=true actualSeatAllowed=1 actualHostVacant=1 unsupportedGuestGamePackets=0 noGameStart=true$' "$RUNNER_TEMP/foreground-evidence/web-host.log"
+          if [[ "$MODE" == --host ]];then
+            grep -q '^NATIVE_ONLINE_FOREGROUND_STATE_PASS ' "$RUNNER_TEMP/foreground-evidence/qualification.log"
+            grep -Fx 'ORIGINAL_REAL_LANLINK_ORDER ["preview","knock","directoryWithdrawn","allow","profile","rules"]' "$RUNNER_TEMP/foreground-evidence/web-control.log"
+            grep -q '^ORIGINAL_REAL_WEB_CONTROL_PASS ' "$RUNNER_TEMP/foreground-evidence/web-control.log"
+          else
+            grep -Fx 'APPLE_FOREGROUND_REAL_LOBBY_PASS actualStart=2 actualDial=2 actualKnock=1 actualHostSeat=1 actualStop=2 staleTapRefused=true noAutomaticReconnect=true gameplayAdmission=false cleanCloseClaim=false' "$RUNNER_TEMP/foreground-evidence/native.log"
+          fi
+          grep -Fx 'exit=0' "$RUNNER_TEMP/foreground-evidence/TEST-RESULT.txt"
+          grep -Fx 'noProductActivation=true' "$RUNNER_TEMP/foreground-evidence/TEST-RESULT.txt"
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-online-foreground-${{ matrix.test }}-evidence
+          path: ${{ runner.temp }}/foreground-evidence
+          if-no-files-found: warn
