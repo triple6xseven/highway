@@ -1,0 +1,29 @@
+        // Add a finite, visible 60 m field around the authored district. Old
+        // geometry keeps its original order, indices, materials and sections.
+        // The first two 3 m bands continue the original sampling at the seam.
+        let edgeBands=[0.0,3.0,6.0,12.0,18.0,27.0,36.0,48.0,60.0]
+        let bandCount=edgeBands.count-1, fringeStart=writer.begin()
+        let strideX=nx+1+2*bandCount
+        var outer=[Int:UInt32]()
+        outer.reserveCapacity((nx+1+2*bandCount)*(nz+1+2*bandCount)-(nx+1)*(nz+1))
+        func axis(_ i:Int,_ limit:Int,_ lo:Double)->Double{
+            if i<0{return lo-edgeBands[-i]}
+            if i>limit{return lo+Double(limit)*dx+edgeBands[i-limit]}
+            return lo+Double(i)*dx
+        }
+        func idx(_ ix:Int,_ iz:Int)->UInt32{
+            // Original soil vertices are the first emitted mesh (used by soilAt).
+            if ix>=0 && ix<=nx && iz>=0 && iz<=nz{return UInt32(iz*(nx+1)+ix)}
+            let key=(iz+bandCount)*strideX+ix+bandCount
+            if let i=outer[key]{return i}
+            let x=axis(ix,nx,minX),z=axis(iz,nz,minZ),y=ground(x,z)
+            let n=unit(P(ground(x-0.5,z)-ground(x+0.5,z),1,ground(x,z-0.5)-ground(x,z+0.5)))
+            let p=P(x,y,z),m=tint(TidalMaterial(0.16,0.20,0.16,0.94,0,1,3),p)
+            let i=writer.append(writer.vertex(p,n,m));outer[key]=i;return i
+        }
+        for iz in -bandCount..<(nz+bandCount){for ix in -bandCount..<(nx+bandCount){
+            if ix>=0 && ix<nx && iz>=0 && iz<nz{continue}
+            let a=idx(ix,iz),b=idx(ix+1,iz),c=idx(ix,iz+1),d=idx(ix+1,iz+1)
+            writer.tri(a,c,b);writer.tri(b,c,d)
+        }}
+        try writer.end("terrain.tidal-outskirts",fringeStart)

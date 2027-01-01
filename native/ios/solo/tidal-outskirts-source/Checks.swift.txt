@@ -1,0 +1,92 @@
+import Foundation
+private func expect(_ ok:@autoclosure ()->Bool,line:UInt=#line) {
+    if !ok(){FileHandle.standardError.write(Data("TIDAL_TEST_FAILURE line=\(line)\n".utf8));fatalError("test failed")}
+}
+@main struct TidalOutskirtsProof {
+    enum Invalid:Error {case uncaught}
+    @MainActor static func main() throws{
+        let oldMesh=try TidalOldDistrictCompiler.compile(), m=try TidalDistrictCompiler.compile()
+        expect(m.sections.count==oldMesh.sections.count+1 && m.indices.starts(with:oldMesh.indices))
+        for (a,b) in zip(oldMesh.sections,m.sections){expect(a.id==b.id && a.firstIndex==b.firstIndex && a.indexCount==b.indexCount)}
+        for (a,b) in zip(oldMesh.vertices,m.vertices){expect(a.positionMetal==b.positionMetal && a.normalRough==b.normalRough && a.albedoAO==b.albedoAO)}
+        expect(m.obstacles==oldMesh.obstacles && m.sections.last!.id=="terrain.tidal-outskirts")
+        let dv=m.vertices.count-oldMesh.vertices.count, di=m.indices.count-oldMesh.indices.count
+        expect(dv==4768 && di==28416 && m.vertices.count<TidalDistrictMesh.maxVertices && m.indices.count<TidalDistrictMesh.maxIndices)
+        let baseline=try TidalPreparedDistrict(hostMesh:oldMesh),candidate=try TidalPreparedDistrict(hostMesh:m)
+        // Each old perimeter edge must be reused by *index*, once by the
+        // inside and once by the outside with opposite winding. No T-junction.
+        typealias Edge=SIMD2<UInt32>
+        func key(_ a:UInt32,_ b:UInt32)->Edge{Edge(min(a,b),max(a,b))}
+        var seams=Set<Edge>(),pairs=[Edge:Int](),winding=[Edge:Int]()
+        let nx=168,nz=112
+        for iz in 0..<nz{for ix in [0,nx]{let a=UInt32(iz*(nx+1)+ix);seams.insert(key(a,a+UInt32(nx+1)))}}
+        for ix in 0..<nx{for iz in [0,nz]{let a=UInt32(iz*(nx+1)+ix);seams.insert(key(a,a+1))}}
+        for s in [m.sections.first!,m.sections.last!]{
+            for i in stride(from:s.firstIndex,to:s.firstIndex+s.indexCount,by:3){
+                let a=m.indices[i],b=m.indices[i+1],c=m.indices[i+2]
+                for (u,v) in [(a,b),(b,c),(c,a)]{let k=key(u,v);if seams.contains(k){pairs[k,default:0]+=1;winding[k,default:0]+=u<v ? 1 : -1}}
+            }
+        }
+        expect(seams.count==560 && pairs.count==560 && pairs.values.allSatisfy{$0==2} && winding.values.allSatisfy{$0==0})
+        let x=251.0,z = -106.0,angle=0.55,v=60.0
+        let span=min(9,max(4.5,0.104*v));let dx=(sin(angle)*v)*span/v,dz=(-cos(angle)*v)*span/v
+        let c0=baseline.field.contact(x:x,z:z)!,c1=candidate.field.contact(x:x,z:z)!
+        expect(c1.height==c0.height && c0.sectionID==c1.sectionID && c0.normal==c1.normal)
+        expect(baseline.field.contact(x:x+dx,z:z+dz)==nil)
+        let next=candidate.field.contact(x:x+dx,z:z+dz)!
+        expect(next.sectionID=="terrain.tidal-outskirts")
+        var probes=0,inside=0
+        for xx in stride(from:-310.0,through:314.0,by:2.5){for zz in stride(from:-202.0,through:254.0,by:2.5){
+            guard let h=candidate.field.contact(x:xx,z:zz) else{fatalError("missing grid \(xx) \(zz)")}
+            if let b=baseline.field.contact(x:xx,z:zz){if !(b.height==h.height && b.sectionID==h.sectionID && b.normal==h.normal){
+                    FileHandle.standardError.write(Data("sample \(xx),\(zz): old=\(b), new=\(h)\n".utf8))
+                    throw Invalid.uncaught
+                };inside+=1}
+            else {expect(h.sectionID=="terrain.tidal-outskirts")}
+            probes+=1
+        }}
+        for (xx,zz) in [(-310.1,0.0),(314.1,0.0),(0.0,-202.1),(0.0,254.1),(.infinity,0.0)]{
+            expect(candidate.field.contact(x:xx,z:zz)==nil)
+        }
+        let gas=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+        var stable=0,extended=0,matched=0,moved=0,tagged=0
+        for (road,frac) in [("sluice-approach",0.0),("tidal-quay",0.13),("kiln-bank",0.1),("orchard-cut",0.2),("glasshouse-crest",0.5),("traders-row",0.7),("kiln-bank",0.65),("sluice-approach",0.5),("tidal-quay",0.8),("switchback-rise",0.9)]{
+            let a=try TidalSportSession(prepared:baseline,road:road,fraction:frac),b=try TidalSportSession(prepared:candidate,road:road,fraction:frac)
+            try a.resume(a.lease);try b.resume(b.lease)
+            for _ in 0..<9000 {
+                let prior=a.snapshot,arev=a.revision,brev=b.revision
+                let ra=Result{try a.advance(gas,lease:a.lease)},rb=Result{try b.advance(gas,lease:b.lease)}
+                switch (ra,rb) {
+                case let (.success(o),.success(n)):expect(o==n && a.lastRefusalDetail==nil && b.lastRefusalDetail==nil);matched+=1;continue
+                case let (.failure(oe),.success(n)):
+                    expect((oe as? TidalSportSession.Failure) == .missingGround && a.snapshot==prior && a.revision==arev && n.ticks==prior.ticks+1)
+                    guard let d=a.lastRefusalDetail, d.site.hasPrefix("ground."), baseline.field.contact(x:d.x,z:d.z)==nil,
+                          candidate.field.contact(x:d.x,z:d.z) != nil,d.supportY.isNaN else{throw Invalid.uncaught}
+                    tagged+=1
+                    var extra=1,newCenter=0;var finalReason=""
+                    for _ in 0..<1200{
+                        let state=b.snapshot,rev=b.revision
+                        if state.section=="terrain.tidal-outskirts"{newCenter+=1}
+                        do{_=try b.advance(gas,lease:b.lease);extra+=1}
+                        catch{expect(b.snapshot==state && b.revision==rev);finalReason=String(describing:error);break}
+                    }
+                    let h=b.snapshot
+                    FileHandle.standardError.write(Data("TRACE road=\(road) frac=\(frac) extra=\(extra) new=\(newCenter) reason=\(finalReason)\n".utf8))
+                    expect(extra>=50 && newCenter>20 && finalReason=="missingGround")
+                    guard let detail=b.lastRefusalDetail,detail.site.hasPrefix("ground."),
+                          candidate.field.contact(x:detail.x,z:detail.z)==nil,detail.supportY.isNaN else{throw Invalid.uncaught}
+                    tagged+=1
+                    let restore=try b.recover(b.lease);expect(restore.time==h.time && restore.distance==h.distance && restore.controls.assists.tank==h.controls.assists.tank)
+                    print("EXTENDED road=\(road) frac=\(frac) priorTick=\(prior.ticks) refusalPosition=\(prior.x),\(prior.z) extraTicks=\(extra) newSoilCenterTicks=\(newCenter) travelledMeters=\(h.distance-prior.distance) finalBoundary=\(h.x),\(h.z) actualSites=\(d.site),\(detail.site) recover=true")
+                    extended+=1;moved+=extra
+                case let (.failure(oe),.failure(ne)):
+                    expect(String(describing:oe)==String(describing:ne) && a.snapshot==prior && b.snapshot==prior && a.revision==arev && b.revision==brev);stable+=1
+                default:throw Invalid.uncaught
+                }
+                break
+            }
+        }
+        expect(extended>=3 && stable+extended==10 && moved>300 && tagged==2*extended)
+        print("TIDAL_OUTSKIRTS_HOST_PASS meshPrefixVertices=\(oldMesh.vertices.count) meshPrefixIndices=\(oldMesh.indices.count) originalSections=\(oldMesh.sections.count) originalObstacles=\(oldMesh.obstacles.count) addedVertices=\(dv) addedIndices=\(di) addedBytes=\(dv*48+di*4) seamEdges=\(seams.count) contactProbes=\(probes) retainedOriginalProbes=\(inside) controlCenterHeight=\(c1.height) alignedProbeX=\(x+dx) alignedProbeHeight=\(next.height) matchedTicks=\(matched) extendedRoutes=\(extended) actualNewRouteTicks=\(moved) retainedRefusals=\(stable) outsideRefused=5 actualRefusalSites=\(tagged) forceChanges=0")
+    }
+}

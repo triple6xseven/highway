@@ -1,0 +1,31 @@
+name: Ashley Tidal authored outskirts Apple qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/tidal-outskirts-source/**'
+      - '.github/workflows/highway-ashley-tidal-outskirts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-tidal-outskirts-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-mesh:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: iPhoneOS16 mesh typecheck and actual Mac Metal seam coverage
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/tidal-outskirts-source/check-apple.sh "$RUNNER_TEMP/outskirts" | tee "$RUNNER_TEMP/tidal-outskirts.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ashley-tidal-outskirts-apple-evidence
+          path: |
+            ${{ runner.temp }}/outskirts
+            ${{ runner.temp }}/tidal-outskirts.log
+          if-no-files-found: warn

@@ -1,0 +1,12 @@
+ASHLEY_TIDAL_SPORT_SOURCE_PROJECTION_PASS graph=379efd336cc9dc873b38e6c6dd960e15dee3d428c22e7de0e0ce34135e3bd408 forceMathUnchanged=true
+ASHLEY_NEXTGEN_FOLIO_GRAPH_PASS inputs=318 graphSHA=60c5be77bea5e0b10480c22084edf81b217ad620fbef6a3b0637091917546397 changedOwners=2 gameplayAndSpeedometerUnchanged=true noIPA=true
+ASHLEY_TIDAL_SPORT_SOURCE_PROJECTION_PASS graph=379efd336cc9dc873b38e6c6dd960e15dee3d428c22e7de0e0ce34135e3bd408 forceMathUnchanged=true
+ASHLEY_TIDAL_SPORT_PRODUCT_GRAPH_PASS inputs=331 graphSHA=0c3e62a4f9f6c6ca5ab29481e9b8b0663832c0a1797085c0fa3f2e461bb64f2d originalOwnersUnchanged=true activation=false noIPA=true
+ASHLEY_TIDAL_LIVE_GRAPH_PASS inputs=341 graphSHA=864ecd2c872fe157ab8e2374daa177cb077856e0bdbc24535bbe6b07f5dcc133 sevenStagedAdapters=true legacyFilesUnchanged=true
+TRACE road=sluice-approach frac=0.0 extra=177 new=164 reason=missingGround
+TRACE road=kiln-bank frac=0.65 extra=199 new=186 reason=missingGround
+TRACE road=sluice-approach frac=0.5 extra=166 new=155 reason=missingGround
+EXTENDED road=sluice-approach frac=0.0 priorTick=1061 refusalPosition=-191.49597137751323,-138.20834442777354 extraTicks=177 newSoilCenterTicks=164 travelledMeters=67.83859488017251 finalBoundary=-224.29162864619548,-197.59285248063082 actualSites=ground.crestAhead,ground.crestAhead recover=true
+EXTENDED road=kiln-bank frac=0.65 priorTick=511 refusalPosition=250.6969380307149,24.797076321700022 extraTicks=199 newSoilCenterTicks=186 travelledMeters=77.98977266176308 finalBoundary=310.0675950818222,75.3690721286321 actualSites=ground.crestAhead,ground.crestAhead recover=true
+EXTENDED road=sluice-approach frac=0.5 priorTick=509 refusalPosition=-97.65565289191201,-138.2650658405019 extraTicks=166 newSoilCenterTicks=155 travelledMeters=73.535915121928 finalBoundary=-53.775085825561085,-197.27373970695004 actualSites=ground.crestAhead,ground.crestAhead recover=true
+TIDAL_OUTSKIRTS_HOST_PASS meshPrefixVertices=220301 meshPrefixIndices=904188 originalSections=111 originalObstacles=366 addedVertices=4768 addedIndices=28416 addedBytes=342528 seamEdges=560 contactProbes=45750 retainedOriginalProbes=27270 controlCenterHeight=3.026211738586426 alignedProbeX=254.2615683085273 alignedProbeHeight=3.0010903258926276 matchedTicks=5826 extendedRoutes=3 actualNewRouteTicks=542 retainedRefusals=7 outsideRefused=5 actualRefusalSites=6 forceChanges=0
