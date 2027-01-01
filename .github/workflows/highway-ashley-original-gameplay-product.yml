@@ -76,7 +76,7 @@ jobs:
           donor="$RUNNER_TEMP/donor60-product/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
           python3 -B "$d/restore-resource-capsules.py" "$RUNNER_TEMP/new-product-assets"
           python3 -B "$d/validate-resources.py" "$donor" "$RUNNER_TEMP/new-product-assets"
-          python3 -B "$d/prepare-product-resources.py" "$donor" "$RUNNER_TEMP/product-assets"
+          python3 -B "$d/prepare-product-resources.py" "$donor" "$RUNNER_TEMP/new-product-assets" "$RUNNER_TEMP/product-assets"
       - name: Real unified product iPhoneOS SDK, Metal and ARM64 build
         id: product-build
         run: |
