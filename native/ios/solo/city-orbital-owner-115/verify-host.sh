@@ -2,7 +2,7 @@
 # No product activation; all generated graph/record/route inputs isolated.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-graph=$1; owner=$2; repo=$3; prior=$4; full=$5; cooked=$6; physical=$7; previous=$8; collisions=$9; projection=${10}
+graph=$1; owner=$2; repo=$3; prior=$4; full=$5; physical=$6; previous=$7; collisions=$8; projection=$9
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
@@ -18,4 +18,4 @@ PY
 python3 "$previous/export.py" "$full/collision-source.json" "$prior" "$full/height.bin" "$temp/north115.json"
 python3 "$here/orbital-overlay.py" "$graph" "$previous/overlay.py" "$temp/overlay"
 "$here/compile.sh" "$graph" "$temp/overlay" "$collisions" "$projection"
-"$temp/overlay/check" "$prior" "$temp/north115.json" "$full" "$cooked" "$physical" "$temp/route.json"
+"$temp/overlay/check" "$prior" "$temp/north115.json" "$full" "$physical" "$temp/route.json"

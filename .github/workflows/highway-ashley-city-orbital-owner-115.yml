@@ -49,7 +49,6 @@ jobs:
           python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
           python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
           python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
-          python3 -B "$b/solo/city-full-collision-store/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
           donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
           python3 - "$donor" "$RUNNER_TEMP/physical" <<'PY'
           import hashlib,zipfile,sys
@@ -64,4 +63,4 @@ jobs:
                   assert sha(b)==h,n
                   (d/n).write_bytes(b)
           PY
-          bash "$b/solo/city-orbital-owner-115/verify-host.sh" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$PWD" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/physical" "$b/solo/city-next-owner-115" "$b/solo/city-full-collision-store/CityFullCollisionStore.swift" "$b/solo/city-collision-projection/CityCollisionSourceProjection.swift"
+          bash "$b/solo/city-orbital-owner-115/verify-host.sh" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$PWD" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/physical" "$b/solo/city-next-owner-115" "$b/solo/city-full-collision-store/CityFullCollisionStore.swift" "$b/solo/city-collision-projection/CityCollisionSourceProjection.swift"

@@ -20,7 +20,7 @@ Run:
 ```sh
 SWIFTC=/tmp/hwy-swift-bin/swiftc ./verify-host.sh \
  /tmp/hwy-swap/build51-candidate /tmp/hwy-swap/owner /tmp/highway-ashley \
- /tmp/hwy-next/damage38.json /tmp/hwy-next/full-source-v3 /tmp/hwy-city-full-collision/cooked \
+ /tmp/hwy-next/damage38.json /tmp/hwy-next/full-source-v3 \
  /tmp/hwy-city-route-limit/assets/CityHeliosPhysicalAssetsX44 /tmp/highway-ashley/native/ios/solo/city-next-owner-115 \
  /tmp/hwy-city-full-collision/CityFullCollisionStore.swift /tmp/hwy-city-collision-projection/CityCollisionSourceProjection.swift
 ```
