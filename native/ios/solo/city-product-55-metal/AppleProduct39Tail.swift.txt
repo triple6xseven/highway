@@ -100,7 +100,7 @@
             if t==0||changed||swap||t%960==0||t==journey.rows.count{try autoreleasepool{try drawRoute(id,t)}}
             else{try need(try routeStage.observeProduct39ForMetalTest(run:routeRun,width:w,height:h),"actual unrendered callback observed");observed+=1}
         }
-        try need(owners==journey.owners&&rendered==Set(owners)&&first115==9707&&frames+observed==10135&&!newProps.isEmpty,"all original rendered owners")
+        try need(owners==journey.owners&&rendered==Set(owners)&&first115==9707&&frames+observed==10135 && !newProps.isEmpty,"all original rendered owners")
         let pre=routeStage.readout.snapshot
         let recovered=try routeStage.recover(run:routeRun),b=recovered.snapshot.pose.body
         try need(recovered.phase == .paused(.recovered)&&recovered.snapshot.ticks==pre.ticks&&recovered.snapshot.pose.time==pre.pose.time&&recovered.snapshot.pose.s==pre.pose.s&&recovered.snapshot.recoveryWarp==pre.recoveryWarp.map{$0+1}&&b.v==0&&abs(b.x-recovery.x)<1e-5&&abs(b.z-recovery.z)<1e-5&&abs(b.azimuth-recovery.azimuth)<1e-5&&routeHandlers.currentLease()==nil&&routeStage.activeRun==nil,"same original explicit Recover")
