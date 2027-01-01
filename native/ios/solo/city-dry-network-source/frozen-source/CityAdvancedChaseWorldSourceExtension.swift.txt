@@ -1,0 +1,10 @@
+#if HIGHWAY_CITY_ORCHID_SOURCE_QUALIFICATION && HIGHWAY_CITY_STAGE_HOST_ONLY
+extension CityAdvancedChaseWorld {
+    /// Host-source proof of the existing exact camera primitive, never
+    /// active production API or a second copy of the original column clip.
+    static func originalColumnForOrchidSource(_ faces:[[Double]],_ apothem:Double,_ h:Double,_ base:Double,_ tip:Double,
+        _ x:Double,_ y:Double,_ z:Double,_ dx:Double,_ dy:Double,_ dz:Double,_ limit:Double,_ pad:Double)->Double{
+        column(faces,apothem,h,base,tip,x,y,z,dx,dy,dz,limit,pad)
+    }
+}
+#endif

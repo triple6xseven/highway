@@ -1,0 +1,13 @@
+--- a/compare.py
++++ b/compare.py
+@@ -24,8 +24,8 @@
+   baseline=records[(t,'A1')]
+   assert src['owner']==baseline[0] and len(src['rows'])==int(baseline[-1].split(',')[1])
+   modes=[m for t0,_,m,*_ in matches if int(t0)==t]
+-  expected=['A1','O1','B1','B2','O2','A2'] if T.index(t)%2==0 else ['B1','O1','A1','A2','O2','B2']
+-  assert modes==expected
++  expectedModes=['A1','O1','B1','B2','O2','A2'] if T.index(t)%2==0 else ['B1','O1','A1','A2','O2','B2']
++  assert modes==expectedModes
+   c={};z={};ms={}
+   for m in M:
+    owner,cpu,gpu,ch,dh,dr=records[(t,m)]

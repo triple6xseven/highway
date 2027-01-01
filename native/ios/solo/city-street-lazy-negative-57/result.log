@@ -1,0 +1,1 @@
+STREET_LAZY_REAL_STAGE_PASS actualTicks=2321 acceptedPackets=17 observed=2305 exactWords=97128 checks=227 sourceResidual=0.0 candidates=4726 rejected=4247 baselineMedianUs=25.234085937499998 candidateMedianUs=24.184703125 baselineP95Us=70.368921875 candidateP95Us=68.52459375 alloc=462242/462242 bytes=76642854/76642854 noMetal=true noPhysicalDevice=true

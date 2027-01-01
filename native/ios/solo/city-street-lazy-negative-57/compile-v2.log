@@ -1,0 +1,4 @@
+STREET_LAZY_PLAN {"baseGraph": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f", "candidateGraph": "c2318307102e59541fd8113d67a091f54662c727bbdce22d2bdfd4491d99460b", "changedOwner": "CityX44StreetPlacements.swift", "newSHA": "4168690cd2a822944854bf04321c6013e53e9cec119b45ce70d3ac04670d6fce", "oldSHA": "5026ce0558adbe3c34217fcfa60767bd7ac17665e14593226b0757c4ee387a94", "productActivation": false, "sourceCount": 344}
+ALLOC_INTERPOSER_SANITY count=1 bytes=1024
+NORTH115_STAGE_HOST_SOURCE_COUNT 193
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.

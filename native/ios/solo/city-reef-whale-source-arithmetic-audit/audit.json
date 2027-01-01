@@ -1,0 +1,595 @@
+{
+  "actualGLVertexShaderInstrumented": true,
+  "actualNativeStageRenderAuthority": false,
+  "actualPreviousAppleMetalRaw": true,
+  "cases": [
+    {
+      "accurateTrigModelVsActualGLDeformXYZ": [
+        {
+          "exactFloat32Words": 398,
+          "maxAbs": 0.00014972686767578125,
+          "medianAbs": 1.430511474609375e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 683,
+          "maxAbs": 3.6835670471191406e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 86,
+          "maxAbs": 0.00029778480529785156,
+          "medianAbs": 8.344650268554688e-06,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualGLPaintRGB": [
+        {
+          "exactFloat32Words": 5,
+          "maxAbs": 1.2055039405822754e-05,
+          "medianAbs": 9.08970832824707e-07,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 1,
+          "maxAbs": 4.8220157623291016e-05,
+          "medianAbs": 3.635883331298828e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 2,
+          "maxAbs": 6.026029586791992e-05,
+          "medianAbs": 4.5299530029296875e-06,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualMetalDeformXYZ": [
+        {
+          "exactFloat32Words": 741,
+          "maxAbs": 2.86102294921875e-06,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 849,
+          "maxAbs": 4.76837158203125e-07,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 589,
+          "maxAbs": 1.1026859283447266e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualMetalPaintRGB": [
+        {
+          "exactFloat32Words": 374,
+          "maxAbs": 4.3213367462158203e-07,
+          "medianAbs": 7.450580596923828e-09,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 328,
+          "maxAbs": 1.7285346984863281e-06,
+          "medianAbs": 5.960464477539063e-08,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 350,
+          "maxAbs": 2.1457672119140625e-06,
+          "medianAbs": 5.960464477539063e-08,
+          "samples": 890
+        }
+      ],
+      "actualDifferentFinalPrimitiveBothCovered": 42,
+      "actualLocalAndSkinWordsExact": 3560,
+      "actualMaxSharedCoverageDepth": {
+        "GLDepthWord": "0x3f7f8bc3",
+        "GLPrimitive": 446,
+        "GLRGBA": [
+          5,
+          16,
+          29,
+          114
+        ],
+        "MetalDepthWord": "0x3f7f85e8",
+        "MetalPrimitive": 1111,
+        "MetalRGBA": [
+          5,
+          41,
+          56,
+          133
+        ],
+        "depthULP": 1499,
+        "x": 246,
+        "y": 27
+      },
+      "actualSourceRepeatsExact": true,
+      "actualStockLinearColorClasses": {
+        "bothOccupiedDifferentWinnerAwayFromSilhouette": 9,
+        "bothOccupiedOuterEdge": 51,
+        "coverageDifference": 2,
+        "sameWinnerPrimitiveBoundaryAwayFromSilhouette": 253
+      },
+      "clipOrder": {
+        "actualGLClipZExactSeparateMultiplyThenAddWords": 890,
+        "actualMetalClipZExactPreconvertedWords": 890,
+        "alternativeMaxAbsNormalizedVertexDepthDiff": 1.1920928955078125e-07,
+        "alternativeNativeVertexDepthExactGLWords": 599,
+        "alternativePostMultiplyChangesNativeWords": 230,
+        "alternativePostMultiplyMaxClipZULP": 1,
+        "currentMaxAbsNormalizedVertexDepthDiff": 1.1920928955078125e-07,
+        "currentNativeVertexDepthExactGLWords": 626
+      },
+      "instrumentedPriorOriginalGLWordsExact": 17800,
+      "key": "north-spine-5691",
+      "originalGLDeformationReconstructedWordsExact": 2670,
+      "originalGLPaintReconstructedWordsExact": 2670,
+      "reconstructedGLvsMetalDeformXYZ": [
+        {
+          "exactFloat32Words": 398,
+          "maxAbs": 0.0001506805419921875,
+          "medianAbs": 1.430511474609375e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 683,
+          "maxAbs": 3.6835670471191406e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 86,
+          "maxAbs": 0.0002987384796142578,
+          "medianAbs": 8.106231689453125e-06,
+          "samples": 890
+        }
+      ],
+      "sourcePhaseChecks": 2670,
+      "trig": {
+        "cosPhase": {
+          "actualGLValue": 0.9853459000587463,
+          "capturedAngle": 37.5288200378418,
+          "independentDoubleValue": 0.985535356653595,
+          "maxAbsErrorFromDoubleTrig": 0.00018945659484870259,
+          "medianAbsError": 2.160083280930425e-05,
+          "signedMeanError": -2.1279608779386823e-05,
+          "vertex": 529
+        },
+        "sinClockY": {
+          "actualGLValue": -0.8530973792076111,
+          "capturedAngle": 24.110870361328125,
+          "independentDoubleValue": -0.8530856784192257,
+          "maxAbsErrorFromDoubleTrig": 1.1700788385415883e-05,
+          "medianAbsError": 1.1700788385415883e-05,
+          "signedMeanError": -1.1700788385415883e-05,
+          "vertex": 0
+        },
+        "sinPaint": {
+          "actualGLValue": -0.9853900671005249,
+          "capturedAngle": 23.39191436767578,
+          "independentDoubleValue": -0.9855796005943639,
+          "maxAbsErrorFromDoubleTrig": 0.0001895334938389892,
+          "medianAbsError": 2.6157365404677613e-05,
+          "signedMeanError": 1.950900486973799e-06,
+          "vertex": 560
+        },
+        "sinPhase": {
+          "actualGLValue": -0.9877924919128418,
+          "capturedAngle": 35.97311782836914,
+          "independentDoubleValue": -0.9879809923887289,
+          "maxAbsErrorFromDoubleTrig": 0.00018850047588714336,
+          "medianAbsError": 6.358856580962469e-05,
+          "signedMeanError": -3.357534334620368e-05,
+          "vertex": 377
+        },
+        "sinPhase1_7": {
+          "actualGLValue": 0.9863590598106384,
+          "capturedAngle": 64.23844146728516,
+          "independentDoubleValue": 0.9865481450360883,
+          "maxAbsErrorFromDoubleTrig": 0.00018908522544991424,
+          "medianAbsError": 2.455290944824995e-05,
+          "signedMeanError": 2.0834955748788912e-07,
+          "vertex": 534
+        }
+      }
+    },
+    {
+      "accurateTrigModelVsActualGLDeformXYZ": [
+        {
+          "exactFloat32Words": 100,
+          "maxAbs": 0.0001735687255859375,
+          "medianAbs": 1.3113021850585938e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 719,
+          "maxAbs": 3.457069396972656e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 102,
+          "maxAbs": 0.00013065338134765625,
+          "medianAbs": 5.453824996948242e-06,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualGLPaintRGB": [
+        {
+          "exactFloat32Words": 5,
+          "maxAbs": 5.636364221572876e-06,
+          "medianAbs": 9.937211871147156e-07,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 3,
+          "maxAbs": 2.2545456886291504e-05,
+          "medianAbs": 3.974884748458862e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 3,
+          "maxAbs": 2.8192996978759766e-05,
+          "medianAbs": 4.976987838745117e-06,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualMetalDeformXYZ": [
+        {
+          "exactFloat32Words": 838,
+          "maxAbs": 3.814697265625e-06,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 880,
+          "maxAbs": 1.7881393432617188e-07,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 593,
+          "maxAbs": 1.1265277862548828e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        }
+      ],
+      "accurateTrigModelVsActualMetalPaintRGB": [
+        {
+          "exactFloat32Words": 514,
+          "maxAbs": 4.6566128730773926e-07,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 480,
+          "maxAbs": 1.862645149230957e-06,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 525,
+          "maxAbs": 2.3245811462402344e-06,
+          "medianAbs": 0.0,
+          "samples": 890
+        }
+      ],
+      "actualDifferentFinalPrimitiveBothCovered": 20,
+      "actualLocalAndSkinWordsExact": 3560,
+      "actualMaxSharedCoverageDepth": {
+        "GLDepthWord": "0x3f7f78af",
+        "GLPrimitive": 1328,
+        "GLRGBA": [
+          4,
+          13,
+          29,
+          162
+        ],
+        "MetalDepthWord": "0x3f7f8e82",
+        "MetalPrimitive": 401,
+        "MetalRGBA": [
+          5,
+          15,
+          29,
+          123
+        ],
+        "depthULP": 5587,
+        "x": 245,
+        "y": 72
+      },
+      "actualSourceRepeatsExact": true,
+      "actualStockLinearColorClasses": {
+        "bothOccupiedDifferentWinnerAwayFromSilhouette": 6,
+        "bothOccupiedOuterEdge": 113,
+        "coverageDifference": 3,
+        "sameWinnerPrimitiveBoundaryAwayFromSilhouette": 209
+      },
+      "clipOrder": {
+        "actualGLClipZExactSeparateMultiplyThenAddWords": 890,
+        "actualMetalClipZExactPreconvertedWords": 890,
+        "alternativeMaxAbsNormalizedVertexDepthDiff": 1.1920928955078125e-07,
+        "alternativeNativeVertexDepthExactGLWords": 756,
+        "alternativePostMultiplyChangesNativeWords": 227,
+        "alternativePostMultiplyMaxClipZULP": 1,
+        "currentMaxAbsNormalizedVertexDepthDiff": 1.1920928955078125e-07,
+        "currentNativeVertexDepthExactGLWords": 647
+      },
+      "instrumentedPriorOriginalGLWordsExact": 17800,
+      "key": "west-lateral-12783",
+      "originalGLDeformationReconstructedWordsExact": 2670,
+      "originalGLPaintReconstructedWordsExact": 2670,
+      "reconstructedGLvsMetalDeformXYZ": [
+        {
+          "exactFloat32Words": 100,
+          "maxAbs": 0.0001735687255859375,
+          "medianAbs": 1.3113021850585938e-06,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 719,
+          "maxAbs": 3.457069396972656e-05,
+          "medianAbs": 0.0,
+          "samples": 890
+        },
+        {
+          "exactFloat32Words": 102,
+          "maxAbs": 0.00013196468353271484,
+          "medianAbs": 5.46872615814209e-06,
+          "samples": 890
+        }
+      ],
+      "sourcePhaseChecks": 2670,
+      "trig": {
+        "cosPhase": {
+          "actualGLValue": -0.9875695109367371,
+          "capturedAngle": 59.533626556396484,
+          "independentDoubleValue": -0.9877579763877945,
+          "maxAbsErrorFromDoubleTrig": 0.00018846545105744017,
+          "medianAbsError": 4.60899132487258e-05,
+          "signedMeanError": -1.6147128382019835e-05,
+          "vertex": 493
+        },
+        "sinClockY": {
+          "actualGLValue": -0.6818484663963318,
+          "capturedAngle": 54.157310485839844,
+          "independentDoubleValue": -0.6818109622708541,
+          "maxAbsErrorFromDoubleTrig": 3.750412547764981e-05,
+          "medianAbsError": 3.750412547764981e-05,
+          "signedMeanError": -3.750412547764981e-05,
+          "vertex": 0
+        },
+        "sinPaint": {
+          "actualGLValue": -0.9844508767127991,
+          "capturedAngle": 54.8023796081543,
+          "independentDoubleValue": -0.9846407882601259,
+          "maxAbsErrorFromDoubleTrig": 0.00018991154732683757,
+          "medianAbsError": 2.540915314853953e-05,
+          "signedMeanError": 2.2198506229745463e-05,
+          "vertex": 728
+        },
+        "sinPhase": {
+          "actualGLValue": -0.984984815120697,
+          "capturedAngle": 61.08864974975586,
+          "independentDoubleValue": -0.9851746911395733,
+          "maxAbsErrorFromDoubleTrig": 0.00018987601887632266,
+          "medianAbsError": 2.4413856903937603e-05,
+          "signedMeanError": 8.678184777007343e-06,
+          "vertex": 785
+        },
+        "sinPhase1_7": {
+          "actualGLValue": -0.9871906638145447,
+          "capturedAngle": 105.08432006835938,
+          "independentDoubleValue": -0.9873807515338663,
+          "maxAbsErrorFromDoubleTrig": 0.00019008771932160773,
+          "medianAbsError": 3.103985092361983e-05,
+          "signedMeanError": 1.124753247380339e-06,
+          "vertex": 535
+        }
+      }
+    }
+  ],
+  "fixedInputBlendOriginalDiagnostic": [
+    {
+      "actualGL": {
+        "perSamplePostMaxLSB": [
+          85,
+          80,
+          4,
+          0,
+          0,
+          0,
+          122,
+          82,
+          2,
+          0,
+          0
+        ],
+        "perSamplePreMaxLSB": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "postClampMaxLSB": 122,
+        "postClampPredictionExact": false,
+        "preClampMaxLSB": 0,
+        "preClampPredictionExact": true
+      },
+      "actualMetal": {
+        "perSamplePostMaxLSB": [
+          85,
+          80,
+          4,
+          0,
+          0,
+          0,
+          122,
+          82,
+          2,
+          0,
+          0
+        ],
+        "perSamplePreMaxLSB": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "postClampMaxLSB": 122,
+        "postClampPredictionExact": false,
+        "preClampMaxLSB": 0,
+        "preClampPredictionExact": true
+      },
+      "backgroundGL": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundMetal": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "changedPixels": 0,
+      "fixedInputAllBytesExact": true,
+      "format": "linear",
+      "maxAlphaLSB": 0,
+      "maxRGBLSB": 0,
+      "perSampleRGBMaxLSB": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "actualGL": {
+        "perSamplePostMaxLSB": [
+          68,
+          67,
+          4,
+          0,
+          0,
+          0,
+          77,
+          56,
+          4,
+          0,
+          0
+        ],
+        "perSamplePreMaxLSB": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "postClampMaxLSB": 77,
+        "postClampPredictionExact": false,
+        "preClampMaxLSB": 0,
+        "preClampPredictionExact": true
+      },
+      "actualMetal": {
+        "perSamplePostMaxLSB": [
+          67,
+          66,
+          4,
+          0,
+          0,
+          1,
+          77,
+          56,
+          5,
+          0,
+          0
+        ],
+        "perSamplePreMaxLSB": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "postClampMaxLSB": 77,
+        "postClampPredictionExact": false,
+        "preClampMaxLSB": 1,
+        "preClampPredictionExact": false
+      },
+      "backgroundGL": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "backgroundMetal": [
+        36,
+        55,
+        78,
+        102
+      ],
+      "changedPixels": 8,
+      "fixedInputAllBytesExact": false,
+      "format": "srgb",
+      "maxAlphaLSB": 0,
+      "maxRGBLSB": 1,
+      "perSampleRGBMaxLSB": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1
+      ]
+    }
+  ],
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "noShaderChange": true,
+  "physicalDevice": false,
+  "productQualified": false,
+  "sourceTrigModelExplanation": "original GLSL driver approximates trigonometry; measured terms exactly reconstruct source geometry and paint, accurate mathematical terms match current Metal materially more closely; do not copy source-specific software error.",
+  "strictCrossByteParityStillFailed": true
+}

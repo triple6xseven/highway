@@ -1,0 +1,28 @@
+        let args=CommandLine.arguments;try need(args.count==4,"actual resources, original route, output JSON")
+        let root=URL(fileURLWithPath:args[1],isDirectory:true),bytes=try Data(contentsOf:URL(fileURLWithPath:args[2]));try need(CityArchiveDigest.hex(bytes)=="c93c842239266192224a382aa7ee224960aeeb6e08d7d72a3f81e0c2e828c0c1","original exact South206 tape")
+        let witness=try JSONDecoder().decode(Route.self,from:bytes)
+        try need(witness.label=="south206"&&witness.sourceNoTravel&&witness.sourceRevision==CityTileGrid.sourceRevision&&witness.sourceTree==CityTileGrid.sourceTree&&witness.rows.count==2321&&witness.owners==[189,188,206],"same original route")
+        let domain=CityExpandedWorldDomain.product;try need(domain == .extended48,"actual selected product48")
+        let physical=try CityHeliosPhysicalResourcesX44.load(root:root.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName),domain:domain,heightRoot:root.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName))
+        let archive=try CityTileArchive(data:physical.terrain,scope:physical.scope,heightRoot:physical.heightRoot)
+        try need(archive.tileIDs.count==48&&archive.archiveHeightBytes==0,"actual exact seekable archive")
+        let base=try CityBuildingsVisualPack.load(root:root.appendingPathComponent("CityPopulationAssetsV1/Buildings")),facades=try CityHeliosFacadeSupplement.loadAsterion(base:base,priorRoot:root.appendingPathComponent("CityAsterionFacadePrior"),asterionRoot:root.appendingPathComponent("CityAsterionFacades"))
+        let skyline=try CitySkylineVisualResources.load(root:root.appendingPathComponent("CityPopulationAssetsV1/Skyline"))
+        let composedRoot=root.appendingPathComponent("CityComposedVisualAssetsV1"),composed=try CityComposedVisualResources.load(root:composedRoot),legacy=try CityPracticeResourceBundle.load(root:composedRoot.appendingPathComponent("CityPracticeAssets"))
+        let placements=try CityX44StreetPlacements.load(root:root.appendingPathComponent("CityStreetPlacements"))
+        let obstacles=try Data(contentsOf:root.appendingPathComponent("CityAdvancedChaseObstacles.json")),landmarks=try CityLandmarkDrawData(CityHeliosRailRelicAssets.load(from:root.appendingPathComponent("CityAsterionLandmarks/AssetPack.v1.json"))),glow=try CityBuildingGlowPack.load(root:root.appendingPathComponent("CityAsterionGlow"))
+        let palms=try CityAdvancedPalmCatalogue.load(data:Data(contentsOf:root.appendingPathComponent("CityPopulationAssetsV1/PalmCityPlacements.json")),archive:archive),parked=try CityParkedTrafficArchive(data:Data(contentsOf:root.appendingPathComponent("CityPopulationAssetsV1/ParkedTraffic.native.bin")),registry:try CityTrafficRegistry(data:physical.registry))
+        try need(palms.matchesPhysicalArchive(archive)&&palms.physicalIDs.count==26,"exact expanded palms")
+        // Existing host logical appearance owner fixture (not GPU assets).
+        let catalog=try Data(contentsOf:root.appendingPathComponent("ZxcAppearanceStockV1/catalog.json"));try need(CityArchiveDigest.hex(catalog)=="ffb7e2f0ce846666646cec5eecec50fa1e44b368950b50899912c059e202be81","actual stock appearance catalog")
+        let store=ZxcAccessoryKitStore(CityArchiveDigest.hex(catalog)),descriptor=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:.stock),factory=try NativeVehicleFinish.stock(vehicleID:31)
+        let appearance=try ZxcAppearanceSelectionOwner(store:store,initial:descriptor,projectedPixels:512,finish:factory)
+        let pop=CityAsterionPopulationAssets(facades:facades,skyline:skyline,palms:palms,parked:parked,appearance:appearance,decoration:CityAsterionDecorationAssets(landmarks:landmarks,glow:glow,hunt:NativeRelicHunt()))
+        func digest(_ d:Data)throws->String{CityArchiveDigest.hex(d)}
+        func stream(_ read:((Data)throws->Void)throws->Void)throws->String{var d=Data();try read{d.append($0)};return try digest(d)}
+        @MainActor func open()throws->(CityHeliosProductSession,CityStageRun,NativeArrowSurfaceHandlers<CityStageRun>){
+            let s=try CityHeliosProductSession.qualifySelectedOrbitalHost(legacy.stageAssets,physical:physical,domain:domain,streamDigest:stream,digest:digest),h=try nonnil(s.handlers(),"actual handlers")
+            try need(s.confirmAttachment(true),"test actual physical binding");s.setFocused(true);s.certifyLayout(true);let r=try s.resume()
+            try need(try s.openAsterionSource(run:r,terrain:composed.terrain,obstacles:obstacles,population:pop),"actual source owner")
+            return(s,r,h)
+        }
