@@ -1,0 +1,29 @@
+import Foundation
+@main struct Checks {
+    static func main() {
+        var c=CityCommandLatency()
+        for _ in 0..<97 {c.skipped(.scheduled)}
+        for _ in 0..<51 {c.skipped(.terminal)}
+        c.skipped(.queued);c.skipped(.unavailable)
+        for i in 1...100 {
+            let base=Double(i)
+            c.matchedTerminal(commit:base,gpuStart:base+0.002,gpuEnd:base+0.012,handler:base+0.013,consumed:base+0.016,success:true)
+        }
+        let r=c.export()
+        precondition(r.queued==1 && r.scheduled==97 && r.terminalAwaitingConsume==51 && r.unavailable==1)
+        precondition(r.mainActorDeliveryLast60.count==60 && r.gpuEndToHandlerLast60.count==60 && r.submitToGPUStartLast60.count==60)
+        precondition(r.mainActorDeliveryLast60.p95Ms==3 && r.gpuEndToHandlerLast60.p95Ms==1 && r.submitToGPUStartLast60.p95Ms==2)
+        c.matchedTerminal(commit:101,gpuStart:0,gpuEnd:0,handler:101.010,consumed:101.02,success:true)
+        c.matchedTerminal(commit:101,gpuStart:101.001,gpuEnd:101.002,handler:101.010,consumed:101.02,success:false)
+        c.matchedTerminal(commit:101,gpuStart:101.001,gpuEnd:101.002,handler:101.010,consumed:100,success:true)
+        c.matchedTerminal(commit:101,gpuStart:101.001,gpuEnd:101.002,handler:.nan,consumed:101.02,success:true)
+        c.matchedTerminal(commit:101,gpuStart:101.001,gpuEnd:101.002,handler:101.001,consumed:101.02,success:true)
+        precondition(c.export().invalidOrUnavailableTiming==5)
+        precondition(c.export().gpuEndToHandlerLast60.p95Ms==1)
+        c.reset()
+        precondition(c.export().scheduled==0 && c.export().mainActorDeliveryLast60.count==0 && c.export().gpuEndToHandlerLast60.p95Ms==nil)
+        for _ in 0..<2_000_001 {c.skipped(.terminal)}
+        precondition(c.export().terminalAwaitingConsume==2_000_000 && c.export().saturated)
+        print("CITY_COMMAND_LATENCY_HOST_OK 100 matched events 5 invalid/failed clocks 2M saturating observations")
+    }
+}
