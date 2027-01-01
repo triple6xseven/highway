@@ -1,0 +1,37 @@
+import Foundation
+@main struct Generate {
+    typealias S=CityLateFrameShadow<Int,Int>
+    static func main()throws{
+        let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
+        func report(_ s:S)throws->[String:Any]{
+            try JSONSerialization.jsonObject(with:encoder.encode(s.report())) as! [String:Any]
+        }
+        var s=S();s.begin(1)
+        let empty=try report(s)
+        s.actualEncode(run:1,start:1,sourceReady:1.003,committed:1.008,first:false)
+        s.submitted(run:1,command:2,driving:true)
+        s.callback(run:1,tick:30,busy:2,timestamp:2,target:2+1.0/60,beforeSource:2.001,due:true,enabled:true)
+        s.actualObserve(run:1,start:2.001,end:2.003)
+        let pending=try report(s)
+        s.terminal(run:1,tick:30,command:2,success:true,consumed:2.004)
+        for i in 0..<72{
+            let t=10+Double(i)
+            s.actualEncode(run:1,start:t,sourceReady:t+0.003,committed:t+0.008,first:false)
+        }
+        s.submitted(run:1,command:3,driving:true)
+        s.callback(run:1,tick:31,busy:3,timestamp:100,target:100+1.0/60,beforeSource:100.001,due:true,enabled:true)
+        s.terminal(run:1,tick:31,command:3,success:true,consumed:100.005)
+        s.renderStart(run:1,time:100.010)
+        s.cut()
+        let warmed=try report(s)
+        s.begin(2)
+        for i in 0..<8{
+            let t=200+Double(i)*20
+            s.actualEncode(run:2,start:t,sourceReady:i%2==0 ? t:t+10,committed:t+10,first:false)
+        }
+        let maxDuration=try report(s)
+        let obj:[String:Any]=["empty":empty,"pending":pending,"warmed":warmed,"maxDuration":maxDuration]
+        let bytes=try JSONSerialization.data(withJSONObject:obj,options:[.sortedKeys,.prettyPrinted])
+        print(String(data:bytes,encoding:.utf8)!)
+    }
+}

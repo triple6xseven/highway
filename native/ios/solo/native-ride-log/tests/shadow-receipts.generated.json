@@ -1,0 +1,199 @@
+{
+  "empty" : {
+    "actualFullRenderCPU" : {
+      "count" : 0
+    },
+    "actualObserveOnlyCPU" : {
+      "count" : 0
+    },
+    "actualPostSourceEncodeCPU" : {
+      "count" : 0
+    },
+    "actualSourcePreparationCPU" : {
+      "count" : 0
+    },
+    "actualTerminalToNextRenderStart" : {
+      "count" : 0
+    },
+    "actualTerminalToVBlank" : {
+      "count" : 0
+    },
+    "callbacksWhileBusy" : 0,
+    "failedTerminal" : 0,
+    "fullLateOpportunity" : 0,
+    "invalidClock" : 0,
+    "matchedTerminal" : 0,
+    "noHeadroom" : 0,
+    "notDue" : 0,
+    "prepareAheadOpportunity" : 0,
+    "rateRefused" : 0,
+    "revoked" : 0,
+    "saturated" : false,
+    "schema" : "city-single-flight-shadow-v1",
+    "slotPending" : false,
+    "staleTerminal" : 0,
+    "superseded" : 0,
+    "untrackedBusy" : 0,
+    "validAccounting" : true,
+    "warmup" : 0
+  },
+  "maxDuration" : {
+    "actualFullRenderCPU" : {
+      "count" : 8,
+      "maxMs" : 10000,
+      "p95Ms" : 10000,
+      "p99Ms" : 10000
+    },
+    "actualObserveOnlyCPU" : {
+      "count" : 0
+    },
+    "actualPostSourceEncodeCPU" : {
+      "count" : 8,
+      "maxMs" : 10000,
+      "p95Ms" : 10000,
+      "p99Ms" : 10000
+    },
+    "actualSourcePreparationCPU" : {
+      "count" : 8,
+      "maxMs" : 10000,
+      "p95Ms" : 10000,
+      "p99Ms" : 10000
+    },
+    "actualTerminalToNextRenderStart" : {
+      "count" : 0
+    },
+    "actualTerminalToVBlank" : {
+      "count" : 0
+    },
+    "callbacksWhileBusy" : 0,
+    "candidateFullReserveMs" : 10001,
+    "candidatePostSourceReserveMs" : 10001,
+    "candidateSourceReserveMs" : 10001,
+    "failedTerminal" : 0,
+    "fullLateOpportunity" : 0,
+    "invalidClock" : 0,
+    "matchedTerminal" : 0,
+    "noHeadroom" : 0,
+    "notDue" : 0,
+    "prepareAheadOpportunity" : 0,
+    "rateRefused" : 0,
+    "revoked" : 0,
+    "saturated" : false,
+    "schema" : "city-single-flight-shadow-v1",
+    "slotPending" : false,
+    "staleTerminal" : 0,
+    "superseded" : 0,
+    "untrackedBusy" : 0,
+    "validAccounting" : true,
+    "warmup" : 0
+  },
+  "pending" : {
+    "actualFullRenderCPU" : {
+      "count" : 1,
+      "maxMs" : 8,
+      "p95Ms" : 8,
+      "p99Ms" : 8
+    },
+    "actualObserveOnlyCPU" : {
+      "count" : 1,
+      "maxMs" : 2,
+      "p95Ms" : 2,
+      "p99Ms" : 2
+    },
+    "actualPostSourceEncodeCPU" : {
+      "count" : 1,
+      "maxMs" : 5,
+      "p95Ms" : 5,
+      "p99Ms" : 5
+    },
+    "actualSourcePreparationCPU" : {
+      "count" : 1,
+      "maxMs" : 3,
+      "p95Ms" : 3,
+      "p99Ms" : 3
+    },
+    "actualTerminalToNextRenderStart" : {
+      "count" : 0
+    },
+    "actualTerminalToVBlank" : {
+      "count" : 0
+    },
+    "callbacksWhileBusy" : 1,
+    "failedTerminal" : 0,
+    "fullLateOpportunity" : 0,
+    "invalidClock" : 0,
+    "matchedTerminal" : 0,
+    "noHeadroom" : 0,
+    "notDue" : 0,
+    "prepareAheadOpportunity" : 0,
+    "rateRefused" : 0,
+    "revoked" : 0,
+    "saturated" : false,
+    "schema" : "city-single-flight-shadow-v1",
+    "slotPending" : true,
+    "staleTerminal" : 0,
+    "superseded" : 0,
+    "untrackedBusy" : 0,
+    "validAccounting" : true,
+    "warmup" : 0
+  },
+  "warmed" : {
+    "actualFullRenderCPU" : {
+      "count" : 60,
+      "maxMs" : 8,
+      "p95Ms" : 8,
+      "p99Ms" : 8
+    },
+    "actualObserveOnlyCPU" : {
+      "count" : 1,
+      "maxMs" : 2,
+      "p95Ms" : 2,
+      "p99Ms" : 2
+    },
+    "actualPostSourceEncodeCPU" : {
+      "count" : 60,
+      "maxMs" : 5,
+      "p95Ms" : 5,
+      "p99Ms" : 5
+    },
+    "actualSourcePreparationCPU" : {
+      "count" : 60,
+      "maxMs" : 3,
+      "p95Ms" : 3,
+      "p99Ms" : 3
+    },
+    "actualTerminalToNextRenderStart" : {
+      "count" : 1,
+      "maxMs" : 5,
+      "p95Ms" : 5,
+      "p99Ms" : 5
+    },
+    "actualTerminalToVBlank" : {
+      "count" : 2,
+      "maxMs" : 12.667,
+      "p95Ms" : 12.667,
+      "p99Ms" : 12.667
+    },
+    "callbacksWhileBusy" : 2,
+    "candidateFullReserveMs" : 10,
+    "candidatePostSourceReserveMs" : 5.9999999999954525,
+    "candidateSourceReserveMs" : 4.000000000000114,
+    "failedTerminal" : 0,
+    "fullLateOpportunity" : 1,
+    "invalidClock" : 0,
+    "matchedTerminal" : 2,
+    "noHeadroom" : 0,
+    "notDue" : 0,
+    "prepareAheadOpportunity" : 1,
+    "rateRefused" : 0,
+    "revoked" : 0,
+    "saturated" : false,
+    "schema" : "city-single-flight-shadow-v1",
+    "slotPending" : false,
+    "staleTerminal" : 0,
+    "superseded" : 0,
+    "untrackedBusy" : 0,
+    "validAccounting" : true,
+    "warmup" : 1
+  }
+}
