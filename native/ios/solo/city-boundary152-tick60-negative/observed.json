@@ -1,0 +1,194 @@
+{
+  "actualAppleSourceDigestAtFailedTickPreserved": false,
+  "actualArtifact": 18421015912,
+  "actualArtifactFiles": {
+    "ApplePlan.json": {
+      "bytes": 25106,
+      "sha256": "5f1cba93c6187924d9ea956a44855b26e66e442971f6433ff8ef973e5205a4b5"
+    },
+    "actual-apple.log": {
+      "bytes": 8588,
+      "sha256": "2cbcb97130908bdbcca9da92a5ecc0238e89ce19db5b5c46e08237dd556d706f"
+    },
+    "actual-commands.json": {
+      "bytes": 9907,
+      "sha256": "c4e6b920c7ae43b2fa25cf9567ab7912314b54d7ab40de0cb21df5f80779aca6"
+    },
+    "apple-driver.log": {
+      "bytes": 4898,
+      "sha256": "190ca1e76049cfaf2e04c94407909ee4ce4d7092148b555450ecafdc3fc6ed56"
+    },
+    "mismatch-new-60.bgra": {
+      "bytes": 1794520,
+      "sha256": "575fa75503e524660422389387daf1afaecdff8ca72b4c95ff82a0bfa042fccb"
+    },
+    "mismatch-new-60.depth": {
+      "bytes": 1794520,
+      "sha256": "aca1039525bb5b16bf41c80978996866643f9c4c937c84cc253b51a41bfc1653"
+    },
+    "mismatch-old-60.bgra": {
+      "bytes": 1794520,
+      "sha256": "005f7563cef4ce8172e7e6877a3ad6e3b7ea2b92c707bbc51c5183179acd8977"
+    },
+    "mismatch-old-60.depth": {
+      "bytes": 1794520,
+      "sha256": "aca1039525bb5b16bf41c80978996866643f9c4c937c84cc253b51a41bfc1653"
+    },
+    "reconstruction.json": {
+      "bytes": 1183,
+      "sha256": "e53f149f2e5c3d3c614e663f1b0059e43a378ceb6352ec09669596757e613ae6"
+    },
+    "reconstruction.log": {
+      "bytes": 24109,
+      "sha256": "5cd1eaaa1db9640f173cb17c82acba2508f12fd25f7b1af1555f954884230c77"
+    },
+    "status.txt": {
+      "bytes": 50,
+      "sha256": "54949d768b0ab2a6afc10024c88abc47182fc8e4fcbdb60d38af4a0a467d3c34"
+    }
+  },
+  "actualArtifactSHA": "b1d3d7aaf4394d00b2032d038ed815c5560d5d55c6f86cecc7c764c15cc97c83",
+  "actualChangedAlphaPixels": 0,
+  "actualChangedColorPixels": 4,
+  "actualChangedDepthWords": 0,
+  "actualDepth": "aca1039525bb5b16bf41c80978996866643f9c4c937c84cc253b51a41bfc1653",
+  "actualFailureTick": 60,
+  "actualJob": 164698865223,
+  "actualNewBGRA": "575fa75503e524660422389387daf1afaecdff8ca72b4c95ff82a0bfa042fccb",
+  "actualNewFrame0ByteExact": true,
+  "actualOldBGRA": "005f7563cef4ce8172e7e6877a3ad6e3b7ea2b92c707bbc51c5183179acd8977",
+  "actualOldFramesCompleted": 36,
+  "actualPixels": 448630,
+  "actualRun": 53185554745,
+  "gpuPrimitiveIDObserved": false,
+  "hostGlowsBuildingSuperset": {
+    "allPoints": 3943,
+    "minChebyshevPixelGap": 6.89589,
+    "nearestID": 3146,
+    "withOnePixelConservativeGuard": 5.89589
+  },
+  "hostGlowsStreetSuperset": {
+    "allPoints": 2497,
+    "minChebyshevPixelGap": 41.41306,
+    "nearestID": 6033,
+    "withOnePixelConservativeGuard": 40.41306
+  },
+  "hostOwner": 188,
+  "hostRealTicksPerDomain": 60,
+  "hostSourceDigestBoth": "845b83e95d3fcefbe84eaad252094f8bbc4bbee66938037243ea7e20a9a9871c",
+  "hostSourceDumpSameExceptDomain": true,
+  "hostSourceOnly": true,
+  "nearestHostGeometry": [
+    {
+      "hostProjectionDepthErrorULP": 0.121985,
+      "nearestHostFacadeMesh": 170,
+      "nearestHostFacadeTriangle": 453,
+      "newBGRA": [
+        63,
+        33,
+        40,
+        255
+      ],
+      "observedDepth": 0.9959027171134949,
+      "oldBGRA": [
+        64,
+        33,
+        40,
+        255
+      ],
+      "rawVertexRGBA8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "x": 158,
+      "y": 187
+    },
+    {
+      "hostProjectionDepthErrorULP": 0.031597,
+      "nearestHostFacadeMesh": 170,
+      "nearestHostFacadeTriangle": 453,
+      "newBGRA": [
+        63,
+        33,
+        40,
+        255
+      ],
+      "observedDepth": 0.9959035515785217,
+      "oldBGRA": [
+        64,
+        33,
+        40,
+        255
+      ],
+      "rawVertexRGBA8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "x": 159,
+      "y": 187
+    },
+    {
+      "hostProjectionDepthErrorULP": 0.553353,
+      "nearestHostFacadeMesh": 170,
+      "nearestHostFacadeTriangle": 446,
+      "newBGRA": [
+        53,
+        28,
+        34,
+        255
+      ],
+      "observedDepth": 0.9959977269172668,
+      "oldBGRA": [
+        55,
+        29,
+        35,
+        255
+      ],
+      "rawVertexRGBA8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "x": 182,
+      "y": 187
+    },
+    {
+      "hostProjectionDepthErrorULP": 0.329732,
+      "nearestHostFacadeMesh": 170,
+      "nearestHostFacadeTriangle": 446,
+      "newBGRA": [
+        54,
+        28,
+        34,
+        255
+      ],
+      "observedDepth": 0.996002197265625,
+      "oldBGRA": [
+        55,
+        29,
+        35,
+        255
+      ],
+      "rawVertexRGBA8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "x": 183,
+      "y": 187
+    }
+  ],
+  "newGPURun": false,
+  "productActivation": false,
+  "relaxedTolerance": false,
+  "sameFacadeTrianglesAsPriorColdFrameStockDisagreement": true,
+  "schema": "city152-tick60-actual-negative-localization-v1",
+  "shaderCauseEstablished": false,
+  "strictGatePassed": false
+}

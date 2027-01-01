@@ -1,0 +1,112 @@
+name: Ashley City 152 bounded tick60 actual Metal diagnostic (not qualification)
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-boundary152-tick60-metal-diagnostic/**'
+      - 'native/ios/solo/city-boundary152-tick60-negative/**'
+      - '.github/workflows/highway-ashley-city-owner152-tick60-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-owner152-tick60-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  actual-metal-diagnostic:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - name: Initialise failure-safe diagnostic evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/city152-narrow-evidence"
+          printf '%s\n' "actual diagnostic not completed; prior failed full Apple gate remains unqualified" > "$RUNNER_TEMP/city152-narrow-evidence/status.txt"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.27-build58-health-pose-unsigned
+          run-id: 53082162423
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor58
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-owner152-actual-private-offscreen
+          run-id: 53185554745
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city152-prior-negative
+      - name: Authenticate exact prior failed actual artifact and reconstruct private graph
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          diag=native/ios/solo/city-boundary152-tick60-metal-diagnostic
+          neg=native/ios/solo/city-boundary152-tick60-negative
+          (cd "$diag" && shasum -a 256 -c SHA256SUMS)
+          (cd "$neg" && shasum -a 256 -c SHA256SUMS)
+          evidence="$RUNNER_TEMP/city152-narrow-evidence"
+          python3 -B "$diag/verify-prior.py" "$RUNNER_TEMP/city152-prior-negative" | tee "$evidence/prior-negative-check.log"
+          printf '%s\n' '46f6d767e30cd28be13afec71c2573f30fe2cd9bfebd74c5aec81d3c5bea3219  native/ios/solo/city-boundary152-ci/prepare-ci.sh' | shasum -a 256 -c
+          bash native/ios/solo/city-boundary152-ci/prepare-ci.sh 2>&1 | tee "$evidence/reconstruction.log"
+          cp "$RUNNER_TEMP/city152-private/reconstruction.json" "$evidence/"
+          grep -F 'CITY152_CI_RECONSTRUCTION_PASS' "$evidence/reconstruction.log"
+      - name: Actual A1/A2/B1/B2 old/new four independent source owners at real ticks0 and60
+        timeout-minutes: 65
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          donor="$RUNNER_TEMP/donor58/Highway-Native-Lab-0.1.27-build58-health-pose-unsigned.ipa"
+          p="$RUNNER_TEMP/city152-private"
+          evidence="$RUNNER_TEMP/city152-narrow-evidence"
+          out="$RUNNER_TEMP/city152-narrow-run"
+          mkdir "$out"
+          for n in witness palette pool; do gzip -dc "native/ios/solo/city-boundary152-apple/$n.json.gz" > "$out/$n.json"; done
+          python3 -B native/ios/solo/city-boundary152-tick60-metal-diagnostic/run-diagnostic.py "$PWD" "$RUNNER_TEMP/owner" "$p/visual-graph" "$donor" "$p/physical/terrain-private-48-plus-152.json" "$out/witness.json" "$out/palette.json" "$out/pool.json" "$out/run" 2>&1 | tee "$evidence/apple-driver.log"
+          grep -F 'CITY152_ACTUAL_OFFSCREEN_PRODUCT48_ZERO_GATE_PASS noDisplayGrant=true' "$out/run/actual-apple.log"
+          grep -F 'CITY152_TICK60_DIAGNOSTIC_CAPTURE_COMPLETE MetalDevice=' "$out/run/actual-apple.log"
+          grep -F 'CITY152_TICK60_METAL_DIAGNOSTIC_COMPLETE noQualification=true product=false physicalDevice=false' "$evidence/apple-driver.log"
+          printf '%s\n' "actual bounded diagnostic completed; inspect strict result; prior full Apple qualification remains failed" > "$evidence/status.txt"
+      - name: Preserve all actual raw captures and source receipts even on failure
+        if: always()
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/city152-narrow-evidence"
+          r="$RUNNER_TEMP/city152-narrow-run/run"
+          mkdir -p "$evidence"
+          for name in ApplePlan.json actual-apple.log DIAGNOSTIC-RESULT.json; do
+            if [[ -f "$r/$name" ]]; then cp "$r/$name" "$evidence/"; fi
+          done
+          if [[ -d "$r/actual" ]]; then
+            mkdir -p "$evidence/actual"
+            find "$r/actual" -maxdepth 1 -type f -exec cp {} "$evidence/actual/" \;
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-owner152-tick60-actual-metal-diagnostic-only
+          path: ${{ runner.temp }}/city152-narrow-evidence
+          if-no-files-found: warn
