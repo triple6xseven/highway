@@ -1,0 +1,113 @@
+            // Same actual Stage-authorized packet per pair; deliberately
+            // no presentation grant or product control activation.
+            if t==0 || changed || windowChanged || t%960==0 || t==journey.rows.count {
+                try autoreleasepool {
+                    let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"live route source")
+                    try need(try routeStage.withAsterionScene(f){p,auth,run,current in
+                        @MainActor func render(culled:Bool)throws->Capture {
+                            routeGPU.setFacadeVisibilityComparison(culled)
+                            let cmd=try nonnil(queue.makeCommandBuffer(),"new real render command")
+                            let begin=DispatchTime.now().uptimeNanoseconds
+                            let count=try routeGPU.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                            let cpu=Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6
+                            let receipt=routeGPU.facadeVisibilityReceipt
+                            try need(current()&&cmd.status == .notEnqueued&&count.sky==1&&count.player>0&&count.optics==1&&count.terrain>0,"complete actual source draw")
+                            try need(receipt.baselineCalls==p.facadeRows.count && receipt.encodedCalls==count.facade &&
+                                     receipt.baselineIndices==p.facadeRows.reduce(0,{$0+$1.count}) &&
+                                     receipt.encodedIndices>0 && receipt.encodedIndices<=receipt.baselineIndices &&
+                                     (!culled ? receipt.encodedIndices==receipt.baselineIndices && receipt.encodedCalls==receipt.baselineCalls:true),
+                                     "actual authored draw receipts, not source row count disguised as calls")
+                            // Facade call count may change. ALL other layer
+                            // counts, player/optic, physical dynamic inputs
+                            // and source orders must remain unchanged.
+                            let draws=[count.terrain,count.street,count.traffic,count.skyline,count.streetGlow,count.omittedDynamicIndices,
+                                       count.player,count.sky,count.palms,count.parked,count.optics,count.rail,count.relic,count.building,count.air,count.dynamicIndices]
+                            cmd.commit();cmd.waitUntilCompleted()
+                            try need(cmd.status == .completed,"actual command terminal")
+                            let gpuStart=cmd.gpuStartTime,gpuEnd=cmd.gpuEndTime
+                            let gpuMS=(gpuEnd-gpuStart)*1000
+                            try need(gpuStart.isFinite&&gpuStart>0&&gpuEnd.isFinite&&gpuEnd>gpuStart&&gpuMS.isFinite&&cpu.isFinite&&cpu>=0,"actual GPU/CPU timing")
+                            // Both variants STORE the same private BGRA and
+                            // depth; readback is a separate command excluded
+                            // from measured CPU encoding and scene GPU time.
+                            let copy=try nonnil(queue.makeCommandBuffer(),"readback command"),blit=try nonnil(copy.makeBlitCommandEncoder(),"readback encoder")
+                            for (texture,buffer) in [(color,readback),(depth,depthReadback)]{
+                                blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                                    to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+                            }
+                            blit.endEncoding();copy.commit();copy.waitUntilCompleted()
+                            try need(copy.status == .completed,"actual readback terminal")
+                            func packed(_ buffer:MTLBuffer)->[UInt32] {
+                                let v=buffer.contents().assumingMemoryBound(to:UInt32.self)
+                                var result=[UInt32]();result.reserveCapacity(w*h)
+                                for y in 0..<h{result.append(contentsOf:UnsafeBufferPointer(start:v.advanced(by:y*row/4),count:w))}
+                                return result
+                            }
+                            let rgba=packed(readback),z=packed(depthReadback)
+                            try need(rgba.count==w*h&&rgba.contains{($0&0x00ffffff) != 0},"nonblank actual color")
+                            try need(z.count==w*h&&z.contains{Float(bitPattern:$0)<1}&&z.allSatisfy{let n=Float(bitPattern:$0);return n.isFinite&&(0...1).contains(n)},"real stored depth")
+                            return .init(rgba:rgba,depth:z,draws:draws,receipt:receipt,cpuMS:cpu,gpuMS:gpuMS,gpuStart:gpuStart,gpuEnd:gpuEnd)
+                        }
+                        // Warm-up once on the same renderer; include neither
+                        // command in measured distributions. Per view ABBA
+                        // or BAAB pairs balance ordering of GPU measurements.
+                        if routeRenders==0 {_=try render(culled:false);_=try render(culled:true)}
+                        let order=routeRenders%2==0 ? [false,true,true,false]:[true,false,false,true]
+                        var baseline=[Capture](),candidate=[Capture]()
+                        for culled in order {
+                            let x=try render(culled:culled)
+                            print("ASHLEY_CITY_FACADE_COMMAND tick=\(t) owner=\(at) variant=\(culled ? "culled":"full") baselineIndices=\(x.receipt.baselineIndices) submittedIndices=\(x.receipt.encodedIndices) facadeDraws=\(x.receipt.encodedCalls) dynamicChunksKept=\(x.receipt.dynamicChunksRetained) gpuStart=\(x.gpuStart) gpuEnd=\(x.gpuEnd) gpuMS=\(x.gpuMS) cpuEncodeMS=\(x.cpuMS)")
+                            if culled{candidate.append(x)}else{baseline.append(x)}
+                        }
+                        let a=baseline[0],aa=baseline[1],b=candidate[0],bb=candidate[1]
+                        try need(a.draws==aa.draws&&a.draws==b.draws&&a.draws==bb.draws,"same exact nonfacade draw counts")
+                        try need(a.receipt==aa.receipt && b.receipt==bb.receipt &&
+                                 a.receipt.baselineIndices==b.receipt.baselineIndices && a.receipt.baselineCalls==b.receipt.baselineCalls,"same original rows; repeated candidate ranges deterministic")
+                        func difference(_ x:[UInt32],_ y:[UInt32])->Int {
+                            var different=0
+                            for k in x.indices where x[k] != y[k]{different+=1}
+                            return different
+                        }
+                        let aaColor=difference(a.rgba,aa.rgba),aaDepth=difference(a.depth,aa.depth)
+                        let bbColor=difference(b.rgba,bb.rgba),bbDepth=difference(b.depth,bb.depth)
+                        let abColor=difference(a.rgba,b.rgba),abDepth=difference(a.depth,b.depth)
+                        let ab2Color=difference(a.rgba,bb.rgba),ab2Depth=difference(a.depth,bb.depth)
+                        aaMismatch+=aaColor+aaDepth;bbMismatch+=bbColor+bbDepth
+                        abMismatch+=abColor+abDepth+ab2Color+ab2Depth
+                        // Four pair comparisons per plane, including A/A
+                        // and B/B. Report words, not inferred image quality.
+                        wordsComparedPerPlane+=UInt64(w*h)*4
+                        let ag=(a.gpuMS+aa.gpuMS)/2,bg=(b.gpuMS+bb.gpuMS)/2,ac=(a.cpuMS+aa.cpuMS)/2,bc=(b.cpuMS+bb.cpuMS)/2
+                        baselineGPU += [a.gpuMS,aa.gpuMS];candidateGPU += [b.gpuMS,bb.gpuMS]
+                        baselineCPU += [a.cpuMS,aa.cpuMS];candidateCPU += [b.cpuMS,bb.cpuMS]
+                        pairedGPU.append(bg-ag);pairedCPU.append(bc-ac)
+                        sourceIndices+=a.receipt.encodedIndices;candidateIndices+=b.receipt.encodedIndices
+                        sourceDraws+=a.receipt.encodedCalls;candidateDraws+=b.receipt.encodedCalls
+                        if b.receipt.encodedIndices<a.receipt.encodedIndices{reducedViews+=1}
+                        dynamicChunks+=b.receipt.dynamicChunksRetained
+                        print("ASHLEY_CITY_FACADE_PAIR tick=\(t) owner=\(at) AADepth=\(aaDepth) AAColor=\(aaColor) BBDepth=\(bbDepth) BBColor=\(bbColor) ABDepth=\(abDepth) ABColor=\(abColor) AB2Depth=\(ab2Depth) AB2Color=\(ab2Color) fullIndices=\(a.receipt.encodedIndices) culledIndices=\(b.receipt.encodedIndices) fullDraws=\(a.receipt.encodedCalls) culledDraws=\(b.receipt.encodedCalls) fullGPUms=\(ag) culledGPUms=\(bg) fullEncodeMS=\(ac) culledEncodeMS=\(bc)")
+                        return true
+                    }==true,"one test-only actual packet")
+                    try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"outer source replay refused")
+                }
+                routeRenders+=1;renderedOwners.insert(at)
+                peakAllocated=max(peakAllocated,device.currentAllocatedSize)
+            }else{
+                try need(try routeStage.observeExpandedQualificationForMetalTest(run:routeRun,width:w,height:h),"unrendered actual callback observed")
+                routeSkipped+=1
+            }
+        }
+        try need(routeOwners==[189,188,170,169,168,167,149,148]&&renderedOwners==Set(routeOwners)&&routeRenders+routeSkipped==11263,"all eight physical owners covered")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"actual test owner pause, no invented display")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"actual retirement")
+        func quantile(_ v:[Double],_ q:Double)->Double{
+            let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*q))-1)]
+        }
+        try need(routeRenders>=20&&baselineGPU.count==2*routeRenders&&candidateGPU.count==baselineGPU.count&&pairedGPU.count==routeRenders,"complete paired timings")
+        try need(reducedViews>0&&candidateIndices<sourceIndices&&dynamicChunks>0,"actual conservative omissions and retained dynamic geometry (not full-vs-full)")
+        print("ASHLEY_CITY_FACADE_RESULT device=\(device.name) dimensions=\(w)x\(h) samples=\(routeRenders) owners=8 wordsComparedPerPlane=\(wordsComparedPerPlane) AAMismatches=\(aaMismatch) BBMismatches=\(bbMismatch) ABMismatches=\(abMismatch) sourceIndices=\(sourceIndices) candidateIndices=\(candidateIndices) sourceDraws=\(sourceDraws) candidateDraws=\(candidateDraws) reducedViews=\(reducedViews) dynamicChunksKept=\(dynamicChunks) fullGPU50MS=\(quantile(baselineGPU,0.5)) fullGPU95MS=\(quantile(baselineGPU,0.95)) cullGPU50MS=\(quantile(candidateGPU,0.5)) cullGPU95MS=\(quantile(candidateGPU,0.95)) fullCPU50MS=\(quantile(baselineCPU,0.5)) fullCPU95MS=\(quantile(baselineCPU,0.95)) cullCPU50MS=\(quantile(candidateCPU,0.5)) cullCPU95MS=\(quantile(candidateCPU,0.95)) medianPairedGPUDeltaMS=\(quantile(pairedGPU,0.5)) medianPairedCPUDeltaMS=\(quantile(pairedCPU,0.5)) peakMetalBytes=\(peakAllocated) actualDrawable=false physicalDevice=false")
+        // A/A nondeterminism (or any B/B or A/B word difference) fails.
+        try need(aaMismatch==0&&bbMismatch==0&&abMismatch==0,"exact lossless full scene qualification")
+        print("ASHLEY_CITY_FACADE_VISIBILITY_PARITY_PASS actualAppleOffscreen=true actualPresented=false productEnabled=false noIPA=true")
+    }
+}

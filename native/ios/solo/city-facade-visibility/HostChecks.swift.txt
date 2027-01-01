@@ -1,0 +1,107 @@
+import Foundation
+@main struct HostChecks {
+    struct Wire:Decodable {
+        let id,vertices,indices,indexStride:Int
+        let vertexOffset,indexOffset:Int?
+        let packed:Bool?
+    }
+    struct Manifest:Decodable {let rows:[Wire]}
+    struct Supplement:Decodable {let records:[Wire]}
+    struct Fixture:Decodable {
+        struct Row:Decodable {let id,start,end:Int;let x,z:Float;let inner:Bool}
+        let clip:[[Float]],eye:[Float],rows:[Row]
+    }
+    enum Failure:Error {case malformed,oracle}
+    static func main()throws{
+        let dir=URL(fileURLWithPath:CommandLine.arguments[1]),d=JSONDecoder()
+        func bytes(_ n:String)throws->Data{try Data(contentsOf:dir.appendingPathComponent(n))}
+        func sources(_ rs:[Wire],_ b:Data)throws->[CityFacadeVisibilityPlan.Source]{
+            try rs.map{r in
+                guard let vo=r.vertexOffset,let io=r.indexOffset else{throw Failure.malformed}
+                return .init(id:r.id,vertexOffset:vo,indexOffset:io,vertices:r.vertices,indices:r.indices,indexStride:r.indexStride,bytes:b)
+            }
+        }
+        let m=try d.decode(Manifest.self,from:bytes("buildings.v1.json"))
+        let extra=try d.decode(Supplement.self,from:bytes("SupplementReceipt.v1.json"))
+        let last=try d.decode(Supplement.self,from:bytes("AsterionFacadeReceipt.json"))
+        let a=try sources(m.rows.filter{$0.packed==true},bytes("BuildingTiles.native.bin"))
+        let b=try sources(extra.records,bytes("ExtraFacades.native.bin")),c=try sources(last.records,bytes("AsterionFacades.native.bin"))
+        let all=a+b+c,plan=try CityFacadeVisibilityPlan(sources:all)
+        let sourcesByID=Dictionary(uniqueKeysWithValues:all.map{($0.id,$0)})
+        let views=try d.decode([Fixture].self,from:bytes("proxy-views.json"))
+        var total=CityFacadeVisibilityPlan.Receipt(),out=[Range<Int>](),oracle=0,radial=0,clipExcluded=0,frames=0
+        out.reserveCapacity(3)
+        for f in views{
+            let columns=f.clip.map{SIMD4($0[0],$0[1],$0[2],$0[3])},eye=SIMD3(f.eye[0],f.eye[1],f.eye[2])
+            guard let query=CityFacadeVisibilityPlan.Query(columns,eye:eye,reach:305.76) else{throw Failure.malformed}
+            frames+=1
+            for r in f.rows {
+                let source=r.start..<r.end
+                try plan.ranges(id:r.id,source:source,inner:r.inner,offsetX:r.x,offsetZ:r.z,query:query,into:&out,receipt:&total)
+                var end=r.start
+                for run in out{guard run.lowerBound>=end,run.upperBound<=r.end,run.lowerBound%3==0,run.count%3==0 else{throw Failure.oracle};end=run.upperBound}
+                guard out.count<=3,let s=sourcesByID[r.id] else{throw Failure.oracle}
+                // Independent triangle oracle on actual raw index/vertex
+                // bytes; no use of candidate chunks, bounds or gap tests.
+                try s.bytes.withUnsafeBytes{raw in
+                    var run=0
+                    func point(_ k:Int)->(SIMD3<Float>,Int){
+                        let o=s.indexOffset+k*s.indexStride
+                        let i=s.indexStride==2 ? Int(UInt16(littleEndian:raw.loadUnaligned(fromByteOffset:o,as:UInt16.self))):Int(UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:o,as:UInt32.self)))
+                        let v=s.vertexOffset+16*i
+                        func f(_ q:Int)->Float{Float(bitPattern:UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:v+q*4,as:UInt32.self)))}
+                        return (SIMD3(f(0)+r.x,f(1),f(2)+r.z),Int(raw[v+15]))
+                    }
+                    func mask(_ p:SIMD3<Float>)->UInt8{
+                        let m=columns[0]*p.x+columns[1]*p.y+columns[2]*p.z+columns[3]
+                        var b:UInt8=0
+                        if m.x>m.w{b|=1};if m.x < -m.w{b|=2};if m.y>m.w{b|=4};if m.y < -m.w{b|=8};if m.z>m.w{b|=16};if m.z < -m.w{b|=32}
+                        return b
+                    }
+                    for j in stride(from:r.start,to:r.end,by:3){
+                        while run<out.count && out[run].upperBound<=j{run+=1}
+                        if run<out.count && out[run].lowerBound<=j{continue}
+                        let a=point(j),b=point(j+1),c=point(j+2)
+                        let kinds=[a.1,b.1,c.1]
+                        guard kinds.allSatisfy({!((160...183).contains($0)||(200...227).contains($0))}) else{throw Failure.oracle}
+                        oracle+=1
+                        if mask(a.0)&mask(b.0)&mask(c.0) != 0{clipExcluded+=1;continue}
+                        guard !r.inner else{throw Failure.oracle}
+                        let lo=SIMD3<Double>(Double(min(a.0.x,b.0.x,c.0.x)),Double(min(a.0.y,b.0.y,c.0.y)),Double(min(a.0.z,b.0.z,c.0.z)))
+                        let hi=SIMD3<Double>(Double(max(a.0.x,b.0.x,c.0.x)),Double(max(a.0.y,b.0.y,c.0.y)),Double(max(a.0.z,b.0.z,c.0.z)))
+                        let cutoff=kinds.contains(where:{[0,1,4,5].contains($0)}) ? Double(query.reach):Double(query.reach*0.88)
+                        let e=SIMD3<Double>(eye)
+                        let dx=max(0,lo.x-e.x,e.x-hi.x),dy=max(0,lo.y-e.y,e.y-hi.y),dz=max(0,lo.z-e.z,e.z-hi.z)
+                        guard dx*dx+dy*dy+dz*dz>cutoff*cutoff else{throw Failure.oracle}
+                        radial+=1
+                    }
+                }
+            }
+        }
+        // NaN/unsupported reach -> original complete input, not dropped rows.
+        let first=views.first!.rows.first!,source=first.start..<first.end
+        var fallback=CityFacadeVisibilityPlan.Receipt()
+        try plan.ranges(id:first.id,source:source,inner:false,offsetX:.nan,offsetZ:0,query:nil,into:&out,receipt:&fallback)
+        guard out==[source],fallback.encodedIndices==source.count,total.baselineIndices-total.encodedIndices==oracle*3,
+              total.encodedIndices<total.baselineIndices,total.encodedCalls<=3*total.baselineCalls,radial>0,clipExcluded>0 else{throw Failure.oracle}
+        // A separate warmed CPU-only selection measurement. It does NOT
+        // include GPU encode calls or stand in for Metal/iPhone timings.
+        var timings=[Double]();timings.reserveCapacity(views.count*8)
+        for rep in 0..<10{
+            var counted=CityFacadeVisibilityPlan.Receipt()
+            for f in views{
+                let begin=DispatchTime.now().uptimeNanoseconds
+                let columns=f.clip.map{SIMD4($0[0],$0[1],$0[2],$0[3])}
+                let q=CityFacadeVisibilityPlan.Query(columns,eye:.init(f.eye[0],f.eye[1],f.eye[2]),reach:305.76)
+                for r in f.rows{
+                    try plan.ranges(id:r.id,source:r.start..<r.end,inner:r.inner,offsetX:r.x,offsetZ:r.z,query:q,into:&out,receipt:&counted)
+                }
+                if rep>=2{timings.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)}
+            }
+            guard counted==total else{throw Failure.oracle}
+        }
+        let sorted=timings.sorted()
+        print("ASHLEY_CITY_FACADE_HOST_CPU samples=\(sorted.count) warmups=2 p50MS=\(sorted[(sorted.count-1)/2]) p95MS=\(sorted[Int(ceil(Double(sorted.count)*0.95))-1]) maxMS=\(sorted.last!) selectionOnly=true actualGPU=false")
+        print("ASHLEY_CITY_FACADE_VISIBILITY_HOST_PASS proxyViews=\(frames) chunks=\(plan.chunkCount) baselineIndices=\(total.baselineIndices) candidateIndices=\(total.encodedIndices) baselineDraws=\(total.baselineCalls) candidateDraws=\(total.encodedCalls) dynamicChunksKept=\(total.dynamicChunksRetained) independentExcludedTriangles=\(oracle) clip=\(clipExcluded) radial=\(radial) actualGPU=false actualCamera=false")
+    }
+}
