@@ -1,0 +1,38 @@
+// Actual offscreen one-flight transport, private qualification only. No
+// drawable, fake command, completion based on elapsed time, or second slot.
+@MainActor private final class OneRealFlight {
+    struct Ticket {let identity:CityStageCommandIdentity,latch:CityStageTerminalLatch,commit:Double,command:MTLCommandBuffer}
+    struct Terminal {let event:CityStageCommandCompletion,commit,start,end,consume:Double}
+    private var pending:CityStageCommandIdentity?
+    var idle:Bool {pending==nil}
+    func submit(_ command:MTLCommandBuffer,_ id:CityStageCommandIdentity)throws->Ticket {
+        try need(pending==nil && !id.presentationRequested && id.viewID != nil && id.materialID != nil&&command.status == .notEnqueued,"one genuine nonpresentation flight")
+        let latch=CityStageTerminalLatch(id),commit=CACurrentMediaTime(),expected=ObjectIdentifier(command)
+        pending=id
+        command.addCompletedHandler{c in
+            guard ObjectIdentifier(c)==expected else{return}
+            switch c.status {
+            case .completed:_=latch.record(.init(identity:id,status:.completed,gpuStartTime:c.gpuStartTime,gpuEndTime:c.gpuEndTime))
+            case .error:_=latch.record(.init(identity:id,status:.failed))
+            default:break
+            }
+        }
+        command.commit()
+        return .init(identity:id,latch:latch,commit:commit,command:command)
+    }
+    func drain(_ ticket:Ticket)async throws->Terminal {
+        try need(pending==ticket.identity,"same sole receipt")
+        // Cooperative bounded diagnostic only; a real exact receipt remains
+        // the ONLY grant. Never release on elapsed time or command status.
+        let deadline=CACurrentMediaTime()+10
+        while ticket.latch.terminal == nil && CACurrentMediaTime()<deadline {try await Task.sleep(nanoseconds:1_000_000)}
+        guard ticket.latch.terminal != nil else {print("ONE_FLIGHT_ACTUAL_TERMINAL_TIMEOUT status=\(ticket.command.status.rawValue) sinceCommitMs=\((CACurrentMediaTime()-ticket.commit)*1000) pendingRetained=true");throw Fail.message("actual exact handler terminal missing; no second command") }
+        let consumed=CACurrentMediaTime(),event=try nonnil(ticket.latch.terminal,"exact actual terminal")
+        try need(event.identity==ticket.identity,"actual owner/epoch/command receipt matched")
+        pending=nil
+        guard event.completed&&ticket.command.status == .completed else{throw Fail.message("actual Metal command failed; draft may not be selected")}
+        let a=ticket.command.gpuStartTime,b=ticket.command.gpuEndTime
+        try need(a.isFinite&&b.isFinite&&a>=ticket.commit&&b>a&&consumed>=b&&event.gpuMilliseconds != nil,"actual comparable GPU and CPU clock endpoints")
+        return .init(event:event,commit:ticket.commit,start:a,end:b,consume:consumed)
+    }
+}

@@ -1,0 +1,31 @@
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE
+// Offscreen identity minted only within the genuine accepted scene lease.
+// This does not claim presentation or alter the real Stage run.
+extension CityPracticeStage {
+    fileprivate func terminalMailboxOffscreenIdentity(_ f:CityAsterionSourceFrame,resourceOwner:UUID)throws->CityStageCommandIdentity {
+        guard acceptingFrame,asterionSceneCurrent(f),asterionFrameSource?.attempted==f.interval.id else{throw CityHeliosRenderFailureX43.stale}
+        return .init(id:UUID(),stageID:stageID,ownerID:resourceOwner,frameEpoch:epoch,tick:f.tick,viewID:f.camera.id,presentationRequested:false,materialID:f.sourceID)
+    }
+}
+extension CityHeliosProductSession {
+    func terminalMailboxOffscreenIdentity(_ f:CityAsterionSourceFrame,run captured:CityStageRun,resourceOwner:UUID)throws->CityStageCommandIdentity {
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{throw Failure.staleRun}
+        return try stage.terminalMailboxOffscreenIdentity(f,resourceOwner:resourceOwner)
+    }
+}
+#endif
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE
+// Only the separate actual physical qualification lane may invoke these
+// exact private Stage operations. No production controller or display grant.
+extension CityHeliosProductSession {
+    func preplanAsterionApple(run:CityStageRun,width:Int,height:Int)throws->CityAsterionPreplanResult {
+        guard gate == .physicalQualificationOnly,activeRun==run else{return .unavailableInterval}
+        return try stage.preplanAsterionInterval(run:run,width:width,height:height)
+    }
+    func selectAsterionApple(_ ticket:CityAsterionPreplanTicket,width:Int,height:Int)->CityAsterionSourceFrame?{
+        guard gate == .physicalQualificationOnly,activeRun==ticket.run else{return nil}
+        return stage.selectAsterionPreplan(ticket,width:width,height:height)
+    }
+    func dropAsterionApple(_ ticket:CityAsterionPreplanTicket)->Bool{stage.dropAsterionPreplan(ticket)}
+}
+#endif
