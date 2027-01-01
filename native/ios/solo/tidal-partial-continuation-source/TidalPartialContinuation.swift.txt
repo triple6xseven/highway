@@ -1,0 +1,251 @@
+
+// Append-only offline extension to the SHA-pinned TidalPartialWheelSupport.
+// No active owner gains a new route or a stock snapshot conversion.
+extension TidalPartialWheelSupport {
+    enum ContinuationFailure:Error,Equatable {case invalidSeed,unsupportedCommand,forceObservation,unresolvedGeometry,stockHandoff}
+    struct HistoricalAir {
+        let tick:Int,previousLongitudinal,ax,ay,impact,distance,gravity:Double
+        let reverse,airborne:Bool
+        let controls:CityControlsState,tyres:CityTyreState
+        let sourcePose:C.Pose,sourceVelocity:C.Velocity
+    }
+    struct AirObservation {
+        let root,velocity:V,azimuth,yawRate,slip:Double
+        let previousLongitudinal,verticalVelocity:Double
+    }
+    struct SourceAirForce {
+        let observation:AirObservation,frame:PassMotionState,control:CityControlsReceipt,force:CityTyreReceipt,motion:CityFreeMotion
+        let floorSection:String,normal:V,worldAcceleration:V,dragAcceleration,dragPower:Double
+        let priorFrontWheel,priorRearWheel,observedFrontWheel,observedRearWheel,wheelReaction:Double
+        // This is the stock *counterfactual* equivalent-axle state read
+        // with real candidate kinematics. Cannot be interpreted as physical
+        // individual wheels, or atomically committed to the rigid body.
+        let physicalIndividualWheelsKnown:Bool
+    }
+    struct RollingAmbiguity {
+        let normalClosing,rollingRadius,requiredLeftSpeed,sourceEquivalentRearSpeed:Double
+        let leftA,rightA,leftB,rightB,slipA,slipB:Double
+        let normalOnlyImpulse,rigidFrictionImpulse,rigidFrictionTangent:Double
+        var oppositeRollingDemand:Bool{slipA*slipB<0}
+    }
+    enum ContinuationStatus:String {case newWheelContactRequiresRolling,primitiveOrPlaneUnresolved,sourceAngularOwnerUnresolved}
+    struct NearPlaneProof {
+        let startGap,endGap,midDerivative,curvatureBound,latestClosing,derivativeCheckError:Double
+        let monotonic:Bool,checks:Int
+    }
+    struct ContinuationReceipt {
+        let tick:Int,status:ContinuationStatus,start:State
+        let force:SourceAirForce
+        let nominalContact:Contact?,nominalFreeState:State,nominalElapsed:Double
+        let triangles,intervals,nearbyBoxes,nominalSubsteps:Int
+        let maxNominalEnergyResidual,initialTyreGap,initialTyreClosing:Double
+        let rolling:RollingAmbiguity?,nearPlane:NearPlaneProof?,originalCenterGap,nominalCenterGap:Double
+        let historicalStockGate,stockGateWithActualWheelClosing:Bool
+        let blockedReason:String
+        // No physical serial/tick or source state advances. Even a nominal
+        // free path cannot mint a real spin/suspension/rolling receipt.
+        let committedTicks:Int,physicalAuthority:Bool
+    }
+    @MainActor private static func sourceCenter(_ p:V,_ d:TidalPreparedDistrict,altitude:Double)throws->(height:Double,normal:V,section:String,kind:TidalWorldSurface.Kind) {
+        guard let f=d.field.contact(x:p.x,z:p.z),f.normal.y>0.001 else{throw ContinuationFailure.unresolvedGeometry}
+        if let q=d.obstacles.platformSupport(x:p.x,z:p.z,altitude:altitude),q.y>f.height{return(q.y,.init(0,1,0),q.id,.pedestrian)}
+        return(f.height,f.normal,f.sectionID,f.kind)
+    }
+    /// Candidate kinematic observation, not invented source Euler/stock
+    /// pose. Project its actual COM velocity and forward axis. Derive
+    /// heading rate from the derivative of the actual 3D forward vector,
+    /// not from a guessed yaw scalar or an original future position.
+    static func observation(_ s:State)throws->AirObservation {
+        let f = -s.axes.back,df=C.cross(s.omega,f),den=f.x*f.x+f.z*f.z
+        guard s.axes.valid,den>0.5,finite(s.velocity),finite(s.worldMomentum),finite(s.com)else{throw ContinuationFailure.invalidSeed}
+        let a=atan2(f.x,-f.z),yaw=((-f.z)*df.x+f.x*df.z)/den,heading=atan2(s.velocity.x,-s.velocity.z),slip=angleDelta(heading,a)
+        let u=s.velocity.x*sin(a)-s.velocity.z*cos(a)
+        let rootV=s.velocity-C.cross(s.omega,s.axes.up*cg)
+        return .init(root:s.root,velocity:s.velocity,azimuth:a,yawRate:yaw,slip:slip,previousLongitudinal:u,verticalVelocity:rootV.y)
+    }
+    /// Run actual stock source air-controller/tyre/motion order. Only
+    /// external translation is independent of the undocumented physical
+    /// individual-wheel spin when stock load=0; the returned equivalent
+    /// spin reaction and source pitch rate are observations, not applied
+    /// torque. Ignore the stock *pose* returned by motion.finish.
+    @MainActor static func deriveAirForce(observation o:AirObservation,prior h:HistoricalAir,command:PassAssistCommand,district d:TidalPreparedDistrict)throws->SourceAirForce{
+        guard h.airborne,!h.reverse,h.gravity.isFinite,(9.81...35).contains(h.gravity),h.tyres.suspension.frontLoad==0,h.tyres.suspension.rearLoad==0,
+              command.steer==0,command.throttle==1,command.brake==0,command.handbrake==0,!command.nitro else{throw ContinuationFailure.unsupportedCommand}
+        let g=try sourceCenter(o.root,d,altitude:o.root.y),cs=cos(o.azimuth),sn=sin(o.azimuth),gx = -g.normal.x/g.normal.y,gz = -g.normal.z/g.normal.y
+        let slope=gx*sn-gz*cs,cross=gx*cs+gz*sn,u=o.velocity.x*sn-o.velocity.z*cs,w=o.velocity.x*cs+o.velocity.z*sn
+        let rebase=abs(u-o.previousLongitudinal)>3,street=g.kind != .soil
+        let frame=PassMotionState(v:u,vx:w,x:0,s:0,yaw:0,heading:0,slip:o.slip,longitudinal:u,lateral:w,frontWheel:rebase ? u:h.tyres.tyres.front.wheel,rearWheel:rebase ? u:h.tyres.tyres.rear.wheel,yawRate:o.yawRate,recovering:false)
+        let input=CityControlsInput(observation:.init(body:frame,axPrevious:h.ax,ayPrevious:h.ay,frontLoad:0,rearLoad:0,airborne:true),command:command,road:.init(free:true,citySport:true,streetClutch:street,practice:false,reverse:false,driverSport:true,speedAssist:1,lockAssist:1,counterAssist:1,overdrive:0,extraSoloNitro:0))
+        let control=try TidalAirControls().candidate(state:h.controls,input:input),suspension=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+        let tyreInput=CityTyreInput(body:frame,controls:control.state,road:.init(free:true,citySport:true,streetClutch:street,reverse:false,practice:false,airborne:true,slope:slope,crossSlope:cross,normalAccel:0,grip:street ? 1:0.86),axPrevious:h.ax,ayPrevious:h.ay,impact:max(0,h.impact-2.6*dt))
+        let force=try TidalFlightTyres().candidate(state:h.tyres,input:tyreInput,airV:o.verticalVelocity,suspension:suspension)
+        let motion=try TidalSignedMotion(trig:.platform).finish(initial:frame,source:.init(x:o.root.x,z:o.root.z,azimuth:o.azimuth),stationBefore:h.distance,crossSlope:cross,after:force.motion)
+        // The real existing source airborne branch has zero grip force
+        // and grade force irrespective of equivalent spin. Independent
+        // exact drag expression; require source motion's delta to agree,
+        // then use only that force (not x/z/azimuth or pitch/roll receipts).
+        guard force.load.frontLoad==0,force.load.rearLoad==0,force.load.gradeForce==0,
+              force.forces.ax==0,force.forces.ay==0,force.forces.yawMoment==0,
+              force.forces.front.fx==0,force.forces.front.fy==0,force.forces.rear.fx==0,force.forces.rear.fy==0 else{throw ContinuationFailure.forceObservation}
+        let speed=hypot(o.velocity.x,o.velocity.z),setup=PassMotionData.profiles[31],resistance=0.6125*setup.drag*speed*speed/setup.mass
+        let acceleration=V((motion.mx-o.velocity.x)/dt,-h.gravity,(motion.mz-o.velocity.z)/dt),expected=V(-resistance*o.velocity.x/speed,-h.gravity,-resistance*o.velocity.z/speed),power=acceleration.x*o.velocity.x+acceleration.z*o.velocity.z
+        guard C.norm(acceleration-expected)<1e-10,power<0,force.state.suspension.wheelImpulse.isFinite else{throw ContinuationFailure.forceObservation}
+        return .init(observation:o,frame:frame,control:control,force:force,motion:motion,floorSection:g.section,normal:g.normal,worldAcceleration:acceleration,dragAcceleration:resistance,dragPower:power,
+                     priorFrontWheel:frame.frontWheel,priorRearWheel:frame.rearWheel,observedFrontWheel:motion.frame.frontWheel,observedRearWheel:motion.frame.rearWheel,wheelReaction:force.state.suspension.wheelImpulse,physicalIndividualWheelsKnown:false)
+    }
+    private static func sample(_ s:State)->Sample{.init(com:s.com,velocity:s.velocity,omega:s.omega,axes:s.axes,rack:s.rack)}
+    private static func state(_ s:Sample,time:Double,momentum:V)->State{.init(t:time,com:s.com,velocity:s.velocity,worldMomentum:momentum,axes:s.axes,rack:s.rack)}
+    private static func rollingAmbiguity(_ c:Contact,_ s:Sample,_ p:P.Profile,_ force:SourceAirForce)throws->RollingAmbiguity {
+        let w=try wheel(p,s),axial=C.dot(c.point-w.center,w.axis),radial=c.point-w.center-w.axis*axial,r=C.norm(radial),tangent=C.cross(w.axis,radial)/r
+        let chassis=s.velocity+C.cross(s.omega,c.point-s.com),spinToRoll = -C.dot(chassis,tangent),mean=force.priorRearWheel
+        // Even if we give the source the extra assumption that its
+        // equivalent axle speed is the arithmetic mean of two physical
+        // wheel rim speeds, individual rear contact slip remains
+        // non-identifiable. Demonstrate two finite signed interpretations
+        // that preserve that same mean but demand opposite tangential
+        // correction at the exact same real point. These are counterexamples,
+        // not chosen wheel states of the candidate.
+        // Direction convention: source wheel speed forward is positive.
+        // Orient wheel rim contribution opposite the chassis forward tread.
+        let direction=C.dot(tangent,-s.axes.back)>=0 ? -1.0:1.0
+        let required=spinToRoll*direction,offset=0.5,leftA=required-offset,leftB=required+offset,rightA=2*mean-leftA,rightB=2*mean-leftB
+        let slipA=C.dot(chassis+tangent*(direction*leftA),tangent),slipB=C.dot(chassis+tangent*(direction*leftB),tangent)
+        guard abs(r-0.35)<1e-8,abs(C.dot(tangent,c.normal))<1e-8,[leftA,leftB,rightA,rightB].allSatisfy({(-500...500).contains($0)&&$0.isFinite}),abs((leftA+rightA)*0.5-mean)<1e-12,abs((leftB+rightB)*0.5-mean)<1e-12,slipA*slipB<0 else{throw ContinuationFailure.forceObservation}
+        // Exact previous point impulse candidate with same geometry/body
+        // and normal; compare frictionless bound to .17 rigid contact.
+        // Neither resolves actual rolling traction or is applied.
+        let b=S.Body(com:s.com,axes:s.box,velocity:s.velocity,omega:s.omega)
+        func solve(_ mu:Double)throws->S.Result{try S.solve(body:b,contacts:[.init(id:"partial.\(c.wheel).\(c.face.id)",kind:.wheelProxy,point:c.point,normal:c.normal,depth:max(0,-c.gap),restitution:0,friction:mu)])}
+        let normal=try solve(0),rigid=try solve(friction)
+        return .init(normalClosing:c.closing,rollingRadius:r,requiredLeftSpeed:required,sourceEquivalentRearSpeed:mean,leftA:leftA,rightA:rightA,leftB:leftB,rightB:rightB,slipA:slipA,slipB:slipB,normalOnlyImpulse:normal.impulses[0].normal,rigidFrictionImpulse:rigid.impulses[0].normal,rigidFrictionTangent:C.norm(rigid.impulses[0].tangent))
+    }
+    /// Near-tangent fixed rear tyre support. The exact support function
+    /// on the actual source plane is n·(center-a)-h|axis·n|-
+    /// R*sqrt(1-(axis·n)^2). Differentiate the *actual* constant midpoint
+    /// Rodrigues trajectory, not its later world-momentum-derived omega.
+    /// This resolves the prior unnecessarily broad recursive sweep budget.
+    private static func nearPlane(track:Track,base:State,p:P.Profile,face:F,field:TidalWorldSurface,acc:V)throws->(Contact?,NearPlaneProof) {
+        let length=track.upper-track.lower,half=base.axes.rotating(omega:base.omega,dt:length*0.5),w=angularVelocity(base.worldMomentum,half),speed=C.norm(w),n=face.normal
+        guard p.shape == .sourcePhysicalCylinder,p.wheel>=2,p.rings.count==2,p.rings[0].radius==p.rings[1].radius,p.rings[0].axial == -p.rings[1].axial,p.rings[1].axial>0 else{throw ContinuationFailure.unresolvedGeometry}
+        let radius=p.rings[0].radius,width=p.rings[1].axial
+        func measure(_ t:Double)throws->(gap:Double,rate:Double,axial:Double,offset:Double){
+            let s=try track.sample(t),q=try wheel(p,s),axial=C.dot(q.axis,n),radial=sqrt(max(0,1-axial*axial)),change=C.dot(C.cross(w,q.axis),n),arm=q.center-s.com
+            guard abs(axial)>1e-9,radial>0.95 else{throw ContinuationFailure.unresolvedGeometry}
+            let gap=C.dot(q.center-face.a,n)-width*abs(axial)-radius*radial,exact=C.dot(q.support(n)-face.a,n)
+            guard abs(gap-exact)<1e-10 else{throw ContinuationFailure.forceObservation}
+            let derivative=C.dot(s.velocity+C.cross(w,arm),n)-width*(axial>0 ? change:-change)+radius*axial*change/radial
+            return(gap,derivative,axial,C.norm(arm))
+        }
+        let m=(track.lower+track.upper)*0.5,c=try measure(m),first=try measure(track.lower),last=try measure(track.upper),limit=abs(c.axial)+speed*length*0.5,nearest=abs(c.axial)-speed*length*0.5,radial=sqrt(max(0,1-limit*limit))
+        // Two derivative bounds: |s'|<=|w|, |s''|<=|w|²,
+        // derivative of the cylinder radial support is smooth in stable
+        // axial-sign/radial region. Constant linear acceleration + rigid
+        // center acceleration + exact cylinder support curvature.
+        guard nearest>1e-9,radial>0.95,first.gap>0 else{throw ContinuationFailure.unresolvedGeometry}
+        let curvature=abs(C.dot(acc,n))+speed*speed*(c.offset+width+radius*(limit/radial+1/(radial*radial*radial)))
+        let bound=c.rate+curvature*length*0.5
+        guard bound<0 else{throw ContinuationFailure.unresolvedGeometry}
+        var gradientError=0.0
+        for i in 1...9{
+            let t=track.lower+length*Double(i)/10,eps=length*1e-4,at=try measure(t)
+            let numerical=(try measure(t+eps).gap-measure(t-eps).gap)/(2*eps)
+            gradientError=max(gradientError,abs(numerical-at.rate))
+            guard at.rate<0,gradientError<1e-5 else{throw ContinuationFailure.forceObservation}
+        }
+        let proof=NearPlaneProof(startGap:first.gap,endGap:last.gap,midDerivative:c.rate,curvatureBound:curvature,latestClosing:-bound,derivativeCheckError:gradientError,monotonic:true,checks:9)
+        if last.gap>0{return(nil,proof)}
+        var lo=track.lower,hi=track.upper
+        while hi-lo>1e-9{
+            let mid=(lo+hi)*0.5
+            if try measure(mid).gap>0{lo=mid}else{hi=mid}
+        }
+        let actual=try track.sample(hi),q=try wheel(p,actual),(point,gap)=try selectedPoint(q,face:face,field:field),rate=try measure(hi).rate
+        guard gap<=0,gap>=(-1e-6),rate<0,field.stablePlaneDisk(face,x:point.x,z:point.z,radius:track.speedBound*(hi-lo)+1e-7)else{throw ContinuationFailure.unresolvedGeometry}
+        return(.init(timeLower:lo,timeUpper:hi,point:point,normal:face.normal,face:face,gap:gap,closing:-rate,wheel:p.wheel),proof)
+    }
+    /// Check every other genuine finite triangle/profile with unchanged
+    /// conservative support-function/finite-prism separation. Only the
+    /// authenticated physical rear wheel's single inherited triangle is
+    /// omitted here, because nearPlane already proved its monotonic plane
+    /// gap up to the exact tiny hit bracket (or the full clear interval).
+    /// No omission for rubber orbit, adjacent/coplanar or higher face.
+    private static func certifyOtherFaces(_ track:Track,profiles:[P.Profile],target:P.Profile,face:F,field:TidalWorldSurface,counter:inout Count)throws {
+        let midpoint=(track.lower+track.upper)*0.5,total=track.upper-track.lower
+        var omitted=0
+        for p in profiles {
+            let w=try wheel(p,track.sample(midpoint)),radius=0.65+track.speedBound*total*0.5,faces=field.supportCandidates(x:w.center.x,z:w.center.z,radius:radius)
+            guard !faces.isEmpty,faces.count<=256,!field.roadCouldOverride(x:w.center.x,z:w.center.z,radius:radius)else{throw Failure.unqualifiedResidual("actual competing road/terrain")}
+            for f in faces {
+                if p.shape == .sourcePhysicalCylinder&&p.wheel==target.wheel&&f==face{omitted+=1;continue}
+                counter.faces+=1;var work=0
+                func go(_ l:Double,_ u:Double)throws{
+                    work+=1;guard work<=2048 else{throw Failure.unqualifiedResidual("face sweep budget \(p.wheel).\(p.shape.rawValue) face\(f.id)")}
+                    let mid=(l+u)*0.5,q=try wheel(p,track.sample(mid)),length=u-l
+                    for(n,v) in axes(f) where C.dot(q.support(n)-v,n)>track.speed(n)*length*0.5+1e-9{return}
+                    if case let .separated(n,gap)=probe(q,f),gap>track.speed(n)*length*0.5+1e-9{return}
+                    guard length>1e-8 else{throw Failure.unqualifiedResidual("competing wheel\(p.wheel) \(p.shape.rawValue) face\(f.id)")}
+                    try go(l,mid);try go(mid,u)
+                }
+                try go(track.lower,track.upper);counter.intervals+=work
+            }
+        }
+        guard omitted==1 else{throw ContinuationFailure.unresolvedGeometry}
+    }
+    /// An actual next-tick candidate, from the frozen corrected state. Must
+    /// not reapply the previous tick's forces, feed the old trajectory, or
+    /// map the rigid state to stock Euler/axle loads. At the first renewed
+    /// individual contact/unknown geometry, the independent path is solely
+    /// a nominal geometry witness. Missing individual spin/unsprung state
+    /// makes the real continued angular/rolling transaction unavailable.
+    @MainActor static func continueCandidate(seed r:Result,source s:SourceStep,historical h:HistoricalAir,command:PassAssistCommand,mesh:TidalStockGeometryWitness,district d:TidalPreparedDistrict)throws->ContinuationReceipt {
+        guard h.tick==s.tick,h.sourcePose==s.path.after,h.sourceVelocity==s.endVelocity,h.gravity==s.gravity,h.tyres.suspension==s.sourceSuspension,h.controls.assists.wheelAngle==s.path.afterRack else{throw ContinuationFailure.invalidSeed}
+        let (source,_)=try sourceTrack(s),expected=try source.sample(r.sourceContact.timeUpper)
+        guard expected.com==r.sourceSample.com,expected.velocity==r.sourceSample.velocity,expected.omega==r.sourceSample.omega,expected.axes==r.sourceSample.axes,expected.rack==r.sourceSample.rack else{throw ContinuationFailure.invalidSeed}
+        let start=r.final,profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]}
+        guard h.tick>0,abs(start.t-dt)<1e-12,r.impulses.first?.wheel==r.sourceContact.wheel,r.sourceContact.wheel>=2,
+              r.finalPhysicalGap>0,r.otherPhysicalGaps.allSatisfy({$0>0}),r.finalRubberGaps.allSatisfy({$0>0}),r.finalCenterGap>0,!r.finalHistoricalStockTouch,start.axes.valid,
+              abs(h.controls.assists.wheelAngle-start.rack)<1e-10 else{throw ContinuationFailure.invalidSeed}
+        let force=try deriveAirForce(observation:observation(start),prior:h,command:command,district:d)
+        let face=r.sourceContact.face,p=try P.Profile.physical(r.sourceContact.wheel),initial=sample(start),(initialPoint,initialGap)=try selectedPoint(wheel(p,initial),face:face,field:d.field)
+        let initialClosing = -C.dot(start.velocity+C.cross(start.omega,initialPoint-start.com),face.normal)
+        guard abs(initialGap-r.finalPhysicalGap)<1e-12 else{throw ContinuationFailure.invalidSeed}
+        let rackRate=(force.control.state.assists.wheelAngle-start.rack)/dt
+        let suspension=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+        // Original center gate only as historical negative. There is NO
+        // stock state conversion from world momentum. We cannot apply
+        // source equivalent wheel-pitch reaction to physical rigid body.
+        var nominal=start,counter=Count(),steps=0,drift=0.0,event:Contact?,rolling:RollingAmbiguity?,planeProof:NearPlaneProof?,status=ContinuationStatus.sourceAngularOwnerUnresolved,reason="unmapped original angular reaction after individual tyre contact"
+        let endTime=start.t+dt
+        while nominal.t<endTime-1e-12 {
+            steps+=1;guard steps<=8 else{throw ContinuationFailure.unresolvedGeometry}
+            let length=min(1.0/960,endTime-nominal.t),track=try rigidTrack(nominal,length,force.worldAcceleration,rackRate)
+            // Analytic source plane derivative resolves near tangent
+            // gap; every competing face remains an independent full
+            // finite-support certificate and no pose is committed.
+            do{
+                let (contact,proof)=try nearPlane(track:track,base:nominal,p:p,face:face,field:d.field,acc:force.worldAcceleration)
+                planeProof=proof
+                let prefix=contact.map{track.prefix($0.timeUpper)} ?? track
+                var certified=Count()
+                try certifyOtherFaces(prefix,profiles:profiles,target:p,face:face,field:d.field,counter:&certified)
+                try certifyObstacles(prefix,d:d,counter:&certified)
+                let q=try track.sample(prefix.upper),advanced=state(q,time:prefix.upper,momentum:nominal.worldMomentum)
+                let error=abs(advanced.energy-nominal.energy-C.dot(force.worldAcceleration,advanced.com-nominal.com));guard error<1e-6 else{throw ContinuationFailure.forceObservation}
+                drift=max(drift,error);counter.faces+=certified.faces;counter.intervals+=certified.intervals;counter.obstacles+=certified.obstacles;nominal=advanced
+                if let contact {
+                    let ambiguity=try rollingAmbiguity(contact,q,p,force);event=contact;rolling=ambiguity
+                    status = .newWheelContactRequiresRolling;reason="fresh cylinder support with unknown physical left/right spin, source axle-average state cannot determine signed rolling traction"
+                    break
+                }
+            }catch{
+                status = .primitiveOrPlaneUnresolved;reason=String(describing:error)
+                break
+            }
+        }
+        let floor=try sourceCenter(nominal.root,d,altitude:nominal.root.y),centerGap=nominal.root.y-floor.height,rootV=nominal.velocity-C.cross(nominal.omega,nominal.axes.up*cg),closing = -C.dot(rootV,floor.normal)/floor.normal.y
+        let historicalGate=try suspension.pureRollTouches(state:h.tyres.suspension,height:centerGap,closing:closing)
+        let withWheel=try suspension.pureRollTouches(state:h.tyres.suspension,height:centerGap,closing:event?.closing ?? initialClosing)
+        guard centerGap>0,!historicalGate,!withWheel else{throw ContinuationFailure.stockHandoff}
+        return .init(tick:h.tick+1,status:status,start:start,force:force,nominalContact:event,nominalFreeState:nominal,nominalElapsed:nominal.t-start.t,triangles:counter.faces,intervals:counter.intervals,nearbyBoxes:counter.obstacles,nominalSubsteps:steps,maxNominalEnergyResidual:drift,initialTyreGap:initialGap,initialTyreClosing:initialClosing,rolling:rolling,nearPlane:planeProof,originalCenterGap:r.finalCenterGap,nominalCenterGap:centerGap,historicalStockGate:historicalGate,stockGateWithActualWheelClosing:withWheel,blockedReason:reason,committedTicks:0,physicalAuthority:false)
+    }
+}

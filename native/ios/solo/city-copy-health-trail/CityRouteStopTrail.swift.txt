@@ -1,0 +1,26 @@
+
+/// Bounded local evidence from genuinely refused drive callbacks. Survives
+/// Restart within this controller; no disk, network, per-frame sampling or
+/// changes to the physical Stage. A new stage/controller starts a new trail.
+struct CityRouteStopTrail:Encodable,Equatable {
+    struct Entry:Encodable,Equatable {
+        let sequence:UInt64
+        let priorPresentedTick:Int?
+        let evidence:CityRouteStopEvidence
+    }
+    let schema="city-route-stop-trail-v1"
+    static let capacity=8
+    private(set) var runSequence:UInt64=0
+    private(set) var count:UInt64=0
+    private(set) var evicted:UInt64=0
+    private(set) var entries:[Entry]=[]
+    mutating func beginRun(){if runSequence<UInt64.max{runSequence+=1}}
+    @discardableResult mutating func record(_ evidence:CityRouteStopEvidence,priorPresentedTick:Int?)->Bool {
+        guard runSequence>0,entries.last?.sequence != runSequence,count<UInt64.max else{return false}
+        // Presentation must refer to an actual earlier/current physical tick.
+        let presented=priorPresentedTick.flatMap{(0...evidence.committedTick).contains($0) ? $0:nil}
+        if entries.count==Self.capacity{entries.removeFirst();if evicted<UInt64.max{evicted+=1}}
+        entries.append(.init(sequence:runSequence,priorPresentedTick:presented,evidence:evidence));count+=1
+        return true
+    }
+}

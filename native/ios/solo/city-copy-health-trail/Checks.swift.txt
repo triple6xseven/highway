@@ -1,0 +1,20 @@
+import Foundation
+@main enum Checks {
+    static func main()throws {
+        func evidence(_ tick:Int,owner:Int)->CityRouteStopEvidence {
+            .init(stage:.admission,cause:"unsupportedFootprint",phase:"refused",committedTick:tick,due:2,committed:0,discarded:2,x:12.5,z:20,altitude:1,azimuth:0,speed:30,footprint:.init(owner:owner,resident:[owner],required:[owner,owner+1],missing:[owner+1],representable:true))
+        }
+        var trail=CityRouteStopTrail();let first=evidence(987,owner:171)
+        precondition(!trail.record(first,priorPresentedTick:983) && trail.entries.isEmpty)
+        trail.beginRun();precondition(trail.record(first,priorPresentedTick:983));precondition(!trail.record(first,priorPresentedTick:983));precondition(trail.count==1 && trail.entries[0].priorPresentedTick==983 && trail.entries[0].evidence==first)
+        // Ordinary restart is controller-owned, no clear/reset of trail.
+        trail.beginRun();precondition(trail.record(first,priorPresentedTick:nil));precondition(trail.entries.count==2 && trail.entries[1].sequence==2)
+        trail.beginRun();precondition(trail.record(evidence(0,owner:128),priorPresentedTick:99));precondition(trail.entries.last?.priorPresentedTick==nil)
+        for k in 4...12 {trail.beginRun();precondition(trail.record(evidence(k,owner:100+k),priorPresentedTick:k-1));precondition(!trail.record(evidence(k,owner:110),priorPresentedTick:k-1))}
+        precondition(trail.count==12 && trail.evicted==4 && trail.entries.count==8 && trail.entries.first?.sequence==5 && trail.entries.last?.sequence==12)
+        let data=try JSONEncoder().encode(trail),obj=try JSONSerialization.jsonObject(with:data) as! [String:Any]
+        precondition(obj["schema"] as? String=="city-route-stop-trail-v1" && (obj["entries"] as? [[String:Any]])?.count==8 && data.count<8192)
+        let empty=CityRouteStopTrail();precondition(empty.entries.isEmpty && empty.count==0)
+        print("CITY_COPY_HEALTH_TRAIL_HOST_PASS actualSourceTypes=true maxEntries=8 evicted=4 duplicatesDenied=true originalEvidenceUnchanged=true explicitCopyOnly=true bytes=\(data.count) noApple=true noProduct=true")
+    }
+}

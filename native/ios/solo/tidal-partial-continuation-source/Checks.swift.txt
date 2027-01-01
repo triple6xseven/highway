@@ -1,0 +1,109 @@
+import Foundation
+@main @MainActor enum Check {
+ typealias C=TidalAirborneBoxContact; typealias P=TidalTyrePlaneSweep; typealias H=TidalPartialWheelSupport
+ static func scalar(_ a:TidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func scalar(_ a:EarlyWitnessTidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func same(_ a:TidalSportSession.Snapshot,_ b:EarlyWitnessTidalSportSession.Snapshot){
+  precondition(scalar(a).map(\.bitPattern)==scalar(b).map(\.bitPattern) && a.section==b.section && a.contacts==b.contacts && a.controls==b.controls && a.tyres==b.tyres && a.reverse==b.reverse && a.flight.airborne==b.flight.airborne && a.flight.crest==b.flight.crest)
+  for i in 0..<4{precondition(a.wheel[i].section==b.wheel[i].section)}
+ }
+ static func history(_ old:EarlyWitnessTidalSportSession.Snapshot,q:EarlyWitnessTidalSportSession.AirDecision)->H.HistoricalAir{
+    .init(tick:old.ticks,previousLongitudinal:old.longitudinal,ax:old.ax,ay:old.ay,impact:old.impact,distance:old.distance,gravity:9.81+old.flight.downforce,reverse:old.reverse,airborne:old.flight.airborne,controls:old.controls,tyres:old.tyres,sourcePose:q.proposed,sourceVelocity:q.velocity)
+ }
+ static func altered(_ h:H.HistoricalAir,tick:Int?=nil,controls:CityControlsState?=nil,tyres:CityTyreState?=nil,airborne:Bool?=nil)->H.HistoricalAir{
+    .init(tick:tick ?? h.tick,previousLongitudinal:h.previousLongitudinal,ax:h.ax,ay:h.ay,impact:h.impact,distance:h.distance,gravity:h.gravity,reverse:h.reverse,airborne:airborne ?? h.airborne,controls:controls ?? h.controls,tyres:tyres ?? h.tyres,sourcePose:h.sourcePose,sourceVelocity:h.sourceVelocity)
+ }
+ static func bodyGaps(com:C.V,axes:TidalPostImpactRigidCandidate.Axes,sprung:TidalStockGeometryWitness.Sprung,mesh:TidalStockGeometryWitness,district:TidalPreparedDistrict)throws->[Double] {
+    let root=com-axes.up*PassSuspensionData.profiles[31].cgHeight,cp=cos(sprung.pitch),sp=sin(sprung.pitch),cr=cos(sprung.roll),sr=sin(sprung.roll)
+    let right=C.V(cr,cp*sr,sp*sr),up=C.V(-sr,cp*cr,sp*cr),back=C.V(0,-sp,cp),translation=C.V(0,0.347+sprung.travel,0)-up*0.347
+    func minimum(_ vertices:[TidalStockGeometryWitness.Vertex])throws->Double{
+        var gap=Double.infinity
+        for v in vertices{let p=root+axes.vector(translation+right*v.local.x+up*v.local.y+back*v.local.z)
+            guard let f=district.field.contact(x:p.x,z:p.z)else{throw H.ContinuationFailure.unresolvedGeometry};gap=min(gap,p.y-f.height)}
+        return gap
+    }
+    return try [minimum(mesh.body),minimum(mesh.optic)]
+ }
+ static func main()throws{
+    let argv=CommandLine.arguments,d=try TidalPreparedDistrict(),mesh=try TidalStockGeometryWitness(baseURL:URL(fileURLWithPath:argv[1]),materialURL:URL(fileURLWithPath:argv[2]))
+    let a=try TidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13),s=try EarlyWitnessTidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13)
+    try a.resume(a.lease);try s.resume(s.lease)
+    var paired=0,words=0,neg=0,spinVariants=0,observedOldForce=false,candidate:H.ContinuationReceipt?,prior:H.HistoricalAir?
+    let noNitro=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+    for i in 0..<276{
+        let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+        let old=s.snapshot,n=try s.advance(c,lease:s.lease),source=try a.advance(c,lease:a.lease)
+        same(source,n);paired+=1;words+=scalar(source).count
+        if i==268{
+            let q=s.decision!,p=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack)
+            let input=H.SourceStep(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:9.81+n.flight.downforce,tick:i+1,previousAirborne:q.wasAirborne,sourceTouch:q.originalTouch,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung)
+            let r=try H.solve(step:input,mesh:mesh,district:d)
+            // Exact frozen result from the previously qualified real269
+            // candidate. No hand-crafted or counterfactual source pose.
+            precondition(r.final.com==C.V(-54.72003857198877,5.2391225329698266,154.42988392608015)&&r.final.velocity==C.V(24.734284745082363,0.02633634370441791,13.843831456555762)&&r.final.worldMomentum==C.V(0.45961489605162426,0.03967379461502939,-0.41815518861527406)&&r.finalPhysicalGap==7.398417716146868e-6)
+            let h=history(n,q:q);prior=h
+            let receipt=try H.continueCandidate(seed:r,source:input,historical:h,command:noNitro,mesh:mesh,district:d);candidate=receipt
+            print("SEED",receipt.tick,receipt.start.com,receipt.start.velocity,receipt.start.worldMomentum,"initialGap",receipt.initialTyreGap,"initialClosing",receipt.initialTyreClosing)
+            let f=receipt.force,o=f.observation
+            print("ACTUAL_PROJECTED_SOURCE_INPUT",o.root,o.velocity,o.azimuth,o.yawRate,o.slip,o.verticalVelocity,"local",f.frame.v,f.frame.vx,"floor",f.floorSection,f.normal)
+            print("SOURCE_AIR_FORCE",f.worldAcceleration,f.dragAcceleration,f.dragPower,"rack",h.controls.assists.wheelAngle,f.control.state.assists.wheelAngle,"gear",f.control.state.drivetrain.gear,"rpm",f.control.state.drivetrain.rpm,"axleTorque",f.control.state.drivetrain.axleTorque,"tank",f.control.state.assists.tank,"wheelBefore",f.priorFrontWheel,f.priorRearWheel,"wheelObservationAfter",f.observedFrontWheel,f.observedRearWheel,"sourceWheelReaction",f.wheelReaction,"individualSpinKnown",f.physicalIndividualWheelsKnown)
+            print("NOMINAL_RESULT",receipt.status.rawValue,"elapsed",receipt.nominalElapsed,"substeps",receipt.nominalSubsteps,"geometry",receipt.triangles,receipt.intervals,receipt.nearbyBoxes,"energyResidual",receipt.maxNominalEnergyResidual,"centerGap",receipt.originalCenterGap,receipt.nominalCenterGap,"stockGate",receipt.historicalStockGate,"stockGateWithActualWheelClosing",receipt.stockGateWithActualWheelClosing,"committedTicks",receipt.committedTicks,"physicalAuthority",receipt.physicalAuthority,"reason",receipt.blockedReason)
+            if let proof=receipt.nearPlane{print("ANALYTIC_CONTACT_PLANE",proof)}
+            if let hit=receipt.nominalContact,let rolling=receipt.rolling{
+                print("NOMINAL_EVENT",hit.wheel,hit.face.id,hit.face.section,hit.timeLower-r.final.t,hit.timeUpper-r.final.t,"gap",hit.gap,"point",hit.point,"normal",hit.normal,"closing",hit.closing)
+                print("ROLLING_AMBIGUITY",rolling)
+                print("NOMINAL_STATE",receipt.nominalFreeState.com,receipt.nominalFreeState.velocity,receipt.nominalFreeState.worldMomentum,receipt.nominalFreeState.omega)
+                let sprung=TidalStockGeometryWitness.sprung(old.tyres.suspension,q.sprung,fraction:r.sourceContact.timeUpper/H.dt)
+                let bg=try bodyGaps(com:receipt.nominalFreeState.com,axes:receipt.nominalFreeState.axes,sprung:sprung,mesh:mesh,district:d)
+                print("NOMINAL_NEUTRAL_SPRUNG_VERTEX_GAPS",bg,"vertexCount",mesh.body.count+mesh.optic.count,"sameEventSpring",true)
+                precondition(rolling.oppositeRollingDemand&&receipt.nominalElapsed>0&&receipt.nominalElapsed<=H.dt&&receipt.nominalFreeState.worldMomentum==r.final.worldMomentum&&hit.wheel==2&&receipt.committedTicks==0 && !receipt.physicalAuthority)
+            }
+            // Source equivalent axle speeds are *not* newly assigned to
+            // actual individual wheels. Perturb only that historical
+            // observation to independently verify translational drag
+            // does not depend on unknown equivalent wheel speed, while
+            // the source engine/spin reaction may differ.
+            var reactions=Set<UInt64>(),torques=Set<UInt64>()
+            for j in -8...8{
+                var t=h.tyres;t.tyres.front.wheel+=Double(j)*0.7;t.tyres.rear.wheel-=Double(j)*1.1
+                let z=try H.deriveAirForce(observation:o,prior:altered(h,tyres:t),command:noNitro,district:d)
+                precondition(z.worldAcceleration==f.worldAcceleration&&z.force.forces.ax==0&&z.force.forces.ay==0&&z.force.load.frontLoad==0&&z.force.load.rearLoad==0)
+                reactions.insert(z.wheelReaction.bitPattern);torques.insert(z.control.state.drivetrain.axleTorque.bitPattern);spinVariants+=1
+            }
+            print("SPIN_VARIANTS",spinVariants,"dragIdentical",true,"differentWheelReactions",reactions.count,"distinctTorque",torques.count,"wheelReactionRange",reactions.map{Double(bitPattern:$0)}.min()!,reactions.map{Double(bitPattern:$0)}.max()!,"torqueRange",torques.map{Double(bitPattern:$0)}.min()!,torques.map{Double(bitPattern:$0)}.max()!)
+            // Fail closed on stale seed and attempted fabricated historical
+            // grounded or mismatched rack state.
+            var wrong=h.controls;wrong.assists.wheelAngle+=0.1
+            for bad in [altered(h,tick:h.tick-1),altered(h,controls:wrong)]{
+                do{_ = try H.continueCandidate(seed:r,source:input,historical:bad,command:noNitro,mesh:mesh,district:d);fatalError("stale/fake seed")}catch H.ContinuationFailure.invalidSeed{neg+=1}
+            }
+            do{_ = try H.deriveAirForce(observation:o,prior:altered(h,airborne:false),command:noNitro,district:d);fatalError("grounded authority")}catch H.ContinuationFailure.unsupportedCommand{neg+=1}
+            do{_ = try H.deriveAirForce(observation:o,prior:h,command:.init(steer:0.5,throttle:1,brake:0,handbrake:0,nitro:false),district:d);fatalError("unqualified input")}catch H.ContinuationFailure.unsupportedCommand{neg+=1}
+            same(a.snapshot,s.snapshot)
+        }
+        if i==269{
+            let h=prior!,q=s.decision!
+            // Separate original counterfactual only. Recompute authentic
+            // source controller/air forces/motion using original SNAPSHOT,
+            // not even a single original future pose is applied to rigid
+            // candidate. Exact source branch qualification.
+            let obs=H.AirObservation(root:.init(old.x,old.y,old.z),velocity:.init(old.mx,old.flight.velocity,old.mz),azimuth:old.azimuth,yawRate:old.yawRate,slip:old.slip,previousLongitudinal:old.longitudinal,verticalVelocity:old.flight.velocity)
+            let observed=try H.deriveAirForce(observation:obs,prior:h,command:c,district:d)
+            precondition(observed.control.state==n.controls && observed.motion.mx.bitPattern==n.mx.bitPattern && observed.motion.mz.bitPattern==n.mz.bitPattern && observed.motion.x.bitPattern==n.x.bitPattern && observed.motion.z.bitPattern==n.z.bitPattern && observed.motion.azimuth.bitPattern==n.azimuth.bitPattern && observed.motion.frame.frontWheel.bitPattern==n.tyres.tyres.front.wheel.bitPattern&&observed.motion.frame.rearWheel.bitPattern==n.tyres.tyres.rear.wheel.bitPattern&&observed.force.forces.ax==n.ax&&observed.force.forces.ay==n.ay&&q.wasAirborne && !q.originalTouch)
+            observedOldForce=true
+            print("ORIGINAL270_FORCE_ORDER",true,"oldPose",q.proposed.origin,"oldWheelEquivalent",n.tyres.tyres.front.wheel,n.tyres.tyres.rear.wheel,"oldCenterGap",q.verticalY-q.selectedY,"oldSpinReaction",observed.wheelReaction)
+        }
+        if i>=269,let q=s.decision{
+            print("COUNTERFACTUAL_ORIGINAL",i+1,"origin",q.proposed.origin,"air",n.flight.airborne,"oldCenterGap",q.verticalY-q.selectedY,"sourceStockTouch",q.originalTouch)
+        }
+    }
+    guard let r=candidate else{fatalError("no partial continuation")}
+    precondition(paired==276&&words==276*39&&observedOldForce&&spinVariants==17&&neg==4&&r.committedTicks==0 && !r.physicalAuthority && !r.historicalStockGate && r.status == .newWheelContactRequiresRolling && r.rolling != nil)
+    try a.retire(a.lease);try s.retire(s.lease)
+    print("CONTINUATION_EVIDENCE_ONLY exactOriginalTicks=\(paired) exactPoseWords=\(words) forcedOriginalOrder=\(observedOldForce) spinVariants=\(spinVariants) negatives=\(neg) status=\(r.status.rawValue) candidateTicks=0 product=false stockLanding=false")
+ }
+}

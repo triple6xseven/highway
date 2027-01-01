@@ -1,0 +1,184 @@
+{
+  "committedNewTicks": 0,
+  "files": {
+    "Checks.swift.txt": "2264c776ca64b4e69ad11881c931312fb75e780cf943b0f884d8246da44e13f3",
+    "Qualification.md": "77e5f1ff0e72c9cce84632b4ef706351546228d79ecafff370cf1bdec1b0ecf5",
+    "TidalPartialContinuation.swift.txt": "9de17729d39e5059fe8d71476f1e8272f6932074386060a03a6174bf37ba3a9e",
+    "check.sh": "2e13824a89fea5f0c4699d9faf057a4aaa4af846c4a9793552ceff02609561ef"
+  },
+  "forceSHA256": "754c1ecfbc185d388c266d90940103deeb612551c592b1f625a926f93751fbc0",
+  "limits": [
+    "conditional torque-free geometry before new contact; exact stock angular source owner not fused",
+    "later old source poses never fed to candidate",
+    "physical individual wheel spins/unsprung rolling ownership unresolved",
+    "sampled body/optic only, not continuous terrain-body proof",
+    "no product or device claim"
+  ],
+  "negativeSeeds": 4,
+  "nominalEvent": {
+    "analyticStartGap": 7.398417715964722e-06,
+    "bodyMinGap": 0.12852011595495672,
+    "bodyVertexSamples": 19927,
+    "candidateCenterGap": 0.10629588800939338,
+    "closing": 0.014110505316978137,
+    "curvatureBound": 10.665099102985257,
+    "derivativeUpperBound": -0.006825847880976358,
+    "elapsedBracket": [
+      0.000694544116655987,
+      0.000694545110066733
+    ],
+    "endOfSubstepGap": -5.498039475471117e-06,
+    "gap": -5.7262250496847855e-12,
+    "historicalStockGate": false,
+    "maxDerivativeError": 6.886306433070977e-09,
+    "maxEnergyResidual": 1.8475445756616082e-09,
+    "midDerivative": -0.012380586997114511,
+    "nearbyObstacleCandidates": 0,
+    "nominalCOM": [
+      -54.70285955168314,
+      5.239138404321934,
+      154.4394990600592
+    ],
+    "nominalOmega": [
+      0.5406715205056678,
+      0.028577049127507245,
+      -0.16580721080638527
+    ],
+    "nominalVelocity": [
+      24.734122869156685,
+      0.01936652534377373,
+      13.843740854257979
+    ],
+    "nominalWorldMomentumUnchanged": true,
+    "normal": [
+      -0.031597778768899173,
+      0.9994869091073697,
+      -0.0052439393463418384
+    ],
+    "numericalDerivativeChecks": 9,
+    "opticMinGap": 0.7731052285210502,
+    "otherFaces": 107,
+    "otherIntervals": 107,
+    "point": [
+      -55.40739417189414,
+      4.822549600983477,
+      153.1450939249468
+    ],
+    "section": "walk.glasshouse-crest",
+    "stockGateWithTrueWheelClosing": false,
+    "triangle": 41673,
+    "wheel": 2
+  },
+  "physicalDevice": false,
+  "previousPartialSHA256": "218b08c99c7ab64e2856572c51de3e956adc276c6094552e120f37fb1f418885",
+  "product": false,
+  "rollingUnderdetermined": {
+    "historicalRearEquivalent": 30.233207900664436,
+    "interpretations": [
+      [
+        27.66429577432987,
+        32.802120026999006
+      ],
+      [
+        28.66429577432987,
+        31.802120026999003
+      ]
+    ],
+    "newImpulseApplied": false,
+    "priorNormalOnlyImpulse": 0.004263833120279127,
+    "priorRigidFrictionNormalImpulse": 0.004195834400005307,
+    "priorRigidFrictionTangent": 0.0007132918480006541,
+    "requiredLeftRimSpeed": 28.16429577432987,
+    "signedSlips": [
+      0.5000000000000047,
+      -0.49999999999999495
+    ]
+  },
+  "schema": "tidal-glasshouse-partial-continuation-boundary-v1",
+  "seed": {
+    "attemptedTick": 270,
+    "bodyPointClosing": 0.00719647766017259,
+    "com": [
+      -54.72003857198877,
+      5.2391225329698266,
+      154.42988392608015
+    ],
+    "physicalGap": 7.398417716146868e-06,
+    "priorTick": 269,
+    "velocity": [
+      24.734284745082363,
+      0.02633634370441791,
+      13.843831456555762
+    ],
+    "worldMomentum": [
+      0.45961489605162426,
+      0.03967379461502939,
+      -0.41815518861527406
+    ]
+  },
+  "selected48SHA256": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "source": {
+    "counterfactualOldRange": [
+      270,
+      276
+    ],
+    "counterfactualOriginal270Gap": 0.11874569702630922,
+    "counterfactualOriginal276Gap": 0.19430867054474454,
+    "original270SourceForceOrderExact": true,
+    "pairedBitwisePoseWords": 10764,
+    "pairedTicks": 276,
+    "road": "glasshouse-crest",
+    "spawnFraction": 0.13
+  },
+  "sourceForce": {
+    "acceleration": [
+      -0.2330675478519595,
+      -10.035083768676321,
+      -0.13044839920411277
+    ],
+    "allIdenticalDrag": true,
+    "candidateAzimuth": 2.081049485544832,
+    "candidateLocal": [
+      28.344955656908997,
+      0.00023706455348282418
+    ],
+    "candidateRoot": [
+      -54.70846684289717,
+      4.79455992567809,
+      154.41390946884982
+    ],
+    "candidateRootVerticalVelocity": 0.03305460850972508,
+    "candidateSlip": -8.36355351374607e-06,
+    "candidateYawDerivative": -0.026629458750726476,
+    "differentObservedReaction": 9,
+    "differentObservedTorque": 9,
+    "dragPower": -7.570664745767715,
+    "equivalentWheelSpeeds": [
+      28.229294640565232,
+      30.233207900664436
+    ],
+    "floorSection": "shoulder.glasshouse-crest",
+    "gear": 1,
+    "horizontalDrag": 0.26709037181554846,
+    "observedAxleTorque": 0,
+    "observedWheelReaction": 0,
+    "physicalWheelSpinsKnown": false,
+    "rackBeforeAfter": [
+      -0.000323518603975753,
+      0.0005439122369669909
+    ],
+    "reactionRange": [
+      0,
+      0.05624981075340019
+    ],
+    "rpm": 8758.696741257763,
+    "spinVariants": 17,
+    "torqueRange": [
+      0,
+      13090.780348377422
+    ]
+  },
+  "status": "newWheelContactRequiresRolling",
+  "stockLanding": false,
+  "swift": "Swift 6.2.3 Linux optimized WMO green; exact pinned preflight and reproducible overlays verified"
+}
