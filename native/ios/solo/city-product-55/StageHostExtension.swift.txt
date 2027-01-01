@@ -1,0 +1,17 @@
+#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE
+// Only appended to a disposable host test source file. Same actual product
+// Orbital constructor and scope, but explicitly physical-only qualification;
+// no preview drawable, first-present permit or product input grant.
+extension CityHeliosProductSession {
+    static func qualifySelectedOrbitalHost(_ a:CityStageAssets,physical:CityHeliosProductAssets,domain:CityExpandedWorldDomain,
+         streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityHeliosProductSession {
+        guard domain != .base36,domain.available,physical.scope==domain.scope else{throw Failure.invalidStage}
+        let actual=try CityPracticeStage.openHeliosPhysicalHost(a,physical:physical,start:.orbital,streamDigest:streamDigest,digest:digest,damageOrbitalWitness:true)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:189,orbitalWitness:true)
+    }
+    func observeSelectedOrbitalHost(run captured:CityStageRun,width:Int,height:Int)throws->Bool{
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{return false}
+        return try stage.observeDrawableInterval(run:captured,width:width,height:height)
+    }
+}
+#endif

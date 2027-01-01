@@ -1,0 +1,74 @@
+name: Ashley City SW205 continuous route and house contact
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-sw-owner-205/**'
+      - '.github/workflows/highway-ashley-city-sw-owner-205.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-sw-owner-205-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - name: Exact Build54 original SW road and house response
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          python3 -B "$b/nextgen-live/overlay.py" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/live"
+          python3 -B "$b/solo/city-route-stop/overlay.py" "$RUNNER_TEMP/live" "$RUNNER_TEMP/route-stop"
+          python3 -B "$b/solo/city-pool-portal-product/overlay.py" "$RUNNER_TEMP/route-stop" "$RUNNER_TEMP/build54"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          python3 -B - "$donor" "$RUNNER_TEMP/resources" <<'PY'
+          import hashlib,zipfile,sys,pathlib
+          p,d=map(pathlib.Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          assert sha(p.read_bytes())=="af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730"
+          want={
+              "CityFullHeightStoreV1/height.bin":"0b86e390819762845c5cfd38571ff7f766a767436902c86aeb9055bf2874419a",
+              "CityFullHeightStoreV1/height.json":"2ac62fddc0a7c0b1209890f62996390b18e726e431fcde569d14cec66726bf42",
+              "CityHeliosPhysicalAssetsX44/traffic-registry.json":"913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5",
+              "CityHeliosPhysicalAssetsX44/traffic-only-elevation.bin":"b816980b3d43822ad0bc77ea602dee51ec4dfba28c20e7c28e08018c70eaf3b9"}
+          with zipfile.ZipFile(p) as z:
+              for n,h in want.items():
+                  b=z.read("Payload/HighwayNative.app/"+n);assert sha(b)==h,n
+                  f=d/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
+          PY
+          bash "$b/solo/city-sw-owner-205/verify-host.sh" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/resources"

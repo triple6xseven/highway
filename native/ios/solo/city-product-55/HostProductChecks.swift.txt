@@ -1,0 +1,79 @@
+import Foundation
+@main struct HostProductChecks {
+    enum Failure:Error {case proof(String)}
+    static func need(_ ok:Bool,_ what:String)throws{if !ok{throw Failure.proof(what)}}
+    static func denied(_ what:String,_ block:()throws->Void)throws {
+        do{try block()}catch{return}
+        throw Failure.proof("accepted negative: "+what)
+    }
+    static func main()throws{
+        let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+        let physical=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true)
+        let height=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        let selected=CityExpandedWorldDomain.product
+        let oldBytes=try Data(contentsOf:physical.appendingPathComponent("terrain-asterion-38.json"))
+        let newBytes=try Data(contentsOf:physical.appendingPathComponent("terrain-asterion-39.json"))
+        #if !HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE
+        try need(selected == .extended38 && !CityExpandedWorldDomain.extended39.available &&
+            CityTileGrid.asterionSceneIDs==CityTileGrid.damageIDs,"old-only domain")
+        try denied("unselected 39 loader"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.extended39,heightRoot:height)}
+        try denied("unselected 39 archive"){_=try CityTileArchive(data:newBytes,scope:.qualifiedAsterionNorthX46,heightRoot:height)}
+        print("ASHLEY_CITY_PRODUCT39_FLAG_NEGATIVE_PASS noNewFlagRefuses=true oldMapUnchanged=true")
+        return
+        #else
+        let seal=CityExpandedScopeSeal.north115
+        try need(selected == .extended39 && selected.available && selected.scope == .qualifiedAsterionNorthX46 &&
+            selected.label=="39-owner" && selected.tileIDs==seal.ids && CityTileGrid.asterionSceneIDs==seal.ids,"compiled real product domain")
+        try need(Set(seal.ids).subtracting(Set(CityTileGrid.damageIDs))==[115] && seal.ids.count==39 &&
+            ![114,116,172].contains(where:seal.ids.contains),"only exact added owner")
+        let oldBase=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.base36)
+        let base=try CityTileArchive(data:oldBase.terrain,scope:oldBase.scope)
+        try need(base.tileIDs==CityTileGrid.qualifiedAsterionX44IDs && base.tileIDs.count==36,"legacy exact loader with new sibling")
+        let old=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.extended38,heightRoot:height)
+        let oldArchive=try CityTileArchive(data:old.terrain,scope:old.scope,heightRoot:old.heightRoot)
+        try need(oldArchive.tileIDs==CityTileGrid.damageIDs && oldArchive.staticCount==160 &&
+            oldArchive.streetCount==1414 && oldArchive.archiveHeightBytes==0 && oldArchive.seekReads==38,"prior extended exact loader")
+        let actual=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:selected,heightRoot:height)
+        let archive=try CityTileArchive(data:actual.terrain,scope:actual.scope,heightRoot:actual.heightRoot)
+        try need(actual.scope==selected.scope && archive.tileIDs==seal.ids && archive.staticCount==seal.staticCount &&
+            archive.streetCount==seal.streetCount && archive.archiveHeightBytes==0 && archive.seekReads==39 &&
+            archive.spawn==oldArchive.spawn && archive.spawn.x==0 && archive.spawn.z==127 && archive.spawn.heading==0,
+            "actual selected archive seek and original default launch")
+        try need(actual.terrain==newBytes && old.terrain==oldBytes && actual.registry==old.registry,"exact selected resource and unchanged registry")
+        let atlas=try NativeCityMapAtlas.load(),coord=CityTileGrid.origin(115)
+        let map=try NativeCityMapSnapshot(x:coord.0+60,z:coord.1+60,azimuth:0,tick:0,sealed:selected.tileIDs,resident:[115,133],atlas:atlas)
+        try need(map.tile==115 && map.sealed.count==39 && map.sealed==archive.tileIDs,"actual map same domain")
+        let edge=NativeCityMapSnapshot.tileOrigin(115),seamZ=edge.z+120
+        try need(!map.scopeEdges.contains(where:{$0.0.z==seamZ && $0.1.z==seamZ && $0.0.x==edge.x && $0.1.x==edge.x+120}),"internal new seam not drawn as boundary")
+        try denied("old map in new owner"){_=try NativeCityMapSnapshot(x:coord.0+60,z:coord.1+60,azimuth:0,tick:0,sealed:CityTileGrid.damageIDs,resident:[115,133],atlas:atlas)}
+        try denied("unqualified172 map"){_=try NativeCityMapSnapshot(x:coord.0+60,z:coord.1+60,azimuth:0,tick:0,sealed:selected.tileIDs,resident:[115,172],atlas:atlas)}
+        try denied("old bytes under new scope"){_=try CityTileArchive(data:oldBytes,scope:selected.scope,heightRoot:height)}
+        try denied("new bytes under old scope"){_=try CityTileArchive(data:newBytes,scope:.qualifiedAsterionDamageX45,heightRoot:height)}
+        try denied("new bytes without height"){_=try CityTileArchive(data:newBytes,scope:selected.scope)}
+        try denied("new loader without height"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:selected)}
+        try denied("new loader wrong height path"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:selected,heightRoot:root.appendingPathComponent("wrong"))}
+        var corrupt=newBytes;corrupt[corrupt.startIndex+10]^=1
+        try denied("same-size corrupt new archive"){_=try CityTileArchive(data:corrupt,scope:selected.scope,heightRoot:height)}
+        // Test actual loader path errors on a disposable caller-owned copy:
+        // no edits to the real donor or user's archive.
+        let fm=FileManager.default,tmp=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:tmp,withIntermediateDirectories:false);defer{try? fm.removeItem(at:tmp)}
+        let p2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true)
+        let h2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        try fm.copyItem(at:physical,to:p2);try fm.copyItem(at:height,to:h2)
+        let leaf=p2.appendingPathComponent(seal.leaf)
+        try corrupt.write(to:leaf,options:.atomic)
+        try denied("loader bad digest"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:selected,heightRoot:h2)}
+        try fm.removeItem(at:leaf)
+        try denied("loader 38-only root"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:selected,heightRoot:h2)}
+        try newBytes.write(to:leaf)
+        let alien=p2.appendingPathComponent("unverified.json")
+        try Data([1]).write(to:alien)
+        try denied("loader unrelated extra tile"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:selected,heightRoot:h2)}
+        try fm.removeItem(at:alien)
+        try fm.removeItem(at:leaf);try fm.createSymbolicLink(at:leaf,withDestinationURL:physical.appendingPathComponent(seal.leaf))
+        try denied("loader linked new tile"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:selected,heightRoot:h2)}
+        print("ASHLEY_CITY_PRODUCT39_HOST_PASS selected=39 tiles=\(archive.tileIDs.count) static=\(archive.staticCount) streets=\(archive.streetCount) seekReads=\(archive.seekReads) retainedArchiveHeightBytes=\(archive.archiveHeightBytes) old36=true old38=true originalOrbital=true map39=true seamOutline=true negativeCases=12 noHostStartFlag=true physicalDevice=false")
+        #endif
+    }
+}
