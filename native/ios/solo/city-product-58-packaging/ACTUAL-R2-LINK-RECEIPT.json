@@ -1,0 +1,14 @@
+{
+  "archive": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69",
+  "executable_sha256": "0dc221b41e063fbd47a7e0984df69334026f8d098381512550227bc77520732d",
+  "graph": "342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617",
+  "healthPoseOwners": 7,
+  "lightQualification": true,
+  "noIPA": true,
+  "northArchive": "df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22",
+  "productScope": 48,
+  "sdk": "arm64-apple-ios16.0",
+  "source": "9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0",
+  "sources": 344,
+  "waveArchive": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+}
