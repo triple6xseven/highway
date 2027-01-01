@@ -1,0 +1,186 @@
+#if HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW || HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW_HOST
+import Foundation
+
+/// Private diagnostic only. This observes the *existing* one-command policy;
+/// it never defers a source interval, asks for a drawable, changes the CADisplayLink
+/// clock, commits or presents. Absolute times and identities are not exported.
+struct CityLateFrameShadow<Run:Equatable,Command:Equatable> {
+    private static var cap:Int{2_000_000}
+    private struct Slot {
+        let run:Run,command:Command,tick:Int
+        let nominal:Double,target:Double,readyCheck:Double
+        let due:Bool,enabled:Bool
+    }
+    private struct IdleAnchor {let run:Run,consumed:Double}
+    private struct Tracked {let run:Run,command:Command;let driving:Bool}
+    private(set) var callbacksWhileBusy=0
+    private(set) var superseded=0,revoked=0,matchedTerminal=0
+    private(set) var rateRefused=0,notDue=0,invalidClock=0,warmup=0,noHeadroom=0
+    private(set) var fullLateOpportunity=0,prepareAheadOpportunity=0
+    private(set) var staleTerminal=0,failedTerminal=0,untrackedBusy=0
+    private(set) var saturated=false
+    private var activeRun:Run?,latest:Slot?,idleAnchor:IdleAnchor?,tracked:Tracked?
+    private var fullRecent=[Double](repeating:0,count:8),sourceRecent=[Double](repeating:0,count:8),postRecent=[Double](repeating:0,count:8)
+    private var recentNext=0,recentCount=0
+    private var fullCPU=CityDrawableWaitSamples(),sourceCPU=CityDrawableWaitSamples(),postSourceCPU=CityDrawableWaitSamples()
+    private var skippedObserveCPU=CityDrawableWaitSamples(),terminalToVBlank=CityDrawableWaitSamples(),terminalToNextRenderStart=CityDrawableWaitSamples()
+
+    private static func validTime(_ value:Double)->Bool{value.isFinite && value>=0}
+    private static func duration(_ start:Double,_ end:Double)->Double?{
+        guard validTime(start),validTime(end),end>=start,end-start<=10 else{return nil}
+        return end-start
+    }
+    private func reserve(_ recent:[Double],minimum:Double)->Double {
+        max(minimum,(recent.max() ?? 0)+0.001)
+    }
+    private static func bump(_ value:inout Int){if value<cap{value+=1}}
+    mutating func begin(_ run:Run){self=Self();activeRun=run}
+    /// Pause, layout/focus cut, retirement or a run change. Never leave a
+    /// previous source opportunity armed. Keep historical statistics for Copy.
+    mutating func cut(){
+        if latest != nil{Self.bump(&revoked)}
+        latest=nil;idleAnchor=nil;tracked=nil;activeRun=nil
+    }
+    /// Called only after real Stage.advance has succeeded. Supersede before
+    /// considering this callback's source; we hold no actual Stage capability.
+    mutating func callback(run:Run,tick:Int,busy:Command?,timestamp:Double,target:Double,
+                           beforeSource:Double,due:Bool,enabled:Bool){
+        guard activeRun==run else{return}
+        if latest != nil{Self.bump(&superseded)}
+        latest=nil
+        guard let busy else{return}
+        if callbacksWhileBusy==Self.cap{saturated=true;return}
+        callbacksWhileBusy+=1
+        guard tracked?.run==run,tracked?.command==busy,tracked?.driving==true else{Self.bump(&untrackedBusy);return}
+        latest = .init(run:run,command:busy,tick:tick,nominal:timestamp,target:target,readyCheck:beforeSource,due:due,enabled:enabled)
+    }
+    /// Exact actual committed identity, not a scheduled prediction.
+    mutating func submitted(run:Run,command:Command,driving:Bool){
+        guard activeRun==run,tracked==nil else{return}
+        tracked = .init(run:run,command:command,driving:driving)
+    }
+    mutating func actualObserve(run:Run,start:Double,end:Double){
+        guard activeRun==run,let d=Self.duration(start,end)else{return}
+        skippedObserveCPU.record(seconds:d)
+    }
+    mutating func renderStart(run:Run,time:Double){
+        guard activeRun==run,let a=idleAnchor,a.run==run else{return}
+        idleAnchor=nil
+        if let d=Self.duration(a.consumed,time){terminalToNextRenderStart.record(seconds:d)}
+    }
+    mutating func actualEncode(run:Run,start:Double,sourceReady:Double,committed:Double,first:Bool){
+        guard activeRun==run,!first,let f=Self.duration(start,committed),
+              let s=Self.duration(start,sourceReady),let p=Self.duration(sourceReady,committed)else{return}
+        fullCPU.record(seconds:f);sourceCPU.record(seconds:s);postSourceCPU.record(seconds:p)
+        fullRecent[recentNext]=f;sourceRecent[recentNext]=s;postRecent[recentNext]=p
+        recentNext=(recentNext+1)%fullRecent.count;recentCount=min(recentCount+1,fullRecent.count)
+    }
+    /// Call only after the actual command ledger matches a successful or
+    /// failed terminal. A command ID without matching run/tick is never a
+    /// shadow opportunity. The hypothetical path needs the same live guards.
+    mutating func terminal(run:Run?,tick:Int?,command:Command,success:Bool,consumed:Double){
+        guard let tracked,tracked.command==command else{return}
+        self.tracked=nil
+        guard tracked.driving else{return}
+        guard let run,activeRun==run,tracked.run==run else{
+            if latest?.command==command {latest=nil;Self.bump(&revoked)}
+            return
+        }
+        if success,Self.validTime(consumed) {idleAnchor = .init(run:run,consumed:consumed)}
+        else{idleAnchor=nil}
+        guard let slot=latest,slot.command==command else{return}
+        latest=nil
+        guard slot.run==run,slot.tick==tick else{idleAnchor=nil;Self.bump(&staleTerminal);return}
+        Self.bump(&matchedTerminal)
+        guard success else{idleAnchor=nil;Self.bump(&failedTerminal);return}
+        guard slot.enabled else{Self.bump(&rateRefused);return}
+        guard slot.due else{Self.bump(&notDue);return}
+        // This experiment is narrowly for a genuine nominal 60 Hz pulse.
+        // Never derive a deadline from an arbitrary caller clock.
+        let period=slot.target-slot.nominal
+        guard (0.015...0.018).contains(period),Self.validTime(slot.nominal),
+              Self.validTime(slot.target),Self.validTime(slot.readyCheck),Self.validTime(consumed),
+              slot.readyCheck>=slot.nominal,slot.readyCheck<=slot.target,consumed>=slot.readyCheck else{Self.bump(&invalidClock);return}
+        if consumed<=slot.target{terminalToVBlank.record(seconds:slot.target-consumed)}
+        guard recentCount==fullRecent.count else{Self.bump(&warmup);return}
+        // Observed rolling maxima plus 1ms, with conservative minimums.
+        // They are screening estimates, *not* deadlines guaranteed by Metal,
+        // UIKit or future frames. Results are not predicted/presented FPS.
+        let full=reserve(fullRecent,minimum:0.010)
+        let prep=reserve(sourceRecent,minimum:0.002)
+        let post=reserve(postRecent,minimum:0.004)
+        let fullFits=slot.target-consumed>=full
+        let prepFits=slot.target-max(consumed,slot.readyCheck+prep)>=post
+        if fullFits{Self.bump(&fullLateOpportunity)}
+        if prepFits{Self.bump(&prepareAheadOpportunity)}
+        if !fullFits && !prepFits {Self.bump(&noHeadroom)}
+    }
+
+    struct Report:Encodable {
+        let schema="city-single-flight-shadow-v1"
+        let callbacksWhileBusy,superseded,revoked,matchedTerminal:Int
+        let rateRefused,notDue,invalidClock,warmup,noHeadroom:Int
+        let fullLateOpportunity,prepareAheadOpportunity,staleTerminal,failedTerminal,untrackedBusy:Int
+        let saturated,slotPending,validAccounting:Bool
+        let actualFullRenderCPU,actualSourcePreparationCPU,actualPostSourceEncodeCPU,actualObserveOnlyCPU:CityFrameTail
+        let actualTerminalToVBlank,actualTerminalToNextRenderStart:CityFrameTail
+        let candidateFullReserveMs,candidateSourceReserveMs,candidatePostSourceReserveMs:Double?
+    }
+    func report()->Report {
+        let ready=recentCount==fullRecent.count
+        return .init(callbacksWhileBusy:callbacksWhileBusy,superseded:superseded,revoked:revoked,matchedTerminal:matchedTerminal,
+                     rateRefused:rateRefused,notDue:notDue,invalidClock:invalidClock,warmup:warmup,noHeadroom:noHeadroom,
+                     fullLateOpportunity:fullLateOpportunity,prepareAheadOpportunity:prepareAheadOpportunity,staleTerminal:staleTerminal,failedTerminal:failedTerminal,untrackedBusy:untrackedBusy,
+                     saturated:saturated,slotPending:latest != nil,validAccounting:callbacksWhileBusy==superseded+revoked+matchedTerminal+staleTerminal+untrackedBusy+(latest == nil ? 0:1),actualFullRenderCPU:fullCPU.export(),actualSourcePreparationCPU:sourceCPU.export(),
+                     actualPostSourceEncodeCPU:postSourceCPU.export(),actualObserveOnlyCPU:skippedObserveCPU.export(),
+                     actualTerminalToVBlank:terminalToVBlank.export(),actualTerminalToNextRenderStart:terminalToNextRenderStart.export(),
+                     candidateFullReserveMs:ready ? reserve(fullRecent,minimum:0.010)*1000:nil,
+                     candidateSourceReserveMs:ready ? reserve(sourceRecent,minimum:0.002)*1000:nil,
+                     candidatePostSourceReserveMs:ready ? reserve(postRecent,minimum:0.004)*1000:nil)
+    }
+}
+
+/// Runtime opt-in wrapper; a default or unrecorded run owns no timing rings.
+/// Existing Record/Stop controls supply only their actual diagnostic state.
+/// Stop/cut keeps the last captured report for an explicit export; a new
+/// run or new recording cannot inherit old slots, identity or measurements.
+struct CityLateFrameRecording<Run:Equatable,Command:Equatable> {
+    private typealias Shadow=CityLateFrameShadow<Run,Command>
+    private var observer:Shadow?
+    private(set) var isCapturing=false
+    mutating func beginRun(_ run:Run,recording:Bool){
+        reset()
+        guard recording else{return}
+        observer=Shadow()
+        observer?.begin(run)
+        isCapturing=true
+    }
+    mutating func cut(){observer?.cut();isCapturing=false}
+    mutating func reset(){observer=nil;isCapturing=false}
+    mutating func callback(run:Run,tick:Int,busy:Command?,timestamp:Double,target:Double,beforeSource:Double,due:Bool,enabled:Bool){
+        guard isCapturing else{return}
+        observer?.callback(run:run,tick:tick,busy:busy,timestamp:timestamp,target:target,beforeSource:beforeSource,due:due,enabled:enabled)
+    }
+    mutating func submitted(run:Run,command:Command,driving:Bool){
+        guard isCapturing else{return}
+        observer?.submitted(run:run,command:command,driving:driving)
+    }
+    mutating func actualObserve(run:Run,start:Double,end:Double){
+        guard isCapturing else{return}
+        observer?.actualObserve(run:run,start:start,end:end)
+    }
+    mutating func renderStart(run:Run,time:Double){
+        guard isCapturing else{return}
+        observer?.renderStart(run:run,time:time)
+    }
+    mutating func actualEncode(run:Run,start:Double,sourceReady:Double,committed:Double,first:Bool){
+        guard isCapturing else{return}
+        observer?.actualEncode(run:run,start:start,sourceReady:sourceReady,committed:committed,first:first)
+    }
+    mutating func terminal(run:Run?,tick:Int?,command:Command,success:Bool,consumed:Double){
+        guard isCapturing else{return}
+        observer?.terminal(run:run,tick:tick,command:command,success:success,consumed:consumed)
+    }
+    func report()->CityLateFrameShadow<Run,Command>.Report?{observer?.report()}
+}
+#endif

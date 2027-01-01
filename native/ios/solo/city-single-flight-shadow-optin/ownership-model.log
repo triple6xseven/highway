@@ -1,0 +1,114 @@
+SYNTHETIC_OWNERSHIP_MODEL_PASS 1024
+{
+  "cases": [
+    {
+      "ahead": {
+        "late": 856,
+        "normal": 172,
+        "observeOnly": 0,
+        "preparedButNotSubmitted": 172,
+        "submissions": 1028
+      },
+      "assumedCPUms": 6.4,
+      "assumedGPUms": 13.2,
+      "assumedOtherDelayms": 1.5,
+      "baseline": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 600,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "full": {
+        "late": 400,
+        "normal": 400,
+        "observeOnly": 399,
+        "preparedButNotSubmitted": 0,
+        "submissions": 800
+      },
+      "pulses": 1200
+    },
+    {
+      "ahead": {
+        "late": 400,
+        "normal": 400,
+        "observeOnly": 0,
+        "preparedButNotSubmitted": 400,
+        "submissions": 800
+      },
+      "assumedCPUms": 6.4,
+      "assumedGPUms": 13.2,
+      "assumedOtherDelayms": 4.0,
+      "baseline": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 600,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "full": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 599,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "pulses": 1200
+    },
+    {
+      "ahead": {
+        "late": 400,
+        "normal": 400,
+        "observeOnly": 0,
+        "preparedButNotSubmitted": 400,
+        "submissions": 800
+      },
+      "assumedCPUms": 7.966,
+      "assumedGPUms": 15.148,
+      "assumedOtherDelayms": 1.5,
+      "baseline": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 600,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "full": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 599,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "pulses": 1200
+    },
+    {
+      "ahead": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 0,
+        "preparedButNotSubmitted": 600,
+        "submissions": 600
+      },
+      "assumedCPUms": 7.966,
+      "assumedGPUms": 15.148,
+      "assumedOtherDelayms": 9.185,
+      "baseline": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 600,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "full": {
+        "late": 0,
+        "normal": 600,
+        "observeOnly": 599,
+        "preparedButNotSubmitted": 0,
+        "submissions": 600
+      },
+      "pulses": 1200
+    }
+  ],
+  "scope": "synthetic submissions only; no presentations/FPS claim"
+}

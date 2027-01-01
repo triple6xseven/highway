@@ -1,0 +1,99 @@
+name: Ashley City single-flight shadow opt-in SDK qualification
+# Ashley-only source qualification; no product activation.
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-single-flight-shadow-optin/**'
+      - '.github/workflows/highway-ashley-city-single-flight-shadow-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-single-flight-shadow-sdk-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apple-sdk:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: ashley-tidal-outskirts-apple-evidence
+          run-id: 53180319565
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/tidal-apple
+      - name: Verify genuine base receipts and exact private graph
+        run: |
+          set -euo pipefail
+          b=native/ios
+          l="$b/solo/tidal-health-log-apple-link"
+          c="$b/solo/tidal-health-log-graph"
+          d="$b/solo/city-single-flight-shadow-optin"
+          python3 -B - "$d" <<'PYCODE'
+          import hashlib,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          for line in (p/'SHA256SUMS').read_text().splitlines():
+              expected,name=line.split(None,1); q=p/name.strip()
+              assert q.parent==p and q.is_file() and not q.is_symlink()
+              assert hashlib.sha256(q.read_bytes()).hexdigest()==expected,name
+          PYCODE
+          cp -R "$d" "$RUNNER_TEMP/shadow-tool"
+          s="$RUNNER_TEMP/shadow-tool"
+          python3 -B "$l/verify-evidence.py" "$RUNNER_TEMP/tidal-apple"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/send59"
+          python3 -B "$c/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
+          cmp "$RUNNER_TEMP/combined60.json" "$c/COMBINED-GRAPH.json"
+          python3 -B "$s/compose-optin.py" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/optin-graph.json"
+          cmp "$RUNNER_TEMP/optin-graph.json" "$s/OptinGraph.json"
+          SWIFTC="$(xcrun --sdk macosx --find swiftc)" python3 -B "$s/sdk-typecheck.py" --check-plan "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/owner" "$c/LINK-PLAN.json" "$RUNNER_TEMP/optin-graph.json" "$RUNNER_TEMP/shadow-plan"
+          cmp "$RUNNER_TEMP/shadow-plan/SDK-PLAN.json" "$s/SDK-PLAN.json"
+          python3 -B "$s/check-negatives.py" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/owner" "$c/LINK-PLAN.json" "$RUNNER_TEMP/optin-graph.json" "$RUNNER_TEMP/shadow-plan/SDK-PLAN.json" | tee "$RUNNER_TEMP/shadow-negative.log"
+      - name: Actual Swift opt-in observer and fixed ring controls
+        run: |
+          set -euo pipefail
+          SWIFTC="$(xcrun --sdk macosx --find swiftc)" bash "$RUNNER_TEMP/shadow-tool/check-swift.sh" "$RUNNER_TEMP/selected60" | tee "$RUNNER_TEMP/shadow-host.log"
+      - name: Real iPhoneOS SDK typecheck both flag states, no link
+        run: |
+          set -euo pipefail
+          s="$RUNNER_TEMP/shadow-tool"
+          c=native/ios/solo/tidal-health-log-graph
+          python3 -B "$s/sdk-typecheck.py" --typecheck "$PWD" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/owner" "$c/LINK-PLAN.json" "$RUNNER_TEMP/optin-graph.json" "$RUNNER_TEMP/shadow-plan/SDK-PLAN.json" "$RUNNER_TEMP/shadow-sdk-evidence"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-single-flight-optin-sdk-evidence-only
+          path: |
+            ${{ runner.temp }}/optin-graph.json
+            ${{ runner.temp }}/shadow-plan/SDK-PLAN.json
+            ${{ runner.temp }}/shadow-negative.log
+            ${{ runner.temp }}/shadow-host.log
+            ${{ runner.temp }}/shadow-sdk-evidence
+          if-no-files-found: warn
