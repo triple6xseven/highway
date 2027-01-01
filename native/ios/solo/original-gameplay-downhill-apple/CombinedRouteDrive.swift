@@ -25,7 +25,7 @@ import Foundation
         case .saffron(let x):return try x.curvature(at:s)
         case .foxfire(let x):return try x.curvature(at:s)}
     }
-    static func run(build:NativeEditionBuild,saffronReady:Bool,foxfireReady:Bool,makeRenderer:(ZxcSportTouchBinding,NativeDownhillPracticeRoute,Bool)throws->DownhillAcceptanceRenderer,record:(DriveReceipt)throws->Void)throws {
+    static func run(build:NativeEditionBuild,saffronReady:Bool,foxfireReady:Bool,baselineOnly:Bool=false,makeRenderer:(ZxcSportTouchBinding,NativeDownhillPracticeRoute,Bool)throws->DownhillAcceptanceRenderer,record:(DriveReceipt)throws->Void)throws {
         try require(saffronReady && foxfireReady,"actual three route resource capability")
         let owner=NativeModeSwitchOwner(),cfg=try GroundedZxcSportLab.configuration()
         let choices=try (0...2).map{try NativeSoloLaunchCatalog.lookup(stableID:"downhill/\($0)/layout1/1")}
@@ -40,7 +40,8 @@ import Foundation
             admitted=exact;return .acceptedForPreparation
         })
         var leases:[NativeEditionLease]=[],snapshots:[NativeSoloLaunchSnapshot]=[]
-        for (i,selection) in [NativeDownhillPracticeRoute.canyon,.saffron,.foxfire,.canyon].enumerated(){
+        let routeOrder:[NativeDownhillPracticeRoute]=baselineOnly ? [.canyon]:[.canyon,.saffron,.foxfire,.canyon]
+        for (i,selection) in routeOrder.enumerated(){
             let repeatCanyon=i==3
             try require(publication.publish(eligible:true,owner:owner),"actual menu publication")
             guard let showing=gate.present()else{throw Failure(message:"menu presentation")}
@@ -60,17 +61,18 @@ import Foundation
             try require(owner.prepared(exact.lease,result:.installed).isEmpty && owner.acceptsInteraction(exact.lease),"mode install host seam")
             guard let lease=binding.frameLease else{throw Failure(message:"exact touch lease")}
             let r=try NativeGroundedRoad(exact.route,configuration:cfg,referenceTrig:.platform),profile=PassAssistData.profiles[31]
-            let full=selection != .canyon,goal=full ? 2500.0:2399.80
+            let full=selection != .canyon,canyonPeriodic=selection == .canyon && !baselineOnly && !repeatCanyon
+            let goal=full ? 2500.0:(canyonPeriodic ? 7201.0:2399.80)
             handlers.newPrimary(lease)
             guard let gas=handlers.begin(.gas,pad,lease),let brake=handlers.begin(.brake,pad,lease)else{throw Failure(message:"actual analog touch receipts")}
             handlers.move(brake,.init(x:120,y:60),nil,lease)
             _=binding.frame(at:0,lease:lease)
             var hand:NativeTouchReceipt?,lastTurn:NativeArrowControl?,nitro:NativeTouchReceipt?,pulse=0.0
             var ticks=0,maxSpeed=0.0,sum=0.0,nitroTicks=0,takeoffs=0,landings=0,rolledTicks=0,wasAir=false
-            var captures:[String]=[],thresholds=[500.0,1000,1700],afterSeam=false,firstRolled=false,canyonEnd=false
+            var captures:[String]=[],thresholds=[500.0,1000,1700],afterSeam=false,firstRolled=false,canyonEnd=false,canyonCycle=0
             func capture(_ label:String)throws{try renderer!.capture(label);captures.append(label)}
-            if full{thresholds += [2399.80,2500.0]}
-            for n in 1...40000 {
+            if full{thresholds += [2399.80,2500.0]};if canyonPeriodic{thresholds += [2500.0,4900.0,7201.0]}
+            for n in 1...65000 {
                 let state=binding.snapshot,p=state.ride.ground.motion,s=p.s,v=max(0,p.v),speed=max(9,v)
                 let c=try curvature(r,s+5),ahead=max(abs(c),abs(try curvature(r,s+15)),abs(try curvature(r,s+30)))
                 // Same proven full-drive test policy as stored source lanes.
@@ -97,13 +99,21 @@ import Foundation
                 if abs(pose.rigidRoll)>0 {rolledTicks+=1;if !firstRolled && !repeatCanyon{firstRolled=true;try capture("first-roll")}}
                 if !repeatCanyon,let q=thresholds.first,pose.s>=q {try capture("station-\(Int(q.rounded()))");thresholds.removeFirst()}
                 if !full && !repeatCanyon && !canyonEnd && n==12758 && pose.s>=2399.50 && pose.s<=2400 {canyonEnd=true;try capture("last-valid-authored-end")}
+                if canyonPeriodic {
+                    #if HIGHWAY_NATIVE_CANYON_PERIODIC_RENDER
+                    let domain=try CanyonPeriodicRenderDomain.make(station:pose.s)
+                    if domain.cycle>canyonCycle {try require(domain.cycle==canyonCycle+1,"actual consecutive source seam");canyonCycle=domain.cycle;try capture("canyon-seam-\(canyonCycle)")}
+                    #else
+                    throw Failure(message:"periodic test flag absent")
+                    #endif
+                }
                 if full && !afterSeam && pose.s>=2401{afterSeam=true;try capture("actual-seam")}
                 if repeatCanyon && n==443{break}
                 if !repeatCanyon && pose.s>=goal{break}
             }
             let station=binding.snapshot.pose.s
             if repeatCanyon {try require(ticks==443,"Canyon old-domain replay")}
-            else {try require(station>=goal && ticks>1000 && maxSpeed>20 && nitroTicks>0,"complete authentic route drive \(selection.routeID) \(station)");if !full {try require(canyonEnd && ticks==12759 && station>2400,"real Canyon last valid render station and separate physical crossing")};if full {try require(afterSeam && takeoffs>=1 && landings>=1 && rolledTicks>0 && maxSpeed>40,"actual high-speed/flight/roll/seam")}}
+            else {try require(station>=goal && ticks>1000 && maxSpeed>20 && nitroTicks>0,"complete authentic route drive \(selection.routeID) \(station)");if !full {if canyonPeriodic{try require(canyonEnd && ticks==38053 && station>=7201 && canyonCycle==3,"true Canyon three seams and old endpoint") }else{try require(canyonEnd && ticks==12759 && station>2400,"real Canyon last valid render station and separate physical crossing")}};if full {try require(afterSeam && takeoffs>=1 && landings>=1 && rolledTicks>0 && maxSpeed>40,"actual high-speed/flight/roll/seam")}}
             try record(.init(routeID:selection.routeID,replay:repeatCanyon,ticks:ticks,station:station,maxSpeed:maxSpeed,meanSpeed:sum/Double(ticks),nitroTicks:nitroTicks,takeoffs:takeoffs,landings:landings,rolledTicks:rolledTicks,captures:captures))
             // Actual same-route restart and stale frame/receipt refusal before
             // final lower-level leave. Not another route or relocated car.
@@ -123,6 +133,7 @@ import Foundation
             try require(owner.retired(ticket,result:.drained(actualHostDrain)) == [.showMenu] && owner.heldLease==nil,"actual mode lease return")
             leases.append(exact.lease);snapshots.append(showing);gate.invalidatePresentation()
         }
+        if baselineOnly{try require(leases.count==1 && owner.heldLease==nil,"actual old Canyon baseline lease returned");print("ACTUAL_OLD_CANYON_BASELINE_NATIVE_LEASE_PASS");return}
         try require(Set(leases).count==4 && snapshots[0].scope != snapshots[3].scope,"never reuse route lease ABA")
         try require(publication.publish(eligible:true,owner:owner),"fresh actual menu")
         guard let fresh=gate.present()else{throw Failure(message:"fresh scope")}

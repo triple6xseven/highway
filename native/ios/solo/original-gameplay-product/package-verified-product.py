@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Build a single same-Bundle, unsigned Native Lab IPA AFTER verified gameplay.
+
+This tool does not qualify itself or infer that CI success means playability.
+Independent actual Apple GPU/Stage, UIKit and linkage evidence is mandatory.
+It never signs, installs, uploads, changes the Worker, or modifies the donor.
+"""
+from pathlib import Path
+import argparse,hashlib,importlib.util,json,os,plistlib,re,struct,tempfile,zipfile
+if not __debug__:raise RuntimeError("Packaging requires enabled assertions")
+here=Path(__file__).resolve().parent
+s=importlib.util.spec_from_file_location('validate',here/'validate-resources.py')
+v=importlib.util.module_from_spec(s);s.loader.exec_module(v)
+sha=v.sha;canon=v.canon
+P=v.PREFIX
+HEX64=re.compile('[a-f0-9]{64}')
+HEX40=re.compile('[a-f0-9]{40}')
+def load(p):
+    assert p.is_file() and not p.is_symlink(),p
+    return json.loads(p.read_bytes())
+def macho(b):
+    assert len(b)>1_000_000 and b[:4]==b'\xcf\xfa\xed\xfe'
+    _,cpu,_,kind,n,extent,_,_=struct.unpack_from('<8I',b)
+    assert cpu==0x100000c and kind==2 and 32+extent<=len(b)
+    pos=32;platforms=[]
+    for _ in range(n):
+        assert pos+8<=32+extent
+        cmd,size=struct.unpack_from('<2I',b,pos)
+        assert size>=8 and pos+size<=32+extent and cmd!=0x1d
+        if cmd==0x32:
+            assert size>=24;platforms.append(struct.unpack_from('<II',b,pos+8))
+        pos+=size
+    assert pos==32+extent and platforms==[(2,0x100000)]
+def metal(b):
+    assert len(b)>=88 and b[:4]==b'MTLB' and struct.unpack_from('<Q',b,16)[0]==len(b)
+    assert struct.unpack_from('<HH',b,12)==(16,0)
+    ts=re.findall(rb'air64(?:_[A-Za-z0-9]+)?-apple-ios([0-9]+)\.([0-9]+)(?:\.([0-9]+))?',b)
+    assert ts and all(tuple(int(v or b'0') for v in x)==(16,0,0) for x in ts)
+def checked_inputs(donor,assets,apple,gatefile,proofdir):
+    graph=load(here/'GRAPH.json');flags=load(here/'PRODUCT-FLAGS.json')
+    assert graph.get('readyForIntegratedLink') is True, 'not a qualified integrated-link source graph'
+    needed={'HIGHWAY_CITY_EXPANDED_134_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_134_RENDER_QUALIFIED','HIGHWAY_CITY_EXPANDED_136_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_136_RENDER_QUALIFIED','HIGHWAY_CITY_SUNRISE_RAMP_QUALIFICATION','HIGHWAY_CITY_WET_WHALE_SEMANTIC_QUALIFIED','HIGHWAY_NATIVE_ORIGINAL_MENU','HIGHWAY_NATIVE_ORIGINAL_GARAGE','HIGHWAY_NATIVE_FOXFIRE_ROUTE','HIGHWAY_NATIVE_SAFFRON_ROUTE','HIGHWAY_NATIVE_CANYON_PERIODIC_RENDER','HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS','HIGHWAY_NATIVE_ORIGINAL_SHOWROOM','HIGHWAY_NATIVE_ORIGINAL_GARAGE_FLEET','HIGHWAY_NATIVE_ORIGINAL_GARAGE_STRIPE','HIGHWAY_TIDAL_LIVE_CANDIDATE','HIGHWAY_CITY_NAMED_TRAVEL_MATCHED_136_CANDIDATE','HIGHWAY_CITY_WET_CORE_SOURCE_CANDIDATE','HIGHWAY_CITY_WET_REEF_EFFECTS_SOURCE_CANDIDATE','HIGHWAY_CITY_WET_FAUNA_SOURCE_CANDIDATE','HIGHWAY_CITY_ORIGINAL_KEEP_SOURCE_CANDIDATE','HIGHWAY_CITY_ORIGINAL_KEEP_RENDER_QUALIFIED'}
+    assert needed<=set(flags),'real broad product/source gates missing'
+    assert not any('HOST_ONLY' in f or f.endswith('_TEST') or f=='HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW' for f in flags)
+    resource_proof=v.verify(donor,assets)
+    linkpath=apple/'LINK-RECEIPT.json';link=load(linkpath)
+    assert link['schema']=='highway-original-gameplay-product-apple-v1' and link['graph']==graph['productGraph']
+    assert link['sources']==graph['sourceCount'] and link['flags']==flags
+    assert link['target']=='arm64-apple-ios16.0' and HEX40.fullmatch(link['sourceRevision'])
+    assert link['actualAppleTypecheck'] is True and link['actualiPhoneOSLink'] is True
+    assert link['graphManifestSHA256']==sha((here/'GRAPH.json').read_bytes()) and link['resourcePinsSHA256']==sha((here/'RESOURCE-PINS.json').read_bytes())
+    assert link['metalSourcesSHA256']==sha((here/'METAL-SOURCES.json').read_bytes())
+    gate=load(gatefile)
+    assert gate['schema']=='highway-original-product-independently-verified-gate-v1'
+    assert gate['sourceGraph']==graph['productGraph'] and gate['linkedRevision']==link['sourceRevision']
+    assert gate['linkReceiptSHA256']==sha(linkpath.read_bytes())
+    assert gate['resourceInventorySHA256']==resource_proof['newAssetInventorySHA256']
+    assert gate['physicalIPhone'] is False
+    required={'realCityBroadMetal','realSunriseSourceFlightWall','realOriginalWhaleSemanticReview','realOriginalKeepSharedScene','realThreeDownhillMetal','realOriginalUIKitSimulatorViews','realOriginalStripeMetal','originalMenuOneCity','singleTapLogWirePreserved'}
+    assert set(gate['checks'])==required and all(gate['checks'][k] is True for k in required)
+    # Evidence is reviewed and independently downloaded by integrator before
+    # minting a gate. Require exact raw file pins, not labels or guesses.
+    pins=gate['evidenceFiles']
+    names={'city','sunrise','sunriseHost','whale','keep','downhill','downhillPlan','downhillRun','uikit','stripe','logWire','officialApple'}
+    assert set(pins)==names
+    for role,receipt in pins.items():
+        name=receipt['file'];assert v.leaf(name) and HEX64.fullmatch(receipt['sha256'])
+        path=proofdir/name;assert path.is_file() and not path.is_symlink()
+        assert sha(path.read_bytes())==receipt['sha256']
+    city=load(proofdir/pins['city']['file'])
+    assert city['sourceGraph']==graph['productGraph'] and city['actualApple'] is True and city['oneExistingSharedPass'] is True
+    assert all(type(city[k]) is int and city[k]>0 for k in ('actualDry','actualWet','gpuFrames'))
+    sunrise=load(proofdir/pins['sunrise']['file'])
+    assert sunrise['productGraph']==graph['productGraph'] and sunrise['actualAppleSharedScene'] is True
+    assert sunrise['physicalTicks']==1116 and sunrise['actualNamedArrival'] is True
+    assert sunrise['matchedOriginalRampIndices']==108 and len(sunrise['actualFrames'])>=9 and sunrise['actualSourceRampDrawSamplesBeforeLaunch']
+    assert sunrise['sourceTapeSHA']=='61a53b52680ecf348212c2052364157a89366713c30fbe6d25a1634bf329fb51'
+    assert sunrise['sourceCheckpointSHA']=='568d4d57529f394ae14830255151cc368851bad75dc4ad05c667ecea26c43220'
+    sunrise_host=proofdir/pins['sunriseHost']['file'];hostlog=sunrise_host.read_text()
+    assert sha(sunrise_host.read_bytes())=='4eb6164557d52881201a8d5c1612ac05b782d30932ac14a22888db86140ae3ea'
+    assert 'SUNRISE_ACTUAL_STAGE_FLIGHT_PASS ticks=1116' in hostlog and 'checkpointSourceTicks=1116 noSourceMotionTapeInput=true' in hostlog
+    assert 'SUNRISE_ACTUAL_SOURCE_FLOOR_STOP_PASS samples=5202' in hostlog and 'SUNRISE_ACTUAL_WALL_PASS ticks=1919 hits=1' in hostlog
+    assert 'noFakeSerial=true' in hostlog
+    assert any('sunrise' in r['route'].lower() and r['ticks']>=1116 for r in city['routes']),'missing real Sunrise Apple route'
+    whale=load(proofdir/pins['whale']['file'])
+    assert whale['productGraph']==graph['productGraph'] and whale['actualApple'] is True and whale['sameAppleRawProductReplayExactlyEqual'] is True
+    # A previous cross-API strict failure remains an explicit distinct result.
+    assert whale['strictOriginalCrossAPI']=='FAILED' and whale['automaticProductFlagGrant'] is False
+    keep=load(proofdir/pins['keep']['file'])
+    assert keep['sourceGraph']==graph['productGraph'] and keep['actualApple'] is True and keep['actualSharedPass'] is True
+    assert keep['independentOriginalThree'] is True and keep['full324'] is False
+    assert {758,762,777,778,779,780}<=set(keep['actualVisibleColliderSerials'])
+    assert len(keep['sourcePhysicalColliderModelMapping'])==9 and keep['actualPositiveKeepFrames']>0 and keep['actualPositiveAuraFrames']>0
+    assert len(keep['actualNamedRouteRawFrames'])==9
+    near=keep['nearActualRealCollider'];assert near['serial']==780 and near['physicalOwner']==266 and near['actualOriginalOpacity']==1 and 36<near['actualDistance']<40
+    down=load(proofdir/pins['downhill']['file'])
+    assert down['actualAppleMac'] is True and down['actualMetal'] is True and down['frames']>=30 and down['actualCommands']>=60
+    assert down['physicalIPhone'] is False and down['canyonPeriodicRender'] is True
+    assert {r['routeID'] for r in down['drives'] if not r['replay']}=={'canyon','saffron','foxfire'}
+    assert all(r['station']>=2399 and r['ticks']>0 for r in down['drives'] if not r['replay'])
+    downplan=load(proofdir/pins['downhillPlan']['file'])
+    assert downplan['graph']==graph['productGraph'] and downplan['sourceCount']==graph['sourceCount']
+    assert downplan['flags']==flags
+    downrun=load(proofdir/pins['downhillRun']['file'])
+    assert downrun['graph']==graph['productGraph'] and downrun['sourceRevision']==link['sourceRevision'] and downrun['flags']==flags
+    assert downrun['actualAppleMac'] is True and downrun['actualMetal'] is True and downrun['canyonPeriodicRender'] is True
+    assert downrun['oldCanyonFirstLapAB']==6 and len(downrun['canyonPeriodicRenderedSeams'])==3 and downrun['canyonPeriodicRenderedUntil']>=7201
+    assert downrun['actualCandidateReceiptSHA256']==pins['downhill']['sha256'] and downrun['sourcePlanSHA256']==pins['downhillPlan']['sha256']
+    ui=load(proofdir/pins['uikit']['file'])
+    assert ui['graph']==graph['productGraph'] and ui['actualUIKitSimulator'] is True and ui['foregroundActive'] is True
+    minimum={'menu':70,'settingsHUDPause':25,'garage':90,'thumbStoreHitTest':20}
+    assert set(ui['suites'])==set(minimum) and all(type(ui['suites'][k]) is int and ui['suites'][k]>=v for k,v in minimum.items())
+    assert ui['ok'] is True and ui['sourceRevision']==link['sourceRevision'] and ui['schema']=='highway-original-native-ui-simulator-witness-v1'
+    assert ui['orientation'] in (3,4) and ui['width']>ui['height']>=240
+    assert all(ui[k] is False for k in ('productAppStarted','actualStage','actualMetalDisplayedFrame','physicalTouch','physicalIPhone'))
+    stripe=(proofdir/pins['stripe']['file']).read_text()
+    assert 'ORIGINAL_STRIPE_ACTUAL_METAL_PASS' in stripe and 'depthExact=true' in stripe and 'exactPlayerEntryInventory=6' in stripe
+    assert 'ORIGINAL_STRIPE_LINKED_IPHONEOS_PLAYER '+link['metalLibrarySHA256']['Player'] in stripe
+    logw=(proofdir/pins['logWire']['file']).read_text()
+    assert logw.count('NATIVE_RIDE_ONE_TAP_STATE_PASS 160')==2 and 'NATIVE_RIDE_LOG_WIRE_PASS canonical native HTTPS body' in logw
+    wire=graph['owners']['NativeRideLogSend.swift']
+    assert wire['before']=='233c1080e15366962fe8ce32dabd2215a1202200957988844ac6fed6383aa182' and wire['after']=='ea5be4a860f25fb173e533a3ec10a7f5df235dbab357e02c51b645b0c79b3c45'
+    official=load(proofdir/pins['officialApple']['file'])
+    assert official['sourceGraph']==graph['productGraph'] and official['sourceRevision']==link['sourceRevision']
+    assert official['workflowRunConclusion']==official['workflowJobConclusion']=='success'
+    assert all(type(official[k]) is int and official[k]>0 for k in ('workflowRunID','workflowJobID','artifactID'))
+    assert official['artifactName']=='highway-native-original-gameplay-apple-build'
+    assert official['linkReceiptSHA256']==sha(linkpath.read_bytes()) and official['metalLibrarySHA256']==link['metalLibrarySHA256']
+    assert official['executableSHA256']==link['executableSHA256']
+    az=proofdir/official['artifactFile'];assert v.leaf(official['artifactFile']) and az.is_file() and not az.is_symlink()
+    assert sha(az.read_bytes())==official['artifactSHA256']
+    with zipfile.ZipFile(az) as z:
+        names=z.namelist();assert len(names)==len(set(names)) and z.testzip() is None
+        for n in ('HighwayNative','LINK-RECEIPT.json',*(x+'.metallib' for x in link['metalLibrarySHA256'])):
+            matches=[p for p in names if p==n or p.endswith('/'+n) and '/product-link/' in '/'+p]
+            assert len(matches)==1,(n,matches)
+            assert sha(z.read(matches[0]))==sha((apple/n).read_bytes()),n
+    # The independent qualification jobs use one exact SDK-built foundation.
+    # Require the official raw artifact ZIP for each corresponding proof.
+    qarts=official['qualificationArtifacts']
+    proof_roles={'city':('city','sunrise','whale','keep'),'downhill':('downhill','downhillPlan','downhillRun'),'stripe':('stripe',),'uikit':('uikit',)}
+    expected_names={'city':'highway-native-original-city-qualification','downhill':'highway-native-original-downhill-qualification','stripe':'highway-native-original-stripe-qualification','uikit':'highway-native-original-uikit-qualification'}
+    assert set(qarts)==set(proof_roles)
+    for k,roles in proof_roles.items():
+        art=qarts[k]
+        assert art['workflowRunID']==official['workflowRunID'] and art['conclusion']=='success'
+        assert type(art['artifactID']) is int and art['artifactID']>0 and art['artifactName']==expected_names[k]
+        assert v.leaf(art['file']) and HEX64.fullmatch(art['sha256'])
+        zpath=proofdir/art['file'];assert zpath.is_file() and not zpath.is_symlink() and sha(zpath.read_bytes())==art['sha256']
+        with zipfile.ZipFile(zpath) as z:
+            names=z.namelist();assert len(names)==len(set(names)) and z.testzip() is None
+            for role in roles:
+                leaf=Path(pins[role]['file']).name
+                matches=[n for n in names if Path(n).name==leaf]
+                assert len(matches)==1 and sha(z.read(matches[0]))==pins[role]['sha256'],(k,role,matches)
+    exe=(apple/'HighwayNative').read_bytes();assert len(exe)==link['executableBytes'] and sha(exe)==link['executableSHA256'];macho(exe)
+    libplan=load(here/'METAL-SOURCES.json')
+    assert {x['library'] for x in libplan}==set(link['metalLibrarySHA256'])
+    libraries={}
+    for spec in libplan:
+        n=spec['library'];raw=(apple/(n+'.metallib')).read_bytes();assert sha(raw)==link['metalLibrarySHA256'][n]
+        metal(raw);libraries[n]=raw
+    return graph,link,gate,resource_proof,exe,libraries,libplan
+def package(donor,assets,apple,gatefile,proofdir,out,build,version):
+    assert not out.exists() and out.suffix=='.ipa'
+    assert re.fullmatch('[1-9][0-9]{1,5}',build) and int(build)>61
+    assert version==f'0.1.{int(build)-31}'
+    graph,link,gate,resource_proof,exe,newlibs,libplan=checked_inputs(donor,assets,apple,gatefile,proofdir)
+    with zipfile.ZipFile(donor) as z:
+        infos=z.infolist();old={i.filename:z.read(i) for i in infos}
+    data=dict(old)
+    info=plistlib.loads(old[P+'Info.plist']);manifest=json.loads(old[P+'X44EngineeringBuildManifest.json'])
+    rev=link['sourceRevision'];info.update(CFBundleShortVersionString=version,CFBundleVersion=build,HighwayNativeSourceRevision=rev,HighwaySourceRevision=rev)
+    fmt=plistlib.FMT_BINARY if old[P+'Info.plist'].startswith(b'bplist') else plistlib.FMT_XML
+    data[P+'Info.plist']=plistlib.dumps(info,fmt=fmt,sort_keys=True)
+    data[P+'HighwayNative']=exe
+    newp=load(here/'RESOURCE-PINS.json')['files']
+    for n,pin in newp.items():
+        raw=(assets/n).read_bytes();assert P+n not in data and len(raw)==pin['bytes'] and sha(raw)==pin['sha256']
+        data[P+n]=raw
+    manifest['resources'].update(newp)
+    replacements=set()
+    for spec in libplan:
+        n=spec['library'];path=P+n+'.metallib'
+        if path in old:
+            assert spec.get('donorReplacement',{}).get('sha256')==sha(old[path])
+            replacements.add(path)
+        else:assert 'donorReplacement' not in spec
+        data[path]=newlibs[n];manifest['libraries'][n]=sha(newlibs[n])
+    assert replacements=={P+'Player.metallib'}
+    historical={k:manifest.pop(k) for k in ('owner_source','tidal_combined_graph_sha256','tidal_actual_apple_artifact_sha256','source_projection_sha256','metal_source_sha256') if k in manifest}
+    manifest['historical_build60_provenance']=historical
+    manifest.update(build=build,version=version,source=rev,source_graph_sha256=graph['productGraph'],executable_sha256=sha(exe),
+        donor_ipa_sha256=v.DONOR_SHA,expanded_city_physical_scope=136,resource_inventory_sha256=sha(canon(manifest['resources'])),
+        mode='Same-bundle original Native Lab gameplay candidate: three original Downhill and broad 136 City',
+        actual_apple_native_qualification=True,runtime_verified=False,physical_device_verified=False,release_qualified=False,
+        product_gate_sha256=sha(gatefile.read_bytes()),product_flags=link['flags'],product_metal_sources_sha256=link['metalSourcesSHA256'])
+    data[P+'X44EngineeringBuildManifest.json']=canon(manifest)
+    changed={n for n in old if data[n]!=old[n]}
+    assert changed=={P+'Info.plist',P+'HighwayNative',P+'X44EngineeringBuildManifest.json',P+'Player.metallib'}
+    assert info['CFBundleIdentifier']==v.BUNDLE and info['HighwayNativeLogReceiverEnabled'] is True
+    assert not any('_CodeSignature' in n or n.endswith('embedded.mobileprovision') for n in data)
+    with tempfile.TemporaryDirectory(dir=out.parent,prefix='verified-original-native-') as name:
+        work=Path(name)/out.name
+        with zipfile.ZipFile(work,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9,allowZip64=False) as z:
+            for i in infos:z.writestr(i,data[i.filename])
+            for n in sorted(set(data)-set(old)):
+                i=zipfile.ZipInfo(n,(2027,1,1,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;i.external_attr=0o100644<<16
+                z.writestr(i,data[n])
+        with zipfile.ZipFile(work) as z:
+            assert len(z.infolist())==len(data) and set(z.namelist())==set(data) and z.testzip() is None
+            assert all(z.read(n)==raw for n,raw in data.items())
+        # Atomic exclusive publication: never overwrite an existing file.
+        os.link(work,out)
+    print(json.dumps({'ipaSHA256':sha(out.read_bytes()),'bytes':out.stat().st_size,'files':len(data),'sourceGraph':graph['productGraph'],'sourceRevision':rev,'build':build,'version':version,'physicalIPhone':False,'unsigned':True,'sameBundle':True},sort_keys=True))
+if __name__=='__main__':
+    a=argparse.ArgumentParser()
+    for n in ('donor','assets','apple','gate','proof','output'):a.add_argument(n,type=Path)
+    a.add_argument('--build',required=True);a.add_argument('--version',required=True)
+    q=a.parse_args();package(q.donor,q.assets,q.apple,q.gate,q.proof,q.output,q.build,q.version)

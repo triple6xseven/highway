@@ -1,1 +1,1 @@
-lexical syntax pass; no Apple SDK typecheck or GPU
+old and periodic actual source lexical parse only, Apple SDK/Metal pending

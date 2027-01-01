@@ -1,1 +1,1 @@
-COMBINED_DOWNHILL_CHECK_PLAN_PASS exact current aggregate full graph/resource/source roster + lexical Swift parse; Apple/Metal not executed.
+Actual exact current420 graph, 68 candidate/67 old baseline leaves, same actual source/asset/Metal manifest pins, both Swift lexical parses PASS; actual Apple not executed.

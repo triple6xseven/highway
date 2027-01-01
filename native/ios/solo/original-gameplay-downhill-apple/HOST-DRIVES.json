@@ -6,18 +6,24 @@
       "station-500",
       "station-1000",
       "station-1700",
-      "last-valid-authored-end"
+      "last-valid-authored-end",
+      "canyon-seam-1",
+      "station-2500",
+      "canyon-seam-2",
+      "station-4900",
+      "canyon-seam-3",
+      "station-7201"
     ],
     "landings": 0,
     "maxSpeed": 28.227364659965627,
-    "meanSpeed": 22.65848206582512,
+    "meanSpeed": 22.791368035658344,
     "nitroTicks": 247,
     "replay": false,
     "rolledTicks": 0,
     "routeID": "canyon",
-    "station": 2400.0267737643667,
+    "station": 7201.168719784651,
     "takeoffs": 0,
-    "ticks": 12759
+    "ticks": 38053
   },
   {
     "captures": [

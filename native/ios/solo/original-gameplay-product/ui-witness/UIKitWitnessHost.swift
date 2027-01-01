@@ -2,6 +2,20 @@
 #error("Private UIKit view witness is simulator-only; never add to shipped product.")
 #endif
 import UIKit
+import QuartzCore
+
+// The simulator SDK omits physical MTLDrawable presentation callbacks.
+// This witness does not create renderers or claim displayed frames. The
+// overload preserves exact product source compilation, and deliberately
+// terminates if a renderer ever reaches the unsupported operation.
+struct ForbiddenSimulatorPresentation {
+    var presentedTime: CFTimeInterval { preconditionFailure("Physical presentation is outside this UIKit witness") }
+}
+extension CAMetalDrawable {
+    func addPresentedHandler(_ handler: @escaping (ForbiddenSimulatorPresentation) -> Void) {
+        preconditionFailure("Physical presentation is outside this UIKit witness")
+    }
+}
 
 @MainActor private final class WitnessRoot:UIViewController {
     override var supportedInterfaceOrientations:UIInterfaceOrientationMask{.landscape}

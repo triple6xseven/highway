@@ -25,6 +25,10 @@ SHA; the same full graph is compiled with the simulator target and its existing
 exclusion of the unified device @main. The private root mounts existing real
 UIKit views only; callbacks are invoked as UIKit control events, not fake
 physical UITouches.
+The simulator SDK omits physical presentation callbacks. The private test
+host supplies an overload that terminates immediately if called; it never
+invokes the callback, produces a timing, or claims a rendered frame. The
+actual iPhoneOS files and flags remain unchanged.
 
 * Menu: actual original font registration/art decodes, actual Home one City,
   settings and Garage callbacks, actual three original Downhill preparations

@@ -1,0 +1,22 @@
+[
+  {
+    "captures": [
+      "tick-1",
+      "tick-443",
+      "station-500",
+      "station-1000",
+      "station-1700",
+      "last-valid-authored-end"
+    ],
+    "landings": 0,
+    "maxSpeed": 28.227364659965627,
+    "meanSpeed": 22.65848206582512,
+    "nitroTicks": 247,
+    "replay": false,
+    "rolledTicks": 0,
+    "routeID": "canyon",
+    "station": 2400.0267737643667,
+    "takeoffs": 0,
+    "ticks": 12759
+  }
+]

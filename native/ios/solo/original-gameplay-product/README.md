@@ -25,14 +25,21 @@ tick 4,056. The original named map travel passed 12 exact arrival points,
 and corrupted-target refusal without mutating the old state. The authenticated north extension to 136 districts adds owners 152/153:
 5,575 exact native original route ticks through both prior breaks, and
 existing 12 named map arrivals preserve their matched physical windows.
-The actual same Thumb route proceeds another 532 committed ticks beyond
-the former missing152/153 boundary. The genuine unqualified Sunrise ramp
-interaction is still refused locally instead of inventing contact or
-blocking the whole district. Broad *render* admission remains deliberately
-off pending actual Apple validation.
+The actual same Thumb route proceeds beyond the former missing152/153
+boundary and former Sunrise ramp stop, passing 3,075 committed ticks
+(358.09 m) and an independent 55,356-word exact original-source replay.
+The genuine named Sunrise route now drives the original ramp, actual
+flight (3.808 s), touchdown and post-landing motion over 1,116 native ticks;
+a separate 1,919-tick source trace executes the true ramp wall collision.
+Old crest and both pool routes passed fresh exact regressions. The next
+unadmitted owner117 and other unsupported interactions are not hidden.
+The original separate Keep renderer includes all six authentic model
+prototypes, 78 authored placements and all nine physical collider mappings
+(including six new); no substituted invisible box or fake floor. Broad
+*render* admission remains off pending actual Apple and Keep qualification.
 
-The existing menu now owns original live 3D showroom artwork; Saffron Ridge and Foxfire Steps are real second and third original Downhill routes (not a Canyon fallback) with a 2.4 km
-native touch-drive source proof. With the existing pure-roll solver, the
+The existing menu now owns original live 3D showroom artwork; Canyon now has a source-qualified 7.2 km continuous route and true periodic visual projection across three seams, preserving absolute paint and sky clocks. Saffron Ridge and Foxfire Steps are real second and third original Downhill routes (not a Canyon fallback) with 2.4 km
+native touch-drive source proofs. With the existing pure-roll solver, the
 actual full-gas/Nitro route passed 2.5 km, six takeoff/landing pairs and
 the original route seam. Foxfire also passed 2.5 km, six takeoff/landing
 pairs and 576,103 strict original source numeric comparisons. The old
@@ -80,8 +87,7 @@ of hiding later errors behind the first failed library. The broad scene
 resource archive now carries its actual matched collision receipt. The
 following actual Apple run compiled all eleven original Metal libraries
 for iOS 16; the iPhoneOS SDK exposed a nested file/stream read name
-collision in the actual showroom source, fixed by a name-only rename. This is
-not a new preview IPA.
+collision in the actual showroom source, fixed by a name-only rename. The following exact 416-source graph passed authentic resource restoration, actual Apple iPhoneOS SDK typecheck and Metal compilation. Its real scene/component qualification remains distinct from this newer integrated source. Independent test jobs now consume the same verified foundation in parallel, rather than recompiling four copies of the product. This is not a new preview IPA.
 
 ## Positive product gate (still pending)
 

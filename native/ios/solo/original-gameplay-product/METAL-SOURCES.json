@@ -87,5 +87,10 @@
       "-std=metal3.0",
       "-fno-fast-math"
     ]
+  },
+  {
+    "library": "CityOriginalKeep",
+    "source": "metal/CityOriginalKeep.metal",
+    "sha256": "243a21941711c7d3848b953ea03cbefa6762ef271720436245eea800f37eaac1"
   }
 ]

@@ -7,7 +7,7 @@ FLAG='HIGHWAY_CITY_AGGREGATE_WET_OFFSCREEN_QUALIFICATION && HIGHWAY_CITY_STAGE_H
 def rep(s,a,b):assert s.count(a)==1,(a[:120],s.count(a));return s.replace(a,b)
 def conditional(s):return f'        #if {FLAG}\n'+s+'        #endif\n'
 def main(base,out):
- g={p.name:sha(p.read_bytes()) for p in base.iterdir()};expected=json.loads(Path(__file__).with_name('TestAnchorSHA.json').read_text());assert len(expected)==6 and all(g.get(k)==v for k,v in expected.items()),'stale actual test owner anchors';assert not out.exists();out.mkdir()
+ g={p.name:sha(p.read_bytes()) for p in base.iterdir()};expected=json.loads(Path(__file__).with_name('TestAnchorSHA.json').read_text());assert len(expected)==7 and all(g.get(k)==v for k,v in expected.items()),'stale actual test owner anchors';assert not out.exists();out.mkdir()
  n='CityTileArchive.swift';s=base.joinpath(n).read_text();s=rep(s,'    static var asterionSceneIDs:[Int] {\n','    static var asterionSceneIDs:[Int] {\n'+conditional('        // Private real Stage offscreen qualification, never the product domain/flag.\n        if CityPhysicalArchiveScope.qualifiedAsterionObservedNorthSouthX51.extraEnabled{return CityExpandedScopeSeal.observed136.ids}\n'));(out/n).write_text(s)
  n='CityReefShoal.swift';s=base.joinpath(n).read_text();s=rep(s,'    private var pendingReopen=false,broken=false','    private var pendingReopen=false,broken=false\n'+conditional('        var aggregateLatest:CityOriginalReefFaunaFrame?{broken ? nil:last}\n').rstrip());(out/n).write_text(s)
  n='CityPracticeStage.swift';s=base.joinpath(n).read_text();s+='\n#if '+FLAG+'''
@@ -75,7 +75,16 @@ extension CityHeliosProductSession {
     func aggregateReadback()throws->WhaleSemanticCapture.Readback?{try fauna?.aggregateReadback()}
     func encodeAggregateIsolated(_ e:MTLRenderCommandEncoder,tag:Bool,control:WhaleSemanticCapture.IsolatedControl)throws{guard let fauna else{throw CityOriginalReefEnvironment.Failure.missingOwner};try fauna.encodeAggregateIsolated(e,tag:tag,control:control)}
 ''').rstrip());(out/n).write_text(s)
- n='CityAsterionSceneMetal.swift';s=base.joinpath(n).read_text();s=rep(s,'    private let reefEffects:CityOriginalReefEffectsMetal?','    private let reefEffects:CityOriginalReefEffectsMetal?\n'+conditional('''    func configureAggregateWhale(resources:CityOriginalReefFaunaResources,library:MTLLibrary)throws{guard let reefEffects else{throw CityHeliosRenderFailureX43.scope};try reefEffects.configureAggregate(resources:resources,library:library)}
+ n='CityOriginalKeepMetal.swift';s=base.joinpath(n).read_text();s=rep(s,'    private var order=CityOriginalKeepSource.Order(),pendingUpload:MTLCommandBuffer?', '    private var order=CityOriginalKeepSource.Order(),pendingUpload:MTLCommandBuffer?\n'+conditional('''    private var aggregateTrace:[String:Any]?
+    func aggregateTraceSnapshot()->[String:Any]?{aggregateTrace}
+''').rstrip())
+ s=rep(s,'        guard current()else{throw Failure.stale}\n        return .init(owner:self,source:f.sourceID',conditional('''        let sites=rows.rows.map{$0.map(\\.site)},selected=Set(sites.flatMap{$0})
+        let matrices:[String]=rows.rows.map{r in r.flatMap(\\.words).withUnsafeBytes{Data($0).base64EncodedString()}}
+        let opacity:[String]=rows.rows.map{r in r.map(\\.opacity).withUnsafeBytes{Data($0).base64EncodedString()}}
+        let serials=resources.source.colliders.filter{selected.contains($0.site)}.map(\\.serial),sprung=f.camera.pose.pose.sprung.columns
+        aggregateTrace=["sourceID":f.sourceID.uuidString,"cameraID":c.id.uuidString,"tick":f.tick,"physicalTime":f.sourceReadout.snapshot.pose.time,"planes":i.planes,"eye":[v.eye.x,v.eye.y,v.eye.z],"opaqueOrder":ordered,"selectedSites":sites,"modelMatrices":matrices,"modelOpacity":opacity,"auraVisible":rows.auraVisible,"auraBefore":before.map{$0 as Any} ?? NSNull(),"existingTransparentOrder":decor.order.map(\\.rawValue),"selectedColliderSerials":serials,"sprung":sprung]
+''')+ '        guard current()else{throw Failure.stale}\n        return .init(owner:self,source:f.sourceID');(out/n).write_text(s)
+ n='CityAsterionSceneMetal.swift';s=base.joinpath(n).read_text();s=rep(s,'    private let keepRenderer:CityOriginalKeepMetal?', '    private let keepRenderer:CityOriginalKeepMetal?\n'+conditional('    func aggregateKeepTrace()->[String:Any]?{keepRenderer?.aggregateTraceSnapshot()}\n').rstrip());s=rep(s,'    private let reefEffects:CityOriginalReefEffectsMetal?','    private let reefEffects:CityOriginalReefEffectsMetal?\n'+conditional('''    func configureAggregateWhale(resources:CityOriginalReefFaunaResources,library:MTLLibrary)throws{guard let reefEffects else{throw CityHeliosRenderFailureX43.scope};try reefEffects.configureAggregate(resources:resources,library:library)}
     func setAggregateWhaleReplay(_ value:Bool){reefEffects?.setAggregateReplay(value)}
     func aggregateFaunaTrace()->[String:Any]?{reefEffects?.aggregateTraceSnapshot()}
     func aggregateWhaleReadback()throws->WhaleSemanticCapture.Readback?{try reefEffects?.aggregateReadback()}

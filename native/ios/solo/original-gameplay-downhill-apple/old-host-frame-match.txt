@@ -1,0 +1,1 @@
+OLD_30_COMBINED_NATIVE_FRAME_WITNESSES_BYTE_VALUES_EXACT all 30 earlier native read-only capture records identical within 36 new actual frames; 6 new real Canyon post-seam frames
