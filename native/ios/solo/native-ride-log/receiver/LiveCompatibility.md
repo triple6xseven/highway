@@ -1,0 +1,7 @@
+# Live compatibility checkpoint — 2027-01-01
+
+Current production Worker version 72880c48-f5e1-441d-86f0-e55a882edd08, live deployment a238f95c-dde1-4e1b-90b5-b8399d9b3053. Compatibility 2026-02-01; existing RIDES binding only. The actual downloadable bundled worker.mjs module was independently extracted from the Cloudflare multipart response (5,172 UTF-8 bytes, SHA256 9622371aa966450ac39cbcbf9b1962d1543e4200891284c28bbc33f21b3768c7). Its existing native iOS Origin handling differs from the older repo source, so never deploy the older repository worker as a replacement.
+
+For staging, name that exact extracted module legacy.mjs without modifying any bytes; use this entry.mjs and worker.mjs, preserving existing settings and RIDES. Delegation was independently exercised with 60 old route/method/origin combinations using the live module and the identical native handler, including capacitor://localhost; every old response status, headers and body matched byte-for-byte, with the new route disabled by default and anonymous GET rejected when enabled. No request reached the live inbox. The actual D1 catalog currently contains rides and does not contain native_rides. No D1 mutation or deployment has been executed.
+
+Production enablement requires separate review of anonymous write-only intake, additive D1 table, rate-limit binding, local client SDK qualification and end-to-end synthetic receipt. On regression, redeploy the exact previous production version; do not delete stored records.

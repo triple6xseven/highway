@@ -1,0 +1,23 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@main struct WireChecks {
+    static func main()throws{
+        let id=UUID().uuidString.lowercased(),other=UUID().uuidString.lowercased(),body=Data("{\"ticks\":5}".utf8)
+        let r=try NativeRideLogWire.request(body,receipt:id)
+        precondition(r.httpBody==body && r.httpMethod=="POST" && !r.httpShouldHandleCookies && r.value(forHTTPHeaderField:"X-Ride-Receipt")==id)
+        precondition(r.url?.absoluteString=="https://highway-rides.triple6xseven.workers.dev/v1/native-ride")
+        for h in ["Origin","Cookie","Authorization"]{precondition(r.value(forHTTPHeaderField:h)==nil)}
+        let badRequest:(Data,String)->Bool={ (try? NativeRideLogWire.request($0,receipt:$1))==nil }
+        precondition(badRequest(Data(),id) && badRequest(Data(repeating:1,count:65537),id) && badRequest(body,"bogus"))
+        func ack(_ stored:Bool,_ receipt:String,_ serial:Int)throws->Int{
+            try NativeRideLogWire.serial(JSONSerialization.data(withJSONObject:["stored":stored,"receipt":receipt,"serial":serial]),receipt:id)
+        }
+        let serial=try ack(true,id,123);precondition(serial==123)
+        precondition((try? ack(true,other,123))==nil && (try? ack(false,id,123))==nil && (try? ack(true,id,0))==nil)
+        precondition((try? NativeRideLogWire.serial(Data("{}".utf8),receipt:id))==nil)
+        precondition((try? NativeRideLogWire.serial(Data(repeating:32,count:1025),receipt:id))==nil)
+        print("NATIVE_RIDE_LOG_WIRE_PASS canonical native HTTPS body, bounded, exact receipt and serial, negatives; no request transmitted")
+    }
+}

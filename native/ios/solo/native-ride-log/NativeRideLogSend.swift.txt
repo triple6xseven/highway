@@ -1,0 +1,100 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+enum NativeRideLogWire {
+    static let maxBytes=65536
+    static let endpoint=URL(string:"https://highway-rides.triple6xseven.workers.dev/v1/native-ride")!
+    private struct Ack:Decodable{let stored:Bool,serial:Int,receipt:String}
+    enum Invalid:Error{case receipt}
+    static func serial(_ body:Data,receipt:String)throws->Int{
+        guard body.count<=1024 else{throw Invalid.receipt}
+        let a=try JSONDecoder().decode(Ack.self,from:body)
+        guard a.stored,a.receipt==receipt,a.serial>0 else{throw Invalid.receipt};return a.serial
+    }
+    static func request(_ body:Data,receipt:String)throws->URLRequest{
+        guard !body.isEmpty,body.count<=maxBytes,let id=UUID(uuidString:receipt),id.uuidString.lowercased()==receipt else{throw Invalid.receipt}
+        var r=URLRequest(url:endpoint);r.httpMethod="POST";r.httpBody=body;r.httpShouldHandleCookies=false
+        r.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        r.setValue(receipt,forHTTPHeaderField:"X-Ride-Receipt")
+        return r
+    }
+}
+
+#if canImport(UIKit)
+import UIKit
+
+private final class NativeRideNoRedirect:NSObject,URLSessionTaskDelegate {
+    func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,
+                    newRequest request:URLRequest,completionHandler:@escaping(URLRequest?)->Void){completionHandler(nil)}
+}
+
+/// One owner per mode, no timer/background sender, persistence, pasteboard read or implicit retry.
+@MainActor final class NativeRideLogSend {
+    private struct Pending { let id:String, bytes:Data }
+    private var pending:Pending?, flight:Task<Void,Never>?, retired=false
+    func retire(){retired=true;flight?.cancel();flight=nil;pending=nil}
+    func present(from vc:UIViewController,make:@escaping()->Data?,status:@escaping(String)->Void){
+        guard !retired,flight==nil,vc.viewIfLoaded?.window != nil,vc.presentedViewController==nil else{return}
+        guard Bundle.main.object(forInfoDictionaryKey:"HighwayNativeLogReceiverEnabled") as? Bool == true else{
+            inform(vc,"Upload is not enabled for this build. Copy log still works.");return
+        }
+        let again=pending != nil
+        let box=UIAlertController(title:again ? "Retry previous log?" : "Send ride log?",
+            message:again ? "Retry the same snapshot with the same receipt, or discard it locally." :
+            "Send the current gameplay, performance and device-health report to the Highway developer inbox? This is not a chat message. Nothing is sent automatically.",
+            preferredStyle:.alert)
+        box.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        if again {box.addAction(UIAlertAction(title:"Discard previous",style:.destructive){[weak self] _ in
+            self?.pending=nil;status("Previous upload cleared locally")
+        })}
+        box.addAction(UIAlertAction(title:again ? "Retry" : "Send log",style:.default){[weak self,weak vc] _ in
+            guard let self,let vc,!self.retired,self.flight==nil else{return}
+            if self.pending==nil {
+                guard let b=make(),!b.isEmpty else{status("No current log available");return}
+                guard b.count<=NativeRideLogWire.maxBytes else{status("Log exceeds 64 KiB · use Copy log");return}
+                self.pending=Pending(id:UUID().uuidString.lowercased(),bytes:b)
+            }
+            guard let p=self.pending else{return}
+            status("Sending log…")
+            self.flight=Task { @MainActor [weak self,weak vc] in
+                let msg:String,accepted:Bool
+                do{let serial=try await Self.post(p);msg="Log stored · #\(serial)";accepted=true}
+                catch{accepted=false;msg=(error as? Failure)?.message ?? "No receipt · retry the previous log"}
+                guard let self,!self.retired,!Task.isCancelled else{return}
+                self.flight=nil;if accepted{self.pending=nil};status(msg)
+                if let vc,vc.viewIfLoaded?.window != nil,vc.presentedViewController==nil{self.inform(vc,msg)}
+            }
+        })
+        vc.present(box,animated:true)
+    }
+    private func inform(_ vc:UIViewController,_ text:String){
+        let a=UIAlertController(title:"Ride log",message:text,preferredStyle:.alert)
+        a.addAction(UIAlertAction(title:"OK",style:.default));vc.present(a,animated:true)
+    }
+    private enum Failure:Error{
+        case invalid,http(Int)
+        var message:String{switch self{
+        case .invalid:return "No valid receipt · retry the previous log"
+        case .http(429):return "Inbox busy · retry later"
+        case .http(404),.http(503):return "Inbox unavailable · Copy log still works"
+        case .http(let s):return "Log not acknowledged (HTTP \(s))"
+        }}
+    }
+    private static func post(_ p:Pending) async throws->Int{
+        let cfg=URLSessionConfiguration.ephemeral
+        cfg.httpShouldSetCookies=false;cfg.httpCookieStorage=nil;cfg.urlCredentialStorage=nil;cfg.urlCache=nil
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData;cfg.waitsForConnectivity=false
+        cfg.timeoutIntervalForRequest=12;cfg.timeoutIntervalForResource=18
+        let s=URLSession(configuration:cfg,delegate:NativeRideNoRedirect(),delegateQueue:nil);defer{s.invalidateAndCancel()}
+        let r=try NativeRideLogWire.request(p.bytes,receipt:p.id)
+        let (bytes,response)=try await s.bytes(for:r)
+        guard let h=response as? HTTPURLResponse,h.url==NativeRideLogWire.endpoint else{throw Failure.invalid}
+        guard h.statusCode==200 else{throw Failure.http(h.statusCode)}
+        guard h.mimeType=="application/json",h.expectedContentLength<=1024 else{throw Failure.invalid}
+        var body=Data()
+        for try await b in bytes {guard body.count<1024 else{throw Failure.invalid};body.append(b)}
+        return try NativeRideLogWire.serial(body,receipt:p.id)
+    }
+}
+#endif

@@ -1,0 +1,79 @@
+name: Ashley native ride log exact iOS ARM64 link (no live upload)
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/native-ride-log/**'
+      - '.github/workflows/highway-ashley-native-ride-log-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-ride-log-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-sdk:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Link selected City/Tidal UI and verify offline upload contract
+        run: |
+          set -euo pipefail
+          b=native/ios
+          d="$b/solo/city-copy-health-trail"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$d/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/city-copy-health-selected" | tee "$RUNNER_TEMP/city-copy-health-graph.json"
+          cmp "$RUNNER_TEMP/city-copy-health-graph.json" "$d/graph.json"
+          lane="$b/solo/native-ride-log"
+          node --test "$lane/tests/receiver.test.mjs"
+          python3 -B "$lane/tests/check-owners.py"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/city-copy-health-selected" "$RUNNER_TEMP/native-ride-log-selected" | tee "$RUNNER_TEMP/send-graph.json"
+          cp "$lane/tests/WireChecks.swift.txt" "$RUNNER_TEMP/WireChecks.swift"
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library "$RUNNER_TEMP/native-ride-log-selected/NativeRideLogSend.swift" "$RUNNER_TEMP/WireChecks.swift" -o "$RUNNER_TEMP/check-wire"
+          "$RUNNER_TEMP/check-wire" | tee "$RUNNER_TEMP/wire.log"
+          mkdir "$RUNNER_TEMP/linked59"
+          python3 -B "$lane/verify-health-log-link.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/native-ride-log-selected" "$RUNNER_TEMP/linked59/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/linked59/HighwayNative"
+          cmp "$RUNNER_TEMP/linked59/LOG-SOURCE-PROJECTION.json" "$lane/LOG-SOURCE-PROJECTION.json"
+          python3 -B - "$RUNNER_TEMP/linked59" "$RUNNER_TEMP/send-graph.json" <<'PYCODE'
+          import hashlib,json,pathlib,subprocess,sys
+          d,g=map(pathlib.Path,sys.argv[1:]); sha=lambda b:hashlib.sha256(b).hexdigest()
+          graph=json.loads(g.read_bytes())
+          assert graph=={'base':'7a4824b21c66fba0abe39f4fbdda6993a7a7ca5ecd4f96d25cdcafeae757ebd1','graph':'223a4d1c1421b2d2d364107b771a05109b218584e204c502b1a42e49881e7ce7','sources':345,'networkEnabledByDefault':False}
+          receipt={'source':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'graph':graph['graph'],'sources':345,'productScope':48,'sdk':'arm64-apple-ios16.0','executable_sha256':sha((d/'HighwayNative').read_bytes()),'sourceProjectionSHA256':sha((d/'LOG-SOURCE-PROJECTION.json').read_bytes()),'networkEnabledByDefault':False,'noIPA':True}
+          (d/'LINK-RECEIPT.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          PYCODE
+          echo 'NATIVE_RIDE_LOG_APPLE_LINK_PASS sources=345 target=arm64-apple-ios16.0 noIPA=true noServerTraffic=true'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: native-ride-log-apple-linked-executable-only
+          path: |
+            ${{ runner.temp }}/city-copy-health-graph.json
+            ${{ runner.temp }}/linked59
+            ${{ runner.temp }}/send-graph.json
+            ${{ runner.temp }}/wire.log
+          if-no-files-found: warn
