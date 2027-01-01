@@ -52,7 +52,8 @@ jobs:
           set -euo pipefail
           lane=native/ios/solo/city-special-floors
           mkdir "$RUNNER_TEMP/pinned-js"
-          git -C "$RUNNER_TEMP/owner" archive 9c9b6057e748332cb172de3b7a96a4158debb9c6 src | tar -xf - -C "$RUNNER_TEMP/pinned-js"
+          test "$(git -C "$RUNNER_TEMP/owner" rev-parse c2400efa5cdf94075fe21b2c36635b503bda8bf2:src)" = bdbde5d7dbbece7035d350a02891de8e59e17daf
+          git -C "$RUNNER_TEMP/owner" archive c2400efa5cdf94075fe21b2c36635b503bda8bf2 src | tar -xf - -C "$RUNNER_TEMP/pinned-js"
           printf '{"type":"module"}' > "$RUNNER_TEMP/pinned-js/package.json"
           node "$lane/tests/capture.mjs" "$RUNNER_TEMP/pinned-js" "$RUNNER_TEMP/special-floor-oracle.json"
           swiftc -O "$lane/CitySpecialFloor.swift" "$lane/tests/main.swift" -o "$RUNNER_TEMP/floor-check"
