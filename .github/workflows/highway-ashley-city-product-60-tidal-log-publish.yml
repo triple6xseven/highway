@@ -1,0 +1,80 @@
+name: Ashley Build60 authenticated delivered IPA artifact
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-60-tidal-health-log-publish/**'
+      - '.github/workflows/highway-ashley-city-product-60-tidal-log-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-60-tidal-log-publish-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.28-build59-health-log-unsigned
+          run-id: 53181847538
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor59
+      - name: Reproduce exact already delivered unsigned Build60 without accessing private server evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/send59"
+          python3 -B "$b/solo/tidal-health-log-graph/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
+          cmp "$RUNNER_TEMP/combined60.json" "$b/solo/tidal-health-log-graph/COMBINED-GRAPH.json"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18418469257/zip" -o "$RUNNER_TEMP/linked60.zip"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/164687721552/logs" -o "$RUNNER_TEMP/linked60-job.log"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18419015003/zip" -o "$RUNNER_TEMP/tidal-apple.zip"
+          donor="$(find "$RUNNER_TEMP/donor59" -name 'Highway-Native-Lab-0.1.28-build59-health-log-unsigned.ipa' -type f)"
+          test -f "$donor"
+          packaging="$b/solo/city-product-60-tidal-health-log-packaging"
+          publish="$b/solo/city-product-60-tidal-health-log-publish"
+          python3 -B "$packaging/package60.py" --verify-evidence "$RUNNER_TEMP/linked60.zip" "$RUNNER_TEMP/linked60-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/tidal-apple.zip" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          diff -u "$publish/LINK-EVIDENCE.json" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          python3 -B "$packaging/package60.py" --assemble-qualified "$RUNNER_TEMP/selected60" "$donor" "$RUNNER_TEMP/linked60.zip" "$RUNNER_TEMP/linked60-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/tidal-apple.zip" "$RUNNER_TEMP/LINK-EVIDENCE.json" "$RUNNER_TEMP/disabled60"
+          ipa="Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          python3 -B "$packaging/verify-ipa60.py" "$donor" "$RUNNER_TEMP/disabled60/$ipa" "$RUNNER_TEMP/linked60.zip" "$RUNNER_TEMP/linked60-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/tidal-apple.zip" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          mkdir "$RUNNER_TEMP/build60-delivered"
+          python3 -B "$publish/reproduce-delivered.py" "$RUNNER_TEMP/disabled60/$ipa" "$RUNNER_TEMP/build60-delivered/$ipa"
+          cp "$publish/BUILD-MANIFEST.json" "$publish/SHA256SUMS.txt" "$RUNNER_TEMP/LINK-EVIDENCE.json" "$RUNNER_TEMP/build60-delivered/"
+          (cd "$RUNNER_TEMP/build60-delivered" && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          path: ${{ runner.temp }}/build60-delivered
+          if-no-files-found: error

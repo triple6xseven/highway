@@ -1,0 +1,15 @@
+{
+  "artifactID": 18418469257,
+  "artifactName": "build60-tidal-health-log-linked-executable-only",
+  "combinedGraphSHA256": "4f5114c7a4be184ee34e1d5c8c451b337c5f74a50d9e255c699cf490cc3dcf07",
+  "executableSHA256": "ff9fc2a903cf36c8d11ff4e7b97ae19ce2bbc3fef710d2285233d7774c78a009",
+  "linkArtifactSHA256": "1223cf484eb28e708a3b0463c96f156bcac821ade61dd6acf85580602b62e33e",
+  "linkJobLogSHA256": "b98450484c8f2c4c0474c5fbe68f44d95a578856f003434f3b4ffdf1ff579138",
+  "linkPlanSHA256": "e67401bbcec4af0ccf50896f17b0e8aaaeb98cc112d31d40ec8cac32f6fcf95c",
+  "linkReceiptSHA256": "4c23ef789826730583ffca60d9d24b1f493820969e168d4121ab8aede19f3ca4",
+  "linkSourceRevision": "dc9a18871a5c1e309b51377f7bb41771dbfd0f8b",
+  "workflowJobConclusion": "success",
+  "workflowJobID": 164687721552,
+  "workflowRunConclusion": "success",
+  "workflowRunID": 53182030056
+}
