@@ -23,7 +23,7 @@ def run(cmd,log=None):
 # manifest. Unrelated new City/garage owner additions may coexist, but the
 # 67 relevant source leaves + exact NativeRenderer owner cannot change.
 manifest=json.loads((product/'GRAPH.json').read_text());roster={p.name:digest(p) for p in g.glob('*.swift')}
-assert len(roster)==manifest['sourceCount']==423 and manifest['productGraph']=='96333438f45aac0f4a45e166a83112d3462738c10b968aee0790295b72423ea9' and sha((json.dumps(roster,sort_keys=True,separators=(',',':'))+'\n').encode())==manifest['productGraph']
+assert len(roster)==manifest['sourceCount']==423 and manifest['productGraph']=='8a6f99f9ba4d5310efca568bd39e97b9de3363b612a6f18ffe0f48a05f0c8beb' and sha((json.dumps(roster,sort_keys=True,separators=(',',':'))+'\n').encode())==manifest['productGraph']
 expected=json.loads((here/'ROSTER-pins.json').read_text());leaves=[pin(g/n,h) for n,h in expected['mac'].items()]
 renderer=pin(g/'NativeRenderer.swift',expected['nativeRenderer'])
 # True prior old four scene owners, exact hashes from old graph. Baseline

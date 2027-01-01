@@ -61,7 +61,7 @@ def main():
  assert a.check_plan or platform.system()=='Darwin','actual Apple SDK/Metal host only';assert not out.exists() and all(q not in out.parents for q in (repo,owner,graph,resources,modules))
  assert git(owner,'rev-parse','HEAD')==OWNER and git(owner,'rev-parse',R+':src')==TREE and git(owner,'rev-parse',R+':package-lock.json')==LOCK
  full=tree(graph);assert all('/' not in n and n.endswith('.swift') for n in full);actualGraph=H(C(full));assert actualGraph==a.expected_graph,(actualGraph,a.expected_graph)
- selected=manifest('CitySwiftProjection.json');assert len(selected)==267 and H(C(selected))=='b0a202a48328121897921de3e09cc18d52900e2434c90c5f81137334e7376e75';assert all(full.get(n)==h for n,h in selected.items()),'stale actual product Swift projection: re-review and pin changed owners'
+ selected=manifest('CitySwiftProjection.json');assert len(selected)==267 and H(C(selected))=='f45a0c527776ac9150105715aca36240ac8a665b81ea330eae84bfd02a748633';assert all(full.get(n)==h for n,h in selected.items()),'stale actual product Swift projection: re-review and pin changed owners'
  res=manifest('CityResourceProjection.json');assert len(res)==106 and H(C(res))=='e61b52f59273d21414a137ed98bb2e84d7356a2b9e21ef198c467f8673788cfc';actual={n:digest(resources/n) for n in res};assert actual==res,'stale actual product resource projection'
  # Extra unrelated resource families are supplied by the same root capsule;
  # never retrieve old metallibs, app executable or music.
