@@ -1,0 +1,65 @@
+name: Ashley City owner115 actual SDK and Metal source routes
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-apple-owner-115/**'
+      - '.github/workflows/highway-ashley-city-apple-owner-115.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-apple-owner-115-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual iPhoneOS SDK and Metal ground/source owner39
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          test "$(git -C "$RUNNER_TEMP/owner" rev-parse "$pin:src")" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          mkdir "$RUNNER_TEMP/pinned-src"
+          git -C "$RUNNER_TEMP/owner" archive "$pin" src | tar -xf - -C "$RUNNER_TEMP/pinned-src"
+          printf '{"type":"module"}\n' > "$RUNNER_TEMP/pinned-src/package.json"
+          node "$b/solo/city-stage-owner-115/street-route.mjs" "$RUNNER_TEMP/pinned-src" "$RUNNER_TEMP/road.json"
+          EXTEND=1 TURN_X=-222 NORTH_X=-229 CRUISE=7 node "$b/solo/city-orbital-owner-115/orbital-route.mjs" "$RUNNER_TEMP/pinned-src" "$RUNNER_TEMP/orbital.json"
+          python3 -B "$b/solo/city-next-owner-115/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/north.json"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          lane="$b/solo/city-apple-owner-115"
+          python3 -B "$lane/run.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/road.json" "$RUNNER_TEMP/orbital.json" "$b/solo/city-next-owner-115/overlay.py" "$b/solo/city-stage-owner-115/stage-overlay.py" | tee "$RUNNER_TEMP/north115-metal.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-owner115-actual-metal
+          path: ${{ runner.temp }}/north115-metal.log
+          if-no-files-found: warn

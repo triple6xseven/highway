@@ -1,0 +1,131 @@
+        struct Witness:Decodable {
+            struct State:Decodable {
+                let x,z,y,a,mx,mz,yaw,s:Double,ground:String,hits:Int,reverse,airborne:Bool,owner,gear,streetTotal:Int,streetActive:[Int],trafficDestroyed,closePasses:Int,roadDistance:Double
+            }
+            struct Row:Decodable {let command:PassAssistCommand,state:State}
+            struct Recovery:Decodable {let x,z,azimuth:Double}
+            let owners:[Int],rows:[Row]
+            let recovery:Recovery?
+        }
+        let atlas=try NativeCityMapAtlas.load(),selector=try CityX44StreetSelector(pack:placements,mesh:resource.street)
+        let northIDs=Set([1905,1906,1907,1908,1909,1910,1911,1912,5838,5839,5840,5841,9292,9293,9294,9295,9296,9297,9298,9299,9300,9301,9302])
+        try need(archive.tileIDs==CityTileGrid.hostNorth115IDs && archive.tileIDs.count==39 && !archive.tileIDs.contains(114) && !archive.tileIDs.contains(116) && placements.districts.count==324 && placements.districts[115].count==23,"exact scope39 and full original visual catalogue")
+        func ground(_ h:CityFloorSupport)->String{
+            switch h.kind{case .terrain:return "terrain";case .pool(let n):return "pool:"+String(n);case .solid(let n):return "solid:"+String(n);case .mouthRail(let n):return "rail:"+String(n)}
+        }
+        func p95(_ v:[Double])->Double{guard !v.isEmpty else{return -1};let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*0.95))-1)]}
+        @MainActor func verify(_ path:String,orbital:Bool)throws {
+            let bytes=try Data(contentsOf:URL(fileURLWithPath:path))
+            let wanted=orbital ? "99a700d1d134503bc79a11b6d0ce64affddce667418eca03305583f680a1caaf" : "2befc73beb426e3f5aa38a8e3a174f0bb7217d2151e20a8bfd6a09a4cb41c06a"
+            try need(CityArchiveDigest.hex(bytes)==wanted,"pinned source trace")
+            let route=try JSONDecoder().decode(Witness.self,from:bytes)
+            let expected=orbital ? [189,188,170,169,151,133,115] : [133,115,133]
+            try need(route.owners==expected && route.rows.count==(orbital ? 10134:1695),"exact source route")
+            let session=try CityHeliosProductSession.qualificationForNorth115MetalTest(old.stageAssets,physical:physical,orbital:orbital)
+            let handlers=try nonnil(session.handlers(),"real Stage controls")
+            try need(session.confirmAttachment(true),"real Stage attachment")
+            session.setFocused(true);session.certifyLayout(true)
+            let ownerID=session.physicalOwnerForNorth115MetalTest
+            let run=try session.resume(),gpu=try makeGPU()
+            try need(!session.presentationAvailable && handlers.currentLease()==run,"test physical lease only")
+            try need(try session.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual authenticated visual owners")
+            var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:handlers),steer=0.0
+            let point=NativeInputPoint(x:100,y:100)
+            try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual route pedal pair")
+            touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+            let warp=session.readout.snapshot.recoveryWarp
+            var maxError=0.0,owners=[expected[0]],window=session.readout.physicsTileIDs
+            var peak=window.count,frames=0,skipped=0,readbacks=0,first115=0,returned=0,first133=0
+            var cpu=[Double](),gpuTime=[Double](),gpuOwners=Set<Int>(),northProps=Set<Int>()
+            var peakAllocated=device.currentAllocatedSize,advance=[Double]()
+            for t in 0...route.rows.count {
+                if t>0 {
+                    let r=route.rows[t-1].command
+                    try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"exact source touch input")
+                    touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+                    touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                    if steer != r.steer {
+                        if steer != 0{touches.end(902,terminal:.ended,point:point)}
+                        if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"real arrow")}
+                        steer=r.steer
+                    }
+                }
+                let begin=DispatchTime.now().uptimeNanoseconds
+                let step=try nonnil(session.advance(at:800+Double(t)*TickClock.stepSeconds,run:run),"actual Stage physics callback")
+                advance.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)
+                try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running,"actual committed source tick")
+                let s=step.readout.snapshot,p=s.pose.body,at=try CityTileGrid.owner(p.x,p.z),ids=step.readout.physicsTileIDs
+                try need(s.ticks==t && s.recoveryWarp==warp && ownerID==session.physicalOwnerForNorth115MetalTest && ids.count<=4 && ids.contains(at) && step.readout.physicsHeightBytes==ids.count*CityTileGrid.tileBytes && !session.presentationAvailable,"same single physical owner, no teleport/display")
+                if t>0 {
+                    let q=route.rows[t-1].state
+                    try need(at==q.owner && ground(s.ground)==q.ground && s.wallHistory.gameHits==q.hits && s.pose.reverse==q.reverse && p.airborne==q.airborne && s.pose.gear==q.gear && s.streetHistory.total==q.streetTotal && s.streetHistory.active.map(\.id)==q.streetActive && s.trafficHistory?.destroyed==q.trafficDestroyed && s.closePasses==q.closePasses,"exact source contact/traffic discrete identity")
+                    for (x,y) in zip([p.x,p.z,p.altitude,p.azimuth,p.mx,p.mz,s.pose.yawRate,s.pose.s],[q.x,q.z,q.y,q.a,q.mx,q.mz,q.yaw,q.s]) {
+                        let e=abs(x-y);try need(e.isFinite&&e<=1e-5,"actual Apple gameplay coordinate bound");maxError=max(maxError,e)
+                    }
+                } else {
+                    try need(p.x==(orbital ? 0:-199) && p.z==(orbital ? 127:-229) && p.v==0 && s.pose.s==0,"actual named source start")
+                }
+                let changed=owners.last != at,swapped=window != ids
+                if changed{owners.append(at)}
+                window=ids;peak=max(peak,ids.count)
+                if at==133 && first133==0{first133=t}
+                if at==115 && first115==0{first115=t}
+                if at==133 && first115>0 && returned==0{returned=t}
+                if t==0 || changed || swapped || t%120==0 || t==route.rows.count {
+                    // Same actual map projection used by the normal product
+                    // controller, with sealed/resident scope taken from the
+                    // authenticated candidate rather than widened visual IDs.
+                    let map=try NativeCityMapSnapshot(x:p.x,z:p.z,azimuth:p.azimuth,tick:t,sealed:archive.tileIDs,resident:ids,atlas:atlas)
+                    try need(map.tile==at && map.point==NativeCityMapAtlas.project(p.x,p.z) && map.sealed.count==39 && map.resident==ids && !map.scopeEdges.isEmpty,"exact map/physical owner")
+                    try autoreleasepool {
+                        let start=DispatchTime.now().uptimeNanoseconds
+                        let f=try nonnil(session.prepareAsterionSource(run:run,width:w,height:h),"actual current Asterion frame")
+                        let cmd=try nonnil(queue.makeCommandBuffer(),"actual Metal command")
+                        try need(try session.withAsterionScene(f){packet,authority,trafficRun,current in
+                            try need(current() && f.palette.owner==at && packet.source.sourceReadout.snapshot==s && packet.source.camera.pose.physicalOwner==ownerID && packet.source.population?.parked != nil && packet.source.population?.decoration != nil,"same source/traffic/physical frame")
+                            let selected=try selector.selectReduced(eye:packet.source.camera.view.eye,planes:packet.source.camera.terrainInput.planes,snapshot:s,reach:packet.source.camera.terrainInput.reach)
+                            if at==115 {northProps.formUnion(Set(selected.batches.flatMap(\.ids)).intersection(northIDs))}
+                            let n=try gpu.encode(packet,authority:authority,run:trafficRun,command:cmd,color:color,depth:depth,current:current)
+                            try need(current()&&n.terrain>0&&n.facade>0&&n.player>0&&n.sky==1&&n.optics==1,"actual original scene draws")
+                            return true
+                        }==true,"one real source packet")
+                        try need(try session.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source packet refused")
+                        cpu.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+                        cmd.commit();cmd.waitUntilCompleted()
+                        try need(cmd.status == .completed,"actual Metal terminal")
+                        let g=(cmd.gpuEndTime-cmd.gpuStartTime)*1000
+                        if g.isFinite&&g>0{gpuTime.append(g)}
+                        frames+=1;peakAllocated=max(peakAllocated,device.currentAllocatedSize)
+                        if gpuOwners.insert(at).inserted || t==route.rows.count || t==466 || t==1440 {
+                            let (rgba,z)=try copied(color,depth)
+                            try need(rgba.contains{($0&0x00ffffff) != 0}&&z.contains{Float(bitPattern:$0)<1},"actual nonblank color/depth readback")
+                            readbacks+=1
+                        }
+                    }
+                }else {
+                    try need(try session.observeNorth115MetalTest(run:run,width:w,height:h),"same actual no-draw interval")
+                    skipped+=1
+                }
+            }
+            try need(owners==expected && gpuOwners==Set(expected) && frames+skipped==route.rows.count+1 && peak<=4 && first115==(orbital ? 9707:466) && !northProps.isEmpty && (orbital ? first133==7722 : returned==1440),"actual route/seam/physical/visual coverage")
+            if let ref=route.recovery {
+                let before=session.readout.snapshot
+                let r=try session.recover(run:run),body=r.snapshot.pose.body
+                try need(r.phase == .paused(.recovered) && r.snapshot.ticks==before.ticks && r.snapshot.pose.time==before.pose.time && r.snapshot.pose.s==before.pose.s && body.v==0 && abs(body.x-ref.x)<1e-5 && abs(body.z-ref.z)<1e-5 && abs(body.azimuth-ref.azimuth)<1e-5 && r.snapshot.recoveryWarp==warp.map{$0+1} && ownerID==session.physicalOwnerForNorth115MetalTest,"actual stock recovery keeps owner/time/mileage")
+                try need(session.advance(at:2000,run:run)==nil && session.readout.snapshot==r.snapshot,"stale run cannot advance after Recover")
+            } else {try need(session.pause(run:run),"explicit actual Stage pause")}
+            // The product's normal display-only map admission may not
+            // resume the real owner; compare frozen map against actual pose.
+            let body=session.readout.snapshot.pose.body
+            let map=try NativeCityMapSnapshot(x:body.x,z:body.z,azimuth:body.azimuth,tick:session.readout.snapshot.ticks,sealed:archive.tileIDs,resident:session.readout.physicsTileIDs,atlas:atlas)
+            var access=NativeCityMapAdmission()
+            let ticket=try nonnil(access.begin(focused:true,paused:session.activeRun==nil),"actual map lease")
+            try need(map.tile==115 && access.begin(focused:true,paused:true)==nil && access.close(ticket) && access.ticket==nil && session.activeRun==nil && handlers.currentLease()==nil && !session.presentationAvailable,"map same recovered/terminal owner and no display/drive authority")
+            try session.retire()
+            try need(session.readout.physicsHeightBytes==0 && !session.presentationAvailable,"actual owner retired")
+            print("NORTH115_APPLE_OFFSCREEN_PASS orbital=\(orbital) device=\(device.name) ticks=\(route.rows.count) owners=\(owners) first115=\(first115) readbacks=\(readbacks) frames=\(frames) skipped=\(skipped) peak=\(peak) newProps=\(northProps.sorted()) maxPose=\(maxError) advanceP95Ms=\(p95(advance)) cpuP95Ms=\(p95(cpu)) gpuP95Ms=\(p95(gpuTime)) gpuSamples=\(gpuTime.count) peakMetalBytes=\(peakAllocated) sourceMap=true recovery=\(route.recovery != nil) actualDrawable=false physicalDevice=false")
+        }
+        try verify(a[9],orbital:false)
+        try verify(a[10],orbital:true)
+    }
+}
