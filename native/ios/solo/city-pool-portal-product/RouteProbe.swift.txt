@@ -1,0 +1,70 @@
+import Foundation
+@main struct Probe {
+    static func fmt(_ v:Double)->String{String(format:"%.3f",v)}
+    static func main() async throws{
+        try await MainActor.run {
+            let root=URL(fileURLWithPath:CommandLine.arguments[1]),r=root.appendingPathComponent("CityHeliosPhysicalAssetsX44")
+            let archive=try CityTileArchive(data:Data(contentsOf:r.appendingPathComponent("terrain-asterion-38.json")),scope:.qualifiedAsterionDamageX45,heightRoot:root.appendingPathComponent("CityFullHeightStoreV1"))
+            let registry=try CityTrafficRegistry(data:Data(contentsOf:r.appendingPathComponent("traffic-registry.json")))
+            let terrain=try CityTrafficOnlyTerrain(data:Data(contentsOf:r.appendingPathComponent("traffic-only-elevation.bin")))
+            let allDirs:[(label:String,heading:Double,gas:Double)]=[("N",0,1),("W", -Double.pi/2,1),("E",Double.pi/2,1),("S",Double.pi,1),("NE",Double.pi/4,1),("NW",-Double.pi/4,1),("SE",3*Double.pi/4,1),("SW",-3*Double.pi/4,1),("SE-reverse",3*Double.pi/4,1),("NE-slow",Double.pi/4,0.65)]
+            let filter=Array(CommandLine.arguments.dropFirst(3))
+            let dirs=allDirs.filter{filter.isEmpty || filter.contains($0.label)}
+            for dir in dirs{
+                let s=try CityVehicleSession(archive:archive,start:.orbital,tiles:CityTileGrid.scopeIDs,capacity:4,referenceTrig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(registry),greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:terrain,damageOrbitalWitness:true)
+                try s.resume(lease:s.lease)
+                let a=try CityHeliosSessionAdmission(session:s,archive:archive,run:1)
+                let begin=s.snapshot.pose.body
+                var tape=[[String:Any]](), poolTicks=0, wallHits=[Int:Int](), portalPoint:CitySupportVehicleBody?=nil, portalTick=0, reversed=0, reverseDone=false
+                var distance=0.0,steerTicks=0,brakeTicks=0,maxSpeed=0.0,owners=[try CityTileGrid.owner(begin.x,begin.z)],failure="none",lane="unknown"
+                for i in 0..<12000 {
+                    let before=s.snapshot,p=before.pose.body
+                    let angle=atan2(sin(dir.heading-p.azimuth),cos(dir.heading-p.azimuth))
+                    var steer=max(-0.9,min(0.9,angle*1.35-before.pose.yawRate*0.1))
+                    let speed=hypot(p.mx,p.mz)
+                    let target=dir.label=="NE-slow" ? 9.0 : abs(angle)>0.25 ? 8.0 : 35.0
+                    var g=dir.label=="N" ? dir.gas : max(0,min(dir.gas,(target-speed)*0.27))
+                    var b=dir.label=="N" ? 0:max(0,min(0.85,(speed-target)*0.35))
+                    if dir.label=="SE-reverse",let hit=portalPoint {
+                        if before.pose.reverse {reversed+=1}
+                        steer=Double(ProcessInfo.processInfo.environment["REVERSE_STEER"] ?? "-1") ?? -1;g=0;b=0.85
+                        if hypot(p.x-hit.x,p.z-hit.z)>9 && reversed>30 {reverseDone=true;break}
+                    }
+                    if abs(steer)>0.02{steerTicks+=1}
+                    if b>0.02{brakeTicks+=1}
+                    // Preserve exact same tick ordering as Stage: admit then step.
+                    do{
+                        lane="admission";_=try a.admit(request:1,liveRun:1,lease:s.lease)
+                        lane="step";let next=try s.step(.init(steer:steer,throttle:g,brake:b,handbrake:0,nitro:false),lease:s.lease)
+                        let q=next.pose.body,owner=try CityTileGrid.owner(q.x,q.z)
+                        if owners.last != owner{owners.append(owner)}
+                        distance+=hypot(q.x-p.x,q.z-p.z);maxSpeed=max(maxSpeed,hypot(q.mx,q.mz))
+                        let kind:String
+                        switch next.ground.kind {case .terrain:kind="terrain";case .pool(let n):kind="pool:"+String(n);poolTicks+=1;case .solid(let n):kind="solid:"+String(n);case .mouthRail(let n):kind="rail:"+String(n)}
+                        if let strike=next.wallStrike{
+                            wallHits[strike.serial,default:0]+=1
+                            if strike.serial==1335 && strike.countedHit && portalPoint==nil {portalPoint=q;portalTick=next.ticks}
+                        }
+                        tape.append(["command":["steer":steer,"throttle":g,"brake":b,"handbrake":0.0,"nitro":false],"state":["x":q.x,"z":q.z,"y":q.altitude,"a":q.azimuth,"mx":q.mx,"mz":q.mz,"yaw":next.pose.yawRate,"s":next.pose.s,"ground":kind,"hits":next.wallHistory.gameHits,"reverse":next.pose.reverse]])
+                    }catch{
+                        guard s.snapshot==before else{fatalError("refused tick changed committed physical state")}
+                        failure=String(describing:error)
+                        print("typed=\(type(of:error)) priorFloor=\(before.ground.kind) y=\(before.ground.y) altitude=\(p.altitude)")
+                        print("route=\(dir.label) failure=\(failure) lane=\(lane) tick=\(i) pose=\(fmt(p.x)),\(fmt(p.z)) heading=\(fmt(p.azimuth)) speed=\(fmt(speed)) distance=\(fmt(distance)) residents=\(s.tileIDs) control=\(fmt(steer)),\(fmt(g)),\(fmt(b)) owners=\(owners)")
+                        break
+                    }
+                }
+                let p=s.snapshot.pose.body
+                let h=try CityTileGrid.owner(p.x,p.z)
+                var halo:Set<Int>=[]
+                for dx in [-9.0,9.0]{for dz in [-9.0,9.0]{halo.insert(try CityTileGrid.owner(p.x+dx,p.z+dz))}}
+                print("route=\(dir.label) terminal=\(failure) ticks=\(s.snapshot.ticks) streetOwner=\(h) dist=\(fmt(distance)) footprint=\(halo.sorted()) missing=\(halo.sorted().filter{!archive.tileIDs.contains($0)}) steering=\(steerTicks) braking=\(brakeTicks) peak=\(fmt(maxSpeed))")
+                print("route=\(dir.label) poolTicks=\(poolTicks) wallStrikeCounts=\(wallHits.sorted{$0.key<$1.key}) portalTick=\(portalTick) reverseTicks=\(reversed) reverseDone=\(reverseDone)")
+
+                let out=URL(fileURLWithPath:CommandLine.arguments[2]).appendingPathComponent(dir.label+".json")
+                try JSONSerialization.data(withJSONObject:tape,options:[.sortedKeys]).write(to:out)
+                try s.retire(lease:s.lease)
+            }
+        }
+    }
+}
