@@ -19,6 +19,17 @@ def canonical(x):return (json.dumps(x,sort_keys=True,separators=(',',':'))+'\n')
 def pinned(p,h):
  assert p.is_file() and not p.is_symlink(),p
  b=p.read_bytes();assert sha(b)==h,p;return b
+X41_REL=Path('native/ios/city-lab/frame/helios-product-visual-admission-x41/CityHeliosProductVisualAdmission.swift')
+X41_SHA='335c87b6cca9da8fbf7683bfcf85bb9f86666d855e79d284261635144efeff51'
+
+def x41_owner_path(owner,selected):
+ # Same frozen, authentic type owner as check-adapter-host.py. Do not stub
+ # stale/error or remove the original Stage host/stale-session guard.
+ q=owner/X41_REL
+ if any(p.name==q.name for p in selected): raise ValueError('duplicate X41 owner')
+ pinned(q,X41_SHA)
+ return q
+
 def run(*a,**kw):return subprocess.run(list(map(str,a)),check=True,**kw)
 def shader_sources(repo,owner,d):
  lab=owner/'native/ios/city-lab';frame=lab/'frame';ios=lab.parent
@@ -76,11 +87,13 @@ def main():
   q=overlay/n if (overlay/n).is_file() else dynamic/n if (dynamic/n).is_file() else graph/n
   assert q.is_file() and not q.is_symlink(),n;selected.append(q)
  assert len(selected)==len(include) and len({q.name for q in selected})==len(include)
+ selected.append(x41_owner_path(owner,selected))
  flags=[f for f in prior['default_flags'] if f not in ('HIGHWAY_NATIVE_UNIFIED_X34','HIGHWAY_RESTRICTED_PRACTICE')]+['HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW','HIGHWAY_CITY_EXPANDED_RELICS','HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_91_SCOPE_QUALIFICATION','HIGHWAY_CITY_EXPANDED_134_SCOPE_QUALIFICATION','HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE','HIGHWAY_CITY_LIGHT_PROP_SOURCE_QUALIFICATION','HIGHWAY_CITY_STAGE_METAL_TEST','HIGHWAY_ASSET_CONTRACT_HOST_ONLY','HIGHWAY_PALM_PACK_HOST_ONLY','HIGHWAY_CITY_TERRAIN_HOST_ONLY','HIGHWAY_CITY_VISUAL_REPLAY_HOST_ONLY','HIGHWAY_STOCK_TERRAIN_HOST_ONLY','HIGHWAY_CITY_STAGE_HOST_ONLY','HIGHWAY_CITY_CHASE_HOST_ONLY','HIGHWAY_CITY_DRY134_CAMERA_SOURCE_QUALIFICATION','HIGHWAY_CITY_DRY134_SCENE_SOURCE_QUALIFICATION','HIGHWAY_CITY_DRY134_DYNAMIC_SCENE_QUALIFICATION','HIGHWAY_CITY_DRY134_APPLE_OFFSCREEN_QUALIFICATION']
  assert len(flags)==len(set(flags));defines=[x for f in flags for x in ('-D',f)]
  paths,shader_rows=shader_sources(repo,owner,out)
  source_rows={q.name:sha(q.read_bytes()) for q in selected};source_rows['AppleDry134Offscreen.swift']=sha((D/'AppleDry134Offscreen.swift').read_bytes())
  report={'schema':1,'originalGraph':GSH,'resourceSHA':RESOURCE,'shaderSHA':SHADER,'sourceSHA':sha(canonical(source_rows)),'selectedSwift':source_rows,'flags':flags,'shaderRows':shader_rows,'tapeSHA':TAPE,'physicalLedgerSHA':PHYSICAL,'forestOrder':{'sourceNightlifeSHA':'6d0164fcf0ecede5e6e75b2e427456ebc1049dd3035aec69801c1cdf0763625e','sourceViewSHA':'f87b183e9da0231bc4ea34cda854399ab36fd0e8905f6fd4c75c397691c80620','sameMaterial':True,'additionalDryRequiresZeroPalms':True},'oracleSHA':ORACLE,'appleMetal':False,'actualDrawable':False,'productActivation':False}
+ assert canonical(report)==(D/'ApplePlan.json').read_bytes(),'dry134 Apple source plan drift'
  (out/'ApplePlan.json').write_bytes(canonical(report));print('DRY134_APPLE_PLAN_PASS swift='+str(len(source_rows))+' sourceSHA='+report['sourceSHA']+' resources='+str(len(resources_files))+' shaders='+str(len(paths))+' noProduct=true',flush=True)
  if a.check_plan:
   frontend=os.environ.get('SWIFT_FRONTEND');tool=[frontend] if frontend else [os.environ.get('SWIFTC','swiftc'),'-frontend'];run(*tool,'-parse','-swift-version','5',*defines,*selected,D/'AppleDry134Offscreen.swift');print('DRY134_APPLE_SOURCE_LEXICAL_PASS actualAppleSDK=false actualGPU=false noProduct=true',flush=True);return
