@@ -1,0 +1,257 @@
+import Foundation
+
+@main struct TwoFlightChecks {
+    typealias Proof=CityAsterionPresentationProof
+    typealias Diagnostics=CityAsterionFlightDiagnostics
+    static var serial:UInt64=0,assertions=0
+    static func uuid()->UUID{
+        serial+=1
+        let n=serial
+        return UUID(uuid:(0,0,0,0,0,0,0,0,UInt8(truncatingIfNeeded:n>>56),UInt8(truncatingIfNeeded:n>>48),
+                          UInt8(truncatingIfNeeded:n>>40),UInt8(truncatingIfNeeded:n>>32),UInt8(truncatingIfNeeded:n>>24),
+                          UInt8(truncatingIfNeeded:n>>16),UInt8(truncatingIfNeeded:n>>8),UInt8(truncatingIfNeeded:n)))
+    }
+    static func check(_ ok:@autoclosure ()->Bool,_ message:String){
+        assertions+=1;guard ok()else{fatalError(message)}
+    }
+    struct Fixture {
+        var proof=Proof(),diag=Diagnostics()
+        let stage:UUID
+        var owner:UUID,run:CityStageRun
+        init(tick:Int=0){
+            stage=uuid();owner=uuid();run = .hostFixture(uuid())
+            check(proof.begin(run,tick:tick,owner:owner,stage:stage),"begin actual sealed receipt type")
+        }
+        func identity(_ tick:Int,owner alternateOwner:UUID?=nil,stage alternateStage:UUID?=nil,
+                      epoch alternateEpoch:UUID?=nil,view alternateView:UUID?=nil,
+                      material alternateMaterial:UUID?=nil,presentation:Bool=true)->CityStageCommandIdentity {
+            .init(id:uuid(),stageID:alternateStage ?? stage,ownerID:alternateOwner ?? owner,frameEpoch:alternateEpoch ?? uuid(),
+                  tick:tick,viewID:alternateView ?? uuid(),presentationRequested:presentation,materialID:alternateMaterial ?? uuid())
+        }
+        @discardableResult mutating func submit(_ i:CityStageCommandIdentity)->Proof.Admission{
+            let ticket=proof.reserveDepth(run:run,tick:i.tick)!
+            return submit(i,ticket:ticket)
+        }
+        @discardableResult mutating func submit(_ i:CityStageCommandIdentity,ticket:Proof.DepthTicket)->Proof.Admission{
+            let result=proof.submit(i,ticket:ticket,run:run,view:i.viewID!,material:i.materialID!,epoch:i.frameEpoch)!
+            check(diag.admitted(result),"exact diagnostics admission")
+            check(!diag.admitted(result),"duplicate diagnostic submit")
+            check(diag.cpu(identity:i,milliseconds:8.3),"accepted real identity CPU argument")
+            check(!diag.cpu(identity:i,milliseconds:8.3),"duplicate CPU receipt")
+            check(diag.valid && diag.pendingCount==proof.pending.commandCount,"pending counters consistent")
+            return result
+        }
+        @discardableResult mutating func complete(_ i:CityStageCommandIdentity,success:Bool=true)->Proof.Completion{
+            let e=CityStageCommandCompletion(identity:i,status:success ? .completed:.failed,gpuStartTime:100,gpuEndTime:100.0156)
+            let r=proof.complete(e)
+            if r.matched {
+                check(diag.consume(r),"terminal reconciliation exact")
+                check(!diag.consume(r),"duplicate terminal receipt accounting")
+            }
+            check(diag.valid && diag.pendingCount==proof.pending.commandCount && diag.awaitingCount==proof.pending.awaitingPresentationCount,"terminal counters consistent")
+            return r
+        }
+        @discardableResult mutating func show(_ i:CityStageCommandIdentity,_ t:Double)->Proof.Completion{
+            let r=proof.presented(.init(identity:i,presentedTime:t))
+            if r.matched{
+                check(diag.consume(r),"presentation reconciliation exact")
+                check(!diag.consume(r),"duplicate raw presentation accounting")
+            }
+            check(diag.valid && diag.pendingCount==proof.pending.commandCount && diag.awaitingCount==proof.pending.awaitingPresentationCount,"display counters consistent")
+            return r
+        }
+        @discardableResult mutating func stop()->Proof.Cut{
+            let r=proof.stop();check(diag.cut(r),"phase cut reconciliation")
+            return r
+        }
+        mutating func start(tick:Int=0,early:Bool=false)->CityStageCommandIdentity{
+            check(proof.poll(run,time:100,uploadReady:true) == .draw,"first draw offered")
+            let i=identity(tick)
+            let a=submit(i)
+            check(a.depthSlot==0&&proof.pending.commandCount==1&&proof.depthCapacity==1,"one first flight")
+            if early{
+                let s=show(i,101);check(s.matched&&s.permit==nil&&s.releasedSlot==nil && !proof.canDrive,"early show alone is not launch")
+                let c=complete(i);check(c.permit?.shown.identity==i&&c.releasedSlot==0&&c.shown?.identity==i,"terminal reconciles early display")
+            }else{
+                let c=complete(i);check(c.matched&&c.permit==nil&&c.releasedSlot==0 && !proof.canDrive,"terminal alone is not launch")
+                check(proof.reserveDepth(run:run,tick:tick+1)==nil,"no second before first display")
+                let s=show(i,101);check(s.permit?.shown.identity==i&&s.permit?.run==run&&s.releasedSlot==nil,"actual paired receipt")
+            }
+            check(proof.canDrive&&proof.depthCapacity==2&&proof.pending.empty,"steady two flights after first proof")
+            check(show(i,101).permit==nil && !complete(i).matched,"duplicate first events")
+            check(proof.reserveDepth(run:run,tick:tick)==nil,"zero-tick duplicate not admitted")
+            return i
+        }
+        func forged(_ i:CityStageCommandIdentity)->CityStageCommandIdentity{
+            .init(id:i.id,stageID:i.stageID,ownerID:i.ownerID,frameEpoch:uuid(),tick:i.tick,viewID:i.viewID,presentationRequested:true,materialID:i.materialID)
+        }
+    }
+    static func permutations(_ a:[Int])->[[Int]]{
+        if a.isEmpty{return [[]]}
+        return a.enumerated().flatMap{index,x in
+            var tail=a;tail.remove(at:index)
+            return permutations(tail).map{[x]+$0}
+        }
+    }
+
+    static func main(){
+        // Startup: invalid/foreign data, exact ticket ownership and no
+        // physical claim. Receipts below are constructed test values only.
+        do{
+            var f=Fixture(tick:12)
+            check(f.proof.reserveDepth(run:f.run,tick:12)==nil,"no draw before upload")
+            check(f.proof.poll(f.run,time:1,uploadReady:false) == .wait,"wait upload")
+            check(f.proof.poll(.hostFixture(uuid()),time:2,uploadReady:true) == .wait,"wrong run")
+            check(f.proof.poll(f.run,time:2,uploadReady:true) == .draw,"actual first gate")
+            check(f.proof.reserveDepth(run:f.run,tick:11)==nil&&f.proof.reserveDepth(run:f.run,tick:13)==nil,"wrong first tick")
+            let temporary=f.proof.reserveDepth(run:f.run,tick:12)!
+            check(f.proof.pending.reservedCount==1&&f.proof.reserveDepth(run:f.run,tick:12)==nil,"one reserved ticket")
+            check(f.proof.cancel(temporary) && !f.proof.cancel(temporary),"cancel only exact uncommitted reservation")
+            let t=f.proof.reserveDepth(run:f.run,tick:12)!
+            let i=f.identity(12)
+            func rejected(_ other:CityStageCommandIdentity,_ view:UUID,_ material:UUID,_ epoch:UUID)->Bool{
+                f.proof.submit(other,ticket:t,run:f.run,view:view,material:material,epoch:epoch)==nil
+            }
+            check(rejected(f.identity(12,owner:uuid(),epoch:i.frameEpoch,view:i.viewID!,material:i.materialID!),i.viewID!,i.materialID!,i.frameEpoch),"foreign owner")
+            check(rejected(f.identity(12,stage:uuid(),epoch:i.frameEpoch,view:i.viewID!,material:i.materialID!),i.viewID!,i.materialID!,i.frameEpoch),"foreign first stage")
+            check(rejected(i,uuid(),i.materialID!,i.frameEpoch),"wrong source view")
+            check(rejected(i,i.viewID!,uuid(),i.frameEpoch),"wrong source material")
+            check(rejected(i,i.viewID!,i.materialID!,uuid()),"wrong source epoch")
+            check(rejected(f.identity(12,epoch:i.frameEpoch,view:i.viewID!,material:i.materialID!,presentation:false),i.viewID!,i.materialID!,i.frameEpoch),"initialization not a drive flight")
+            check(f.proof.submit(i,ticket:temporary,run:f.run,view:i.viewID!,material:i.materialID!,epoch:i.frameEpoch)==nil,"stale reservation token")
+            f.submit(i,ticket:t)
+            check(!f.proof.cancel(t),"cannot cancel submitted depth")
+            for time in [-1,0,Double.nan,Double.infinity] {check(!f.show(i,time).matched,"invalid presented time")}
+            check(!f.complete(f.forged(i)).matched&&f.proof.pending.commandCount==1,"foreign epoch terminal does not release")
+            check(f.show(i,3).permit==nil && !f.show(i,3.2).matched,"one early drawable receipt")
+            let c=f.complete(i);check(c.permit?.shown.identity==i&&f.proof.canDrive,"first displayed only after completion")
+        }
+        // Every total order of two terminals and two displays, exercising
+        // both possible asynchronous delivery orders of both commands.
+        for order in permutations([0,1,2,3]) {
+            var f=Fixture();_=f.start(early:order[0]%2==0)
+            let a=f.identity(1),b=f.identity(2)
+            let sa=f.submit(a),sb=f.submit(b)
+            check(sa.depthSlot==0&&sb.depthSlot==1&&f.proof.pending.commandCount==2,"two distinct depth slots")
+            check(f.proof.reserveDepth(run:f.run,tick:3)==nil,"third command refused")
+            var ta=false,tb=false,lastTick=0
+            for event in order{
+                let r:Proof.Completion
+                switch event{
+                case 0:r=f.complete(a);ta=true;check(r.releasedSlot==0,"A terminal releases only A")
+                case 1:r=f.show(a,102);check(r.releasedSlot==nil,"A presentation doesn't release depth")
+                case 2:r=f.complete(b);tb=true;check(r.releasedSlot==1,"B terminal releases only B")
+                default:r=f.show(b,103);check(r.releasedSlot==nil,"B presentation doesn't release depth")
+                }
+                check(r.matched&&r.permit==nil,"steady receipts never mint another launch")
+                check(f.proof.pending.first==(ta ? nil:a)&&f.proof.pending.second==(tb ? nil:b),"specific slots held until own terminal")
+                if let p=r.shown{check(p.identity.tick>=lastTick,"monotonic displayed tick");lastTick=p.identity.tick}
+            }
+            check(f.proof.pending.empty&&f.proof.pending.awaitingPresentationCount==0&&f.diag.counts.submitted==3&&f.diag.counts.terminalSuccess==3,"all permutations reconciled")
+            check(f.diag.counts.shown+f.diag.counts.unshown==3,"complete known disposition")
+        }
+        // Partial completion allows exactly the freed depth, never an old
+        // presentation while the other command remains in flight.
+        do{
+            var f=Fixture();_=f.start()
+            let a=f.identity(1),b=f.identity(2)
+            let t=f.proof.reserveDepth(run:f.run,tick:1)!;f.submit(a,ticket:t)
+            f.submit(b);check(f.complete(a).releasedSlot==0,"A released while B pending")
+            let c=f.identity(3),cp=f.submit(c)
+            check(cp.depthSlot==0&&f.proof.pending.first==c&&f.proof.pending.second==b,"exact same slot reused only after terminal")
+            check(!f.proof.cancel(t) && !f.complete(a).matched&&f.proof.pending.first==c,"old ticket/terminal can't free reused slot")
+            check(f.show(a,102).shown?.identity==a&&f.proof.pending.commandCount==2,"late present for older completed command does not touch new slot")
+            _=f.complete(c);_=f.complete(b);_=f.show(b,103);_=f.show(c,104)
+            check(f.proof.pending.empty&&f.diag.counts.shown==4,"out of order terminal release complete")
+        }
+        // Bounded completed-awaiting list; neither active depth flight can
+        // ever be evicted to make room for a third unresolved presentation.
+        do{
+            var f=Fixture();_=f.start();var ids=[CityStageCommandIdentity]()
+            for n in 1...8{
+                let i=f.identity(n);ids.append(i);f.submit(i)
+                let r=f.complete(i)
+                check(f.proof.pending.awaitingPresentationCount==min(n,3),"finite waiting retention")
+                check(r.abandoned.count==(n>3 ? 1:0),"completed eviction accounted")
+            }
+            let a=f.identity(9),b=f.identity(10);f.submit(a);f.submit(b)
+            check(f.proof.pending.commandCount==2&&f.proof.pending.awaitingPresentationCount==3,"both depth slots protected from observation eviction")
+            check(!f.show(ids[0],110).matched&&f.proof.pending.commandCount==2,"evicted display cannot grant")
+            let r=f.complete(b);check(r.releasedSlot==1&&r.abandoned.count==1&&f.proof.pending.first==a,"terminal eviction never removes another flight")
+            let cut=f.stop();check(cut.abandoned.count==3&&f.proof.pending.first==a && !f.proof.canDrive,"only completed observations revoked")
+            _=f.complete(a);check(f.proof.pending.empty&&f.diag.counts.shown+f.diag.counts.unshown==f.diag.counts.terminalSuccess,"retired display accounting")
+        }
+        // Every product cut uses same exact state operation, but future
+        // controller still must revoke actual Stage/input and reset layout.
+        for reason in ["focus","resize","recover","menu"]{
+            var f=Fixture();_=f.start()
+            let a=f.identity(1),b=f.identity(2);f.submit(a);f.submit(b)
+            _=f.show(a,102)
+            let oldRun=f.run,oldOwner=f.owner
+            _=f.stop()
+            check(f.proof.pending.commandCount==2 && !f.proof.canDrive,"\(reason) retains both submitted depths")
+            check(!f.proof.begin(.hostFixture(uuid()),tick:2,owner:oldOwner,stage:f.stage),"\(reason) restart before both terminal refused")
+            check(!f.show(a,102).matched && !f.show(b,103).matched,"\(reason) stale visible callbacks ignored")
+            check(f.complete(a).releasedSlot==0&&f.proof.pending.second==b,"\(reason) partial terminal")
+            let stoppedFailure=f.complete(b,success:false)
+            check(stoppedFailure.matched && !stoppedFailure.failed&&f.proof.pending.empty,"\(reason) failed old command still releases own depth")
+            check(!f.proof.begin(oldRun,tick:2,owner:oldOwner,stage:f.stage),"stale previous run refused")
+            f.run = .hostFixture(uuid())
+            check(!f.proof.begin(f.run,tick:2,owner:oldOwner,stage:uuid()),"foreign stage refused on resume")
+            check(f.proof.begin(f.run,tick:2,owner:oldOwner,stage:f.stage),"\(reason) exact resume after drain")
+            let resumed=f.start(tick:2)
+            check(!f.complete(b).matched&&f.show(a,105).permit==nil&&f.proof.canDrive&&resumed.frameEpoch != b.frameEpoch,"stale cut events can't affect new run")
+        }
+        // Fault in current run cuts immediately, before controller pause;
+        // other pending commands and all resources must remain retained.
+        do{
+            var f=Fixture();_=f.start()
+            let lingering=f.identity(1);f.submit(lingering);_=f.complete(lingering)
+            let a=f.identity(2),b=f.identity(3);f.submit(a);f.submit(b)
+            _=f.show(a,103)
+            let fault=f.complete(a,success:false)
+            check(fault.failed&&fault.releasedSlot==0&&fault.shown==nil&&fault.permit==nil&&fault.abandoned==[lingering],"failure revokes launch and completed-observation eligibility")
+            check(!f.proof.canDrive&&f.proof.run==nil&&f.proof.pending.second==b,"failure doesn't release other depth")
+            check(!f.show(a,103.1).matched && !f.show(b,104).matched,"failure ignores old display")
+            _=f.complete(b)
+            check(f.proof.pending.empty&&f.diag.counts.terminalFailure==1,"failure drain consistent")
+        }
+        // Failed first command after a real-shaped early callback never
+        // issues a permit. First timeout likewise cannot invent start.
+        do{
+            var f=Fixture();check(f.proof.poll(f.run,time:1,uploadReady:true) == .draw,"first draw")
+            let a=f.identity(0);f.submit(a);_=f.show(a,2)
+            let r=f.complete(a,success:false)
+            check(r.failed&&r.permit==nil&&r.shown==nil && !f.proof.canDrive&&f.proof.pending.empty,"first failure closed")
+        }
+        do{
+            var f=Fixture();check(f.proof.poll(f.run,time:1,uploadReady:false) == .wait,"upload pending")
+            check(f.proof.poll(f.run,time:10,uploadReady:false) == .uploadTimeout,"upload timeout")
+            check(f.proof.reserveDepth(run:f.run,tick:0)==nil,"no slot after timeout")
+        }
+        // Focus cut during reservation, then stale token cannot commit.
+        do{
+            var f=Fixture();_=f.start()
+            let a=f.identity(1);f.submit(a)
+            let old=f.proof.reserveDepth(run:f.run,tick:2)!
+            let cut=f.stop()
+            check(cut.pending.commandCount==1&&cut.pending.reservedCount==0 && !f.proof.cancel(old),"uncommitted reservation canceled, flight retained")
+            _=f.complete(a)
+        }
+        // Retirement barrier remains closed to any new run regardless of
+        // whether terminal events succeed or fail, and requires exact token.
+        do{
+            var f=Fixture();_=f.start()
+            let a=f.identity(1),b=f.identity(2);f.submit(a);f.submit(b)
+            let closing=f.proof.beginRetire()!
+            check(f.diag.cut(closing.cut)&&closing.cut.pending.commandCount==2,"retirement cuts presentation, retains both")
+            check(!f.proof.finishRetire(closing.id)&&f.proof.beginRetire()==nil,"one retirement attempt")
+            _=f.complete(b,success:false)
+            check(!f.proof.finishRetire(closing.id)&&f.proof.pending.first==a,"no retirement until both terminal")
+            _=f.complete(a)
+            check(!f.proof.finishRetire(uuid())&&f.proof.finishRetire(closing.id)&&f.proof.closed,"same exact barrier releases")
+            check(!f.proof.finishRetire(closing.id) && !f.proof.begin(.hostFixture(uuid()),tick:2,owner:f.owner,stage:f.stage) && !f.show(a,104).matched,"closed proof refuses reuse and late callbacks")
+        }
+        print("ASHLEY_CITY_TWO_FLIGHT_HOST_PASS assertions=\(assertions) permutations=24 maxDepthSlots=2 awaitingCap=3 actualGPU=false actualPresented=false productActivation=false")
+    }
+}

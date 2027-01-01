@@ -27,6 +27,8 @@ def main():
  edit('GRAPH = "0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed"',f'GRAPH = "{overlay.digest(out)}"')
  edit('assert len(files)==314 and overlay.digest(files)==GRAPH',f'assert len(files)=={len(out)} and overlay.digest(files)==GRAPH')
  edit('probe.write_text(probe_source())','probe.write_text(DEPTH_PROBE())')
+ # Build51's seekable archive requires these two staged source types.
+ edit('CityPracticeFrameEvents.swift".split())','CityPracticeFrameEvents.swift CityFullHeightStore.swift CityFullGroundSampler.swift".split())')
  edit('''        for i in (1,2):
             print(f"ASHLEY_APPLE_STAGE_SAMPLE_BEGIN run={i} graphSHA={GRAPH}",flush=True)
             run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)

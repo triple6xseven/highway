@@ -1,0 +1,70 @@
+name: Ashley City geometry and two-flight source qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-special-floors/**'
+      - 'native/ios/solo/city-two-flight-contract/**'
+      - 'native/ios/solo/city-collision-projection/**'
+      - '.github/workflows/highway-ashley-city-next-geometry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-next-geometry-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Reconstruct sealed physical and receipt graph
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+      - name: Bounded two-flight receipt permutations
+        run: bash native/ios/solo/city-two-flight-contract/check.sh "$RUNNER_TEMP/build51"
+      - name: Exact source-backed floor finalizers
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-special-floors
+          mkdir "$RUNNER_TEMP/pinned-js"
+          git -C "$RUNNER_TEMP/owner" archive 9c9b6057e748332cb172de3b7a96a4158debb9c6 src | tar -xf - -C "$RUNNER_TEMP/pinned-js"
+          printf '{"type":"module"}' > "$RUNNER_TEMP/pinned-js/package.json"
+          node "$lane/tests/capture.mjs" "$RUNNER_TEMP/pinned-js" "$RUNNER_TEMP/special-floor-oracle.json"
+          swiftc -O "$lane/CitySpecialFloor.swift" "$lane/tests/main.swift" -o "$RUNNER_TEMP/floor-check"
+          "$RUNNER_TEMP/floor-check" "$RUNNER_TEMP/special-floor-oracle.json"
+      - name: All 324 broadphase cells and 179 exact read-only floor-compatible owners
+        run: |
+          set -euo pipefail
+          b=native/ios/solo
+          python3 -B "$b/city-full-collision-store/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+          bash "$b/city-collision-projection/verify-host.sh" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/scene-assets/damage38.json" "$b/city-full-collision-store/CityFullCollisionStore.swift" "$RUNNER_TEMP/owner-audit.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city-next-owner-audit
+          path: ${{ runner.temp }}/owner-audit.json
+          if-no-files-found: error
