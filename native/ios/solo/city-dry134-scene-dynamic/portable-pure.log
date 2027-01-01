@@ -1,0 +1,4 @@
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+DRY134_DYNAMIC_PHYSICAL_SOURCE_PREFLIGHT_PASS owners=47 negative=8 noStage=true noGPU=true
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+DRY134_PINE_FLOAT32_GPU_INPUT_PASS vertices=120 components=720 alpha=120 indices=180 exactPayload=3720 noQuantization=true noGPU=true

@@ -1,0 +1,11 @@
+DRY134_DYNAMIC_SAMPLE 0 189 extent 986 455 facades 13 new [] pines 0 required [170, 171, 188, 189] candidate 4 street 17
+DRY134_DYNAMIC_SAMPLE 3801 205 extent 986 455 facades 12 new [] pines 27 required [205, 223] candidate 2 street 25
+DRY134_DYNAMIC_SAMPLE 3891 223 extent 986 455 facades 11 new [] pines 27 required [205, 223] candidate 3 street 24
+DRY134_DYNAMIC_SAMPLE 3892 223 extent 986 455 facades 11 new [] pines 27 required [205, 223] candidate 3 street 24
+DRY134_DYNAMIC_SAMPLE 4000 223 extent 986 455 facades 10 new [] pines 29 required [223] candidate 3 street 25
+DRY134_DYNAMIC_SAMPLE 4500 223 extent 844 390 facades 9 new [] pines 30 required [223] candidate 2 street 31
+DRY134_DYNAMIC_SAMPLE 5000 223 extent 986 455 facades 12 new [276, 277, 278] pines 36 required [223, 241] candidate 1 street 18
+DRY134_DYNAMIC_SAMPLE 5087 241 extent 986 455 facades 11 new [276, 277, 278] pines 36 required [223, 241] candidate 3 street 16
+DRY134_DYNAMIC_SAMPLE 5500 241 extent 986 455 facades 10 new [276, 277, 278, 279] pines 35 required [241] candidate 3 street 22
+DRY134_DYNAMIC_SAMPLE 5935 241 extent 986 455 facades 12 new [275, 276, 277, 278, 279, 294, 295] pines 29 required [241] candidate 3 street 22
+DRY134_DYNAMIC_SOURCE_PASS ticks=5935 coreAttempts=10 accepted=9 observe=5926 matchedFootprints=5936 newOwners=[223, 241] newFacades=[275, 276, 277, 278, 279, 294, 295] pineRows=276 maxCandidates=4 staleLookDenied=true recoverRefused=true maxResidual=0.0 goldenLedger=false alternateExtent=true noDrawable=true product48=true physicalPine=false apple=false
