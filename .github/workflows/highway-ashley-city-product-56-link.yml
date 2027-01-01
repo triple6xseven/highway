@@ -1,0 +1,93 @@
+name: Ashley City actual selected scope41 iPhoneOS link
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-56-link/**'
+      - '.github/workflows/highway-ashley-city-product-56-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-56-link-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-link:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual iPhoneOS 16 SDK optimized unsigned ARM64 link
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          python3 -B "$b/nextgen-live/overlay.py" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/live"
+          python3 -B "$b/solo/city-route-stop/overlay.py" "$RUNNER_TEMP/live" "$RUNNER_TEMP/route-stop"
+          python3 -B "$b/solo/city-pool-portal-product/overlay.py" "$RUNNER_TEMP/route-stop" "$RUNNER_TEMP/build54"
+          lane="$b/solo/city-product-55"
+          python3 -B "$b/solo/city-command-latency/overlay.py" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/latency"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/latency" "$RUNNER_TEMP/scope39"
+          python3 -B "$lane/depth-product.py" "$PWD" "$RUNNER_TEMP/scope39" "$RUNNER_TEMP/final55"
+          python3 -B "$b/solo/city-next-owner-115/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/north.json"
+          donor="$(find "$RUNNER_TEMP/donor54" -name 'Highway-Native-Lab-0.1.23-build54-city-contact-unsigned.ipa' -type f)"
+          sha=991117e4ddcbc87e34f6e465e39c82402d452822841e4a6cab466a88dbb6ed49
+          python3 -B "$lane/package54.py" --check-plan "$RUNNER_TEMP/final55" "$donor" "$sha" "$RUNNER_TEMP/north.json"
+          python3 -B "$lane/prepare-assets.py" "$donor" "$sha" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/bundle-root"
+          next="$b/solo/city-product-56"
+          python3 -B "$b/solo/city-helios-post/east-witness/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/east.json"
+          python3 -B "$b/solo/city-sw-owner-205/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/south.json"
+          python3 -B "$next/export41.py" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/east.json" "$RUNNER_TEMP/south.json" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/combined41.json"
+          echo "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69  $RUNNER_TEMP/combined41.json" | shasum -a 256 -c
+          cp "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/bundle-root/CityHeliosPhysicalAssetsX44/terrain-asterion-41.json"
+          python3 -B "$next/overlay41.py" "$RUNNER_TEMP/final55" "$RUNNER_TEMP/scope41"
+          python3 -B "$next/harden-prerequisites.py" "$RUNNER_TEMP/scope41" "$RUNNER_TEMP/hardened41"
+          mkdir "$RUNNER_TEMP/linked56"
+          python3 -B "$b/solo/city-product-56-link/verify-link.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/hardened41" "$RUNNER_TEMP/linked56/HighwayNative"
+          python3 -B - "$RUNNER_TEMP/linked56" "$RUNNER_TEMP/hardened41" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" <<'PYCODE'
+          import hashlib,json,pathlib,subprocess,sys
+          d,g,n,a=map(pathlib.Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          files={p.name:sha(p.read_bytes()) for p in g.iterdir()}
+          graph=sha((json.dumps(files,sort_keys=True,separators=(',',':'))+'\n').encode())
+          assert len(files)==344 and graph=="cd4517fc09c7e03d6f3e9ad4d3351af7ae9c759f97f448a06db8102b80e34b22"
+          north=sha(n.read_bytes());archive=sha(a.read_bytes())
+          assert north=="df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22" and archive=="3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69"
+          receipt={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"graph":graph,"sources":len(files),"northArchive":north,"archive":archive,"executable_sha256":sha((d/"HighwayNative").read_bytes()),"sdk":"arm64-apple-ios16.0","productScope":41,"noIPA":True}
+          (d/"LINK-RECEIPT.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: build56-ios16-linked-executable-only
+          path: ${{ runner.temp }}/linked56
+          if-no-files-found: error
