@@ -1,0 +1,47 @@
+                    // Same actual typed facade packet and original index/vertex
+                    // bytes. A small optional diagnostic shader reports an
+                    // actual hardware primitive_id + source draw range. If
+                    // unsupported or overdraw corrupts the code, do not claim
+                    // a primitive identity. Full lit and Tag use unmodified
+                    // previous libraries, not this instrumented output.
+                    let hasDynamic=p.source.population?.decoration != nil
+                    let identityBounds=p.facadeRows.count<63 && p.facadeRows.allSatisfy{row in
+                        let runs=hasDynamic ? [row.start..<(row.start+row.count)]:row.runs
+                        return runs.allSatisfy{$0.lowerBound>=0 && $0.lowerBound%3==0 && $0.upperBound%3==0 && $0.upperBound/3<=262144}
+                    }
+                    var metadata=[[String:Any]]()
+                    for (ordinal,row) in p.facadeRows.enumerated(){
+                        let mesh=row.mesh
+                        let runs=hasDynamic ? [row.start..<(row.start+row.count)]:row.runs
+                        metadata.append(["ordinal":ordinal,"mesh":mesh.id,"lane":String(describing:mesh.lane),"inner":row.inner,"start":row.start,"count":row.count,"offsetX":row.offsetX,"offsetZ":row.offsetZ,"runs":runs.map{[$0.lowerBound,$0.upperBound]},"vertexOffset":mesh.vertexOffset,"indexOffset":mesh.indexOffset,"indexStride":mesh.indexStride,"vertices":mesh.vertices,"indices":mesh.indices])
+                    }
+                    try JSONSerialization.data(withJSONObject:metadata,options:[.sortedKeys]).write(to:dir.appendingPathComponent("facade-rows.json"))
+                    func primitiveAtPixel(_ word:UInt32,label:String){
+                        let r=(word>>16)&255,g=(word>>8)&255,b=word&255
+                        let code=r|(g<<8)|(b<<16),rowIndex=Int(code>>18)-1,tri=Int(code&262143)
+                        let miss="FACADE_TAG_PRIMITIVE_UNATTRIBUTED mode=\(label) word=\(String(format:"%08x",word))"
+                        guard word>>24==255,p.facadeRows.indices.contains(rowIndex)else{print(miss+" reason=markerOrRow");return}
+                        let row=p.facadeRows[rowIndex],mesh=row.mesh,begin=tri*3
+                        let runs=hasDynamic ? [row.start..<(row.start+row.count)]:row.runs
+                        guard begin>=0,begin+3<=mesh.indices,runs.contains(where:{$0.lowerBound<=begin && begin+3<=$0.upperBound})else{print(miss+" reason=triangleNotInActualRun");return}
+                        let bytes:Data
+                        switch mesh.lane {
+                        case .base:bytes=facades.base.geometry
+                        case .extra:bytes=facades.extra
+                        case .asterion:
+                            guard let owned=facades.asterion else{print(miss+" reason=sourceOwner");return}
+                            bytes=owned
+                        }
+                        let offsets=(0..<3).map{mesh.indexOffset+(begin+$0)*mesh.indexStride}
+                        guard [2,4].contains(mesh.indexStride),offsets.allSatisfy({$0>=0 && $0+mesh.indexStride<=bytes.count})else{print(miss+" reason=indexBounds");return}
+                        let vertices=bytes.withUnsafeBytes{(raw:UnsafeRawBufferPointer)->[Int] in
+                            offsets.map{o in mesh.indexStride==2 ? Int(UInt16(littleEndian:raw.loadUnaligned(fromByteOffset:o,as:UInt16.self))):Int(UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:o,as:UInt32.self)))}
+                        }
+                        guard vertices.allSatisfy({$0>=0 && $0<mesh.vertices})else{print(miss+" reason=vertexBounds");return}
+                        let tagOffsets=vertices.map{mesh.vertexOffset+16*$0+15}
+                        guard tagOffsets.allSatisfy({$0>=0 && $0<bytes.count})else{print(miss+" reason=tagBounds");return}
+                        let rawTag=Int(bytes[tagOffsets[0]])
+                        guard tagOffsets.allSatisfy({Int(bytes[$0])==rawTag})else{print(miss+" reason=mixedMaterial");return}
+                        let kind=(hasDynamic && (200..<228).contains(rawTag)) ? 4 : ((hasDynamic && (160..<184).contains(rawTag)) ? (rawTag-160)%8:rawTag)
+                        print("FACADE_TAG_PRIMITIVE_PIXEL mode=\(label) row=\(rowIndex) mesh=\(mesh.id) triangle=\(tri) kind=\(kind) rawTag=\(rawTag) vertices=\(vertices.map(String.init).joined(separator:","))")
+                    }
