@@ -1,0 +1,20 @@
+#ifndef HIGHWAY_NEXTGEN_CITY_GROUND_AMBIENT
+#define HIGHWAY_NEXTGEN_CITY_GROUND_AMBIENT
+#include <metal_stdlib>
+namespace city_ambient {
+using namespace metal;
+// Reuse the exact original terrain EOTF. Invert it only on a strictly
+// affected, positive diffuse base. A zero influence is bit-exact identity.
+inline float inverseTransfer(float x) {
+    return x<=.0031308f ? x/.0773993808f : (pow(x,1.f/2.4f)-.0521327014f)/.9478672986f;
+}
+inline float attenuateChannel(float c,float visibility) {
+    if(c<=0.f) return c; // no brightening of negative intermediate terms
+    return min(c,inverseTransfer(::citySRGBChannel(c)*visibility));
+}
+inline float3 attenuateDiffuse(float3 c,float visibility) {
+    if(visibility>=1.f || visibility<0.f) return c;
+    return float3(attenuateChannel(c.x,visibility),attenuateChannel(c.y,visibility),attenuateChannel(c.z,visibility));
+}
+}
+#endif
