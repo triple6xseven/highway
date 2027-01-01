@@ -1,0 +1,17 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
+const [repo,sourcePins]=process.argv.slice(2),pins=JSON.parse(fs.readFileSync(sourcePins))
+for(const [p,,hash] of pins.rows)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(repo,p))).digest('hex'),hash,p)
+const source=p=>import(pathToFileURL(path.resolve(repo,p)).href)
+const {City,floorAt}=await source('src/city/drive.js'),{chunkIndex,insideSolid}=await source('src/city/blocks.js')
+const {elevation,street,ramps}=await source('src/city/atlas.js'),{rampBlocksStop}=await source('src/city/ramp-walls.js')
+const {setWeather,sampleWeather}=await source('src/conditions.js')
+const probes=[[-3,-104,0],[.01,-104,0],[-.69,-80,0],[-.71,-80,0],[-1.59,-80,0],[-1.61,-80,0],[.01,-80,0],[6,-80,10],[46,-76,0.4],[65,-111,10]]
+const output=probes.map(([x,z,a])=>{const f=floorAt(x,z,a);return {x,z,altitude:a,owner:chunkIndex(x,z),base:elevation(x,z),floor:f.y,gx:f.gx,gz:f.gz,ramp:f.ramp?.name??null,structure:f.structure?.kind??null,street:street(x,z),stop:rampBlocksStop(x,z,f.y),solid:insideSolid(x,f.y+.7,z,2.5)}})
+assert.equal(output[0].floor,0);assert.equal(output[0].stop,false);assert.equal(output[0].owner,152)
+assert.equal(output[1].owner,153);assert.equal(output[1].floor,0)
+assert.equal(output[2].stop,true);assert.equal(output[3].stop,false)
+assert.equal(output[6].stop,true);assert.equal(output[7].ramp,'Sunrise');assert(output[7].floor>output[7].base)
+assert(output[8].floor>output[8].base)
+const g=new City(123,31,'sport');setWeather(g,'rain')
+const grip=sampleWeather(g.weather,0);assert.equal(g.weather.wet,1);assert.equal(grip,0.795)
+console.log(JSON.stringify({probes:output,originalRainGrip:grip,nativeRainAdmitted:false,sourceRamp:ramps.find(q=>q.name==='Sunrise'),nativeCenter153Admitted:false},null,2))
