@@ -30,6 +30,7 @@ def main():
  def change(a,b):
   nonlocal s
   s=edit(s,a,b)
+ change('import hashlib\nimport importlib.util','import hashlib\nimport json\nimport importlib.util')
  change('GRAPH = "0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed"',f'GRAPH = "{GRAPH}"')
  change('assert len(files)==314 and overlay.digest(files)==GRAPH','assert len(files)==344 and overlay.digest(files)==GRAPH')
  change('owner, graph, registry, facades, damage, route =','owner, graph, registry, facades, damage, route, result =')
