@@ -1,0 +1,140 @@
+import Foundation
+@main @MainActor enum Check {
+ typealias C=TidalAirborneBoxContact; typealias P=TidalTyrePlaneSweep; typealias H=TidalPartialWheelSupport;typealias K=TidalSpinContactCore;typealias A=TidalPostImpactRigidCandidate.Axes
+ static func scalar(_ a:TidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func scalar(_ a:EarlyWitnessTidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func same(_ a:TidalSportSession.Snapshot,_ b:EarlyWitnessTidalSportSession.Snapshot){
+  precondition(scalar(a).map(\.bitPattern)==scalar(b).map(\.bitPattern) && a.section==b.section && a.contacts==b.contacts && a.controls==b.controls && a.tyres==b.tyres && a.reverse==b.reverse && a.flight.airborne==b.flight.airborne && a.flight.crest==b.flight.crest)
+  for i in 0..<4{precondition(a.wheel[i].section==b.wheel[i].section)}
+ }
+ static func h(_ n:EarlyWitnessTidalSportSession.Snapshot,q:EarlyWitnessTidalSportSession.AirDecision)->H.HistoricalAir{
+    .init(tick:n.ticks,previousLongitudinal:n.longitudinal,ax:n.ax,ay:n.ay,impact:n.impact,distance:n.distance,gravity:9.81+n.flight.downforce,reverse:n.reverse,airborne:n.flight.airborne,controls:n.controls,tyres:n.tyres,sourcePose:q.proposed,sourceVelocity:q.velocity)
+ }
+ static func seed(_ old:EarlyWitnessTidalSportSession.Snapshot,_ new:EarlyWitnessTidalSportSession.Snapshot,q:EarlyWitnessTidalSportSession.AirDecision)->(H.SourceStep,H.SpinHistory,H.HistoricalAir){
+    let p=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack)
+    let step=H.SourceStep(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:9.81+new.flight.downforce,tick:new.ticks,previousAirborne:q.wasAirborne,sourceTouch:q.originalTouch,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung)
+    let hist=H.SpinHistory(tick:new.ticks,previous:old.tyres,after:new.tyres,previousAirborne:q.wasAirborne,afterAirborne:new.flight.airborne,actualAfterControls:new.controls,sourceAfterPose:q.proposed,sourceAfterVelocity:q.velocity)
+    return(step,hist,h(new,q:q))
+ }
+ static func printState(_ name:String,_ s:K.State)throws{
+    let k=try K.kinematics(s);print(name,"t",s.t,"com",s.com,"v",s.velocity,"omega",k.omega,"totalL",s.totalMomentum,"rotorP",s.rotorMomentum,"rim",k.rimSpeed,"E",k.energy,"angularE",k.angularEnergy,"rack",s.rack)
+ }
+ static func sourceSymmetry()throws->(Int,Int,Double,Double,Double,Double) {
+    let a=A(right:.init(1,0,0),up:.init(0,1,0),back:.init(0,0,1)),source=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+    var maxErr=0.0,brake=0,maxBrake=0.0,commandDiscrepancy=0.0,relativeTargetErr=0.0
+    for i in 0..<256 {
+        let f=Double(15+i%40),r=Double(20+i%31),df=Double(i%13-6)*0.07,dr=Double(i%17-8)*0.06
+        let s=try K.make(time:0,com:.zero,velocity:.init(15,0,-12),axes:a,rack:0,omega:.init(0.13,-0.05,0.12),rimSpeed:[f,f,r,r])
+        // Symmetric known relative-target special case exactly recovers
+        // original source reaction. This is NOT physical live actuation.
+        let ref=try K.relativeTargetForQualification(s,frontDelta:df,rearDelta:dr);var old=PassSuspensionState()
+        try source.applyAirborneWheelImpulse(state:&old,radius:K.radius,before:f+r,after:f+df+r+dr)
+        relativeTargetErr=max(relativeTargetErr,abs(ref.after.omega.x-ref.before.omega.x-old.wheelImpulse))
+        precondition(relativeTargetErr<1e-10)
+        // Actual ideal-bearing actuator applies canonical torque impulse
+        // derived from equivalent source wheel delta, not holding speed.
+        let act=try K.applyDriveImpulse(s,frontDelta:df,rearDelta:dr)
+        let frontActual=act.after.rimSpeed[0]-f,rearActual=act.after.rimSpeed[3]-r
+        var check=PassSuspensionState()
+        try source.applyAirborneWheelImpulse(state:&check,radius:K.radius,before:f+r,after:f+frontActual+r+rearActual)
+        let change=act.after.omega.x-act.before.omega.x
+        maxErr=max(maxErr,abs(change-check.wheelImpulse))
+        commandDiscrepancy=max(commandDiscrepancy,abs(frontActual-df),abs(rearActual-dr))
+        precondition(abs(change-check.wheelImpulse)<1e-10&&act.state.totalMomentum==s.totalMomentum)
+        for j in 0..<4{precondition(abs(act.state.rotorMomentum[j]-s.rotorMomentum[j]+K.rotorK*(j<2 ? df:dr)/K.radius)<1e-12)}
+        if df<=0&&dr<=0{precondition(act.work<=1e-9);brake+=1;maxBrake=max(maxBrake,act.work)}
+    }
+    return(256,brake,maxErr,maxBrake,commandDiscrepancy,relativeTargetErr)
+ }
+ static func bodyGaps(com:C.V,axes:A,sprung:TidalStockGeometryWitness.Sprung,mesh:TidalStockGeometryWitness,district:TidalPreparedDistrict)throws->[Double] {
+    let root=com-axes.up*PassSuspensionData.profiles[31].cgHeight,cp=cos(sprung.pitch),sp=sin(sprung.pitch),cr=cos(sprung.roll),sr=sin(sprung.roll)
+    let right=C.V(cr,cp*sr,sp*sr),up=C.V(-sr,cp*cr,sp*cr),back=C.V(0,-sp,cp),translation=C.V(0,0.347+sprung.travel,0)-up*0.347
+    func minimum(_ vertices:[TidalStockGeometryWitness.Vertex])throws->Double{
+        var gap=Double.infinity
+        for v in vertices{let p=root+axes.vector(translation+right*v.local.x+up*v.local.y+back*v.local.z)
+            guard let f=district.field.contact(x:p.x,z:p.z)else{throw H.SpinRouteFailure.unresolvedFirst};gap=min(gap,p.y-f.height)}
+        return gap
+    }
+    return try [minimum(mesh.body),minimum(mesh.optic)]
+ }
+ static func main()throws{
+    let argv=CommandLine.arguments,d=try TidalPreparedDistrict(),mesh=try TidalStockGeometryWitness(baseURL:URL(fileURLWithPath:argv[1]),materialURL:URL(fileURLWithPath:argv[2]))
+    let a=try TidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13),s=try EarlyWitnessTidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13)
+    try a.resume(a.lease);try s.resume(s.lease)
+    var paired=0,words=0,neg=0,asymm=0,randomCount=0,maxResidual=0.0,route:H.SpinRouteReceipt?
+    let noNitro=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:false)
+    let symmetry=try sourceSymmetry();print("SYMMETRIC_SOURCE",symmetry,"wheelInertiaEach",K.rotorK*K.source.mass,"axle",2*K.rotorK*K.source.mass)
+    for i in 0..<272{
+        let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+        let old=s.snapshot,n=try s.advance(c,lease:s.lease),source=try a.advance(c,lease:a.lease)
+        same(source,n);paired+=1;words+=scalar(source).count
+        if i==268{
+            let q=s.decision!,(step,hist,history)=seed(old,n,q:q)
+            print("SOURCE_WHEELS_268_269",old.tyres.tyres.front.wheel,old.tyres.tyres.rear.wheel,n.tyres.tyres.front.wheel,n.tyres.tyres.rear.wheel)
+            let r=try H.runSpinAware(step:step,history:hist,nextHistorical:history,nextCommand:noNitro,mesh:mesh,district:d);route=r
+            print("SOURCE_EVENT",r.sourceEvent.timeUpper,r.sourceEvent.face.id,r.sourceEvent.point,r.sourceEvent.normal,r.sourceEvent.closing,"equivalent",r.sourceEquivalent)
+            try printState("INITIAL_SPIN",r.initial)
+            for e in r.events{
+                let j=e.impulse
+                print("SPIN_IMPULSE",e.contact.timeUpper,e.contact.wheel,e.contact.face.id,"point",e.contact.point,"normal",j.normalImpulse,"tangent",j.tangent,"energyLoss",j.energyBefore-j.energyAfter,"normalResidual",j.normalResidual,"frictionResidual",j.frictionResidual,"workResidual",j.workResidual,"momentumResidual",j.momentumResidual,"rotorResidual",j.rotorResidual,"iterations",j.iterations,"correction",j.correction,"afterGap",e.afterGap,"slipBefore",j.pointBefore,"slipAfter",j.pointAfter,"rimBefore",j.before.rimSpeed,"rimAfter",j.after.rimSpeed)
+            }
+            try printState("END269_SPIN",r.endOf269);try printState("TERMINAL_SPIN",r.terminal)
+            if let f=r.nextForce,let act=r.nextActuation{
+            precondition(act.state.totalMomentum==r.endOf269.totalMomentum)
+            if f.observedFrontWheel==r.endOf269Equivalent[0]{precondition(act.state.rotorMomentum[0]==r.endOf269.rotorMomentum[0]&&act.state.rotorMomentum[1]==r.endOf269.rotorMomentum[1])}
+            print("NEXT_SOURCE_FORCE",f.worldAcceleration,f.control.state.drivetrain.axleTorque,"beforeMeans",r.endOf269Equivalent,"afterEquivalent",f.observedFrontWheel,f.observedRearWheel,"actWork",act.work,"actRims",act.after.rimSpeed,"reactionObservation",f.wheelReaction,"actualCoupledOmegaDelta",act.after.omega-act.before.omega,"actualDeltaCanonical",zip(act.state.rotorMomentum,r.endOf269.rotorMomentum).map{$0.0-$0.1})}
+            let sprung=TidalStockGeometryWitness.sprung(old.tyres.suspension,q.sprung,fraction:r.sourceEvent.timeUpper/H.dt)
+            let bg=try bodyGaps(com:r.terminal.com,axes:r.terminal.axes,sprung:sprung,mesh:mesh,district:d)
+            print("BODY_VERTEX_SAMPLES",bg,mesh.body.count+mesh.optic.count)
+            print("ROUTE_SPIN_RESULT","sourceFaces",r.sourceFaces,r.sourceIntervals,"remaining",r.remainingFaces,r.remainingIntervals,"next",r.nextFaces,r.nextIntervals,"steps",r.substeps,r.nextSubsteps,"maxEnergyError",r.maxFreeEnergyError,"steeringWork",r.totalSteeringWork,"maxCorrection",r.maxCorrection,"physical",r.finalPhysicalGaps,"rubber",r.finalRubberGaps,"actualCenterGap",r.actualSourceCenterGap,"terminalCenter",r.terminalCenterGap,r.terminalCenterClosing,"stockGate",r.historicalStockGate,"ticks",r.completedCandidateTicks,"reason",r.terminalReason,"physicalAuthority",r.physicalAuthority)
+
+            // Actual first-contact point with two explicitly specified
+            // asymmetric wheel states, same historical rear equivalent
+            // mean. They are NOT claimed source-recorded spins. Verify
+            // coupled traction direction rather than chassis-only friction.
+            let k=try K.kinematics(r.initial),point=r.sourceEvent.point,normal=r.sourceEvent.normal,axis=k.wheelAxis[2],center=try K.wheelCenter(r.initial,2),rad=point-center-axis*C.dot(point-center,axis),tangent=C.cross(axis,rad)/K.radius
+            let chassis=r.initial.velocity+C.cross(k.omega,point-r.initial.com),direction=C.dot(tangent,-r.initial.axes.back)>=0 ? -1.0:1.0,required = -C.dot(chassis,tangent)*direction,mean=r.sourceEquivalent[1],front=r.sourceEquivalent[0]
+            var tangents=[Double]()
+            for shift in [-0.75,0.75]{
+                let left=required+shift,right=2*mean-left
+                let state=try K.make(time:r.initial.t,com:r.initial.com,velocity:r.initial.velocity,axes:r.initial.axes,rack:r.initial.rack,omega:k.omega,rimSpeed:[front,front,left,right])
+                let j=try K.solve(state,.init(wheel:2,point:point,normal:normal,depth:max(0,-r.sourceEvent.gap),restitution:0,friction:0.17))
+                let t=C.dot(j.tangent,tangent);tangents.append(t)
+                let act=try K.applyDriveImpulse(j.state,frontDelta:0.1,rearDelta:-0.2)
+                precondition(j.energyAfter<=j.energyBefore+1e-8&&j.state.rotorMomentum[0]==state.rotorMomentum[0]&&j.state.rotorMomentum[1]==state.rotorMomentum[1]&&j.state.rotorMomentum[3]==state.rotorMomentum[3]&&abs((act.after.rimSpeed[2]-act.after.rimSpeed[3])-(act.before.rimSpeed[2]-act.before.rimSpeed[3]))<1e-10)
+                print("ASYMMETRIC_CONTACT",left,right,"beforeRollingSlip",C.dot(j.pointBefore,tangent),"longImpulse",t,"afterRim",j.after.rimSpeed,"actDriveBrakeRim",act.after.rimSpeed);asymm+=1
+            }
+            precondition(tangents[0]*tangents[1]<0)
+            for j in 0..<128{
+                let mean=Double(12+j%35),left=mean+Double(j%19-9)*0.37,right=2*mean-left
+                let state=try K.make(time:r.initial.t,com:r.initial.com,velocity:r.initial.velocity+C.V(0,-Double(j%13)*0.07,0),axes:r.initial.axes,rack:r.initial.rack,omega:k.omega,rimSpeed:[front,front,left,right])
+                let out=try K.solve(state,.init(wheel:2,point:point,normal:normal,depth:max(0,-r.sourceEvent.gap),restitution:0,friction:0.17))
+                precondition(out.energyAfter<=out.energyBefore+1e-8&&out.momentumResidual<1e-10&&out.rotorResidual<1e-10&&out.workResidual<1e-8&&out.symmetryResidual<1e-8)
+                maxResidual=max(maxResidual,out.workResidual,out.momentumResidual,out.rotorResidual,out.symmetryResidual);randomCount+=1
+            }
+            print("ASYMMETRIC_VARIANTS",randomCount,"maxInvariantsResidual",maxResidual)
+            let bads=[K.Contact(wheel:0,point:point,normal:normal,depth:0,restitution:0,friction:0.17),.init(wheel:2,point:point+C.V(0,0.1,0),normal:normal,depth:0,restitution:0,friction:0.17),.init(wheel:2,point:point,normal:normal*2,depth:0,restitution:0,friction:0.17),.init(wheel:2,point:point,normal:normal,depth:0.2,restitution:0,friction:0.17)]
+            for bad in bads{do{_ = try K.solve(r.initial,bad);fatalError("invalid contact")}catch K.Failure.invalidContact{neg+=1}}
+            do{_ = try K.make(time:0,com:.zero,velocity:.zero,axes:r.initial.axes,rack:r.initial.rack,omega:k.omega,rimSpeed:[0,0,0]);fatalError("bad rotor state")}catch K.Failure.invalidState{neg+=1}
+            let badHistory=H.SpinHistory(tick:hist.tick-1,previous:hist.previous,after:hist.after,previousAirborne:hist.previousAirborne,afterAirborne:hist.afterAirborne,actualAfterControls:hist.actualAfterControls,sourceAfterPose:hist.sourceAfterPose,sourceAfterVelocity:hist.sourceAfterVelocity)
+            do{_ = try H.runSpinAware(step:step,history:badHistory,nextHistorical:history,nextCommand:noNitro,mesh:mesh,district:d);fatalError("old seed")}catch H.SpinRouteFailure.invalidSource{neg+=1}
+            same(a.snapshot,s.snapshot)
+        }
+        // Real original tick270 is NOT a fresh source handoff: source
+        // physical rear-left retained, other faces unresolved. Verify
+        // new owner rejects it rather than allow fake seed of future path.
+        if i==269{
+            let q=s.decision!,(step,hist,history)=seed(old,n,q:q)
+            do{_ = try H.runSpinAware(step:step,history:hist,nextHistorical:history,nextCommand:noNitro,mesh:mesh,district:d);fatalError("retained source contact accepted as fresh spin seed")}catch H.SpinRouteFailure.unresolvedFirst{neg+=1}
+        }
+    }
+    guard let r=route else{fatalError("no actual spin route")}
+    precondition(paired==272&&words==272*39&&symmetry.0==256&&asymm==2&&randomCount==128&&neg==7&&r.completedCandidateTicks>=1&&r.zeroNewStockTicks==0 && !r.physicalAuthority && !r.historicalStockGate)
+    try a.retire(a.lease);try s.retire(s.lease)
+    print("SPIN_AWARE_ONLY exactOriginalTicks=\(paired) exactPoseWords=\(words) symmetricSource=\(symmetry.0) braking=\(symmetry.1) actualImpulses=\(r.events.count) asymmetric=\(asymm) varied=\(randomCount) negatives=\(neg) completeCandidateTicks=\(r.completedCandidateTicks) stockTicks=0 product=false")
+ }
+}

@@ -1,0 +1,14 @@
+137_REAL_OWNER_ENTRY route=west-three-orchid-final tick=9700 owner=110
+137_REAL_OWNER_ENTRY route=west-three-orchid-final tick=9883 owner=111
+137_REAL_STAGE_REFUSAL route=west-three-orchid-final tick=10666 matched=10665 evidence=Optional(stage.CityRouteStopEvidence(schema: "city-route-stop-v1", stage: stage.CityRouteStopEvidence.Stage.physics, cause: "CityTileError.unavailableTile", phase: "refused(stage.CityStageRefusal.unavailableTile)", committedTick: 10665, due: 1, committed: 0, discarded: 1, x: Optional(-660.0183036238304), z: Optional(-241.7012102086576), altitude: Optional(0.1000464701370814), azimuth: Optional(1.5847440392195917), speed: Optional(10.049771905359854), footprint: Optional(stage.CityRouteStopEvidence.Footprint(owner: Optional(111), resident: [110, 111, 128, 129], required: [111, 129], missing: [], representable: true))))
+Swift/ErrorType.swift:254: Fatal error: Error raised at top level: unexpected actual137 refusal
+Current stack trace:
+0    libswiftCore.so                    0x00007f8adbf8c3c0 swift_reportError + 197
+1    libswiftCore.so                    0x00007f8adc320940 _swift_stdlib_reportFatalErrorInFile + 109
+2    libswiftCore.so                    0x00007f8adbf9a205 <unavailable> + 1487365
+3    libswiftCore.so                    0x00007f8adc111520 _assertionFailure(_:_:file:line:flags:) + 260
+4    libswiftCore.so                    0x00007f8adc15c7e0 swift_errorInMain + 769
+5    stage                              0x000056049e1dd467 <unavailable> + 11412583
+6    libc.so.6                          0x00007f8ada99bca8 <unavailable> + 171176
+7    libc.so.6                          0x00007f8ada99bce0 __libc_start_main + 133
+8    stage                              0x000056049d85d291 <unavailable> + 1450641

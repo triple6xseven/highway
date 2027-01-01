@@ -1,0 +1,14 @@
+137_REAL_OWNER_ENTRY route=west-three-orchid-final tick=9700 owner=110
+137_REAL_OWNER_ENTRY route=west-three-orchid-final tick=9883 owner=111
+137_REAL_OWNER_ENTRY route=west-three-orchid-final tick=11383 owner=112
+CITY_MATCHED_STAGE_CACHE_PASS route=west-three-orchid-final enabled=true callbacks=11924 sourceReadChecks=11923 transitions=10 committedTicks=11922 heightReads=158 collisionReads=21 collisionBytes=123216 currentRevision=11 peakEncoded=28773 peakTransientEncoded=40710 sameActualOwner=true noQueryIO=true noDriveGrant=true
+OBSERVED137_REAL_STAGE_PASS route=west-three-orchid-final committed=11922 owners=[189, 188, 187, 186, 168, 169, 151, 150, 149, 148, 147, 146, 128, 110, 111, 112] strikes=0 recoveryOwner=112 recovered=-576.2510503205996,-241.5054597952631 maxResidual=0.0 peakOwners=4 actualDisplay=false
+137_REAL_OWNER_ENTRY route=west-stem-contact tick=9700 owner=110
+137_REAL_OWNER_ENTRY route=west-stem-contact tick=9883 owner=111
+137_REAL_SHAPED_STRIKE route=west-stem-contact tick=11608 id=1167 nx=0.026875053915188102 nz=0.9996388005059906 depth=0.03234895165025853 counted=true nonRollable=true originalCandidateOrder=[1166, 1167]
+CITY_MATCHED_STAGE_CACHE_PASS route=west-stem-contact enabled=true callbacks=11610 sourceReadChecks=11609 transitions=9 committedTicks=11608 heightReads=156 collisionReads=19 collisionBytes=112841 currentRevision=10 peakEncoded=28773 peakTransientEncoded=40710 sameActualOwner=true noQueryIO=true noDriveGrant=true
+OBSERVED137_REAL_STAGE_PASS route=west-stem-contact committed=11608 owners=[189, 188, 187, 186, 168, 169, 151, 150, 149, 148, 147, 146, 128, 110, 111] strikes=1 recoveryOwner=111 recovered=-648.482689545682,-241.59638721685363 maxResidual=0.0 peakOwners=4 actualDisplay=false
+137_REAL_OWNER_ENTRY route=west-other-stem-contact tick=9700 owner=110
+137_REAL_OWNER_ENTRY route=west-other-stem-contact tick=9883 owner=111
+137_REAL_STAGE_REFUSAL route=west-other-stem-contact tick=11564 matched=11563 evidence=Optional(stage.CityRouteStopEvidence(schema: "city-route-stop-v1", stage: stage.CityRouteStopEvidence.Stage.physics, cause: "CityWallError.unsupportedCollider(1166)", phase: "refused(stage.CityStageRefusal.wallCollider(1166))", committedTick: 11563, due: 1, committed: 0, discarded: 1, x: Optional(-646.8717238989699), z: Optional(-282.1274633950808), altitude: Optional(0.40639099607517737), azimuth: Optional(0.0292387449256199), speed: Optional(6.045333962062024), footprint: Optional(stage.CityRouteStopEvidence.Footprint(owner: Optional(111), resident: [110, 111, 128, 129], required: [111], missing: [], representable: true))))
+OBSERVED137_REAL_OTHER_STEM_REFUSAL_PASS matched=11563 exactOriginalCandidate1166=true noCommit=true

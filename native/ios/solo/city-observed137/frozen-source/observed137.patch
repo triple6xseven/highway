@@ -1,0 +1,494 @@
+--- a/CityCollisionSourceProjection.swift
++++ b/CityCollisionSourceProjection.swift
+@@ -209,11 +209,12 @@
+         guard let b=source.staticRecords.first(where:{$0.serial==serial}),
+               b.kind == .rock || b.kind == .sceneProp,
+               b.extensionMouth==nil,b.heliosPost==nil,b.marketCounter==nil,b.tapeBeachShelter==nil,b.galleryLamp==nil,b.glasslineCourt==nil,
+-              b.shelterId==nil,b.stage==nil,b.mouthRail==nil,b.orchidStem==nil,b.copperStem==nil else{return nil}
++              b.shelterId==nil,b.stage==nil,b.mouthRail==nil,b.copperStem==nil else{return nil}
+         // Exact sealed source cohort (verified null-profile rocks and known
+         // districtFixture tag); retain tag, never imply generic wall response.
+         let value=CityStaticCollider(serial:b.serial,kind:b.kind.rawValue,x:b.x,y:b.y,z:b.z,w:b.w,d:b.d,h:b.h,top:b.top,area:b.area,
+-            extensionMouth:nil,heliosPost:nil,marketCounter:nil,meetGate:b.meetGate,rail:nil,tapeBeachShelter:nil,shelterId:nil,districtFixture:b.districtFixture,vistaSupport:b.vistaSupport)
++            extensionMouth:nil,heliosPost:nil,marketCounter:nil,meetGate:b.meetGate,rail:nil,tapeBeachShelter:nil,shelterId:nil,districtFixture:b.districtFixture,vistaSupport:b.vistaSupport,orchidStem:b.orchidStem)
++        if b.orchidStem != nil{return seal.qualifiedOrchid(value,owner:source.id) ? value:nil}
+         return seal.observedLocalStatic(value,owner:source.id) ? value:nil
+     }
+ }
+--- a/CityContact.swift
++++ b/CityContact.swift
+@@ -87,6 +87,10 @@
+         for serial in nearby{
+             guard let slab=archive.staticCollider(serial)else{throw CityContactError.invalidSourceCollider}
+             if shelters.hides(slab){continue}
++            if slab.orchidStem != nil{
++                guard archive.scope.extraSeal?.qualifiedOrchid(slab,owner:id)==true else{throw CityContactError.invalidSourceCollider}
++                continue // original floorAt deliberately skips stalks
++            }
+             if slab.rail != nil{
+                 if slab.top<=y || slab.y>altitude+0.27 || !mouthContains(slab,x,z,0){continue}
+                 let top=try mouthTop(slab,x,z,window)
+@@ -164,6 +168,14 @@
+         for serial in try window.nearbyStaticIDs(x:x,z:z) {
+             guard let b=archive.staticCollider(serial)else{throw CityContactError.invalidSourceCollider}
+             if shelters.hides(b){continue}
++            if b.orchidStem != nil{
++                let id=try CityTileGrid.owner(x,z)
++                guard archive.scope.extraSeal?.qualifiedOrchid(b,owner:id)==true else{throw CityContactError.invalidSourceCollider}
++                let dx=CityTileGrid.wrap(x-b.x),dz=CityTileGrid.wrap(z-b.z),r=b.w*0.5+margin
++                let shape=try CityOrchidContactGeometry(b)
++                if abs(dx)<r && abs(dz)<r && shape.inside(x:dx,y:y,z:dz,margin:margin){return true}
++                continue
++            }
+             if y<=b.y || y>=b.top ||
+                 abs(CityTileGrid.wrap(x-b.x))>=b.w*0.5+margin ||
+                 abs(CityTileGrid.wrap(z-b.z))>=b.d*0.5+margin{continue}
+@@ -213,6 +225,7 @@
+     }
+     private func bodyOverlap(_ b:CityStaticCollider,_ worldX:Double,_ worldZ:Double,_ altitude:Double,
+                              _ azimuth:Double,_ window:CityTileWindow)throws->CityStockWallContact? {
++        guard b.orchidStem==nil else{throw CityContactError.unsupportedScope}
+         let R=CityContactReference.radius,L=CityContactReference.length,W=CityContactReference.width,height=CityContactReference.height
+         if altitude+height<=b.y || altitude>=b.top-0.035{return nil}
+         let sn=sin(azimuth),cs=cos(azimuth)
+@@ -269,3 +282,51 @@
+     func matchedStageCollisionWitness(lease:CityTileLease)->CityMatchedStageCollisionWitness?{cache.matchedStageCollisionWitness(lease:lease)}
+ }
+ #endif
++
++/// Pure original tapered heptagon source geometry. No cache, draw or lease.
++/// The camera continues to use its original authenticated camera pack.
++struct CityOrchidContactGeometry {
++    struct Pressure {let nx,nz,depth:Double}
++    private static let points:[(Double,Double)]=[(1,0),(0.6234898018587336,0.7818314824680298),(-0.22252093395631434,0.9749279121818236),(-0.900968867902419,0.43388373911755823),(-0.9009688679024191,-0.433883739117558),(-0.2225209339563146,-0.9749279121818236),(0.6234898018587334,-0.7818314824680299)]
++    private static let faces:[(Double,Double)]=[(0.9009688679024191,0.4338837391175581),(0.22252093395631445,0.9749279121818236),(-0.6234898018587335,0.7818314824680299),(-1,1.2246467991473532e-16),(-0.6234898018587337,-0.7818314824680297),(0.22252093395631423,-0.9749279121818236),(0.900968867902419,-0.43388373911755834)]
++    private static let apothem=0.9009688679024191
++    private static let opposite = -1.0
++    private let y,h,base,tip:Double
++    init(_ b:CityStaticCollider)throws {
++        guard let stem=b.orchidStem,b.kind=="sceneProp",b.area==0,b.rail==nil,
++              stem.x==b.x,stem.y==b.y,stem.z==b.z,stem.h==b.h,b.top==b.y+b.h,b.h==stem.height+1,
++              b.w==stem.base*2,b.d==stem.base*2,stem.base==0.065*stem.height,stem.tip==0.037*stem.height,
++              b.h.isFinite,b.h>0,stem.base>stem.tip,stem.tip>0
++        else{throw CityContactError.invalidSourceCollider}
++        y=b.y;h=b.h;base=stem.base;tip=stem.tip
++    }
++    private func radius(at y:Double)->Double{base+(tip-base)*max(0,min(1,y/h))}
++    func inside(x:Double,y:Double,z:Double,margin:Double)->Bool{
++        let local=y-self.y
++        if local<=0||local>=h{return false}
++        let r=radius(at:local)*Self.apothem+margin
++        return Self.faces.allSatisfy{nx,nz in nx*x+nz*z<r}
++    }
++    func contact(x:Double,y:Double,z:Double,s:Double,c:Double,length:Double,width:Double,radius:Double)->Pressure?{
++        let y=y-self.y
++        if y>=h-0.035{return nil}
++        let r=self.radius(at:y)
++        var depth=Double.infinity,nxOut=0.0,nzOut=0.0
++        func project(_ nx:Double,_ nz:Double,_ lo:Double,_ hi:Double)->Bool{
++            let extent=length*abs(s*nx-c*nz)+width*abs(c*nx+s*nz)+radius
++            let u=x*nx+z*nz,ahead=r*hi+extent-u,behind=u+extent-r*lo
++            if ahead<=0||behind<=0{return false}
++            if ahead<depth{depth=ahead;nxOut=nx;nzOut=nz}
++            if behind<depth{depth=behind;nxOut = -nx;nzOut = -nz}
++            return true
++        }
++        for (nx,nz) in Self.faces{if !project(nx,nz,Self.opposite,Self.apothem){return nil}}
++        var minF=Double.infinity,maxF = -Double.infinity,minR=Double.infinity,maxR = -Double.infinity
++        for (nx,nz) in Self.points{
++            let f=s*nx-c*nz,a=c*nx+s*nz
++            minF=min(minF,f);maxF=max(maxF,f);minR=min(minR,a);maxR=max(maxR,a)
++        }
++        guard project(s,-c,minF,maxF),project(c,s,minR,maxR)else{return nil}
++        return .init(nx:nxOut,nz:nzOut,depth:depth)
++    }
++}
+--- a/CityGroundedWallResponse.swift
++++ b/CityGroundedWallResponse.swift
+@@ -127,6 +127,29 @@
+             guard let collider=archive.staticCollider(id)else{throw CityContactError.invalidSourceCollider}
+             if ledger.hides(collider){continue}
+             let p=next.body
++            if collider.orchidStem != nil{
++                guard archive.scope.extraSeal?.qualifiedOrchid(collider,owner:tile)==true else{throw CityWallError.unsupportedCollider(id)}
++                // Same actual fixed source candidate list and corrected pose
++                // for each later record. No ordinary-box fallback.
++                let sn=trig.sin(p.azimuth),cs=trig.cos(p.azimuth),L=Self.length,W=Self.width,R=Self.radius
++                if p.altitude+1.35<=collider.y || p.altitude>=collider.top-0.035{continue}
++                let x=CityTileGrid.wrap(p.x-collider.x),z=CityTileGrid.wrap(p.z-collider.z),r=collider.w*0.5
++                if abs(x)>=r+reach(sn,cs) || abs(z)>=r+reach(cs,sn){continue}
++                let shape=try CityOrchidContactGeometry(collider)
++                guard let hit=shape.contact(x:x,y:p.altitude,z:z,s:sn,c:cs,length:L,width:W,radius:R)else{continue}
++                if let strike{throw CityWallError.unsupportedMultiple(strike.serial,id)}
++                #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_137_SHAPED_CONTACT_QUALIFICATION
++                // Only 1167 in owner111 has an actual continuous source full-world contact witness.
++                guard id==1167,tile==111 else{throw CityWallError.unsupportedCollider(id)}
++                let low=norm(L,W),forward=sn*hit.nx-cs*hit.nz,right=cs*hit.nx+sn*hit.nz
++                strike=try respond(&next,serial:id,nx:hit.nx,nz:hit.nz,depth:hit.depth,forward:forward,right:right,low:-low,high:low,vertical:nil)
++                _=try w.tile(CityTileGrid.owner(next.body.x,next.body.z))
++                guard try CityTileGrid.owner(next.body.x,next.body.z)==tile else{throw CityWallError.unsupportedProjection}
++                continue
++                #else
++                throw CityWallError.unsupportedCollider(id)
++                #endif
++            }
+             guard let hit=try query(id,p)else{continue}
+             if archive.scope.extraSeal?.observedLocalStatic(collider,owner:tile)==true{throw CityWallError.unsupportedCollider(id)}
+             if let strike{throw CityWallError.unsupportedMultiple(strike.serial,id)}
+@@ -156,8 +179,8 @@
+         return .init(state:next,readout:readout(next.body),strike:strike,originalCandidates:ids.count,shelters:ledger,shelterEvent:event)
+     }
+     private func apply(_ state:inout CityWallState,hit:CityStockWallContact,collider:CityStaticCollider)throws->CityWallStrike{
+-        var p=state.body,h=state.history
+-        let L=Self.length,W=Self.width,R=Self.radius,cg=setup.cgHeight,g=Self.g
++        let p=state.body
++        let L=Self.length,W=Self.width,R=Self.radius
+         let sn=trig.sin(p.azimuth),cs=trig.cos(p.azimuth)
+         // x8 authenticates actual source overlap and face-vs-rounded
+         // membership. Pressure-centre branch selection MUST use the same
+@@ -183,16 +206,28 @@
+         let centre=z*nx-x*nz,span=hw*abs(nz)+hd*abs(nx)
+         let corner=depth<min(dx,dz),pin=centre+hw*sign(nx)*nz-hd*sign(nz)*nx
+         let low=corner ? pin:centre-span,high=corner ? pin:centre+span
++        return try respond(&state,serial:hit.serial,nx:nx,nz:nz,depth:depth,forward:forward,right:right,low:low,high:high,vertical:(hit.bottom,hit.top))
++    }
++    /// Single shared source numeric strike after typed geometric dispatch.
++    /// No duplicate physics/lease/impulse owner.
++    private func respond(_ state:inout CityWallState,serial:Int,nx:Double,nz:Double,depth:Double,
++                        forward:Double,right:Double,low:Double,high:Double,vertical:(bottom:Double,top:Double)?)throws->CityWallStrike{
++        var p=state.body,h=state.history
++        let L=Self.length,W=Self.width,cg=setup.cgHeight,g=Self.g
+         p.x=CityTileGrid.wrap(p.x+nx*depth);p.z=CityTileGrid.wrap(p.z+nz*depth)
+         let arm=clamp(W*pressure(right)*forward-L*pressure(forward)*right,low,high)
+         let speed = -(p.mx*nx+p.mz*nz+arm*p.yawRate)
+         if speed<=0{
+             state.body=p
+-            return .init(serial:hit.serial,nx:nx,nz:nz,depth:depth,arm:arm,pressureLow:low,pressureHigh:high,speed:speed,
++            return .init(serial:serial,nx:nx,nz:nz,depth:depth,arm:arm,pressureLow:low,pressureHigh:high,speed:speed,
+                          heightArm:0,rotMass:0,push:0,glide:0,drag:0,countedHit:false,scraped:false,projectionOnly:true)
+         }
+         let ratio=setup.mass/inertia,bounce=0.035+0.17*speed/(speed+8)
+-        let hitY=0.5*(max(0.09,hit.bottom-p.altitude)+min(1.19,hit.top-p.altitude)),heightArm=cg-hitY
++        let heightArm:Double
++        if let vertical {
++            let hitY=0.5*(max(0.09,vertical.bottom-p.altitude)+min(1.19,vertical.top-p.altitude))
++            heightArm=cg-hitY
++        }else{heightArm=0} // source shaped call has undefined solid/bottom/top
+         // Original rotational mass gate still matters even when the real
+         // trip/end energy below is too small to overturn. Never drop it.
+         let rollK=0.14*setup.track*setup.track+0.38*cg*cg
+@@ -206,12 +241,14 @@
+         // Exact grounded original endStrike + tripContact entry tests.
+         // If either would create *any* rigid angular momentum, refuse the
+         // entire candidate before committing projection, impulses or hits.
+-        let impulse=heightArm*along,axle=setup.wheelbase*(impulse<0 ? 1-setup.frontWeight:setup.frontWeight)
+-        let pivot=pitchK+axle*axle+cg*cg,omega=impulse/pivot
+-        let end=along != 0 && !(0.5*pivot*(omega*omega)<g*(norm(axle,cg)-cg))
+-        let edge=setup.track*0.5,edgeK=rollK+cg*cg+edge*edge,rate=across*heightArm/edgeK
+-        let tip = !(0.5*edgeK*rate*rate<g*(norm(cg,edge)-cg))
+-        guard !end,!tip else{throw CityWallError.unsupportedTip(hit.serial)}
++        if vertical != nil {
++            let impulse=heightArm*along,axle=setup.wheelbase*(impulse<0 ? 1-setup.frontWeight:setup.frontWeight)
++            let pivot=pitchK+axle*axle+cg*cg,omega=impulse/pivot
++            let end=along != 0 && !(0.5*pivot*(omega*omega)<g*(norm(axle,cg)-cg))
++            let edge=setup.track*0.5,edgeK=rollK+cg*cg+edge*edge,rate=across*heightArm/edgeK
++            let tip = !(0.5*edgeK*rate*rate<g*(norm(cg,edge)-cg))
++            guard !end,!tip else{throw CityWallError.unsupportedTip(serial)}
++        }
+         p.mx+=nx*push+nz*drag;p.mz+=nz*push-nx*drag
+         p.yawRate=clamp(spin+lever*drag*ratio,-4.8,4.8)
+         p.rollRate=clamp(p.rollRate-across*0.059,-1.28,1.28)
+@@ -228,7 +265,7 @@
+             h.impactSpeed=speed;h.impact=clamp(speed/17,0.22,1);h.invulnerable=0.42;h.hits+=1;h.gameHits+=1;h.bump=p.s
+         }
+         state.body=p;state.history=h
+-        return .init(serial:hit.serial,nx:nx,nz:nz,depth:depth,arm:arm,pressureLow:low,pressureHigh:high,speed:speed,heightArm:heightArm,
++        return .init(serial:serial,nx:nx,nz:nz,depth:depth,arm:arm,pressureLow:low,pressureHigh:high,speed:speed,heightArm:heightArm,
+                      rotMass:rotMass,push:push,glide:glide,drag:drag,countedHit:counted,scraped:scraped,projectionOnly:false)
+     }
+ }
+--- a/CityHeliosProductBindingX44.swift
++++ b/CityHeliosProductBindingX44.swift
+@@ -26,7 +26,7 @@
+ /// All three exact bytes are owned and authenticated before construction. NPC
+ /// ground is *only* a typed traffic sampler, not physical world admission.
+ enum CityExpandedWorldDomain:Equatable {
+-    case base36,extended38,extended39,extended41,extended48,observed91,observed134
++    case base36,extended38,extended39,extended41,extended48,observed91,observed134,observed137
+     static var product:Self {
+         #if HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+         return .extended48
+@@ -41,7 +41,7 @@
+         #endif
+     }
+     var scope:CityPhysicalArchiveScope{
+-        switch self{case .base36:return .qualifiedAsterionX44;case .extended38:return .qualifiedAsterionDamageX45;case .extended39:return .qualifiedAsterionNorthX46;case .extended41:return .qualifiedAsterionCombinedX47;case .extended48:return .qualifiedAsterionWaveX48;case .observed91:return .qualifiedAsterionObserved91X49;case .observed134:return .qualifiedAsterionObservedSouthX50}
++        switch self{case .base36:return .qualifiedAsterionX44;case .extended38:return .qualifiedAsterionDamageX45;case .extended39:return .qualifiedAsterionNorthX46;case .extended41:return .qualifiedAsterionCombinedX47;case .extended48:return .qualifiedAsterionWaveX48;case .observed91:return .qualifiedAsterionObserved91X49;case .observed134:return .qualifiedAsterionObservedSouthX50;case .observed137:return .qualifiedAsterionObservedWestX51}
+     }
+     var available:Bool{
+         switch self {
+@@ -52,10 +52,10 @@
+             #else
+             return false
+             #endif
+-        case .extended39,.extended41,.extended48,.observed91,.observed134:return scope.extraEnabled
+-        }
+-    }
+-    static var catalogue:[Self]{[.base36,.extended38,.extended39,.extended41,.extended48,.observed91,.observed134].filter(\.available)}
++        case .extended39,.extended41,.extended48,.observed91,.observed134,.observed137:return scope.extraEnabled
++        }
++    }
++    static var catalogue:[Self]{[.base36,.extended38,.extended39,.extended41,.extended48,.observed91,.observed134,.observed137].filter(\.available)}
+     var tileIDs:[Int]{self == .base36 ? CityTileGrid.qualifiedAsterionX44IDs:scope.damageFamilyIDs}
+     var label:String{"\(tileIDs.count)-owner"}
+ }
+@@ -129,7 +129,7 @@
+         }
+         let npc=try CityTrafficOnlyTerrain(data:payloads[2])
+         #if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
+-        if domain == .observed91 || domain == .observed134{
++        if domain == .observed91 || domain == .observed134 || domain == .observed137{
+             let receipt=try CityMatchedCollisionAssetReceipt.load(physicalRoot:root)
+             guard receipt.matchesHeightRoot(heightRoot)else{throw Failure.invalidRoot}
+             return .init(terrain:payloads[0],registry:payloads[1],npcGround:npc,scope:domain.scope,heightRoot:heightRoot,matchedCollision:receipt)
+--- a/CityPracticeStage.swift
++++ b/CityPracticeStage.swift
+@@ -254,7 +254,7 @@
+             #endif
+             guard admitted.contains(helios.scope) else{throw CityStageError.unsupportedScope}
+             #if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
+-            if helios.scope == .qualifiedAsterionObserved91X49 || helios.scope == .qualifiedAsterionObservedSouthX50{
++            if helios.scope == .qualifiedAsterionObserved91X49 || helios.scope == .qualifiedAsterionObservedSouthX50 || helios.scope == .qualifiedAsterionObservedWestX51{
+                 guard let receipt=helios.matchedCollisionReceipt,damageOrbitalWitness,start == .orbital else{throw CityStageError.unsupportedScope}
+                 archive=try CityTileArchive(data:helios.terrain,scope:helios.scope,heightRoot:helios.heightRoot,matchedCollision:receipt)
+             }else{
+@@ -2323,7 +2323,7 @@
+     }
+     #endif
+     static func openSelectedDrawablePreviewHost(_ a:CityStageAssets,physical:CityHeliosProductAssets,domain:CityExpandedWorldDomain,streamDigest:NativeAssetCatalog.StreamDigest,digest:@escaping(Data)throws->String)throws->CityHeliosProductSession {
+-        guard domain != .observed91,domain != .observed134,domain.available,physical.scope==domain.scope else{throw Failure.invalidStage}
++        guard domain != .observed91,domain != .observed134,domain != .observed137,domain.available,physical.scope==domain.scope else{throw Failure.invalidStage}
+         if domain == .base36{return try openDrawablePreviewHost(a,physical:physical,streamDigest:streamDigest,digest:digest)}
+         #if HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+         let actual=try CityPracticeStage.openHeliosPhysicalHost(a,physical:physical,start:.orbital,streamDigest:streamDigest,digest:digest,damageOrbitalWitness:true)
+@@ -2340,7 +2340,7 @@
+     #endif
+     #if HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW && canImport(CryptoKit)
+     static func openSelectedDrawablePreview(_ a:CityStageAssets,physical:CityHeliosProductAssets,domain:CityExpandedWorldDomain)throws->CityHeliosProductSession {
+-        guard domain != .observed91,domain != .observed134,domain.available,physical.scope==domain.scope else{throw Failure.invalidStage}
++        guard domain != .observed91,domain != .observed134,domain != .observed137,domain.available,physical.scope==domain.scope else{throw Failure.invalidStage}
+         if domain == .base36{return try openDrawablePreview(a,physical:physical)}
+         #if HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+         let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:.orbital,damageOrbitalWitness:true)
+--- a/CityStreetResponse.swift
++++ b/CityStreetResponse.swift
+@@ -178,7 +178,7 @@
+                 #if HIGHWAY_CITY_LIGHT_PROP_SOURCE_QUALIFICATION
+                 // Only exact original individually qualified contact IDs.
+                 // Archive has already authenticated full shape/material/mass.
+-                guard (archive.scope == .qualifiedAsterionCombinedX47 || archive.scope == .qualifiedAsterionWaveX48 || archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50),
++                guard (archive.scope == .qualifiedAsterionCombinedX47 || archive.scope == .qualifiedAsterionWaveX48 || archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50 || archive.scope == .qualifiedAsterionObservedWestX51),
+                       o.sibling==nil, CityLightPropContactSeal.accepts(id:o.id,kind:o.kind) else{throw CityStreetResponseError.unsupportedSite(o.id)}
+                 #else
+                 throw CityStreetResponseError.unsupportedSite(o.id)
+--- a/CityTileArchive.swift
++++ b/CityTileArchive.swift
+@@ -129,9 +129,9 @@
+     }
+     /// Both sealed physical scopes have the same source street grid; the
+     /// separately authenticated window must prove ownership first.
+-    fileprivate static func admittedStreetDistance(_ x:Double,_ z:Double,canonicalX:Double,ownerID:Int)throws->Double{
++    fileprivate static func admittedStreetDistance(_ x:Double,_ z:Double,canonicalX:Double,ownerID:Int,matchedWestHairpin:Bool=false)throws->Double{
+         let phase=wrap(x+480)
+-        if abs(phase)<180 && (asterionOwnerIDs.contains(ownerID) || [148,167].contains(ownerID)) && ownerID != 132{
++        if abs(phase)<180 && (asterionOwnerIDs.contains(ownerID) || [148,167].contains(ownerID) || (matchedWestHairpin && [111,112].contains(ownerID))) && ownerID != 132{
+             let dx=min(abs(phase-hairpin(z)),abs(abs(phase)-120))
+             return min(dx,abs(z-block*floor(z/block+0.5)))
+         }
+@@ -162,6 +162,16 @@
+ /// Physical static serial and body bounds are from blocks.js; width/depth
+ /// are FULL extents. A mouth rail's enclosing AABB is only broad phase:
+ /// its retained local frame needs the original mouth height narrow solver.
++#if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++typealias CityArchiveOrchidStem = CityFullStaticRecord.OrchidStem
++#else
++// The historical lightweight archive compiler has no matched raw store.
++// This exact source wire DTO is never admitted by any non-matched scope.
++struct CityArchiveOrchidStem:Decodable,Equatable {
++    let x,y,z,height,turn,h,base,tip:Double
++    let color:Int
++}
++#endif
+ struct CityStaticCollider: Decodable, Equatable {
+     struct MouthRail: Decodable, Equatable {
+         struct Gate: Decodable, Equatable {
+@@ -181,6 +191,7 @@
+     let shelterId:Int?
+     var districtFixture:String?=nil // retained exact source-only tags; no contact authority
+     var vistaSupport:String?=nil
++    var orchidStem:CityArchiveOrchidStem?=nil // exact original tapered source
+     var requiresMouthSolver:Bool { rail != nil }
+     fileprivate func validate(allowMarble:Bool=false,allowAsterion:Bool=false,allowDamage:Bool=false,additional:CityExpandedScopeSeal?=nil) throws {
+         let f=CityTileGrid.finite
+@@ -199,7 +210,8 @@
+               heliosPost==nil || heliosPost==true,marketCounter==nil || marketCounter==true,
+               meetGate==nil || meetGate=="solar-court" || additional?.acceptsStatic(self)==true,
+               districtFixture==nil || additional?.acceptsStatic(self)==true,
+-              vistaSupport==nil || additional?.acceptsStatic(self)==true else {throw CityTileError.invalidGeometry}
++              vistaSupport==nil || additional?.acceptsStatic(self)==true,
++              orchidStem==nil || additional?.acceptsStatic(self)==true else {throw CityTileError.invalidGeometry}
+         if let r=rail {
+             guard kind=="portal",extensionMouth==true,r.gate.index==14,r.gate.id=="ridge14",
+                   r.gate.pose==16,r.gate.layout==2,r.gate.x==60,r.gate.z==225,r.gate.dir == -1,
+@@ -372,9 +384,10 @@
+     private struct StaticRule {
+         let kind:String,area:Int,heliosPost:Bool?,groundedFace:Bool
+         var meetGate:String?=nil,districtFixture:String?=nil,vistaSupport:String?=nil
++        var orchidStem:CityArchiveOrchidStem?=nil
+         func accepts(_ q:CityStaticCollider)->Bool{
+             q.kind==kind && q.area==area && q.heliosPost==heliosPost && q.rail==nil &&
+-            q.extensionMouth==nil && q.marketCounter==nil && q.meetGate==meetGate && q.districtFixture==districtFixture && q.vistaSupport==vistaSupport && q.tapeBeachShelter==nil && q.shelterId==nil
++            q.extensionMouth==nil && q.marketCounter==nil && q.meetGate==meetGate && q.districtFixture==districtFixture && q.vistaSupport==vistaSupport && q.orchidStem==orchidStem && q.tapeBeachShelter==nil && q.shelterId==nil
+         }
+     }
+     private struct StreetRule {
+@@ -509,6 +522,9 @@
+     private static let southObserved321=Owner(id:321,region:8,pool:nil,statics:southObservedStaticRules([("spire",8,nil,nil,[659,660])]),streets:streets([("urn",[5379,5381,5383,5384,5385],true)]))
+     private static let southObserved322=Owner(id:322,region:8,pool:nil,statics:southObservedStaticRules([("spire",8,nil,nil,[661,662,663])]),streets:streets([("cone",[5388],true),("crates",[5387],true),("urn",[5386,5390,5392,5393,5394,5395,5397,5398,5399],true)]))
+     private static let southObserved323=Owner(id:323,region:8,pool:nil,statics:southObservedStaticRules([("spire",8,nil,nil,[664,665,666])]),streets:streets([("cone",[5401,5410],true),("crates",[5400,5409],true),("urn",[5402,5403,5405,5406,5408],true)]))
++    private static let orchidWest110=Owner(id:110,region:0,pool:nil,statics:[1164:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-791.0997033405583,y:-1,z:-314.8879042745102,height:13.219701391179115,turn:-273,h:14.219701391179115,base:0.8592805904266425,tip:0.4891289514736272,color:10479103)),1165:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-764.2597229431849,y:-1,z:-313.1180998212658,height:16.60364101594314,turn:-273,h:17.60364101594314,base:1.0792366660363042,tip:0.6143347175898961,color:16751610))],streets:streets([("timber",[9237,9238],true),("urn",[1849],true)]))
++    private static let orchidWest111=Owner(id:111,region:0,pool:nil,statics:[1166:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-646.925497970311,y:-0.5675808252645265,z:-285.40347819193266,height:13.83831188455224,turn:-230.99999999999997,h:14.83831188455224,base:0.8994902724958956,tip:0.5120175397284329,color:16751610)),1167:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-640.8148965793662,y:-0.5013138368409376,z:-283.30380946723744,height:9.590053405612707,turn:-230.99999999999997,h:10.590053405612707,base:0.623353471364826,tip:0.35483197600767014,color:10479103))],streets:streets([("urn",[1851],true)]))
++    private static let orchidWest112=Owner(id:112,region:0,pool:nil,statics:[1168:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-545.3236846223008,y:1.0323177835512434,z:-283.62219298281707,height:15.90081733232364,turn:-189,h:16.90081733232364,base:1.0335531266010367,tip:0.5883302412959747,color:16751610)),1169:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-520.5724372842815,y:1.399590799098518,z:-300.77625342528336,height:10.456843234598637,turn:-189,h:11.456843234598637,base:0.6796948102489114,tip:0.3869031996801495,color:10479103)),1170:.init(kind:"sceneProp",area:0,heliosPost:nil,groundedFace:false,orchidStem:.init(x:-543.1979375677183,y:2.610931991534196,z:-340.5937167641241,height:13.83053970336914,turn:-189,h:14.83053970336914,base:0.8989850807189942,tip:0.5117299690246582,color:16751610))],streets:streets([]))
+     // Build55 bytes and its already selected defaults remain unchanged.
+     static let north115=Self(schema:7,staticCount:160,streetCount:1437,bytes:777003,
+         leaf:"terrain-asterion-39.json",sha:"df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22",
+@@ -526,12 +542,19 @@
+     static let observed134=Self(schema:11,staticCount:446,streetCount:4490,bytes:2511593,
+         leaf:"terrain-observed-134.json",sha:"868e348315dec2126c056b4448300fbc10ed34bc4dc57be9e63088983ec170d1",
+         checkpointZ:-1080...1080,checkpointXMax:1080,owners:[north,east,south,wave137,wave155,wave173,wave191,wave206,wave208,wave209,observed10,observed11,observed28,observed29,observed46,observed47,observed48,observed49,observed50,observed61,observed62,observed63,observed64,observed65,observed66,observed67,observed68,observed79,observed80,observed81,observed82,observed83,observed85,observed86,observed87,observed88,observed89,observed97,observed98,observed100,observed101,observed103,observed104,observed105,observed106,observed107,observed116,observed118,observed119,observed124,observed125,observed142,observed143,southObserved223,southObserved230,southObserved231,southObserved241,southObserved248,southObserved249,southObserved250,southObserved251,southObserved259,southObserved266,southObserved267,southObserved268,southObserved269,southObserved277,southObserved278,southObserved279,southObserved280,southObserved281,southObserved284,southObserved285,southObserved286,southObserved295,southObserved296,southObserved297,southObserved298,southObserved299,southObserved300,southObserved301,southObserved302,southObserved303,southObserved304,southObserved305,southObserved313,southObserved314,southObserved315,southObserved316,southObserved317,southObserved318,southObserved319,southObserved320,southObserved321,southObserved322,southObserved323],refusesUnqualifiedStreetContacts:true)
++    static let observed137=Self(schema:12,staticCount:453,streetCount:4570,bytes:2565700,
++        leaf:"terrain-observed-137.json",sha:"fbdca30b73c383d8ea63512df5d426d4a2f4330c72743b4d16b0f3a7d88aa55f",
++        checkpointZ:-1080...1080,checkpointXMax:1080,owners:[north,east,south,wave137,wave155,wave173,wave191,wave206,wave208,wave209,observed10,observed11,observed28,observed29,observed46,observed47,observed48,observed49,observed50,observed61,observed62,observed63,observed64,observed65,observed66,observed67,observed68,observed79,observed80,observed81,observed82,observed83,observed85,observed86,observed87,observed88,observed89,observed97,observed98,observed100,observed101,observed103,observed104,observed105,observed106,observed107,observed116,observed118,observed119,observed124,observed125,observed142,observed143,southObserved223,southObserved230,southObserved231,southObserved241,southObserved248,southObserved249,southObserved250,southObserved251,southObserved259,southObserved266,southObserved267,southObserved268,southObserved269,southObserved277,southObserved278,southObserved279,southObserved280,southObserved281,southObserved284,southObserved285,southObserved286,southObserved295,southObserved296,southObserved297,southObserved298,southObserved299,southObserved300,southObserved301,southObserved302,southObserved303,southObserved304,southObserved305,southObserved313,southObserved314,southObserved315,southObserved316,southObserved317,southObserved318,southObserved319,southObserved320,southObserved321,southObserved322,southObserved323,orchidWest110,orchidWest111,orchidWest112],refusesUnqualifiedStreetContacts:true)
++    static let orchidWestIDs:Set<Int>=[110,111,112]
+     static let southObservedNewIDs:Set<Int>=[223,230,231,241,248,249,250,251,259,266,267,268,269,277,278,279,280,281,284,285,286,295,296,297,298,299,300,301,302,303,304,305,313,314,315,316,317,318,319,320,321,322,323]
+     static let observedNewIDs:Set<Int>=[10,11,28,29,46,47,48,49,50,61,62,63,64,65,66,67,68,79,80,81,82,83,85,86,87,88,89,97,98,100,101,103,104,105,106,107,116,118,119,124,125,142,143]
+     // Read-only geometry verification; actual support/wall/jump responses
+     // remain gated at the point of attempted effect. No blanket permission.
+     func observedLocalStatic(_ q:CityStaticCollider,owner:Int)->Bool{
+-        ((schema==10 && Self.observedNewIDs.contains(owner)) || (schema==11 && (Self.observedNewIDs.contains(owner) || Self.southObservedNewIDs.contains(owner)))) && owners[owner]?.statics[q.serial]?.accepts(q)==true
++        ((schema==10 && Self.observedNewIDs.contains(owner)) || ((schema==11 || schema==12) && (Self.observedNewIDs.contains(owner) || Self.southObservedNewIDs.contains(owner))) || (schema==12 && Self.orchidWestIDs.contains(owner))) && owners[owner]?.statics[q.serial]?.accepts(q)==true
++    }
++    func qualifiedOrchid(_ q:CityStaticCollider,owner:Int)->Bool{
++        schema==12 && Self.orchidWestIDs.contains(owner) && q.orchidStem != nil && owners[owner]?.statics[q.serial]?.accepts(q)==true
+     }
+     func region(_ id:Int)->Int?{owners[id]?.region}
+     func pool(_ id:Int)->CityPoolFeature?{owners[id]?.pool}
+@@ -554,9 +577,9 @@
+     func qualifiedHouseFace(_ q:CityStaticCollider,owner:Int)->Bool{q.kind=="house" && qualifiedGroundedFace(q,owner:owner)}
+ }
+ enum CityPhysicalArchiveScope:Equatable {
+-    case legacyFour,qualifiedWest,qualifiedHeliosX36,qualifiedHelios132X42,qualifiedAsterionX44,qualifiedAsterionDamageX45,qualifiedAsterionNorthX46,qualifiedAsterionCombinedX47,qualifiedAsterionWaveX48,qualifiedAsterionObserved91X49,qualifiedAsterionObservedSouthX50
++    case legacyFour,qualifiedWest,qualifiedHeliosX36,qualifiedHelios132X42,qualifiedAsterionX44,qualifiedAsterionDamageX45,qualifiedAsterionNorthX46,qualifiedAsterionCombinedX47,qualifiedAsterionWaveX48,qualifiedAsterionObserved91X49,qualifiedAsterionObservedSouthX50,qualifiedAsterionObservedWestX51
+     var extraSeal:CityExpandedScopeSeal?{
+-        switch self{case .qualifiedAsterionNorthX46:return .north115;case .qualifiedAsterionCombinedX47:return .combined41;case .qualifiedAsterionWaveX48:return .wave48;case .qualifiedAsterionObserved91X49:return .observed91;case .qualifiedAsterionObservedSouthX50:return .observed134;default:return nil}
++        switch self{case .qualifiedAsterionNorthX46:return .north115;case .qualifiedAsterionCombinedX47:return .combined41;case .qualifiedAsterionWaveX48:return .wave48;case .qualifiedAsterionObserved91X49:return .observed91;case .qualifiedAsterionObservedSouthX50:return .observed134;case .qualifiedAsterionObservedWestX51:return .observed137;default:return nil}
+     }
+     var damageFamily:Bool{self == .qualifiedAsterionDamageX45 || extraSeal != nil}
+     var damageFamilyIDs:[Int]{extraSeal?.ids ?? CityTileGrid.damageIDs}
+@@ -564,6 +587,9 @@
+     var checkpointXMax:Double{extraSeal?.checkpointXMax ?? 240}
+     var extraEnabled:Bool{
+         if extraSeal==nil{return true}
++        #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_137_SCOPE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_134_SCOPE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_91_SCOPE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
++        if self == .qualifiedAsterionObservedWestX51{return true}
++        #endif
+         #if HIGHWAY_CITY_EXPANDED_134_SCOPE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_91_SCOPE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+         if self == .qualifiedAsterionObservedSouthX50{return true}
+         #endif
+@@ -584,19 +610,19 @@
+     }
+     fileprivate var ids:[Int] {
+         if let seal=extraSeal{return seal.ids}
+-        switch self{case .legacyFour:return CityTileGrid.scopeIDs;case .qualifiedWest:return CityTileGrid.qualifiedWestIDs;case .qualifiedHeliosX36:return CityTileGrid.qualifiedHeliosX36IDs;case .qualifiedHelios132X42:return CityTileGrid.qualifiedHelios132X42IDs;case .qualifiedAsterionX44:return CityTileGrid.qualifiedAsterionX44IDs;case .qualifiedAsterionDamageX45:return CityTileGrid.damageIDs;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50:preconditionFailure("missing sealed scope")}
++        switch self{case .legacyFour:return CityTileGrid.scopeIDs;case .qualifiedWest:return CityTileGrid.qualifiedWestIDs;case .qualifiedHeliosX36:return CityTileGrid.qualifiedHeliosX36IDs;case .qualifiedHelios132X42:return CityTileGrid.qualifiedHelios132X42IDs;case .qualifiedAsterionX44:return CityTileGrid.qualifiedAsterionX44IDs;case .qualifiedAsterionDamageX45:return CityTileGrid.damageIDs;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50,.qualifiedAsterionObservedWestX51:preconditionFailure("missing sealed scope")}
+     }
+     fileprivate var schema:Int {
+         if let seal=extraSeal{return seal.schema}
+-        switch self{case .legacyFour:return 1;case .qualifiedWest:return 2;case .qualifiedHeliosX36:return 3;case .qualifiedHelios132X42:return 4;case .qualifiedAsterionX44:return 5;case .qualifiedAsterionDamageX45:return 6;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50:preconditionFailure("missing sealed scope")}
++        switch self{case .legacyFour:return 1;case .qualifiedWest:return 2;case .qualifiedHeliosX36:return 3;case .qualifiedHelios132X42:return 4;case .qualifiedAsterionX44:return 5;case .qualifiedAsterionDamageX45:return 6;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50,.qualifiedAsterionObservedWestX51:preconditionFailure("missing sealed scope")}
+     }
+     fileprivate var staticCount:Int {
+         if let seal=extraSeal{return seal.staticCount}
+-        switch self{case .legacyFour:return 38;case .qualifiedWest:return 45;case .qualifiedHeliosX36:return 67;case .qualifiedHelios132X42:return 71;case .qualifiedAsterionX44:return 142;case .qualifiedAsterionDamageX45:return 160;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50:preconditionFailure("missing sealed scope")}
++        switch self{case .legacyFour:return 38;case .qualifiedWest:return 45;case .qualifiedHeliosX36:return 67;case .qualifiedHelios132X42:return 71;case .qualifiedAsterionX44:return 142;case .qualifiedAsterionDamageX45:return 160;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50,.qualifiedAsterionObservedWestX51:preconditionFailure("missing sealed scope")}
+     }
+     fileprivate var streetCount:Int {
+         if let seal=extraSeal{return seal.streetCount}
+-        switch self{case .legacyFour:return 159;case .qualifiedWest:return 236;case .qualifiedHeliosX36:return 508;case .qualifiedHelios132X42:return 545;case .qualifiedAsterionX44:return 1340;case .qualifiedAsterionDamageX45:return 1414;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50:preconditionFailure("missing sealed scope")}
++        switch self{case .legacyFour:return 159;case .qualifiedWest:return 236;case .qualifiedHeliosX36:return 508;case .qualifiedHelios132X42:return 545;case .qualifiedAsterionX44:return 1340;case .qualifiedAsterionDamageX45:return 1414;case .qualifiedAsterionNorthX46,.qualifiedAsterionCombinedX47,.qualifiedAsterionWaveX48,.qualifiedAsterionObserved91X49,.qualifiedAsterionObservedSouthX50,.qualifiedAsterionObservedWestX51:preconditionFailure("missing sealed scope")}
+     }
+     fileprivate var payloadLimit:Int {if let seal=extraSeal{return seal.bytes};return self == .qualifiedAsterionDamageX45 ? 760816:self == .qualifiedAsterionX44 ? 722350:self == .qualifiedHelios132X42 ? 298858:self == .qualifiedHeliosX36 ? 277524:CityTileArchive.maxPayloadBytes}
+ }
+@@ -628,7 +654,7 @@
+     // publishing this archive. Never attached/replaced during play.
+     private(set) var matchedCollisionReceipt:CityMatchedCollisionAssetReceipt?=nil
+     convenience init(data:Data,scope:CityPhysicalArchiveScope,heightRoot:URL?,matchedCollision receipt:CityMatchedCollisionAssetReceipt)throws{
+-        guard (scope == .qualifiedAsterionObserved91X49 || scope == .qualifiedAsterionObservedSouthX50),receipt.matchesHeightRoot(heightRoot)else{throw CityTileError.unsupportedSource}
++        guard (scope == .qualifiedAsterionObserved91X49 || scope == .qualifiedAsterionObservedSouthX50 || scope == .qualifiedAsterionObservedWestX51),receipt.matchesHeightRoot(heightRoot)else{throw CityTileError.unsupportedSource}
+         try self.init(data:data,scope:scope,heightRoot:heightRoot)
+         matchedCollisionReceipt=receipt
+     }
+@@ -818,6 +844,7 @@
+     // Same physical lease/revision, one committed immutable value. The
+     // pure residency carries verified raw source bytes, not a second owner.
+     fileprivate let sourceCollision:CitySourceCollisionResidency?
++    fileprivate let matchedWestHairpin:Bool
+     var collisionTileIDs:[Int]{sourceCollision?.tileIDs ?? []}
+     var residentCollisionEncodedBytes:Int{sourceCollision?.encodedBytes ?? 0}
+     func readOnlyCollisionTile(_ id:Int)throws->CityFullCollisionTile{
+@@ -852,7 +879,17 @@
+                     0.5*(baseHeight(x:x,z:z+1)-baseHeight(x:x,z:z-1)))
+     }
+     func streetDistance(x:Double,z:Double)throws->Double {
+-        let (_,p)=try local(x,z);return try CityTileGrid.admittedStreetDistance(x,z,canonicalX:p.x,ownerID:p.id)
++        let (_,p)=try local(x,z)
++        // The original atlas.street hairpin conditional uses geometry,
++        // not an old hand-written district whitelist. The new clause is
++        // admitted only on a matched exact137 physical source window;
++        // other archive scope/read-only callers keep the prior boundary.
++        #if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++        let west=matchedWestHairpin && [111,112].contains(p.id) && sourceCollision?.tileIDs.contains(p.id)==true
++        #else
++        let west=false
++        #endif
++        return try CityTileGrid.admittedStreetDistance(x,z,canonicalX:p.x,ownerID:p.id,matchedWestHairpin:west)
+     }
+     func nearbyStaticIDs(x:Double,z:Double)throws->[Int] {
+         let (t,_)=try local(x,z)
+@@ -919,7 +956,7 @@
+         self.archive=archive;self.capacity=capacity
+         #if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
+         if let receipt=archive.matchedCollisionReceipt{
+-            guard archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50 else{throw CityTileError.unsupportedSource}
++            guard archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50 || archive.scope == .qualifiedAsterionObservedWestX51 else{throw CityTileError.unsupportedSource}
+             collisionStore=try receipt.openStore()
+         }else{collisionStore=nil}
+         #endif
+@@ -929,7 +966,7 @@
+     /// A complete source pack never authorizes a new physical center. The
+     /// store is private so no caller can populate its independent cache.
+     init(archive:CityTileArchive,capacity:Int=2,collisionFileURL:URL,collisionManifestURL:URL)throws{
+-        guard (1...4).contains(capacity),(archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50) else{throw CityTileError.unsupportedSource}
++        guard (1...4).contains(capacity),(archive.scope == .qualifiedAsterionObserved91X49 || archive.scope == .qualifiedAsterionObservedSouthX50 || archive.scope == .qualifiedAsterionObservedWestX51) else{throw CityTileError.unsupportedSource}
+         self.archive=archive;self.capacity=capacity
+         collisionStore=try CityFullCollisionStore(fileURL:collisionFileURL,manifestURL:collisionManifestURL)
+     }
+@@ -1013,7 +1050,7 @@
+             metrics.collisionDecoded+=d.decoded;metrics.collisionReused+=d.reused;metrics.collisionRetired+=d.retired
+             metrics.peakTransientCollisionEncodedBytes=max(metrics.peakTransientCollisionEncodedBytes,d.peakTransientEncodedBytes)
+         }
+-        let now=CityTileWindow(lease:candidate,revision:revision+1,tiles:next,sourceCollision:collisionNext?.value)
++        let now=CityTileWindow(lease:candidate,revision:revision+1,tiles:next,sourceCollision:collisionNext?.value,matchedWestHairpin:archive.scope == .qualifiedAsterionObservedWestX51)
+         #else
+         let now=CityTileWindow(lease:candidate,revision:revision+1,tiles:next)
+         #endif

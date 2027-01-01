@@ -1,0 +1,225 @@
+
+// Append-only offline extension to the already pinned support/continuation
+// proofs. No common product renderer or stock Tidal lifecycle is changed.
+extension TidalPartialWheelSupport {
+    typealias K=TidalSpinContactCore
+    enum SpinRouteFailure:Error,Equatable {case invalidSource,unresolvedFirst,unresolvedResidual(String),unsupportedRollingGeometry(String),stockHandoff}
+    struct SpinHistory {
+        let tick:Int,previous:CityTyreState,after:CityTyreState,previousAirborne,afterAirborne:Bool
+        let actualAfterControls:CityControlsState,sourceAfterPose:C.Pose,sourceAfterVelocity:C.Velocity
+    }
+    struct SpinEvent {
+        let contact:Contact,impulse:K.Receipt
+        let afterGap:Double
+    }
+    struct SpinRouteReceipt {
+        let sourceEvent:Contact,sourceSample:Sample,initial:K.State,events:[SpinEvent]
+        let endOf269:K.State,terminal:K.State
+        let sourceEquivalent:[Double],endOf269Equivalent:[Double]
+        let nextForce:SourceAirForce?,nextActuation:K.Actuation?
+        let sourceFaces,sourceIntervals,remainingFaces,remainingIntervals,nextFaces,nextIntervals,substeps,nextSubsteps:Int
+        let finalPhysicalGaps,finalRubberGaps:[Double]
+        let maxFreeEnergyError,totalSteeringWork,maxCorrection:Double
+        let actualSourceCenterGap,historicalSourceCenterClosing,terminalCenterGap,terminalCenterClosing:Double
+        let historicalStockGate:Bool,terminalReason:String
+        let completedCandidateTicks:Int,physicalAuthority:Bool
+        let zeroNewStockTicks:Int
+    }
+    private static func spinSample(_ s:K.State)throws->Sample {
+        let k=try K.kinematics(s);return .init(com:s.com,velocity:s.velocity,omega:k.omega,axes:s.axes,rack:s.rack)
+    }
+    private static func spinTrack(_ f:K.FreeTrack)throws->Track {
+        let initial=f.before,delta=f.duration
+        return .init(sample:{t in try spinSample(f.sample(t))},lower:initial.t,upper:initial.t+delta,linearStart:initial.velocity,linearEnd:initial.velocity+f.acceleration*delta,angularSpeed:C.norm(f.midOmega),rackSpeed:abs(f.rackRate))
+    }
+    private static func wheelGap(_ p:P.Profile,_ s:K.State,_ face:F,_ field:TidalWorldSurface)throws->(V,Double) {
+        try selectedPoint(wheel(p,spinSample(s)),face:face,field:field)
+    }
+    private static func certifySpinCorrection(before:K.State,after:K.State,profiles:[P.Profile],target:P.Profile,face:F,allowance:Double,d:TidalPreparedDistrict,counter:inout Count)throws {
+        let k=try spinSample(after),track=Track(sample:{f in .init(com:before.com+(after.com-before.com)*f,velocity:k.velocity,omega:k.omega,axes:k.axes,rack:k.rack)},lower:0,upper:1,
+                      linearStart:after.com-before.com,linearEnd:after.com-before.com,angularSpeed:0,rackSpeed:0)
+        try certify(track,profiles:profiles,field:d.field,allowedWheel:target.wheel,allowedFace:face,allowance:allowance,counter:&counter)
+        try certifyObstacles(track,d:d,counter:&counter)
+    }
+    private static func impulse(_ s:K.State,_ c:Contact,profiles:[P.Profile],target:P.Profile,d:TidalPreparedDistrict,counter:inout Count)throws->SpinEvent {
+        let (point,gap)=try wheelGap(target,s,c.face,d.field)
+        guard C.norm(point-c.point)<1e-8,abs(gap-c.gap)<1e-8,gap<=1e-9,gap>=(-maxLocalPenetration),c.wheel==target.wheel else{throw SpinRouteFailure.unresolvedFirst}
+        let result=try K.solve(s,.init(wheel:c.wheel,point:point,normal:c.normal,depth:max(0,-gap),restitution:0,friction:friction))
+        guard result.correction<=maxLocalPenetration+1.0001e-5,result.energyAfter<=result.energyBefore+1e-9 else{throw SpinRouteFailure.unresolvedResidual("contact correction/energy")}
+        try certifySpinCorrection(before:s,after:result.state,profiles:profiles,target:target,face:c.face,allowance:maxLocalPenetration,d:d,counter:&counter)
+        let corrected=try wheelGap(target,result.state,c.face,d.field).1
+        guard corrected>=(-1e-9)else{throw SpinRouteFailure.unresolvedResidual("remaining wheel depth")}
+        return .init(contact:c,impulse:result,afterGap:corrected)
+    }
+    private static func gaps(_ s:K.State,profiles:[P.Profile],field:TidalWorldSurface)throws->([Double],[Double]){
+        let k=try spinSample(s);var physical=[Double](),rubber=[Double]()
+        for p in profiles {
+            let w=try wheel(p,k)
+            var found=[Double]()
+            for f in field.supportCandidates(x:w.center.x,z:w.center.z,radius:0.65){
+                let point=w.support(f.normal)
+                if field.sourceSupportPlane(x:point.x,z:point.z)==f{found.append(C.dot(point-f.a,f.normal))}
+            }
+            guard let gap=found.min(),gap>=(-1e-9)else{throw SpinRouteFailure.unresolvedResidual("final competing tyre")}
+            if p.shape == .sourcePhysicalCylinder{physical.append(gap)}else{rubber.append(gap)}
+        }
+        guard physical.count==4,rubber.count==4 else{throw SpinRouteFailure.unresolvedResidual("profile inventory")}
+        return(physical,rubber)
+    }
+    private static func spinObservation(_ s:K.State)throws->AirObservation {
+        let k=try K.kinematics(s),f = -s.axes.back,df=C.cross(k.omega,f),den=f.x*f.x+f.z*f.z
+        guard den>0.5 else{throw SpinRouteFailure.invalidSource}
+        let a=atan2(f.x,-f.z),yaw=((-f.z)*df.x+f.x*df.z)/den,heading=atan2(s.velocity.x,-s.velocity.z),slip=angleDelta(heading,a),u=s.velocity.x*sin(a)-s.velocity.z*cos(a)
+        let rv=s.velocity-C.cross(k.omega,s.axes.up*cg)
+        return .init(root:s.root,velocity:s.velocity,azimuth:a,yawRate:yaw,slip:slip,previousLongitudinal:u,verticalVelocity:rv.y)
+    }
+    private static func equivalent(_ s:K.State)throws->[Double] {
+        let k=try K.kinematics(s)
+        return [(k.rimSpeed[0]+k.rimSpeed[1])*0.5,(k.rimSpeed[2]+k.rimSpeed[3])*0.5]
+    }
+    /// Exact analytic finite-cylinder normal crossing on the actual
+    /// constant-midpoint **spin-coupled** Rodrigues path. The earlier
+    /// near-plane derivative logic is retained, now receiving the actual
+    /// spin-aware path's angular velocity rather than a chassis-only state.
+    private static func spinNearPlane(track:Track,free:K.FreeTrack,p:P.Profile,face:F,field:TidalWorldSurface)throws->Contact? {
+        let length=track.upper-track.lower,w=free.midOmega,speed=C.norm(w),n=face.normal
+        guard p.shape == .sourcePhysicalCylinder,p.wheel>=2,p.rings.count==2,p.rings[0].radius==p.rings[1].radius,p.rings[0].axial == -p.rings[1].axial else{throw SpinRouteFailure.unsupportedRollingGeometry("nonrear/finite cylinder")}
+        let radius=p.rings[0].radius,width=p.rings[1].axial
+        func measure(_ t:Double)throws->(gap:Double,rate:Double,axial:Double,offset:Double){
+            let s=try track.sample(t),q=try wheel(p,s),axial=C.dot(q.axis,n),radial=sqrt(max(0,1-axial*axial)),change=C.dot(C.cross(w,q.axis),n),arm=q.center-s.com
+            guard abs(axial)>1e-9,radial>0.95 else{throw SpinRouteFailure.unsupportedRollingGeometry("unstable cylinder feature")}
+            let gap=C.dot(q.center-face.a,n)-width*abs(axial)-radius*radial,exact=C.dot(q.support(n)-face.a,n)
+            guard abs(gap-exact)<1e-10 else{throw SpinRouteFailure.unsupportedRollingGeometry("cylinder formula")}
+            return(gap,C.dot(s.velocity+C.cross(w,arm),n)-width*(axial>0 ? change:-change)+radius*axial*change/radial,axial,C.norm(arm))
+        }
+        let m=(track.lower+track.upper)*0.5,c=try measure(m),first=try measure(track.lower),last=try measure(track.upper),limit=abs(c.axial)+speed*length*0.5,nearest=abs(c.axial)-speed*length*0.5,radial=sqrt(max(0,1-limit*limit))
+        guard nearest>1e-9,radial>0.95,first.gap>0 else{throw SpinRouteFailure.unsupportedRollingGeometry("contact not fresh")}
+        let curvature=abs(C.dot(free.acceleration,n))+speed*speed*(c.offset+width+radius*(limit/radial+1/(radial*radial*radial)))
+        // Clear whole plane if an analytic conservative bound is positive;
+        // otherwise require strict monotonic approaching motion for first
+        // root, never skip an uncertain early crossing.
+        if c.gap-abs(c.rate)*length*0.5-0.5*curvature*length*length*0.25>1e-9{return nil}
+        guard c.rate+curvature*length*0.5<0 else{throw SpinRouteFailure.unsupportedRollingGeometry("nonmonotonic selected plane")}
+        if last.gap>0{return nil}
+        var lo=track.lower,hi=track.upper
+        while hi-lo>1e-9{let mid=(lo+hi)*0.5;if try measure(mid).gap>0{lo=mid}else{hi=mid}}
+        let q=try wheel(p,track.sample(hi)),(point,gap)=try selectedPoint(q,face:face,field:field),rate=try measure(hi).rate
+        guard gap<=0,gap>=(-1e-6),rate<0,field.stablePlaneDisk(face,x:point.x,z:point.z,radius:track.speedBound*(hi-lo)+1e-7)else{throw SpinRouteFailure.unsupportedRollingGeometry("first contact local plane")}
+        return .init(timeLower:lo,timeUpper:hi,point:point,normal:n,face:face,gap:gap,closing:-rate,wheel:p.wheel)
+    }
+    /// First true source partial event. Only source equivalent speeds while
+    /// the actual original physical and rubber footprints were unloaded.
+    /// No earlier chassis-only receipt is accepted or used as initial state.
+    @MainActor static func runSpinAware(step s:SourceStep,history h:SpinHistory,nextHistorical n:HistoricalAir,nextCommand c:PassAssistCommand,mesh:TidalStockGeometryWitness,district d:TidalPreparedDistrict)throws->SpinRouteReceipt {
+        guard h.tick==s.tick,n.tick==s.tick,h.previousAirborne,h.afterAirborne,h.sourceAfterPose==s.path.after,h.sourceAfterVelocity==s.endVelocity,
+              h.after.suspension==s.sourceSuspension,h.previous.suspension.frontLoad==0,h.previous.suspension.rearLoad==0,h.after.suspension.frontLoad==0,h.after.suspension.rearLoad==0,
+              h.actualAfterControls.assists.wheelAngle==s.path.afterRack,n.controls==h.actualAfterControls,n.tyres==h.after else{throw SpinRouteFailure.invalidSource}
+        let (sourcePath,acc)=try sourceTrack(s),profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]},solver=P()
+        let front=h.previous.tyres.front.wheel,rear=h.previous.tyres.rear.wheel
+        // This actual first event has zero source equivalent-wheel delta
+        // across the tick. A different drive-active initial transition
+        // requires a separate fractional source-actuation witness.
+        guard front.bitPattern==h.after.tyres.front.wheel.bitPattern,rear.bitPattern==h.after.tyres.rear.wheel.bitPattern else{throw SpinRouteFailure.invalidSource}
+        var hits=[(P.Profile,P.Witness)]()
+        for p in profiles{
+            let a=try solver.analyze(profile:p,path:s.path,field:d.field)
+            guard !a.roadPossible,a.uncertainFaces==0,a.retained.isEmpty else{throw SpinRouteFailure.unresolvedFirst}
+            for (_,_,hit,cert) in a.crossings{
+                guard cert,hit.witnessKind == .normalSupport,p.shape == .sourcePhysicalCylinder else{throw SpinRouteFailure.unresolvedFirst}
+                hits.append((p,hit))
+            }
+        }
+        guard hits.count==1,let (p,h0)=hits.first,p.wheel>=2 else{throw SpinRouteFailure.unresolvedFirst}
+        let oldOrigin=s.path.before.origin,newOrigin=s.path.after.origin,originalFloor=try sourceCenter(newOrigin,d,altitude:oldOrigin.y)
+        let actualSourceClosing=(-originalFloor.normal.x/originalFloor.normal.y)*s.endVelocity.mx+(-originalFloor.normal.z/originalFloor.normal.y)*s.endVelocity.mz-s.endVelocity.my
+        let suspension=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+        let originalTouch=try suspension.pureRollTouches(state:s.sourceSuspension,height:newOrigin.y-originalFloor.height,closing:actualSourceClosing)
+        guard originalFloor.height.bitPattern==s.originalSelectedHeight.bitPattern,abs(actualSourceClosing-s.originalClosing)<1e-10,!originalTouch else{throw SpinRouteFailure.invalidSource}
+        let sourceContact=try firstContact(track:sourcePath,p:p,face:h0.face,field:d.field),initialSample=try sourcePath.sample(sourceContact.timeUpper)
+        var sourceCount=Count()
+        try certify(sourcePath.prefix(sourceContact.timeUpper),profiles:profiles,field:d.field,allowedWheel:p.wheel,allowedFace:h0.face,allowance:1e-6,counter:&sourceCount)
+        try certifyObstacles(sourcePath.prefix(sourceContact.timeUpper),d:d,counter:&sourceCount)
+        let initial=try K.make(time:sourceContact.timeUpper,com:initialSample.com,velocity:initialSample.velocity,axes:initialSample.axes,rack:initialSample.rack,omega:initialSample.omega,rimSpeed:[front,front,rear,rear])
+        var count=Count(),events=[SpinEvent](),steps=0,maxError=0.0,steerWork=0.0,maxCorrection=0.0
+        let first=try impulse(initial,sourceContact,profiles:profiles,target:p,d:d,counter:&count)
+        guard first.impulse.normalImpulse>0 else{throw SpinRouteFailure.unresolvedFirst}
+        events.append(first);maxCorrection=first.impulse.correction
+        var state=first.impulse.state
+        let rate=(s.path.afterRack-s.path.beforeRack)/dt
+        // Entire actual remaining fractional tick. Authenticated single
+        // wheel support ≤25µm local finite integration tolerance and a
+        // corrected nonnegative endpoint; all other source geometry must
+        // remain clear. Full spin-aware contact solver, no stock snap.
+        while state.t<dt-1e-12 {
+            steps+=1;guard steps<=16 else{throw SpinRouteFailure.unresolvedResidual("substep budget")}
+            let length=min(1.0/960,dt-state.t),free=try K.free(state,duration:length,acceleration:acc,rackRate:rate),track=try spinTrack(free)
+            try certify(track,profiles:profiles,field:d.field,allowedWheel:p.wheel,allowedFace:h0.face,allowance:maxLocalPenetration,counter:&count)
+            try certifyObstacles(track,d:d,counter:&count)
+            let end=try free.sample(track.upper),work=try free.workResidual(to:end)
+            guard work.residual<1e-6 else{throw SpinRouteFailure.unresolvedResidual("spin free energy")}
+            maxError=max(maxError,work.residual);steerWork+=work.steeringWork
+            let (point,gap)=try wheelGap(p,end,h0.face,d.field)
+            if gap<=0{
+                let closing = -C.dot(try K.pointVelocity(end,wheel:p.wheel,point:point),h0.face.normal),contact=Contact(timeLower:track.lower,timeUpper:track.upper,point:point,normal:h0.face.normal,face:h0.face,gap:gap,closing:closing,wheel:p.wheel)
+                let j=try impulse(end,contact,profiles:profiles,target:p,d:d,counter:&count);events.append(j);state=j.impulse.state;maxCorrection=max(maxCorrection,j.impulse.correction)
+            }else{state=end}
+            guard (try wheelGap(p,state,h0.face,d.field)).1>=(-1e-9)else{throw SpinRouteFailure.unresolvedResidual("retained wheel penetration")}
+        }
+        let end269=state,at269=try gaps(end269,profiles:profiles,field:d.field),means=try equivalent(end269)
+        guard abs(state.t-dt)<1e-12,at269.0.allSatisfy({$0>=0}),at269.1.allSatisfy({$0>0})else{throw SpinRouteFailure.unresolvedResidual("end269")}
+        // The corrected individual wheel states now *are* physically
+        // modeled. Map their actual means to the source controller/drive
+        // observation, not old future equivalent speeds or fake Euler state.
+        var nextTyres=n.tyres
+        nextTyres.tyres.front.wheel=means[0];nextTyres.tyres.rear.wheel=means[1]
+        let history=HistoricalAir(tick:n.tick,previousLongitudinal:n.previousLongitudinal,ax:n.ax,ay:n.ay,impact:n.impact,distance:n.distance,gravity:n.gravity,reverse:n.reverse,airborne:n.airborne,controls:n.controls,tyres:nextTyres,sourcePose:n.sourcePose,sourceVelocity:n.sourceVelocity)
+        var nextForce:SourceAirForce?,actuation:K.Actuation?,nextCount=Count(),nextSteps=0,reason="bounded next source contact",complete=1
+        let force=try deriveAirForce(observation:spinObservation(state),prior:history,command:c,district:d);nextForce=force
+        // Stock free equivalent axle observation gives the actuator torque
+        // impulse in original effective wheel-mass units. Split that
+        // canonical momentum increment equally within each axle. An
+        // undriven free rotor retains p; body reaction determines actual
+        // relative speed rather than applying a holding servo. Do NOT
+        // append stock pure-pitch wheelImpulse or old motion displacement.
+        let driven=try K.applyDriveImpulse(state,frontDelta:force.observedFrontWheel-means[0],rearDelta:force.observedRearWheel-means[1]);actuation=driven
+        let start=driven.state;state=start
+        let rackRate=(force.control.state.assists.wheelAngle-state.rack)/dt,endTime=2*dt
+        while state.t<endTime-1e-12{
+            nextSteps+=1;guard nextSteps<=8 else{reason="next step budget";break}
+            do{
+                let length=min(1.0/960,endTime-state.t),free=try K.free(state,duration:length,acceleration:force.worldAcceleration,rackRate:rackRate),track=try spinTrack(free)
+                // First fresh support after completed269: exact near-plane
+                // crossing or all-face clear; every other physical and
+                // authored orbit remains independently certified.
+                let event=try spinNearPlane(track:track,free:free,p:p,face:h0.face,field:d.field),prefix=event.map{track.prefix($0.timeUpper)} ?? track
+                var checked=Count()
+                try certifyOtherFaces(prefix,profiles:profiles,target:p,face:h0.face,field:d.field,counter:&checked)
+                try certifyObstacles(prefix,d:d,counter:&checked)
+                let end=try free.sample(prefix.upper),work=try free.workResidual(to:end)
+                guard work.residual<1e-6 else{throw SpinRouteFailure.unresolvedResidual("next spin free energy")}
+                if let event{
+                    let j=try impulse(end,event,profiles:profiles,target:p,d:d,counter:&checked)
+                    guard j.impulse.normalImpulse>0 else{throw SpinRouteFailure.unsupportedRollingGeometry("not approaching")}
+                    events.append(j);state=j.impulse.state;maxCorrection=max(maxCorrection,j.impulse.correction)
+                    maxError=max(maxError,work.residual);steerWork+=work.steeringWork;nextCount.faces+=checked.faces;nextCount.intervals+=checked.intervals;nextCount.obstacles+=checked.obstacles
+                    reason="genuine next rear-left contact resolved; later terrain continuation not admitted";break
+                }else{
+                    state=end;maxError=max(maxError,work.residual);steerWork+=work.steeringWork;nextCount.faces+=checked.faces;nextCount.intervals+=checked.intervals;nextCount.obstacles+=checked.obstacles
+                }
+            }catch{
+                reason="next geometry pending: \(error)";break
+            }
+        }
+        if abs(state.t-endTime)<1e-12{complete=2}
+        if abs(state.t-end269.t)<1e-12{state=end269} // unapplied speculative next actuator
+        let finalGaps=try gaps(state,profiles:profiles,field:d.field)
+        let floor=try sourceCenter(state.root,d,altitude:state.root.y),centerGap=state.root.y-floor.height,k=try K.kinematics(state),rootV=state.velocity-C.cross(k.omega,state.axes.up*cg),closing = -C.dot(rootV,floor.normal)/floor.normal.y
+        let gate=try suspension.pureRollTouches(state:s.sourceSuspension,height:centerGap,closing:closing)
+        guard centerGap>0,!gate else{throw SpinRouteFailure.stockHandoff}
+        return .init(sourceEvent:sourceContact,sourceSample:initialSample,initial:initial,events:events,endOf269:end269,terminal:state,sourceEquivalent:[front,rear],endOf269Equivalent:means,nextForce:nextForce,nextActuation:actuation,
+                     sourceFaces:sourceCount.faces,sourceIntervals:sourceCount.intervals,remainingFaces:count.faces,remainingIntervals:count.intervals,nextFaces:nextCount.faces,nextIntervals:nextCount.intervals,substeps:steps,nextSubsteps:nextSteps,
+                     finalPhysicalGaps:finalGaps.0,finalRubberGaps:finalGaps.1,maxFreeEnergyError:maxError,totalSteeringWork:steerWork,maxCorrection:maxCorrection,
+                     actualSourceCenterGap:s.path.after.origin.y-s.originalSelectedHeight,historicalSourceCenterClosing:s.originalClosing,terminalCenterGap:centerGap,terminalCenterClosing:closing,historicalStockGate:gate,
+                     terminalReason:reason,completedCandidateTicks:complete,physicalAuthority:false,zeroNewStockTicks:0)
+    }
+}

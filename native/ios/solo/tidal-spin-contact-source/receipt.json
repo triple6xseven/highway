@@ -1,0 +1,282 @@
+{
+  "files": {
+    "Checks.swift.txt": "d5a70eea5c27bbc3ce94265de26097e83a32aafceb9f2ae3b46857023ed37f44",
+    "Qualification.md": "d0c6d940e1215aa2027ecf050aea40c3419af96ea0924ce5c8e6ea40f05e2b49",
+    "TidalSpinAwareRoute.swift.txt": "048537d1ba80f9e1e3eb2d2fd0db7082e8b94fb04205f034e1d3d95e5b4c0b03",
+    "TidalSpinContactCore.swift": "ef598541ce2d611d160bf4b313ec4453f24de0094ec754d539325b7cb91c3415",
+    "check.sh": "3ff5bc5a30a351b4928d02c16602a94bf8408f8f64ccee2e964691ad8bc1be78"
+  },
+  "forceSHA256": "754c1ecfbc185d388c266d90940103deeb612551c592b1f625a926f93751fbc0",
+  "impulses": [
+    {
+      "afterGap": 1.0000000000244189e-05,
+      "energyLoss": 0.1330571615335998,
+      "iterations": 5,
+      "momentumResidual": 6.206335383118183e-17,
+      "normalImpulse": 0.2594212464949213,
+      "normalResidual": 4.52234501981813e-08,
+      "rimAfter": [
+        28.149703781151548,
+        28.149703773059127,
+        28.301396546657433,
+        30.153575729894825
+      ],
+      "rotorResidual": 5.204170427930421e-18,
+      "tangent": [
+        0.0007460592338557436,
+        0.0002549338381214802,
+        0.04409456402892104
+      ],
+      "time": 0.005526971817016604,
+      "workResidual": 1.3988810110276972e-14
+    },
+    {
+      "afterGap": 9.999999999779283e-06,
+      "energyLoss": 0.00020554999906607918,
+      "iterations": 3,
+      "momentumResidual": 4.256318683690492e-17,
+      "normalImpulse": 0.006458401667334068,
+      "normalResidual": 6.697194628982371e-07,
+      "rotorResidual": 4.391018798566293e-18,
+      "tangent": [
+        -0.00020826869436092106,
+        -9.283723797216926e-07,
+        0.0010779934158732496
+      ],
+      "time": 0.007610305150349937,
+      "workResidual": 1.4936023338268933e-14
+    },
+    {
+      "afterGap": 1.000000000010888e-05,
+      "energyLoss": 0.025143277155450505,
+      "iterations": 2,
+      "momentumResidual": 5.424349177234308e-17,
+      "normalImpulse": 0.019348915709792597,
+      "normalResidual": 1.1943186904728176e-07,
+      "point": [
+        -55.42158991400009,
+        4.822060292326842,
+        153.1373700251077
+      ],
+      "rotorResidual": 6.5052130349130266e-18,
+      "tangent": [
+        0.00283766115459582,
+        9.842237062660235e-05,
+        0.0016605992261637772
+      ],
+      "time": 0.008449931939442955,
+      "workResidual": 8.22605872308202e-15
+    }
+  ],
+  "invariants": {
+    "actualAsymmetricContactVariants": 128,
+    "actualSolvedImpulses": 3,
+    "bodyMinGap": 0.1283246154857105,
+    "brakingDissipativeCases": 73,
+    "completeNewModelTicks": 1,
+    "maxCanonicalVsSourceCommandRelativeSpeedDiscrepancy": 0.001842568021736657,
+    "maxCorrection": 2.1596292439323626e-05,
+    "maxFreeEnergyError": 4.120386636161273e-09,
+    "maxRelativeTargetReferenceError": 1.7068052700353054e-16,
+    "maxSymmetricActualReactionError": 1.8854275779522922e-16,
+    "maxVariedInvariantsResidual": 1.7386092565629951e-13,
+    "negativeTests": 7,
+    "opticalMinGap": 0.7722006777623465,
+    "sameMeanOppositeSlipCases": 2,
+    "sampledBodyOpticalVertices": 19927,
+    "steeringWork": -9.509091363213429e-07,
+    "symmetricSourceActualReactionChecks": 256
+  },
+  "limits": [
+    "new symmetric split only at original unloaded handoff",
+    "single rear wheel physical cylinder contact and spin coupling, not full source rolling tyre or unsprung dynamics",
+    "source air torque discrete actuator consumed once, no future old pose or source torque reaction duplication",
+    "continuous rigid source support and competing shapes only, body vertices sampled",
+    "future contact sets/front steering/adjacent terrain/ground owner unresolved",
+    "no full route, old wall fix, live/device claim"
+  ],
+  "model": {
+    "chosenSymmetricIndividualInertia": 1.9771499999999997,
+    "initialCom": [
+      -54.78945415085513,
+      5.2389902935266175,
+      154.39103165794205
+    ],
+    "initialE": 423.8427034892588,
+    "initialL": [
+      0.3623450809581301,
+      0.017120688616539405,
+      -0.6488610485818477
+    ],
+    "initialRelativeSpinAssumption": "unloaded symmetric left/right split only",
+    "initialRotorP": [
+      -0.11882009146451718,
+      -0.11882009146441613,
+      -0.12723652662795792,
+      -0.12723652662795792
+    ],
+    "initialV": [
+      24.780801866948572,
+      -0.19852424314480058,
+      13.866481380914175
+    ],
+    "normalRestitution": 0,
+    "physicalRollingFrictionCandidate": 0.17,
+    "radius": 0.35,
+    "rotorInertiaMassNormalized": 0.00147,
+    "sourceAxleEquivalentInertia": 3.9542999999999995,
+    "sourceMass": 1345
+  },
+  "next270": {
+    "actualAfterActuationRims": [
+      28.163190017852905,
+      28.163190009292915,
+      35.84395980224913,
+      37.72494854065634
+    ],
+    "actualOmegaDelta": [
+      -0.021562176745418493,
+      -0.0019448053534242143,
+      0.038545437027844714
+    ],
+    "actuationAlreadyConsumed": true,
+    "canonicalDelta": [
+      0,
+      0,
+      -0.031743130746503256,
+      -0.031743130746503256
+    ],
+    "commandRearEquivalentDelta": 7.557888272976967,
+    "driveWork": 5.985443632725719,
+    "firstNextSolvedElapsed": 0.00011659860610962157,
+    "gravityAndDragAcceleration": [
+      -0.23396463527859623,
+      -10.035083768676321,
+      -0.1313735605732802
+    ],
+    "nextFaces": 211,
+    "nextIntervals": 211,
+    "nextRemainingSeconds": 0.008216734727223712,
+    "nextSubsteps": 1,
+    "observedSourcePurePitchReactionNotReapplied": 0.04402899919188021,
+    "physicalGaps": [
+      0.03231827506529887,
+      0.3822619477572899,
+      1.000000000010888e-05,
+      0.18353144884470987
+    ],
+    "rubberOrbitGaps": [
+      0.034397240140166485,
+      0.3720409340986173,
+      0.0033213157035123925,
+      0.17127064836891553
+    ],
+    "sourceAxleTorqueNm": 10246.68260497125,
+    "stockGate": false,
+    "terminalCenterClosing": -2.0193928639473877,
+    "terminalCenterGap": 0.10525405062924342,
+    "terminalCom": [
+      -54.71704528902022,
+      5.239172778033981,
+      154.43168784268636
+    ],
+    "terminalEnergy": 429.6461791337244,
+    "terminalL": [
+      0.7126780014829426,
+      0.05635859010582982,
+      -0.8523453219442442
+    ],
+    "terminalOmega": [
+      0.5421531186214499,
+      0.023723933680181344,
+      -0.13214194269857507
+    ],
+    "terminalRack": -0.0003078868806537657,
+    "terminalRims": [
+      28.15730362583182,
+      28.15730361746369,
+      35.56400751085939,
+      37.71906098385491
+    ],
+    "terminalRotorP": [
+      -0.11882009146451718,
+      -0.11882009146441613,
+      -0.14992843278788,
+      -0.15897965737446118
+    ],
+    "terminalV": [
+      24.77448447850239,
+      0.05757825070412616,
+      13.91143811839817
+    ],
+    "torqueImpulseExact": true,
+    "totalRearDeltaCanonical": -0.06348626149300651
+  },
+  "physicalDevice": false,
+  "product": false,
+  "residual": {
+    "completedNewModelTick269": true,
+    "end269Com": [
+      -54.71993338540847,
+      5.239158267759668,
+      154.4300660217322
+    ],
+    "end269L": [
+      0.688170132909505,
+      0.05814162156303049,
+      -0.8395793790967939
+    ],
+    "end269Means": [
+      28.147716766328067,
+      29.211092650430622
+    ],
+    "end269Rim": [
+      28.14771677060822,
+      28.147716762047914,
+      28.270598281227016,
+      30.151587019634228
+    ],
+    "end269RotorP": [
+      -0.11882009146451718,
+      -0.11882009146441613,
+      -0.11933637392664764,
+      -0.12723652662795792
+    ],
+    "end269V": [
+      24.772285480056162,
+      0.03931091715576087,
+      13.90989430168645
+    ],
+    "remainingFaces": 523,
+    "remainingIntervals": 961,
+    "substeps": 3
+  },
+  "schema": "tidal-spin-aware-partial-wheel-new-architecture-v1",
+  "selected48SHA256": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "source": {
+    "firstTime": 0.005526971817016604,
+    "normalClosing": 0.8346680995159957,
+    "pairedBitwisePoseWords": 10608,
+    "pairedTicks": 272,
+    "road": "glasshouse-crest",
+    "sourceCenterGap": 0.10432771244044936,
+    "sourceEquivalentWheels268and269": [
+      28.229294640565232,
+      30.233207900664436
+    ],
+    "sourceFaces": 105,
+    "sourceIntervals": 131,
+    "sourceTick": 269,
+    "spawnFraction": 0.13,
+    "triangle": 41673,
+    "unitNormal": [
+      -0.031597778768899173,
+      0.9994869091073697,
+      -0.0052439393463418384
+    ],
+    "wheel": 2
+  },
+  "stockParityIndividualSpin": false,
+  "stockTicks": 0,
+  "swift": "Swift 6.2.3 Linux WMO optimized final canonical actuator host green"
+}
