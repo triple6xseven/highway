@@ -1,0 +1,546 @@
+{
+  "conservativeClosedOwnerLeafEnvelope": {
+    "223": {
+      "bounds": [
+        -240,
+        360,
+        -120,
+        480
+      ],
+      "candidateLeafOwners": [
+        167,
+        168,
+        169,
+        170,
+        171,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        190,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        276,
+        277,
+        278,
+        279
+      ],
+      "missing": [
+        276,
+        277,
+        278,
+        279
+      ],
+      "missingEncodedBytes": 139960,
+      "missingIndexCount": 14604,
+      "missingVertexCount": 6922,
+      "physics": {
+        "counts": {
+          "staticNearby": 3,
+          "staticOwned": 3,
+          "streetOwned": 44
+        },
+        "newBlocked": [
+          [
+            4096,
+            "crates"
+          ],
+          [
+            4100,
+            "crates"
+          ],
+          [
+            4101,
+            "cone"
+          ],
+          [
+            4111,
+            "crates"
+          ],
+          [
+            4112,
+            "cone"
+          ],
+          [
+            10333,
+            "timber"
+          ],
+          [
+            10334,
+            "timber"
+          ],
+          [
+            10340,
+            "timber"
+          ]
+        ],
+        "palmIDs": [],
+        "staticSourceIDs": [
+          547,
+          548,
+          549
+        ],
+        "streetKinds": {
+          "bench": 4,
+          "bin": 2,
+          "board": 1,
+          "cone": 2,
+          "crates": 3,
+          "hedge": 5,
+          "lamp": 10,
+          "phone": 1,
+          "pot": 10,
+          "shelter": 1,
+          "table": 2,
+          "timber": 3
+        },
+        "streetRefs": 44
+      },
+      "reefSDFMax": 410,
+      "reefSDFMin": 290
+    },
+    "241": {
+      "bounds": [
+        -240,
+        480,
+        -120,
+        600
+      ],
+      "candidateLeafOwners": [
+        185,
+        186,
+        187,
+        188,
+        189,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        293,
+        294,
+        295,
+        296,
+        297
+      ],
+      "missing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        293,
+        294,
+        295,
+        296,
+        297
+      ],
+      "missingEncodedBytes": 294400,
+      "missingIndexCount": 30744,
+      "missingVertexCount": 14557,
+      "physics": {
+        "counts": {
+          "staticNearby": 2,
+          "staticOwned": 2,
+          "streetOwned": 37
+        },
+        "newBlocked": [
+          [
+            4325,
+            "crates"
+          ],
+          [
+            4326,
+            "crates"
+          ],
+          [
+            4327,
+            "cone"
+          ],
+          [
+            4330,
+            "crates"
+          ],
+          [
+            4331,
+            "cone"
+          ],
+          [
+            10475,
+            "timber"
+          ],
+          [
+            10476,
+            "timber"
+          ]
+        ],
+        "palmIDs": [],
+        "staticSourceIDs": [
+          573,
+          574
+        ],
+        "streetKinds": {
+          "bench": 2,
+          "bin": 4,
+          "board": 3,
+          "cone": 2,
+          "crates": 3,
+          "hedge": 2,
+          "lamp": 9,
+          "phone": 1,
+          "pot": 6,
+          "shelter": 1,
+          "signal": 1,
+          "table": 1,
+          "timber": 2
+        },
+        "streetRefs": 37
+      },
+      "reefSDFMax": 290,
+      "reefSDFMin": 170
+    },
+    "259": {
+      "bounds": [
+        -240,
+        600,
+        -120,
+        720
+      ],
+      "candidateLeafOwners": [
+        203,
+        204,
+        205,
+        206,
+        207,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        311,
+        312,
+        313,
+        314,
+        315
+      ],
+      "missing": [
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        311,
+        312,
+        313,
+        314,
+        315
+      ],
+      "missingEncodedBytes": 486832,
+      "missingIndexCount": 50112,
+      "missingVertexCount": 24163,
+      "physics": {
+        "counts": {
+          "staticNearby": 3,
+          "staticOwned": 3,
+          "streetOwned": 37
+        },
+        "newBlocked": [
+          [
+            4567,
+            "crates"
+          ],
+          [
+            4568,
+            "cone"
+          ],
+          [
+            4569,
+            "crates"
+          ],
+          [
+            4570,
+            "cone"
+          ],
+          [
+            4579,
+            "crates"
+          ],
+          [
+            4580,
+            "cone"
+          ],
+          [
+            10617,
+            "timber"
+          ]
+        ],
+        "palmIDs": [],
+        "staticSourceIDs": [
+          594,
+          595,
+          596
+        ],
+        "streetKinds": {
+          "bench": 1,
+          "bin": 4,
+          "board": 2,
+          "cone": 3,
+          "crates": 3,
+          "hedge": 2,
+          "lamp": 8,
+          "phone": 3,
+          "pot": 7,
+          "shelter": 1,
+          "signal": 1,
+          "table": 1,
+          "timber": 1
+        },
+        "streetRefs": 37
+      },
+      "reefSDFMax": 170,
+      "reefSDFMin": 50
+    },
+    "277": {
+      "bounds": [
+        -240,
+        720,
+        -120,
+        840
+      ],
+      "candidateLeafOwners": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        222,
+        223,
+        224,
+        225,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "missing": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "missingEncodedBytes": 806992,
+      "missingIndexCount": 82824,
+      "missingVertexCount": 40084,
+      "physics": {
+        "counts": {
+          "staticNearby": 2,
+          "staticOwned": 2,
+          "streetOwned": 38
+        },
+        "newBlocked": [
+          [
+            4814,
+            "crates"
+          ],
+          [
+            4815,
+            "cone"
+          ],
+          [
+            10760,
+            "timber"
+          ],
+          [
+            10761,
+            "timber"
+          ],
+          [
+            10762,
+            "timber"
+          ]
+        ],
+        "palmIDs": [],
+        "staticSourceIDs": [
+          615,
+          616
+        ],
+        "streetKinds": {
+          "bench": 3,
+          "bin": 4,
+          "board": 5,
+          "cone": 1,
+          "crates": 1,
+          "hedge": 3,
+          "lamp": 8,
+          "phone": 1,
+          "pot": 6,
+          "table": 3,
+          "timber": 3
+        },
+        "streetRefs": 38
+      },
+      "reefSDFMax": 50,
+      "reefSDFMin": -70
+    }
+  },
+  "previousCombinedFacadeOwners": 177,
+  "requestedDrySouthUnion": [
+    275,
+    276,
+    277,
+    278,
+    279,
+    280,
+    293,
+    294,
+    295,
+    296,
+    297
+  ],
+  "sourceManifestSHA": "a2adb8cf5c6592a2871bae2efbf7ed44f533993c33709362459ebfe52b7644a7",
+  "unionBytes": 294400
+}

@@ -1,0 +1,4408 @@
+{
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "sourceNoTravel": true,
+  "sourceTapePins": {
+    "north-spine": "d74b6b936671890c2eca2216b1525ef02aeb1b2009620b52614df84881167914",
+    "east-glassline": "5004a4cffa02d2e39f94a872ded51269b4c8bc81ce41c03f6632a2a716b07e5b",
+    "west-lateral": "6fc7e902f95c19f4487465a42a3a8b9268394a560adc630028aaff58ab8fb0cb",
+    "west-bridge": "b3f851550658a5c64917a96f1327a82502ab69f78a4df9b20dfad62ef4518cb4",
+    "orrery-outer": "491c97b2332325f55bcb7e498244c11435478f435fdef7d287c56bfb6060638c",
+    "tape-inner": "27b7911b4f2ec7a3efd75cbf142fb0219da96b7285081e9ff6dbef23b99ae44a",
+    "tape-south": "7c2e1bf055226ac361e4890ce5e23ebb4fadf38bb7324f9875b408348cdb3499",
+    "basilica-west": "286908bb2acac3c28ebf812758bdc5cdb01b89e036d54a5b393ce49dfe53c081",
+    "basilica-middle": "c8f582209828cadf7bca5da94272406d85980ba33bef71cfb642f8373baec887",
+    "basilica-east": "3ff4e91eb31a0ecfe0a41dfda2b7b1f0fbfdb44256adeab5d77e4c29d053c16c"
+  },
+  "existing48Owners": [
+    115,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    154,
+    155,
+    162,
+    163,
+    164,
+    165,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    180,
+    182,
+    183,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    205,
+    206,
+    208,
+    209
+  ],
+  "existingPackedFacadeOwners": [
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    250,
+    251,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265
+  ],
+  "notes": [
+    "dryNoWall also excludes all raw abyss and pressure barrier, but no full camera/scene proof",
+    "strict excludes actual source aura or any authored keep site within pre-frustum radius during new extension; old prefix is not a full scene proof",
+    "potentialFacadeMissing is exact sphere broad phase, not actual selected GPU row or visibility",
+    "no product changes"
+  ],
+  "receipts": [
+    {
+      "label": "north-spine",
+      "sha256": "d74b6b936671890c2eca2216b1525ef02aeb1b2009620b52614df84881167914",
+      "ticks": 12582,
+      "oldBoundary": {
+        "tick": 4950,
+        "owner": 137,
+        "x": 244.95658596650242,
+        "y": 23.293033172833397,
+        "z": -231.05651374576007,
+        "s": 599.0523343792654,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 58.94348625423993,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "oldCenter": {
+        "tick": 5034,
+        "owner": 119,
+        "x": 244.97054422528635,
+        "y": 21.797985468758544,
+        "z": -240.00930228431443,
+        "s": 608.0051337992287,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 49.99069771568554,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstDepth": {
+        "tick": 5457,
+        "owner": 119,
+        "x": 245.03683766396293,
+        "y": 12.496373506545948,
+        "z": -285.088396945029,
+        "s": 653.0842772480497,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.91160305497101,
+        "depth": 0.00003741888133190763,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstWall": {
+        "tick": 3856,
+        "owner": 155,
+        "x": 244.75441172172773,
+        "y": 26.437237777580975,
+        "z": -108.1293226470387,
+        "s": 476.1249769975151,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 181.87067735296125,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "firstShoal": {
+        "tick": 5463,
+        "owner": 119,
+        "x": 245.03772878234767,
+        "y": 12.357129067707692,
+        "z": -285.7271950382207,
+        "s": 653.7230759627928,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.272804961779229,
+        "depth": 0.002489078204088835,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstTide": {
+        "tick": 5464,
+        "owner": 119,
+        "x": 245.03787744456363,
+        "y": 12.333880102160283,
+        "z": -285.8338520435869,
+        "s": 653.8297330717642,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.16614795641317,
+        "depth": 0.0032632718239253844,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": {
+        "tick": 1936,
+        "owner": 190,
+        "x": 236.0192268932122,
+        "y": 0,
+        "z": 120.45021845524464,
+        "s": 237.70952871739465,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 410.4502184552447,
+        "depth": 0,
+        "required": [
+          172,
+          173,
+          190,
+          191
+        ],
+        "missing": []
+      },
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": null,
+      "actualOldRefusal": {
+        "tick": 4951,
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryNoWall": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4951,
+        "lastTick": 5456,
+        "ticks": 506,
+        "newCenters": [
+          119
+        ],
+        "newFootprint": [
+          118,
+          119
+        ],
+        "newCenterStarts": {
+          "119": 5034
+        },
+        "newOwnerFirst": {
+          "118": 4951,
+          "119": 4951
+        },
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": {
+          "tick": 4951,
+          "owner": 137,
+          "x": 244.9567537445951,
+          "y": 23.275967947225,
+          "z": -231.16320499984468,
+          "s": 599.1590257652703,
+          "district": "Helios Plaza",
+          "region": 5,
+          "reefSDF": 58.83679500015535,
+          "depth": 0,
+          "required": [
+            118,
+            119,
+            136,
+            137
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "last": {
+          "tick": 5456,
+          "owner": 119,
+          "x": 245.03668903436403,
+          "y": 12.519590732870556,
+          "z": -284.98194274397434,
+          "s": 652.977822943238,
+          "district": "Helios Plaza",
+          "region": 2,
+          "reefSDF": 5.018057256025713,
+          "depth": 0,
+          "required": [
+            118,
+            119
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "mileage": 53.925488563972635
+      },
+      "lastBeforeWall": {
+        "tick": 3855,
+        "owner": 155,
+        "x": 244.75419154277142,
+        "y": 26.4287569428491,
+        "z": -107.99595835021363,
+        "s": 475.99161251893696,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 182.00404164978636,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "lastBeforeDepth": {
+        "tick": 5456,
+        "owner": 119,
+        "x": 245.03668903436403,
+        "y": 12.519590732870556,
+        "z": -284.98194274397434,
+        "s": 652.977822943238,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 5.018057256025713,
+        "depth": 0,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "potentialFacadeMissing": [
+        140,
+        158,
+        176,
+        194
+      ],
+      "extensionMissing": [],
+      "firstPotentialFacadeMissing": {
+        "140": 3501,
+        "158": 2927,
+        "176": 1926,
+        "194": 1992
+      },
+      "tailPotentialMissing": []
+    },
+    {
+      "label": "east-glassline",
+      "sha256": "5004a4cffa02d2e39f94a872ded51269b4c8bc81ce41c03f6632a2a716b07e5b",
+      "ticks": 22919,
+      "oldBoundary": {
+        "tick": 4950,
+        "owner": 137,
+        "x": 244.95658596650242,
+        "y": 23.293033172833397,
+        "z": -231.05651374576007,
+        "s": 599.0523343792654,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 58.94348625423993,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "oldCenter": {
+        "tick": 5034,
+        "owner": 119,
+        "x": 244.97054422528635,
+        "y": 21.797985468758544,
+        "z": -240.00930228431443,
+        "s": 608.0051337992287,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 49.99069771568554,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstDepth": {
+        "tick": 5457,
+        "owner": 119,
+        "x": 245.03683766396293,
+        "y": 12.496373506545948,
+        "z": -285.088396945029,
+        "s": 653.0842772480497,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.91160305497101,
+        "depth": 0.00003741888133190763,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstWall": {
+        "tick": 3856,
+        "owner": 155,
+        "x": 244.75441172172773,
+        "y": 26.437237777580975,
+        "z": -108.1293226470387,
+        "s": 476.1249769975151,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 181.87067735296125,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "firstShoal": {
+        "tick": 5463,
+        "owner": 119,
+        "x": 245.03772878234767,
+        "y": 12.357129067707692,
+        "z": -285.7271950382207,
+        "s": 653.7230759627928,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.272804961779229,
+        "depth": 0.002489078204088835,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstTide": {
+        "tick": 5464,
+        "owner": 119,
+        "x": 245.03787744456363,
+        "y": 12.333880102160283,
+        "z": -285.8338520435869,
+        "s": 653.8297330717642,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.16614795641317,
+        "depth": 0.0032632718239253844,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": {
+        "tick": 1936,
+        "owner": 190,
+        "x": 236.0192268932122,
+        "y": 0,
+        "z": 120.45021845524464,
+        "s": 237.70952871739465,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 410.4502184552447,
+        "depth": 0,
+        "required": [
+          172,
+          173,
+          190,
+          191
+        ],
+        "missing": []
+      },
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": null,
+      "actualOldRefusal": {
+        "tick": 4951,
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryNoWall": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4951,
+        "lastTick": 5456,
+        "ticks": 506,
+        "newCenters": [
+          119
+        ],
+        "newFootprint": [
+          118,
+          119
+        ],
+        "newCenterStarts": {
+          "119": 5034
+        },
+        "newOwnerFirst": {
+          "118": 4951,
+          "119": 4951
+        },
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": {
+          "tick": 4951,
+          "owner": 137,
+          "x": 244.9567537445951,
+          "y": 23.275967947225,
+          "z": -231.16320499984468,
+          "s": 599.1590257652703,
+          "district": "Helios Plaza",
+          "region": 5,
+          "reefSDF": 58.83679500015535,
+          "depth": 0,
+          "required": [
+            118,
+            119,
+            136,
+            137
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "last": {
+          "tick": 5456,
+          "owner": 119,
+          "x": 245.03668903436403,
+          "y": 12.519590732870556,
+          "z": -284.98194274397434,
+          "s": 652.977822943238,
+          "district": "Helios Plaza",
+          "region": 2,
+          "reefSDF": 5.018057256025713,
+          "depth": 0,
+          "required": [
+            118,
+            119
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "mileage": 53.925488563972635
+      },
+      "lastBeforeWall": {
+        "tick": 3855,
+        "owner": 155,
+        "x": 244.75419154277142,
+        "y": 26.4287569428491,
+        "z": -107.99595835021363,
+        "s": 475.99161251893696,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 182.00404164978636,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "lastBeforeDepth": {
+        "tick": 5456,
+        "owner": 119,
+        "x": 245.03668903436403,
+        "y": 12.519590732870556,
+        "z": -284.98194274397434,
+        "s": 652.977822943238,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 5.018057256025713,
+        "depth": 0,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "potentialFacadeMissing": [
+        140,
+        158,
+        176,
+        194
+      ],
+      "extensionMissing": [],
+      "firstPotentialFacadeMissing": {
+        "140": 3501,
+        "158": 2927,
+        "176": 1926,
+        "194": 1992
+      },
+      "tailPotentialMissing": []
+    },
+    {
+      "label": "west-lateral",
+      "sha256": "6fc7e902f95c19f4487465a42a3a8b9268394a560adc630028aaff58ab8fb0cb",
+      "ticks": 12783,
+      "oldBoundary": {
+        "tick": 4950,
+        "owner": 137,
+        "x": 244.95658596650242,
+        "y": 23.293033172833397,
+        "z": -231.05651374576007,
+        "s": 599.0523343792654,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 58.94348625423993,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "oldCenter": {
+        "tick": 5034,
+        "owner": 119,
+        "x": 244.97054422528635,
+        "y": 21.797985468758544,
+        "z": -240.00930228431443,
+        "s": 608.0051337992287,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 49.99069771568554,
+        "depth": 0,
+        "required": [
+          118,
+          119,
+          136,
+          137
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstDepth": {
+        "tick": 5457,
+        "owner": 119,
+        "x": 245.03683766396293,
+        "y": 12.496373506545948,
+        "z": -285.088396945029,
+        "s": 653.0842772480497,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.91160305497101,
+        "depth": 0.00003741888133190763,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstWall": {
+        "tick": 3856,
+        "owner": 155,
+        "x": 244.75441172172773,
+        "y": 26.437237777580975,
+        "z": -108.1293226470387,
+        "s": 476.1249769975151,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 181.87067735296125,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "firstShoal": {
+        "tick": 5463,
+        "owner": 119,
+        "x": 245.03772878234767,
+        "y": 12.357129067707692,
+        "z": -285.7271950382207,
+        "s": 653.7230759627928,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.272804961779229,
+        "depth": 0.002489078204088835,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstTide": {
+        "tick": 5464,
+        "owner": 119,
+        "x": 245.03787744456363,
+        "y": 12.333880102160283,
+        "z": -285.8338520435869,
+        "s": 653.8297330717642,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 4.16614795641317,
+        "depth": 0.0032632718239253844,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": {
+        "tick": 1936,
+        "owner": 190,
+        "x": 236.0192268932122,
+        "y": 0,
+        "z": 120.45021845524464,
+        "s": 237.70952871739465,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 410.4502184552447,
+        "depth": 0,
+        "required": [
+          172,
+          173,
+          190,
+          191
+        ],
+        "missing": []
+      },
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": null,
+      "actualOldRefusal": {
+        "tick": 4951,
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryNoWall": {
+        "firstTick": 4951,
+        "lastTick": 4950,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4951,
+        "lastTick": 5456,
+        "ticks": 506,
+        "newCenters": [
+          119
+        ],
+        "newFootprint": [
+          118,
+          119
+        ],
+        "newCenterStarts": {
+          "119": 5034
+        },
+        "newOwnerFirst": {
+          "118": 4951,
+          "119": 4951
+        },
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": {
+          "tick": 4951,
+          "owner": 137,
+          "x": 244.9567537445951,
+          "y": 23.275967947225,
+          "z": -231.16320499984468,
+          "s": 599.1590257652703,
+          "district": "Helios Plaza",
+          "region": 5,
+          "reefSDF": 58.83679500015535,
+          "depth": 0,
+          "required": [
+            118,
+            119,
+            136,
+            137
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "last": {
+          "tick": 5456,
+          "owner": 119,
+          "x": 245.03668903436403,
+          "y": 12.519590732870556,
+          "z": -284.98194274397434,
+          "s": 652.977822943238,
+          "district": "Helios Plaza",
+          "region": 2,
+          "reefSDF": 5.018057256025713,
+          "depth": 0,
+          "required": [
+            118,
+            119
+          ],
+          "missing": [
+            118,
+            119
+          ]
+        },
+        "mileage": 53.925488563972635
+      },
+      "lastBeforeWall": {
+        "tick": 3855,
+        "owner": 155,
+        "x": 244.75419154277142,
+        "y": 26.4287569428491,
+        "z": -107.99595835021363,
+        "s": 475.99161251893696,
+        "district": "Helios Plaza",
+        "region": 5,
+        "reefSDF": 182.00404164978636,
+        "depth": 0,
+        "required": [
+          154,
+          155
+        ],
+        "missing": []
+      },
+      "lastBeforeDepth": {
+        "tick": 5456,
+        "owner": 119,
+        "x": 245.03668903436403,
+        "y": 12.519590732870556,
+        "z": -284.98194274397434,
+        "s": 652.977822943238,
+        "district": "Helios Plaza",
+        "region": 2,
+        "reefSDF": 5.018057256025713,
+        "depth": 0,
+        "required": [
+          118,
+          119
+        ],
+        "missing": [
+          118,
+          119
+        ]
+      },
+      "potentialFacadeMissing": [
+        140,
+        158,
+        176,
+        194
+      ],
+      "extensionMissing": [],
+      "firstPotentialFacadeMissing": {
+        "140": 3501,
+        "158": 2927,
+        "176": 1926,
+        "194": 1992
+      },
+      "tailPotentialMissing": []
+    },
+    {
+      "label": "west-bridge",
+      "sha256": "b3f851550658a5c64917a96f1327a82502ab69f78a4df9b20dfad62ef4518cb4",
+      "ticks": 14767,
+      "oldBoundary": {
+        "tick": 11911,
+        "owner": 133,
+        "x": -128.9602679198926,
+        "y": 0.968702690942788,
+        "z": -235.54742055703508,
+        "s": 723.2720314541431,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 54.45257944296486,
+        "depth": 0,
+        "required": [
+          115,
+          116,
+          133,
+          134
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "oldCenter": {
+        "tick": 12161,
+        "owner": 116,
+        "x": -119.80236570642525,
+        "y": 0.5233946546975474,
+        "z": -240.01138705956913,
+        "s": 735.0323199746116,
+        "district": "Helios Plaza",
+        "region": 1,
+        "reefSDF": 49.98861294043081,
+        "depth": 0,
+        "required": [
+          115,
+          116,
+          133,
+          134
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "firstDepth": {
+        "tick": 12620,
+        "owner": 116,
+        "x": -115.6731138350813,
+        "y": 0.00006747996612628012,
+        "z": -285.05278718290424,
+        "s": 780.4237998150446,
+        "district": "Helios Plaza",
+        "region": 1,
+        "reefSDF": 4.94721281709576,
+        "depth": 0.000013356308438905451,
+        "required": [
+          115,
+          116
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "firstWall": {
+        "tick": 7542,
+        "owner": 151,
+        "x": -229.4904245056266,
+        "y": 5.273419275670621,
+        "z": -108.06292893266017,
+        "s": 449.69433256407524,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 181.93707106733984,
+        "depth": 0,
+        "required": [
+          151
+        ],
+        "missing": []
+      },
+      "firstShoal": {
+        "tick": 12626,
+        "owner": 116,
+        "x": -115.6657606920686,
+        "y": 0.00005388239421577588,
+        "z": -285.6553325598588,
+        "s": 781.0263900573472,
+        "district": "Helios Plaza",
+        "region": 1,
+        "reefSDF": 4.344667440141166,
+        "depth": 0.0020253873956580515,
+        "required": [
+          115,
+          116
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "firstTide": {
+        "tick": 12628,
+        "owner": 116,
+        "x": -115.66330305982088,
+        "y": 0.00004934933919807322,
+        "z": -285.8562043855176,
+        "s": 781.2272769167979,
+        "district": "Helios Plaza",
+        "region": 1,
+        "reefSDF": 4.143795614482428,
+        "depth": 0.00343847061908098,
+        "required": [
+          115,
+          116
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": null,
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": null,
+      "actualOldRefusal": {
+        "tick": 11912,
+        "missing": [
+          116
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 11912,
+        "lastTick": 11911,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryNoWall": {
+        "firstTick": 11912,
+        "lastTick": 11911,
+        "ticks": 0,
+        "newCenters": [],
+        "newFootprint": [],
+        "newCenterStarts": {},
+        "newOwnerFirst": {},
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": null,
+        "last": null,
+        "mileage": 0
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 11912,
+        "lastTick": 12619,
+        "ticks": 708,
+        "newCenters": [
+          116
+        ],
+        "newFootprint": [
+          116
+        ],
+        "newCenterStarts": {
+          "116": 12161
+        },
+        "newOwnerFirst": {
+          "116": 11912
+        },
+        "newCenters91": [],
+        "newHalo91": [],
+        "first": {
+          "tick": 11912,
+          "owner": 133,
+          "x": -128.9121070175745,
+          "y": 0.9662043694976756,
+          "z": -235.54725181899101,
+          "s": 723.3201926520582,
+          "district": "Helios Plaza",
+          "region": 4,
+          "reefSDF": 54.45274818100893,
+          "depth": 0,
+          "required": [
+            115,
+            116,
+            133,
+            134
+          ],
+          "missing": [
+            116
+          ]
+        },
+        "last": {
+          "tick": 12619,
+          "owner": 116,
+          "x": -115.67433350821716,
+          "y": 0.00008792796280867406,
+          "z": -284.95252326644595,
+          "s": 780.3235284804265,
+          "district": "Helios Plaza",
+          "region": 1,
+          "reefSDF": 5.047476733554049,
+          "depth": 0,
+          "required": [
+            115,
+            116
+          ],
+          "missing": [
+            116
+          ]
+        },
+        "mileage": 57.051497026283414
+      },
+      "lastBeforeWall": {
+        "tick": 7541,
+        "owner": 151,
+        "x": -229.4904163292076,
+        "y": 5.282069108838622,
+        "z": -107.99652190415016,
+        "s": 449.6279255350619,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 182.0034780958498,
+        "depth": 0,
+        "required": [
+          151
+        ],
+        "missing": []
+      },
+      "lastBeforeDepth": {
+        "tick": 12619,
+        "owner": 116,
+        "x": -115.67433350821716,
+        "y": 0.00008792796280867406,
+        "z": -284.95252326644595,
+        "s": 780.3235284804265,
+        "district": "Helios Plaza",
+        "region": 1,
+        "reefSDF": 5.047476733554049,
+        "depth": 0,
+        "required": [
+          115,
+          116
+        ],
+        "missing": [
+          116
+        ]
+      },
+      "potentialFacadeMissing": [],
+      "extensionMissing": [],
+      "firstPotentialFacadeMissing": {},
+      "tailPotentialMissing": []
+    },
+    {
+      "label": "orrery-outer",
+      "sha256": "491c97b2332325f55bcb7e498244c11435478f435fdef7d287c56bfb6060638c",
+      "ticks": 26186,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": null,
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": {
+        "tick": 14894,
+        "owner": 297,
+        "x": 73.28457250899359,
+        "y": -3.8965592103162443,
+        "z": 955.2083171593605,
+        "s": 1287.788345280136,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -185.20831715936038,
+        "depth": 1,
+        "required": [
+          297,
+          315
+        ],
+        "missing": [
+          297,
+          315
+        ]
+      },
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    },
+    {
+      "label": "tape-inner",
+      "sha256": "27b7911b4f2ec7a3efd75cbf142fb0219da96b7285081e9ff6dbef23b99ae44a",
+      "ticks": 16550,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": {
+        "tick": 15426,
+        "owner": 280,
+        "x": 236.03924679687012,
+        "y": 0,
+        "z": 832.9241218408134,
+        "s": 1330.4434962660207,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -62.924121840813314,
+        "depth": 1,
+        "required": [
+          280,
+          281,
+          298,
+          299
+        ],
+        "missing": [
+          280,
+          281,
+          298,
+          299
+        ]
+      },
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": {
+        "tick": 12336,
+        "owner": 278,
+        "x": -22.318902424097363,
+        "y": 0,
+        "z": 832.0792499065216,
+        "s": 1072.0839656164426,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -62.079249906521454,
+        "depth": 1,
+        "required": [
+          278,
+          296
+        ],
+        "missing": [
+          278,
+          296
+        ]
+      },
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    },
+    {
+      "label": "tape-south",
+      "sha256": "7c2e1bf055226ac361e4890ce5e23ebb4fadf38bb7324f9875b408348cdb3499",
+      "ticks": 12193,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": null,
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": null,
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    },
+    {
+      "label": "basilica-west",
+      "sha256": "286908bb2acac3c28ebf812758bdc5cdb01b89e036d54a5b393ce49dfe53c081",
+      "ticks": 27610,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": {
+        "tick": 22347,
+        "owner": 302,
+        "x": 610.4601624096505,
+        "y": 0.09551147859768562,
+        "z": 858.9354970303744,
+        "s": 1907.002046316698,
+        "district": "Night Basilica",
+        "region": 8,
+        "reefSDF": 258.4601624096505,
+        "depth": 0,
+        "required": [
+          302
+        ],
+        "missing": [
+          302
+        ]
+      },
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": {
+        "tick": 14894,
+        "owner": 297,
+        "x": 73.28457250899359,
+        "y": -3.8965592103162443,
+        "z": 955.2083171593605,
+        "s": 1287.788345280136,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -185.20831715936038,
+        "depth": 1,
+        "required": [
+          297,
+          315
+        ],
+        "missing": [
+          297,
+          315
+        ]
+      },
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    },
+    {
+      "label": "basilica-middle",
+      "sha256": "c8f582209828cadf7bca5da94272406d85980ba33bef71cfb642f8373baec887",
+      "ticks": 29449,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": null,
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": {
+        "tick": 14894,
+        "owner": 297,
+        "x": 73.28457250899359,
+        "y": -3.8965592103162443,
+        "z": 955.2083171593605,
+        "s": 1287.788345280136,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -185.20831715936038,
+        "depth": 1,
+        "required": [
+          297,
+          315
+        ],
+        "missing": [
+          297,
+          315
+        ]
+      },
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    },
+    {
+      "label": "basilica-east",
+      "sha256": "3ff4e91eb31a0ecfe0a41dfda2b7b1f0fbfdb44256adeab5d77e4c29d053c16c",
+      "ticks": 30630,
+      "oldBoundary": {
+        "tick": 4055,
+        "owner": 205,
+        "x": -230.44568758541413,
+        "y": 0,
+        "z": 351.01831904881277,
+        "s": 384.38276160014226,
+        "district": "Helios Plaza",
+        "region": 7,
+        "reefSDF": 418.9816809511872,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "oldCenter": {
+        "tick": 4163,
+        "owner": 223,
+        "x": -230.44290824798034,
+        "y": 0,
+        "z": 360.04639412349417,
+        "s": 393.41083710264,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 409.9536058765059,
+        "depth": 0,
+        "required": [
+          205,
+          223
+        ],
+        "missing": [
+          223
+        ]
+      },
+      "firstDepth": {
+        "tick": 9007,
+        "owner": 277,
+        "x": -230.31822839328856,
+        "y": 0.07474568251641986,
+        "z": 765.041870659831,
+        "s": 798.4063328306329,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.958129340168853,
+        "depth": 0.0000084057344209576,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstWall": {
+        "tick": 6890,
+        "owner": 241,
+        "x": -230.3727175400221,
+        "y": 0.003683826101351419,
+        "z": 588.0456911077124,
+        "s": 621.410144891138,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 181.9543088922876,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "firstShoal": {
+        "tick": 9015,
+        "owner": 277,
+        "x": -230.31802202273215,
+        "y": 0.07486733252862098,
+        "z": 765.7122206698456,
+        "s": 799.0766828724135,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.287779330154535,
+        "depth": 0.002388595937539928,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstTide": {
+        "tick": 9017,
+        "owner": 277,
+        "x": -230.31797045630398,
+        "y": 0.07489772958101551,
+        "z": 765.8797230318273,
+        "s": 799.2441852423327,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 4.120276968172675,
+        "depth": 0.003627634461086937,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "firstKeepNear": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepAura": null,
+      "firstKeepSitePotential": {
+        "tick": 1,
+        "owner": 189,
+        "x": 0,
+        "y": 0,
+        "z": 126.9999375514416,
+        "s": 0.00006244855840258198,
+        "district": "Helios Plaza",
+        "region": 4,
+        "reefSDF": 416.9999375514416,
+        "depth": 0,
+        "required": [
+          170,
+          171,
+          188,
+          189
+        ],
+        "missing": []
+      },
+      "firstKeepExtension": {
+        "tick": 14894,
+        "owner": 297,
+        "x": 73.28457250899359,
+        "y": -3.8965592103162443,
+        "z": 955.2083171593605,
+        "s": 1287.788345280136,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": -185.20831715936038,
+        "depth": 1,
+        "required": [
+          297,
+          315
+        ],
+        "missing": [
+          297,
+          315
+        ]
+      },
+      "actualOldRefusal": {
+        "tick": 4056,
+        "missing": [
+          223
+        ]
+      },
+      "strictDryNoCinematic": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryNoWall": {
+        "firstTick": 4056,
+        "lastTick": 6889,
+        "ticks": 2834,
+        "newCenters": [
+          223,
+          241
+        ],
+        "newFootprint": [
+          223,
+          241
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491
+        },
+        "newCenters91": [
+          223,
+          241
+        ],
+        "newHalo91": [
+          223,
+          241
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 6889,
+          "owner": 241,
+          "x": -230.3727433346385,
+          "y": 0.003941448932983617,
+          "z": 587.9619028888053,
+          "s": 621.3263566682604,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 182.0380971111947,
+          "depth": 0,
+          "required": [
+            241
+          ],
+          "missing": [
+            241
+          ]
+        },
+        "mileage": 236.9435950681181
+      },
+      "dryOnlyWithWallPotential": {
+        "firstTick": 4056,
+        "lastTick": 9006,
+        "ticks": 4951,
+        "newCenters": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newFootprint": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newCenterStarts": {
+          "223": 4163,
+          "241": 5598,
+          "259": 7033,
+          "277": 8469
+        },
+        "newOwnerFirst": {
+          "223": 4056,
+          "241": 5491,
+          "259": 6926,
+          "277": 8361
+        },
+        "newCenters91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "newHalo91": [
+          223,
+          241,
+          259,
+          277
+        ],
+        "first": {
+          "tick": 4056,
+          "owner": 205,
+          "x": -230.4456618467261,
+          "y": 0,
+          "z": 351.1019255965993,
+          "s": 384.46636815189066,
+          "district": "Helios Plaza",
+          "region": 7,
+          "reefSDF": 418.89807440340064,
+          "depth": 0,
+          "required": [
+            205,
+            223
+          ],
+          "missing": [
+            223
+          ]
+        },
+        "last": {
+          "tick": 9006,
+          "owner": 277,
+          "x": -230.31825416078965,
+          "y": 0.07473049325262196,
+          "z": 764.9581705191165,
+          "s": 798.322632685952,
+          "district": "Tape Beach",
+          "region": 7,
+          "reefSDF": 5.041829480883507,
+          "depth": 0,
+          "required": [
+            277
+          ],
+          "missing": [
+            277
+          ]
+        },
+        "mileage": 413.9398710858098
+      },
+      "lastBeforeWall": {
+        "tick": 6889,
+        "owner": 241,
+        "x": -230.3727433346385,
+        "y": 0.003941448932983617,
+        "z": 587.9619028888053,
+        "s": 621.3263566682604,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 182.0380971111947,
+        "depth": 0,
+        "required": [
+          241
+        ],
+        "missing": [
+          241
+        ]
+      },
+      "lastBeforeDepth": {
+        "tick": 9006,
+        "owner": 277,
+        "x": -230.31825416078965,
+        "y": 0.07473049325262196,
+        "z": 764.9581705191165,
+        "s": 798.322632685952,
+        "district": "Tape Beach",
+        "region": 7,
+        "reefSDF": 5.041829480883507,
+        "depth": 0,
+        "required": [
+          277
+        ],
+        "missing": [
+          277
+        ]
+      },
+      "potentialFacadeMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "extensionMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ],
+      "firstPotentialFacadeMissing": {
+        "275": 5715,
+        "276": 4543,
+        "277": 4531,
+        "278": 4932,
+        "279": 5638,
+        "293": 6756,
+        "294": 5979,
+        "295": 5942,
+        "296": 6368
+      },
+      "tailPotentialMissing": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        293,
+        294,
+        295,
+        296
+      ]
+    }
+  ]
+}

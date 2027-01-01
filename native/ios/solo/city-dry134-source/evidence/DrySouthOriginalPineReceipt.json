@@ -1,0 +1,50 @@
+{
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "sourceOnly": true,
+  "componentLayout": "Exact original Three geometry arrays; no Metal layout/pipeline permission",
+  "geometryBytes": 3720,
+  "geometrySHA": "fd50c5b6227d17e75d9f4cf87b479c7dd17f2f332b6254d1ccb94d4a3733720d",
+  "attributes": [
+    {
+      "name": "position",
+      "component": "Float32Array",
+      "itemSize": 3,
+      "normalized": false,
+      "count": 120,
+      "offset": 0,
+      "bytes": 1440,
+      "sha256": "7de938cd4f402b775f9e56229f798fa90e142d8f1a2d490ef4a8bc427bf49fc4"
+    },
+    {
+      "name": "tint",
+      "component": "Uint8Array",
+      "itemSize": 4,
+      "normalized": false,
+      "count": 120,
+      "offset": 1440,
+      "bytes": 480,
+      "sha256": "8da8a813eb8d57dcc722c88ebc3d580733dcd91aa4610b5137e14ca6c7395913"
+    },
+    {
+      "name": "color",
+      "component": "Float32Array",
+      "itemSize": 3,
+      "normalized": false,
+      "count": 120,
+      "offset": 1920,
+      "bytes": 1440,
+      "sha256": "5e4b5570de6bbaaaed6189874ed4e151ef409c7f76d7277a7e32aebc8dfc8ce2"
+    },
+    {
+      "name": "index",
+      "component": "Uint16Array",
+      "itemSize": 1,
+      "normalized": false,
+      "count": 180,
+      "offset": 3360,
+      "bytes": 360,
+      "sha256": "2cf1e1c611f174610d6b45b7fee5c2c21b60ecb067d2c45895f949403c2e9de7"
+    }
+  ]
+}
