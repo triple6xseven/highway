@@ -1,0 +1,5 @@
+# Build58 packaging source plan only
+
+Exact donor is the byte-identical delivered and published Build57 IPA (SHA c1fb88809365e5e47de96652d1ca8233ca2b5506f52acef434cb30e078186059). Actual local source plan decoded 122 unique leaves, exact donor leaf inventory, 100 original resources, 14 Metal libraries/52 iOS16 AIR targets, exact physical archive. Selected health+pose graph8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654. Only executable, Info.plist, inner build receipt would change; 119 prior leaves byte-identical, original graphics/physical assets and Bundle ID unchanged.
+
+No actual Build58 artifact/IPA at this point. Assembly requires exact real Apple SDK link and offscreen initial/one original 2321-tick City route artifact, actual source df5ee9772b402cf54c10e2eb6e1881aa5371772f, independently downloaded/verified ZIP digests and raw logs. PINS intentionally not present before real verified evidence. No synthetic qualification, no signing or installation. New source plan does not authorize broadened geography, 3D collision replacements or a device quality claim.
