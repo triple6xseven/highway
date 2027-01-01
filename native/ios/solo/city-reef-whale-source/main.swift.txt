@@ -1,0 +1,43 @@
+import Foundation
+struct Witness: Decodable {
+    let routeMatched,tested,active:Int
+    let samples:[Sample]
+}
+struct Sample: Decodable {
+    let label:String
+    let tick:Int
+    let x,z,time,depth:Double
+    let sceneVisible,actualStagePacket:Bool
+    let group:[Double]
+    let count:Int
+    let words:[UInt32]
+}
+let w=try JSONDecoder().decode(Witness.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
+var compared=0,bitExact=0,active=0,matched=0,mismatches=0,maxError=Float(0)
+for a in w.samples {
+    let p=try CityReefWhaleSource.sample(x:a.x,z:a.z,tideTime:a.time,depth:a.depth)
+    precondition(p.shoalVisible==a.sceneVisible && p.groupTranslation==a.group && p.instances==a.count)
+    if a.actualStagePacket{matched+=1}
+    if p.instances>0{active+=1}
+    for (x,y) in zip(p.words,a.words) {
+        compared+=1
+        if x==y{bitExact+=1}
+        else {
+            let xv=Float(bitPattern:x),yv=Float(bitPattern:y)
+            // Three/V8 and native libm can leave tiny cancellation terms
+            // in the quaternion matrix (source values include ~8e-18).
+            // Do not snap either matrix or accept non-near-zero drift.
+            precondition(abs(xv)<1e-15 && abs(yv)<1e-15 && abs(xv-yv)<1e-15)
+            mismatches+=1;maxError=max(maxError,abs(xv-yv))
+        }
+    }
+}
+precondition(matched==46 && active==w.active && w.tested==w.samples.count)
+var rejects=0
+for v in [Double.nan,Double.infinity,-1,1.01] {
+    do{_ = try CityReefWhaleSource.sample(x:0,z:-1000,tideTime:1,depth:v);fatalError("accepted invalid depth")}
+    catch CityReefWhaleSourceError.invalidInput{rejects+=1}
+}
+do{_ = try CityReefWhaleSource.sample(x:Double.infinity,z:0,tideTime:0,depth:1);fatalError("accepted") }catch CityReefWhaleSourceError.invalidInput{rejects+=1}
+print("REEF_WHALE_SOURCE_HOST samples=\(w.tested) actualStagePackets=\(matched) active=\(active) matrixWords=\(compared) exact=\(bitExact) mismatches=\(mismatches) maxError=\(maxError) rejects=\(rejects) noGPU=true")
+precondition(mismatches==85 && bitExact==8715 && maxError<1e-15 && rejects==5)
