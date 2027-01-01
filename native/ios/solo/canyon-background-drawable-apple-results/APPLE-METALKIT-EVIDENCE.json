@@ -1,0 +1,274 @@
+{
+  "actualDevice" : true,
+  "actualDrawCalls" : 9,
+  "actualGPUCommands" : 9,
+  "actualIdleCallbacks" : 7,
+  "actualMTKView" : true,
+  "actualRealTerminalCommands" : 9,
+  "actualUIKitController" : false,
+  "afterRetireDeviceAllocated" : 10387456,
+  "appleDeviceAllocatedDecreasedAtAnyDelayedSample" : true,
+  "appleDeviceAllocatedDecreasedAtAnyRelease" : true,
+  "backgroundReleaseCalls" : 3,
+  "beforeViewDeviceAllocated" : 0,
+  "bothTransientWeakObjectsReleasedObserved" : false,
+  "device" : "Apple Paravirtual device",
+  "displayVerified" : false,
+  "extent" : [
+    986,
+    455
+  ],
+  "heldByRealSharedEvent" : 9,
+  "note" : "Actual primitive attachment policy only. Memory readings include driver\/cache and existing allocations; not same-device gameplay or thermal comparison.",
+  "physicalIPhone" : false,
+  "policyPass" : true,
+  "releaseFacts" : [
+    {
+      "actualReleaseCall" : 1,
+      "afterDeviceAllocated" : 10256384,
+      "beforeDeviceAllocated" : 17436672,
+      "serial" : 1,
+      "weakBeforeRelease" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      },
+      "weakImmediatelyAfterRelease" : {
+        "depthWeakAlive" : false,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "actualReleaseCall" : 2,
+      "afterDeviceAllocated" : 12251136,
+      "beforeDeviceAllocated" : 19431424,
+      "serial" : 5,
+      "weakBeforeRelease" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      },
+      "weakImmediatelyAfterRelease" : {
+        "depthWeakAlive" : false,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "actualReleaseCall" : 3,
+      "afterDeviceAllocated" : 12251136,
+      "beforeDeviceAllocated" : 19431424,
+      "serial" : 8,
+      "weakBeforeRelease" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      },
+      "weakImmediatelyAfterRelease" : {
+        "depthWeakAlive" : false,
+        "msaaWeakAlive" : true
+      }
+    }
+  ],
+  "retirementReleaseCalls" : 1,
+  "rows" : [
+    {
+      "afterTerminalDeviceAllocated" : 10256384,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 956.79518583100003,
+      "gpuStartTime" : 956.50624873200002,
+      "idleCallbacks" : 1,
+      "lane" : 0,
+      "pendingDeviceAllocated" : 17436672,
+      "releaseCalls" : 1,
+      "serial" : 1,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : false,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 956.99772021100011,
+      "gpuStartTime" : 956.97648431900006,
+      "idleCallbacks" : 1,
+      "lane" : 1,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 1,
+      "serial" : 2,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.17740629600007,
+      "gpuStartTime" : 957.17531768600008,
+      "idleCallbacks" : 2,
+      "lane" : 2,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 1,
+      "serial" : 3,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.30831084700003,
+      "gpuStartTime" : 957.30624503800004,
+      "idleCallbacks" : 3,
+      "lane" : 3,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 1,
+      "serial" : 4,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 12251136,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.51165404200003,
+      "gpuStartTime" : 957.50984062600003,
+      "idleCallbacks" : 4,
+      "lane" : 0,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 2,
+      "serial" : 5,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : false,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.72666829100001,
+      "gpuStartTime" : 957.647820948,
+      "idleCallbacks" : 4,
+      "lane" : 1,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 2,
+      "serial" : 6,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.84888905900004,
+      "gpuStartTime" : 957.84699433100002,
+      "idleCallbacks" : 5,
+      "lane" : 2,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 2,
+      "serial" : 7,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    },
+    {
+      "afterTerminalDeviceAllocated" : 19431424,
+      "attachments" : {
+        "depthAllocatedBytes" : 7180288,
+        "depthStorage" : "MTLStorageMode(rawValue: 2)",
+        "drawableAllocatedBytesObserved" : 1863680,
+        "height" : 455,
+        "msaaAllocatedBytes" : 7180288,
+        "msaaStorage" : "MTLStorageMode(rawValue: 2)",
+        "samples" : 4,
+        "width" : 986
+      },
+      "gpuEndTime" : 957.90772939100009,
+      "gpuStartTime" : 957.90583468800003,
+      "idleCallbacks" : 6,
+      "lane" : 3,
+      "pendingDeviceAllocated" : 19431424,
+      "releaseCalls" : 2,
+      "serial" : 8,
+      "terminalCompleted" : true,
+      "weakAfterTerminal" : {
+        "depthWeakAlive" : true,
+        "msaaWeakAlive" : true
+      }
+    }
+  ],
+  "sampleCount" : 4,
+  "schema" : "actual-mac-metalkit-drawable-primitive-v1"
+}

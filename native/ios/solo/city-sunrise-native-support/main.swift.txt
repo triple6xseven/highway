@@ -1,0 +1,118 @@
+import Foundation
+@main struct Check {
+ @MainActor static func main()throws {
+    let args=CommandLine.arguments
+    guard args.count==7 else{fatalError("expected support, flight, force, height, manifest, bends")}
+    let dir=URL(fileURLWithPath:args[1],isDirectory:true),h=URL(fileURLWithPath:args[4]),hm=URL(fileURLWithPath:args[5]),b=URL(fileURLWithPath:args[6])
+    func archive(_ root:URL=dir)throws->CitySunriseSupportArchive{try .init(supportURL:root.appendingPathComponent("sunrise-support.json"),heightURL:h,heightManifestURL:hm,bendsURL:b)}
+    func obj(_ path:URL)throws->Any{try JSONSerialization.jsonObject(with:Data(contentsOf:path,options:.mappedIfSafe))}
+    func exact(_ a:Double,_ b:Double,_ k:String){guard a.bitPattern==b.bitPattern else{fatalError("\(k): \(a) vs \(b), 0x\(String(a.bitPattern,radix:16)) vs 0x\(String(b.bitPattern,radix:16))")}}
+    let a=try archive(),floorRows=try obj(dir.appendingPathComponent("floor-golden.json")) as! [Obj]
+    var w:CitySunriseSupportArchive.Window?,baseWords=0,floorWords=0,railRefusals=0,poolRefusals=0,solid=0,ramp=0,pool=0,maxOwners=0,maxHeight=0,maxSource=0
+    for (i,p) in floorRows.enumerated(){
+        let x=word(p,"x"),z=word(p,"z"),alt=word(p,"altitude")
+        w=try a.prepare(x:x,z:z,previous:w);let current=w!
+        guard current.ownerIDs==p["halo"] as! [Int] else{fatalError("wrong halo \(i)")}
+        maxOwners=max(maxOwners,current.ownerIDs.count);maxHeight=max(maxHeight,current.heightBytes);maxSource=max(maxSource,current.sourceBytes)
+        let before=a.verifiedHeightReads,leaves=a.verifiedLeafReads
+        let g=try a.sample(x:x,z:z,window:current)
+        for (k,v) in [("base",g.y),("gx",g.gx),("gz",g.gz),("street",g.street)]{exact(v,word(p,k),"\(i):\(k)");baseWords+=1}
+        do {
+            let f=try a.floor(x:x,z:z,altitude:alt,window:current),source=object(p["floor"])
+            guard p["block"] is NSNull else{fatalError("eligible rail not refused")}
+            for (k,v) in [("y",f.y),("gx",f.gx),("gz",f.gz)]{exact(v,word(source,k),"\(i):floor.\(k)");floorWords+=1}
+            guard f.rampID==optionalIndex(source["ramp"])else{fatalError("ramp id")};if f.rampID != nil{ramp+=1}
+            if source["structure"] is NSNull{guard f.structure==nil else{fatalError("terrain ID")}}
+            else{let k=object(source["structure"]),id=k["id"] as! Int
+                if k["kind"] as! String=="pool"{guard f.structure == .pool(id)else{fatalError("pool ID")};pool+=1
+                    do{_=try f.flightFloor();fatalError("pool flight accepted")}catch CitySunriseSupportArchive.Failure.unsupportedPool(let n){guard n==id else{fatalError("wrong pool refusal")};poolRefusals+=1}
+                }else{guard f.structure == .slab(id)else{fatalError("solid ID")};solid+=1}
+            }
+        }catch CitySunriseSupportArchive.Failure.mouthRail(let id){guard optionalIndex(p["block"])==id else{fatalError("wrong rail refusal")};railRefusals+=1}
+        guard before==a.verifiedHeightReads,leaves==a.verifiedLeafReads else{fatalError("query performed I/O")}
+    }
+    guard floorRows.count==5000,baseWords==20000,floorWords==14883,railRefusals==39,poolRefusals==953,solid==789,ramp==153,pool==953,maxOwners==4 else{fatalError("wrong qualification counts")}
+    print("actual unmodified floorAt: \(floorRows.count) probes; \(baseWords) terrain/street words, \(floorWords) floor words bit-exact; \(solid) solids, \(ramp) ramps, \(pool) pool surfaces (\(poolRefusals) rejected as flight input); \(railRefusals) eligible oriented rail refusals; max \(maxOwners) owners / \(maxHeight) height bytes / \(maxSource) floor-data bytes; zero sample I/O")
+    let routeArchive=try archive(),live=try CitySunriseRouteCandidate(archive:routeArchive),foreign=try CitySunriseRouteCandidate(archive:routeArchive)
+    let tape=object(try obj(URL(fileURLWithPath:args[2]).appendingPathComponent("sunrise-ground.json")))
+    let forces=object(try obj(URL(fileURLWithPath:args[3]).appendingPathComponent("sunrise-ground-force.json")))
+    let rows=tape["rows"] as! [Obj],forceRows=forces["rows"] as! [Obj]
+    var metric=Metric(),nativePose=Metric(),nativeWorldWords=0,negative=0,launch:[Int]=[],land:[Int]=[],ownerIDs=Set<Int>(),cleared=0,ready=0,windowMax=0,sourceMax=0,roadProbes=0,maxStep:UInt64=0
+    func denied(_ what:CitySunriseSupportArchive.Failure,_ action:()throws->Void){do{try action();fatalError("accepted \(what)")}catch let e as CitySunriseSupportArchive.Failure{guard e==what else{fatalError("wrong error \(e) vs \(what)")};negative+=1}catch{fatalError("unexpected \(error)")}}
+    let initial=live.snapshot
+    let spawnP=object(object(object(tape["spawn"])["state"])["p"])
+    exact(initial.pose.x,word(spawnP,"x"),"spawn x");exact(initial.pose.z,word(spawnP,"z"),"spawn z");exact(initial.pose.azimuth,word(spawnP,"azimuth"),"spawn azimuth");exact(initial.vertical.altitude,word(spawnP,"altitude"),"spawn altitude")
+    denied(.sequence){_=try live.step(command:CitySunriseRouteCandidate.sourceCommand,token:foreign.token)}
+    denied(.sequence){_=try live.step(command:.init(steer:0.1,throttle:1,brake:0,handbrake:0,nitro:false),token:live.token)}
+    denied(.sequence){_=try live.step(command:.init(steer:0,throttle:1,brake:0,handbrake:0,nitro:true),token:live.token)}
+    guard live.snapshot==initial,live.windowChanges==0,live.memory == .fresh else{fatalError("rejected start altered transaction")}
+    let begin=DispatchTime.now().uptimeNanoseconds
+    for(i,trace) in forceRows.enumerated(){
+        let r=rows[i],f=object(object(r["flight"])["before"]),q=object(object(f["state"])["p"])
+        let prior=floor(object(f["prior"])),next=floor(object(f["next"]))
+        let prev=live.snapshot,mem=live.memory,ids=live.ownerIDs
+        let actual=external(object(trace["external"]),x:prev.pose.x,z:prev.pose.z)
+        guard live.snapshot.ground==prior else{fatalError("prior support mismatch \(i)")}
+        if [539,995].contains(i){denied(.sequence){_=try live.step(command:.init(steer:0,throttle:0,brake:0,handbrake:0,nitro:false),token:live.token)};guard prev==live.snapshot,mem==live.memory,ids==live.ownerIDs else{fatalError("boundary rejection mutation")}}
+        let t=DispatchTime.now().uptimeNanoseconds
+        let c=try live.step(command:command(object(r["command"])),token:live.token)
+        maxStep=max(maxStep,DispatchTime.now().uptimeNanoseconds-t)
+        guard c.nextQuery==next,c.priorQuery==prior,c.next.ground==next,c.next.tick==i+1 else{fatalError("next support identity mismatch \(i)")}
+        for(k,v,want)in [("next.y",c.nextQuery.y,next.y),("next.gx",c.nextQuery.gx,next.gx),("next.gz",c.nextQuery.gz,next.gz),
+                         ("prior.y",c.priorQuery.y,prior.y),("prior.gx",c.priorQuery.gx,prior.gx),("prior.gz",c.priorQuery.gz,prior.gz),
+                         ("query.x",c.queryX,word(q,"x")),("query.z",c.queryZ,word(q,"z")),("query.altitude",c.queryAltitude,word(q,"altitude")),("street",c.road.street,actual.street)]{exact(v,want,"\(i):\(k)");nativeWorldWords+=1}
+        if let probe=c.road.terrain,let expected=actual.terrain{for(k,v,want)in [("fx",probe.fx,expected.fx),("fz",probe.fz,expected.fz),("bx",probe.bx,expected.bx),("bz",probe.bz,expected.bz),("forward",probe.forward,expected.forward),("back",probe.back,expected.back)]{exact(v,want,"\(i):\(k)");nativeWorldWords+=1};roadProbes+=1}
+        else{guard c.road.terrain==nil,actual.terrain==nil else{fatalError("terrain witness presence mismatch")}}
+        inspect(c.force,trace,word(f,"surfaceLaunch"),"sunrise-native",i+1,&metric)
+        let p=object(object(r["after"])["state"]),world=object(p["p"]),d=object(p["d"]),m=c.next.pose,v=c.next.vertical
+        for(k,a,b) in [("x",m.x,word(world,"x")),("z",m.z,word(world,"z")),("s",m.s,word(world,"s")),("mx",m.mx,word(world,"mx")),("mz",m.mz,word(world,"mz")),("azimuth",m.azimuth,word(world,"azimuth")),("v",m.v,word(world,"v")),("vx",m.vx,word(world,"vx")),("heading",m.heading,word(world,"heading")),("slip",m.slip,word(world,"slip")),("frontWheel",m.frontWheel,word(d,"frontWheel")),("rearWheel",m.rearWheel,word(d,"rearWheel")),("yawRate",m.yawRate,word(d,"yawRate")),("altitude",v.altitude,word(world,"altitude")),("airV",v.airV,word(world,"airV")),("grade",v.grade,word(world,"grade")),("bank",v.bank,word(world,"bank")),("airPitch",v.airPitch,word(world,"airPitch")),("flight",v.flight,word(world,"flight")),("flightLength",v.flightLength,word(world,"flightLength"))]{nativePose.c(k,a,b,"sunrise-native",i+1)}
+        guard v.airborne==p["airborne"] as! Bool,v.landings==Int(word(world,"landings")) else{fatalError("flight event mismatch")}
+        if c.next.takeoff{launch.append(i+1)};if c.next.touchdown{land.append(i+1)}
+        if c.wheelCleared{cleared+=1}else{ready+=1};guard live.wheelReady==(!c.wheelCleared),live.wheelQuiet==0 else{fatalError("wheel bookkeeping")}
+        guard c.ownerIDs.count<=4,c.ownerIDs.contains(try CityTileGrid.owner(c.queryX,c.queryZ)) else{fatalError("owner capacity")}
+        ownerIDs.formUnion(c.ownerIDs);windowMax=max(windowMax,c.heightBytes);sourceMax=max(sourceMax,c.sourceBytes)
+    }
+    let elapsed=DispatchTime.now().uptimeNanoseconds-begin
+    guard live.snapshot.tick==996,launch==[540],land==[996],live.maxResidentOwners==4,nativePose.exact==19920,metric.total==996*61,ownerIDs.sorted()==CitySunriseSupportArchive.sourceOwners else{fatalError("route did not complete exactly")}
+    let final=live.snapshot
+    denied(.sequence){_=try live.step(command:CitySunriseRouteCandidate.sourceCommand,token:live.token)}
+    guard final==live.snapshot,live.retire(live.token),live.ownerIDs.isEmpty else{fatalError("terminal state")}
+    denied(.sequence){_=try live.step(command:CitySunriseRouteCandidate.sourceCommand,token:live.token)}
+    // Foreign windows and unsupported coordinates fail before reading payload.
+    let own=try routeArchive.prepare(x:6,z:-189),bad=try a.prepare(x:6,z:-189)
+    let oldReads=routeArchive.verifiedHeightReads
+    denied(.foreignWindow){_=try routeArchive.prepare(x:6,z:-189,previous:bad)}
+    denied(.foreignWindow){_=try routeArchive.floor(x:6,z:-189,altitude:0,window:bad)}
+    denied(.coordinate){_=try routeArchive.prepare(x:.nan,z:0,previous:own)}
+    denied(.unavailableOwner(136)){_=try routeArchive.prepare(x:119,z:-189,previous:own)}
+    denied(.unavailableOwner(153)){_=try routeArchive.floor(x:6,z:-100,altitude:0,window:own)}
+    guard oldReads==routeArchive.verifiedHeightReads,own.ownerIDs==[134,135]else{fatalError("refused owner mutated state")}
+    // Real leaf tamper: fail successor, retained old window and old pose remain queryable.
+    let temp=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+    try FileManager.default.createDirectory(at:temp,withIntermediateDirectories:false);defer{try? FileManager.default.removeItem(at:temp)}
+    for id in CitySunriseSupportArchive.sourceOwners{let n="owner-\(id).json";try FileManager.default.copyItem(at:dir.appendingPathComponent(n),to:temp.appendingPathComponent(n))}
+    try FileManager.default.copyItem(at:dir.appendingPathComponent("sunrise-support.json"),to:temp.appendingPathComponent("sunrise-support.json"))
+    let t=try archive(temp),retained=try t.prepare(x:6,z:-189)
+    let leaf=temp.appendingPathComponent("owner-153.json"),authentic=try Data(contentsOf:leaf);var bytes=authentic;bytes[bytes.startIndex+10]^=1;try bytes.write(to:leaf)
+    denied(.leaf(153)){_=try t.prepare(x:6,z:-120,previous:retained)}
+    guard retained.ownerIDs==[134,135],try t.floor(x:6,z:-189,altitude:0,window:retained).y==0 else{fatalError("failed candidate disturbed retained window")}
+    try authentic.write(to:leaf)
+    let rollback=try CitySunriseRouteCandidate(archive:try archive(temp))
+    for _ in 0..<355{_=try rollback.step(command:CitySunriseRouteCandidate.sourceCommand,token:rollback.token)}
+    let oldSnapshot=rollback.snapshot,oldMemory=rollback.memory,oldOwners=rollback.ownerIDs,oldSwaps=rollback.windowChanges
+    try bytes.write(to:leaf)
+    denied(.leaf(153)){_=try rollback.step(command:CitySunriseRouteCandidate.sourceCommand,token:rollback.token)}
+    guard oldSnapshot==rollback.snapshot,oldMemory==rollback.memory,oldOwners==rollback.ownerIDs,oldSwaps==rollback.windowChanges else{fatalError("failed real seam step changed physics or owner history")}
+    try authentic.write(to:leaf)
+    let retry=try rollback.step(command:CitySunriseRouteCandidate.sourceCommand,token:rollback.token)
+    guard retry.next.tick==356,retry.ownerIDs==[134,135,152,153],retry.windowChanged,rollback.windowChanges==oldSwaps+1 else{fatalError("failed seam retry")}
+    let pose356=object(object(object(rows[355]["after"])["state"])["p"])
+    exact(retry.next.pose.x,word(pose356,"x"),"retry x");exact(retry.next.pose.z,word(pose356,"z"),"retry z")
+    guard rollback.retire(rollback.token),rollback.ownerIDs.isEmpty else{fatalError("retirement leaked Window")}
+    let manifest=temp.appendingPathComponent("sunrise-support.json");var m=try Data(contentsOf:manifest);m[5]^=1;try m.write(to:manifest)
+    denied(.manifest){_=try archive(temp)}
+    print("Sunrise native source route 996 ticks -> launch \(launch), touchdown \(land); \(nativeWorldWords) native sampled world/support words exact, \(roadProbes) groundLoad terrain pairs; \(metric.exact)/\(metric.total) force words, max \(metric.maxAbsolute); \(nativePose.exact)/\(nativePose.total) pose words exact")
+    print("window changes \(live.windowChanges), max \(live.maxResidentOwners) owners, \(windowMax) height bytes, \(sourceMax) floor payload bytes; wheel clear \(cleared), zero near-curb early return \(ready); \(negative) transaction/storage refusals, \(poolRefusals+railRefusals) unsupported floor-to-flight/rail probes")
+    print("host wall-clock qualification only (includes tests): \(Double(elapsed)/1e6) ms, max isolated step \(Double(maxStep)/1e6) ms; not iPhone FPS")
+ }
+}

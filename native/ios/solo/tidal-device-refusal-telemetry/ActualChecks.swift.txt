@@ -1,0 +1,42 @@
+import Foundation
+@main @MainActor enum ActualChecks {
+ static func vectors(_ a:TidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func vectors(_ a:DiagnosticTidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func same(_ a:TidalSportSession.Snapshot,_ b:DiagnosticTidalSportSession.Snapshot){
+  precondition(vectors(a).map(\.bitPattern)==vectors(b).map(\.bitPattern) && a.section==b.section && a.contacts==b.contacts && a.controls==b.controls && a.tyres==b.tyres && a.reverse==b.reverse && a.flight.airborne==b.flight.airborne && a.flight.crest==b.flight.crest)
+  for i in 0..<4{precondition(a.wheel[i].section==b.wheel[i].section)}
+ }
+ static func main()throws{
+  let d=try TidalPreparedDistrict()
+  var count=0,refusals=0,detailCount=0
+  for (road,steer) in [("tidal-quay",0.0),("sluice-approach",0.0),("switchback-rise",0.0),("glasshouse-crest",0.0),("traders-row",0.65),("lantern-run",-0.65),("orchard-cut",0.35)] {
+   let a=try TidalSportSession(prepared:d,road:road,fraction:0.13),b=try DiagnosticTidalSportSession(prepared:d,road:road,fraction:0.13)
+   try a.resume(a.lease);try b.resume(b.lease);same(a.snapshot,b.snapshot)
+   for i in 0..<2500 {
+    let c=PassAssistCommand(steer:steer,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+    let pa=a.snapshot,pb=b.snapshot,ra=a.revision,rb=b.revision
+    var e1:String?,e2:String?
+    do{_ = try a.advance(c,lease:a.lease)}catch{e1=String(describing:error)}
+    do{_ = try b.advance(c,lease:b.lease)}catch{e2=String(describing:error)}
+    precondition(e1==e2);same(a.snapshot,b.snapshot)
+    if let e1 {
+     precondition(a.snapshot==pa&&b.snapshot==pb&&a.revision==ra&&b.revision==rb)
+     refusals+=1
+     if let f=b.lastRefusalDetail{
+      detailCount+=1;print("ACTUAL_TIDAL_REFUSAL",road,i+1,e1,f.site,f.obstacles,"candidate",f.x,f.z,f.y,f.supportY)
+     } else {print("ACTUAL_TIDAL_REFUSAL",road,i+1,e1,"advance")}
+     try a.pause(a.lease);try b.pause(b.lease);_ = try a.recover(a.lease);_ = try b.recover(b.lease);same(a.snapshot,b.snapshot)
+     break
+    }
+    precondition(b.lastRefusalDetail==nil);count+=1
+   }
+   try a.retire(a.lease);try b.retire(b.lease)
+  }
+  print("TIDAL_ACTUAL_DIAGNOSTIC_NONMUTATION_PASS ticks=\(count) refusals=\(refusals) detail=\(detailCount) realDigitalInput=true noDeviceClaim=true")
+  precondition(count>1000&&refusals>0)
+ }
+}

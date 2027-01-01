@@ -1,0 +1,32 @@
+import Foundation
+@main enum Check {
+    static func main()throws{
+        var d=TidalLiveDiagnostics()
+        for _ in 0..<5940{d.record(.callback)}
+        for _ in 0..<5938{d.record(.submitted)}
+        for _ in 0..<5935{d.record(.completed)}
+        for _ in 0..<2{d.record(.backpressure)}
+        for _ in 0..<11145{d.committed(1,discarded:0)}
+        let old=d.export()
+        for i in 0..<21{
+            d.recordPhysicsRefusal(cause:"unsupportedFlight",site:i%2==0 ? "airborneObstacleOverlap":"flightBelowSupport",
+                tick:11145+i,revision:UInt64(11145+i),section:"road.tidal-quay",airborne:true,dueSteps:3,committedInCallback:1,
+                prior:["x":12,"y":2,"z":Double(i),"speed":15,"fault":.nan],command:["throttle":1,"brake":0],
+                candidate:["x":12.2,"y":2.1,"z":Double(i),"supportY":2],obstacles:Array(repeating:"some-obstacle",count:12))
+        }
+        for _ in 0..<3{d.record(.recover)}
+        let report=d.export(),rows=report["physicsRefusals"] as! [[String:Any]],counts=report["counts"] as! [String:UInt64]
+        precondition(rows.count==12 && (report["evictedPhysicsRefusals"] as! UInt64)==9)
+        precondition(counts["physicsRefused"]==21 && counts["recover"]==3 && counts["submitted"]==5938 && counts["completed"]==5935 && counts["backpressure"]==2)
+        precondition((rows.first!["committedTick"] as! Int)==11154 && (rows.last!["committedTick"] as! Int)==11165)
+        precondition((rows.last!["obstacles"] as! [String]).count==8 && (rows.last!["prior"] as! [String:Double])["fault"]==nil)
+        precondition(report["actualTicks"] as! UInt64==old["actualTicks"] as! UInt64)
+        precondition(report["presentedIntervalSamples"] as! UInt64==old["presentedIntervalSamples"] as! UInt64)
+        let json=try JSONSerialization.data(withJSONObject:report,options:[.sortedKeys])
+        precondition(json.count<12000)
+        // Recover/first presentation cannot erase previous fault context.
+        d.record(.presented,time:1);d.record(.presented,time:1.016);d.record(.recover);d.record(.presented,time:20)
+        precondition(d.intervalSamples==1 && (d.export()["physicsRefusals"] as! [[String:Any]]).count==12)
+        print("TIDAL_DEVICE_REFUSAL_TELEMETRY_PASS accepted=21 retained=12 evicted=9 noPerFrameHistory=true originalCounters=true recoverPreserves=true jsonBytes=\(json.count)")
+    }
+}

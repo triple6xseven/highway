@@ -1,0 +1,36 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "graphSHA": "6be504d380d73ec5c25950cf9c59c549f1749318a680477b922c6b363f38608e",
+  "jsFiles": 511,
+  "sourceTapeSHA256": "da49e819c2537b6c727c0f176eb818d1943255a4bdb17768ced8238131761996",
+  "oldArchiveSHA256": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69",
+  "archiveSHA256": "35842f6d2142aeb74a02c75dbc3dce126b6fc2bef2f04fb74a19af75bb5caeaf",
+  "archiveBytes": 9406,
+  "manifestBytes": 1426,
+  "owners": [
+    134,
+    135,
+    152,
+    153,
+    170,
+    171,
+    188,
+    189
+  ],
+  "missing": [
+    152,
+    153
+  ],
+  "maxHalo": 4,
+  "slabs": 57,
+  "pools": 4,
+  "ramps": 1,
+  "rails": 4,
+  "sourceFloorQueries": 5000,
+  "sourceSolid": 789,
+  "sourceRamp": 153,
+  "sourcePool": 953,
+  "unsupportedRail": 39,
+  "floorGoldenSHA256": "5e7a40552cb857f1aa6dcadeda3d2c4cf7fd65e40d9bb4035fe4810b2bf8c995"
+}

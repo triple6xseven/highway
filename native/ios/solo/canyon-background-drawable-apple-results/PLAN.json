@@ -1,0 +1,40 @@
+{
+  "actualUIKit": false,
+  "appLinked": false,
+  "baseGraph": "2fc1c1868c215a4375690bea7032a847db086ef2f3b4550b2ff9affab6f15698",
+  "candidateGraph": "ca5be351cc00d1cdc63257218df72990213c5b11aa867a9c5c2c9d618b651650",
+  "exactCounterSHA": "aa9c3f886bb23d721888f24af581e5750454e4ac8117ab4610c14f9fb533df36",
+  "exactReleaseMethodsBeforeInstrumentationSHA": "82d1f3eeae9c4af7413b3111c9904997f420a00037a4a0b103114a28288c426f",
+  "flags": [
+    "HIGHWAY_CITY_CHASE_VIEW",
+    "HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK",
+    "HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE",
+    "HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33",
+    "HIGHWAY_CITY_STAGE_METAL",
+    "HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE",
+    "HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW",
+    "HIGHWAY_X34_SHARED_FACADE",
+    "HIGHWAY_NATIVE_UNIFIED_X34",
+    "HIGHWAY_RESTRICTED_PRACTICE",
+    "HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW",
+    "HIGHWAY_CITY_EXPANDED_RELICS",
+    "HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE",
+    "HIGHWAY_TIDAL_LIVE_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_48_SCOPE_QUALIFICATION"
+  ],
+  "ipa": false,
+  "manifestCanonicalSHA": "6ac9be53388984e113130708e1f1633350245c92c011eba43b79ec4feef9ef55",
+  "manifestRawSHA": "8bae71138b08edbc71d622aff894661007008f455418498df7a9392b59dee5c1",
+  "overlay": {
+    "CanyonModeStageController.swift": "6634d865a1d5fcf7dd2a782f3b1765136f2d7a890359a1b5c4f0b1c2de1f2c65",
+    "NativeRenderer.swift": "a3de8a858a4c31d10b3ee4c56896bfa62e5914d9a2c3abfb58bdb235fa9846ac"
+  },
+  "physicalDevice": false,
+  "probeSHA": "153c1e33c57acf93783d49d2c91bee7a3160bc817a579d90204416f4030b46fd",
+  "productDefault": "extended41 under explicit selected48 qualification flag",
+  "schema": "native-background-apple-test-plan-v1",
+  "sources": 344,
+  "target": "arm64-apple-ios16.0"
+}
