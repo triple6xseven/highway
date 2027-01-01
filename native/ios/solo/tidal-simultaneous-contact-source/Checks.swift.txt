@@ -1,0 +1,102 @@
+import Foundation
+@main @MainActor enum Check {
+ typealias C=TidalAirborneBoxContact;typealias S=TidalSimultaneousContact;typealias G=TidalStockGeometryWitness
+ static func validate(_ answer:S.Result,_ c:[S.Constraint]){
+    precondition(answer.energyAfter<=answer.energyBefore+1e-8*max(1,answer.energyBefore)&&answer.maxNormalResidual<=1e-6&&answer.maxFrictionResidual<=1e-5&&answer.maxTranslationResidual<=1e-7&&answer.impulseIterations<=128&&answer.translationIterations<=128)
+    for i in answer.impulses{let x=c.first(where:{$0.id==i.id})!;precondition(i.normal>=0&&C.norm(i.tangent)<=i.normal*x.friction+1e-7&&i.finalNormalVelocity>=i.target-1e-6&&C.dot(answer.translation,x.normal)>=x.depth+1e-5-1e-7)}
+ }
+ static func main()throws {
+    let argv=CommandLine.arguments,d=try TidalPreparedDistrict(),mesh=try G(baseURL:URL(fileURLWithPath:argv[1]),materialURL:URL(fileURLWithPath:argv[2]))
+    var actual=0,neg=0,solutions=0,failures=0,nonpenetration=0,neutralClear=0,meshWords=0,meshMissing=0,historyWords=0,validatedTires=0
+    func denied(_ what:S.Failure,_ body:()throws->Void){do{try body();fatalError("accepted invalid") }catch let e as S.Failure{precondition(e==what,"\(e) vs \(what)");neg+=1}catch{fatalError("wrong \(error)")}}
+    for (road,tick,id) in [("tidal-quay",481,"fabric.tidal-quay.4.r.body"),("glasshouse-crest",295,"fabric.glasshouse-crest.2.l.platform")] {
+        let session=try MultiWitnessTidalSportSession(prepared:d,road:road,fraction:0.13);try session.resume(session.lease)
+        for i in 0..<tick{let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+            do{_=try session.advance(c,lease:session.lease);precondition(i+1<tick)}catch{precondition(i+1==tick&&String(describing:error)=="unsupportedFlight")}}
+        let old=session.snapshot,revision=session.revision,w=session.witness!,o=w.obstacles[0]
+        precondition(o.id==id&&w.obstacles.count==1)
+        guard case let .contact(br)=try C.sweep(from:w.before,to:w.proposed,obstacle:o)else{fatalError("source wall first touch absent")}
+        let p=br.pose,v=w.velocity,b=try S.makeBody(pose:p,velocity:v),sprung=G.sprung(w.beforeSprung,w.proposedSprung,fraction:br.touchBy),rack=w.beforeRack+(w.proposedRack-w.beforeRack)*br.touchBy
+        let prior=try G.physicalMinima(pose:w.before,velocity:w.beforeVelocity,district:d),physical=try G.physicalMinima(pose:p,velocity:v,district:d)
+        func summary(_ h:[G.GroundHit],_ label:String){for p in h where p.gap<=0{print("\(label)",road,p)};print("\(label)_MIN",road,h.min(by:{$0.gap<$1.gap}) as Any)}
+        summary(prior,"PRIOR_PHYSICAL");summary(physical,"FIRST_TOUCH_PHYSICAL")
+        var actualMesh:[G.GroundHit]=[]
+        do{actualMesh=try mesh.meshMinima(pose:p,sprung:sprung,velocity:v,rack:rack,district:d);meshWords+=bodyCount(mesh);print("AUTHENTIC_NEUTRAL_MESH",road,"rack",rack,"spring",sprung);for m in actualMesh{print("MESH_MIN",road,m)};let before=try mesh.meshMinima(pose:w.before,sprung:.init(pitch:w.beforeSprung.pitch,roll:w.beforeSprung.roll,travel:w.beforeSprung.deflection),velocity:w.beforeVelocity,rack:w.beforeRack,district:d);meshWords+=bodyCount(mesh);summary(before,"PRIOR_MESH")}
+        catch{meshMissing+=1;print("AUTHENTIC_MESH_UNAVAILABLE",road,error)}
+        // Find earliest observed actual accepted airborne wheel contact in
+        // the original immutable source path, not a fabricated landing tick.
+        var firstNeutral:(Int,G.GroundHit)?,firstPhysical:(Int,G.GroundHit)?,observed=0
+        for f in session.airFrames {
+            let z=try mesh.meshMinima(pose:f.pose,sprung:.init(pitch:f.sprung.pitch,roll:f.sprung.roll,travel:f.sprung.deflection),velocity:f.velocity,rack:f.rack,district:d,includeBody:false)
+            historyWords+=4460;observed+=1
+            if firstNeutral==nil,let hit=z.min(by:{$0.gap<$1.gap}),hit.gap<=0{firstNeutral=(f.tick,hit)}
+            let q=try G.physicalMinima(pose:f.pose,velocity:f.velocity,district:d).filter{if case .wheelProxy=$0.feature{return true};return false}
+            if firstPhysical==nil,let hit=q.min(by:{$0.gap<$1.gap}),hit.gap<=0{firstPhysical=(f.tick,hit)}
+        }
+        print("ACTUAL_AIR_HISTORY",road,"frames",observed,"firstNeutral",firstNeutral as Any,"firstPhysicalProxy",firstPhysical as Any)
+        let wallClose = -C.dot(b.velocity+C.cross(b.omega,br.hit.point-b.com),br.hit.normal)
+        let restitution=0.035+0.17*max(0,wallClose)/(max(0,wallClose)+8)
+        let wall=S.Constraint(id:"obstacle."+id,kind:.obstacle,point:br.hit.point,normal:br.hit.normal,depth:br.hit.depth,restitution:restitution,friction:0.17)
+        // Two explicitly different physical candidate sets. Do not select
+        // whichever hides an unknown body contact; qualify both separately.
+        func constraint(_ h:G.GroundHit,_ shape:S.Kind,_ id:String)->S.Constraint{.init(id:id,kind:shape,point:h.point,normal:h.normal,depth:max(0,-h.gap*h.normal.y),restitution:0,friction:0.17)}
+        let tires=physical.filter{if case .wheelProxy=$0.feature{return $0.gap<=0};return false}.map{constraint($0,.wheelProxy,"terrain.\($0.feature)")}
+        let proxies=physical.filter{if case .bodyProxy=$0.feature{return $0.gap<=0};return false}.map{constraint($0,.conservativeBodyProxy,"terrain.\($0.feature)")}
+        let actualBody=actualMesh.filter{if case .body=$0.feature{return $0.gap<=0};if case .optical=$0.feature{return $0.gap<=0};return false}.map{constraint($0,.actualBody,"terrain.\($0.feature)")}
+        var actualTyres=[S.Constraint]()
+        for h in actualMesh where h.gap<=0 {if case .actualWheel(let i,let index)=h.feature {
+            let raw=mesh.wheels[i].first(where:{$0.index==index})!,z=i<2 ? -1.38:1.38,rr=hypot(raw.local.y-0.339,raw.local.z-z)
+            guard raw.trim,abs(rr-0.338)<1e-6 else{fatalError("negative wheel witness is not original rubber outer tire")}
+            validatedTires+=1;actualTyres.append(constraint(h,.actualTyre,"terrain.\(h.feature)"));print("AUTHENTIC_OUTER_TIRE",road,i,index,"radius",rr,"gap",h.gap,"source",h.section)
+        }}
+        let set1:[S.Constraint]=[wall]+tires+proxies
+        let set2:[S.Constraint]=[wall]+tires+actualBody
+        let set3:[S.Constraint]=[wall]+actualTyres+actualBody
+        var set4:[S.Constraint]=[wall];set4.append(contentsOf:tires);set4.append(contentsOf:actualTyres);set4.append(contentsOf:proxies);set4.append(contentsOf:actualBody)
+        let sets:[(String,[S.Constraint])]=[("box-proxy",set1),("source-tyre/actual-body",set2),("authentic-neutral-mesh",set3),("conservative-union",set4)]
+        for (label,list) in sets{
+            do {
+                let a=try S.solve(body:b,contacts:list);validate(a,list);solutions+=1
+                print("SIMULTANEOUS",road,label,"contacts",list.count,"impulseIterations",a.impulseIterations,"projectionIterations",a.translationIterations,"normalResidual",a.maxNormalResidual,"frictionResidual",a.maxFrictionResidual,"translationResidual",a.maxTranslationResidual,"energy",a.energyBefore,a.energyAfter,"translation",a.translation,"velocity",a.velocity,"omega",a.omega,"oldRateEnvelope",a.withinOldRateEnvelope)
+                for impulse in a.impulses{print("MULTI_IMPULSE",road,label,impulse)}
+                let corrected=C.Pose(origin:p.origin+a.translation,azimuth:p.azimuth,pitch:p.pitch,bank:p.bank,rigidRoll:p.rigidRoll,rigidPitch:0)
+                let remaining:[G.GroundHit]=try G.physicalMinima(pose:corrected,velocity:v,district:d);let wallClear=try C.overlap(corrected,obstacle:o)==nil
+                let minWheel=remaining.filter{if case .wheelProxy=$0.feature{return true};return false}.map(\.gap).min()!,minBody=remaining.filter{if case .bodyProxy=$0.feature{return true};return false}.map(\.gap).min()!
+                let vertices:[G.GroundHit]=try mesh.meshMinima(pose:corrected,sprung:sprung,velocity:v,rack:rack,district:d);meshWords+=bodyCount(mesh)
+                let minMesh=vertices.map(\.gap).min()!
+                print("REAL_GEOMETRY_REQUERY",road,label,"wallClear",wallClear,"wheelGap",minWheel,"boxGap",minBody,"authenticNeutralMin",minMesh)
+                if wallClear&&minMesh>=(-1e-7){neutralClear+=1}
+                if wallClear&&minWheel>=(-1e-7)&&minBody>=(-1e-7)&&minMesh>=(-1e-7){nonpenetration+=1}else{print("GEOMETRY_NOT_CLEARED",road,label)}
+            }catch{failures+=1;print("MULTI_REFUSED",road,label,error)}
+        }
+        precondition(old==session.snapshot&&revision==session.revision);actual+=1;try session.retire(session.lease)
+    }
+    let p=C.Pose(origin:.zero,azimuth:0,pitch:0,bank:0,rigidRoll:0,rigidPitch:0),b=try S.makeBody(pose:p,velocity:.init(mx:-12,my:-4,mz:5,yawRate:0,flightRate:0,bankRate:0))
+    let wall=S.Constraint(id:"wall",kind:.obstacle,point:b.com,normal:.init(1,0,0),depth:0.02,restitution:0.1,friction:0.17),floor=S.Constraint(id:"floor",kind:.wheelProxy,point:b.com,normal:.init(0,1,0),depth:0.03,restitution:0,friction:0.17)
+    let a=try S.solve(body:b,contacts:[wall,floor]);validate(a,[wall,floor]);precondition(a.velocity.x>=1.2-1e-6&&a.velocity.y>=(-1e-6)&&a.translation.x>=0.02&&a.translation.y>=0.03)
+    let opposing=S.Constraint(id:"opposite",kind:.obstacle,point:b.com,normal:.init(-1,0,0),depth:0.02,restitution:0,friction:0)
+    denied(.invalidInput){_=try S.solve(body:b,contacts:[wall,wall])}
+    denied(.invalidInput){_=try S.solve(body:b,contacts:[.init(id:"bad",kind:.wheelProxy,point:.zero,normal:.zero,depth:0,restitution:0,friction:0)])}
+    denied(.invalidInput){_=try S.solve(body:b,contacts:[.init(id:"bad",kind:.wheelProxy,point:.zero,normal:.init(1,0,0),depth:0,restitution:0,friction:3)])}
+    denied(.invalidInput){_=try S.solve(body:b,contacts:[.init(id:"bad",kind:.wheelProxy,point:.init(.nan,0,0),normal:.init(1,0,0),depth:0,restitution:0,friction:0)])}
+    // Contradictory geometry with no simultaneous solution, zero restitution
+    // and no initial motion. This must not be forced into a fake free space.
+    let still=S.Body(com:b.com,axes:b.axes,velocity:.zero,omega:.zero)
+    denied(.incompatibleGeometry){_=try S.solve(body:still,contacts:[.init(id:"w",kind:.obstacle,point:b.com,normal:wall.normal,depth:0.02,restitution:0,friction:0),opposing])}
+    var analytic=0,shuffle=0
+    for i in 0..<512 {
+        let vx=Double(i%23)-11,vy=Double(i%19)-9,vz=Double(i%13)-6
+        let e=Double(i%17)*0.01,dx=Double(i%7)*0.001,dy=Double(i%5)*0.002,dz=Double(i%3)*0.003
+        let rigid=S.Body(com:b.com,axes:b.axes,velocity:.init(vx,vy,vz),omega:.zero)
+        let set:[S.Constraint]=[.init(id:"x",kind:.obstacle,point:b.com,normal:.init(1,0,0),depth:dx,restitution:e,friction:0),.init(id:"y",kind:.wheelProxy,point:b.com,normal:.init(0,1,0),depth:dy,restitution:0,friction:0),.init(id:"z",kind:.obstacle,point:b.com,normal:.init(0,0,1),depth:dz,restitution:e,friction:0)]
+        let r=try S.solve(body:rigid,contacts:set);validate(r,set)
+        let expected=C.V(vx<0 ? -e*vx:vx,max(0,vy),vz<0 ? -e*vz:vz),correction=C.V(dx+1e-5,dy+1e-5,dz+1e-5)
+        precondition(C.norm(r.velocity-expected)<1e-10&&C.norm(r.omega)<1e-12&&C.norm(r.translation-correction)<1e-12);analytic+=1
+        let q=try S.solve(body:rigid,contacts:Array(set.reversed()))
+        precondition(r.velocity==q.velocity&&r.omega==q.omega&&r.translation==q.translation&&r.energyAfter.bitPattern==q.energyAfter.bitPattern);shuffle+=1
+    }
+    precondition(actual==2&&solutions+failures>=8&&neg==5&&validatedTires==3)
+    print("MULTI_CONTACT_QUALIFICATION actual=\(actual) solvedMath=\(solutions) refused=\(failures) geometricClear=\(nonpenetration) neutralClear=\(neutralClear) actualMeshVertexQueries=\(meshWords) historyWheelVertexQueries=\(historyWords) verifiedOuterRubber=\(validatedTires) meshUnavailable=\(meshMissing) syntheticCornerPass=true analytic=\(analytic) shuffledBitwise=\(shuffle) negatives=\(neg) stockLanding=false product=false")
+ }
+ static func bodyCount(_ mesh:G)->Int{mesh.body.count+mesh.optic.count+mesh.wheels.reduce(0){$0+$1.count}}
+}

@@ -1,0 +1,157 @@
+{
+  "sourceGraph": {
+    "files": 344,
+    "sha256": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f"
+  },
+  "forceGraph": {
+    "files": 25,
+    "sha256": "754c1ecfbc185d388c266d90940103deeb612551c592b1f625a926f93751fbc0"
+  },
+  "sourceSessionSHA256": "57d9990f891b91168ee8d51e8d862d395bf520321629f37656a0c4284091c831",
+  "contactSourceSHA256": "fea4ffb961e1d34d63f6b27605bb9bf5c3b168eb9a4673211ca1c621f49fa3a8",
+  "actualStock": {
+    "revision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+    "vehicle": 31,
+    "baseSHA256": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca",
+    "materialSHA256": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd",
+    "bodyVertices": 19024,
+    "opticalVertices": 903,
+    "wheelVertices": 4460
+  },
+  "tests": {
+    "actualRoutes": 2,
+    "actualSets": 8,
+    "solvedMath": 7,
+    "boundedRefusals": 1,
+    "allSampledGeometryClear": 4,
+    "neutralMeshAndWallClear": 6,
+    "actualMeshVertexQueries": 268257,
+    "historyWheelVertexQueries": 312200,
+    "verifiedOuterRubber": 3,
+    "analytic": 512,
+    "shuffledBitwise": 512,
+    "syntheticCornerPass": true,
+    "negatives": 5
+  },
+  "actual": [
+    {
+      "road": "tidal-quay",
+      "wallTick": 481,
+      "firstObservedPhysicalWheelOverlapTick": 451,
+      "firstObservedNeutralWheelOverlapTick": 451,
+      "physicalWheelGapAtFirstObserved": -0.007597113984290527,
+      "neutralWheelGapAtFirstObserved": -0.012764404953070407,
+      "bodyBoxGapAtWall": -0.17772308744556442,
+      "actualSprungBodyVertexGapAtWall": -0.002856495315936236,
+      "actualNeutralRubberGapsAtWall": {
+        "1": -0.040229426849909045,
+        "3": -0.12078725622158992
+      },
+      "mathBodyBox": {
+        "contacts": 5,
+        "iterations": 35,
+        "energyBefore": 969.8313721819243,
+        "energyAfter": 50.07946267976988,
+        "translation": [
+          -0.006312273060435576,
+          0.16226545543549165,
+          -0.04970142081432948
+        ],
+        "normalResidual": 7.33548790599059e-07,
+        "frictionResidual": 1.630917623174355e-13,
+        "actualMeshMinAfter": 0.05691802363821963,
+        "allSampledGeometryClear": true
+      },
+      "mathNeutralMesh": {
+        "contacts": 4,
+        "iterations": 39,
+        "energyAfter": 67.42287712564895,
+        "translation": [
+          -0.004286892251297034,
+          0.11032008409144776,
+          -0.03372848937648883
+        ],
+        "normalResidual": 5.917253886877916e-07,
+        "actualMeshMinAfter": 1.0496561177575359e-05,
+        "conservativeBoxGapAfter": -0.05690612364826686
+      },
+      "mixedSourceTyreActualBodyRefusal": {
+        "iterations": 128,
+        "normalResidual": 0.012430814695479686,
+        "frictionResidual": 2.3071364152471574e-08
+      },
+      "union": {
+        "contacts": 8,
+        "iterations": 66,
+        "energyAfter": 50.07945959080358,
+        "allSampledGeometryClear": true
+      }
+    },
+    {
+      "road": "glasshouse-crest",
+      "wallTick": 295,
+      "firstObservedPhysicalWheelOverlapTick": 269,
+      "firstObservedNeutralWheelOverlapTick": 270,
+      "physicalWheelGapAtFirstObserved": -0.0022239914712764985,
+      "neutralWheelGapAtFirstObserved": -0.004436617025705303,
+      "bodyBoxGapAtWall": -0.09574877740269283,
+      "actualSprungBodyVertexGapAtWall": 0.09095424828161569,
+      "actualNeutralRubberGapsAtWall": {
+        "2": -0.004123186963369996
+      },
+      "mathBodyBox": {
+        "contacts": 2,
+        "iterations": 18,
+        "energyBefore": 402.2295849043083,
+        "energyAfter": 38.85922889620713,
+        "translation": [
+          -0.009966027386916973,
+          0.0883646375766886,
+          0.023252179409150444
+        ],
+        "normalResidual": 7.49030533597761e-07,
+        "frictionResidual": 2.3425705819590803e-14,
+        "actualMeshMinAfter": 0.09168838292052417,
+        "allSampledGeometryClear": true
+      },
+      "mathNeutralMesh": {
+        "contacts": 2,
+        "iterations": 14,
+        "energyAfter": 51.164760008062316,
+        "translation": [
+          -0.00044145715102155607,
+          0.003811357504131925,
+          0.0010039628910020867
+        ],
+        "normalResidual": 8.711860894905499e-07,
+        "actualMeshMinAfter": 1.0438698159198623e-05,
+        "conservativeBoxGapAfter": -0.09161739439611605
+      },
+      "mixedSourceTyreActualBody": {
+        "contacts": 1,
+        "iterations": 10,
+        "energyAfter": 89.07469694273053,
+        "actualNeutralMinAfter": -0.004123741791368651,
+        "allSampledGeometryClear": false
+      },
+      "union": {
+        "contacts": 3,
+        "iterations": 24,
+        "energyAfter": 38.859228950495826,
+        "allSampledGeometryClear": true
+      }
+    }
+  ],
+  "stockLanding": false,
+  "productActivation": false,
+  "arbitrarySpinQualified": false,
+  "continuousTerrainQualified": false,
+  "actualUserFaultIdentified": false,
+  "files": {
+    "TidalStockGeometryWitness.swift": "a72908b95a405fc7f1473b363751e2097f4fc0043afab4de7070998988bd8747",
+    "TidalSimultaneousContact.swift": "1940c8ac5b01831518b890aef17f3c62336f3bd8b2882df260ab092019e396b3",
+    "capture.py": "7cb1e5f43a672a3f05d03cebf1a4bff7587719ce16a351475de2d46b4b22a56d",
+    "Checks.swift.txt": "025a92aedd9655d404a9d712dd41032836cdc115b5d9a76039afdb05c753f4d2",
+    "check.sh": "c10481523c0d98fab9a86ecc1b0fff84ac7f9e3203a834e142ab840d6f3d104a"
+  }
+}
