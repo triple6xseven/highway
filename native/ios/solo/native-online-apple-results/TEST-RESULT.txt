@@ -1,0 +1,4 @@
+mode=--apple-native
+exit=0
+noProductionChange=true
+noProductActivation=true

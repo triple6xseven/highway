@@ -1,0 +1,20 @@
+NATIVE_ONLINE_SOURCE_AUDIT_PASS {"actualReferenceSets": {"NativeCityRemoteSeat": ["NativeCityRemoteSeat.swift"], "NativeCityWirePose": ["NativeCityRemoteSeat.swift", "NativeCityWirePose.swift"], "NativeEncryptedRelay": ["NativeEncryptedRelay.swift"], "NativeRoomProbes": ["NativeRoomProbes.swift"], "RelayCryptoChannel": ["NativeEncryptedRelay.swift", "RelayCryptoChannel.swift"], "RelaySocketTransport": ["NativeEncryptedRelay.swift", "RelaySocketTransport.swift"]}, "cityPosePresentationOwnerPresent": false, "graph": "342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617", "nativeDriveVisibilityPopulationOwnerPresent": false, "nativeLobbyRuntimeOwnerPresent": false, "nativeOriginAcceptedByCurrentMain": false, "noDeployment": true, "sources": 344, "webBlobs": {"bridge/worker.js": "24303a9de98f2082b68dc2318ce64dba9622114e", "src/city/session.js": "ceed5c549c320066516068e4bc57d0f21bb3a5b0", "src/lan.js": "5a044ab6df592d8e1cf4c3359b16cb14eac701c6", "src/link/bridge.js": "fa02eae7e8f6c449e4412a716ca0a8b14137c5fb", "src/link/origins.js": "0359e6a76bb3038b0abbe85ec04d7e1539337703", "src/link/route-peer.js": "7f629e72617f526adff621b85b804822174120d4"}, "webMainCommit": "b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6"}
+LOCAL_ONLY_PROJECTION apple-local-only nativeURL=127.0.0.1 actualProductionUnchanged=true
+APPLE_REAL_NATIVE_WEB_LOOPBACK_PASS directory=1 encryptedPeer=1 decryptedPacket=1 peerClosed=1 ended=1 retiredSendRefused=true gameplayAdmission=false
+WEB_REAL_NATIVE_PEER_PASS actualCiphertextEachDirection=true nativeByeObserved=true
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_HTTP_STATUS highway-native://localhost 101
+WORKER_LIFETIME {"accepted": 2, "closed": 1, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 101}]}
+WORKER_LIFETIME {"accepted": 2, "closed": 2, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 101}]}
+connection handler failed
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/server.py", line 376, in conn_handler
+    await self.handler(connection)
+  File "/Users/runner/work/highway/highway/native/ios/solo/native-online-runtime-boundary/strict-server.py", line 37, in handler
+    async for raw in ws:
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 244, in __aiter__
+    yield await self.recv()
+          ^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 324, in recv
+    raise self.protocol.close_exc from self.recv_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent

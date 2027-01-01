@@ -1,0 +1,36 @@
+AppleNativePeer.swift.txt: OK
+OnlineMenuNegative.swift.txt: OK
+Qualification.md: OK
+TransportProbe.swift.txt: OK
+audit.py: OK
+build58-reconstruction.log: OK
+check.sh: OK
+ci-source-pins.json: OK
+host-build58.log: OK
+host-ci-evidence.log: OK
+host-ci-red-negative.log: OK
+host-ci-red-result.txt: OK
+host-ci-result.txt: OK
+menu-negative.log: OK
+native-linux-negative.log: OK
+project-local.py: OK
+requirements-ci.txt: OK
+restore-build58.py: OK
+server-probe.py: OK
+source-audit-build58.log: OK
+source-audit.log: OK
+strict-server.py: OK
+verify-ci-graph.py: OK
+web-native-peer.mjs: OK
+web-real.log: OK
+web-real.mjs: OK
+worker-owner.mjs: OK
+workflow-plan.log: OK
+Python 3.12.10
+v24.24.0
+swift-driver version: 1.148.6 Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+Target: x86_64-apple-macosx26.0
+Collecting websockets==16.0 (from -r native/ios/solo/native-online-runtime-boundary/requirements-ci.txt (line 2))
+  Downloading websockets-16.0-cp312-cp312-macosx_10_13_x86_64.whl (175 kB)
+Installing collected packages: websockets
+Successfully installed websockets-16.0

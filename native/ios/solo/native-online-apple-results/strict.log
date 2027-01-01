@@ -1,0 +1,16 @@
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_HTTP_STATUS highway-native://localhost 101
+WORKER_LIFETIME {"accepted": 2, "closed": 1, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 101}]}
+WORKER_LIFETIME {"accepted": 2, "closed": 2, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 101}]}
+connection handler failed
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/server.py", line 376, in conn_handler
+    await self.handler(connection)
+  File "/Users/runner/work/highway/highway/native/ios/solo/native-online-runtime-boundary/strict-server.py", line 37, in handler
+    async for raw in ws:
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 244, in __aiter__
+    yield await self.recv()
+          ^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 324, in recv
+    raise self.protocol.close_exc from self.recv_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent
