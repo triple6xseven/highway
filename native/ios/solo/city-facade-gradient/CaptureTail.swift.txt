@@ -1,0 +1,55 @@
+                let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"actual current source packet")
+                let pop=try nonnil(f.population,"actual population")
+                let material=f.materialWords.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                let camera=f.camera.view.glClip.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                func wordHash<T>(_ words:[T])->String {words.withUnsafeBytes{CityArchiveDigest.hex(Data($0))}}
+                let traffic=(pop.traffic.sedan+pop.traffic.truck).flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                let parkedWords=(pop.parked?.selection.batches.flatMap{$0.columns} ?? []).flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                let dynWords=(pop.decoration?.matrices ?? []).flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                let glowIDs=pop.decoration?.glow.ids ?? []
+                var facadeWords=[UInt64]()
+                for r in pop.facades.rows {
+                    facadeWords += [UInt64(r.mesh.id),UInt64(r.start),UInt64(r.count),r.inner ? 1:0,r.offsetX.bitPattern,r.offsetZ.bitPattern,r.clipZ.bitPattern,UInt64(r.runs.count)]
+                    for run in r.runs {facadeWords += [UInt64(run.lowerBound),UInt64(run.upperBound)]}
+                }
+                let drawOrder=pop.decoration?.order.map{$0.rawValue}.joined(separator:",") ?? ""
+                print("FACADE_GRADIENT_SOURCE tick=\(t) material=\(wordHash(material)) camera=\(wordHash(camera)) traffic=\(wordHash(traffic)) parked=\(wordHash(parkedWords)) dynamic=\(wordHash(dynWords)) glow=\(wordHash(glowIDs)) facades=\(wordHash(facadeWords)) order=\(drawOrder)")
+                let dir=out.appendingPathComponent(String(t),isDirectory:true)
+                try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)
+                try need(try routeStage.withAsterionScene(f){p,auth,run,current in
+                    @MainActor func capture(_ gpu:CityAsterionSceneMetal,_ label:String)throws{
+                        let cmd=try nonnil(queue.makeCommandBuffer(),"actual independent command")
+                        let n=try gpu.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                        try need(current()&&n.terrain>0&&n.facade>0&&n.player>0,"same actual populated original scene")
+                        cmd.commit();cmd.waitUntilCompleted()
+                        try need(cmd.status == .completed,"actual full selected frame terminal")
+                        let (rgba,z)=try copied(color,depth)
+                        try need(rgba.contains{($0&0x00ffffff) != 0} && z.contains{Float(bitPattern:$0)<1},"actual nonblank color/depth")
+                        let c=rgba.withUnsafeBytes{Data($0)},d=z.withUnsafeBytes{Data($0)}
+                        try c.write(to:dir.appendingPathComponent(label+".bgra"))
+                        if label=="A1" || label=="C1"{try d.write(to:dir.appendingPathComponent(label+".depth"))}
+                        let draws=[n.terrain,n.facade,n.street,n.traffic,n.skyline,n.streetGlow,n.player,n.sky,n.palms,n.parked,n.optics,n.rail,n.relic,n.building,n.air,n.dynamicIndices]
+                        print("FACADE_GRADIENT_CAPTURE tick=\(t) owner=\(at) mode=\(label) color=\(CityArchiveDigest.hex(c)) depth=\(CityArchiveDigest.hex(d)) draws=\(draws.map(String.init).joined(separator:","))")
+                        receipts+=1
+                    }
+                    // Old/candidate are interleaved but every GPU has
+                    // completed, read back and retained the exact same live
+                    // source packet / command lease before the next capture.
+                    for (label,gpu) in variants{try capture(gpu,label)}
+                    return true
+                }==true,"one real source receipt, internal diagnostic only")
+                try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source closure refused")
+                routeRenders+=1
+            } else {
+                // Preserve previous actual source-camera progression without
+                // rendering unrelated frames.
+                try need(try routeStage.observeExpandedQualificationForMetalTest(run:routeRun,width:w,height:h),"same actual source no-draw interval")
+                routeSkipped+=1
+            }
+        }
+        try need(receipts==36&&routeRenders==3&&routeRenders+routeSkipped==9362&&routeOwners==[189,188,170,169,168,167,149]&&peakWindow<=4,"exact targeted source route")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"no actual display")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"actual physical cache released")
+        print("FACADE_GRADIENT_CAPTURE_COMPLETE ticks=9361 samples=3 passes=36 actualOffscreen=true actualPresented=false physicalDevice=false")
+    }
+}

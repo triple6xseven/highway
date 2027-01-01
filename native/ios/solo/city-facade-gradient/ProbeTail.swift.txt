@@ -1,0 +1,31 @@
+        let out=URL(fileURLWithPath:a[8],isDirectory:true)
+        try FileManager.default.createDirectory(at:out,withIntermediateDirectories:false)
+        let focus:Set<Int>=[9120,9121,9361]
+        try need(w==986 && h==455,"exact previous landscape extent")
+        let gradGPU=try makeGPU("BuildingsGradient"),roughOriginal=try makeGPU("BuildingsRoughOriginal"),roughGradient=try makeGPU("BuildingsRoughGradient"),tagOriginal=try makeGPU("BuildingsTagOriginal"),tagGradient=try makeGPU("BuildingsTagGradient")
+        let variants:[(String,CityAsterionSceneMetal)]=[("A1",routeGPU),("C1",gradGPU),("C2",gradGPU),("A2",routeGPU),("A3",routeGPU),("C3",gradGPU),("RO1",roughOriginal),("RG1",roughGradient),("RG2",roughGradient),("RO2",roughOriginal),("TO",tagOriginal),("TG",tagGradient)]
+        @MainActor func mipDigest(_ gpu:CityAsterionSceneMetal)throws->String{
+            let tex=try gpu.overlapDiagnosticRough()
+            try need(tex.pixelFormat == .rgba8Unorm&&tex.mipmapLevelCount==10,"actual original rough mip chain")
+            var bytes=Data()
+            for level in 0..<tex.mipmapLevelCount{
+                let sw=max(1,tex.width>>level),sh=max(1,tex.height>>level),pitch=((sw*4+255)/256)*256
+                let memory=try nonnil(device.makeBuffer(length:pitch*sh,options:.storageModeShared),"texture readback")
+                let cmd=try nonnil(queue.makeCommandBuffer(),"texture readback command")
+                let blit=try nonnil(cmd.makeBlitCommandEncoder(),"texture readback blit")
+                blit.copy(from:tex,sourceSlice:0,sourceLevel:level,sourceOrigin:.init(),sourceSize:.init(width:sw,height:sh,depth:1),
+                    to:memory,destinationOffset:0,destinationBytesPerRow:pitch,destinationBytesPerImage:pitch*sh)
+                blit.endEncoding();cmd.commit();cmd.waitUntilCompleted()
+                try need(cmd.status == .completed,"actual rough mip readback")
+                for y in 0..<sh{bytes.append(memory.contents().advanced(by:y*pitch).assumingMemoryBound(to:UInt8.self),count:sw*4)}
+            }
+            print("FACADE_GRADIENT_ROUGH_MIP_FINAL",Array(bytes.suffix(4)))
+            return CityArchiveDigest.hex(bytes)
+        }
+        let wanted="d779c8219cf8c5d3e3d31a75395062488b27d837ac89e64ee74b2708a02d15d3"
+        for (name,gpu) in [("A",routeGPU),("C",gradGPU),("RO",roughOriginal),("RG",roughGradient),("TO",tagOriginal),("TG",tagGradient)]{
+            let digest=try mipDigest(gpu)
+            try need(digest==wanted,"same actual previous GPU mip bytes")
+            print("FACADE_GRADIENT_ROUGH",name,digest)
+        }
+        var receipts=0
