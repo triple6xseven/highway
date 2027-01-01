@@ -1,0 +1,67 @@
+name: Ashley City Copy log health trail iPhoneOS SDK
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-copy-health-trail/**'
+      - '.github/workflows/highway-ashley-city-copy-health-trail-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-copy-health-trail-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-sdk:
+    runs-on: macos-26-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual Apple SDK typecheck for explicit Copy log only
+        run: |
+          set -euo pipefail
+          b=native/ios
+          d="$b/solo/city-copy-health-trail"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$d/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/city-copy-health-selected" | tee "$RUNNER_TEMP/city-copy-health-graph.json"
+          cmp "$RUNNER_TEMP/city-copy-health-graph.json" "$d/graph.json"
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          flags=(-D HIGHWAY_CITY_CHASE_VIEW -D HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK -D HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE -D HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33 -D HIGHWAY_CITY_STAGE_METAL -D HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE -D HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW -D HIGHWAY_X34_SHARED_FACADE -D HIGHWAY_NATIVE_UNIFIED_X34 -D HIGHWAY_RESTRICTED_PRACTICE -D HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW -D HIGHWAY_CITY_EXPANDED_RELICS -D HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE -D HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE -D HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE -D HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE -D HIGHWAY_CITY_LIGHT_PROP_SOURCE_QUALIFICATION -D HIGHWAY_TIDAL_LIVE_CANDIDATE)
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios16.0 -sdk "$sdk" -module-name HighwayNative -swift-version 5 -parse-as-library -typecheck -module-cache-path "$RUNNER_TEMP/copy-health-cache" "${flags[@]}" "$RUNNER_TEMP/city-copy-health-selected/"*.swift 2>&1 | tee "$RUNNER_TEMP/city-copy-health-sdk.log"
+          cp "$d/Checks.swift.txt" "$RUNNER_TEMP/city-copy-health-checks.swift"
+          xcrun --sdk macosx swiftc -O -parse-as-library -swift-version 5 "$RUNNER_TEMP/city-copy-health-selected/CityRouteStopEvidence.swift" "$RUNNER_TEMP/city-copy-health-checks.swift" -o "$RUNNER_TEMP/city-copy-health-check"
+          "$RUNNER_TEMP/city-copy-health-check" | tee "$RUNNER_TEMP/city-copy-health-host.log"
+          echo 'CITY_COPY_HEALTH_ACTUAL_APPLE_SDK_PASS target=arm64-apple-ios16.0 exactGraph=7a4824b21c66fba0abe39f4fbdda6993a7a7ca5ecd4f96d25cdcafeae757ebd1 explicitCopyOnly=true noIPA=true physicalDevice=false' | tee "$RUNNER_TEMP/city-copy-health-verdict.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-copy-health-actual-sdk-evidence
+          path: |
+            ${{ runner.temp }}/city-copy-health-graph.json
+            ${{ runner.temp }}/city-copy-health-sdk.log
+            ${{ runner.temp }}/city-copy-health-host.log
+            ${{ runner.temp }}/city-copy-health-verdict.log
+          if-no-files-found: warn
