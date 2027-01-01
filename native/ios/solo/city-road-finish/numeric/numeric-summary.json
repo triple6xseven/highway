@@ -1,0 +1,1033 @@
+{
+  "packets": [
+    {
+      "dry": 0.99832764536,
+      "eligible": 238,
+      "maxRGBTermDelta": 0.010776576738381893,
+      "meanMask": 0.011952244466118605,
+      "owner": 189,
+      "submerged": 0.00041808866,
+      "tick": 0,
+      "visibleTriangleSamples": 4961
+    },
+    {
+      "dry": 0.9983276562,
+      "eligible": 238,
+      "maxRGBTermDelta": 0.010776318032277465,
+      "meanMask": 0.011952709673634753,
+      "owner": 188,
+      "submerged": 0.00041808595,
+      "tick": 2,
+      "visibleTriangleSamples": 4961
+    },
+    {
+      "dry": 0.99908736708,
+      "eligible": 356,
+      "maxRGBTermDelta": 0.0111433150165538,
+      "meanMask": 0.022067971440215956,
+      "owner": 188,
+      "submerged": 0.00022815823,
+      "tick": 120,
+      "visibleTriangleSamples": 4946
+    },
+    {
+      "dry": 0.99999861158028,
+      "eligible": 321,
+      "maxRGBTermDelta": 0.014883528087461295,
+      "meanMask": 0.02851942060833504,
+      "owner": 170,
+      "submerged": 3.4710493e-07,
+      "tick": 234,
+      "visibleTriangleSamples": 4934
+    },
+    {
+      "dry": 1.0,
+      "eligible": 318,
+      "maxRGBTermDelta": 0.015138238700278306,
+      "meanMask": 0.02859663064240598,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 240,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 1.0,
+      "eligible": 282,
+      "maxRGBTermDelta": 0.013548651763716557,
+      "meanMask": 0.028675874083480057,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 360,
+      "visibleTriangleSamples": 4942
+    },
+    {
+      "dry": 1.0,
+      "eligible": 270,
+      "maxRGBTermDelta": 0.016738502691533375,
+      "meanMask": 0.027144384686724372,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 480,
+      "visibleTriangleSamples": 4917
+    },
+    {
+      "dry": 1.0,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.016146500024708688,
+      "meanMask": 0.02574506282287476,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 600,
+      "visibleTriangleSamples": 4941
+    },
+    {
+      "dry": 1.0,
+      "eligible": 263,
+      "maxRGBTermDelta": 0.015375594831809225,
+      "meanMask": 0.024621884222350284,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 720,
+      "visibleTriangleSamples": 4946
+    },
+    {
+      "dry": 1.0,
+      "eligible": 266,
+      "maxRGBTermDelta": 0.01737357280669255,
+      "meanMask": 0.02336775508777671,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 840,
+      "visibleTriangleSamples": 4940
+    },
+    {
+      "dry": 1.0,
+      "eligible": 280,
+      "maxRGBTermDelta": 0.013019981837756545,
+      "meanMask": 0.0234527489180891,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 960,
+      "visibleTriangleSamples": 4946
+    },
+    {
+      "dry": 1.0,
+      "eligible": 288,
+      "maxRGBTermDelta": 0.011817599393643324,
+      "meanMask": 0.02343555340997626,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1080,
+      "visibleTriangleSamples": 4951
+    },
+    {
+      "dry": 1.0,
+      "eligible": 292,
+      "maxRGBTermDelta": 0.012194513398569085,
+      "meanMask": 0.02380499562207655,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1200,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 1.0,
+      "eligible": 289,
+      "maxRGBTermDelta": 0.014001028020646011,
+      "meanMask": 0.02364371539777265,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1320,
+      "visibleTriangleSamples": 4925
+    },
+    {
+      "dry": 1.0,
+      "eligible": 294,
+      "maxRGBTermDelta": 0.015088396416458982,
+      "meanMask": 0.023970787738949104,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1440,
+      "visibleTriangleSamples": 4924
+    },
+    {
+      "dry": 1.0,
+      "eligible": 282,
+      "maxRGBTermDelta": 0.015807358187301723,
+      "meanMask": 0.02360755362446727,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1560,
+      "visibleTriangleSamples": 4927
+    },
+    {
+      "dry": 1.0,
+      "eligible": 275,
+      "maxRGBTermDelta": 0.015911373930514727,
+      "meanMask": 0.02236671854821494,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1680,
+      "visibleTriangleSamples": 4922
+    },
+    {
+      "dry": 1.0,
+      "eligible": 318,
+      "maxRGBTermDelta": 0.01478535076884685,
+      "meanMask": 0.020886617970335062,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1800,
+      "visibleTriangleSamples": 4932
+    },
+    {
+      "dry": 1.0,
+      "eligible": 324,
+      "maxRGBTermDelta": 0.014957394883471142,
+      "meanMask": 0.021245419831766067,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1909,
+      "visibleTriangleSamples": 4927
+    },
+    {
+      "dry": 1.0,
+      "eligible": 325,
+      "maxRGBTermDelta": 0.014947653592993299,
+      "meanMask": 0.021625232502680856,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 1920,
+      "visibleTriangleSamples": 4923
+    },
+    {
+      "dry": 1.0,
+      "eligible": 310,
+      "maxRGBTermDelta": 0.01606389274219122,
+      "meanMask": 0.023031754091537602,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 2040,
+      "visibleTriangleSamples": 4904
+    },
+    {
+      "dry": 1.0,
+      "eligible": 294,
+      "maxRGBTermDelta": 0.014480180196638603,
+      "meanMask": 0.021622168134438517,
+      "owner": 170,
+      "submerged": 0.0,
+      "tick": 2160,
+      "visibleTriangleSamples": 4905
+    },
+    {
+      "dry": 1.0,
+      "eligible": 296,
+      "maxRGBTermDelta": 0.014344945420685151,
+      "meanMask": 0.02126094530518647,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2198,
+      "visibleTriangleSamples": 4896
+    },
+    {
+      "dry": 1.0,
+      "eligible": 289,
+      "maxRGBTermDelta": 0.01612506166926836,
+      "meanMask": 0.020614224827244492,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2280,
+      "visibleTriangleSamples": 4903
+    },
+    {
+      "dry": 1.0,
+      "eligible": 291,
+      "maxRGBTermDelta": 0.02043518280360357,
+      "meanMask": 0.022996796450191866,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2400,
+      "visibleTriangleSamples": 4902
+    },
+    {
+      "dry": 1.0,
+      "eligible": 291,
+      "maxRGBTermDelta": 0.020605108059385202,
+      "meanMask": 0.023688499161775695,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2520,
+      "visibleTriangleSamples": 4908
+    },
+    {
+      "dry": 1.0,
+      "eligible": 286,
+      "maxRGBTermDelta": 0.019078100282784727,
+      "meanMask": 0.02326419864277635,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2640,
+      "visibleTriangleSamples": 4906
+    },
+    {
+      "dry": 1.0,
+      "eligible": 293,
+      "maxRGBTermDelta": 0.016445570148379884,
+      "meanMask": 0.02402076808233273,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2760,
+      "visibleTriangleSamples": 4923
+    },
+    {
+      "dry": 1.0,
+      "eligible": 293,
+      "maxRGBTermDelta": 0.02105754827246914,
+      "meanMask": 0.023906559041777926,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 2880,
+      "visibleTriangleSamples": 4929
+    },
+    {
+      "dry": 1.0,
+      "eligible": 293,
+      "maxRGBTermDelta": 0.02099782291639546,
+      "meanMask": 0.02379161912772201,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3000,
+      "visibleTriangleSamples": 4926
+    },
+    {
+      "dry": 1.0,
+      "eligible": 297,
+      "maxRGBTermDelta": 0.018003344456434645,
+      "meanMask": 0.024104303672698852,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3120,
+      "visibleTriangleSamples": 4939
+    },
+    {
+      "dry": 1.0,
+      "eligible": 297,
+      "maxRGBTermDelta": 0.017269407293971584,
+      "meanMask": 0.024832909981082722,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3240,
+      "visibleTriangleSamples": 4933
+    },
+    {
+      "dry": 1.0,
+      "eligible": 300,
+      "maxRGBTermDelta": 0.01564074654778258,
+      "meanMask": 0.02518379185489357,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3360,
+      "visibleTriangleSamples": 4928
+    },
+    {
+      "dry": 1.0,
+      "eligible": 301,
+      "maxRGBTermDelta": 0.01912301487064244,
+      "meanMask": 0.025096250827886708,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3480,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 1.0,
+      "eligible": 290,
+      "maxRGBTermDelta": 0.013561474707985244,
+      "meanMask": 0.025352640217086487,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3600,
+      "visibleTriangleSamples": 4937
+    },
+    {
+      "dry": 1.0,
+      "eligible": 280,
+      "maxRGBTermDelta": 0.012648147180846836,
+      "meanMask": 0.024204410165767416,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3720,
+      "visibleTriangleSamples": 4931
+    },
+    {
+      "dry": 1.0,
+      "eligible": 322,
+      "maxRGBTermDelta": 0.012756336694469073,
+      "meanMask": 0.022252744893652615,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3840,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 1.0,
+      "eligible": 327,
+      "maxRGBTermDelta": 0.01669268490413295,
+      "meanMask": 0.02116411195450782,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3960,
+      "visibleTriangleSamples": 4932
+    },
+    {
+      "dry": 1.0,
+      "eligible": 327,
+      "maxRGBTermDelta": 0.016728777247770166,
+      "meanMask": 0.021087849343172534,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 3961,
+      "visibleTriangleSamples": 4931
+    },
+    {
+      "dry": 1.0,
+      "eligible": 316,
+      "maxRGBTermDelta": 0.01840766223253265,
+      "meanMask": 0.02847423978726648,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4080,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 1.0,
+      "eligible": 259,
+      "maxRGBTermDelta": 0.017634914027460535,
+      "meanMask": 0.023062551337874937,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4200,
+      "visibleTriangleSamples": 4929
+    },
+    {
+      "dry": 1.0,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.021996178961896762,
+      "meanMask": 0.023512361245301438,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4320,
+      "visibleTriangleSamples": 4942
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.021077185339561266,
+      "meanMask": 0.023262248347884557,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4440,
+      "visibleTriangleSamples": 4940
+    },
+    {
+      "dry": 1.0,
+      "eligible": 259,
+      "maxRGBTermDelta": 0.01915952595899889,
+      "meanMask": 0.023169602935918552,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4560,
+      "visibleTriangleSamples": 4946
+    },
+    {
+      "dry": 1.0,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.017667030613886525,
+      "meanMask": 0.02361859559137151,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4680,
+      "visibleTriangleSamples": 4943
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.019654289738620934,
+      "meanMask": 0.023435104084594757,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4800,
+      "visibleTriangleSamples": 4944
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.01859480080930903,
+      "meanMask": 0.023331782966027025,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 4920,
+      "visibleTriangleSamples": 4940
+    },
+    {
+      "dry": 1.0,
+      "eligible": 263,
+      "maxRGBTermDelta": 0.016758727711199295,
+      "meanMask": 0.023711820171697772,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5040,
+      "visibleTriangleSamples": 4938
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.013633432635438925,
+      "meanMask": 0.02348982750980423,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5160,
+      "visibleTriangleSamples": 4939
+    },
+    {
+      "dry": 1.0,
+      "eligible": 256,
+      "maxRGBTermDelta": 0.01485128102076988,
+      "meanMask": 0.023418932686818297,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5280,
+      "visibleTriangleSamples": 4932
+    },
+    {
+      "dry": 1.0,
+      "eligible": 276,
+      "maxRGBTermDelta": 0.016008020662692746,
+      "meanMask": 0.022140897704462162,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5400,
+      "visibleTriangleSamples": 4933
+    },
+    {
+      "dry": 1.0,
+      "eligible": 336,
+      "maxRGBTermDelta": 0.014683004118956233,
+      "meanMask": 0.020576277514073905,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5520,
+      "visibleTriangleSamples": 4928
+    },
+    {
+      "dry": 1.0,
+      "eligible": 336,
+      "maxRGBTermDelta": 0.0166270888879744,
+      "meanMask": 0.021491702865612087,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5616,
+      "visibleTriangleSamples": 4935
+    },
+    {
+      "dry": 1.0,
+      "eligible": 329,
+      "maxRGBTermDelta": 0.014976348716828125,
+      "meanMask": 0.021601272230585878,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5640,
+      "visibleTriangleSamples": 4932
+    },
+    {
+      "dry": 1.0,
+      "eligible": 308,
+      "maxRGBTermDelta": 0.012198813925677399,
+      "meanMask": 0.023032184868459732,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5760,
+      "visibleTriangleSamples": 4925
+    },
+    {
+      "dry": 1.0,
+      "eligible": 275,
+      "maxRGBTermDelta": 0.009448950932289313,
+      "meanMask": 0.020820798923739062,
+      "owner": 169,
+      "submerged": 0.0,
+      "tick": 5880,
+      "visibleTriangleSamples": 4923
+    },
+    {
+      "dry": 1.0,
+      "eligible": 273,
+      "maxRGBTermDelta": 0.00898300897015708,
+      "meanMask": 0.02062967612475652,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 5904,
+      "visibleTriangleSamples": 4924
+    },
+    {
+      "dry": 1.0,
+      "eligible": 265,
+      "maxRGBTermDelta": 0.012126622679826976,
+      "meanMask": 0.02107769813393515,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 6000,
+      "visibleTriangleSamples": 4923
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.014213816994822465,
+      "meanMask": 0.023371638762067746,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 6120,
+      "visibleTriangleSamples": 4919
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.010928256095056266,
+      "meanMask": 0.023578126097959683,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 6240,
+      "visibleTriangleSamples": 4918
+    },
+    {
+      "dry": 1.0,
+      "eligible": 257,
+      "maxRGBTermDelta": 0.014949862718478701,
+      "meanMask": 0.023174904560798886,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 6360,
+      "visibleTriangleSamples": 4915
+    },
+    {
+      "dry": 1.0,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.012134630567804644,
+      "meanMask": 0.023601833774365606,
+      "owner": 151,
+      "submerged": 0.0,
+      "tick": 6480,
+      "visibleTriangleSamples": 4931
+    },
+    {
+      "dry": 0.99956303384,
+      "eligible": 258,
+      "maxRGBTermDelta": 0.011374309133091537,
+      "meanMask": 0.023493426756487336,
+      "owner": 151,
+      "submerged": 0.00010924154,
+      "tick": 6600,
+      "visibleTriangleSamples": 4925
+    },
+    {
+      "dry": 0.9971891072,
+      "eligible": 257,
+      "maxRGBTermDelta": 0.011524762973730202,
+      "meanMask": 0.02329691967773604,
+      "owner": 151,
+      "submerged": 0.0007027232,
+      "tick": 6720,
+      "visibleTriangleSamples": 4934
+    },
+    {
+      "dry": 0.9928782548,
+      "eligible": 259,
+      "maxRGBTermDelta": 0.01295473642074299,
+      "meanMask": 0.023517773791909873,
+      "owner": 151,
+      "submerged": 0.0017804363,
+      "tick": 6840,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 0.986785984,
+      "eligible": 259,
+      "maxRGBTermDelta": 0.010030166483089714,
+      "meanMask": 0.02343166497661004,
+      "owner": 151,
+      "submerged": 0.003303504,
+      "tick": 6960,
+      "visibleTriangleSamples": 4948
+    },
+    {
+      "dry": 0.979077922,
+      "eligible": 257,
+      "maxRGBTermDelta": 0.010353103171372169,
+      "meanMask": 0.023075623861462207,
+      "owner": 151,
+      "submerged": 0.0052305195,
+      "tick": 7080,
+      "visibleTriangleSamples": 4955
+    },
+    {
+      "dry": 0.9699198212,
+      "eligible": 256,
+      "maxRGBTermDelta": 0.012702443157260213,
+      "meanMask": 0.0229898254708266,
+      "owner": 151,
+      "submerged": 0.0075200447,
+      "tick": 7200,
+      "visibleTriangleSamples": 4966
+    },
+    {
+      "dry": 0.95948522,
+      "eligible": 293,
+      "maxRGBTermDelta": 0.010735035299999945,
+      "meanMask": 0.021114070339699864,
+      "owner": 151,
+      "submerged": 0.010128695,
+      "tick": 7320,
+      "visibleTriangleSamples": 4970
+    },
+    {
+      "dry": 0.947946312,
+      "eligible": 336,
+      "maxRGBTermDelta": 0.010387451374243628,
+      "meanMask": 0.02046617052425825,
+      "owner": 151,
+      "submerged": 0.013013422,
+      "tick": 7440,
+      "visibleTriangleSamples": 4975
+    },
+    {
+      "dry": 0.9452142,
+      "eligible": 334,
+      "maxRGBTermDelta": 0.01193863385698346,
+      "meanMask": 0.020830174113102434,
+      "owner": 151,
+      "submerged": 0.01369645,
+      "tick": 7467,
+      "visibleTriangleSamples": 4976
+    },
+    {
+      "dry": 0.935459332,
+      "eligible": 328,
+      "maxRGBTermDelta": 0.00993575912318001,
+      "meanMask": 0.022307455789147897,
+      "owner": 151,
+      "submerged": 0.016135167,
+      "tick": 7560,
+      "visibleTriangleSamples": 4964
+    },
+    {
+      "dry": 0.92215438,
+      "eligible": 282,
+      "maxRGBTermDelta": 0.00953172680490677,
+      "meanMask": 0.02116705475213607,
+      "owner": 151,
+      "submerged": 0.019461405,
+      "tick": 7680,
+      "visibleTriangleSamples": 4959
+    },
+    {
+      "dry": 0.917332792,
+      "eligible": 275,
+      "maxRGBTermDelta": 0.008782329950402568,
+      "meanMask": 0.020085654194426993,
+      "owner": 133,
+      "submerged": 0.020666802,
+      "tick": 7722,
+      "visibleTriangleSamples": 4960
+    },
+    {
+      "dry": 0.90818068,
+      "eligible": 269,
+      "maxRGBTermDelta": 0.011223092398397055,
+      "meanMask": 0.02048206372822858,
+      "owner": 133,
+      "submerged": 0.02295483,
+      "tick": 7800,
+      "visibleTriangleSamples": 4950
+    },
+    {
+      "dry": 0.893666736,
+      "eligible": 266,
+      "maxRGBTermDelta": 0.013960558093468967,
+      "meanMask": 0.022709850645376665,
+      "owner": 133,
+      "submerged": 0.026583316,
+      "tick": 7920,
+      "visibleTriangleSamples": 4954
+    },
+    {
+      "dry": 0.87873,
+      "eligible": 266,
+      "maxRGBTermDelta": 0.011826146660136927,
+      "meanMask": 0.023001093072387922,
+      "owner": 133,
+      "submerged": 0.0303175,
+      "tick": 8040,
+      "visibleTriangleSamples": 4943
+    },
+    {
+      "dry": 0.86366016,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.015914681023758925,
+      "meanMask": 0.022147659685615936,
+      "owner": 133,
+      "submerged": 0.03408496,
+      "tick": 8160,
+      "visibleTriangleSamples": 4934
+    },
+    {
+      "dry": 0.84890964,
+      "eligible": 263,
+      "maxRGBTermDelta": 0.014311914207065568,
+      "meanMask": 0.02258238716781557,
+      "owner": 133,
+      "submerged": 0.03777259,
+      "tick": 8280,
+      "visibleTriangleSamples": 4942
+    },
+    {
+      "dry": 0.834819228,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.015450611508450035,
+      "meanMask": 0.02210967740506884,
+      "owner": 133,
+      "submerged": 0.041295193,
+      "tick": 8400,
+      "visibleTriangleSamples": 4935
+    },
+    {
+      "dry": 0.8207194959999999,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.01284994170826656,
+      "meanMask": 0.02176334836604091,
+      "owner": 133,
+      "submerged": 0.044820126,
+      "tick": 8520,
+      "visibleTriangleSamples": 4930
+    },
+    {
+      "dry": 0.806464268,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.017289136926640913,
+      "meanMask": 0.021475078591547618,
+      "owner": 133,
+      "submerged": 0.048383933,
+      "tick": 8640,
+      "visibleTriangleSamples": 4936
+    },
+    {
+      "dry": 0.7920564720000001,
+      "eligible": 261,
+      "maxRGBTermDelta": 0.015482599567063993,
+      "meanMask": 0.02110146090402476,
+      "owner": 133,
+      "submerged": 0.051985882,
+      "tick": 8760,
+      "visibleTriangleSamples": 4934
+    },
+    {
+      "dry": 0.7774822,
+      "eligible": 260,
+      "maxRGBTermDelta": 0.014757482609379147,
+      "meanMask": 0.020796681574888225,
+      "owner": 133,
+      "submerged": 0.05562945,
+      "tick": 8880,
+      "visibleTriangleSamples": 4938
+    },
+    {
+      "dry": 0.762737052,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.012533534112923905,
+      "meanMask": 0.020334434045836722,
+      "owner": 133,
+      "submerged": 0.059315737,
+      "tick": 9000,
+      "visibleTriangleSamples": 4943
+    },
+    {
+      "dry": 0.7477986,
+      "eligible": 259,
+      "maxRGBTermDelta": 0.015489211290189375,
+      "meanMask": 0.019595030055548735,
+      "owner": 133,
+      "submerged": 0.06305035,
+      "tick": 9120,
+      "visibleTriangleSamples": 4944
+    },
+    {
+      "dry": 0.7326461360000001,
+      "eligible": 299,
+      "maxRGBTermDelta": 0.014318121085875324,
+      "meanMask": 0.01783782893278731,
+      "owner": 133,
+      "submerged": 0.066838466,
+      "tick": 9240,
+      "visibleTriangleSamples": 4944
+    },
+    {
+      "dry": 0.71725224,
+      "eligible": 338,
+      "maxRGBTermDelta": 0.01298536377298004,
+      "meanMask": 0.01677227744571411,
+      "owner": 133,
+      "submerged": 0.07068694,
+      "tick": 9360,
+      "visibleTriangleSamples": 4952
+    },
+    {
+      "dry": 0.70984906,
+      "eligible": 338,
+      "maxRGBTermDelta": 0.014882467921660869,
+      "meanMask": 0.016854158130657215,
+      "owner": 133,
+      "submerged": 0.072537735,
+      "tick": 9417,
+      "visibleTriangleSamples": 4953
+    },
+    {
+      "dry": 0.7015918,
+      "eligible": 329,
+      "maxRGBTermDelta": 0.011241449305930074,
+      "meanMask": 0.017429143100586807,
+      "owner": 133,
+      "submerged": 0.07460205,
+      "tick": 9480,
+      "visibleTriangleSamples": 4946
+    },
+    {
+      "dry": 0.68564148,
+      "eligible": 290,
+      "maxRGBTermDelta": 0.012079716033962629,
+      "meanMask": 0.01739546599773896,
+      "owner": 133,
+      "submerged": 0.07858963,
+      "tick": 9600,
+      "visibleTriangleSamples": 4947
+    },
+    {
+      "dry": 0.671156616,
+      "eligible": 276,
+      "maxRGBTermDelta": 0.010020569517370348,
+      "meanMask": 0.015462750775547847,
+      "owner": 115,
+      "submerged": 0.082210846,
+      "tick": 9707,
+      "visibleTriangleSamples": 4951
+    },
+    {
+      "dry": 0.669379384,
+      "eligible": 274,
+      "maxRGBTermDelta": 0.010600899586325485,
+      "meanMask": 0.015244264736867292,
+      "owner": 115,
+      "submerged": 0.082655154,
+      "tick": 9720,
+      "visibleTriangleSamples": 4943
+    },
+    {
+      "dry": 0.652787536,
+      "eligible": 263,
+      "maxRGBTermDelta": 0.011650396897684379,
+      "meanMask": 0.015582896370602691,
+      "owner": 115,
+      "submerged": 0.086803116,
+      "tick": 9840,
+      "visibleTriangleSamples": 4943
+    },
+    {
+      "dry": 0.63585688,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.010995321662001956,
+      "meanMask": 0.016576352607671995,
+      "owner": 115,
+      "submerged": 0.09103578,
+      "tick": 9960,
+      "visibleTriangleSamples": 4942
+    },
+    {
+      "dry": 0.6185794,
+      "eligible": 263,
+      "maxRGBTermDelta": 0.009064147394145294,
+      "meanMask": 0.01604538519623092,
+      "owner": 115,
+      "submerged": 0.09535515,
+      "tick": 10080,
+      "visibleTriangleSamples": 4947
+    },
+    {
+      "dry": 0.6106988799999999,
+      "eligible": 262,
+      "maxRGBTermDelta": 0.009952639302585331,
+      "meanMask": 0.015707977558394266,
+      "owner": 115,
+      "submerged": 0.09732528,
+      "tick": 10134,
+      "visibleTriangleSamples": 4945
+    }
+  ],
+  "summary": {
+    "RGBTermApproxChanged8bit": 15596,
+    "activeLaneRange": [
+      0.32499999999998863,
+      8.545435060024374
+    ],
+    "activeOwners": [
+      115,
+      133,
+      151,
+      169,
+      170,
+      188,
+      189
+    ],
+    "activeSubmergedRange": [
+      0.0,
+      0.09732528
+    ],
+    "actualMetal": false,
+    "eligible": 27550,
+    "eligibleMaxMask": 1.0,
+    "eligibleMeanMask": 0.3824178827184422,
+    "eligibleMeanRGBDelta": [
+      -0.0022012838456022766,
+      -0.0010741682083220975,
+      -0.001864412527825636
+    ],
+    "eligibleMipP50P95": [
+      3.12017190468384,
+      4.723009773249753
+    ],
+    "eligibleRMS": 0.0030619147284727346,
+    "excludedExactHostTermWords": 1353873,
+    "farExcluded": 410703,
+    "junctionOrYardSamples": 24860,
+    "maxAbsTermDelta": 0.021996178961896762,
+    "maxSourcePacketDryFadeDelta": 0.017277479999999956,
+    "notFullRenderedImage": true,
+    "owners": [
+      115,
+      133,
+      151,
+      169,
+      170,
+      188,
+      189
+    ],
+    "packetSubmergedRange": [
+      0.0,
+      0.09732528
+    ],
+    "packets": 97,
+    "physicalDevice": false,
+    "protectedCentreDashSamples": 7509,
+    "protectedOuterSamples": 328156,
+    "visibleTriangleSamples": 478841,
+    "wetOwnerSamplesExcluded": 0
+  }
+}

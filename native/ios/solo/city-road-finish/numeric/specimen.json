@@ -1,0 +1,15 @@
+{
+  "fixedApproxMip": 0.0,
+  "fixedMask": 0.9971306918770696,
+  "maxAbsRGBDelta": 0.015172465017066622,
+  "notFullMetalImage": true,
+  "owner": 170,
+  "patchMetres": 1.6,
+  "point": [
+    -12.624991335737468,
+    0.0,
+    118.64999133573747
+  ],
+  "rmsRGBDelta": 0.005246667612460133,
+  "tick": 360
+}

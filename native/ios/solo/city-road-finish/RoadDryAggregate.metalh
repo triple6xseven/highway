@@ -1,0 +1,25 @@
+// Candidate visual-only material. Existing mip-filtered rough atlas already
+// contains independent aggregate (r), compacted binder (g) and mineral (b).
+// No new texture read, derivative, world-frequency noise or uniform word.
+inline float roadDryAggregateMask(float a,float dist,float suburb,float court,
+                                  float submerged,float abyss,float rain,float mirror) {
+    // Stay on the ordinary asphalt between the authored centre/dash/outer
+    // guidance. Near, dry detail returns smoothly to the exact original path.
+    if(mirror>.5f || dist>=36.f || a<=.32f || a>=8.55f || abs(a-5.f)<=.22f ||
+       suburb<=0.f || court>=1.f)return 0.f;
+    float dry=clamp(1.f-4.f*max(max(submerged,abyss),rain),0.f,1.f);
+    if(dry<=0.f)return 0.f;
+    float band=clamp(1.5f*min(a-.32f,8.55f-a),0.f,1.f)
+        *clamp(3.f*(abs(a-5.f)-.22f),0.f,1.f);
+    float close=1.f-smoothstep(14.f,36.f,dist);
+    return band*close*suburb*(1.f-court)*dry*dry*(3.f-2.f*dry);
+}
+inline float2 roadDryAggregateTerms(float3 n,float mask) {
+    // Actual source atlas arithmetic means (rgba8-linear 512² pixels).
+    // Centre the microcontrast rather than wash out the whole original road.
+    float aggregate=.70f*(n.r-.49751612f)+.30f*(n.b-.45068455f);
+    float rough=(n.g-.49054625f)+.50f*(n.b-.45068455f);
+    // x: display-referred diffuse grain delta. y: diffuse grazing sheen
+    // response, not an emissive light multiplier or a physical normal.
+    return float2(.038f*mask*aggregate,1.f-mask*(.055f+.42f*rough));
+}
