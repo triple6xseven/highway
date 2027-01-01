@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "paved": 282,
+    "unpaved": 42,
+    "trail": 15,
+    "positiveGate": 8,
+    "negativeGate": 9,
+    "oldOwners": 41
+  },
+  "flagsSHA256": "2eda7762f4eeff8a7b93b56174284ec8e08c2203852c5081c618f054d09fba57",
+  "goldenSHA256": "bcd91c7f29c77f16f5f8b2b4fde606d237e4ca187bd08e3e51b98cd6a1a0a9cd",
+  "fixtures": 545636,
+  "oldFixtures": 69046,
+  "nonzero": 307810,
+  "nearN": 461304,
+  "seams": 31752,
+  "seamCorners": 2916,
+  "wraps": 11684,
+  "numericFlags": [
+    57260,
+    434488,
+    10104,
+    15156,
+    3368,
+    10104,
+    0,
+    0,
+    0,
+    15156,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "bytes": 17460352
+}

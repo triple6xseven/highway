@@ -1,0 +1,3006 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "files": {
+    "src/city/curbs.js": {
+      "sha256": "f88f6cbca2503b801e5ddc90216a540f4c25c082a6c4da1dd49b7ec8a9f01774",
+      "gitBlob": "2c83cbaf96a14db16eccef272d2ca4e890c1fd6f"
+    },
+    "src/city/trails.js": {
+      "sha256": "68fb828b6e6655cbea5f53c9da01e42dfba55f88100d72ca3208b0572843a1ff",
+      "gitBlob": "703c256661387a307f5610a57e2091048c87a5ab"
+    },
+    "src/city/climbs.js": {
+      "sha256": "f188c2f442b4cb2312a0d19f63aa8b1ba0bbd3e8408c063ac148749a896c8473",
+      "gitBlob": "f0411f74a2efe1e3fc8a980afef57c066e4549b9"
+    },
+    "src/city/grid.js": {
+      "sha256": "7a09c6a3b356edd5f78479f5f57216dbbaa451d8e4ad659297410563ee13b576",
+      "gitBlob": "5b03a66a8ce1e40811dfe663e45f214036076c4b"
+    },
+    "src/city/atlas.js": {
+      "sha256": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2",
+      "gitBlob": "1b0bb1011f8626b2b3f56802ab8363fbde595287"
+    },
+    "src/mountain-contract.js": {
+      "sha256": "89b918d7f8f83ef115c4cadb4c2afd834131c0d1082f6a1e1f461e2a3e50ff03",
+      "gitBlob": "c85f303c44529a60277d17418237cd1180427281"
+    },
+    "src/touge-track.js": {
+      "sha256": "de6083a803182a693719b45f44ed00bdfacd60d8bddbf3a55ced079922f0d98c",
+      "gitBlob": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1"
+    }
+  },
+  "flagsSHA256": "2eda7762f4eeff8a7b93b56174284ec8e08c2203852c5081c618f054d09fba57",
+  "generatedSHA256": "65c62d9ba564f4ae01834ab32c82aeb75986667d136f2e81cbdbddddd682bf3d",
+  "counts": {
+    "paved": 282,
+    "unpaved": 42,
+    "trail": 15,
+    "positiveGate": 8,
+    "negativeGate": 9,
+    "oldOwners": 41
+  },
+  "oldIDs": [
+    115,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    154,
+    162,
+    163,
+    164,
+    165,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    180,
+    182,
+    183,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    205
+  ],
+  "oldArchiveSHA256": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69",
+  "records": [
+    {
+      "id": 0,
+      "x": -1020,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 1,
+      "x": -900,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 2,
+      "x": -780,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 3,
+      "x": -660,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 4,
+      "x": -540,
+      "z": -1020,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 5,
+      "x": -420,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 6,
+      "x": -300,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 7,
+      "x": -180,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 8,
+      "x": -60,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 9,
+      "x": 60,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 10,
+      "x": 180,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 11,
+      "x": 300,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 12,
+      "x": 420,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 13,
+      "x": 540,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 14,
+      "x": 660,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 15,
+      "x": 780,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 16,
+      "x": 900,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 17,
+      "x": 1020,
+      "z": -1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 18,
+      "x": -1020,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 19,
+      "x": -900,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 20,
+      "x": -780,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 21,
+      "x": -660,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 22,
+      "x": -540,
+      "z": -900,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 23,
+      "x": -420,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 24,
+      "x": -300,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 25,
+      "x": -180,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 26,
+      "x": -60,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 27,
+      "x": 60,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 28,
+      "x": 180,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 29,
+      "x": 300,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 30,
+      "x": 420,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge16",
+      "dir": -1
+    },
+    {
+      "id": 31,
+      "x": 540,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 32,
+      "x": 660,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 33,
+      "x": 780,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 34,
+      "x": 900,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 35,
+      "x": 1020,
+      "z": -900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 36,
+      "x": -1020,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 37,
+      "x": -900,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 38,
+      "x": -780,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 39,
+      "x": -660,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 40,
+      "x": -540,
+      "z": -780,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 41,
+      "x": -420,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 42,
+      "x": -300,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 43,
+      "x": -180,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 44,
+      "x": -60,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 45,
+      "x": 60,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge3",
+      "dir": -1
+    },
+    {
+      "id": 46,
+      "x": 180,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 47,
+      "x": 300,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 48,
+      "x": 420,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 49,
+      "x": 540,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 50,
+      "x": 660,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 51,
+      "x": 780,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 52,
+      "x": 900,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 53,
+      "x": 1020,
+      "z": -780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 54,
+      "x": -1020,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 55,
+      "x": -900,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 56,
+      "x": -780,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 57,
+      "x": -660,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 58,
+      "x": -540,
+      "z": -660,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 59,
+      "x": -420,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 60,
+      "x": -300,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 61,
+      "x": -180,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 62,
+      "x": -60,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 63,
+      "x": 60,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 64,
+      "x": 180,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 65,
+      "x": 300,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 66,
+      "x": 420,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 67,
+      "x": 540,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 68,
+      "x": 660,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 69,
+      "x": 780,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge7",
+      "dir": -1
+    },
+    {
+      "id": 70,
+      "x": 900,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 71,
+      "x": 1020,
+      "z": -660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 72,
+      "x": -1020,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 73,
+      "x": -900,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 74,
+      "x": -780,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 75,
+      "x": -660,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge2",
+      "dir": -1
+    },
+    {
+      "id": 76,
+      "x": -540,
+      "z": -540,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 77,
+      "x": -420,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge9",
+      "dir": -1
+    },
+    {
+      "id": 78,
+      "x": -300,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 79,
+      "x": -180,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 80,
+      "x": -60,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 81,
+      "x": 60,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 82,
+      "x": 180,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 83,
+      "x": 300,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 84,
+      "x": 420,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 85,
+      "x": 540,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 86,
+      "x": 660,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 87,
+      "x": 780,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 88,
+      "x": 900,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 89,
+      "x": 1020,
+      "z": -540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 90,
+      "x": -1020,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 91,
+      "x": -900,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 92,
+      "x": -780,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 93,
+      "x": -660,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 94,
+      "x": -540,
+      "z": -420,
+      "paved": true,
+      "trail": "orchid",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 95,
+      "x": -420,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 96,
+      "x": -300,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 97,
+      "x": -180,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 98,
+      "x": -60,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 99,
+      "x": 60,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 100,
+      "x": 180,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 101,
+      "x": 300,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 102,
+      "x": 420,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 103,
+      "x": 540,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 104,
+      "x": 660,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 105,
+      "x": 780,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 106,
+      "x": 900,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 107,
+      "x": 1020,
+      "z": -420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 108,
+      "x": -1020,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 109,
+      "x": -900,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 110,
+      "x": -780,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 111,
+      "x": -660,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 112,
+      "x": -540,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 113,
+      "x": -420,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 114,
+      "x": -300,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 115,
+      "x": -180,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 116,
+      "x": -60,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 117,
+      "x": 60,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 118,
+      "x": 180,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 119,
+      "x": 300,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 120,
+      "x": 420,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 121,
+      "x": 540,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 122,
+      "x": 660,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 123,
+      "x": 780,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 124,
+      "x": 900,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 125,
+      "x": 1020,
+      "z": -300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 126,
+      "x": -1020,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 127,
+      "x": -900,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 128,
+      "x": -780,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 129,
+      "x": -660,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 130,
+      "x": -540,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 131,
+      "x": -420,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 132,
+      "x": -300,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 133,
+      "x": -180,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 134,
+      "x": -60,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 135,
+      "x": 60,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 136,
+      "x": 180,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 137,
+      "x": 300,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 138,
+      "x": 420,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 139,
+      "x": 540,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 140,
+      "x": 660,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 141,
+      "x": 780,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 142,
+      "x": 900,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 143,
+      "x": 1020,
+      "z": -180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 144,
+      "x": -1020,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 145,
+      "x": -900,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 146,
+      "x": -780,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 147,
+      "x": -660,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 148,
+      "x": -540,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 149,
+      "x": -420,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 150,
+      "x": -300,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 151,
+      "x": -180,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 152,
+      "x": -60,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 153,
+      "x": 60,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 154,
+      "x": 180,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 155,
+      "x": 300,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 156,
+      "x": 420,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 157,
+      "x": 540,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 158,
+      "x": 660,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 159,
+      "x": 780,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 160,
+      "x": 900,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 161,
+      "x": 1020,
+      "z": -60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 162,
+      "x": -1020,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 163,
+      "x": -900,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 164,
+      "x": -780,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 165,
+      "x": -660,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 166,
+      "x": -540,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 167,
+      "x": -420,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 168,
+      "x": -300,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 169,
+      "x": -180,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 170,
+      "x": -60,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 171,
+      "x": 60,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 172,
+      "x": 180,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 173,
+      "x": 300,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 174,
+      "x": 420,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 175,
+      "x": 540,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 176,
+      "x": 660,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 177,
+      "x": 780,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 178,
+      "x": 900,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge5",
+      "dir": 1
+    },
+    {
+      "id": 179,
+      "x": 1020,
+      "z": 60,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 180,
+      "x": -1020,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 181,
+      "x": -900,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge12",
+      "dir": -1
+    },
+    {
+      "id": 182,
+      "x": -780,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 183,
+      "x": -660,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 184,
+      "x": -540,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge1",
+      "dir": -1
+    },
+    {
+      "id": 185,
+      "x": -420,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 186,
+      "x": -300,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 187,
+      "x": -180,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 188,
+      "x": -60,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 189,
+      "x": 60,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge14",
+      "dir": -1
+    },
+    {
+      "id": 190,
+      "x": 180,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 191,
+      "x": 300,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 192,
+      "x": 420,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 193,
+      "x": 540,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 194,
+      "x": 660,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 195,
+      "x": 780,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 196,
+      "x": 900,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 197,
+      "x": 1020,
+      "z": 180,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 198,
+      "x": -1020,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 199,
+      "x": -900,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 200,
+      "x": -780,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 201,
+      "x": -660,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 202,
+      "x": -540,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 203,
+      "x": -420,
+      "z": 300,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 204,
+      "x": -300,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 205,
+      "x": -180,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 206,
+      "x": -60,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 207,
+      "x": 60,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge11",
+      "dir": 1
+    },
+    {
+      "id": 208,
+      "x": 180,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 209,
+      "x": 300,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 210,
+      "x": 420,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 211,
+      "x": 540,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 212,
+      "x": 660,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 213,
+      "x": 780,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 214,
+      "x": 900,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 215,
+      "x": 1020,
+      "z": 300,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 216,
+      "x": -1020,
+      "z": 420,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 217,
+      "x": -900,
+      "z": 420,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 218,
+      "x": -780,
+      "z": 420,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 219,
+      "x": -660,
+      "z": 420,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 220,
+      "x": -540,
+      "z": 420,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 221,
+      "x": -420,
+      "z": 420,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 222,
+      "x": -300,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 223,
+      "x": -180,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 224,
+      "x": -60,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 225,
+      "x": 60,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 226,
+      "x": 180,
+      "z": 420,
+      "paved": true,
+      "trail": "siren",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 227,
+      "x": 300,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 228,
+      "x": 420,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 229,
+      "x": 540,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 230,
+      "x": 660,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 231,
+      "x": 780,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 232,
+      "x": 900,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge13",
+      "dir": -1
+    },
+    {
+      "id": 233,
+      "x": 1020,
+      "z": 420,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 234,
+      "x": -1020,
+      "z": 540,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 235,
+      "x": -900,
+      "z": 540,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 236,
+      "x": -780,
+      "z": 540,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 237,
+      "x": -660,
+      "z": 540,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 238,
+      "x": -540,
+      "z": 540,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 239,
+      "x": -420,
+      "z": 540,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 240,
+      "x": -300,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 241,
+      "x": -180,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 242,
+      "x": -60,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge8",
+      "dir": 1
+    },
+    {
+      "id": 243,
+      "x": 60,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 244,
+      "x": 180,
+      "z": 540,
+      "paved": true,
+      "trail": "siren",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 245,
+      "x": 300,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 246,
+      "x": 420,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 247,
+      "x": 540,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 248,
+      "x": 660,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 249,
+      "x": 780,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 250,
+      "x": 900,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 251,
+      "x": 1020,
+      "z": 540,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 252,
+      "x": -1020,
+      "z": 660,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 253,
+      "x": -900,
+      "z": 660,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 254,
+      "x": -780,
+      "z": 660,
+      "paved": false,
+      "trail": null,
+      "gate": "ridge6",
+      "dir": 1
+    },
+    {
+      "id": 255,
+      "x": -660,
+      "z": 660,
+      "paved": false,
+      "trail": null,
+      "gate": "canyon",
+      "dir": 1
+    },
+    {
+      "id": 256,
+      "x": -540,
+      "z": 660,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 257,
+      "x": -420,
+      "z": 660,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 258,
+      "x": -300,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 259,
+      "x": -180,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 260,
+      "x": -60,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 261,
+      "x": 60,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 262,
+      "x": 180,
+      "z": 660,
+      "paved": true,
+      "trail": "siren",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 263,
+      "x": 300,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 264,
+      "x": 420,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 265,
+      "x": 540,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 266,
+      "x": 660,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 267,
+      "x": 780,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 268,
+      "x": 900,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 269,
+      "x": 1020,
+      "z": 660,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 270,
+      "x": -1020,
+      "z": 780,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 271,
+      "x": -900,
+      "z": 780,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 272,
+      "x": -780,
+      "z": 780,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 273,
+      "x": -660,
+      "z": 780,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 274,
+      "x": -540,
+      "z": 780,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 275,
+      "x": -420,
+      "z": 780,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 276,
+      "x": -300,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 277,
+      "x": -180,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 278,
+      "x": -60,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 279,
+      "x": 60,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 280,
+      "x": 180,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 281,
+      "x": 300,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 282,
+      "x": 420,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge15",
+      "dir": 1
+    },
+    {
+      "id": 283,
+      "x": 540,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge4",
+      "dir": 1
+    },
+    {
+      "id": 284,
+      "x": 660,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 285,
+      "x": 780,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 286,
+      "x": 900,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 287,
+      "x": 1020,
+      "z": 780,
+      "paved": true,
+      "trail": null,
+      "gate": "ridge10",
+      "dir": 1
+    },
+    {
+      "id": 288,
+      "x": -1020,
+      "z": 900,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 289,
+      "x": -900,
+      "z": 900,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 290,
+      "x": -780,
+      "z": 900,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 291,
+      "x": -660,
+      "z": 900,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 292,
+      "x": -540,
+      "z": 900,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 293,
+      "x": -420,
+      "z": 900,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 294,
+      "x": -300,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 295,
+      "x": -180,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 296,
+      "x": -60,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 297,
+      "x": 60,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 298,
+      "x": 180,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 299,
+      "x": 300,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 300,
+      "x": 420,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 301,
+      "x": 540,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 302,
+      "x": 660,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 303,
+      "x": 780,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 304,
+      "x": 900,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 305,
+      "x": 1020,
+      "z": 900,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 306,
+      "x": -1020,
+      "z": 1020,
+      "paved": false,
+      "trail": "cinder",
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 307,
+      "x": -900,
+      "z": 1020,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 308,
+      "x": -780,
+      "z": 1020,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 309,
+      "x": -660,
+      "z": 1020,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 310,
+      "x": -540,
+      "z": 1020,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 311,
+      "x": -420,
+      "z": 1020,
+      "paved": false,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 312,
+      "x": -300,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 313,
+      "x": -180,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 314,
+      "x": -60,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 315,
+      "x": 60,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 316,
+      "x": 180,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 317,
+      "x": 300,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 318,
+      "x": 420,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 319,
+      "x": 540,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 320,
+      "x": 660,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 321,
+      "x": 780,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 322,
+      "x": 900,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    },
+    {
+      "id": 323,
+      "x": 1020,
+      "z": 1020,
+      "paved": true,
+      "trail": null,
+      "gate": null,
+      "dir": 0
+    }
+  ]
+}

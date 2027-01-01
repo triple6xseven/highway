@@ -1,0 +1,63 @@
+import Foundation
+
+let path=CommandLine.arguments[1],fixture=try Data(contentsOf:URL(fileURLWithPath:path),options:.mappedIfSafe),fixtureStride=32
+guard fixture.count%fixtureStride==0 else{fatalError("truncated fixtures")}
+try CitySourceCurb.qualify()
+var total=0,nearMatches=0,heightMatches=0,oldN=0,oldNear=0,oldHeight=0,nonzero=0,nearYes=0,seen=Set<Int>(), categories=[Int:Int]()
+var maxDiff=0.0,nonExact=0
+let stock=CityVehicleSupportReference.wheelbase,t=CityVehicleSupportReference.track,f=CityVehicleSupportReference.frontWeight
+try fixture.withUnsafeBytes { raw in
+    func d(_ p:Int)->Double{Double(bitPattern:UInt64(littleEndian:raw.loadUnaligned(fromByteOffset:p,as:UInt64.self)))}
+    for off in strideFunctions() {
+        let x=d(off),z=d(off+8),expected=d(off+16)
+        let id=Int(UInt16(littleEndian:raw.loadUnaligned(fromByteOffset:off+24,as:UInt16.self)))
+        let expectedNear=raw[off+26] != 0,old=raw[off+27] != 0,c=Int(raw[off+28])
+        guard try CityTileGrid.owner(x,z)==id else{fatalError("owner mismatch")}
+        let v=try CitySourceCurb.curbHeight(x:x,z:z,admittedOwnerID:id)
+        let q=try CitySourceCurb.tyresNearCurb(x:x,z:z,wheelbase:stock,track:t,frontWeight:f,admittedOwnerID:id)
+        maxDiff=max(maxDiff,abs(v-expected))
+        guard v.bitPattern==expected.bitPattern else {
+            nonExact+=1
+            if nonExact<5{print("numeric mismatch",id,x,z,v,expected,v.bitPattern,expected.bitPattern)}
+            throw CityTileError.invalidGeometry
+        }
+        guard q==expectedNear else{fatalError("near mismatch \(id) \(x) \(z)")}
+        heightMatches+=1;nearMatches+=1
+        if old {
+            guard try Old41.curbHeight(x:x,z:z).bitPattern==v.bitPattern else{fatalError("changed old height")}
+            guard Old41.tyresNearCurb(x,z)==q else{fatalError("changed old near")}
+            oldN+=1;oldHeight+=1;oldNear+=1
+        }
+        total+=1;seen.insert(id);categories[c,default:0]+=1
+        if v != 0 {nonzero+=1}
+        if q {nearYes+=1}
+    }
+}
+func strideFunctions()->StrideTo<Int>{Swift.stride(from:0,to:fixture.count,by:fixtureStride)}
+var negative=0
+func reject(_ expected:CityTileError,_ fn:()throws->Void){
+    do{try fn();fatalError("accepted invalid request")}
+    catch let e as CityTileError {guard e==expected else{fatalError("wrong refusal \(e) expected \(expected)")};negative+=1}
+    catch{fatalError("wrong error")}
+}
+for index in [-1,324,Int.max,Int.min]{reject(.invalidIdentity){_ = try CitySourceCurb.rule(ownerID:index)}}
+for x in [Double.nan,.infinity,-.infinity,10_000_000.1,-10_000_000.1] {
+    reject(.invalidCoordinate){_ = try CitySourceCurb.curbHeight(x:x,z:0,admittedOwnerID:171)}
+    reject(.invalidCoordinate){_ = try CitySourceCurb.tyresNearCurb(x:0,z:x,wheelbase:stock,track:t,frontWeight:f,admittedOwnerID:171)}
+}
+for wrong in [-1,170,189,324,Int.max]{
+    reject(.invalidMembership){_ = try CitySourceCurb.curbHeight(x:0,z:0,admittedOwnerID:wrong)}
+    reject(.invalidMembership){_ = try CitySourceCurb.tyresNearCurb(x:0,z:0,wheelbase:stock,track:t,frontWeight:f,admittedOwnerID:wrong)}
+}
+for dims in [(0.0,t,f),(-stock,t,f),(stock,0,f),(stock,-t,f),(stock,t,-1),(stock,t,2),
+             (Double.nan,t,f),(stock,.infinity,f),(stock,t,.nan),(120.01,t,f)]{
+    reject(.invalidGeometry){_ = try CitySourceCurb.tyresNearCurb(x:0,z:0,wheelbase:dims.0,track:dims.1,frontWeight:dims.2,admittedOwnerID:171)}
+}
+var paved=0,trail=0,positive=0,negativeGate=0
+for id in 0..<324 {
+    let a=try CitySourceCurb.rule(ownerID:id)
+    if a.paved{paved+=1};if a.trail{trail+=1};if a.gateDirection>0{positive+=1};if a.gateDirection<0{negativeGate+=1}
+}
+guard seen.count==324,paved==282,trail==15,positive==8,negativeGate==9,total==545636,oldN==69046 else{fatalError("coverage")}
+print("pinned-source curb="+String(heightMatches)+", conservative near="+String(nearMatches)+", old41 curb="+String(oldHeight)+", old41 near="+String(oldNear))
+print("324/324 owners; category counts \(categories.sorted{$0.key<$1.key}); nonzero=\(nonzero), near true=\(nearYes); source max absolute diff=\(maxDiff); binary mismatch=\(nonExact); negative=\(negative)")

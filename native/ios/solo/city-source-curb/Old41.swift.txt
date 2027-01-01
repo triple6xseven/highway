@@ -1,0 +1,28 @@
+import Foundation
+enum CityVehicleSupportReference{static let wheelbase=2.705,track=1.75,frontWeight=0.465}
+enum Old41 {
+static let oldIDs=Set([115, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 144, 145, 146, 147, 148, 149, 150, 151, 154, 162, 163, 164, 165, 167, 168, 169, 170, 171, 172, 180, 182, 183, 185, 186, 187, 188, 189, 190, 205])
+    static func curbHeight(x:Double,z:Double)throws->Double{
+        let id=try CityTileGrid.owner(x,z)
+        guard oldIDs.contains(id) else {throw CityTileError.unavailableTile}
+        let u=floor(x/120)*120+60,v=floor(z/120)*120+60
+        let dx=abs(x-u),dz=abs(z-v),d=max(dx,dz),s=min(dx,dz)
+        let edge=49.57,face=49.38,lip=48.55,back=45.04,end=47.0,rise=0.224,low=0.032
+        if d>edge || d<back-1 || s>end{return 0}
+        // All actual four tile centers are paved and have no source trail.
+        // gateTile(60,180) is ridge14, dir -1; no other gate is in scope.
+        if dx<end/4 && id==189 && v-z<0{return 0}
+        let high=low+(rise-low)*min(1,(end-s)*8/end)
+        if d>face{return high*(edge-d)/(edge-face)}
+        if d>lip{return high-0.012*(face-d)/(face-lip)}
+        if d>back{return high*0.42+(high*0.58-0.012)*(d-back)/(lip-back)}
+        return high*0.42*(d-back+1)
+    }
+    static func tyresNearCurb(_ x:Double,_ z:Double)->Bool{
+        let w=CityVehicleSupportReference.wheelbase,t=CityVehicleSupportReference.track,f=CityVehicleSupportReference.frontWeight
+        let reach=t*0.5+w*max(f,1-f)+1e-8
+        let path=min(abs(x-120*floor(x/120+0.5)),abs(z-120*floor(z/120+0.5)))
+        return path+reach>=60-49.57 && path-reach<=60-45.04+1
+    }
+
+}
