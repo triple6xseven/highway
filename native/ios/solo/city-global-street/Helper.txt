@@ -1,0 +1,12 @@
+    /// Original source atlas street() math for any canonical physical owner.
+    /// This does not admit a tile, collider, floor, checkpoint or driver.
+    static func sourceStreetDistance(_ x:Double,_ z:Double)throws->Double {
+        _=try canonical(x,z)
+        func jsRound(_ n:Double)->Double {
+            let low=floor(n)
+            return n-low<0.5 ? low:low+1
+        }
+        let phase=wrap(x+480)
+        let dx=abs(phase)<180 ? min(abs(phase-hairpin(z)),abs(abs(phase)-120)) : abs(x-block*jsRound(x/block))
+        return min(dx,abs(z-block*jsRound(z/block)))
+    }
