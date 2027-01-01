@@ -1,0 +1,48 @@
+name: Ashley source Helios posts exact collision response
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-helios-post/CityHeliosPostContact.swift'
+      - 'native/ios/solo/city-helios-post/tests/**'
+      - '.github/workflows/highway-ashley-city-helios-post.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-helios-post-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Pinned source collision and exact native response
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/solo/city-full-collision-store/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+          bash "$b/solo/city-helios-post/tests/verify-host.sh" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/scene-assets/damage38.json" "$b/solo/city-full-collision-store/CityFullCollisionStore.swift" "$b/solo/city-collision-projection/CityCollisionSourceProjection.swift" "$RUNNER_TEMP/helios-post-check"

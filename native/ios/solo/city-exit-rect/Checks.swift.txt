@@ -1,0 +1,115 @@
+import Foundation
+
+@main struct ExitRectangleChecks {
+    struct Witness:Decodable {
+        let sourceRevision,sourceTree:String
+        let floorRows:[FloorRow],mouthRows:[MouthRow],contactRows:[ContactRow],members:[String:[Int]],constants:[String:Parameters]
+    }
+    struct Parameters:Decodable{let base,slope:Double}
+    struct FloorRow:Decodable{let owner,serial:Int;let x,z,altitude,y,gx,gz:Double;let kind:String;let inside,insideMargin:Bool}
+    struct MouthRow:Decodable{let owner,serial:Int;let x,z,top:Double}
+    struct Observation:Decodable {
+        let kind:String,serial:Int
+        let nx,nz,depth,forward,right,low,high,bottom,top:Double?
+    }
+    struct ContactRow:Decodable {let owner,serial:Int;let input,expected:CityWallState;let observation:Observation?}
+    static var checks=0,floorExact=0,wallExact=0
+    static var maxFloor=0.0,maxWall=0.0
+    static func require(_ ok:@autoclosure ()->Bool,_ message:String){
+        checks+=1;if !ok(){FileHandle.standardError.write(Data((message+"\n").utf8));fatalError("source rectangle mismatch")}
+    }
+    static func compare(_ a:Double,_ b:Double,where key:String,floor:Bool=false){
+        let e=abs(a-b)
+        // Source V8 arithmetic preserved. The sole geometry bound matches
+        // existing pressure-centre agreement. Full state uses tight scaled
+        // relative last-bit allowance (same qualified native source style).
+        let tolerance=floor ? 2e-12:max(2e-12,abs(b)*2e-13)
+        require(e.isFinite&&e<=tolerance,"\(key) actual \(a) expected \(b) diff \(e)")
+        if floor{maxFloor=max(maxFloor,e);if a==b{floorExact+=1}}
+        else{maxWall=max(maxWall,e);if a==b{wallExact+=1}}
+    }
+    static func support(_ kind:CitySupportKind)->(String,Int) {
+        switch kind{case .terrain:return ("terrain",-1);case .solid(let id):return("solid",id);case .mouthRail(let id):return("mouthRail",id);case .pool(let id):return("pool",id)}
+    }
+    static func state(_ a:CityWallState,_ b:CityWallState,_ key:String) {
+        let x=a.body,y=b.body,h=a.history,k=b.history
+        require(x.airborne==y.airborne&&x.reverse==y.reverse&&h.hits==k.hits&&h.gameHits==k.gameHits,"\(key) discrete state")
+        let av=[x.x,x.z,x.altitude,x.mx,x.mz,x.azimuth,x.s,x.yawRate,x.rollRate,x.pitchRate,x.airV,x.tumbleRoll,x.tumblePitch,x.bankRate,x.endRate,h.invulnerable,h.impact,h.impactSpeed,h.scrape,h.bump]
+        let bv=[y.x,y.z,y.altitude,y.mx,y.mz,y.azimuth,y.s,y.yawRate,y.rollRate,y.pitchRate,y.airV,y.tumbleRoll,y.tumblePitch,y.bankRate,y.endRate,k.invulnerable,k.impact,k.impactSpeed,k.scrape,k.bump]
+        for (i,p) in zip(av,bv).enumerated(){compare(p.0,p.1,where:key+" word \(i)")}
+        for (i,p) in [(h.hitArm,k.hitArm),(h.hitSide,k.hitSide)].enumerated(){
+            require((p.0==nil)==(p.1==nil),"\(key) optional history")
+            if let a=p.0,let b=p.1{compare(a,b,where:key+" optional \(i)")}
+        }
+    }
+    static func main()throws{
+        let args=CommandLine.arguments,root=URL(fileURLWithPath:args[1]),coll=URL(fileURLWithPath:args[2])
+        let source=try JSONDecoder().decode(Witness.self,from:Data(contentsOf:URL(fileURLWithPath:args[3])))
+        require(source.sourceRevision=="9c9b6057e748332cb172de3b7a96a4158debb9c6"&&source.sourceTree=="b6ee798ba74c022ec92094864d083bbe56fb7cd1","authentic source identity")
+        require(source.constants["1"]?.base==0&&source.constants["1"]?.slope.bitPattern==0x400bf904565942a4&&source.constants["11"]?.base.bitPattern==0x3f6461f2e0000000&&source.constants["11"]?.slope.bitPattern==0x3ff5353e074f2e9a,"source verified mouth constants")
+        let height=try CityFullHeightStore(fileURL:root.appendingPathComponent("height.bin"),manifestURL:root.appendingPathComponent("height.json"))
+        let ground=try CityFullGroundSampler(store:height,bendsURL:root.appendingPathComponent("bends.bin"))
+        let collision=try CityFullCollisionStore(fileURL:coll.appendingPathComponent("collision.bin"),manifestURL:coll.appendingPathComponent("collision.json"))
+        var shapes=[Int:CityExitRectangleGeometry]()
+        for id in CityExitRectangleGeometry.owners{
+            let tile=try collision.verifiedTile(id)
+            require(tile.staticNearby==source.members[String(id)],"original ordered membership \(id)")
+            shapes[id]=try .init(tile)
+        }
+        let elev:CityExitRectangleGeometry.Elevation={x,z in try ground.elevation(x:x,z:z)}
+        var floorByKind=[String:Int](),contactsByOwner=[Int:Int](),noContact=0,rounded=0,faceCount=0,tip=0,projectionOnly=0,impact=0
+        for (i,r) in source.floorRows.enumerated(){
+            try ground.prepare(x:r.x,z:r.z)
+            let g=shapes[r.owner]!
+            let f=try g.floor(x:r.x,z:r.z,altitude:r.altitude,elevation:elev),k=support(f.kind)
+            require(k.0==r.kind&&k.1==r.serial,"floor \(i) owner \(r.owner) \(r.x),\(r.z) altitude=\(r.altitude) \(k) vs \(r.kind),\(r.serial)")
+            compare(f.y,r.y,where:"floor y \(i)",floor:true);compare(f.gx,r.gx,where:"floor gx \(i)",floor:true);compare(f.gz,r.gz,where:"floor gz \(i)",floor:true)
+            let a=try g.insideSolid(x:r.x,y:r.altitude,z:r.z,margin:0,elevation:elev),b=try g.insideSolid(x:r.x,y:r.altitude,z:r.z,margin:2.5,elevation:elev)
+            require(a==r.inside&&b==r.insideMargin,"source occupancy \(i)")
+            floorByKind[k.0,default:0]+=1
+        }
+        for r in source.mouthRows {
+            try ground.prepare(x:r.x,z:r.z)
+            compare(try shapes[r.owner]!.mouthTop(serial:r.serial,x:r.x,z:r.z,elevation:elev),r.top,where:"authentic rail \(r.serial)",floor:true)
+        }
+        for (i,r) in source.contactRows.enumerated(){
+            let b=r.input.body,g=shapes[r.owner]!
+            try ground.prepare(x:b.x,z:b.z)
+            if let obs=r.observation{require(obs.serial==r.serial,"trace source serial")}
+            do{
+                guard let f=try g.face(serial:r.serial,x:b.x,z:b.z,altitude:b.altitude,azimuth:b.azimuth,trig:.node24LinuxX64,elevation:elev)else{
+                    require(r.observation==nil,"missed actual wall \(i) \(r.serial)")
+                    state(r.input,r.expected,"negative contact \(i)");noContact+=1;continue
+                }
+                guard let obs=r.observation else{fatalError("false positive \(i) \(r.serial)")}
+                require(obs.kind=="face","unqualified rounded became a face \(i)")
+                let a=[f.hit.nx,f.hit.nz,f.hit.depth,f.forward,f.right,f.pressureLow,f.pressureHigh,f.hit.bottom,f.hit.top]
+                let v=[obs.nx!,obs.nz!,obs.depth!,obs.forward!,obs.right!,obs.low!,obs.high!,obs.bottom!,obs.top!]
+                for (j,p) in zip(a,v).enumerated(){compare(p.0,p.1,where:"source face \(i) word \(j)")}
+                var next=r.input
+                do{
+                    let strike=try ExitResponseTail().apply(&next,face:f)
+                    state(next,r.expected,"actual native impulse tail \(i) serial=\(r.serial)")
+                    require(next.body.x==f.hit.projectedX&&next.body.z==f.hit.projectedZ,"same authenticated world correction")
+                    faceCount+=1;contactsByOwner[r.owner,default:0]+=1
+                    if strike.projectionOnly{projectionOnly+=1};if strike.countedHit{impact+=1}
+                }catch CityWallError.unsupportedTip(let id){
+                    require(id==r.serial&&next==r.input,"tip refusal atomic")
+                    let after=r.expected.body
+                    require(after.bankRate != 0 || after.endRate != 0 || after.tumbleRoll != 0 || after.tumblePitch != 0,"original source did not actually tip")
+                    tip+=1
+                }
+            }catch CityExitRectangleGeometry.Failure.rounded(let id){
+                require(r.observation?.kind=="rounded"&&id==r.serial,"only actual source angled rounded contacts refused")
+                rounded+=1
+            }
+        }
+        require(noContact+rounded+faceCount+tip==source.contactRows.count&&faceCount>1000&&rounded>0&&impact>0&&projectionOnly>0&&contactsByOwner.count==3,"coverage across original cohorts")
+        do{_=try CityExitRectangleGeometry(collision.verifiedTile(189));fatalError("foreign owner accepted")}catch CityExitRectangleGeometry.Failure.owner{}
+        do{_=try shapes[205]!.record(837);fatalError("foreign serial accepted")}catch CityExitRectangleGeometry.Failure.shape(837){}
+        do{_=try shapes[184]!.floor(x:60,z:300,altitude:0,elevation:elev);fatalError("foreign owner query accepted")}catch CityExitRectangleGeometry.Failure.coordinate{}
+        let r=try shapes[207]!.record(1291)
+        do{_=try shapes[207]!.mouthTop(serial:r.serial,x:r.x,z:r.z,elevation:{_,_ in 2});fatalError("wrong source gate base accepted")}catch CityExitRectangleGeometry.Failure.mouth(1291){}
+        print("ASHLEY_EXIT_RECT_SOURCE_PASS checks=\(checks) floorRows=\(source.floorRows.count) mouthRows=\(source.mouthRows.count) floorKinds=\(floorByKind) noContact=\(noContact) faceImpulse=\(faceCount) projectionOnly=\(projectionOnly) countedHits=\(impact) roundedRefused=\(rounded) tipRefused=\(tip) ownerFaces=\(contactsByOwner) floorExact=\(floorExact) wallExact=\(wallExact) maxFloor=\(maxFloor) maxWall=\(maxWall) activation=false physicalDevice=false")
+    }
+}
