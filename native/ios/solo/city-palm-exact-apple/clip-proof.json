@@ -1,0 +1,1387 @@
+{
+  "actualDisplay" : false,
+  "actualGPU" : false,
+  "actualStagePackets" : 78,
+  "arithmeticChecks" : 805440,
+  "graph" : "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "maxArithmeticActual" : -2.3288497924804688,
+  "minCertifiedGap" : 0.6375301480990841,
+  "originalInstances" : 89,
+  "originalTriangles" : 149342,
+  "positiveFrames" : 11,
+  "removedInstances" : 15,
+  "removedTriangles" : 25170,
+  "samples" : [
+    {
+      "originalIDs" : [
+        6559,
+        6562,
+        6564,
+        6567,
+        6570,
+        6560,
+        6563,
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601
+      ],
+      "originalTriangles" : 23492,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6559,
+        6562,
+        6564,
+        6567,
+        6570,
+        6560,
+        6563,
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601
+      ],
+      "retainedTriangles" : 23492,
+      "tick" : 0
+    },
+    {
+      "originalIDs" : [
+        6559,
+        6562,
+        6564,
+        6567,
+        6570,
+        6560,
+        6563,
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601
+      ],
+      "originalTriangles" : 23492,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6559,
+        6562,
+        6564,
+        6567,
+        6570,
+        6560,
+        6563,
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601
+      ],
+      "retainedTriangles" : 23492,
+      "tick" : 60
+    },
+    {
+      "originalIDs" : [
+        6567,
+        6570,
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601,
+        6612
+      ],
+      "originalTriangles" : 16780,
+      "owner" : 189,
+      "removed" : [
+        {
+          "certifiedUpper" : -2.4384481901649995,
+          "id" : 6567,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -4.792240142822266
+        },
+        {
+          "certifiedUpper" : -2.326620583373462,
+          "id" : 6570,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -6.771705627441406
+        },
+        {
+          "certifiedUpper" : -4.267745509727656,
+          "id" : 6612,
+          "plane" : 1,
+          "sampleArithmeticActualUpper" : -8.340575695037842
+        }
+      ],
+      "retainedIDs" : [
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601
+      ],
+      "retainedTriangles" : 11746,
+      "tick" : 120
+    },
+    {
+      "originalIDs" : [
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601,
+        6612
+      ],
+      "originalTriangles" : 13424,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601,
+        6612
+      ],
+      "retainedTriangles" : 13424,
+      "tick" : 180
+    },
+    {
+      "originalIDs" : [
+        6597,
+        6600,
+        6602,
+        6605,
+        6608,
+        6598,
+        6601,
+        6612
+      ],
+      "originalTriangles" : 13424,
+      "owner" : 189,
+      "removed" : [
+        {
+          "certifiedUpper" : -11.788514039965174,
+          "id" : 6605,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -14.253131866455078
+        }
+      ],
+      "retainedIDs" : [
+        6597,
+        6600,
+        6602,
+        6608,
+        6598,
+        6601,
+        6612
+      ],
+      "retainedTriangles" : 11746,
+      "tick" : 240
+    },
+    {
+      "originalIDs" : [
+        6600,
+        6602,
+        6608,
+        6598,
+        6612
+      ],
+      "originalTriangles" : 8390,
+      "owner" : 189,
+      "removed" : [
+        {
+          "certifiedUpper" : -3.178269460045651,
+          "id" : 6600,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -8.658008575439453
+        },
+        {
+          "certifiedUpper" : -5.952284999652498,
+          "id" : 6608,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -9.488570213317871
+        },
+        {
+          "certifiedUpper" : -3.937614539748385,
+          "id" : 6612,
+          "plane" : 1,
+          "sampleArithmeticActualUpper" : -8.751909255981445
+        }
+      ],
+      "retainedIDs" : [
+        6602,
+        6598
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 300
+    },
+    {
+      "originalIDs" : [
+        6602
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 189,
+      "removed" : [
+        {
+          "certifiedUpper" : -3.8633701313049604,
+          "id" : 6602,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -6.428081512451172
+        }
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 360
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 420
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 480
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 540
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 600
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 660
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 720
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 780
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 840
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 900
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 930
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 960
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 189,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1020
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1056
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1080
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1140
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1200
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1260
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1320
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1380
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1440
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1500
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1560
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1620
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1680
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1740
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1800
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1828
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1860
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1920
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 190,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1980
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 191,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 1983
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 191,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 2003
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 191,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 2040
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 2100
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 2160
+    },
+    {
+      "originalIDs" : [
+        6598
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6598
+      ],
+      "retainedTriangles" : 1678,
+      "tick" : 2220
+    },
+    {
+      "originalIDs" : [
+        6598,
+        6601
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6598,
+        6601
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2280
+    },
+    {
+      "originalIDs" : [
+        6598,
+        6601
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6598,
+        6601
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2340
+    },
+    {
+      "originalIDs" : [
+        6598,
+        6601,
+        6603
+      ],
+      "originalTriangles" : 5034,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6598,
+        6601,
+        6603
+      ],
+      "retainedTriangles" : 5034,
+      "tick" : 2400
+    },
+    {
+      "originalIDs" : [
+        6601,
+        6603
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6601,
+        6603
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2460
+    },
+    {
+      "originalIDs" : [
+        6601,
+        6603
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+        {
+          "certifiedUpper" : -0.6375301480990841,
+          "id" : 6601,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -2.3288497924804688
+        }
+      ],
+      "retainedIDs" : [
+        6603
+      ],
+      "retainedTriangles" : 1678,
+      "tick" : 2520
+    },
+    {
+      "originalIDs" : [
+        6601,
+        6603,
+        6606
+      ],
+      "originalTriangles" : 5034,
+      "owner" : 173,
+      "removed" : [
+        {
+          "certifiedUpper" : -9.215476777617365,
+          "id" : 6601,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -10.886772155761719
+        }
+      ],
+      "retainedIDs" : [
+        6603,
+        6606
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2580
+    },
+    {
+      "originalIDs" : [
+        6603,
+        6606
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6603,
+        6606
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2640
+    },
+    {
+      "originalIDs" : [
+        6603,
+        6606
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+        {
+          "certifiedUpper" : -6.373887624139609,
+          "id" : 6603,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -7.1356964111328125
+        }
+      ],
+      "retainedIDs" : [
+        6606
+      ],
+      "retainedTriangles" : 1678,
+      "tick" : 2700
+    },
+    {
+      "originalIDs" : [
+        6606,
+        6609
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6606,
+        6609
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2760
+    },
+    {
+      "originalIDs" : [
+        6606,
+        6609
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6606,
+        6609
+      ],
+      "retainedTriangles" : 3356,
+      "tick" : 2820
+    },
+    {
+      "originalIDs" : [
+        6606,
+        6609
+      ],
+      "originalTriangles" : 3356,
+      "owner" : 173,
+      "removed" : [
+        {
+          "certifiedUpper" : -6.377938137621608,
+          "id" : 6606,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -9.388809204101562
+        }
+      ],
+      "retainedIDs" : [
+        6609
+      ],
+      "retainedTriangles" : 1678,
+      "tick" : 2880
+    },
+    {
+      "originalIDs" : [
+        6609
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 173,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+        6609
+      ],
+      "retainedTriangles" : 1678,
+      "tick" : 2940
+    },
+    {
+      "originalIDs" : [
+        6609
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 173,
+      "removed" : [
+        {
+          "certifiedUpper" : -2.380605404173282,
+          "id" : 6609,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -4.2602386474609375
+        }
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3000
+    },
+    {
+      "originalIDs" : [
+        6609
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 155,
+      "removed" : [
+        {
+          "certifiedUpper" : -8.698144382027216,
+          "id" : 6609,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -10.615425109863281
+        }
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3047
+    },
+    {
+      "originalIDs" : [
+        6609
+      ],
+      "originalTriangles" : 1678,
+      "owner" : 155,
+      "removed" : [
+        {
+          "certifiedUpper" : -10.452345701657254,
+          "id" : 6609,
+          "plane" : 0,
+          "sampleArithmeticActualUpper" : -12.379386901855469
+        }
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3060
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3120
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3180
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3240
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3300
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3360
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3420
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3480
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3540
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3600
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3660
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3720
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3780
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3840
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 155,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3900
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3945
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 3960
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 4020
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 4080
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 4140
+    },
+    {
+      "originalIDs" : [
+
+      ],
+      "originalTriangles" : 0,
+      "owner" : 137,
+      "removed" : [
+
+      ],
+      "retainedIDs" : [
+
+      ],
+      "retainedTriangles" : 0,
+      "tick" : 4170
+    }
+  ],
+  "sourceAuthoredVertices" : 3356
+}

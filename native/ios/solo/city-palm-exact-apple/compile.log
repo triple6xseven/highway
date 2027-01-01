@@ -1,0 +1,9 @@
+NORTH115_STAGE_HOST_SOURCE_COUNT 193
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+/workspace/scratch/54db85c7c904/palm-exact-build/Checks.swift:51:42: warning: variable 'window' was written to, but never read
+ 49 |         let (s,run,h)=try open(),owner=s.physicalOwnerForHost
+ 50 | 
+ 51 |         var maxResidual=0.0,owners=[189],window=s.readout.physicsTileIDs,samples=[[String:Any]]()
+    |                                          `- warning: variable 'window' was written to, but never read
+ 52 |         let capture:Set<Int>=Set(stride(from:0,through:4170,by:60)).union([0,930,1056,1828,1983,2003,3047,3945,4170])
+ 53 |         var touch=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:h),steer=0.0

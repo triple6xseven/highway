@@ -1,0 +1,8 @@
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.1658410576923077 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.17237465705128205 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.20057659294871794 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.19434920833333333 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.1547211282051282 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.17835121474358973 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_BENCH usPerActualPacket=0.19150529487179485 checksum=68000 actualDevice=false
+PALM_CULL_ONLY_MEDIAN_US 0.17835121474358973
