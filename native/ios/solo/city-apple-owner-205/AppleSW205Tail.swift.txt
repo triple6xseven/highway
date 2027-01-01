@@ -1,0 +1,161 @@
+        struct Witness:Decodable {
+            struct State:Decodable {
+                let x,z,y,a,mx,mz,yaw,s:Double,ground:String,hits:Int,reverse,airborne:Bool,owner,gear,streetTotal:Int,streetActive:[Int],trafficDestroyed,closePasses:Int,roadDistance:Double,district:String,zone:Int
+            }
+            struct Row:Decodable{let command:PassAssistCommand,state:State}
+            struct Recovery:Decodable{let x,z,azimuth,s:Double}
+            let sourceRevision:String,owners:[Int],first205,recovery205,road205,oldRefusal:Int,recovery:Recovery,rows:[Row]
+        }
+        let routeData=try Data(contentsOf:URL(fileURLWithPath:a[8]))
+        try need(CityArchiveDigest.hex(routeData)=="73625df354ea4469c8c74e8401cd5c15cfd42a2860b2e03f36f641db1f872a22","pinned original digital trace")
+        let route=try JSONDecoder().decode(Witness.self,from:routeData)
+        try need(route.sourceRevision==CityTileGrid.sourceRevision&&route.owners==[189,188,187,205]&&route.first205==1769&&route.recovery205==1887&&route.road205==299&&route.oldRefusal==1664&&route.rows.count==2067,"exact original route")
+        let atlas=try NativeCityMapAtlas.load(),selector=try CityX44StreetSelector(pack:placements,mesh:resource.street)
+        let swIDs:Set<Int>=[3859,3860,3861,3862,3863,3864,3865,3866,3867,3868,3869,3870,3871,3872,3873,3874,3875,3876,3877,3878,3879,3880,3881,3882,6163,6164,6165,6166,10155,10156,10157,10158,10159,10160,10161,10162,11223]
+        try need(candidateArchive.tileIDs==CityTileGrid.hostSW205IDs&&candidateArchive.tileIDs.count==39&&candidateArchive.archiveHeightBytes==0&&candidateArchive.streetCount==1451&&candidateArchive.staticCount==163&&placements.districts.count==324&&placements.districts[205].count==37,"sealed 39 and all original visual placements")
+        // This is the actual on-disk height store; no inline/mock terrain.
+        try need(sealedArchive.tileIDs==CityTileGrid.damageIDs&&sealedArchive.archiveHeightBytes==0&&w==986&&h==455,"bounded original landscape target and old source archive")
+        @MainActor func ground(_ h:CityFloorSupport)->String {
+            switch h.kind{case .terrain:return "terrain";case .pool(let n):return "pool:"+String(n);case .solid(let n):return "solid:"+String(n);case .mouthRail(let n):return "rail:"+String(n)}
+        }
+        @MainActor func p95(_ v:[Double])->Double{guard !v.isEmpty else{return -1};let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*0.95))-1)]}
+        var baselineEdges:Int?=nil
+        for (physical,archive) in [(sealed,sealedArchive),(candidate,candidateArchive)]{
+            let isNew=physical.scope == .hostSW205
+            let session=try CityHeliosProductSession.qualificationForSW205MetalTest(old.stageAssets,physical:physical)
+            let ownerID=session.physicalOwnerForSW205MetalTest,initialStore=try nonnil(session.physicalHeightStoreForSW205MetalTest,"current Stage seek-backed store")
+            try need(initialStore.archiveBytes==0&&initialStore.reads>=archive.tileIDs.count,"real Stage cold seek validation")
+            let handlers=try nonnil(session.handlers(),"actual Stage input handlers")
+            try need(session.handlers()==nil&&session.confirmAttachment(true),"exact one actual attachment")
+            session.setFocused(true);session.certifyLayout(true)
+            try need(session.activeRun==nil&&handlers.currentLease()==nil && !session.presentationAvailable,"initial stage has no run")
+            let palms=try CityAdvancedPalmCatalogue.load(data:palmBytes,archive:archive)
+            let run=try session.resume(),gpu=try makeGPU(palms),gpuOwner=UUID()
+            try need(handlers.currentLease()==run && !session.presentationAvailable,"private physical grant only")
+            let pop=CityAsterionPopulationAssets(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)
+            try need(try session.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:pop),"actual authenticated source owners")
+            try need(try !session.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:pop),"duplicate source owner refused")
+            var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:handlers),steer=0.0
+            let point=NativeInputPoint(x:100,y:100)
+            try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual pair of independent pedals")
+            touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+            let warp=session.readout.snapshot.recoveryWarp
+            var owners=[189],window=session.readout.physicsTileIDs,peak=window.count
+            var frames=0,skipped=0,readbacks=0,stale=0,first205=0,street205=0,mapChecks=0,swaps=0,refusal=0,wordChecks=0
+            var minNonBlack=w*h,minDepth=w*h,peakMetal=device.currentAllocatedSize,actualProps=Set<Int>(),actualFacade=false,gpuOwners=Set<Int>()
+            var maxError=0.0,cpu=[Double](),gpuTime=[Double](),advance=[Double]()
+            var cmdIDs=Set<UUID>(),stageID:UUID?,epoch:UUID?,priorFrame:CityAsterionSourceFrame?
+            for t in 0...route.rows.count {
+                let before=session.readout.snapshot
+                if t>0 {
+                    let r=route.rows[t-1].command
+                    try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"original actual digital controls")
+                    if steer != r.steer {
+                        if steer != 0{touches.end(902,terminal:.ended,point:point)}
+                        if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"actual arrow touch")}
+                        steer=r.steer
+                    }
+                    touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+                    touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                }
+                let begin=DispatchTime.now().uptimeNanoseconds
+                let step=try nonnil(session.advance(at:1000+Double(t)*TickClock.stepSeconds,run:run),"actual Stage callback")
+                advance.append(Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6)
+                let snap=step.readout.snapshot,p=snap.pose.body
+                if t>0&&step.committed==0 {
+                    let e=try nonnil(session.routeStopEvidence,"actual stop evidence")
+                    try need(!isNew&&t==route.oldRefusal&&step.due==1&&step.discarded==1&&snap==before&&e.committedTick==t-1&&e.footprint?.required==[187,205]&&e.footprint?.missing==[205]&&session.activeRun==nil&&handlers.currentLease()==nil,"prior scope fails closed/atomic old route")
+                    refusal=t;break
+                }
+                try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running&&snap.ticks==t,"exact committed Stage tick")
+                let at=try CityTileGrid.owner(p.x,p.z),ids=step.readout.physicsTileIDs
+                try need(ids.count<=4&&ids.contains(at)&&step.readout.physicsHeightBytes==ids.count*CityTileGrid.tileBytes&&ownerID==session.physicalOwnerForSW205MetalTest&&snap.recoveryWarp==warp && !session.presentationAvailable,"same physical owner, bounded store, no warp/display")
+                if t>0 {
+                    let q=route.rows[t-1].state
+                    try need(at==q.owner&&ground(snap.ground)==q.ground&&snap.wallHistory.gameHits==q.hits&&snap.pose.reverse==q.reverse&&p.airborne==q.airborne&&snap.pose.gear==q.gear,"source wall/ground/gear")
+                    try need(snap.streetHistory.total==q.streetTotal&&snap.streetHistory.active.map(\.id)==q.streetActive&&snap.trafficHistory?.destroyed==q.trafficDestroyed&&snap.closePasses==q.closePasses,"source props and traffic")
+                    for (n,m) in zip([p.x,p.z,p.altitude,p.azimuth,p.mx,p.mz,snap.pose.yawRate,snap.pose.s],[q.x,q.z,q.y,q.a,q.mx,q.mz,q.yaw,q.s]) {
+                        let e=abs(n-m);try need(e.isFinite&&e<=1e-5,"bounded actual Apple source pose at \(t)");maxError=max(maxError,e);wordChecks+=1
+                    }
+                    if at==205&&q.roadDistance<8{street205+=1}
+                    if isNew&&t==route.recovery205 {
+                        let c=try nonnil(snap.checkpointHistory?.point,"actual cached new road checkpoint")
+                        try need(abs(c.x-route.recovery.x)<=1e-5&&abs(c.z-route.recovery.z)<=1e-5&&abs(c.azimuth-route.recovery.azimuth)<=1e-5&&abs((c.s ?? .nan)-route.recovery.s)<=1e-5,"original checkpoint on new road")
+                    }
+                }else{try need(p.x==0&&p.z==127&&p.v==0&&snap.pose.s==0,"unchanged default Orbital spawn")}
+                let map=try NativeCityMapSnapshot(x:p.x,z:p.z,azimuth:p.azimuth,tick:t,sealed:archive.tileIDs,resident:ids,atlas:atlas)
+                try need(map.tile==at&&map.point==NativeCityMapAtlas.project(p.x,p.z)&&map.sealed==archive.tileIDs&&map.resident==ids,"same actual map/physical owner")
+                if t>0{let q=route.rows[t-1].state;try need(map.district==q.district&&atlas.zone(p.x,p.z)==q.zone&&abs(map.point.x-(q.x+1080))<=1e-5&&abs(map.point.z-(q.z+1080))<=1e-5,"source map projection/label")}
+                if t==0 {
+                    let seam=(NativeCityMapPoint(840,1320),NativeCityMapPoint(960,1320)),edge=map.scopeEdges.contains{$0.0==seam.0&&$0.1==seam.1}
+                    if isNew{try need(!edge&&map.scopeEdges.count==(baselineEdges ?? -999)+2&&map.scopeEdges.contains{$0.0==NativeCityMapPoint(840,1440)&&$0.1==NativeCityMapPoint(960,1440)},"actual shared seam removed/new outside extent")}
+                    else{try need(edge,"old scope boundary kept");baselineEdges=map.scopeEdges.count}
+                }
+                mapChecks+=1
+                let changed=owners.last != at,swapped=window != ids
+                if changed{owners.append(at)};if swapped{swaps+=1;window=ids};peak=max(peak,ids.count)
+                if at==205&&first205==0{first205=t}
+                if let f=priorFrame {
+                    try need(try session.withAsterionScene(f){_,_,_,_ in true}==nil,"stale previous interval rejected")
+                    stale+=1;priorFrame=nil
+                }
+                // Mirrors exact host source frame cadence, with baseline and
+                // seam/readback captures. Never mint a display receipt.
+                if t==0||changed||swapped||t%60==0||t==route.rows.count {
+                    let start=DispatchTime.now().uptimeNanoseconds
+                    let f=try nonnil(session.prepareAsterionSource(run:run,width:w,height:h),"actual current source frame")
+                    try need(f.tick==t&&f.sourceReadout.snapshot==snap&&f.camera.pose.pose.snapshot==snap&&f.camera.pose.physicalOwner==ownerID&&f.palette.owner==at,"exact current physical camera/material source")
+                    do{_=try session.sw205OffscreenIdentity(f,run:run,resourceOwner:gpuOwner);throw Fail.message("identity minted before accepted scene")}
+                    catch CityHeliosRenderFailureX43.stale{}
+                    let cmd=try nonnil(queue.makeCommandBuffer(),"actual Metal command buffer")
+                    let (count,identity)=try nonnil(session.withAsterionScene(f){packet,authority,trafficRun,current in
+                        try need(current()&&packet.source.sourceReadout.snapshot==snap&&packet.source.population?.parked != nil&&packet.source.population?.decoration != nil,"current actual scene/traffic/decor owners")
+                        let selected=try selector.selectReduced(eye:packet.source.camera.view.eye,planes:packet.source.camera.terrainInput.planes,snapshot:snap,reach:packet.source.camera.terrainInput.reach)
+                        if at==205{actualProps.formUnion(Set(selected.batches.flatMap(\.ids)).intersection(swIDs));actualFacade = actualFacade || packet.facadeRows.contains{$0.mesh.id==205}}
+                        let n=try gpu.encode(packet,authority:authority,run:trafficRun,command:cmd,color:color,depth:depth,current:current)
+                        let i=try session.sw205OffscreenIdentity(f,run:run,resourceOwner:gpuOwner)
+                        try need(current()&&n.terrain>0&&n.facade>0&&n.player>0&&n.sky==1&&n.optics==1,"actual populated source and original stock vehicle")
+                        return(n,i)
+                    },"one real source packet and command identity")
+                    try need(count.terrain>0&&identity.ownerID==gpuOwner&&identity.tick==t&&identity.viewID==f.camera.id&&identity.materialID==f.sourceID && !identity.presentationRequested&&cmdIDs.insert(identity.id).inserted,"unique actual offscreen receipt")
+                    if let s=stageID{try need(s==identity.stageID,"same Stage identity")};stageID=identity.stageID
+                    if let e=epoch{try need(e==identity.frameEpoch,"same uninterrupted epoch")};epoch=identity.frameEpoch
+                    try need(try session.withAsterionScene(f){_,_,_,_ in true}==nil&&cmd.status == .notEnqueued,"one attempt/no prior enqueue")
+                    do{_=try session.sw205OffscreenIdentity(f,run:run,resourceOwner:gpuOwner);throw Fail.message("identity minted after source closure")}
+                    catch CityHeliosRenderFailureX43.stale{}
+                    cpu.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+                    cmd.commit();cmd.waitUntilCompleted()
+                    try need(cmd.status == .completed,"real GPU terminal completion")
+                    let completion=CityStageCommandCompletion(identity:identity,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime)
+                    if let ms=completion.gpuMilliseconds{gpuTime.append(ms)}
+                    try need(completion.identity==identity && !session.presentationAvailable&&session.readout.snapshot==snap,"offscreen completion cannot present or mutate physical state")
+                    let (rgba,z)=try copied(color,depth)
+                    let visible=rgba.reduce(0){$0+(($1&0x00ffffff) != 0 ? 1:0)},occupied=z.reduce(0){$0+(Float(bitPattern:$1)<1 ? 1:0)}
+                    try need(visible>w*h/2&&occupied>0,"actual nonblank BGRA and occupied depth")
+                    minNonBlack=min(minNonBlack,visible);minDepth=min(minDepth,occupied);frames+=1;readbacks+=1;gpuOwners.insert(at);peakMetal=max(peakMetal,device.currentAllocatedSize);priorFrame=f
+                    print("SW205_APPLE_FRAME new=\(isNew) tick=\(t) owner=\(at) stage=\(identity.stageID) command=\(identity.id) gpuOwner=\(gpuOwner) epoch=\(identity.frameEpoch) view=\(f.camera.id) material=\(f.sourceID) presentationRequested=\(identity.presentationRequested) nonBlack=\(visible) occupiedDepth=\(occupied)")
+                }else{
+                    try need(try session.observeSW205MetalTest(run:run,width:w,height:h),"same actual skipped scene interval")
+                    skipped+=1
+                }
+            }
+            let finalStore=try nonnil(session.physicalHeightStoreForSW205MetalTest,"actual final seek-backed archive")
+            try need(finalStore.archiveBytes==0&&finalStore.reads>initialStore.reads&&peak<=4&&gpuOwners==Set(owners)&&readbacks==frames&&cmdIDs.count==frames&&stale==(isNew ? frames-1:frames),"actual seek-backed route and one readback/command per frame")
+            if isNew{
+                try need(refusal==0&&owners==route.owners&&first205==route.first205&&street205==299&&swaps==2&&session.readout.snapshot.ticks==2067&&mapChecks==2068&&frames==41&&skipped==2027&&actualFacade && !actualProps.isEmpty&&wordChecks==16536,"new owner route, source frames and actual authored facade/props")
+                let before=session.readout.snapshot,r=try session.recover(run:run),body=r.snapshot.pose.body
+                try need(r.phase == .paused(.recovered)&&r.snapshot.ticks==before.ticks&&r.snapshot.pose.time==before.pose.time&&r.snapshot.pose.s==before.pose.s&&body.v==0&&abs(body.x-route.recovery.x)<=1e-5&&abs(body.z-route.recovery.z)<=1e-5&&abs(body.azimuth-route.recovery.azimuth)<=1e-5&&r.snapshot.recoveryWarp==warp.map{$0+1}&&ownerID==session.physicalOwnerForSW205MetalTest,"actual source checkpoint, same owner and mileage/time")
+                try need(session.advance(at:2000,run:run)==nil&&session.readout.snapshot==r.snapshot&&handlers.currentLease()==nil && !session.presentationAvailable,"stale run after explicit Recover")
+                let m=try NativeCityMapSnapshot(x:body.x,z:body.z,azimuth:body.azimuth,tick:r.snapshot.ticks,sealed:archive.tileIDs,resident:session.readout.physicsTileIDs,atlas:atlas)
+                var access=NativeCityMapAdmission()
+                let ticket=try nonnil(access.begin(focused:true,paused:session.activeRun==nil),"display-only map admission")
+                try need(m.tile==205&&m.district=="Helios Plaza"&&access.begin(focused:true,paused:true)==nil&&access.close(ticket)&&access.ticket==nil&&session.activeRun==nil,"map cannot resume or grant drive/display")
+                print("SW205_APPLE_RECOVER_PASS target=\(body.x),\(body.z) sameOwner=true sourceCheckpoint=true timeMileagePreserved=true")
+            }else{
+                try need(refusal==1664&&owners==[189,188,187]&&session.readout.snapshot.ticks==1663&&mapChecks==1664&&frames==31&&skipped==1633&&wordChecks==13304&&actualProps.isEmpty && !actualFacade,"old scope negative control")
+            }
+            try session.retire();try need(session.readout.phase == .retired&&session.readout.physicsHeightBytes==0&&handlers.currentLease()==nil && !session.presentationAvailable,"actual retired Stage releases physical cache")
+            print("SW205_APPLE_OFFSCREEN_PASS new=\(isNew) device=\(device.name) extent=\(w)x\(h) ticks=\(session.readout.snapshot.ticks) refusal=\(refusal) owners=\(owners) first205=\(first205) road205=\(street205) frames=\(frames) skipped=\(skipped) stale=\(stale) readbacks=\(readbacks) mapChecks=\(mapChecks) numericWords=\(wordChecks) maxPose=\(maxError) newProps=\(actualProps.sorted()) facade205=\(actualFacade) peakResident=\(peak) initialSeekReads=\(initialStore.reads) finalSeekReads=\(finalStore.reads) minNonBlack=\(minNonBlack) minOccupiedDepth=\(minDepth) advanceP95Ms=\(p95(advance)) cpuP95Ms=\(p95(cpu)) gpuP95Ms=\(p95(gpuTime)) gpuSamples=\(gpuTime.count) peakMetalBytes=\(peakMetal) actualDrawable=false physicalDevice=false")
+        }
+    }
+}
