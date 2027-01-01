@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/reef-owner/native/ios/city-lab/frame/advanced-sky-draw-x33/CityAdvancedSky.metal"
-          bash "$RUNNER_TEMP/reef-probes/run-sky-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-sky-output" | tee "$RUNNER_TEMP/sky.log"
+          bash "$RUNNER_TEMP/reef-probes/run-sky-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-sky-output" 2>&1 | tee "$RUNNER_TEMP/sky.log"
           grep -F 'SKY_REEF_METAL_OFFSCREEN_PASS' "$RUNNER_TEMP/sky.log"
       - name: Actual parked source Metal old and reef
         if: always() && steps.source.outcome == 'success'
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           src="$RUNNER_TEMP/reef-owner/native/ios/city-lab/world/vehicle-traffic-parked-x34"
           d="$RUNNER_TEMP/reef-probes"
-          bash "$d/parked-reef/run-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-parked-output" "$d/fixtures/Tide.bin" | tee "$RUNNER_TEMP/parked.log"
+          bash "$d/parked-reef/run-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-parked-output" "$d/fixtures/Tide.bin" 2>&1 | tee "$RUNNER_TEMP/parked.log"
           grep -F 'PARKED_REEF_METAL_OFFSCREEN_PASS' "$RUNNER_TEMP/parked.log"
       - uses: actions/upload-artifact@v6
         if: always()
