@@ -1,0 +1,90 @@
+{
+  "actualArtifact": 18419015003,
+  "actualArtifactBytes": 7988311,
+  "actualArtifactSHA256": "0469ed325ed360a578bb946a49a5383d4ef44a62ceb1b9f77ddb5d3c0275e666",
+  "actualOffscreen": true,
+  "files": {
+    "outskirts/interior-annexA.bgra": {
+      "bytes": 2320640,
+      "sha256": "308b158a4e046654bc7a6cee0c06c820a6e41203c9e762fd0e8096ee201bb3d2"
+    },
+    "outskirts/interior-annexA.depth": {
+      "bytes": 2320640,
+      "sha256": "8de0bcb1c14407ca5d85fa9dd6fbadf65e5b85be51360b01047cf0bac56e70b3"
+    },
+    "outskirts/interior-annexA.png": {
+      "bytes": 465740,
+      "sha256": "c9d837ca2f86eb253a84219fa59cef1be99e56e27e5e33b98bee61af7a6f1e68"
+    },
+    "outskirts/interior-annexB.bgra": {
+      "bytes": 2320640,
+      "sha256": "308b158a4e046654bc7a6cee0c06c820a6e41203c9e762fd0e8096ee201bb3d2"
+    },
+    "outskirts/interior-annexB.depth": {
+      "bytes": 2320640,
+      "sha256": "8de0bcb1c14407ca5d85fa9dd6fbadf65e5b85be51360b01047cf0bac56e70b3"
+    },
+    "outskirts/interior-annexB.png": {
+      "bytes": 465740,
+      "sha256": "c9d837ca2f86eb253a84219fa59cef1be99e56e27e5e33b98bee61af7a6f1e68"
+    },
+    "outskirts/interior-base.bgra": {
+      "bytes": 2320640,
+      "sha256": "308b158a4e046654bc7a6cee0c06c820a6e41203c9e762fd0e8096ee201bb3d2"
+    },
+    "outskirts/interior-base.depth": {
+      "bytes": 2320640,
+      "sha256": "8de0bcb1c14407ca5d85fa9dd6fbadf65e5b85be51360b01047cf0bac56e70b3"
+    },
+    "outskirts/interior-base.png": {
+      "bytes": 465740,
+      "sha256": "c9d837ca2f86eb253a84219fa59cef1be99e56e27e5e33b98bee61af7a6f1e68"
+    },
+    "outskirts/outskirts-annexA.bgra": {
+      "bytes": 2320640,
+      "sha256": "158bc85537d129287e8fbfb184733827cc25689105078df4c158df1f39735403"
+    },
+    "outskirts/outskirts-annexA.depth": {
+      "bytes": 2320640,
+      "sha256": "761ff835c4d5b99a7545fbd19f97d7f9da1040655069cb5ca4c12585adc8e003"
+    },
+    "outskirts/outskirts-annexA.png": {
+      "bytes": 513118,
+      "sha256": "78ba185225d0f82cdb65f543efcec362cff9bf633eb6ed2123af1f2b8ee15730"
+    },
+    "outskirts/outskirts-annexB.bgra": {
+      "bytes": 2320640,
+      "sha256": "158bc85537d129287e8fbfb184733827cc25689105078df4c158df1f39735403"
+    },
+    "outskirts/outskirts-annexB.depth": {
+      "bytes": 2320640,
+      "sha256": "761ff835c4d5b99a7545fbd19f97d7f9da1040655069cb5ca4c12585adc8e003"
+    },
+    "outskirts/outskirts-annexB.png": {
+      "bytes": 513118,
+      "sha256": "78ba185225d0f82cdb65f543efcec362cff9bf633eb6ed2123af1f2b8ee15730"
+    },
+    "outskirts/outskirts-base.bgra": {
+      "bytes": 2320640,
+      "sha256": "683d3ad50448ec13e8508d3c1e42dd145a96c04cac394c43030b80b56b0ff565"
+    },
+    "outskirts/outskirts-base.depth": {
+      "bytes": 2320640,
+      "sha256": "a627ed15b9aa87af5d41baffc1843668221a649f605f7d89c106c3edb7f9d4df"
+    },
+    "outskirts/outskirts-base.png": {
+      "bytes": 8859,
+      "sha256": "072326af3b9e4d427382ada9eb7ecdfe0e6121dc1e8d0f0aba888052fafad108"
+    },
+    "outskirts/receipt.json": {
+      "bytes": 866,
+      "sha256": "c5af925b051e1cb6565603e18bc0039a82bb866bdb2a1e9bb0a3ecaae808e70d"
+    },
+    "tidal-outskirts.log": {
+      "bytes": 349,
+      "sha256": "0c0440f8a24fd6d5786337dce3268226a28ac5d2263e6781b69b542b7877c851"
+    }
+  },
+  "physicalDevice": false,
+  "workflowRun": 53180319565
+}

@@ -1,0 +1,2 @@
+BUILD60_TIDAL_OUTSKIRTS_PLAN_PASS graph=edb9f1d89f61c62b90c3c83f4bb7693ec429cd10995aa89b4426bedfffb0fb34 leaves=122 resources=100 libraries=14 airTriples=52 old48=true unchangedResources=true tidalActualOffscreen=true tidalNewGroundPixels=580160 senderEnabled=false noIPA=true
+BUILD60_TIDAL_OUTSKIRTS_PLAN_NEGATIVES_PASS tamperedDonor=true tamperedTidalEvidence=true tamperedSource=true missingOrIncompleteServer=4 unverifiedLink=true exactRestored=true noIPA=true controls=8
