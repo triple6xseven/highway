@@ -1,0 +1,89 @@
+name: Ashley Build61 City shadow diagnostic exact ARM64 link only
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-61-shadow-diagnostic/**'
+      - '.github/workflows/highway-ashley-build61-shadow-diagnostic-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-build61-shadow-diagnostic-link-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apple-link:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: ashley-tidal-outskirts-apple-evidence
+          run-id: 53180319565
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/tidal-apple
+      - name: Reconstruct exact Build60 graph and checked private City diagnostic variant
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          b=native/ios
+          l="$b/solo/tidal-health-log-apple-link"
+          c="$b/solo/tidal-health-log-graph"
+          s="$b/solo/city-single-flight-shadow-optin"
+          d="$b/solo/city-product-61-shadow-diagnostic"
+          python3 -B "$l/verify-evidence.py" "$RUNNER_TEMP/tidal-apple"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/send59"
+          python3 -B "$c/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
+          cmp "$RUNNER_TEMP/combined60.json" "$c/COMBINED-GRAPH.json"
+          python3 -B "$s/compose-optin.py" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/optin-graph.json"
+          cmp "$RUNNER_TEMP/optin-graph.json" "$s/OptinGraph.json"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18420455637/zip" -o "$RUNNER_TEMP/published60.zip"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18418469257/zip" -o "$RUNNER_TEMP/linked60.zip"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/164687721552/logs" -o "$RUNNER_TEMP/linked60-job.log"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18421255790/zip" -o "$RUNNER_TEMP/shadow-sdk.zip"
+          echo "d698b912f31504a0f86a3919f5a758b2c75deff35531b2c3d3fa8c0e53ff1408  $RUNNER_TEMP/published60.zip" | shasum -a 256 -c
+          unzip -p "$RUNNER_TEMP/published60.zip" 'Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa' > "$RUNNER_TEMP/donor60.ipa"
+          python3 -B "$d/plan61.py" --check-plan "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/donor60.ipa" "$RUNNER_TEMP/published60.zip" "$RUNNER_TEMP/linked60.zip" "$RUNNER_TEMP/linked60-job.log" "$RUNNER_TEMP/shadow-sdk.zip" "$RUNNER_TEMP/plan61"
+          cmp "$RUNNER_TEMP/plan61/LINK-PLAN.json" "$d/LINK-PLAN.json"
+          cmp "$RUNNER_TEMP/plan61/APPLE-COMPILER-RECIPE.swift-python.txt" "$d/APPLE-COMPILER-RECIPE.swift-python.txt"
+      - name: Real optimized Apple ARM64 iOS16 link with only shadow flag added
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/city-product-61-shadow-diagnostic
+          python3 -B "$d/plan61.py" --link "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-shadow" "$RUNNER_TEMP/donor60.ipa" "$RUNNER_TEMP/published60.zip" "$RUNNER_TEMP/linked60.zip" "$RUNNER_TEMP/linked60-job.log" "$RUNNER_TEMP/shadow-sdk.zip" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/plan61" "$RUNNER_TEMP/linked61"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build61-city-shadow-diagnostic-linked-executable-only
+          path: |
+            ${{ runner.temp }}/linked61
+            ${{ runner.temp }}/plan61
+          if-no-files-found: warn

@@ -1,0 +1,12 @@
+REFUSED mutated helper graph
+REFUSED prior graph instead of 346
+REFUSED prior-link archive is not shadow SDK
+REFUSED SDK artifact not prior link
+REFUSED changed donor bytes
+REFUSED prior enabled server receipt cannot qualify new shadow
+REFUSED missing live server evidence
+REFUSED receipt booleans alone insufficient
+REFUSED no new Apple link facts
+REFUSED old Build60 executable cannot be relabelled
+REFUSED assembly with old link/missing server gate cannot create IPA
+BUILD61_SHADOW_NEGATIVE_GATES_PASS noIPA=true noServerTraffic=true
