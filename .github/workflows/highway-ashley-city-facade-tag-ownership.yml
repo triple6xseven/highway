@@ -1,0 +1,50 @@
+name: Ashley facade single-frame facade tag ownership diagnostic
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-facade-tag-ownership/**'
+      - '.github/workflows/highway-ashley-city-facade-tag-ownership.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-facade-tag-ownership-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-pairs:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual single prior source frame material row and primitive ownership diagnostic
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-facade-tag-ownership
+          bash native/ios/solo/product-garage-entry/prepare.sh
+          python3 -B native/ios/solo/product-city-map/overlay.py "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B native/ios/solo/city-damage-continuous/overlay.py "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B native/ios/solo/city-playability/overlay.py "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B native/ios/solo/city-expanded-admission/overlay.py "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B native/ios/solo/city-first-frame-recovery/overlay.py "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build50"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$lane/run.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build50" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json" "$RUNNER_TEMP/tag-ownership-results"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: facade-tag-ownership-actual-metal
+          path: ${{ runner.temp }}/tag-ownership-results/
+          if-no-files-found: warn
