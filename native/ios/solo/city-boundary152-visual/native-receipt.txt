@@ -1,0 +1,5 @@
+NATIVE_152_GUARDS_PASS actualDeviceFloor=5.292413666999181 staticTopGuards=6 poolGuard=1 rawNarrowphases=6 groundedTowerFaceGuard=379 propCenterRefusals=29 distinctFirstSites=[22, 23, 24, 25, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 5971, 5972, 5973, 6560, 6563, 6565, 6568, 6571, 9642, 9643, 9644, 11235] repeatedQueryReads=0 unsafe153Refused=true staleLeaseRefused=true sunriseWallAndStopBoundariesRefused=true
+CITY152_POOL_SOURCE_PASS 36 actual JS quads /72 exact triangles in authenticated donor facade
+CITY152_VISUAL_OLD_PASS ticks=2057 refused=2058 packets=36 observations=2022
+CITY152_VISUAL_NEW_PASS ticks=2522 scenePackets=60 observations=2464 owner152Packets=23 terrain=152 facade=152 street=[2705, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 5971, 5972, 9643, 9644, 11235] palms=[6560, 6563, 6565, 6568, 6571] poolTrianglesInSelectedRuns=72 actualRecoverPacket=true
+CITY152_VISUAL_PARITY_PASS sourcePacketParity=36 sourcePoseMaxResidual=0.0 originalThreeWords=74800 maxULP=0 product48Unchanged=true actualDrawable=false
