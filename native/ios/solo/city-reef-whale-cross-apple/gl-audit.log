@@ -1,0 +1,10 @@
+north-spine-0 count 0 GL visible 0 depth-order negative 0 format-prediction mismatch 0 / 0 max 0
+north-spine-5488 count 0 GL visible 0 depth-order negative 0 format-prediction mismatch 0 / 0 max 0
+west-bridge-12869 count 0 GL visible 0 depth-order negative 0 format-prediction mismatch 0 / 0 max 0
+north-spine-5533 count 1 GL visible 408 depth-order negative 404 format-prediction mismatch 407 / 408 max 4
+north-spine-5574 count 1 GL visible 1076 depth-order negative 729 format-prediction mismatch 1062 / 1076 max 5
+north-spine-5691 count 1 GL visible 1989 depth-order negative 1566 format-prediction mismatch 1911 / 1989 max 5
+west-lateral-12783 count 1 GL visible 1331 depth-order negative 661 format-prediction mismatch 1289 / 1331 max 6
+east-glassline-10000 count 1 GL visible 0 depth-order negative 0 format-prediction mismatch 0 / 0 max 0
+north-spine-12582 count 1 GL visible 0 depth-order negative 0 format-prediction mismatch 0 / 0 max 0
+REEF_WHALE_ACTUAL_GL_AUDIT_PASS visibleDepthSamples 4804 formatComparisonDiff 4669 actualMetal=false

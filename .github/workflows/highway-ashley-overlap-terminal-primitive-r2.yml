@@ -1,0 +1,33 @@
+name: Ashley Metal actual one-command terminal transport diagnostic R2
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-overlap-terminal-diagnostic-r2/**'
+      - '.github/workflows/highway-ashley-overlap-terminal-primitive-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-overlap-terminal-primitive-r2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-one-command:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tiny real Metal command with exact Stage receipt latch and bounded diagnostic
+        run: |
+          set -euo pipefail
+          python3 -B native/ios/solo/city-overlap-terminal-diagnostic-r2/run-frozen-primitive.py "$RUNNER_TEMP/actual-terminal-primitive" 2>&1 | tee "$RUNNER_TEMP/terminal-primitive.log"
+          grep -F 'TERMINAL_PRIMITIVE_ACTUAL_PASS' "$RUNNER_TEMP/terminal-primitive.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: actual-terminal-primitive-r2-evidence
+          path: |
+            ${{ runner.temp }}/actual-terminal-primitive/PLAN.json
+            ${{ runner.temp }}/actual-terminal-primitive/ACTUAL-PRIMITIVE-TERMINAL.json
+            ${{ runner.temp }}/terminal-primitive.log
+          if-no-files-found: warn

@@ -1,0 +1,3 @@
+# Tiny actual terminal primitive R2
+
+Actual run53081140343/job164370910574 failed before GPU because Swift SDK selects async makeLibrary and makeRenderPipelineState in async main. Only add `await` to both calls and move the explicit 250ms semaphore control into a synchronous MainActor helper (same bounded blocking semantics, never a production workaround). Exact production receipt/latch types unchanged, no new command or authority. Local source generation and lexical parse expected exact probe SHA3ba6bb2aad871f553b58364c285698c9899a6b3815d53d1265c542afa0248d3d. If actual compile or transport still fails, inspect specific new evidence; no blind repeated full City test.

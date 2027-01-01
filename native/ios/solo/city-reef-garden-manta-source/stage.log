@@ -1,0 +1,17 @@
+GARDEN_MANTA_ACTUAL tick=0 owner=189 p13=0.0 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=3855 owner=155 p13=0.0 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=3856 owner=155 p13=0.0 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=5034 owner=119 p13=0.0 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=5456 owner=119 p13=0.0 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=5457 owner=119 p13=3.741888133190763e-05 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=5463 owner=119 p13=0.002489078204088835 garden=0 manta=0 draws=0
+GARDEN_MANTA_ACTUAL tick=5470 owner=119 p13=0.01000960883554769 garden=20 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5480 owner=119 p13=0.02884917837103662 garden=20 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5488 owner=119 p13=0.05020794860737743 garden=21 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5533 owner=119 p13=0.25148786251686284 garden=16 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5574 owner=119 p13=0.503353553876188 garden=15 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5615 owner=119 p13=0.7544696265538507 garden=16 manta=0 draws=3
+GARDEN_MANTA_ACTUAL tick=5677 owner=119 p13=0.9901003909118656 garden=14 manta=0 draws=4
+GARDEN_MANTA_ACTUAL tick=5691 owner=119 p13=1.0 garden=13 manta=0 draws=4
+GARDEN_MANTA_ACTUAL tick=10000 owner=47 p13=1.0 garden=25 manta=1 draws=5
+GARDEN_MANTA_STAGE_PASS ticks=10000 frames=16 exactMatrixWords=2576 gardenRows=160 mantaRows=1 uniformWords=468 drawOrderRows=31 firstGarden=5470 firstManta=10000 repeatUnchanged=8 staleDenied=16 oldDryEqual=3 oldScopeDenied=13 sortResidual=0.0 actualGPU=false

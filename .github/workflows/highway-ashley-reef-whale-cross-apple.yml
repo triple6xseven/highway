@@ -1,0 +1,49 @@
+name: Ashley original reef whale same-format Apple Metal comparison
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-reef-whale-cross-apple/**'
+      - '.github/workflows/highway-ashley-reef-whale-cross-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-reef-whale-cross-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-whale:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exact compact original GLSL reference and actual Apple draw comparison
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/city-reef-whale-cross-apple
+          src=native/ios/solo/city-reef-whale-source
+          echo "4e3a717678f5e117fb1bdb18e81760ba9690ed8d281c242d6f149f3267b6a33f  $d/gl-reference.zip" | shasum -a 256 -c
+          python3 - "$d/gl-reference.zip" "$RUNNER_TEMP/whale-gl" <<'PYCODE'
+          import zipfile,pathlib,sys
+          p,o=map(pathlib.Path,sys.argv[1:]);o.mkdir()
+          with zipfile.ZipFile(p) as z:
+              assert len(z.namelist())==len(set(z.namelist()))==185 and z.testzip() is None
+              assert all(not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+              z.extractall(o)
+          PYCODE
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          bash "$d/run-apple.sh" "$src" "$d/compact/compact.json" "$src/whale-asset.generated.json" "$RUNNER_TEMP/whale-gl" "$RUNNER_TEMP/whale-apple" 2>&1 | tee "$RUNNER_TEMP/whale.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reef-whale-cross-actual-apple-evidence
+          path: |
+            ${{ runner.temp }}/whale.log
+            ${{ runner.temp }}/whale-apple/probe.log
+            ${{ runner.temp }}/whale-apple/compare.log
+            ${{ runner.temp }}/whale-apple/frames/*receipt*.json
+            ${{ runner.temp }}/whale-apple/frames/*comparison*.json
+          if-no-files-found: warn

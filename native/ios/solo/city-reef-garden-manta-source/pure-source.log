@@ -1,0 +1,2 @@
+GARDEN_MANTA_PURE_NEGATIVES tamper/coordinate/cross-owner/stale=18
+GARDEN_MANTA_PURE_PASS real=62 synthetic=74 tideVisible=104 gardenRows=6812 mantaRows=63 exactMatrixWords=110000 exactBedIDs=6812 cachedLocalOrderRows=429 exactRanges=952 caps=2 repeats=8 sortResidual=0.0 noStage=true

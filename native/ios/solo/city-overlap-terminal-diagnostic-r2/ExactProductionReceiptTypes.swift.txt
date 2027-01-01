@@ -1,0 +1,68 @@
+struct CityStageCommandIdentity:Equatable,Sendable {
+    let id,stageID,ownerID,frameEpoch:UUID
+    let tick:Int
+    let viewID:UUID?
+    let presentationRequested:Bool
+    let materialID:UUID?
+    init(id:UUID,stageID:UUID,ownerID:UUID,frameEpoch:UUID,tick:Int,viewID:UUID?,presentationRequested:Bool,materialID:UUID?=nil) {
+        self.id=id;self.stageID=stageID;self.ownerID=ownerID;self.frameEpoch=frameEpoch;self.tick=tick
+        self.viewID=viewID;self.presentationRequested=presentationRequested;self.materialID=materialID
+    }
+}
+enum CityStageCommandStatus:Equatable,Sendable {case completed,failed}
+struct CityStageCommandCompletion:Equatable,Sendable {
+    let identity:CityStageCommandIdentity
+    let status:CityStageCommandStatus
+    /// Actual completed GPU command interval in milliseconds only. This
+    /// is not CPU wall time, callback cadence, presented time or isolated
+    /// world-layer timing. An upload also has no drawable/frame authority.
+    let gpuMilliseconds:Double?
+    init(identity:CityStageCommandIdentity,status:CityStageCommandStatus,gpuStartTime:Double?=nil,gpuEndTime:Double?=nil) {
+        self.identity=identity;self.status=status
+        if status == .completed,let start=gpuStartTime,let end=gpuEndTime,
+           start.isFinite,end.isFinite,start>0,end>start {
+            let milliseconds=(end-start)*1000
+            gpuMilliseconds=milliseconds.isFinite && milliseconds>0 ? milliseconds:nil
+        }else{gpuMilliseconds=nil}
+    }
+    var id:UUID {identity.id}
+    var tick:Int {identity.tick}
+    var completed:Bool {status == .completed}
+}
+struct CityStageDrainReceipt:Equatable,Sendable {
+    let id,stageID,closingEpoch:UUID
+    /// Nil means no actual submitted flight remained to drain. A failed
+    /// command still reaches terminal status; never infer GPU success.
+    let terminal:CityStageCommandCompletion?
+}
+struct CityStageDrawablePresentation:Equatable,Sendable {
+    /// SDK capability only. Even on supported builds, a presentation is
+    /// proven solely by the actual drawable's positive callback time.
+    static var observationAvailableOnCurrentBuild:Bool {
+        #if canImport(Metal) && HIGHWAY_CITY_STAGE_METAL && !targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
+    let identity:CityStageCommandIdentity
+    /// Actual Metal drawable's monotonic presentedTime, not GPU completion
+    /// or an invented display timestamp. No actual drawable escapes.
+    let presentedTime:Double
+}
+/// Small portable terminal latch. Actual Metal callbacks record immutable
+/// receipts exactly once, then MainActor releases retained GPU resources.
+/// Host tests exercise this state only, never simulate an Apple GPU.
+final class CityStageTerminalLatch:@unchecked Sendable {
+    private let expected:CityStageCommandIdentity
+    private let lock=NSLock()
+    private var result:CityStageCommandCompletion?
+    init(_ identity:CityStageCommandIdentity){expected=identity}
+    @discardableResult func record(_ receipt:CityStageCommandCompletion)->Bool {
+        lock.lock();defer{lock.unlock()}
+        guard receipt.identity==expected,result==nil else{return false}
+        result=receipt;return true
+    }
+    var terminal:CityStageCommandCompletion? {lock.lock();defer{lock.unlock()};return result}
+}
+struct CityStageRun:Equatable {fileprivate let token:UUID}

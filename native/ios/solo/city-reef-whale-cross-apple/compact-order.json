@@ -1,0 +1,328 @@
+{
+  "actualLiveSortProvenance": false,
+  "actualStageOverlap": 46,
+  "compact": [
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [],
+      "controlledOrderMinusFive": [],
+      "key": "north-spine-0",
+      "sourceCount": 0
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 6,
+          "objectID": 12,
+          "order": -5,
+          "z": 84.63332545849664
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "wraith.far"
+      ],
+      "key": "north-spine-5488",
+      "sourceCount": 0
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            -4.298684488262591,
+            17.55454108584234,
+            -81.30118380753883
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 54,
+          "objectID": 159,
+          "order": -5,
+          "z": 84.75315250561891
+        },
+        {
+          "cachedSphereCenter": [
+            -1.4618001766653494,
+            12.089013124803614,
+            -65.92898766266583
+          ],
+          "count": 65,
+          "group": 0,
+          "layer": "shoal",
+          "materialID": 57,
+          "objectID": 163,
+          "order": -5,
+          "z": 70.1884295632293
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "wraith.far",
+        "shoal"
+      ],
+      "key": "west-bridge-12869",
+      "sourceCount": 0
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            181.0016899878363,
+            25.39088863810997,
+            -137.1333054525001
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 8,
+          "objectID": 15,
+          "order": -5,
+          "z": 131.73599999219152
+        },
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 3,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 6,
+          "objectID": 12,
+          "order": -5,
+          "z": 84.35423825574412
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "whale",
+        "wraith.far"
+      ],
+      "key": "north-spine-5533",
+      "sourceCount": 1
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            181.0016899878363,
+            25.39088863810997,
+            -137.1333054525001
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 8,
+          "objectID": 15,
+          "order": -5,
+          "z": 131.60061845304244
+        },
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 3,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 6,
+          "objectID": 12,
+          "order": -5,
+          "z": 84.14169412363674
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "whale",
+        "wraith.far"
+      ],
+      "key": "north-spine-5574",
+      "sourceCount": 1
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            181.0016899878363,
+            25.39088863810997,
+            -137.1333054525001
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 8,
+          "objectID": 15,
+          "order": -5,
+          "z": 131.51580538658874
+        },
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 6,
+          "objectID": 12,
+          "order": -5,
+          "z": 83.72359339552645
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "whale",
+        "wraith.far"
+      ],
+      "key": "north-spine-5691",
+      "sourceCount": 1
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 38,
+          "objectID": 110,
+          "order": -5,
+          "z": -179.34653300445285
+        },
+        {
+          "cachedSphereCenter": [
+            10.12941454323494,
+            11.972200422035698,
+            -43.89145994004116
+          ],
+          "count": 13,
+          "group": 0,
+          "layer": "shoal",
+          "materialID": 41,
+          "objectID": 114,
+          "order": -5,
+          "z": -184.42398080933484
+        },
+        {
+          "cachedSphereCenter": [
+            181.12103298603805,
+            25.371197773212188,
+            -132.75808496065758
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 40,
+          "objectID": 113,
+          "order": -5,
+          "z": -355.97245362476485
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "wraith.far",
+        "shoal",
+        "whale"
+      ],
+      "key": "west-lateral-12783",
+      "sourceCount": 1
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            181.12103298603805,
+            25.371197773212188,
+            -132.75808496065758
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 24,
+          "objectID": 64,
+          "order": -5,
+          "z": -65.90670297906496
+        },
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 22,
+          "objectID": 61,
+          "order": -5,
+          "z": -243.7643014843394
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "whale",
+        "wraith.far"
+      ],
+      "key": "east-glassline-10000",
+      "sourceCount": 1
+    },
+    {
+      "actualLiveSortProvenance": false,
+      "cachedKeys": [
+        {
+          "cachedSphereCenter": [
+            181.0016899878363,
+            25.39088863810997,
+            -137.1333054525001
+          ],
+          "count": 1,
+          "group": 0,
+          "layer": "whale",
+          "materialID": 8,
+          "objectID": 15,
+          "order": -5,
+          "z": 138.77122640525306
+        },
+        {
+          "cachedSphereCenter": [
+            4.529173784519038,
+            15.299474439127014,
+            -83.96325867401387
+          ],
+          "count": 2,
+          "group": 0,
+          "layer": "wraith.far",
+          "materialID": 6,
+          "objectID": 12,
+          "order": -5,
+          "z": 87.03892337940249
+        }
+      ],
+      "controlledOrderMinusFive": [
+        "whale",
+        "wraith.far"
+      ],
+      "key": "north-spine-12582",
+      "sourceCount": 1
+    }
+  ],
+  "materialPolicyMatches": true,
+  "notShippingSortOrder": true,
+  "sourceSHA": "f6a51aff4704670cd43c90db76471d461b535abbb0f00db5d11b3776093bc8ce"
+}

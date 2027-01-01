@@ -1,0 +1,434 @@
+{
+  "actualDepthWriteAndTransparentOrderControlsPass": true,
+  "actualGLCaptures": 92,
+  "actualMetal": false,
+  "actualWebGL": true,
+  "allOriginalStagePacketsAuthenticated": 46,
+  "crossAPIMetalParityPending": true,
+  "formatComparisonOnlyNotFullLensOrMetal": true,
+  "isolatedLinear8OETFPredictionVsSRGBVisibleDiffPixels": 4669,
+  "originalGLSL": true,
+  "reports": [
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "dormantOuter",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        },
+        "srgb": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        }
+      },
+      "key": "north-spine-0",
+      "linear8ToSRGBPredictionDiffPixels": 0,
+      "linear8ToSRGBPredictionMaxLSB": 0,
+      "linear8ToSRGBPredictionVisiblePixels": 0,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 0
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "dormantFaunaThreshold",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        },
+        "srgb": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        }
+      },
+      "key": "north-spine-5488",
+      "linear8ToSRGBPredictionDiffPixels": 0,
+      "linear8ToSRGBPredictionMaxLSB": 0,
+      "linear8ToSRGBPredictionVisiblePixels": 0,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 0
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "dormantOutOfRange",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        },
+        "srgb": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        }
+      },
+      "key": "west-bridge-12869",
+      "linear8ToSRGBPredictionDiffPixels": 0,
+      "linear8ToSRGBPredictionMaxLSB": 0,
+      "linear8ToSRGBPredictionVisiblePixels": 0,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 0
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeWeakFade",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 408,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 404,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 404,
+          "wrongDepthChangedPixels": 404
+        },
+        "srgb": {
+          "baseDepthPixels": 408,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 404,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 404,
+          "wrongDepthChangedPixels": 404
+        }
+      },
+      "key": "north-spine-5533",
+      "linear8ToSRGBPredictionDiffPixels": 407,
+      "linear8ToSRGBPredictionMaxLSB": 4,
+      "linear8ToSRGBPredictionVisiblePixels": 408,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeMediumFade",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 1076,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 729,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 729,
+          "wrongDepthChangedPixels": 729
+        },
+        "srgb": {
+          "baseDepthPixels": 1076,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 729,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 729,
+          "wrongDepthChangedPixels": 729
+        }
+      },
+      "key": "north-spine-5574",
+      "linear8ToSRGBPredictionDiffPixels": 1062,
+      "linear8ToSRGBPredictionMaxLSB": 5,
+      "linear8ToSRGBPredictionVisiblePixels": 1076,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeFullReefTopClip",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 1989,
+          "baseRepeatExact": true,
+          "ditherControlColorPixelDiff": 0,
+          "ditherControlDepthExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 1566,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 1566,
+          "wrongDepthChangedPixels": 1566
+        },
+        "srgb": {
+          "baseDepthPixels": 1989,
+          "baseRepeatExact": true,
+          "ditherControlColorPixelDiff": 0,
+          "ditherControlDepthExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 1566,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 1566,
+          "wrongDepthChangedPixels": 1566
+        }
+      },
+      "key": "north-spine-5691",
+      "linear8ToSRGBPredictionDiffPixels": 1911,
+      "linear8ToSRGBPredictionMaxLSB": 5,
+      "linear8ToSRGBPredictionVisiblePixels": 1989,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeOtherCamera",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 1331,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 661,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 661,
+          "wrongDepthChangedPixels": 661
+        },
+        "srgb": {
+          "baseDepthPixels": 1331,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 661,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 661,
+          "wrongDepthChangedPixels": 661
+        }
+      },
+      "key": "west-lateral-12783",
+      "linear8ToSRGBPredictionDiffPixels": 1289,
+      "linear8ToSRGBPredictionMaxLSB": 6,
+      "linear8ToSRGBPredictionVisiblePixels": 1331,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeBehindCamera",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        },
+        "srgb": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        }
+      },
+      "key": "east-glassline-10000",
+      "linear8ToSRGBPredictionDiffPixels": 0,
+      "linear8ToSRGBPredictionMaxLSB": 0,
+      "linear8ToSRGBPredictionVisiblePixels": 0,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    },
+    {
+      "backgroundLinearRGBA": [
+        5,
+        10,
+        19,
+        102
+      ],
+      "backgroundSRGBA": [
+        36,
+        55,
+        77,
+        102
+      ],
+      "control": "activeBeyondFade",
+      "formatDepthExact": true,
+      "formats": {
+        "linear": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        },
+        "srgb": {
+          "baseDepthPixels": 0,
+          "baseRepeatExact": true,
+          "exactDepthOrder": true,
+          "orderedWhaleChangedPixels": 0,
+          "preservedNearStripPixels": 7280,
+          "visibleOutsideNearStrip": 0,
+          "wrongDepthChangedPixels": 0
+        }
+      },
+      "key": "north-spine-12582",
+      "linear8ToSRGBPredictionDiffPixels": 0,
+      "linear8ToSRGBPredictionMaxLSB": 0,
+      "linear8ToSRGBPredictionVisiblePixels": 0,
+      "predictedBackgroundRGB": [
+        38,
+        56,
+        77
+      ],
+      "sourceCount": 1
+    }
+  ],
+  "selectedCompactPackets": 9,
+  "strictOriginalRepeatsExact": true,
+  "visibleWhaleDepthSamples": 4804
+}
