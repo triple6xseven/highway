@@ -1,0 +1,52 @@
+name: Ashley original reef whale targeted cross-API attribution
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-reef-whale-cross-diagnostic/**'
+      - '.github/workflows/highway-ashley-reef-whale-cross-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-reef-whale-cross-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Two actual source poses and fixed-input blend controls
+        run: |
+          set -euo pipefail
+          b=native/ios/solo
+          d="$b/city-reef-whale-cross-diagnostic"
+          prior="$b/city-reef-whale-cross-apple"
+          src="$b/city-reef-whale-source"
+          echo "4e3a717678f5e117fb1bdb18e81760ba9690ed8d281c242d6f149f3267b6a33f  $prior/gl-reference.zip" | shasum -a 256 -c
+          echo "507111662da61ecf918a549ce0788dc7ddc87ff30ed6b804a73c9fae5839b0a5  $d/whale-mrt-gl-reference.zip" | shasum -a 256 -c
+          python3 - "$prior/gl-reference.zip" "$RUNNER_TEMP/whale-gl" "$d/whale-mrt-gl-reference.zip" "$RUNNER_TEMP/whale-mrt-gl" <<'PYCODE'
+          import zipfile,pathlib,sys
+          for a,b,n in [(sys.argv[1],sys.argv[2],185),(sys.argv[3],sys.argv[4],23)]:
+              p,o=pathlib.Path(a),pathlib.Path(b);o.mkdir()
+              with zipfile.ZipFile(p) as z:
+                  assert len(z.namelist())==len(set(z.namelist()))==n and z.testzip() is None
+                  assert all(not pathlib.PurePosixPath(x).is_absolute() and '..' not in pathlib.PurePosixPath(x).parts for x in z.namelist())
+                  z.extractall(o)
+          PYCODE
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          bash "$d/run-apple.sh" "$src" "$prior/compact/compact.json" "$src/whale-asset.generated.json" "$RUNNER_TEMP/whale-gl" "$RUNNER_TEMP/whale-mrt-gl" "$b/city-reef-whale-cross-apple-results/metal-receipt.json" "$RUNNER_TEMP/whale-diag" 2>&1 | tee "$RUNNER_TEMP/whale-diag.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reef-whale-targeted-actual-Metal-evidence
+          path: |
+            ${{ runner.temp }}/whale-diag.log
+            ${{ runner.temp }}/whale-diag/probe.log
+            ${{ runner.temp }}/whale-diag/compare.log
+            ${{ runner.temp }}/whale-diag/frames/
+          if-no-files-found: warn

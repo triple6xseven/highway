@@ -1,0 +1,171 @@
+{
+  "samples": [
+    {
+      "clampOrderPotentialMaxLSB": 84.3511356647015,
+      "key": "north-spine-5691",
+      "label": "maxPotential",
+      "pixelIndex": 20982,
+      "primitive": 224,
+      "shadeBits": [
+        1053038446,
+        1074121587,
+        1078847333,
+        1041810680
+      ],
+      "x": 276,
+      "y": 21
+    },
+    {
+      "clampOrderPotentialMaxLSB": 79.66830770773193,
+      "key": "north-spine-5691",
+      "label": "secondPotential",
+      "pixelIndex": 15060,
+      "primitive": 230,
+      "shadeBits": [
+        1055431854,
+        1074359115,
+        1079532653,
+        1040605852
+      ],
+      "x": 270,
+      "y": 15
+    },
+    {
+      "clampOrderPotentialMaxLSB": 3.9493847058800036,
+      "key": "north-spine-5691",
+      "label": "medianPotential",
+      "pixelIndex": 23965,
+      "primitive": 95,
+      "shadeBits": [
+        1055009800,
+        1063729143,
+        1066267058,
+        1041339653
+      ],
+      "x": 301,
+      "y": 24
+    },
+    {
+      "clampOrderPotentialMaxLSB": 0.005468616187607189,
+      "key": "north-spine-5691",
+      "label": "smallPotential",
+      "pixelIndex": 31787,
+      "primitive": 607,
+      "shadeBits": [
+        1054130532,
+        1062374608,
+        1065358067,
+        1024976442
+      ],
+      "x": 235,
+      "y": 32
+    },
+    {
+      "clampOrderPotentialMaxLSB": 0.0,
+      "key": "north-spine-5691",
+      "label": "normalInRange",
+      "pixelIndex": 22969,
+      "primitive": 162,
+      "shadeBits": [
+        1040896598,
+        1056012941,
+        1059297203,
+        1042607459
+      ],
+      "x": 291,
+      "y": 23
+    },
+    {
+      "clampOrderPotentialMaxLSB": 0.05167623126364339,
+      "key": "north-spine-5691",
+      "label": "negative",
+      "pixelIndex": 19016,
+      "primitive": 1200,
+      "shadeBits": [
+        3108775508,
+        3131240889,
+        978549330,
+        1042738385
+      ],
+      "x": 282,
+      "y": 19
+    },
+    {
+      "clampOrderPotentialMaxLSB": 121.54764561555737,
+      "key": "west-lateral-12783",
+      "label": "maxPotential",
+      "pixelIndex": 69261,
+      "primitive": 913,
+      "shadeBits": [
+        1048893570,
+        1073068642,
+        1076871504,
+        1049346829
+      ],
+      "x": 241,
+      "y": 70
+    },
+    {
+      "clampOrderPotentialMaxLSB": 82.26008636691098,
+      "key": "west-lateral-12783",
+      "label": "secondPotential",
+      "pixelIndex": 72218,
+      "primitive": 876,
+      "shadeBits": [
+        1054678104,
+        1070907850,
+        1074545774,
+        1049270625
+      ],
+      "x": 240,
+      "y": 73
+    },
+    {
+      "clampOrderPotentialMaxLSB": 2.7029954628381625,
+      "key": "west-lateral-12783",
+      "label": "medianPotential",
+      "pixelIndex": 88999,
+      "primitive": 334,
+      "shadeBits": [
+        1033444455,
+        1061938684,
+        1068127947,
+        1023623857
+      ],
+      "x": 259,
+      "y": 90
+    },
+    {
+      "clampOrderPotentialMaxLSB": 0.008169534048546416,
+      "key": "west-lateral-12783",
+      "label": "smallPotential",
+      "pixelIndex": 89002,
+      "primitive": 1219,
+      "shadeBits": [
+        3129031890,
+        3146806389,
+        3142479230,
+        1005462211
+      ],
+      "x": 262,
+      "y": 90
+    },
+    {
+      "clampOrderPotentialMaxLSB": 0.0,
+      "key": "west-lateral-12783",
+      "label": "normalInRange",
+      "pixelIndex": 81073,
+      "primitive": 985,
+      "shadeBits": [
+        1000540327,
+        1025235974,
+        1040294825,
+        1042265443
+      ],
+      "x": 221,
+      "y": 82
+    }
+  ],
+  "sourceDiagnosticReceiptSHA": "51eadad2c936d400c22eb463a8f32c9dd4033f0dc1d12dd6e98774a67f4b8684",
+  "sourceOnlyFixedInput": true
+}
