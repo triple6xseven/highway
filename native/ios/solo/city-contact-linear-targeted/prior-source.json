@@ -1,0 +1,293 @@
+{
+  "0": {
+    "cameraSHA": "3cf53d76a3faa111bd158c097b094af1c102d4d51f5f00f54d33bcddcf1c6b12",
+    "colorSHA": "7983604b3dd2158f9bb8fc16333b0ff5eca8e05f66a92b5fe965804d77a0853b",
+    "contact": [
+      0,
+      127,
+      0,
+      0.4300000071525574,
+      1,
+      0,
+      0,
+      0
+    ],
+    "depthSHA": "307bb28f870d5fabb9c914731f3bde5ceb1f72237695ab6e98681f3a5e5cea63",
+    "draws": [
+      5,
+      13,
+      11,
+      1,
+      1,
+      1,
+      0,
+      5,
+      1,
+      1,
+      4,
+      1,
+      0,
+      3,
+      118,
+      0,
+      0
+    ],
+    "dynamicSHA": "a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4",
+    "facadeSHA": "01a3d03b6807d4166dac266056082f537fc955762a71cab282c729fbadfc445b",
+    "materialSHA": "7874cdb1191b4223770a3dfdfcdee8c8197f48a6ead9891bc7b5e718605bbe3c",
+    "owner": 189,
+    "parkedSHA": "558a66b54bef9fd15abe95d3c7ae610f7b0ff878470c70fd102726104bd93954",
+    "terrainSHA": "b3e7e2d9604b3520c3f48f6dc0e83afe6a5b9047eb7617a22f0189253fdd72af",
+    "trafficSHA": "b9175d84df5d4fc530c959ea168cdbc61da3a5e89d9f3a76ffb96c2747321d88",
+    "window": [
+      170,
+      171,
+      188,
+      189
+    ]
+  },
+  "1908": {
+    "cameraSHA": "b87437d4880221f6f7d5b0205550647b74ae450ddf83add872262f7f286f42f6",
+    "colorSHA": "d8194432c73f40a6ef2d1fed7313a5535dae38a7a149738284263b2788639607",
+    "contact": [
+      -103.05496978759766,
+      109.51034545898438,
+      0.7189602255821228,
+      0.4295743703842163,
+      -0.0006464369944296777,
+      -0.9999997615814209,
+      -0.022617952898144722,
+      0.026039602234959602
+    ],
+    "depthSHA": "9f6a19a8be4af7132d7f836becdcbeb78b236848afc2024edd38cb1028d3d233",
+    "draws": [
+      5,
+      13,
+      11,
+      2,
+      1,
+      1,
+      0,
+      5,
+      1,
+      0,
+      0,
+      1,
+      3,
+      0,
+      107,
+      0,
+      372
+    ],
+    "dynamicSHA": "a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4",
+    "facadeSHA": "b8fd1835653e5cadedd7b8feba29007629e84fb8fbf2ed34e09571dcc75194ee",
+    "materialSHA": "af969ce6fc09f55824d1ad418c3f145c2a3d69761da0a781072c4d123312cf6a",
+    "owner": 170,
+    "parkedSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "previousBrightPixel": [
+      420,
+      418
+    ],
+    "previousOriginalRGB": [
+      214,
+      255,
+      255
+    ],
+    "previousWholeColorShadowRGB": [
+      142,
+      146,
+      180
+    ],
+    "terrainSHA": "01518a5e0ea04f42c0c3c6e7e59a3bcb4c5f0d75e9d0c07e7c04d79b4c88bfd1",
+    "trafficSHA": "56799126ad17dbeefd4ffca7bcb10c0df2c37723b317939da6cd784b72874dcf",
+    "window": [
+      170,
+      171,
+      188,
+      189
+    ]
+  },
+  "3960": {
+    "cameraSHA": "2ab167a8626a02009d1aab8572e428ea17e8f18dadcdc2b7d11b14a41abd442c",
+    "colorSHA": "fb9d32fc7f3cbe994e962c84543881d0a3d52b6d8666af9beea257bc46feea96",
+    "contact": [
+      -223.02117919921875,
+      110.54827880859375,
+      10.465124130249023,
+      0.4300000071525574,
+      0.005979567300528288,
+      -0.9999821186065674,
+      -8.881784197001252e-16,
+      -0.1326330006122589
+    ],
+    "depthSHA": "868f79dc4bdac100ce76672fe9bcbea3b423164e906c519299ba66980b78ce7f",
+    "draws": [
+      5,
+      13,
+      10,
+      2,
+      1,
+      1,
+      0,
+      5,
+      1,
+      0,
+      0,
+      1,
+      3,
+      0,
+      105,
+      0,
+      948
+    ],
+    "dynamicSHA": "a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4",
+    "facadeSHA": "f7c0cd8af6ade4510c62c3052b77c2467c9c61825f8e22988e0aed066fb39aa3",
+    "materialSHA": "3b486e5cc6c393883e5cfec2d5f043c3bca8d3effeefded3f670385e87e8eede",
+    "owner": 169,
+    "parkedSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "previousBrightPixel": [
+      594,
+      400
+    ],
+    "previousOriginalRGB": [
+      87,
+      254,
+      255
+    ],
+    "previousWholeColorShadowRGB": [
+      55,
+      146,
+      172
+    ],
+    "terrainSHA": "1abd5d391298f9b2157cbb41109a6f220422043225241d35a9198fd90f0e14b8",
+    "trafficSHA": "670d53f0c3c4cfcb06252ae8beb750a96af1f14dd839c0bb87ab544efb08472e",
+    "window": [
+      169,
+      170,
+      187,
+      188
+    ]
+  },
+  "5873": {
+    "cameraSHA": "de308091ffe7f3a2a94c847b4e2683cadf9f5b49003cffcdc369a85ff34ab4d3",
+    "colorSHA": "14004ac1bd5ccbb3bd1ca914160114135f3b67986864e7c862a002e8f59bf8a7",
+    "contact": [
+      -343.04974365234375,
+      110.51464080810547,
+      0.7613514065742493,
+      0.4300000071525574,
+      0.0021587263327091932,
+      -0.9999976754188538,
+      0.08636200428009033,
+      -0.00993878673762083
+    ],
+    "depthSHA": "5169b1e849aca4fc2003dfa8e3cdfd173b3bb37b08aff01ea1ea716915becf85",
+    "draws": [
+      4,
+      12,
+      12,
+      1,
+      1,
+      1,
+      0,
+      5,
+      1,
+      1,
+      4,
+      1,
+      3,
+      1,
+      103,
+      0,
+      948
+    ],
+    "dynamicSHA": "a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4",
+    "facadeSHA": "bb5e37fce3dee73ae82563197e3542a4c1ff4d734c5350412f9f4b6cbf4ddc52",
+    "materialSHA": "58f035d1c54ea2e2a0caec4bede45c865ea118a89f06a41be9ea937d002fbc14",
+    "owner": 168,
+    "parkedSHA": "0b512c3f753d50d110ea97b28b6bdd535ca43725a00e15428be31cacfdaeeef0",
+    "previousBrightPixel": [
+      503,
+      406
+    ],
+    "previousOriginalRGB": [
+      175,
+      255,
+      255
+    ],
+    "previousWholeColorShadowRGB": [
+      104,
+      146,
+      178
+    ],
+    "terrainSHA": "b0816ad44dbeca855eb7eb9478a44189ad6076bb99e5786b7d7460808182bf72",
+    "trafficSHA": "022cbf49cdb2a253256504d2c1b9f127c7651043dde22069930589ca93795f6c",
+    "window": [
+      168,
+      169,
+      186,
+      187
+    ]
+  },
+  "720": {
+    "cameraSHA": "2c7d8ff7904e21b6f7cd703d557a7c1d2412889be6bbb50eed1be8c3ea89c7fe",
+    "colorSHA": "7c43d46a1187c22d486b56c9dec60660c7f80d50fb4943dcc5047d246dc70bbb",
+    "contact": [
+      -33.520137786865234,
+      111.1658935546875,
+      0,
+      0.4300000071525574,
+      0.11902908980846405,
+      -0.9928907752037048,
+      0,
+      0
+    ],
+    "depthSHA": "e5fa013787530f1f65cb809ec6a18cbd9193f71997f764cee3c169afe7e3193c",
+    "draws": [
+      5,
+      11,
+      8,
+      2,
+      1,
+      1,
+      0,
+      5,
+      1,
+      1,
+      0,
+      1,
+      6,
+      0,
+      111,
+      0,
+      0
+    ],
+    "dynamicSHA": "a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4",
+    "facadeSHA": "f5dce6461808d29a429197c74c3709b835b50a8ee47ac2fd2055a35696ae3055",
+    "materialSHA": "57f866bb2de501b9ebd38cb304837efc91a0e727d60d49b72a723112dea30b16",
+    "owner": 170,
+    "parkedSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "previousBrightPixel": [
+      600,
+      407
+    ],
+    "previousOriginalRGB": [
+      253,
+      255,
+      255
+    ],
+    "previousWholeColorShadowRGB": [
+      150,
+      211,
+      253
+    ],
+    "terrainSHA": "433c68e39f248e1e2262c74fe9bc44501ae1c517a4a34df8a202ff8aa22b4b53",
+    "trafficSHA": "5719252a95e1181b6f602668c9f55e4932957655a683aa92cffe5fb49761bd09",
+    "window": [
+      170,
+      171,
+      188,
+      189
+    ]
+  }
+}

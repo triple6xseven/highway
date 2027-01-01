@@ -1,0 +1,78 @@
+            try need(routeStage.scope41PhysicalOwnerForMetalTest==actualOwner && !routeStage.presentationAvailable,"exact current physical owner, no display authorization")
+            if focus.contains(t) {
+                let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"actual current source packet")
+                let pop=try nonnil(f.population,"actual population")
+                let material=f.materialWords.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                let clip=try CityTerrainContextClip.pack(f.camera.view.glClip,planes:f.camera.terrainInput.planes)
+                let camera=clip.flatMap{[$0.x,$0.y,$0.z,$0.w]}
+                let snapshot=step.readout.snapshot,g=snapshot.ground
+                let local=CityGroundAmbientReceiver.make(x:b.x,z:b.z,altitude:b.altitude,azimuth:b.azimuth,floor:g.y,gx:g.gx,gz:g.gz,isTerrain:g.kind == .terrain,airborne:b.airborne)
+                let receiver=[local.origin.x,local.origin.y,local.origin.z,local.origin.w,local.basis.x,local.basis.y,local.basis.z,local.basis.w]
+                let traffic=(pop.traffic.sedan+pop.traffic.truck)
+                let parkedWords=(pop.parked?.selection.batches.flatMap{$0.columns} ?? [])
+                let dynWords=(pop.decoration?.matrices ?? [])
+                let glowIDs=pop.decoration?.glow.ids ?? []
+                var facadeWords=[UInt64](),terrainWords=[UInt32]()
+                for r in pop.facades.rows {
+                    facadeWords += [UInt64(r.mesh.id),UInt64(r.start),UInt64(r.count),r.inner ? 1:0,r.offsetX.bitPattern,r.offsetZ.bitPattern,r.clipZ.bitPattern,UInt64(r.runs.count)]
+                    for run in r.runs {facadeWords += [UInt64(run.lowerBound),UInt64(run.upperBound)]}
+                }
+                for bin in f.terrain {
+                    terrainWords += [UInt32(bin.index),UInt32(bin.rows.count)]
+                    for r in bin.rows{terrainWords += [UInt32(r.patch),UInt32(r.owner),r.worldXWord,r.worldZWord,r.districtFinish ? 1:0]}
+                }
+                let sky=pop.skyline.flatMap{[UInt32($0.serial)]+$0.sourceWords}
+                let drawOrder=pop.decoration?.order.map{$0.rawValue}.joined(separator:",") ?? ""
+                let dir=out.appendingPathComponent(String(t),isDirectory:true)
+                try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)
+                var row=[String:[String:Any]]()
+                try need(try routeStage.withAsterionScene(f){p,auth,run,current in
+                    @MainActor func capture(_ v:Variant)throws{
+                        CityContactTargetSwitch.bindContact=v.bind
+                        CityContactTargetSwitch.enabled=v.enabled
+                        CityContactTargetSwitch.diagnosticMode=v.diagnostic
+                        defer {CityContactTargetSwitch.diagnosticMode=nil;CityContactTargetSwitch.enabled=false;CityContactTargetSwitch.bindContact=false}
+                        let cmd=try nonnil(queue.makeCommandBuffer(),"actual independent command")
+                        let start=DispatchTime.now().uptimeNanoseconds
+                        let n=try v.gpu.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                        let cpuMS=Double(DispatchTime.now().uptimeNanoseconds-start)/1e6
+                        try need(current()&&n.terrain>0&&n.facade>0&&n.player>0,"same actual populated original scene")
+                        cmd.commit();cmd.waitUntilCompleted()
+                        try need(cmd.status == .completed,"actual selected scene terminal")
+                        let gpuMS=(cmd.gpuEndTime-cmd.gpuStartTime)*1000
+                        try need(gpuMS.isFinite&&gpuMS>0&&cpuMS.isFinite&&cpuMS>0,"actual command timings")
+                        let (rgba,z)=try copied(color,depth)
+                        let occupied=z.filter{Float(bitPattern:$0)<1}.count
+                        try need(rgba.contains{($0&0x00ffffff) != 0} && occupied>0 && z.allSatisfy{let d=Float(bitPattern:$0);return d.isFinite&&(0...1).contains(d)},"actual nonblank color, finite and occupied depth")
+                        let c=rgba.withUnsafeBytes{Data($0)},d=z.withUnsafeBytes{Data($0)}
+                        try c.write(to:dir.appendingPathComponent(v.label+".bgra"))
+                        if v.label=="A1" {try d.write(to:dir.appendingPathComponent("A1.depth"))}
+                        if ["A1","O1","E1"].contains(v.label){try png(rgba,out:dir.appendingPathComponent(v.label+".png"))}
+                        let draws=[n.terrain,n.facade,n.street,n.traffic,n.skyline,n.streetGlow,n.omittedDynamicIndices,n.player,n.sky,n.palms,n.parked,n.optics,n.rail,n.relic,n.building,n.air,n.dynamicIndices]
+                        row[v.label] = ["colorSHA":CityArchiveDigest.hex(c),"depthSHA":CityArchiveDigest.hex(d),"alphaSHA":wordHash(rgba.map{UInt8($0>>24)}),"draws":draws,"occupiedDepth":occupied,"cpuMS":cpuMS,"gpuMS":gpuMS,"contactBound":v.bind,"contactEnabled":v.enabled,"diagnosticMode":v.diagnostic.map{Int($0)} ?? -1]
+                        receipts+=1
+                        print("CONTACT_LINEAR_TARGET_CAPTURE tick=\(t) owner=\(at) mode=\(v.label) color=\(CityArchiveDigest.hex(c)) depth=\(CityArchiveDigest.hex(d)) draws=\(draws.map(String.init).joined(separator:","))")
+                    }
+                    for v in lit{try capture(v)}
+                    // Separate diagnostic passes. No changes to the lit shader
+                    // pipeline, and no fabricated primitive/receiver identity.
+                    for v in emit{try capture(v)}
+                    for v in tags{try capture(v)}
+                    return true
+                }==true,"one real current packet with private serialized diagnostic draws")
+                try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source closure refused")
+                let record:[String:Any]=["tick":t,"owner":at,"window":ids,"materialSHA":wordHash(material),"cameraSHA":wordHash(camera),"clip":camera,"contact":receiver,"airborne":b.airborne,"terrainSupport":g.kind == .terrain,"trafficSHA":vecHash(traffic),"trafficIDs":pop.traffic.sedanIDs+pop.traffic.truckIDs,"parkedSHA":vecHash(parkedWords),"dynamicSHA":vecHash(dynWords),"glowSHA":wordHash(glowIDs),"facadeSHA":wordHash(facadeWords),"terrainSHA":wordHash(terrainWords),"skylineSHA":wordHash(sky),"airSHA":wordHash(f.biomeAir?.words ?? []),"order":drawOrder,"captures":row]
+                frames.append(record);routeRenders+=1
+            } else {
+                try need(try routeStage.observeScope41ForMetalTest(run:routeRun,width:w,height:h),"same actual source no-draw interval")
+                routeSkipped+=1
+            }
+        }
+        try need(receipts==95&&routeRenders==5&&routeRenders+routeSkipped==5874&&routeOwners==[189,188,170,169,168]&&peakWindow<=4,"exact targeted original source route in scope41")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"no actual display")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"actual physical cache released")
+        let report:[String:Any]=["width":w,"height":h,"scope":archive.tileIDs.count,"ticks":5873,"owners":routeOwners,"peakTiles":peakWindow,"maxPoseResidual":routeMax,"frames":frames,"draws":receipts,"actualOffscreen":true,"actualPresented":false,"physicalDevice":false]
+        try JSONSerialization.data(withJSONObject:report,options:[.sortedKeys]).write(to:out.appendingPathComponent("receipt.json"),options:.atomic)
+        print("CONTACT_LINEAR_TARGET_CAPTURE_COMPLETE ticks=5873 samples=5 passes=95 actualOffscreen=true actualPresented=false physicalDevice=false")
+    }
+}

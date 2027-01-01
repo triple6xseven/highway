@@ -1,0 +1,45 @@
+        let out=URL(fileURLWithPath:a[8],isDirectory:true)
+        try FileManager.default.createDirectory(at:out,withIntermediateDirectories:false)
+        let focus:Set<Int>=[0,720,1908,3960,5873]
+        try need(w==986 && h==455,"exact previous landscape extent")
+        let linearGPU=try makeGPU("TerrainContactLinear")
+        let emitA=try makeGPU("TerrainEmissionOriginal"),emitE=try makeGPU("TerrainEmissionLinear")
+        let tagGPU=try makeGPU("Terrain","BuildingsTagOriginal")
+        let actualOwner=routeStage.scope41PhysicalOwnerForMetalTest
+        struct Variant {
+            let label:String,gpu:CityAsterionSceneMetal,bind:Bool,enabled:Bool,diagnostic:UInt32?
+        }
+        let lit:[Variant]=[
+            .init(label:"A1",gpu:routeGPU,bind:false,enabled:false,diagnostic:nil),
+            .init(label:"O1",gpu:linearGPU,bind:true,enabled:false,diagnostic:nil),
+            .init(label:"E1",gpu:linearGPU,bind:true,enabled:true,diagnostic:nil),
+            .init(label:"O2",gpu:linearGPU,bind:true,enabled:false,diagnostic:nil),
+            .init(label:"E2",gpu:linearGPU,bind:true,enabled:true,diagnostic:nil),
+            .init(label:"A2",gpu:routeGPU,bind:false,enabled:false,diagnostic:nil),
+            .init(label:"E3",gpu:linearGPU,bind:true,enabled:true,diagnostic:nil),
+            .init(label:"A3",gpu:routeGPU,bind:false,enabled:false,diagnostic:nil),
+            .init(label:"O3",gpu:linearGPU,bind:true,enabled:false,diagnostic:nil)
+        ]
+        let tags:[Variant]=[
+            .init(label:"F1",gpu:tagGPU,bind:false,enabled:false,diagnostic:nil),
+            .init(label:"F2",gpu:tagGPU,bind:false,enabled:false,diagnostic:nil)
+        ]
+        var emit=[Variant]()
+        for channel:UInt32 in 0...3 {
+            let suffix=channel==0 ? "M":String(channel)
+            emit.append(.init(label:"DA"+suffix,gpu:emitA,bind:true,enabled:true,diagnostic:channel))
+            emit.append(.init(label:"DE"+suffix,gpu:emitE,bind:true,enabled:true,diagnostic:channel))
+        }
+        var receipts=0
+        func wordHash<T>(_ words:[T])->String {words.withUnsafeBytes{CityArchiveDigest.hex(Data($0))}}
+        func vecHash(_ words:[SIMD4<Float>])->String {wordHash(words.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]})}
+        func png(_ rgba:[UInt32],out:URL)throws {
+            let data=rgba.withUnsafeBytes{Data($0)}
+            guard let provider=CGDataProvider(data:data as CFData),let space=CGColorSpace(name:CGColorSpace.sRGB),
+                  let image=CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:space,
+                    bitmapInfo:[.byteOrder32Little,CGBitmapInfo(rawValue:CGImageAlphaInfo.noneSkipFirst.rawValue)],provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent),
+                  let destination=CGImageDestinationCreateWithURL(out as CFURL,"public.png" as CFString,1,nil)else{throw Fail.message("actual readback PNG")}
+            CGImageDestinationAddImage(destination,image,nil)
+            try need(CGImageDestinationFinalize(destination),"actual PNG finalized")
+        }
+        var frames=[[String:Any]]()
