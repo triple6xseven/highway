@@ -6,7 +6,7 @@
         let stage=try CityHeliosProductSession.qualifyScope48ForMetalTest(old.stageAssets,physical:physical,domain:domain)
         let handlers=try nonnil(stage.handlers(),"actual physical qualification handlers")
         try need(stage.confirmAttachment(true),"test actual physical binding (not UIKit)")
-        stage.setFocused(true);stage.certifyLayout(true);let run=try stage.resume(),owner=stage.scope48PhysicalOwnerForMetalTest
+        stage.setFocused(true);stage.certifyLayout(true);let run=try stage.resume(),physicalOwner=stage.scope48PhysicalOwnerForMetalTest
         try need(handlers.currentLease()==run && !stage.presentationAvailable,"explicit actual physical-only lane")
         try need(try stage.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual original source owner")
         let zero=try nonnil(stage.advance(at:800,run:run),"actual original initial callback"),before=stage.readout.snapshot
@@ -14,7 +14,7 @@
         let f=try nonnil(stage.prepareAsterionSource(run:run,width:w,height:h),"actual original initial source packet"),cmd=try nonnil(queue.makeCommandBuffer(),"one actual City first scene command")
         emit("TERMINAL_CITY_ENCODE_READY",["tick":f.tick,"width":w,"height":h,"device":device.name,"scope":48,"sourceID":f.sourceID.uuidString,"actualDrawer":false])
         let result=try nonnil(stage.withAsterionScene(f){p,auth,r,current in
-            try need(current()&&p.source.camera.pose.physicalOwner==owner&&p.source.sourceReadout.snapshot==before,"same exact actual physical/source owner")
+            try need(current()&&p.source.camera.pose.physicalOwner==physicalOwner&&p.source.sourceReadout.snapshot==before,"same exact actual physical/source owner")
             let n=try gpu.encode(p,authority:auth,run:r,command:cmd,color:color,depth:depth,discardDepthAfterPass:true,current:current)
             try need(n.terrain>0&&n.facade>0&&n.player>0&&n.parked>0&&n.sky==1&&n.optics==1&&n.street>0,"actual complete original scene")
             let i=try stage.terminalMailboxOffscreenIdentity(f,run:run,resourceOwner:gpuOwner)

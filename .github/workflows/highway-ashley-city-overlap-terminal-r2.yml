@@ -1,4 +1,4 @@
-name: Ashley actual one City command terminal diagnostic R2
+name: Ashley actual one City command terminal diagnostic R3
 on:
   push:
     branches: [Ashley]
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: actual-city-first-terminal-r2-evidence
+          name: actual-city-first-terminal-r3-evidence
           path: |
             ${{ runner.temp }}/terminal-city-test/PLAN.json
             ${{ runner.temp }}/terminal-city-test/ACTUAL-CITY-FIRST-TERMINAL.json
