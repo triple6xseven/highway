@@ -1,0 +1,119 @@
+{
+  "route": {
+    "id": "ridge1",
+    "index": 1,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      124.7631620864512,
+      -139.20000000000002,
+      -1887.282538577434
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "sourceWasmBlob": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+  "sourceWasmSHA": "1ef5fc2ff6a38338f9a5c6ee72b4b24797cc0dd8bfc7c0fef1edce669b683c5f",
+  "sourceVertexShaderSHA": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+  "sourceFragmentShaderSHA": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+  "columns": 14,
+  "sourceRollingRows": 241,
+  "sourceRollingIndices": 18720,
+  "sourceCrossSectionUV": [
+    -6.949999809265137,
+    0.7900000214576721,
+    -6.539999961853027,
+    0.7900000214576721,
+    -6.539999961853027,
+    0.7099999785423279,
+    -6.579999923706055,
+    0.6100000143051147,
+    -6.579999923706055,
+    0.33000001311302185,
+    -6.460000038146973,
+    0.25999999046325684,
+    -6.399999618530273,
+    0,
+    6.399999618530273,
+    0,
+    6.460000038146973,
+    0.25999999046325684,
+    6.579999923706055,
+    0.33000001311302185,
+    6.579999923706055,
+    0.6100000143051147,
+    6.539999961853027,
+    0.7099999785423279,
+    6.539999961853027,
+    0.7900000214576721,
+    6.949999809265137,
+    0.7900000214576721
+  ],
+  "sourceIndexSHA": "85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5",
+  "sourceUVSHA": "922d8d3af6b6408615d432128c072819e16bf924b73d52ab9312882a34d78c3b",
+  "sourceStationSHA": "f20f65543683a79597cea3eef9a6eb748f3a9b9367e2cb4df347a8d446df8d2b",
+  "rowCount": 3601,
+  "rowStride": 176,
+  "firstStation": -2400,
+  "lastStation": 4800,
+  "worldRowsSHA": "80af589ad3275a4a5152f2b327bdddf4995f8be3b31af16d9fe8ad35301335aa",
+  "roadVertices": 50414,
+  "triangles": 93600,
+  "sectionCount": 60,
+  "sectionStationSpan": 120,
+  "sourceActualRailBoundaries": [
+    -6.399999618530273,
+    6.399999618530273
+  ],
+  "maximumRailReach": 6.949999809265137,
+  "lapTranslation": [
+    124.7631620864512,
+    -139.20000000000002,
+    -1887.282538577434
+  ],
+  "maxFrustumRadiusMetres": 1453.5338454230969,
+  "conservativeOmittedLapZ": 1864.1325387681688,
+  "groundedCameraScope": [
+    0,
+    2400
+  ],
+  "maxAbsGeometryResidual": 1.4210854715202004e-14,
+  "notRendered": true
+}

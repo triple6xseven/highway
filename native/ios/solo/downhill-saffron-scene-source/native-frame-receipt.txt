@@ -1,0 +1,2 @@
+SAFFRON_FRAME_DIAGNOSTIC station=100.11277055192767 callbacks=907 poses=907 world=-0.3783773936448278,-100.13634992330411 Canyon=2.549919147301065,-99.9058108399493
+SAFFRON_NATIVE_FRAME_ADAPTER_PASS 4 exact cross-rate trajectories, varied touch/clock/lifecycle, reverse 508, takeoff321, unsupported two-pedal2, route identity negatives, actual frame callbacks 907 committed poses 907 finalStation 100.11277055192767 owner=ridge1 nativeGPU=false

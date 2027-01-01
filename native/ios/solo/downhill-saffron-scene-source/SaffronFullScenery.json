@@ -1,0 +1,2041 @@
+{
+  "schemaVersion": 2,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceFiles": {
+    "package.json": "5e1450feebdccfd6248eb1b97284e499974c6c73",
+    "package-lock.json": "ea006c1f6ec0842d75eb99599d9b1864d3e0a434",
+    "public/road.wasm": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+    "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/touge-sky.js": "fa0b0de9720127ca970416c23800b1a3013b28ce",
+    "src/touge-far.js": "ad807ca712401bbcdb3c76399c3d14c52c11cc2d",
+    "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+    "src/draw-window.js": "d77033a61b14f38d778c8fa778c2c7816ecd5a75",
+    "src/touge-halo-window.js": "4e6cdd02ad163065e3c434b1aaf37c7a4de7b48c",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4"
+  },
+  "threeRevision": "187",
+  "route": {
+    "id": "ridge1",
+    "index": 1,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      124.7631620864512,
+      -139.20000000000002,
+      -1887.282538577434
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "binary": {
+    "filename": "SaffronFullScenery.bin",
+    "magic": "HWSAFFR2",
+    "headerBytes": 16,
+    "byteOrder": "little-endian",
+    "byteLength": 3336080,
+    "sha256": "59dde3a46df4210808c96fa6b10eacc118b5a9d846f7b4909534e13e2ec9ad75"
+  },
+  "layouts": {
+    "bodyVertex": "6 float32: x,y,z,linearR,linearG,linearB",
+    "bodyIndex": "uint16 (local to each body)",
+    "window": "6 float32: minX,minY,minZ,maxX,maxY,maxZ",
+    "halo": "7 float32: x,y,z,extent,linearR,linearG,linearB",
+    "windowIndexStride": 192,
+    "haloWindowPointStride": 8
+  },
+  "placement": {
+    "uniqueSections": 20,
+    "sourceSectionMetres": 120,
+    "nearestCycle": "floor(dot(eye-worldCenter,lapTranslation)/dot(lapTranslation,lapTranslation)+0.5)",
+    "translation": "lapTranslation * cycle; exact original source section payload stored only once; no transformed buffers or redraw of other cycles",
+    "rangeMetres": 335,
+    "bodyGuardMetres": 335.1,
+    "windowPadMetres": 0.036,
+    "maximumBodyAABBReachFromCenter": 175.94278210657916,
+    "halfLapMetres": 948.2586497144507,
+    "arithmeticSafetyMetres": 1,
+    "provenUnique": true,
+    "maximumHaloAABBReachFromCenter": 169.1504640611341,
+    "haloGuardMetres": 308.45
+  },
+  "sections": [
+    {
+      "index": 0,
+      "first": 0,
+      "end": 120,
+      "center": [
+        0,
+        -1.1280735921285343,
+        -60
+      ],
+      "maxBodyAABBReachFromCenter": 132.68935586352544,
+      "maxHaloAABBReachFromCenter": 123.77650756708096,
+      "body": {
+        "vertices": {
+          "offset": 16,
+          "byteLength": 98976,
+          "count": 4124,
+          "stride": 24,
+          "sha256": "baab609eb323165c6635deb35fb5e0e7d2e4ef2913680be64b812921d44f8e8d"
+        },
+        "indices": {
+          "offset": 98992,
+          "byteLength": 28542,
+          "count": 14271,
+          "stride": 2,
+          "sha256": "088c8c7c38f94544d337608ed3d199df2b42fc1028561b15332f97c3c7eea537"
+        },
+        "windows": {
+          "offset": 127536,
+          "byteLength": 1800,
+          "count": 75,
+          "stride": 24,
+          "sha256": "88e5ba74973d3b7e1acf59e76da2d51d28e3b81a6db6fe3d6f0b78e2b701eece"
+        },
+        "bounds": {
+          "min": [
+            -101.63177490234375,
+            -45.3983154296875,
+            -132.9218292236328
+          ],
+          "max": [
+            91.08853149414062,
+            12.165313720703125,
+            2.171259641647339
+          ],
+          "sphere": {
+            "center": [
+              -5.2716217041015625,
+              -16.616500854492188,
+              -65.37528479099274
+            ],
+            "radius": 113.53339729159484
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 129336,
+          "byteLength": 3808,
+          "count": 136,
+          "stride": 28,
+          "sha256": "9a717463990253220e0983b5ecabcbb686b4630e525c81c57d24f09b283a7348"
+        },
+        "windows": {
+          "offset": 133144,
+          "byteLength": 408,
+          "count": 17,
+          "stride": 24,
+          "sha256": "8fc295559e284f471b2b8010c5a36512503aa31706b532d1bd4e98b27a4ae11b"
+        },
+        "bounds": {
+          "min": [
+            -99.04338836669922,
+            -31.70867347717285,
+            -127.64508819580078
+          ],
+          "max": [
+            90.33197021484375,
+            5.27337646484375,
+            2.207528591156006
+          ],
+          "sphere": {
+            "center": [
+              -4.355709075927734,
+              -13.21764850616455,
+              -62.71877980232239
+            ],
+            "radius": 107.53382116533027
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "first": 120,
+      "end": 240,
+      "center": [
+        -23.098136930966817,
+        -6.87358249811164,
+        -176.3694850074053
+      ],
+      "maxBodyAABBReachFromCenter": 162.5265946591055,
+      "maxHaloAABBReachFromCenter": 154.10024105997917,
+      "body": {
+        "vertices": {
+          "offset": 133552,
+          "byteLength": 124848,
+          "count": 5202,
+          "stride": 24,
+          "sha256": "830e00f145b5b343576898b55c77f880031fe18771290dbb23e75815a9817022"
+        },
+        "indices": {
+          "offset": 258400,
+          "byteLength": 35118,
+          "count": 17559,
+          "stride": 2,
+          "sha256": "a5e306105be4515d9b93f99e95dff301e9ea327811ac9a700b3fe33785264493"
+        },
+        "windows": {
+          "offset": 293520,
+          "byteLength": 2208,
+          "count": 92,
+          "stride": 24,
+          "sha256": "fa3bb0ee2398edccab23ca80e51139b20deee59a8aed90b7ddb1e1c66e6c4388"
+        },
+        "bounds": {
+          "min": [
+            -127.39684295654297,
+            -53.761207580566406,
+            -285.42169189453125
+          ],
+          "max": [
+            87.9156494140625,
+            10.518112182617188,
+            -104.66238403320312
+          ],
+          "sphere": {
+            "center": [
+              -19.740596771240234,
+              -21.62154769897461,
+              -195.0420379638672
+            ],
+            "radius": 118.62599794726543
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 295728,
+          "byteLength": 3864,
+          "count": 138,
+          "stride": 28,
+          "sha256": "29ec45550059df782f160567fe79fe072413ff2a8a1e05a5a6bc1dd9cedd49af"
+        },
+        "windows": {
+          "offset": 299592,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "25f2b7c29060fff1d8a1521020a1f446a50d46464f945b0bab554b5b1b489a34"
+        },
+        "bounds": {
+          "min": [
+            -121.54462432861328,
+            -39.8603515625,
+            -281.00335693359375
+          ],
+          "max": [
+            85.11697387695312,
+            2.891324043273926,
+            -104.8780746459961
+          ],
+          "sphere": {
+            "center": [
+              -18.213825225830078,
+              -18.484513759613037,
+              -192.94071578979492
+            ],
+            "radius": 116.14566396923277
+          }
+        }
+      }
+    },
+    {
+      "index": 2,
+      "first": 240,
+      "end": 360,
+      "center": [
+        -102.24453547656888,
+        -16.282699858975892,
+        -263.861291796114
+      ],
+      "maxBodyAABBReachFromCenter": 167.5997539166252,
+      "maxHaloAABBReachFromCenter": 161.9821300329535,
+      "body": {
+        "vertices": {
+          "offset": 300024,
+          "byteLength": 147432,
+          "count": 6143,
+          "stride": 24,
+          "sha256": "97741482c2dd21019a4f3ea82d73d4afc639e5e7c0fffa11ee70a1dafa222a59"
+        },
+        "indices": {
+          "offset": 447456,
+          "byteLength": 41130,
+          "count": 20565,
+          "stride": 2,
+          "sha256": "edcb51b458af1b814134dfc4ca851a10b132285c323d26f24297697c7268af27"
+        },
+        "windows": {
+          "offset": 488588,
+          "byteLength": 2592,
+          "count": 108,
+          "stride": 24,
+          "sha256": "70f8b8c825f8435c6157ff1bdbad886d1d70c9a917b6b08494d104b8f3a29680"
+        },
+        "bounds": {
+          "min": [
+            -220.76809692382812,
+            -64.6707763671875,
+            -330.8114013671875
+          ],
+          "max": [
+            4.963470458984375,
+            0.14421778917312622,
+            -155.69273376464844
+          ],
+          "sphere": {
+            "center": [
+              -107.90231323242188,
+              -32.26327928900719,
+              -243.25206756591797
+            ],
+            "radius": 140.89328858823689
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 491180,
+          "byteLength": 3808,
+          "count": 136,
+          "stride": 28,
+          "sha256": "3a59e5694072d504fd1cae2724ddb89ce690ee1226090033b87484edf05be0fb"
+        },
+        "windows": {
+          "offset": 494988,
+          "byteLength": 408,
+          "count": 17,
+          "stride": 24,
+          "sha256": "74000314ad4caec57a6fe994620e5b4f3e8083c08a07dfa07548c9949bddcfe5"
+        },
+        "bounds": {
+          "min": [
+            -219.1440887451172,
+            -50.800140380859375,
+            -325.5228576660156
+          ],
+          "max": [
+            3.4553310871124268,
+            -7.422327995300293,
+            -157.1783447265625
+          ],
+          "sphere": {
+            "center": [
+              -107.84437882900238,
+              -29.111234188079834,
+              -241.35060119628906
+            ],
+            "radius": 136.76022302459745
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "first": 360,
+      "end": 480,
+      "center": [
+        -103.53347666468977,
+        -24.866659686173556,
+        -375.670002962808
+      ],
+      "maxBodyAABBReachFromCenter": 156.7967062038755,
+      "maxHaloAABBReachFromCenter": 147.7987091267955,
+      "body": {
+        "vertices": {
+          "offset": 495396,
+          "byteLength": 142440,
+          "count": 5935,
+          "stride": 24,
+          "sha256": "58c0d23b82426b0c4d2ccdb2d62e6a105c4dadb6cadaaddc4944151aa2ba0a37"
+        },
+        "indices": {
+          "offset": 637836,
+          "byteLength": 39258,
+          "count": 19629,
+          "stride": 2,
+          "sha256": "60ab492d519c23679f22e1ec2600e73acd366b8f3d58d33a16b3e838b1851ed0"
+        },
+        "windows": {
+          "offset": 677096,
+          "byteLength": 2472,
+          "count": 103,
+          "stride": 24,
+          "sha256": "997e818dffdd72b4055a53d5ef220b1fab52b6da336c4deda60f34220e0786c1"
+        },
+        "bounds": {
+          "min": [
+            -210.76492309570312,
+            -70.91387939453125,
+            -475.2347106933594
+          ],
+          "max": [
+            8.501025199890137,
+            -8.042548179626465,
+            -305.4036865234375
+          ],
+          "sphere": {
+            "center": [
+              -101.1319489479065,
+              -39.47821378707886,
+              -390.31919860839844
+            ],
+            "radius": 125.46995210419324
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 679568,
+          "byteLength": 3808,
+          "count": 136,
+          "stride": 28,
+          "sha256": "c15eb2cbe2d32fbe848ba8f21a856316786bbe2fb4bdd4c86212356c9823dbec"
+        },
+        "windows": {
+          "offset": 683376,
+          "byteLength": 408,
+          "count": 17,
+          "stride": 24,
+          "sha256": "ba7b8c5f5e1fcd43accccbea23932dd81eaa4b67dd8eb48735089fcb01c38e15"
+        },
+        "bounds": {
+          "min": [
+            -208.8887481689453,
+            -57.174949645996094,
+            -470.08416748046875
+          ],
+          "max": [
+            5.49220085144043,
+            -16.45323944091797,
+            -305.608642578125
+          ],
+          "sphere": {
+            "center": [
+              -101.69827365875244,
+              -36.81409454345703,
+              -387.8464050292969
+            ],
+            "radius": 121.35920859895533
+          }
+        }
+      }
+    },
+    {
+      "index": 4,
+      "first": 480,
+      "end": 600,
+      "center": [
+        -45.5657804300824,
+        -32.74066080297882,
+        -478.2527555845383
+      ],
+      "maxBodyAABBReachFromCenter": 175.94278210657916,
+      "maxHaloAABBReachFromCenter": 169.1504640611341,
+      "body": {
+        "vertices": {
+          "offset": 683784,
+          "byteLength": 142824,
+          "count": 5951,
+          "stride": 24,
+          "sha256": "f1817e1ae238d77214609749af4ab3d2e5e7a0dd06fb50c0194e75dbe2559d24"
+        },
+        "indices": {
+          "offset": 826608,
+          "byteLength": 39402,
+          "count": 19701,
+          "stride": 2,
+          "sha256": "d052903223f74a5089f92c503a307ca91cfc79b01e4c6fd5d4ac6f1650188351"
+        },
+        "windows": {
+          "offset": 866012,
+          "byteLength": 2472,
+          "count": 103,
+          "stride": 24,
+          "sha256": "ecce144f3c2a2f7180a570702c0dc966fb1d5033e5ed82eb77cd7c635f221384"
+        },
+        "bounds": {
+          "min": [
+            -166.33103942871094,
+            -79.50931549072266,
+            -597.3506469726562
+          ],
+          "max": [
+            41.440818786621094,
+            -16.011817932128906,
+            -398.2965087890625
+          ],
+          "sphere": {
+            "center": [
+              -62.44511032104492,
+              -47.76056671142578,
+              -497.8235778808594
+            ],
+            "radius": 135.51405322643294
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 868484,
+          "byteLength": 3808,
+          "count": 136,
+          "stride": 28,
+          "sha256": "3255de998d6ee4efe1ae40323b3350a5c56ec757acdd38deda21742dfc07aaac"
+        },
+        "windows": {
+          "offset": 872292,
+          "byteLength": 408,
+          "count": 17,
+          "stride": 24,
+          "sha256": "fac55601e87992d471b236eb3f3b0ae9389162f30af011e2907be91cd5bf18f5"
+        },
+        "bounds": {
+          "min": [
+            -165.3997802734375,
+            -65.64021301269531,
+            -593.0103759765625
+          ],
+          "max": [
+            36.24803924560547,
+            -24.254323959350586,
+            -399.2901916503906
+          ],
+          "sphere": {
+            "center": [
+              -64.57587051391602,
+              -44.94726848602295,
+              -496.15028381347656
+            ],
+            "radius": 129.34473603455424
+          }
+        }
+      }
+    },
+    {
+      "index": 5,
+      "first": 600,
+      "end": 720,
+      "center": [
+        55.0681606083572,
+        -41.96590838722868,
+        -539.5705937066333
+      ],
+      "maxBodyAABBReachFromCenter": 146.3974794862448,
+      "maxHaloAABBReachFromCenter": 139.89038649980537,
+      "body": {
+        "vertices": {
+          "offset": 872700,
+          "byteLength": 88368,
+          "count": 3682,
+          "stride": 24,
+          "sha256": "427e34c8efbcb1b4d33ae61017d3b5a7556264a4c14599d363daefc8ce37a19a"
+        },
+        "indices": {
+          "offset": 961068,
+          "byteLength": 29712,
+          "count": 14856,
+          "stride": 2,
+          "sha256": "cceac0d8e422b9742c7cce6b1d8efcd16b2e3e2cb2947567318b98b3269d1d61"
+        },
+        "windows": {
+          "offset": 990780,
+          "byteLength": 1872,
+          "count": 78,
+          "stride": 24,
+          "sha256": "1393cf4052755991d5934dfc2040e8f2c39f704e2fdf247791fe4c7e38b66ac6"
+        },
+        "bounds": {
+          "min": [
+            -31.196212768554688,
+            -88.31744384765625,
+            -613.739990234375
+          ],
+          "max": [
+            163.66285705566406,
+            -25.930845260620117,
+            -453.02032470703125
+          ],
+          "sphere": {
+            "center": [
+              66.23332214355469,
+              -57.124144554138184,
+              -533.3801574707031
+            ],
+            "radius": 116.42651173853992
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 992652,
+          "byteLength": 6916,
+          "count": 247,
+          "stride": 28,
+          "sha256": "08e2580d8d7ee67156a91aa5e7550d9d4f576dc8da30516e709fbf24ff3b2f12"
+        },
+        "windows": {
+          "offset": 999568,
+          "byteLength": 744,
+          "count": 31,
+          "stride": 24,
+          "sha256": "4c6e857f28aacf90570b9297a46db14c7d1f95b1f49250d796dc059cc7b06ed3"
+        },
+        "bounds": {
+          "min": [
+            -29.559123992919922,
+            -74.62328338623047,
+            -609.784912109375
+          ],
+          "max": [
+            160.34779357910156,
+            -27.046403884887695,
+            -453.4368896484375
+          ],
+          "sphere": {
+            "center": [
+              65.39433479309082,
+              -50.83484363555908,
+              -531.6109008789062
+            ],
+            "radius": 113.1314743486443
+          }
+        }
+      }
+    },
+    {
+      "index": 6,
+      "first": 720,
+      "end": 840,
+      "center": [
+        80.5699910879082,
+        -46.611907270423416,
+        -656.0928838257689
+      ],
+      "maxBodyAABBReachFromCenter": 161.18319667372862,
+      "maxHaloAABBReachFromCenter": 154.21290313330172,
+      "body": {
+        "vertices": {
+          "offset": 1000312,
+          "byteLength": 118488,
+          "count": 4937,
+          "stride": 24,
+          "sha256": "a95bc7595a638a0cf67640ab065418638e3a5b653525eb9cf71c015c2f56cddc"
+        },
+        "indices": {
+          "offset": 1118800,
+          "byteLength": 35568,
+          "count": 17784,
+          "stride": 2,
+          "sha256": "7b8f37a800078315f2588a10462af7549543df2ace5973ddde800fdd965ad5e2"
+        },
+        "windows": {
+          "offset": 1154368,
+          "byteLength": 2232,
+          "count": 93,
+          "stride": 24,
+          "sha256": "9417819b7ea976e4a8e72fdec5b75efb2968e4f9866f9dda9bd732c3032b6cdf"
+        },
+        "bounds": {
+          "min": [
+            -14.84667682647705,
+            -90.00774383544922,
+            -778.5366821289062
+          ],
+          "max": [
+            170.2017059326172,
+            -32.300106048583984,
+            -582.0855102539062
+          ],
+          "sphere": {
+            "center": [
+              77.67751455307007,
+              -61.1539249420166,
+              -680.3110961914062
+            ],
+            "radius": 126.62704053394664
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1156600,
+          "byteLength": 4816,
+          "count": 172,
+          "stride": 28,
+          "sha256": "a9ab8ffaad81cba8fc2c05612f61f8ea72118c2d9c2c6071c9a2268ae33c0679"
+        },
+        "windows": {
+          "offset": 1161416,
+          "byteLength": 528,
+          "count": 22,
+          "stride": 24,
+          "sha256": "ce603e2519d0f1a1bc34a6c34cc8f3a74eea68d29e3e7adb4dffea64a67fc245"
+        },
+        "bounds": {
+          "min": [
+            -13.943882942199707,
+            -76.44636535644531,
+            -774.2396240234375
+          ],
+          "max": [
+            168.88104248046875,
+            -33.39500427246094,
+            -582.4146728515625
+          ],
+          "sphere": {
+            "center": [
+              77.46857976913452,
+              -54.920684814453125,
+              -678.3271484375
+            ],
+            "radius": 121.85907335888675
+          }
+        }
+      }
+    },
+    {
+      "index": 7,
+      "first": 840,
+      "end": 960,
+      "center": [
+        12.313827402223632,
+        -48.282699858975896,
+        -739.1272492095313
+      ],
+      "maxBodyAABBReachFromCenter": 157.3415589649971,
+      "maxHaloAABBReachFromCenter": 149.20219180998464,
+      "body": {
+        "vertices": {
+          "offset": 1161944,
+          "byteLength": 145512,
+          "count": 6063,
+          "stride": 24,
+          "sha256": "2fed1ef3ab2b188f3a09b82411e725b95bc6fc1cd37eb7310bd207c406a42221"
+        },
+        "indices": {
+          "offset": 1307456,
+          "byteLength": 40410,
+          "count": 20205,
+          "stride": 2,
+          "sha256": "fb1dac00efe9f8fc17eab99780d45f277bdebca3ed83cf7ba6fab520cbefe614"
+        },
+        "windows": {
+          "offset": 1347868,
+          "byteLength": 2544,
+          "count": 106,
+          "stride": 24,
+          "sha256": "f3a63b42e441e9b9dca5677bb537bbced5bd9414a4834da0b5ea987ff2f0ba67"
+        },
+        "bounds": {
+          "min": [
+            -91.6977310180664,
+            -93.99549865722656,
+            -840.6011352539062
+          ],
+          "max": [
+            109.3008041381836,
+            -32.646244049072266,
+            -630.27734375
+          ],
+          "sphere": {
+            "center": [
+              8.801536560058594,
+              -63.320871353149414,
+              -735.4392395019531
+            ],
+            "radius": 116.14902612019422
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1350412,
+          "byteLength": 3920,
+          "count": 140,
+          "stride": 28,
+          "sha256": "6564525c01cbf65c02f71d1ac0ee8564f1ccac2165b00c7beb9c50e90b5d8cd6"
+        },
+        "windows": {
+          "offset": 1354332,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "05d891ec7555e9fcd90e087a0a70f32aa685d4f494f75e7076a9d3d84dc1b5a2"
+        },
+        "bounds": {
+          "min": [
+            -87.18782806396484,
+            -80.15148162841797,
+            -836.428955078125
+          ],
+          "max": [
+            107.80574035644531,
+            -41.052921295166016,
+            -632.6138916015625
+          ],
+          "sphere": {
+            "center": [
+              10.308956146240234,
+              -60.60220146179199,
+              -734.5214233398438
+            ],
+            "radius": 111.54989936513894
+          }
+        }
+      }
+    },
+    {
+      "index": 8,
+      "first": 960,
+      "end": 1080,
+      "center": [
+        -85.38104805406061,
+        -56.45883008236149,
+        -808.2362944964586
+      ],
+      "maxBodyAABBReachFromCenter": 158.1898425784606,
+      "maxHaloAABBReachFromCenter": 153.97502752131044,
+      "body": {
+        "vertices": {
+          "offset": 1354764,
+          "byteLength": 66432,
+          "count": 2768,
+          "stride": 24,
+          "sha256": "564184a4a933869c441d97394b96b0df35968a5c43d6318170d00c11a7de2a08"
+        },
+        "indices": {
+          "offset": 1421196,
+          "byteLength": 19020,
+          "count": 9510,
+          "stride": 2,
+          "sha256": "a378071a17b32cf9e44c1421e6bf0c3fce68ee1d0b91d07203b92d92e005b23d"
+        },
+        "windows": {
+          "offset": 1440216,
+          "byteLength": 1200,
+          "count": 50,
+          "stride": 24,
+          "sha256": "f3ebc9041b0ff126a0c907c12579de74e2d7708621c4f01694074e8a94fa857a"
+        },
+        "bounds": {
+          "min": [
+            -118.71543884277344,
+            -95.83431243896484,
+            -860.0438232421875
+          ],
+          "max": [
+            17.87337875366211,
+            -33.924720764160156,
+            -695.045654296875
+          ],
+          "sphere": {
+            "center": [
+              -50.421030044555664,
+              -64.8795166015625,
+              -777.5447387695312
+            ],
+            "radius": 107.34683128537776
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1441416,
+          "byteLength": 1484,
+          "count": 53,
+          "stride": 28,
+          "sha256": "1e32c17ae778a9551c9dd3487aebac72446639498e7ee663da7e8a2c2cd15406"
+        },
+        "windows": {
+          "offset": 1442900,
+          "byteLength": 168,
+          "count": 7,
+          "stride": 24,
+          "sha256": "b57482c82ceee5079dd35c42179b31a365ec3a8377ad8137311236b1827d0810"
+        },
+        "bounds": {
+          "min": [
+            -114.5077896118164,
+            -81.99100494384766,
+            -852.38720703125
+          ],
+          "max": [
+            16.888303756713867,
+            -48.045379638671875,
+            -695.9981689453125
+          ],
+          "sphere": {
+            "center": [
+              -48.80974292755127,
+              -65.01819229125977,
+              -774.1926879882812
+            ],
+            "radius": 102.00419130132194
+          }
+        }
+      }
+    },
+    {
+      "index": 9,
+      "first": 1080,
+      "end": 1200,
+      "center": [
+        -92.00048115880611,
+        -66.255116244059,
+        -916.0571536008204
+      ],
+      "maxBodyAABBReachFromCenter": 164.66224077440515,
+      "maxHaloAABBReachFromCenter": 157.71962715315215,
+      "body": {
+        "vertices": {
+          "offset": 1443068,
+          "byteLength": 136488,
+          "count": 5687,
+          "stride": 24,
+          "sha256": "273d2596a6741128b4e744ba86053b1304d61a13281b6e3c6c453b0dab5f9e31"
+        },
+        "indices": {
+          "offset": 1579556,
+          "byteLength": 38010,
+          "count": 19005,
+          "stride": 2,
+          "sha256": "ffcc4e227eede737e1d3e903608622fb4391ab69e436e6a6477a7c2180d4f4f9"
+        },
+        "windows": {
+          "offset": 1617568,
+          "byteLength": 2376,
+          "count": 99,
+          "stride": 24,
+          "sha256": "558b22ba34269251655d311f74ac2857ca4498f2761166c323f6dc09774900a5"
+        },
+        "bounds": {
+          "min": [
+            -193.53564453125,
+            -111.17510223388672,
+            -1037.65673828125
+          ],
+          "max": [
+            6.090267658233643,
+            -41.04652786254883,
+            -844.5072631835938
+          ],
+          "sphere": {
+            "center": [
+              -93.72268843650818,
+              -76.11081504821777,
+              -941.0820007324219
+            ],
+            "radius": 118.37065465952384
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1619944,
+          "byteLength": 3192,
+          "count": 114,
+          "stride": 28,
+          "sha256": "18fe2fd72d55b3dd7a2b10fbeced2e095ff829b2e4445458ceb4b9777623799b"
+        },
+        "windows": {
+          "offset": 1623136,
+          "byteLength": 360,
+          "count": 15,
+          "stride": 24,
+          "sha256": "c71c8a48652e73b3b5d650f81ebfb1b70f55468b1d4cc7e0ce86521f74c51677"
+        },
+        "bounds": {
+          "min": [
+            -192.1376953125,
+            -97.37305450439453,
+            -1033.8692626953125
+          ],
+          "max": [
+            0.48492881655693054,
+            -55.641380310058594,
+            -859.9205322265625
+          ],
+          "sphere": {
+            "center": [
+              -95.82638324797153,
+              -76.50721740722656,
+              -946.8948974609375
+            ],
+            "radius": 117.57150846296224
+          }
+        }
+      }
+    },
+    {
+      "index": 10,
+      "first": 1200,
+      "end": 1320,
+      "center": [
+        0.031217556194575335,
+        -72.94488375594102,
+        -986.755584928887
+      ],
+      "maxBodyAABBReachFromCenter": 157.2222336600887,
+      "maxHaloAABBReachFromCenter": 151.3292039965997,
+      "body": {
+        "vertices": {
+          "offset": 1623496,
+          "byteLength": 125712,
+          "count": 5238,
+          "stride": 24,
+          "sha256": "75b9dd5d23e509edcc7aa1ffbbbca2bb0cc95af7be9e1e980972be2ac71f677a"
+        },
+        "indices": {
+          "offset": 1749208,
+          "byteLength": 35202,
+          "count": 17601,
+          "stride": 2,
+          "sha256": "97f22d8818d0330402ba56adcb014763318f43a4c0dda983cfd246f83d0e7f0d"
+        },
+        "windows": {
+          "offset": 1784412,
+          "byteLength": 2208,
+          "count": 92,
+          "stride": 24,
+          "sha256": "26c2cd71ecbed284dcf42f373ed29d80043c4ebbeb9b16af56c1887e67d6bc1b"
+        },
+        "bounds": {
+          "min": [
+            -105.70173645019531,
+            -119.982421875,
+            -1091.88037109375
+          ],
+          "max": [
+            93.94207763671875,
+            -57.44779968261719,
+            -880.3279418945312
+          ],
+          "sphere": {
+            "center": [
+              -5.879829406738281,
+              -88.7151107788086,
+              -986.1041564941406
+            ],
+            "radius": 118.51594393409275
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1786620,
+          "byteLength": 3836,
+          "count": 137,
+          "stride": 28,
+          "sha256": "d01214df49e2c846a742235975e83655f204f71c0b7a11750221dd126faa96ed"
+        },
+        "windows": {
+          "offset": 1790456,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "16e6c379225de39d72b03e8d7fc6bfdb874b06659adfb974b22868ece212f9cc"
+        },
+        "bounds": {
+          "min": [
+            -104.293212890625,
+            -106.0491714477539,
+            -1088.9320068359375
+          ],
+          "max": [
+            88.52703857421875,
+            -66.69000244140625,
+            -882.2517700195312
+          ],
+          "sphere": {
+            "center": [
+              -7.883087158203125,
+              -86.36958694458008,
+              -985.5918884277344
+            ],
+            "radius": 113.19951936843078
+          }
+        }
+      }
+    },
+    {
+      "index": 11,
+      "first": 1320,
+      "end": 1440,
+      "center": [
+        105.31660416176909,
+        -82.74116991763852,
+        -1039.155142396066
+      ],
+      "maxBodyAABBReachFromCenter": 150.01085865585534,
+      "maxHaloAABBReachFromCenter": 143.1761022493637,
+      "body": {
+        "vertices": {
+          "offset": 1790888,
+          "byteLength": 115488,
+          "count": 4812,
+          "stride": 24,
+          "sha256": "931e7cba9b3c6490627f18761090899bae1041672874d94e745811f368e377ee"
+        },
+        "indices": {
+          "offset": 1906376,
+          "byteLength": 32730,
+          "count": 16365,
+          "stride": 2,
+          "sha256": "2da63b8e96cd97b4eedb6930350b61a4de52f683c3229f79e53179907a3d255f"
+        },
+        "windows": {
+          "offset": 1939108,
+          "byteLength": 2064,
+          "count": 86,
+          "stride": 24,
+          "sha256": "9bf0aa62ce78024b7e865ee770c8424cca8e0798de23679a355f535e6cddd522"
+        },
+        "bounds": {
+          "min": [
+            22.34531021118164,
+            -128.7197265625,
+            -1110.1817626953125
+          ],
+          "max": [
+            211.00758361816406,
+            -66.58320617675781,
+            -943.141357421875
+          ],
+          "sphere": {
+            "center": [
+              116.67644691467285,
+              -97.6514663696289,
+              -1026.6615600585938
+            ],
+            "radius": 120.68856898205146
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 1941172,
+          "byteLength": 3836,
+          "count": 137,
+          "stride": 28,
+          "sha256": "6b22cf36c58572c23fbdd7b3a64bd45a6d26da8ebc2f69e58ae9d578b7516df0"
+        },
+        "windows": {
+          "offset": 1945008,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "a7f65cc40356a1445a0b5e0646f3ef3d4758d0e4acb9e81ea6d1530378fa165e"
+        },
+        "bounds": {
+          "min": [
+            23.25360679626465,
+            -114.88291931152344,
+            -1104.7698974609375
+          ],
+          "max": [
+            207.9685821533203,
+            -75.89580535888672,
+            -944.6624145507812
+          ],
+          "sphere": {
+            "center": [
+              115.61109447479248,
+              -95.38936233520508,
+              -1024.7161560058594
+            ],
+            "radius": 116.10661514095143
+          }
+        }
+      }
+    },
+    {
+      "index": 12,
+      "first": 1440,
+      "end": 1560,
+      "center": [
+        109.16965711417527,
+        -90.91730014102411,
+        -1151.6599406696253
+      ],
+      "maxBodyAABBReachFromCenter": 129.26214274691657,
+      "maxHaloAABBReachFromCenter": 124.1991954218521,
+      "body": {
+        "vertices": {
+          "offset": 1945440,
+          "byteLength": 95232,
+          "count": 3968,
+          "stride": 24,
+          "sha256": "adb8002bcb9c997621fffc0d7804979f025d806161ad9a9d2f3bc9ba60e9790e"
+        },
+        "indices": {
+          "offset": 2040672,
+          "byteLength": 27228,
+          "count": 13614,
+          "stride": 2,
+          "sha256": "8071a687dbb8fe62cea0172bc5291de677847824d796fefcfeaddfe23dae7b0f"
+        },
+        "windows": {
+          "offset": 2067900,
+          "byteLength": 1704,
+          "count": 71,
+          "stride": 24,
+          "sha256": "cc8e21c476107730d61c09bf0ada60dab5ab577fedbd192d741ddcfb760a8f36"
+        },
+        "bounds": {
+          "min": [
+            31.636869430541992,
+            -133.39097595214844,
+            -1199.6861572265625
+          ],
+          "max": [
+            214.44273376464844,
+            -70.51730346679688,
+            -1089.83544921875
+          ],
+          "sphere": {
+            "center": [
+              123.03980159759521,
+              -101.95413970947266,
+              -1144.7608032226562
+            ],
+            "radius": 101.09758081260938
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2069604,
+          "byteLength": 1988,
+          "count": 71,
+          "stride": 28,
+          "sha256": "1e5615c8523661a64f8d37f12bdf0254402c89869bc693e5b16b913466cb6d68"
+        },
+        "windows": {
+          "offset": 2071592,
+          "byteLength": 216,
+          "count": 9,
+          "stride": 24,
+          "sha256": "bc94132a13d880c348418b7b9c386544936bf37e36bfdb11f977939aceced4d9"
+        },
+        "bounds": {
+          "min": [
+            32.91032791137695,
+            -119.59960174560547,
+            -1191.367431640625
+          ],
+          "max": [
+            213.08265686035156,
+            -83.94368743896484,
+            -1089.9764404296875
+          ],
+          "sphere": {
+            "center": [
+              122.99649238586426,
+              -101.77164459228516,
+              -1140.6719360351562
+            ],
+            "radius": 97.8413709258808
+          }
+        }
+      }
+    },
+    {
+      "index": 13,
+      "first": 1560,
+      "end": 1680,
+      "center": [
+        25.46669511882209,
+        -92.5880927295766,
+        -1237.6188155071623
+      ],
+      "maxBodyAABBReachFromCenter": 142.38567705535218,
+      "maxHaloAABBReachFromCenter": 134.17066905990768,
+      "body": {
+        "vertices": {
+          "offset": 2071808,
+          "byteLength": 104520,
+          "count": 4355,
+          "stride": 24,
+          "sha256": "9ecfe2d8a81073e9ddfa80f96966ceab97bb596b08cef5c780f23d0d70f9a611"
+        },
+        "indices": {
+          "offset": 2176328,
+          "byteLength": 29910,
+          "count": 14955,
+          "stride": 2,
+          "sha256": "f6b244f1413979d583901f1a4c3d1c739bb536e8cf6bf6112b438d7325292042"
+        },
+        "windows": {
+          "offset": 2206240,
+          "byteLength": 1872,
+          "count": 78,
+          "stride": 24,
+          "sha256": "f5fe3378ce7182743707a787221561e3bccd78798ccb439f064d5bb3b876ae7e"
+        },
+        "bounds": {
+          "min": [
+            -91.76252746582031,
+            -135.824462890625,
+            -1305.894775390625
+          ],
+          "max": [
+            105.6292953491211,
+            -72.08497619628906,
+            -1189.62841796875
+          ],
+          "sphere": {
+            "center": [
+              6.933383941650391,
+              -103.95471954345703,
+              -1247.7615966796875
+            ],
+            "radius": 110.8961094854804
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2208112,
+          "byteLength": 2408,
+          "count": 86,
+          "stride": 28,
+          "sha256": "09cd28c020710d0a4d94149e1f9a7ed1515818474861e1e174420da4f355b022"
+        },
+        "windows": {
+          "offset": 2210520,
+          "byteLength": 264,
+          "count": 11,
+          "stride": 24,
+          "sha256": "2d7707da84584653e1686cb70042603c2321cb0449d8b898d2e14136ca1b8172"
+        },
+        "bounds": {
+          "min": [
+            -89.26325225830078,
+            -122.1629409790039,
+            -1300.5802001953125
+          ],
+          "max": [
+            104.1074447631836,
+            -86.45004272460938,
+            -1192.380615234375
+          ],
+          "sphere": {
+            "center": [
+              7.422096252441406,
+              -104.30649185180664,
+              -1246.4804077148438
+            ],
+            "radius": 106.34078779138139
+          }
+        }
+      }
+    },
+    {
+      "index": 14,
+      "first": 1680,
+      "end": 1800,
+      "center": [
+        27.656131862335833,
+        -97.23409161277132,
+        -1348.5964686869565
+      ],
+      "maxBodyAABBReachFromCenter": 163.9604011569412,
+      "maxHaloAABBReachFromCenter": 155.39516368159647,
+      "body": {
+        "vertices": {
+          "offset": 2210784,
+          "byteLength": 143976,
+          "count": 5999,
+          "stride": 24,
+          "sha256": "d0e52370b7b037778b8a8eff2796fe5d0037f5a5d2d86612cb034a24fb66bbb2"
+        },
+        "indices": {
+          "offset": 2354760,
+          "byteLength": 39834,
+          "count": 19917,
+          "stride": 2,
+          "sha256": "defc13c3bfc6a3c24edc9d92f7362877c7bc092d6d1c62c1f1d26bdbb9d72767"
+        },
+        "windows": {
+          "offset": 2394596,
+          "byteLength": 2496,
+          "count": 104,
+          "stride": 24,
+          "sha256": "9b6c7ab8589f3c7b1f70c31e3cc255f25572237c97ce9f4156f9dd1e00ada94f"
+        },
+        "bounds": {
+          "min": [
+            -91.24588012695312,
+            -144.88583374023438,
+            -1450.942138671875
+          ],
+          "max": [
+            123.06259155273438,
+            -80.71549987792969,
+            -1280.6414794921875
+          ],
+          "sphere": {
+            "center": [
+              15.908355712890625,
+              -112.80066680908203,
+              -1365.7918090820312
+            ],
+            "radius": 138.41053492008834
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2397092,
+          "byteLength": 3892,
+          "count": 139,
+          "stride": 28,
+          "sha256": "c91dce358a3880712387267309e3cfe7673653f82b13065640200541ff041821"
+        },
+        "windows": {
+          "offset": 2400984,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "dff59e51741dfb4cea5bead77910417c9a1d10713a4a2aabaf410cd057f046cf"
+        },
+        "bounds": {
+          "min": [
+            -89.12046813964844,
+            -130.99729919433594,
+            -1445.4000244140625
+          ],
+          "max": [
+            120.90189361572266,
+            -91.64676666259766,
+            -1281.422607421875
+          ],
+          "sphere": {
+            "center": [
+              15.89071273803711,
+              -111.3220329284668,
+              -1363.4113159179688
+            ],
+            "radius": 134.3181574639105
+          }
+        }
+      }
+    },
+    {
+      "index": 15,
+      "first": 1800,
+      "end": 1920,
+      "center": [
+        -3.0689714382224436,
+        -106.4593391970212,
+        -1457.1871602862782
+      ],
+      "maxBodyAABBReachFromCenter": 162.87616343610694,
+      "maxHaloAABBReachFromCenter": 155.19552734579946,
+      "body": {
+        "vertices": {
+          "offset": 2401416,
+          "byteLength": 141288,
+          "count": 5887,
+          "stride": 24,
+          "sha256": "34b133e5888e5046a11f39f0f0dcbdf8c28b07991622126d5cdd4e5e55596708"
+        },
+        "indices": {
+          "offset": 2542704,
+          "byteLength": 38826,
+          "count": 19413,
+          "stride": 2,
+          "sha256": "f847abf1967574e4041b318a01145225efae29f05a718608ca03a5d25049f9d1"
+        },
+        "windows": {
+          "offset": 2581532,
+          "byteLength": 2448,
+          "count": 102,
+          "stride": 24,
+          "sha256": "259a5aac55c413a076572bba0ab137ae88538841b73db55c72d3c7bb0f24d1c3"
+        },
+        "bounds": {
+          "min": [
+            -109.6248550415039,
+            -151.7417449951172,
+            -1564.859130859375
+          ],
+          "max": [
+            110.44268035888672,
+            -88.30548858642578,
+            -1372.0330810546875
+          ],
+          "sphere": {
+            "center": [
+              0.40891265869140625,
+              -120.02361679077148,
+              -1468.4461059570312
+            ],
+            "radius": 117.13100528254446
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2583980,
+          "byteLength": 3752,
+          "count": 134,
+          "stride": 28,
+          "sha256": "222d9c8c4cc60f3a85a5d90c66ca438ef79d4f4e275b6fe6a3236eea0ba461f5"
+        },
+        "windows": {
+          "offset": 2587732,
+          "byteLength": 408,
+          "count": 17,
+          "stride": 24,
+          "sha256": "c19c0eea953ad558a7f8384ff8a49ad3d5c7b36a01cc68a7ac8ca8c7d3b7cb0c"
+        },
+        "bounds": {
+          "min": [
+            -105.85728454589844,
+            -137.97698974609375,
+            -1559.4844970703125
+          ],
+          "max": [
+            109.30337524414062,
+            -98.592529296875,
+            -1372.201416015625
+          ],
+          "sphere": {
+            "center": [
+              1.7230453491210938,
+              -118.28475952148438,
+              -1465.8429565429688
+            ],
+            "radius": 113.04420267375804
+          }
+        }
+      }
+    },
+    {
+      "index": 16,
+      "first": 1920,
+      "end": 2040,
+      "center": [
+        -69.38065525463367,
+        -114.33334031382645,
+        -1555.5837173563386
+      ],
+      "maxBodyAABBReachFromCenter": 151.57039045539094,
+      "maxHaloAABBReachFromCenter": 142.82026824941667,
+      "body": {
+        "vertices": {
+          "offset": 2588140,
+          "byteLength": 152040,
+          "count": 6335,
+          "stride": 24,
+          "sha256": "7f6e42ea6cd71860154f6e6be782ffef54ea4e100f3f6d2eb6cff1009c5f9829"
+        },
+        "indices": {
+          "offset": 2740180,
+          "byteLength": 42858,
+          "count": 21429,
+          "stride": 2,
+          "sha256": "a28c86744eb20fadc01e2ab05fbe5bff9939818b2b34fde47c1bd890c5598eb9"
+        },
+        "windows": {
+          "offset": 2783040,
+          "byteLength": 2688,
+          "count": 112,
+          "stride": 24,
+          "sha256": "f130738ec354a447a2bf0ea4b16617ec6a65149118641c162ba5d34861872648"
+        },
+        "bounds": {
+          "min": [
+            -157.5862274169922,
+            -161.39048767089844,
+            -1665.41015625
+          ],
+          "max": [
+            23.878990173339844,
+            -99.5716781616211,
+            -1451.4376220703125
+          ],
+          "sphere": {
+            "center": [
+              -66.85361862182617,
+              -130.48108291625977,
+              -1558.4238891601562
+            ],
+            "radius": 119.2485109394868
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2785728,
+          "byteLength": 3864,
+          "count": 138,
+          "stride": 28,
+          "sha256": "55e52de140cb93c0e7865944524c63c5fddfe0e278c01df09ce4e3db9b8d218d"
+        },
+        "windows": {
+          "offset": 2789592,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "63e66e763456703c54dbbfcd2ed0d16226894f8bbd056e0919a1b99aaf8dc1f2"
+        },
+        "bounds": {
+          "min": [
+            -155.7830352783203,
+            -147.52447509765625,
+            -1660.6895751953125
+          ],
+          "max": [
+            21.441898345947266,
+            -105.13972473144531,
+            -1453.2086181640625
+          ],
+          "sphere": {
+            "center": [
+              -67.17056846618652,
+              -126.33209991455078,
+              -1556.9490966796875
+            ],
+            "radius": 113.90358447604673
+          }
+        }
+      }
+    },
+    {
+      "index": 17,
+      "first": 2040,
+      "end": 2160,
+      "center": [
+        -5.14385217166805,
+        -122.91730014102413,
+        -1650.9130957494517
+      ],
+      "maxBodyAABBReachFromCenter": 172.84605859799734,
+      "maxHaloAABBReachFromCenter": 165.81693434791032,
+      "body": {
+        "vertices": {
+          "offset": 2790024,
+          "byteLength": 124008,
+          "count": 5167,
+          "stride": 24,
+          "sha256": "ebd4c90e3b61272405d34a507763f3af6330a652abf72cffa7afb754c2708833"
+        },
+        "indices": {
+          "offset": 2914032,
+          "byteLength": 36438,
+          "count": 18219,
+          "stride": 2,
+          "sha256": "df98d749469f2da3fd2aaa1c16be2dc72c641b104f6d01a3e0658f930c8fd069"
+        },
+        "windows": {
+          "offset": 2950472,
+          "byteLength": 2280,
+          "count": 95,
+          "stride": 24,
+          "sha256": "0655bf1cd12f551f442a9d363a3020b7b63efaac4277fee209b219c5a1ab5c56"
+        },
+        "bounds": {
+          "min": [
+            -119.17867279052734,
+            -169.97055053710938,
+            -1771.9825439453125
+          ],
+          "max": [
+            91.5149917602539,
+            -106.60807037353516,
+            -1542.5845947265625
+          ],
+          "sphere": {
+            "center": [
+              -13.831840515136719,
+              -138.28931045532227,
+              -1657.2835693359375
+            ],
+            "radius": 123.55082027066297
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 2952752,
+          "byteLength": 5264,
+          "count": 188,
+          "stride": 28,
+          "sha256": "6670c5c558f4417bb2ca9e22d71f27a42c3dc0724ee3c45db34c43ec04477213"
+        },
+        "windows": {
+          "offset": 2958016,
+          "byteLength": 576,
+          "count": 24,
+          "stride": 24,
+          "sha256": "ba061f03f8a2476ed789373c683dc6110b51812adc30763aa407e82f66e91225"
+        },
+        "bounds": {
+          "min": [
+            -117.08448791503906,
+            -156.12393188476562,
+            -1768.6495361328125
+          ],
+          "max": [
+            85.88115692138672,
+            -111.74872589111328,
+            -1544.52294921875
+          ],
+          "sphere": {
+            "center": [
+              -15.601665496826172,
+              -133.93632888793945,
+              -1656.5862426757812
+            ],
+            "radius": 118.07305433739766
+          }
+        }
+      }
+    },
+    {
+      "index": 18,
+      "first": 2160,
+      "end": 2280,
+      "center": [
+        97.24119843269759,
+        -132.3264175018884,
+        -1711.9911922495958
+      ],
+      "maxBodyAABBReachFromCenter": 151.22399121573108,
+      "maxHaloAABBReachFromCenter": 144.34136898525514,
+      "body": {
+        "vertices": {
+          "offset": 2958592,
+          "byteLength": 89880,
+          "count": 3745,
+          "stride": 24,
+          "sha256": "66ec312dcfb5f8a4839de5a08d361588c08cf42b4c5e3b2c44b4860d0b5904ec"
+        },
+        "indices": {
+          "offset": 3048472,
+          "byteLength": 28314,
+          "count": 14157,
+          "stride": 2,
+          "sha256": "df114b1e38b2f1092406a99e99c924eac140c666d3c4bcc826cea020b2c04fae"
+        },
+        "windows": {
+          "offset": 3076788,
+          "byteLength": 1776,
+          "count": 74,
+          "stride": 24,
+          "sha256": "cc28fd858a41f6a308f3ee535a6e3bd5e6610fd24417301e38b4bc20a1255ac3"
+        },
+        "bounds": {
+          "min": [
+            3.894737958908081,
+            -176.1280059814453,
+            -1793.07275390625
+          ],
+          "max": [
+            197.569091796875,
+            -115.23661804199219,
+            -1607.6627197265625
+          ],
+          "sphere": {
+            "center": [
+              100.73191487789154,
+              -145.68231201171875,
+              -1700.3677368164062
+            ],
+            "radius": 120.59025332845732
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 3078564,
+          "byteLength": 4984,
+          "count": 178,
+          "stride": 28,
+          "sha256": "cbe5326b037c794e1408c423e713cef537a3aba61b65ad7df5e943767caaff8a"
+        },
+        "windows": {
+          "offset": 3083548,
+          "byteLength": 552,
+          "count": 23,
+          "stride": 24,
+          "sha256": "29d269d1bd4d8126b47663d452c8d860eeabe7399f86ad36d881dc199a6188f5"
+        },
+        "bounds": {
+          "min": [
+            4.734088897705078,
+            -162.3802947998047,
+            -1787.576171875
+          ],
+          "max": [
+            193.81629943847656,
+            -116.35987091064453,
+            -1609.0133056640625
+          ],
+          "sphere": {
+            "center": [
+              99.27519416809082,
+              -139.3700828552246,
+              -1698.2947387695312
+            ],
+            "radius": 117.70072671536734
+          }
+        }
+      }
+    },
+    {
+      "index": 19,
+      "first": 2280,
+      "end": 2400,
+      "center": [
+        124.54666235021355,
+        -137.8501313401909,
+        -1827.2844035357869
+      ],
+      "maxBodyAABBReachFromCenter": 134.3644175817127,
+      "maxHaloAABBReachFromCenter": 128.61883518631495,
+      "body": {
+        "vertices": {
+          "offset": 3084100,
+          "byteLength": 99360,
+          "count": 4140,
+          "stride": 24,
+          "sha256": "426f523d6d8d8886104b572b5b750d83f40d594d4386ce97b58c69401155fbe6"
+        },
+        "indices": {
+          "offset": 3183460,
+          "byteLength": 28686,
+          "count": 14343,
+          "stride": 2,
+          "sha256": "d10a9bb41b999c95dd124c5ee8887bb7210ade2567aa05e796c6796ae7fac40f"
+        },
+        "windows": {
+          "offset": 3212148,
+          "byteLength": 1800,
+          "count": 75,
+          "stride": 24,
+          "sha256": "ce5cee004fce209cad1f10fe0cdb2247dda4f5c57e46c727937120817a8f0363"
+        },
+        "bounds": {
+          "min": [
+            17.83683204650879,
+            -181.42710876464844,
+            -1894.56884765625
+          ],
+          "max": [
+            218.28416442871094,
+            -123.61752319335938,
+            -1758.2347412109375
+          ],
+          "sphere": {
+            "center": [
+              118.06049823760986,
+              -152.5223159790039,
+              -1826.4017944335938
+            ],
+            "radius": 124.60745345213806
+          }
+        }
+      },
+      "halos": {
+        "points": {
+          "offset": 3213948,
+          "byteLength": 3836,
+          "count": 137,
+          "stride": 28,
+          "sha256": "14ac9d71bbc6321a2a767484d81e606f44a857b522d467143c3509b1616071d8"
+        },
+        "windows": {
+          "offset": 3217784,
+          "byteLength": 432,
+          "count": 18,
+          "stride": 24,
+          "sha256": "4953d29ef00994f808659998f8a66d84792482e752b203bdbd8d73a7e3bc5f10"
+        },
+        "bounds": {
+          "min": [
+            20.070796966552734,
+            -167.81790161132812,
+            -1889.4488525390625
+          ],
+          "max": [
+            215.71661376953125,
+            -130.75975036621094,
+            -1758.5128173828125
+          ],
+          "sphere": {
+            "center": [
+              117.89370536804199,
+              -149.28882598876953,
+              -1823.9808349609375
+            ],
+            "radius": 119.158337421946
+          }
+        }
+      }
+    }
+  ],
+  "skyline": {
+    "columns": 288,
+    "rowsPerColumn": 5,
+    "sourceIndexCount": 13824,
+    "indexCount": 6912,
+    "indices": {
+      "offset": 3218216,
+      "byteLength": 13824,
+      "count": 6912,
+      "stride": 2,
+      "sha256": "bcce07fdcf44e9398928c94c5523e2fb26e5b68ae8072a90caabbd096d5ee32e"
+    },
+    "layers": [
+      {
+        "layer": 0,
+        "vertices": {
+          "offset": 3232040,
+          "byteLength": 34680,
+          "count": 1445,
+          "stride": 24,
+          "sha256": "77d98a6336b33f61d35c7724360867fd2badfce210993049c7c9388bba849557"
+        },
+        "sourceClipDepthGL": 0.999994
+      },
+      {
+        "layer": 1,
+        "vertices": {
+          "offset": 3266720,
+          "byteLength": 34680,
+          "count": 1445,
+          "stride": 24,
+          "sha256": "300ec0f105fef6eedef3f93e06a20dc4b6e2d40ebc115a4f584b3b1addb18beb"
+        },
+        "sourceClipDepthGL": 0.9999920000000001
+      },
+      {
+        "layer": 2,
+        "vertices": {
+          "offset": 3301400,
+          "byteLength": 34680,
+          "count": 1445,
+          "stride": 24,
+          "sha256": "e14360995e71c97dc01dfb5d67c20bb18a47138278de50ce15bc7a49aec59d5b"
+        },
+        "sourceClipDepthGL": 0.99999
+      }
+    ],
+    "sourcePalette": [
+      12741705,
+      16756305,
+      7477589,
+      "Sunset mesas"
+    ],
+    "authoredSky": {
+      "sharedRidgeVertexRows": true,
+      "sourcePalette": [
+        12741705,
+        16756305,
+        7477589,
+        "Sunset mesas"
+      ],
+      "ridgeTints": [
+        [
+          0.8451781408202041,
+          0.5187494646181448,
+          0.3220454219285268
+        ],
+        [
+          0.8451781408202041,
+          0.5187494646181448,
+          0.3220454219285268
+        ],
+        [
+          0.8451781408202041,
+          0.5187494646181448,
+          0.3220454219285268
+        ]
+      ],
+      "ridgeRotation": [
+        0.83,
+        0.83,
+        0.83
+      ],
+      "routeRotationOffset": 0.83,
+      "skyLow": [
+        0.9999999999999999,
+        0.6823571674450604,
+        0.31765326366732577
+      ],
+      "skyHigh": [
+        0.4470647886435864,
+        0.09804394306321879,
+        0.33333954317161524
+      ],
+      "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+      "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+      "sphereDrawRange": {
+        "start": 1734,
+        "count": 1428
+      },
+      "sourceSphereVertices": 627,
+      "sourceSphereIndices": 6528
+    }
+  },
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 100138,
+    "bodyIndices": 343098,
+    "bodyTriangles": 114366,
+    "haloPoints": 2753,
+    "windowBytes": 51576,
+    "packedBodyVertexBytes": 2403312,
+    "bodyIndexBytes": 686196,
+    "packedHaloBytes": 77084,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 3336080
+  }
+}

@@ -1,0 +1,1 @@
+SAFFRON_NATIVE_RIBBON_PASS rows=3601 exactFloat32Words=151242 sourceRailColumns=14 vertices=50414 triangles=93600 originalIndexCorners=280800 sections=60 translatedSeams=2 negatives=8 originalShaderNotRendered=true

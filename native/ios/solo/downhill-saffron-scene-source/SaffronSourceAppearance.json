@@ -1,0 +1,121 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge1",
+    "index": 1,
+    "layout": 1,
+    "direction": 1
+  },
+  "sourceFiles": {
+    "src/world.js": "55d5c620499809cb35ec46caa8e1c2d529af54cb",
+    "src/pass-atmosphere.js": "96547b6a87db84e2dfd09e17c059dd277c24fd69",
+    "src/visibility.js": "62cde720cb0bc04dcc7c1d7042ca372acca2b137",
+    "src/touge-sky.js": "fa0b0de9720127ca970416c23800b1a3013b28ce",
+    "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+    "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+    "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4"
+  },
+  "fog": {
+    "hex": 12741705,
+    "linear": [
+      0.5394794890033748,
+      0.1499597898006365,
+      0.06662593863608139
+    ],
+    "near": 23,
+    "far": 281.4,
+    "horizonSRGB": [
+      0.7607843137254902,
+      0.4235294117647059,
+      0.28627450980392155
+    ]
+  },
+  "body": {
+    "sourceShaderVertexSHA": "485c54f7f49b9e54a73e1aea09e21083fcfae9b41144e428feee588dfdf34da4",
+    "sourceShaderFragmentSHA": "7c79cd86c652c682ba2b3e31f1063a48a19b5192efa905319c18dbfdf1585541",
+    "doubleSided": true,
+    "vertexColors": true,
+    "range": 335,
+    "fadeStart": 241.2
+  },
+  "halo": {
+    "sourceVertexSHA": "5025de634acdf7183941f0f8570a4074f42a85ab97c8d5800852fca1def52753",
+    "sourceFragmentSHA": "40219ee791947c9df240f11816b2f927adcb23373a08e3dab5279dc06b86800e",
+    "fadeStart": 66,
+    "fadeEnd": 308.2,
+    "maximumPointPixels": 86,
+    "depthWrite": false,
+    "depthTest": true,
+    "additive": true
+  },
+  "sky": {
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      12741705,
+      16756305,
+      7477589,
+      "Sunset mesas"
+    ],
+    "ridgeTints": [
+      [
+        0.8451781408202041,
+        0.5187494646181448,
+        0.3220454219285268
+      ],
+      [
+        0.8451781408202041,
+        0.5187494646181448,
+        0.3220454219285268
+      ],
+      [
+        0.8451781408202041,
+        0.5187494646181448,
+        0.3220454219285268
+      ]
+    ],
+    "ridgeRotation": [
+      0.83,
+      0.83,
+      0.83
+    ],
+    "routeRotationOffset": 0.83,
+    "skyLow": [
+      0.9999999999999999,
+      0.6823571674450604,
+      0.31765326366732577
+    ],
+    "skyHigh": [
+      0.4470647886435864,
+      0.09804394306321879,
+      0.33333954317161524
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528,
+    "spherePositionsSHA": "cd5e66a92d79f998feace9cf6343d16242f19d7dc51c44d9d55f7aa5227de01e",
+    "sphereIndicesSHA": "67f56e69f55aff5f7baad2cd9758f12afd59503b0322d1bf093649c0c274c5b8"
+  },
+  "rough": {
+    "sourceRGBA8SHA": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+    "width": 512,
+    "height": 512,
+    "mips": true,
+    "wrapS": 1000,
+    "wrapT": 1000,
+    "minFilter": 1008,
+    "magFilter": 1006
+  },
+  "road": {
+    "vertexShaderSHA": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+    "fragmentShaderSHA": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+    "passPaint": 0,
+    "passRoad": 1
+  },
+  "nativeGPU": false
+}
