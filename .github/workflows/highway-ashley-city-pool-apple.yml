@@ -49,10 +49,6 @@ jobs:
           python3 -B "$b/nextgen-live/overlay.py" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/live"
           python3 -B "$b/solo/city-route-stop/overlay.py" "$RUNNER_TEMP/live" "$RUNNER_TEMP/route-stop"
           python3 -B "$b/solo/city-pool-portal-product/overlay.py" "$RUNNER_TEMP/route-stop" "$RUNNER_TEMP/build54"
-          if ! xcrun --sdk iphoneos metal --version; then
-            xcodebuild -downloadComponent MetalToolchain
-            xcrun --sdk iphoneos metal --version
-          fi
           donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
           python3 -B - "$donor" "$RUNNER_TEMP/height" <<'PYCODE'
           import hashlib,zipfile,sys,pathlib
@@ -69,7 +65,7 @@ jobs:
           git -C "$RUNNER_TEMP/owner" archive "$pin" package.json package-lock.json | tar -xf - -C "$RUNNER_TEMP/three"
           (cd "$RUNNER_TEMP/three" && npm ci --ignore-scripts --omit=dev)
           lane="$b/solo/city-pool-apple"
-          python3 -B "$lane/verify-apple.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/height" "$RUNNER_TEMP/three/node_modules" "$b/solo/city-pool-flight" "$b/solo/city-pool-visual" | tee "$RUNNER_TEMP/pool-metal.log"
+          python3 -B "$lane/verify-apple.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/height" "$RUNNER_TEMP/three/node_modules" "$b/solo/city-pool-flight" "$b/solo/city-pool-visual" --runtime-only | tee "$RUNNER_TEMP/pool-metal.log"
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -20,7 +20,7 @@
             try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual pedal pair")
             touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
             var routeMax=0.0,air=0,land=0,draws=0,skipped=0,stale=0,readbacks=0,minimumPixels=w*h,minimumDepth=w*h,peakTiles=0,maxMetal=device.currentAllocatedSize,actualGPU=[Double](),actualCPU=[Double]()
-            var ids=Set<UUID>(),stageID:UUID?,epoch:UUID?,prior:CityAsterionSourceFrame?,physicalOwner:ObjectIdentifier?,priorAir=false
+            var ids=Set<UUID>(),epochs=Set<UUID>(),viewIDs=Set<UUID>(),sourceIDs=Set<UUID>(),stageID:UUID?,prior:CityAsterionSourceFrame?,physicalOwner:ObjectIdentifier?,priorAir=false
             @MainActor func compare(_ actual:CitySessionSnapshot,_ ref:RoutePose)throws{
                 let p=actual.pose,b=p.body,s=actual.tyres.suspension,d=actual.poolFlight
                 let values=[b.x,b.z,b.altitude,b.mx,b.mz,b.v,b.azimuth,p.yawRate,d.velocity,p.tumbleRoll,p.bankRate,p.landAt,try CityPoolVisualAdmission.airLift(actual),p.bank,p.airPitch,s.roll,s.pitch]
@@ -44,6 +44,7 @@
                 let step=try nonnil(routeStage.advance(at:800+Double(t)*TickClock.stepSeconds,run:routeRun),"actual physical callback")
                 let actual=step.readout.snapshot,expected=t==0 ? journey.initial:journey.rows[t-1].expected
                 try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running&&actual.ticks==t,"one actual physical tick")
+                try need(routeStage.activeRun==routeRun&&routeHandlers.currentLease()==routeRun,"same uninterrupted physical input run")
                 try compare(actual,expected)
                 if actual.pose.body.airborne {air+=1}
                 if priorAir && !actual.pose.body.airborne{try need(t==journey.land,"original landing tick");land+=1}
@@ -75,7 +76,13 @@
                     _=counts
                     try need(identity.ownerID==gpuOwner&&identity.tick==t&&identity.viewID==f.camera.id&&identity.materialID==f.sourceID && !identity.presentationRequested&&ids.insert(identity.id).inserted,"exact offscreen command identity")
                     if let s=stageID{try need(s==identity.stageID,"same stage ownership")};stageID=identity.stageID
-                    if let e=epoch{try need(e==identity.frameEpoch,"same uninterrupted stage epoch")};epoch=identity.frameEpoch
+                    // Stage.invalidateStageFrame() deliberately rotates epoch
+                    // after any committed batch. Each of these render ticks
+                    // is distinct, so a reused epoch/source/view is stale.
+                    // Current identity is already authenticated to the exact
+                    // receipt by asterionSceneCurrent, not by comparing it to
+                    // the earlier frame's epoch. Keep the actual run/owner.
+                    try need(epochs.insert(identity.frameEpoch).inserted&&viewIDs.insert(f.camera.id).inserted&&sourceIDs.insert(f.sourceID).inserted,"unique committed frame epoch/view/source")
                     try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source refused")
                     try need(cmd.status == .notEnqueued,"no prior queue submission")
                     actualCPU.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
@@ -83,11 +90,11 @@
                     try need(cmd.status == .completed,"real GPU terminal")
                     let completion=CityStageCommandCompletion(identity:identity,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime)
                     if let ms=completion.gpuMilliseconds{actualGPU.append(ms)}
-                    try need(completion.identity==identity && !routeStage.presentationAvailable&&routeStage.readout.snapshot==actual,"offscreen does not present or mutate physics")
+                    try need(completion.identity==identity && !routeStage.presentationAvailable&&routeStage.activeRun==routeRun&&routeHandlers.currentLease()==routeRun&&routeStage.readout.snapshot==actual,"offscreen does not present or mutate physics")
                     let (rgba,z)=try copied(color,depth)
                     let visible=rgba.reduce(0){$0+(($1&0x00ffffff) != 0 ? 1:0)},occupied=z.reduce(0){$0+(Float(bitPattern:$1)<1 ? 1:0)}
                     try need(visible>w*h/2&&occupied>0,"valid actual GPU color/depth")
-                    print("CITY_POOL_OFFSCREEN_FRAME route=\(journey.name) tick=\(t) command=\(identity.id) stage=\(identity.stageID) owner=\(identity.ownerID) epoch=\(identity.frameEpoch) view=\(f.camera.id) material=\(f.sourceID) presentationRequested=\(identity.presentationRequested) nonBlack=\(visible) occupiedDepth=\(occupied)")
+                    FileHandle.standardOutput.write(Data("CITY_POOL_OFFSCREEN_FRAME route=\(journey.name) tick=\(t) command=\(identity.id) stage=\(identity.stageID) owner=\(identity.ownerID) epoch=\(identity.frameEpoch) view=\(f.camera.id) material=\(f.sourceID) presentationRequested=\(identity.presentationRequested) nonBlack=\(visible) occupiedDepth=\(occupied)\n".utf8))
                     readbacks+=1;minimumPixels=min(minimumPixels,visible);minimumDepth=min(minimumDepth,occupied)
                     draws+=1;maxMetal=max(maxMetal,device.currentAllocatedSize);prior=f
                 }else{
@@ -95,7 +102,7 @@
                     skipped+=1
                 }
             }
-            try need(air==journey.land-journey.first&&land==1&&draws==air+5&&readbacks==draws&&stale==draws-1&&draws+skipped==journey.rows.count+1,"complete actual air and landing render coverage")
+            try need(air==journey.land-journey.first&&land==1&&draws==air+5&&readbacks==draws&&stale==draws-1&&epochs.count==draws&&viewIDs.count==draws&&sourceIDs.count==draws&&draws+skipped==journey.rows.count+1,"complete actual air and landing render coverage")
             try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"current qualification run paused")
             try routeStage.retire();try need(routeStage.readout.phase == .retired&&routeStage.readout.physicsHeightBytes==0,"physical owner/cache retired")
             func p95(_ v:[Double])->Double{guard !v.isEmpty else{return -1};let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*0.95))-1)]}

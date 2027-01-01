@@ -1,0 +1,83 @@
+import Foundation
+@main struct HostProductChecks {
+    enum Failure:Error {case proof(String)}
+    static func need(_ ok:Bool,_ what:String)throws{if !ok{throw Failure.proof(what)}}
+    static func denied(_ what:String,_ block:()throws->Void)throws{
+        do{try block()}catch{return};throw Failure.proof("accepted negative: "+what)
+    }
+    static func main()throws {
+        let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+        let physical=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),height=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        let newBytes=try Data(contentsOf:physical.appendingPathComponent("terrain-asterion-41.json")),oldBytes=try Data(contentsOf:physical.appendingPathComponent("terrain-asterion-39.json"))
+        let seal=CityExpandedScopeSeal.combined41,domain=CityExpandedWorldDomain.extended41
+        try need(CityExpandedWorldDomain.product == .extended39,"candidate never changes current product selection")
+        let fm=FileManager.default,tmp=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:tmp,withIntermediateDirectories:false);defer{try? fm.removeItem(at:tmp)}
+        let p2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),h2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        try fm.copyItem(at:physical,to:p2);try fm.copyItem(at:height,to:h2)
+        let leaf=p2.appendingPathComponent(seal.leaf),priorLeaf=p2.appendingPathComponent(CityExpandedScopeSeal.north115.leaf)
+        #if !HIGHWAY_CITY_EXPANDED_41_SCOPE_QUALIFICATION
+        try need(!domain.available && CityTileGrid.asterionSceneIDs==CityExpandedScopeSeal.north115.ids,"no-flag old map")
+        try denied("unselected loader"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:domain,heightRoot:height)}
+        try denied("unselected archive"){_=try CityTileArchive(data:newBytes,scope:domain.scope,heightRoot:height)}
+        try denied("unselected extra leaf"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.extended39,heightRoot:height)}
+        try fm.removeItem(at:leaf)
+        let prior=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:.extended39,heightRoot:h2)
+        let a=try CityTileArchive(data:prior.terrain,scope:prior.scope,heightRoot:prior.heightRoot)
+        try need(a.tileIDs.count==39 && a.seekReads==39 && a.archiveHeightBytes==0,"ordinary product exact old bundle")
+        print("ASHLEY_CITY_SCOPE41_DEFAULT_NEGATIVE_PASS noNewFlagRefuses=true oldProduct39Unchanged=true")
+        return
+        #else
+        try need(domain.available && domain.tileIDs==seal.ids && CityTileGrid.asterionSceneIDs==seal.ids && domain.label=="41-owner","explicit candidate")
+        try need(Set(domain.tileIDs).subtracting(Set(CityTileGrid.damageIDs))==[115,172,205] && domain.tileIDs.count==41 && ![114,116,173,204,206].contains(where:seal.ids.contains),"no automatic neighbor")
+        let base=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.base36),legacy=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.extended38,heightRoot:height),prior=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:.extended39,heightRoot:height)
+        let old0=try CityTileArchive(data:base.terrain,scope:base.scope),old1=try CityTileArchive(data:legacy.terrain,scope:legacy.scope,heightRoot:legacy.heightRoot),old2=try CityTileArchive(data:prior.terrain,scope:prior.scope,heightRoot:prior.heightRoot)
+        try need(old0.tileIDs.count==36 && old1.tileIDs.count==38 && old2.tileIDs.count==39 && old1.seekReads==38 && old2.seekReads==39 && old1.archiveHeightBytes==0 && old2.archiveHeightBytes==0,"exact legacy loader paths")
+        let current=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:domain,heightRoot:height),a=try CityTileArchive(data:current.terrain,scope:current.scope,heightRoot:current.heightRoot)
+        try need(current.terrain==newBytes && prior.terrain==oldBytes && current.registry==prior.registry && a.tileIDs==seal.ids && a.staticCount==172 && a.streetCount==1519 && a.seekReads==41 && a.archiveHeightBytes==0 && a.spawn==old2.spawn && a.spawn.x==0 && a.spawn.z==127 && a.spawn.heading==0,"exact archive")
+        var stat=0,street=0
+        for i in 0..<1369 {if let r=old2.staticCollider(i){try need(a.staticCollider(i)==r,"unchanged old static \(i)");stat+=1}}
+        for i in 0..<11310 {if let r=old2.streetCollider(i){try need(a.streetCollider(i)==r,"unchanged old street \(i)");street+=1}}
+        try need(stat==160 && street==1437,"old record counts")
+        let atlas=try NativeCityMapAtlas.load()
+        for (i,p) in [(115,133),(172,171),(205,187)]{
+            let coord=CityTileGrid.origin(i),edge=NativeCityMapSnapshot.tileOrigin(i)
+            let m=try NativeCityMapSnapshot(x:coord.0+60,z:coord.1+60,azimuth:0,tick:0,sealed:domain.tileIDs,resident:[i,p].sorted(),atlas:atlas)
+            try need(m.tile==i && m.sealed==a.tileIDs,"exact map owner \(i)")
+            // Remove the internal adjacent seam from domain outline.
+            let start:NativeCityMapPoint,end:NativeCityMapPoint
+            if i==115{start = .init(edge.x,edge.z+120);end = .init(edge.x+120,edge.z+120)}
+            else if i==172{start = .init(edge.x,edge.z);end = .init(edge.x,edge.z+120)}
+            else{start = .init(edge.x,edge.z);end = .init(edge.x+120,edge.z)}
+            try need(!m.scopeEdges.contains{$0.0==start && $0.1==end},"no internal seam")
+            if i != 115{try denied("old map new owner \(i)"){_=try NativeCityMapSnapshot(x:coord.0+60,z:coord.1+60,azimuth:0,tick:0,sealed:CityExpandedScopeSeal.north115.ids,resident:[i,p].sorted(),atlas:atlas)}}
+        }
+        for id in [1906,1907,1910,1911,3864,3865]{
+            guard let r=a.streetCollider(id)else{throw Failure.proof("missing exact crate/cone")}
+            try need(seal.refusesStreetContact(id:id,kind:r.kind),"explicit unqualified response")
+        }
+        try need(!seal.refusesStreetContact(id:10155,kind:"timber") && !seal.refusesStreetContact(id:1905,kind:"urn") && seal.pool(172)?.index==4 && seal.pool(115)==nil && seal.pool(205)==nil,"qualified ordinary geometry and exact pool record only")
+        for id in 527...529{guard let q=a.staticCollider(id)else{throw Failure.proof("missing house")};try need(seal.qualifiedHouseFace(q,owner:205) && !seal.qualifiedHouseFace(q,owner:172),"exact house face owner")}
+        for id in 1262...1266{guard let q=a.staticCollider(id)else{throw Failure.proof("missing post")};try need(!seal.qualifiedHouseFace(q,owner:172),"no post wall response")}
+        try denied("old bytes new scope"){_=try CityTileArchive(data:oldBytes,scope:domain.scope,heightRoot:height)}
+        try denied("new bytes old scope"){_=try CityTileArchive(data:newBytes,scope:.qualifiedAsterionNorthX46,heightRoot:height)}
+        try denied("new bytes legacy38 scope"){_=try CityTileArchive(data:newBytes,scope:.qualifiedAsterionDamageX45,heightRoot:height)}
+        try denied("missing height"){_=try CityTileArchive(data:newBytes,scope:domain.scope)}
+        try denied("loader missing height"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:domain)}
+        try denied("wrong height path"){_=try CityHeliosPhysicalResourcesX44.load(root:physical,domain:domain,heightRoot:root.appendingPathComponent("wrong"))}
+        var corrupt=newBytes;corrupt[corrupt.startIndex+10]^=1
+        try denied("same size tamper"){_=try CityTileArchive(data:corrupt,scope:domain.scope,heightRoot:height)}
+        try corrupt.write(to:leaf,options:.atomic);try denied("loader tamper"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:domain,heightRoot:h2)}
+        try fm.removeItem(at:leaf);try denied("loader only 39"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:domain,heightRoot:h2)}
+        _=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:.extended39,heightRoot:h2)
+        try newBytes.write(to:leaf)
+        try fm.removeItem(at:priorLeaf);try denied("loader skipped 39"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:domain,heightRoot:h2)}
+        try oldBytes.write(to:priorLeaf)
+        let alien=p2.appendingPathComponent("unverified.json");try Data([1]).write(to:alien)
+        try denied("unrelated leaf"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:domain,heightRoot:h2)}
+        try fm.removeItem(at:alien);try fm.removeItem(at:leaf);try fm.createSymbolicLink(at:leaf,withDestinationURL:physical.appendingPathComponent(seal.leaf))
+        try denied("linked leaf"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:domain,heightRoot:h2)}
+        print("ASHLEY_CITY_SCOPE41_HOST_PASS selectedForQualification=41 actualDefault=39 old36=true old38=true old39=true oldStatic=\(stat) oldStreet=\(street) newStatic=\(a.staticCount) newStreet=\(a.streetCount) seekReads=\(a.seekReads) retainedArchiveHeightBytes=\(a.archiveHeightBytes) newMaps=3 seamOutline=true explicitUnqualifiedCratesCones=6 eastPostWallRefused=true physicalDevice=false")
+        #endif
+    }
+}

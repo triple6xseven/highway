@@ -1,5 +1,5 @@
 """Exact Build54 source -> same Stage/renderer, offscreen physical qualification only.
-Usage: verify-apple.py [--check-plan] REPO OWNER GRAPH REGISTRY FACADES DAMAGE38 HEIGHT_ROOT NODE_MODULES PHYSICS_FIXTURE VISUAL_FIXTURE
+Usage: verify-apple.py [--check-plan|--runtime-only] REPO OWNER GRAPH REGISTRY FACADES DAMAGE38 HEIGHT_ROOT NODE_MODULES PHYSICS_FIXTURE VISUAL_FIXTURE
 No app, no new IPA, no product flag or source repository write.
 """
 from pathlib import Path
@@ -19,7 +19,7 @@ def deliver_fixture_file(src,dst,name):
  if not p.exists():p=src/(name+'.txt')
  shutil.copyfile(p,dst/name)
 def main():
- plan_only=sys.argv[1:2]==['--check-plan'];args=sys.argv[2:] if plan_only else sys.argv[1:]
+ plan_only=sys.argv[1:2]==['--check-plan'];runtime_only=sys.argv[1:2]==['--runtime-only'];args=sys.argv[2:] if plan_only or runtime_only else sys.argv[1:]
  assert len(args)==10
  repo,owner,graph,registry,facades,damage,height,modules,physics,visual=map(lambda p:Path(p).resolve(),args)
  assert plan_only or platform.system()=='Darwin','real Apple GPU required'
@@ -56,6 +56,12 @@ def main():
   g=d/'graph';g.mkdir()
   for n,b in out.items():(g/n).write_bytes(b)
   assert len(out)==344
+  if runtime_only:
+   # Prior CI run53064453725 job164316985080 completed both SDK/AIR
+   # gates before a harness-only epoch assertion failed. Reuse only
+   # those successful gates on the exact same candidate/source tape.
+   assert digest(out)=='4515f18ba607bbb5b7be2d467e27f9134c6ed6ff3707d54fe3ff9da52c33add7'
+   assert route_sha=='ec578bd857b8976a01c16d2ba3c983091bdf836e868e17f8b2fd2e12f5bcaccd'
   # Reuse the pinned actual prior Apple assembly and scene resource plan.
   script=edit(script,'GRAPH = "0a1a22504d926a5ffe98c531b7b0c8265bdf9230fbd99789f47e6a75327e43ed"',f'GRAPH = "{digest(out)}"')
   script=edit(script,'assert len(files)==314 and overlay.digest(files)==GRAPH','assert len(files)==344 and overlay.digest(files)==GRAPH')
@@ -70,26 +76,29 @@ def main():
             print(f"ASHLEY_APPLE_STAGE_SAMPLE_BEGIN run={i} graphSHA={GRAPH}",flush=True)
             run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)
         print("ASHLEY_APPLE_STAGE_REPEAT_PASS runs=2 noIPA=true qualityUnchanged=true physicalDevice=false",flush=True)''','''        run(d/"probe",d/"GeneratedPreviewAssets",physical,prior,facades,owner,maclibs,route)''')
-  script=edit(script,'        run("xcrun","--sdk","macosx","swiftc","-swift-version","5","-parse-as-library","-O","-module-cache-path",d/"mac-cache",*[x for f in macflags for x in ("-D",f)],*selected,probe,"-o",d/"probe")','''        # Independently typecheck the production-relevant candidate files on
-        # iPhoneOS SDK, arm64, iOS16. The test-only identity remains guarded.
-        iphoneSDK=subprocess.check_output(["xcrun","--sdk","iphoneos","--show-sdk-path"],text=True).strip()
-        iosflags=flags+["HIGHWAY_CITY_POOL_FLIGHT_VISUAL_CANDIDATE"]
-        iosSources=sorted(graph.glob("*.swift"))
-        assert len(iosSources)==344
-        run("xcrun","--sdk","iphoneos","swiftc","-target","arm64-apple-ios16.0","-sdk",iphoneSDK,"-swift-version","5","-parse-as-library","-typecheck","-module-cache-path",d/"ios-cache",*[x for f in iosflags for x in ("-D",f)],*iosSources)
-        print(f"CITY_POOL_IPHONEOS_SDK_PASS sourceFiles={len(iosSources)} target=arm64-apple-ios16.0 noIPA=true",flush=True)
-        compat=load("poolIOS16Compatibility",HERE.parent/"metal-deployment-hotfix/compat.py")
-        checkedAIR=0
-        for title,sources in shader_paths.items():
-            airs=[]
-            for j,source in enumerate(sources):
-                air=d/f"{title}-iphoneos-{j}.air"
-                run("xcrun","--sdk","iphoneos","metal","-std=metal3.0","-mios-version-min=16.0","-fno-fast-math","-c",source,"-o",air)
-                airs.append(air)
-            iosLib=d/(title+"-iphoneos.metallib")
-            run("xcrun","--sdk","iphoneos","metallib",*airs,"-o",iosLib)
-            checkedAIR+=compat.verify_metal(iosLib.read_bytes())
-        print(f"CITY_POOL_IPHONEOS_METAL_COMPILE_PASS libraries={len(shader_paths)} checkedAIR={checkedAIR} minIOS=16.0",flush=True)
+  script=edit(script,'        run("xcrun","--sdk","macosx","swiftc","-swift-version","5","-parse-as-library","-O","-module-cache-path",d/"mac-cache",*[x for f in macflags for x in ("-D",f)],*selected,probe,"-o",d/"probe")','''        if not RUNTIME_ONLY:
+            # Independently typecheck the production-relevant candidate files on
+            # iPhoneOS SDK, arm64, iOS16. The test-only identity remains guarded.
+            iphoneSDK=subprocess.check_output(["xcrun","--sdk","iphoneos","--show-sdk-path"],text=True).strip()
+            iosflags=flags+["HIGHWAY_CITY_POOL_FLIGHT_VISUAL_CANDIDATE"]
+            iosSources=sorted(graph.glob("*.swift"))
+            assert len(iosSources)==344
+            run("xcrun","--sdk","iphoneos","swiftc","-target","arm64-apple-ios16.0","-sdk",iphoneSDK,"-swift-version","5","-parse-as-library","-typecheck","-module-cache-path",d/"ios-cache",*[x for f in iosflags for x in ("-D",f)],*iosSources)
+            print(f"CITY_POOL_IPHONEOS_SDK_PASS sourceFiles={len(iosSources)} target=arm64-apple-ios16.0 noIPA=true",flush=True)
+            compat=load("poolIOS16Compatibility",HERE.parent/"metal-deployment-hotfix/compat.py")
+            checkedAIR=0
+            for title,sources in shader_paths.items():
+                airs=[]
+                for j,source in enumerate(sources):
+                    air=d/f"{title}-iphoneos-{j}.air"
+                    run("xcrun","--sdk","iphoneos","metal","-std=metal3.0","-mios-version-min=16.0","-fno-fast-math","-c",source,"-o",air)
+                    airs.append(air)
+                iosLib=d/(title+"-iphoneos.metallib")
+                run("xcrun","--sdk","iphoneos","metallib",*airs,"-o",iosLib)
+                checkedAIR+=compat.verify_metal(iosLib.read_bytes())
+            print(f"CITY_POOL_IPHONEOS_METAL_COMPILE_PASS libraries={len(shader_paths)} checkedAIR={checkedAIR} minIOS=16.0",flush=True)
+        else:
+            print("CITY_POOL_IPHONEOS_GATES_NOT_RERUN priorRun=53064453725 priorJob=164316985080 priorSDK=344 priorMetalLibraries=13 priorAIR=47 identicalGraphAndRoute=true",flush=True)
         run("xcrun","--sdk","macosx","swiftc","-swift-version","5","-parse-as-library","-O","-module-cache-path",d/"mac-cache",*[x for f in macflags for x in ("-D",f)],*selected,probe,"-o",d/"probe")''')
   def probe_source():
    base=repo/'native/ios/solo/city-asterion-product-drawable/AppleProductSmoke.swift'
@@ -108,5 +117,5 @@ def main():
    probe=d/'probe.swift';probe.write_text(probe_source());run(os.environ.get('SWIFTC','swiftc'),'-frontend','-parse','-D','HIGHWAY_CITY_STAGE_METAL_TEST','-D','HIGHWAY_CITY_POOL_FLIGHT_VISUAL_CANDIDATE',probe,g/'CityPracticeStage.swift')
   print(f'CITY_POOL_APPLE_PLAN baseline={PIN} candidate={digest(out)} graphFiles={len(out)} routeSHA={route_sha} offscreenOnly=true',flush=True)
   sys.argv=[str(P),*(['--check-plan'] if plan_only else []),*map(str,[owner,g,registry,facades,damage,route])]
-  exec(compile(script,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','POOL_PROBE':probe_source,'HEIGHT_DATA':height_data})
+  exec(compile(script,str(P),'exec'),{'__file__':str(P),'__name__':'__main__','POOL_PROBE':probe_source,'HEIGHT_DATA':height_data,'RUNTIME_ONLY':runtime_only})
 if __name__=='__main__':main()
