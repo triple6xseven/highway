@@ -1,0 +1,86 @@
+import Foundation
+@main @MainActor enum Check {
+ typealias C=TidalAirborneBoxContact; typealias P=TidalTyrePlaneSweep; typealias H=TidalPartialWheelSupport
+ static func scalar(_ a:TidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func scalar(_ a:EarlyWitnessTidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func same(_ a:TidalSportSession.Snapshot,_ b:EarlyWitnessTidalSportSession.Snapshot){
+  precondition(scalar(a).map(\.bitPattern)==scalar(b).map(\.bitPattern) && a.section==b.section && a.contacts==b.contacts && a.controls==b.controls && a.tyres==b.tyres && a.reverse==b.reverse && a.flight.airborne==b.flight.airborne && a.flight.crest==b.flight.crest)
+  for i in 0..<4{precondition(a.wheel[i].section==b.wheel[i].section)}
+ }
+ static func bodyGaps(com:C.V,axes:TidalPostImpactRigidCandidate.Axes,sprung:TidalStockGeometryWitness.Sprung,mesh:TidalStockGeometryWitness,district:TidalPreparedDistrict)throws->[Double] {
+    let root=com-axes.up*PassSuspensionData.profiles[31].cgHeight,cp=cos(sprung.pitch),sp=sin(sprung.pitch),cr=cos(sprung.roll),sr=sin(sprung.roll)
+    let right=C.V(cr,cp*sr,sp*sr),up=C.V(-sr,cp*cr,sp*cr),back=C.V(0,-sp,cp),translation=C.V(0,0.347+sprung.travel,0)-up*0.347
+    func minimum(_ vertices:[TidalStockGeometryWitness.Vertex])throws->Double{
+        var gap=Double.infinity
+        for v in vertices{let p=root+axes.vector(translation+right*v.local.x+up*v.local.y+back*v.local.z)
+            guard let f=district.field.contact(x:p.x,z:p.z)else{throw H.Failure.unresolvedSource};gap=min(gap,p.y-f.height)}
+        return gap
+    }
+    return try [minimum(mesh.body),minimum(mesh.optic)]
+ }
+ static func main()throws{
+    let argv=CommandLine.arguments,d=try TidalPreparedDistrict(),mesh=try TidalStockGeometryWitness(baseURL:URL(fileURLWithPath:argv[1]),materialURL:URL(fileURLWithPath:argv[2]))
+    let a=try TidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13),s=try EarlyWitnessTidalSportSession(prepared:d,road:"glasshouse-crest",fraction:0.13)
+    try a.resume(a.lease);try s.resume(s.lease)
+    var paired=0,words=0,neg=0,oldRefusal=false,afterContact=0,newResult:H.Result?
+    let profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]}
+    for i in 0..<295 {
+        let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+        let old=s.snapshot,oldActual=a.snapshot
+        if i==294 {
+            var aError=false,bError=false
+            do{_ = try a.advance(c,lease:a.lease)}catch TidalSportSession.Failure.unsupportedFlight{aError=true}
+            do{_ = try s.advance(c,lease:s.lease)}catch EarlyWitnessTidalSportSession.Failure.unsupportedFlight{bError=true}
+            precondition(aError&&bError&&scalar(a.snapshot).map(\.bitPattern)==scalar(oldActual).map(\.bitPattern)&&scalar(s.snapshot).map(\.bitPattern)==scalar(old).map(\.bitPattern))
+            oldRefusal=true
+            print("OLD_REFUSAL",i+1,"priorTick",old.ticks,"unchanged",true);break
+        }
+        let n=try s.advance(c,lease:s.lease),original=try a.advance(c,lease:a.lease)
+        same(original,n);paired+=1;words+=scalar(original).count
+        if i==268{
+            let q=s.decision!,p=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack)
+            let input=H.SourceStep(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:9.81+n.flight.downforce,tick:i+1,previousAirborne:q.wasAirborne,sourceTouch:q.originalTouch,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung)
+            let r=try H.solve(step:input,mesh:mesh,district:d);newResult=r
+            print("ACTUAL_PARTIAL","tick",input.tick,"fractionChord",r.sourceChordFraction,"fractionBallistic",r.sourceContact.timeUpper/H.dt,"bracket",r.sourceContact.timeLower,r.sourceContact.timeUpper,"face",r.sourceContact.face.id,"point",r.sourceContact.point,"gap",r.sourceContact.gap,"closing",r.sourceContact.closing,"rawClose",r.sourceRawClosing,"normal",r.sourceContact.normal)
+            print("SOURCE_STATE",r.sourceSample.com,r.sourceSample.velocity,r.sourceSample.omega,"gravity",input.gravity,"sourceOriginalLoads",old.tyres.suspension.frontLoad,old.tyres.suspension.rearLoad)
+            for j in r.impulses{print("IMPULSE",j.at,j.wheel,j.normal,j.tangent,j.energyLoss,j.normalResidual,j.translation,j.iterations)}
+            print("POST_STATE",r.postImpact.com,r.postImpact.velocity,r.postImpact.omega,r.postImpact.worldMomentum,r.postImpact.energy)
+            print("FINAL_STATE",r.final.com,r.final.velocity,r.final.omega,r.final.worldMomentum,r.final.energy)
+            let sprung=TidalStockGeometryWitness.sprung(old.tyres.suspension,q.sprung,fraction:r.sourceContact.timeUpper/H.dt)
+            let firstBody=try bodyGaps(com:r.sourceSample.com,axes:r.sourceSample.axes,sprung:sprung,mesh:mesh,district:d)
+            let finalBody=try bodyGaps(com:r.final.com,axes:r.final.axes,sprung:sprung,mesh:mesh,district:d)
+            print("ACTUAL_NEUTRAL_SPRUNG_VERTEX_GAPS",firstBody,finalBody,"verticesEach",mesh.body.count+mesh.optic.count,"sameSourceSpringAtEvent",true)
+            print("GATES",r.sourceBeforeCenterGap,r.sourceCenterGap,r.sourceCenterClosing,r.originalStockTouch,r.sourceGateWithWheelClosing,r.finalCenterGap,r.finalCenterClosing,r.finalHistoricalStockTouch)
+            print("QUALIFICATION",r.sourceCertificate,r.residualCertificate,"substeps",r.substeps,"energyDrift",r.maxEnergyDrift,"maxCorrection",r.maxLocalCorrection,"physicalGap",r.finalPhysicalGap,"otherPhysical",r.otherPhysicalGaps,"rubber",r.finalRubberGaps)
+            precondition(r.sourceContact.wheel==2&&r.sourceContact.face.id==41673&&r.impulses.allSatisfy{$0.wheel==2&&$0.normal>0&&$0.energyLoss>=0}&&r.finalPhysicalGap>=0&&r.finalRubberGaps.allSatisfy{$0>0}&&r.finalCenterGap>0 && !r.finalHistoricalStockTouch && !r.sourceGateWithWheelClosing && n.flight.airborne && n.flight.landings==old.flight.landings)
+            // Negative source gates must refuse before creating contact state.
+            let bads=[
+             H.SourceStep(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:input.gravity,tick:269,previousAirborne:false,sourceTouch:false,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung),
+             .init(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:input.gravity,tick:269,previousAirborne:true,sourceTouch:true,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung),
+             .init(path:p,beforeVelocity:q.beforeVelocity,endVelocity:q.velocity,gravity:input.gravity+0.2,tick:269,previousAirborne:true,sourceTouch:false,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung),
+             .init(path:p,beforeVelocity:q.beforeVelocity,endVelocity:.init(mx:q.velocity.mx+1,my:q.velocity.my,mz:q.velocity.mz,yawRate:q.velocity.yawRate,flightRate:q.velocity.flightRate,bankRate:q.velocity.bankRate),gravity:input.gravity,tick:269,previousAirborne:true,sourceTouch:false,originalSelectedHeight:q.selectedY,originalClosing:q.closing,sourceSuspension:q.sprung)
+            ]
+            for bad in bads {do{_ = try H.solve(step:bad,mesh:mesh,district:d);fatalError("bad source admitted")}catch H.Failure.invalidSource{neg+=1}}
+            // Root stays original untouched state after candidate computation.
+            same(a.snapshot,s.snapshot)
+        }
+        if i>=268,let q=s.decision{
+            let path=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack),solver=P()
+            var hit=[String](),unknown=0
+            for profile in profiles{
+                let end=try solver.endpoint(profile:profile,path:path,t:1,field:d.field)
+                unknown+=end.uncertainFaces+(end.roadPossible ? 1:0)
+                if let min=end.witnesses.min(by:{$0.normalGap<$1.normalGap}){hit.append("\(profile.wheel).\(profile.shape.rawValue):\(min.face.id):\(min.normalGap)")}
+            }
+            print("LATER_ORIGINAL",i+1,"air",n.flight.airborne,"centerGap",q.verticalY-q.selectedY,"stockTouch",q.originalTouch,"physicalAndRubber",hit,"unresolved",unknown);afterContact+=1
+        }
+    }
+    precondition(paired==294&&words==294*39&&oldRefusal&&afterContact==26&&neg==4&&newResult != nil)
+    try a.retire(a.lease);try s.retire(s.lease)
+    print("PARTIAL_SUPPORT_ONLY paired=\(paired) exactPoseWords=\(words) priorAcceptedSource=268 laterOriginalTicks=\(afterContact) oldRefusalTick=295 negatives=\(neg) partialContact=true product=false stockLanding=false")
+ }
+}

@@ -1,0 +1,178 @@
+{
+  "files": {
+    "Checks.swift.txt": "f7fb516d6162d8121d7b78c606b2025e0114174053e45ccad62cb1ca96f373dc",
+    "Qualification.md": "5fa3699cc3943c2f7b082980845af74557cd524975a8978466435800d894d667",
+    "TidalPartialWheelSupport.swift": "218b08c99c7ab64e2856572c51de3e956adc276c6094552e120f37fb1f418885",
+    "check.sh": "b545967185f16b7f25885955777f0aab116562c14f79fcf833c363b12a569094"
+  },
+  "forceSHA256": "754c1ecfbc185d388c266d90940103deeb612551c592b1f625a926f93751fbc0",
+  "laterOriginal": {
+    "candidateContinued": false,
+    "endpointPhysicalWitnessTicks": 23,
+    "endpointRubberOrbitWitnessTicks": 23,
+    "firstLastConfirmedRubberEndpoint": [
+      272,
+      294
+    ],
+    "firstLastPhysical": [
+      269,
+      293
+    ],
+    "maxOriginalCenterGap": 0.30793695530849163,
+    "tickRange": [
+      269,
+      294
+    ],
+    "ticksWithUnknown": 20,
+    "unresolvedObservations": 59,
+    "worstPhysicalGap": -0.04650864898237654,
+    "worstPhysicalTick": 284,
+    "worstRubberOrbitGap": -0.04929080984109471,
+    "worstRubberOrbitTick": 285
+  },
+  "limits": [
+    "one actual partial-wheel fractional response only",
+    "body vertices sampled, not continuous terrain-body clearance",
+    "previous isolated .17 friction, not stock rolling traction",
+    "no static axle loads or independent spring/unsprung simulation",
+    "no stock landing, product or device claim"
+  ],
+  "negativeMalformedSourceSeeds": 4,
+  "physicalDevice": false,
+  "product": false,
+  "response": {
+    "bodyMinGaps": [
+      0.12732870729545365,
+      0.12828917518641347
+    ],
+    "bodySampleVertexCount": 39854,
+    "finalCenterClosing": -1.9731354195004631,
+    "finalCenterGap": 0.10492784659838605,
+    "finalHistoricalStockTouch": false,
+    "finalOmega": [
+      0.5406690571620791,
+      0.028647760611696174,
+      -0.1658032182490332
+    ],
+    "finalPhysicalGap": 7.398417716146868e-06,
+    "finalVelocity": [
+      24.734284745082363,
+      0.02633634370441791,
+      13.843831456555762
+    ],
+    "finalWorldMomentum": [
+      0.45961489605162426,
+      0.03967379461502939,
+      -0.41815518861527406
+    ],
+    "friction": 0.17,
+    "impulses": [
+      {
+        "correction": 1.0003195864357875e-05,
+        "energyLoss": 1.2956405079133333,
+        "iterations": 4,
+        "normal": 0.24828991048405208,
+        "normalResidual": 5.882974077331404e-08,
+        "tangent": [
+          -0.036906785334910486,
+          -0.0012740245855761276,
+          -0.020442352590387777
+        ],
+        "time": 0.005526971817016604
+      },
+      {
+        "correction": 2.1606204632520072e-05,
+        "energyLoss": 0.02960323653718433,
+        "iterations": 3,
+        "normal": 0.0061689897320038045,
+        "normalResidual": 8.963503551895347e-08,
+        "tangent": [
+          -0.0009170293663745088,
+          -3.165533558379178e-05,
+          -0.0005078248050242551
+        ],
+        "time": 0.007610305150349937
+      }
+    ],
+    "maxCorrectionMeters": 2.1606204632520072e-05,
+    "maxFreeEnergyError": 5.695964533369846e-14,
+    "maxLocalPenetrationBoundMeters": 2.5e-05,
+    "nearbyObstacleCandidates": 0,
+    "opticalMinGaps": [
+      0.767029296381037,
+      0.7719150687123246
+    ],
+    "otherPhysicalGaps": [
+      0.032235526358661684,
+      0.3819890064351923,
+      0.18319078003156972
+    ],
+    "remainingFractionSeconds": 0.0028063615163167292,
+    "restitution": 0,
+    "rubberOrbitGaps": [
+      0.034312261990600015,
+      0.3717653073412943,
+      0.003314232536673966,
+      0.17093933253460725
+    ],
+    "substeps": 3,
+    "sweptFaces": 522,
+    "sweptIntervals": 988
+  },
+  "schema": "tidal-glasshouse-partial-support-qualification-v1",
+  "selected48SHA256": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "source": {
+    "closing": 0.8346680995159957,
+    "earlierConservativeChordFraction": 0.6518764495849609,
+    "firstSupportTick": 269,
+    "fractionalContactSeconds": [
+      0.005526955922444664,
+      0.005526971817016604
+    ],
+    "fractionalContactUpper": 0.6632366180419925,
+    "gap": -3.195864357874445e-09,
+    "gravity": 10.035083768676321,
+    "historicalAxleLoads": [
+      0,
+      0
+    ],
+    "normal": [
+      -0.031597778768899173,
+      0.9994869091073697,
+      -0.0052439393463418384
+    ],
+    "oldRefusalTick": 295,
+    "omega": [
+      0.08455138605396814,
+      -0.0025476586278863817,
+      -0.15337971776122875
+    ],
+    "pairedTicks": 294,
+    "point": [
+      -55.4940520104812,
+      4.819558163581192,
+      153.0970948723318
+    ],
+    "poseWordsBitwise": 11466,
+    "prefixFaces": 105,
+    "prefixIntervals": 131,
+    "road": "glasshouse-crest",
+    "section": "walk.glasshouse-crest",
+    "sourceCenterClosing": -1.772049418228302,
+    "sourceCenterGap": 0.10432771244044936,
+    "sourceStockTouch": false,
+    "spawnFraction": 0.13,
+    "stockTouchWithActualWheelClosing": false,
+    "triangle": 41673,
+    "unchangedOnRefusal": true,
+    "usingRawEndVelocityClosing": 0.8609392414158403,
+    "velocity": [
+      24.780801866948572,
+      -0.19852424314480058,
+      13.866481380914175
+    ],
+    "wheel": 2
+  },
+  "stockLanding": false,
+  "swift": "6.2.3 Linux; optimized WMO host green; exact pinned runner preflight and overlay equivalence verified"
+}
