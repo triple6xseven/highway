@@ -1,0 +1,2 @@
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+SWIFT_LANGUAGE_ONLY_TYPECHECK exit=0 actualAppleSDK=false stubNeverExecuted=true

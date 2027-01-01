@@ -1,0 +1,52 @@
+name: Ashley original Reef shoal actual Apple Metal source and ring
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-reef-shoal-apple/**'
+      - '.github/workflows/highway-ashley-reef-shoal-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-reef-shoal-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exact original shoal source and actual Metal ring controls
+        run: |
+          set -euo pipefail
+          b="$PWD/native/ios/solo"
+          d="$b/city-reef-shoal-apple"
+          mkdir "$RUNNER_TEMP/shoal-input"
+          echo "9a4aed17fb181a5d4d494a6dfaca0e91422be451c46f25ccd26b9d09805b37a3  $d/shoal-apple-frozen.tar.gz" | shasum -a 256 -c
+          python3 - "$d/shoal-apple-frozen.tar.gz" "$RUNNER_TEMP/shoal-input" <<'PYCODE'
+          import tarfile,pathlib,sys
+          p,o=map(pathlib.Path,sys.argv[1:]);assert o.is_dir()
+          with tarfile.open(p,'r:gz') as f:
+              m=f.getmembers();assert len(m)==len(set(x.name for x in m))==152
+              assert all(x.isfile() and not pathlib.PurePosixPath(x.name).is_absolute() and '..' not in pathlib.PurePosixPath(x.name).parts for x in m)
+              f.extractall(o,filter='data')
+          PYCODE
+          (cd "$RUNNER_TEMP/shoal-input" && echo "16aef3dedc651b3cbf7a01dae6e03022d4567e712dc14b7161936bbc6bbf1b1f  SHA256SUMS" | shasum -a 256 -c && shasum -a 256 -c SHA256SUMS)
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          s="$RUNNER_TEMP/shoal-input"
+          bash "$s/run-apple.sh" "$b/city-reef-shoal-source" "$s/inputs" "$s/gl-reference" "$RUNNER_TEMP/shoal-actual" 2>&1 | tee "$RUNNER_TEMP/shoal-actual.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reef-shoal-actual-apple-source-ring-evidence
+          path: |
+            ${{ runner.temp }}/shoal-actual.log
+            ${{ runner.temp }}/shoal-actual/status.txt
+            ${{ runner.temp }}/shoal-actual/*log
+            ${{ runner.temp }}/shoal-actual/raw-frames.zip
+            ${{ runner.temp }}/shoal-actual/frames/*json
+          if-no-files-found: warn
