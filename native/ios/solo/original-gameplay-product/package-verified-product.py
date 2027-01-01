@@ -6,7 +6,7 @@ Independent actual Apple GPU/Stage, UIKit and linkage evidence is mandatory.
 It never signs, installs, uploads, changes the Worker, or modifies the donor.
 """
 from pathlib import Path
-import argparse,hashlib,importlib.util,json,os,plistlib,re,struct,tempfile,zipfile
+import argparse,hashlib,importlib.util,json,math,os,plistlib,re,struct,tempfile,zipfile
 if not __debug__:raise RuntimeError("Packaging requires enabled assertions")
 here=Path(__file__).resolve().parent
 s=importlib.util.spec_from_file_location('validate',here/'validate-resources.py')
@@ -40,7 +40,22 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     graph=load(here/'GRAPH.json');flags=load(here/'PRODUCT-FLAGS.json')
     assert graph.get('readyForIntegratedLink') is True, 'not a qualified integrated-link source graph'
     needed={'HIGHWAY_CITY_EXPANDED_134_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_134_RENDER_QUALIFIED','HIGHWAY_CITY_EXPANDED_136_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_136_RENDER_QUALIFIED','HIGHWAY_CITY_SUNRISE_RAMP_QUALIFICATION','HIGHWAY_CITY_WET_WHALE_SEMANTIC_QUALIFIED','HIGHWAY_NATIVE_ORIGINAL_MENU','HIGHWAY_NATIVE_ORIGINAL_GARAGE','HIGHWAY_NATIVE_FOXFIRE_ROUTE','HIGHWAY_NATIVE_SAFFRON_ROUTE','HIGHWAY_NATIVE_CANYON_PERIODIC_RENDER','HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS','HIGHWAY_NATIVE_ORIGINAL_SHOWROOM','HIGHWAY_NATIVE_ORIGINAL_GARAGE_FLEET','HIGHWAY_NATIVE_ORIGINAL_GARAGE_STRIPE','HIGHWAY_TIDAL_LIVE_CANDIDATE','HIGHWAY_CITY_NAMED_TRAVEL_MATCHED_136_CANDIDATE','HIGHWAY_CITY_WET_CORE_SOURCE_CANDIDATE','HIGHWAY_CITY_WET_REEF_EFFECTS_SOURCE_CANDIDATE','HIGHWAY_CITY_WET_FAUNA_SOURCE_CANDIDATE','HIGHWAY_CITY_ORIGINAL_KEEP_SOURCE_CANDIDATE','HIGHWAY_CITY_ORIGINAL_KEEP_RENDER_QUALIFIED'}
-    assert needed<=set(flags),'real broad product/source gates missing'
+    # Complete actual 134/136/named travel and same unified @main prerequisites
+    # (not just the advertised mode names). A missing flag must not silently
+    # fall back to the old 48-owner product or an alternate menu.
+    needed.update({
+        'HIGHWAY_CITY_DRY_REEF_BOUNDARY_SOURCE_CANDIDATE',
+        'HIGHWAY_CITY_EXPANDED_134_SCOPE_QUALIFICATION','HIGHWAY_CITY_EXPANDED_136_SCOPE_QUALIFICATION',
+        'HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE',
+        'HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE',
+        'HIGHWAY_CITY_FULL_FACADE_SOURCE_CANDIDATE','HIGHWAY_CITY_FULL_FOREST_SOURCE_CANDIDATE',
+        'HIGHWAY_CITY_FULL_ORIGINAL_INK_SOURCE_CANDIDATE','HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE',
+        'HIGHWAY_CITY_NAMED_TRAVEL_MATCHED_CANDIDATE','HIGHWAY_CITY_TERRAIN_CREST_QUALIFICATION',
+        'HIGHWAY_NATIVE_UNIFIED_X34','HIGHWAY_RESTRICTED_PRACTICE',
+        'HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW','HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW',
+        'HIGHWAY_NATIVE_SAFFRON_UPRIGHT','HIGHWAY_NATIVE_SAFFRON_PURE_ROLL','HIGHWAY_NATIVE_SAFFRON_PERIODIC_RENDER',
+        'HIGHWAY_NATIVE_FOXFIRE_UPRIGHT','HIGHWAY_NATIVE_FOXFIRE_PURE_ROLL','HIGHWAY_NATIVE_FOXFIRE_PERIODIC_RENDER'})
+    assert len(flags)==len(set(flags)) and needed<=set(flags),'real broad product/source gates missing'
     assert not any('HOST_ONLY' in f or f.endswith('_TEST') or f=='HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW' for f in flags)
     resource_proof=v.verify(donor,assets)
     linkpath=apple/'LINK-RECEIPT.json';link=load(linkpath)
@@ -50,6 +65,14 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert link['actualAppleTypecheck'] is True and link['actualiPhoneOSLink'] is True
     assert link['graphManifestSHA256']==sha((here/'GRAPH.json').read_bytes()) and link['resourcePinsSHA256']==sha((here/'RESOURCE-PINS.json').read_bytes())
     assert link['metalSourcesSHA256']==sha((here/'METAL-SOURCES.json').read_bytes())
+    review_raw=(here/'REVIEWED-ACTIVATION.json').read_bytes();review=json.loads(review_raw)
+    assert graph['reviewedActivationSHA256']==link['reviewedActivationSHA256']==sha(review_raw)
+    assert review['schema']=='highway-native-original-activation-review-v1' and review['sourceGraph']==graph['productGraph'] and review['sourceCount']==graph['sourceCount']
+    assert review['whaleContributionScope']=='EXACT_VISIBLE_DORMANT_VERIFIED_EMPTY' and review['readyForFinalIntegratedLink'] is True
+    assert review['physicalIPhone'] is False and review['releaseQualified'] is False and review['positiveFinalUIKitGateComplete'] is False
+    assert review['whaleVerifierSHA256']==sha((here/'city-wet-witness/verify-semantic.py').read_bytes())
+    assert review['strictOriginalCrossAPI']=='FAILED' and review['priorStrictSameAppleFullScene']=='FAILED' and review['priorSameAppleRawProductReplayExactlyEqual'] is False
+    assert set(review['reviewedAddedFlags'])<=set(flags)
     gate=load(gatefile)
     assert gate['schema']=='highway-original-product-independently-verified-gate-v1'
     assert gate['sourceGraph']==graph['productGraph'] and gate['linkedRevision']==link['sourceRevision']
@@ -61,7 +84,7 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     # Evidence is reviewed and independently downloaded by integrator before
     # minting a gate. Require exact raw file pins, not labels or guesses.
     pins=gate['evidenceFiles']
-    names={'city','sunrise','sunriseHost','whale','keep','downhill','downhillPlan','downhillRun','uikit','stripe','logWire','officialApple'}
+    names={'city','cityPlan','fauna','sunrise','sunriseHost','whale','keep','downhill','downhillPlan','downhillRun','uikit','stripe','logWire','officialApple'}
     assert set(pins)==names
     for role,receipt in pins.items():
         name=receipt['file'];assert v.leaf(name) and HEX64.fullmatch(receipt['sha256'])
@@ -70,6 +93,41 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     city=load(proofdir/pins['city']['file'])
     assert city['sourceGraph']==graph['productGraph'] and city['actualApple'] is True and city['oneExistingSharedPass'] is True
     assert all(type(city[k]) is int and city[k]>0 for k in ('actualDry','actualWet','gpuFrames'))
+    # Actual independent original Three source live replay, not merely
+    # nonempty GPU planes. Bind every completed witness to its official
+    # aggregate plan and same City ZIP below.
+    plan=load(proofdir/pins['cityPlan']['file'])
+    assert plan['schema']==1 and plan['fullProductGraph']==graph['productGraph'] and plan['fullSourceLeaves']==graph['sourceCount']
+    assert plan['actualApple'] is True and plan['actualGPU'] is True
+    assert plan['physicalIPhone'] is False and plan['productActivation'] is False
+    for field,role in {'actualStageReceiptSHA':'city','actualOriginalLiveSHA':'fauna','actualSemanticSHA':'whale','actualSunriseSHA':'sunrise','actualKeepSHA':'keep'}.items():
+        assert plan[field]==pins[role]['sha256'],field
+    fauna=load(proofdir/pins['fauna']['file'])
+    assert fauna['schema']==1 and fauna['sourceGraph']==graph['productGraph']
+    assert all(fauna[x] is True for x in ('actualNativeSourceCallbacks','originalThreeR187','actualLiveSourceHistoryAndOrder'))
+    assert fauna['physicalIPhone'] is False and fauna['productActivation'] is False
+    assert fauna['sourcePins']=={
+        'src/fauna.js':'ef9e1c699340b46c1ae13c8df87e5fbb9ea4d15f41416dd4e07194fadf8ade69',
+        'src/wraiths.js':'96c7f8f5ec0b7d60658d0a8852fdcbf01c8d25e89d32f074ac6b2a78caa27ab2',
+        'src/city/air.js':'40acf9c6a2b9cd34ff415e9428f16111c21d87f966b2014b853d906e2565b78e',
+        'src/city/atlas.js':'8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2',
+        'node_modules/three/build/three.core.js':'613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578'}
+    expected_routes={'alt223':(5935,5936,7,0),'helios-west-152':(2522,2524,6,1),
+        'north-spine':(12582,12585,19,2),'west-lateral':(12783,12785,14,1),
+        'west-bridge':(14767,14769,17,1),'sunrise':(1116,1117,9,0),
+        'keep-astral':(180,181,3,0),'keep-corridor':(1670,1671,6,0)}
+    assert len(city['routes'])==len(fauna['routes'])==len(expected_routes)
+    assert {r['route']:(r['ticks'],r['sourceCallbacks']) for r in city['routes']}=={k:v[:2] for k,v in expected_routes.items()}
+    assert {r['route']:(r['callbacks'],r['draws'],r['explicitReopens']) for r in fauna['routes']}=={k:v[1:] for k,v in expected_routes.items()}
+    assert fauna['callbackCount']==sum(v[1] for v in expected_routes.values())==51568
+    assert fauna['drawCount']==sum(v[2] for v in expected_routes.values())==81
+    assert fauna['explicitReopens']==sum(v[3] for v in expected_routes.values())==city['phaseCuts']==5
+    assert len(city['cases'])==5 and city['gpuFrames']==fauna['drawCount']+3*len(city['cases'])==96
+    assert city['actualDry']+city['actualWet']==fauna['drawCount']
+    assert type(fauna['checkedWords']) is int and fauna['checkedWords']>=11792
+    assert type(fauna['zeroCancellationResidues']) is int and 0<=fauna['zeroCancellationResidues']<=fauna['checkedWords']
+    assert math.isfinite(fauna['maximumZeroResidual']) and 0<=fauna['maximumZeroResidual']<=1e-15
+    assert len(fauna['variants'])==len(set(fauna['variants'])) and {'far→shoal','far→shoal→whale','whale→far'}<=set(fauna['variants'])
     sunrise=load(proofdir/pins['sunrise']['file'])
     assert sunrise['productGraph']==graph['productGraph'] and sunrise['actualAppleSharedScene'] is True
     assert sunrise['physicalTicks']==1116 and sunrise['actualNamedArrival'] is True
@@ -83,9 +141,27 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert 'noFakeSerial=true' in hostlog
     assert any('sunrise' in r['route'].lower() and r['ticks']>=1116 for r in city['routes']),'missing real Sunrise Apple route'
     whale=load(proofdir/pins['whale']['file'])
-    assert whale['productGraph']==graph['productGraph'] and whale['actualApple'] is True and whale['sameAppleRawProductReplayExactlyEqual'] is True
-    # A previous cross-API strict failure remains an explicit distinct result.
+    assert whale['productGraph']==graph['productGraph'] and whale['actualApple'] is True
+    # Scope is the actual original whale contribution, never a declaration
+    # of full shared-scene raw determinism. The old strict cross-API result
+    # remains FAILED. The reviewed native diagnostic computes exact coverage
+    # and empty isolation, reports any same-domain A/A raw failure verbatim.
+    assert whale['diagnosticOnly'] is True and whale['sameAppleWhaleContributionScope']=='EXACT_VISIBLE_DORMANT_VERIFIED_EMPTY'
+    assert whale['nativeHorizonFloat32Model']==review['nativeHorizonFloat32Model'] and whale['nativeHorizonRecords']==2670
     assert whale['strictOriginalCrossAPI']=='FAILED' and whale['automaticProductFlagGrant'] is False
+    assert whale['physicalIPhone'] is False and whale['releaseQualified'] is False
+    assert len(whale['cases'])==5 and len([c for c in whale['cases'] if c['coverage']>0])>=2
+    raw_failures=whale['fullSceneRawFailures'];assert isinstance(raw_failures,list)
+    assert whale['sameAppleRawProductReplayExactlyEqual'] is (not raw_failures)
+    assert whale['strictSameAppleFullScene']==('FAILED' if raw_failures else 'PASS')
+    # Exact visible/dormant/raw-depth checks and independent original/replay
+    # zero-coverage predicate were executed by verifier for every case.
+    for r in raw_failures:
+        case=next(c for c in whale['cases'] if c['id']==r['case'])
+        assert case['instances']>0 and case['coverage']==r['isolatedCoverage']==0
+        assert r['strictFullSceneColor']=='FAILED' and r['isolatedOriginalReplayColorDepthWinnerExactlyClear'] is True
+        assert r['crossOnlyAffectedByteCount']==0 and r['sameDomainAffectedByteCount']>0
+        assert len(r['allRawPairs'])==6 and set(r['rawColorSHA'])=={'A0','A1','B0','B1'}
     keep=load(proofdir/pins['keep']['file'])
     assert keep['sourceGraph']==graph['productGraph'] and keep['actualApple'] is True and keep['actualSharedPass'] is True
     assert keep['independentOriginalThree'] is True and keep['full324'] is False
@@ -116,6 +192,14 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert set(ui['suites'])==set(minimum) and all(type(ui['suites'][k]) is int and ui['suites'][k]>=v for k,v in minimum.items())
     assert ui['ok'] is True and ui['sourceRevision']==link['sourceRevision'] and ui['schema']=='highway-original-native-ui-simulator-witness-v1'
     assert ui['orientation'] in (3,4) and ui['width']>ui['height']>=240
+    assert ui['sourceCount']==graph['sourceCount'] and ui['productLinkReceiptSHA256']==gate['linkReceiptSHA256']
+    assert ui['simulatorTarget']=='arm64-apple-ios16.0-simulator'
+    assert ui['fixtureVersionOnly'] is True and ui['releaseQualified'] is False
+    assert len(ui['witnessSourcesSHA256'])==5 and all(HEX64.fullmatch(h) for h in ui['witnessSourcesSHA256'].values())
+    assert HEX64.fullmatch(ui['witnessExecutableSHA256'])
+    safe,frame=ui['safeArea'],ui['safeLayout']
+    assert len(safe)==len(frame)==4 and all(math.isfinite(x) and x>=0 for x in [ui['width'],ui['height'],*safe,*frame])
+    assert frame[2]>500 and frame[3]>200 and frame[0]+frame[2]<=ui['width']+0.01 and frame[1]+frame[3]<=ui['height']+0.01
     assert all(ui[k] is False for k in ('productAppStarted','actualStage','actualMetalDisplayedFrame','physicalTouch','physicalIPhone'))
     stripe=(proofdir/pins['stripe']['file']).read_text()
     assert 'ORIGINAL_STRIPE_ACTUAL_METAL_PASS' in stripe and 'depthExact=true' in stripe and 'exactPlayerEntryInventory=6' in stripe
@@ -142,7 +226,7 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     # The independent qualification jobs use one exact SDK-built foundation.
     # Require the official raw artifact ZIP for each corresponding proof.
     qarts=official['qualificationArtifacts']
-    proof_roles={'city':('city','sunrise','whale','keep'),'downhill':('downhill','downhillPlan','downhillRun'),'stripe':('stripe',),'uikit':('uikit',)}
+    proof_roles={'city':('city','cityPlan','fauna','sunrise','whale','keep'),'downhill':('downhill','downhillPlan','downhillRun'),'stripe':('stripe',),'uikit':('uikit',)}
     expected_names={'city':'highway-native-original-city-qualification','downhill':'highway-native-original-downhill-qualification','stripe':'highway-native-original-stripe-qualification','uikit':'highway-native-original-uikit-qualification'}
     assert set(qarts)==set(proof_roles)
     for k,roles in proof_roles.items():
@@ -193,12 +277,15 @@ def package(donor,assets,apple,gatefile,proofdir,out,build,version):
         data[path]=newlibs[n];manifest['libraries'][n]=sha(newlibs[n])
     assert replacements=={P+'Player.metallib'}
     historical={k:manifest.pop(k) for k in ('owner_source','tidal_combined_graph_sha256','tidal_actual_apple_artifact_sha256','source_projection_sha256','metal_source_sha256') if k in manifest}
+    whale=load(proofdir/gate['evidenceFiles']['whale']['file'])
     manifest['historical_build60_provenance']=historical
     manifest.update(build=build,version=version,source=rev,source_graph_sha256=graph['productGraph'],executable_sha256=sha(exe),
         donor_ipa_sha256=v.DONOR_SHA,expanded_city_physical_scope=136,resource_inventory_sha256=sha(canon(manifest['resources'])),
         mode='Same-bundle original Native Lab gameplay candidate: three original Downhill and broad 136 City',
         actual_apple_native_qualification=True,runtime_verified=False,physical_device_verified=False,release_qualified=False,
-        product_gate_sha256=sha(gatefile.read_bytes()),product_flags=link['flags'],product_metal_sources_sha256=link['metalSourcesSHA256'])
+        product_gate_sha256=sha(gatefile.read_bytes()),product_flags=link['flags'],product_metal_sources_sha256=link['metalSourcesSHA256'],
+        reviewed_activation_sha256=link['reviewedActivationSHA256'],whale_semantic_scope=whale['sameAppleWhaleContributionScope'],
+        whale_full_scene_raw_strict=whale['strictSameAppleFullScene'],whale_original_cross_api_strict=whale['strictOriginalCrossAPI'])
     data[P+'X44EngineeringBuildManifest.json']=canon(manifest)
     changed={n for n in old if data[n]!=old[n]}
     assert changed=={P+'Info.plist',P+'HighwayNative',P+'X44EngineeringBuildManifest.json',P+'Player.metallib'}

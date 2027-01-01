@@ -11,7 +11,7 @@ import hashlib,json,math,plistlib,platform,re,shutil,subprocess,sys,time
 here=Path(__file__).resolve().parent
 assert len(sys.argv)==5, "usage: run-ui-witness.py SELECTED_GRAPH PRODUCT_LINK RESTORED_RESOURCES OUTPUT"
 graph,link,resources,out=(Path(v).resolve() for v in sys.argv[1:])
-assert sys.platform=="darwin" and platform.machine()=="x86_64", "this witness requires the existing macos-26-intel product runner"
+assert sys.platform=="darwin" and platform.machine()=="arm64", "this witness requires the standard Apple Silicon macos-26 simulator runner"
 assert graph.is_dir() and link.is_dir() and resources.is_dir() and not out.exists()
 out.mkdir(parents=True)
 digest=lambda b:hashlib.sha256(b).hexdigest()
@@ -65,19 +65,13 @@ def sim(*args,timeout=40,**kwargs):return run(["xcrun","simctl",*args],timeout,*
 def ask(*args,timeout=40):return query(["xcrun","simctl",*args],timeout)
 sdk=query(["xcrun","--sdk","iphonesimulator","--show-sdk-path"])
 compiler=query(["xcrun","--sdk","iphonesimulator","swiftc","--version"])
-target="x86_64-apple-ios16.0-simulator"
-# Exact full selected graph, identical product flags; the shipped @main is
-# explicitly excluded by its existing !targetEnvironment(simulator) guard.
-# No source rewrite, substitute or reduced graph is used.
-run(["xcrun","--sdk","iphonesimulator","swiftc","-sdk",sdk,"-target",target,"-module-name","HighwayUIKitWitness",
-     "-swift-version","5","-parse-as-library","-Onone","-whole-module-optimization","-module-cache-path",str(out/"sim-cache"),
-     *[a for flag in flags for a in ("-D",flag)],*map(str,leaves),*map(str,witness_files),"-emit-executable","-o",str(app/"UIKitWitness")],1800)
-run(["/usr/bin/codesign","--force","--sign","-",str(app)],45)
-run(["/usr/bin/codesign","--verify","--strict",str(app)],45)
-binary=query(["/usr/bin/lipo","-archs",str(app/"UIKitWitness")])
-assert binary=="x86_64",binary
-print("ORIGINAL_UI_ACTUAL_SIMULATOR_LINK_PASS",graph_id,len(leaves),target,flush=True)
-inventory=json.loads(ask("list","devices","available","--json"))
+target="arm64-apple-ios16.0-simulator"
+try:
+    inventory=json.loads(ask("list","devices","available","--json",timeout=240))
+except subprocess.TimeoutExpired:
+    print("ORIGINAL_UI_SIMCTL_INVENTORY_RETRY",flush=True)
+    time.sleep(10)
+    inventory=json.loads(ask("list","devices","available","--json",timeout=300))
 options=[]
 for runtime,devices in inventory["devices"].items():
     m=re.fullmatch(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+)(?:-(\d+))?(?:-(\d+))?",runtime)
@@ -95,9 +89,21 @@ booted=False;installed=False;result_path=None
 try:
     print("ORIGINAL_UI_SIMULATOR_SELECTED",device["name"],runtime,device["state"],flush=True)
     if device["state"]=="Shutdown":sim("boot",udid,timeout=120);booted=True
-    # The prior real Intel runner compiled the exact graph, but SpringBoard
-    # was still starting when its 240 s bootstatus deadline expired. Allow
-    # a real slow system boot; never skip boot status or fabricate a view.
+    # Exact full selected graph, identical product flags; the shipped @main is
+    # explicitly excluded by its existing !targetEnvironment(simulator) guard.
+    # No source rewrite, substitute or reduced graph is used.
+    run(["xcrun","--sdk","iphonesimulator","swiftc","-sdk",sdk,"-target",target,"-module-name","HighwayUIKitWitness",
+         "-swift-version","5","-parse-as-library","-Onone","-whole-module-optimization","-module-cache-path",str(out/"sim-cache"),
+         *[a for flag in flags for a in ("-D",flag)],*map(str,leaves),*map(str,witness_files),"-emit-executable","-o",str(app/"UIKitWitness")],1800)
+    run(["/usr/bin/codesign","--force","--sign","-",str(app)],45)
+    run(["/usr/bin/codesign","--verify","--strict",str(app)],45)
+    binary=query(["/usr/bin/lipo","-archs",str(app/"UIKitWitness")])
+    assert binary=="arm64",binary
+    print("ORIGINAL_UI_ACTUAL_SIMULATOR_LINK_PASS",graph_id,len(leaves),target,flush=True)
+    # Prior Intel infrastructure failed before real UIKit execution twice:
+    # system app boot and then simctl inventory. Use native Apple Silicon
+    # simulator and overlap the actual boot with compilation of exact graph.
+    # Never skip boot status or substitute a receipt.
     sim("bootstatus",udid,"-b",timeout=960)
     print("ORIGINAL_UI_SIMULATOR_BOOT_CONFIRMED",device["name"],runtime,flush=True)
     # Private unique test bundle only. Never uninstall/change a product app.

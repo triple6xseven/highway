@@ -17,6 +17,17 @@ assert len(leaves)==manifest['sourceCount']
 assert digest((json.dumps(roster,sort_keys=True,separators=(',',':'))+'\n').encode())==manifest['productGraph']
 flags=json.loads((here/'PRODUCT-FLAGS.json').read_text())
 assert len(flags)==len(set(flags)) and 'HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW' not in flags
+review_sha=None
+if manifest.get('readyForIntegratedLink') is True:
+    review_raw=(here/'REVIEWED-ACTIVATION.json').read_bytes();review=json.loads(review_raw);review_sha=digest(review_raw)
+    assert review_sha==manifest['reviewedActivationSHA256']
+    assert review['schema']=='highway-native-original-activation-review-v1' and review['sourceGraph']==manifest['productGraph'] and review['sourceCount']==len(leaves)
+    assert review['readyForFinalIntegratedLink'] is True and review['positiveFinalUIKitGateComplete'] is False
+    assert review['physicalIPhone'] is False and review['releaseQualified'] is False
+    assert review['whaleContributionScope']=='EXACT_VISIBLE_DORMANT_VERIFIED_EMPTY'
+    assert review['strictOriginalCrossAPI']=='FAILED' and review['priorStrictSameAppleFullScene']=='FAILED'
+    assert digest((here/'city-wet-witness/verify-semantic.py').read_bytes())==review['whaleVerifierSHA256']
+    assert set(review['reviewedAddedFlags'])<=set(flags)
 out.mkdir()
 sdk=subprocess.check_output(['xcrun','--sdk','iphoneos','--show-sdk-path'],text=True).strip()
 compiler=subprocess.check_output(['xcrun','--sdk','iphoneos','swiftc','--version'],text=True)
@@ -76,6 +87,8 @@ receipt={'schema':'highway-original-gameplay-product-apple-v1','graph':manifest[
 (out/'LINK-RECEIPT.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
 print('ORIGINAL_GAMEPLAY_NATIVE_APPLE_PRODUCT_SDK_PASS',manifest['productGraph'],len(leaves),flush=True)
 if manifest.get('readyForIntegratedLink') is True:
+    assert review_sha is not None
+    receipt['reviewedActivationSHA256']=review_sha
     exe=out/'HighwayNative'
     subprocess.run([*cmd,'-O','-whole-module-optimization','-emit-executable','-Xlinker','-no_adhoc_codesign','-o',str(exe)],check=True)
     receipt.update(actualiPhoneOSLink=True,executableSHA256=digest(exe.read_bytes()),executableBytes=exe.stat().st_size)

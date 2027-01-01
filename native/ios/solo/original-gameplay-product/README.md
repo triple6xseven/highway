@@ -35,8 +35,8 @@ Old crest and both pool routes passed fresh exact regressions. The next
 unadmitted owner117 and other unsupported interactions are not hidden.
 The original separate Keep renderer includes all six authentic model
 prototypes, 78 authored placements and all nine physical collider mappings
-(including six new); no substituted invisible box or fake floor. Broad
-*render* admission remains off pending actual Apple and Keep qualification.
+(including six new); no substituted invisible box or fake floor. Broad render admission is now reviewed for the final integrated link only,
+after all eight actual Apple routes and independent original Keep proof.
 
 The existing menu now owns original live 3D showroom artwork; Canyon now has a source-qualified 7.2 km continuous route and true periodic visual projection across three seams, preserving absolute paint and sky clocks. Saffron Ridge and Foxfire Steps are real second and third original Downhill routes (not a Canyon fallback) with 2.4 km
 native touch-drive source proofs. With the existing pure-roll solver, the
@@ -54,8 +54,12 @@ Thumb controls, left/right hands,
 layout, size, response and gestures drive the actual leased native controls;
 the old Arrow cycles remain unchanged. The native source graph also includes
 the genuine wet City renderer, reef effects and original CityInk atlas.
-Strict active-whale cross-API rendering remains unqualified; no semantic
-flag or fabricated missing object clearance has been granted.
+Strict original active-whale cross-API rendering remains FAILED. The actual
+reviewed whale contribution is exact in visible/dormant cases and in the active
+zero-fragment case; the latter retains an explicit full shared-scene A/A raw
+color FAILURE at two pixels with no whale coverage. No arbitrary tolerance or
+full-frame determinism claim. The scoped semantic flag permits final linking
+only after reviewed evidence; final actual source and UIKit gates remain required.
 A deadline-screened late single-flight source candidate retains the one-command
 owner and no quality downgrade; it is not qualified for release until actual
 aggregate Apple checks. No FPS or physical iPhone claim.

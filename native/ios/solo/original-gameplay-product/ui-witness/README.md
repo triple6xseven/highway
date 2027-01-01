@@ -1,6 +1,6 @@
 # Private actual Apple UIKit test-view proof
 
-Use in the existing original-gameplay-product Apple job on **macos-26-intel**,
+Use in the existing original-gameplay-product Apple job on **macos-26 (Apple Silicon)**,
 after exact source reconstruction, Apple iPhoneOS SDK/shader compilation and the
 existing restoration of authentic `new-product-assets`. No new workflow,
 player mode or distributed application. No device product source edits.
@@ -20,8 +20,9 @@ aggregate). The private simulator executable is not an IPA, is never in the
 selected phone source graph, and is terminated/uninstalled/deleted. The process
 uses an available actual iOS large iPhone simulator at its measured real
 landscape bounds and safe area (not fabricated XS Max dimensions). Prefer an already booted available
-iPhone; on the slow hosted Intel runner wait up to 16 minutes for genuine
-bootstatus and up to five minutes for a fresh process receipt. The exact
+iPhone; after two Intel infrastructure timeouts use native Apple Silicon and
+start its actual boot before compilation; allow up to 16 minutes for genuine
+bootstatus and five minutes for a fresh process receipt. The exact
 iPhoneOS source graph/flags and previous actual Apple SDK receipt are checked by
 SHA; the same full graph is compiled with the simulator target and its existing
 exclusion of the unified device @main. The private root mounts existing real

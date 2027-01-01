@@ -206,7 +206,7 @@ jobs:
           if-no-files-found: warn
   ui:
     needs: product
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 85
     steps:
       - uses: actions/checkout@v6
