@@ -1,0 +1,73 @@
+{
+  "sourceRevision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "sourceTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "pins": {
+    "src/city/tide.js": "bebb1aad79f1aea4f6b4dbc32fbf60afedeb3de725acca163c8302bf471e3e5f",
+    "src/city/atlas.js": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2",
+    "node_modules/three/src/renderers/WebGLRenderer.js": "d0cee0351c6dab0d57e6de2ca2560378c69605ce3a85e6fb0f3912639e3c4c11",
+    "node_modules/three/src/renderers/webgl/WebGLState.js": "3f03085454dc7f6cb4a9d5120b2c8f4e895153f0b37c0e1d5e443030b65d64df",
+    "node_modules/three/src/renderers/webgl/WebGLRenderLists.js": "3139dfcd01675333266c02d853a768913318f353e694de39545aa50747d2011a"
+  },
+  "sourceCameraSHA": "8b5af4bced180dc004a789ca0e2239bae2741f3e9df19cf1a380a118fcd87fc3",
+  "independentOrderSHA": "f6a51aff4704670cd43c90db76471d461b535abbb0f00db5d11b3776093bc8ce",
+  "gardenSourceSHA": "5f78816aee4f8cd9016ef3e972a0f432a06ce15fd8b2c2c468a274c30bc98906",
+  "assets": {
+    "bytes": 23120,
+    "sha": "a03361d65fe9db859e2e20c0d78f287aa9bc8395a791c279f91de12632322f5a",
+    "points": {
+      "count": 1400,
+      "stride": 12,
+      "bytes": 16800,
+      "sha": "0f6466fde209039117ba52c14bd291c63335b391a4a1578a50c167da02b5d7cd",
+      "sphere": [
+        0.4997148554539308,
+        0.49988462240435183,
+        0.5004175780341029,
+        0.8315127756701337
+      ]
+    },
+    "shafts": {
+      "vertices": 272,
+      "indices": 408,
+      "stride": 20,
+      "vertexBytes": 5440,
+      "indexBytes": 816,
+      "vsha": "88ad6d09f39543f5c7ce4b4172f50f7419eb3acdb3d99e0d2f3066b3a049dc17",
+      "isha": "00b14648039f4616ba88d6e62cb4ceeb4da5d9580dfdc1b45b93d15e5c455375",
+      "bounds": [
+        -65.51200866699219,
+        -0.8999999761581421,
+        -721.7726440429688,
+        77.93815612792969,
+        39.977752685546875,
+        -242.8975067138672
+      ],
+      "offsets": [
+        -9.429786885903962,
+        2.465149803282693
+      ],
+      "sphere": [
+        6.21307373046875,
+        19.538876354694366,
+        -482.33507537841797,
+        245.44651866857242
+      ]
+    }
+  },
+  "counts": {
+    "real": 62,
+    "synthetic": 77,
+    "visible": 107,
+    "pointDraws": 107,
+    "pointRows": 50960,
+    "beamDraws": 33,
+    "beamIndices": 6468,
+    "actualOrderMatches": 62,
+    "pointProbes": 683,
+    "beamProbes": 165,
+    "culledQuads": 1710,
+    "events": 5
+  },
+  "fragmentProbes": 70,
+  "fixtureSHA": "48741d9ca3609f3e5b7850e49e8052640412b387ed0efa4caf1e2d03f347e6f6"
+}

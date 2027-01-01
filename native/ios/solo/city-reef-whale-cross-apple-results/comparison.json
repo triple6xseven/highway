@@ -1,0 +1,1566 @@
+{
+  "actualAppleMetal": true,
+  "actualFullWorldSortQualificationPending": true,
+  "actualOffscreen": true,
+  "actualSourceViewProjectionExact": true,
+  "actualStageRenderAuthority": false,
+  "actualWebGL": true,
+  "currentDraftLocalDrawControlsQualified": true,
+  "diagnosticQualifiedForFurtherIntegration": false,
+  "evidence": [
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantOuter",
+      "format": "linear",
+      "key": "north-spine-0",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantOuter",
+      "format": "srgb",
+      "key": "north-spine-0",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantFaunaThreshold",
+      "format": "linear",
+      "key": "north-spine-5488",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantFaunaThreshold",
+      "format": "srgb",
+      "key": "north-spine-5488",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantOutOfRange",
+      "format": "linear",
+      "key": "west-bridge-12869",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "dormantOutOfRange",
+      "format": "srgb",
+      "key": "west-bridge-12869",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        }
+      },
+      "sourceCount": 0
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 405,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 411,
+        "visibleOutsideNearStrip": 405,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 405
+      },
+      "control": "activeWeakFade",
+      "format": "linear",
+      "key": "north-spine-5533",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 404,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 408,
+        "visibleOutsideNearStrip": 404,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 404
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 4,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 12,
+          "colorWordDiff": 13,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 266,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 4,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 12,
+          "colorWordDiff": 13,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 266,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 5,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 12,
+          "colorWordDiff": 13,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 261,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 47
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 2,
+          "colorChangedBothDepthClear": 2,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 2,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 405,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 411,
+        "visibleOutsideNearStrip": 405,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 405
+      },
+      "control": "activeWeakFade",
+      "format": "srgb",
+      "key": "north-spine-5533",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 404,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 408,
+        "visibleOutsideNearStrip": 404,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 404
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 4,
+          "colorChangedBothDepthClear": 448219,
+          "colorChangedBothDepthOccupied": 407,
+          "colorWordDiff": 448629,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 266,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 3
+        },
+        "baseB": {
+          "alphaWordDiff": 4,
+          "colorChangedBothDepthClear": 448219,
+          "colorChangedBothDepthOccupied": 407,
+          "colorWordDiff": 448629,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 266,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 3
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 5,
+          "colorChangedBothDepthClear": 440945,
+          "colorChangedBothDepthOccupied": 403,
+          "colorWordDiff": 441349,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 261,
+          "maxDepthULPWithinBothOccupied": 6,
+          "maxRGBLSB": 88
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 2,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 2
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 728,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1075,
+        "visibleOutsideNearStrip": 728,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 728
+      },
+      "control": "activeMediumFade",
+      "format": "linear",
+      "key": "north-spine-5574",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 729,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1076,
+        "visibleOutsideNearStrip": 729,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 729
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 9,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 74,
+          "colorWordDiff": 75,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 769,
+          "maxDepthULPWithinBothOccupied": 47,
+          "maxRGBLSB": 8
+        },
+        "baseB": {
+          "alphaWordDiff": 9,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 74,
+          "colorWordDiff": 75,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 769,
+          "maxDepthULPWithinBothOccupied": 47,
+          "maxRGBLSB": 8
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 7,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 61,
+          "colorWordDiff": 62,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 520,
+          "maxDepthULPWithinBothOccupied": 21,
+          "maxRGBLSB": 43
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 60,
+          "colorChangedBothDepthClear": 103,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 103,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 5
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 728,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1075,
+        "visibleOutsideNearStrip": 728,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 728
+      },
+      "control": "activeMediumFade",
+      "format": "srgb",
+      "key": "north-spine-5574",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 729,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1076,
+        "visibleOutsideNearStrip": 729,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 729
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 9,
+          "colorChangedBothDepthClear": 447554,
+          "colorChangedBothDepthOccupied": 1011,
+          "colorWordDiff": 448566,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 769,
+          "maxDepthULPWithinBothOccupied": 47,
+          "maxRGBLSB": 17
+        },
+        "baseB": {
+          "alphaWordDiff": 9,
+          "colorChangedBothDepthClear": 447554,
+          "colorChangedBothDepthOccupied": 1011,
+          "colorWordDiff": 448566,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 769,
+          "maxDepthULPWithinBothOccupied": 47,
+          "maxRGBLSB": 17
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 7,
+          "colorChangedBothDepthClear": 440621,
+          "colorChangedBothDepthOccupied": 666,
+          "colorWordDiff": 441288,
+          "depthCoverageDiff": 1,
+          "depthWordDiff": 520,
+          "maxDepthULPWithinBothOccupied": 21,
+          "maxRGBLSB": 72
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 60,
+          "colorChangedBothDepthClear": 441237,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441237,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 9
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 1564,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1987,
+        "visibleOutsideNearStrip": 1564,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 1564
+      },
+      "control": "activeFullReefTopClip",
+      "format": "linear",
+      "key": "north-spine-5691",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 1566,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1989,
+        "visibleOutsideNearStrip": 1566,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 1566
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 28,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 313,
+          "colorWordDiff": 315,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1356,
+          "maxDepthULPWithinBothOccupied": 1499,
+          "maxRGBLSB": 27
+        },
+        "baseB": {
+          "alphaWordDiff": 28,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 313,
+          "colorWordDiff": 315,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1356,
+          "maxDepthULPWithinBothOccupied": 1499,
+          "maxRGBLSB": 27
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 20,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 246,
+          "colorWordDiff": 248,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1076,
+          "maxDepthULPWithinBothOccupied": 49,
+          "maxRGBLSB": 47
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 77,
+          "colorChangedBothDepthClear": 305,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 305,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 14
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 1564,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1987,
+        "visibleOutsideNearStrip": 1564,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 1564
+      },
+      "control": "activeFullReefTopClip",
+      "format": "srgb",
+      "key": "north-spine-5691",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 1566,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1989,
+        "visibleOutsideNearStrip": 1566,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 1566
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 28,
+          "colorChangedBothDepthClear": 446641,
+          "colorChangedBothDepthOccupied": 1689,
+          "colorWordDiff": 448332,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1356,
+          "maxDepthULPWithinBothOccupied": 1499,
+          "maxRGBLSB": 41
+        },
+        "baseB": {
+          "alphaWordDiff": 28,
+          "colorChangedBothDepthClear": 446641,
+          "colorChangedBothDepthOccupied": 1689,
+          "colorWordDiff": 448332,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1356,
+          "maxDepthULPWithinBothOccupied": 1499,
+          "maxRGBLSB": 41
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 20,
+          "colorChangedBothDepthClear": 439784,
+          "colorChangedBothDepthOccupied": 1348,
+          "colorWordDiff": 441134,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 1076,
+          "maxDepthULPWithinBothOccupied": 49,
+          "maxRGBLSB": 88
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 77,
+          "colorChangedBothDepthClear": 441086,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441086,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 20
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 663,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1332,
+        "visibleOutsideNearStrip": 663,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 663
+      },
+      "control": "activeOtherCamera",
+      "format": "linear",
+      "key": "west-lateral-12783",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 661,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1331,
+        "visibleOutsideNearStrip": 661,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 661
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 27,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 328,
+          "colorWordDiff": 331,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 1157,
+          "maxDepthULPWithinBothOccupied": 5587,
+          "maxRGBLSB": 44
+        },
+        "baseB": {
+          "alphaWordDiff": 27,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 328,
+          "colorWordDiff": 331,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 1157,
+          "maxDepthULPWithinBothOccupied": 5587,
+          "maxRGBLSB": 44
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 15,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 171,
+          "colorWordDiff": 173,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 589,
+          "maxDepthULPWithinBothOccupied": 2605,
+          "maxRGBLSB": 47
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 13,
+          "colorChangedBothDepthClear": 131,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 131,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 28
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 663,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1332,
+        "visibleOutsideNearStrip": 663,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 663
+      },
+      "control": "activeOtherCamera",
+      "format": "srgb",
+      "key": "west-lateral-12783",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 661,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 1331,
+        "visibleOutsideNearStrip": 661,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 661
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 27,
+          "colorChangedBothDepthClear": 447297,
+          "colorChangedBothDepthOccupied": 1092,
+          "colorWordDiff": 448392,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 1157,
+          "maxDepthULPWithinBothOccupied": 5587,
+          "maxRGBLSB": 69
+        },
+        "baseB": {
+          "alphaWordDiff": 27,
+          "colorChangedBothDepthClear": 447297,
+          "colorChangedBothDepthOccupied": 1092,
+          "colorWordDiff": 448392,
+          "depthCoverageDiff": 3,
+          "depthWordDiff": 1157,
+          "maxDepthULPWithinBothOccupied": 5587,
+          "maxRGBLSB": 69
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 15,
+          "colorChangedBothDepthClear": 440687,
+          "colorChangedBothDepthOccupied": 551,
+          "colorWordDiff": 441240,
+          "depthCoverageDiff": 2,
+          "depthWordDiff": 589,
+          "maxDepthULPWithinBothOccupied": 2605,
+          "maxRGBLSB": 89
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 13,
+          "colorChangedBothDepthClear": 441243,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441243,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 43
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "activeBehindCamera",
+      "format": "linear",
+      "key": "east-glassline-10000",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "activeBehindCamera",
+      "format": "srgb",
+      "key": "east-glassline-10000",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "activeBeyondFade",
+      "format": "linear",
+      "key": "north-spine-12582",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 0,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 0,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 0
+        }
+      },
+      "sourceCount": 1
+    },
+    {
+      "actualMetalControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "control": "activeBeyondFade",
+      "format": "srgb",
+      "key": "north-spine-12582",
+      "originalGLControls": {
+        "activeDormantControlExpected": true,
+        "depthOrderExact": true,
+        "farMarkerBlockedByWhaleDepth": true,
+        "nearMarkerPixels": 7280,
+        "nearMarkerPreserved": true,
+        "orderedWhalePixelDiff": 0,
+        "sameApiBaseRepeatExact": true,
+        "strictControlsPass": true,
+        "visibleDepthPixels": 0,
+        "visibleOutsideNearStrip": 0,
+        "wrongDepthControlDepthExact": true,
+        "wrongDepthPixelDiff": 0
+      },
+      "sameFormatCrossAPIDiff": {
+        "baseA": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "baseB": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 448630,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 448630,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "markerOnly": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "ordered": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        },
+        "wrongDepth": {
+          "alphaWordDiff": 0,
+          "colorChangedBothDepthClear": 441350,
+          "colorChangedBothDepthOccupied": 0,
+          "colorWordDiff": 441350,
+          "depthCoverageDiff": 0,
+          "depthWordDiff": 0,
+          "maxDepthULPWithinBothOccupied": 0,
+          "maxRGBLSB": 1
+        }
+      },
+      "sourceCount": 1
+    }
+  ],
+  "exactSourceInstanceWords": 95,
+  "originalWebLDRvsNativeSRGBFormatMismatchIsSeparate": true,
+  "physicalDevice": false,
+  "productQualified": false,
+  "sourceOnlyZeroRoundoffWords": 1,
+  "strictSameFormatAllColorAlphaDepthExact": false
+}

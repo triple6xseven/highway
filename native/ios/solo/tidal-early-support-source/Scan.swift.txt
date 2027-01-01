@@ -1,0 +1,104 @@
+import Foundation
+@main @MainActor enum Check {
+ typealias C=TidalAirborneBoxContact;typealias P=TidalTyrePlaneSweep
+ static func scalar(_ a:TidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func scalar(_ a:EarlyWitnessTidalSportSession.Snapshot)->[Double] {
+  [Double(a.ticks),a.time,a.distance,a.x,a.z,a.y,a.azimuth,a.mx,a.mz,a.slip,a.yawRate,a.grade,a.bank,a.pitch,a.longitudinal,a.lateral,a.ax,a.ay,a.impact,a.backTimer,a.flight.velocity,a.flight.downforce,a.flight.elapsed,a.flight.lastLanding,Double(a.flight.launches),Double(a.flight.landings),a.flight.lastClosing] + (0..<4).flatMap{[a.wheel[$0].x,a.wheel[$0].z,a.wheel[$0].y]}
+ }
+ static func same(_ a:TidalSportSession.Snapshot,_ b:EarlyWitnessTidalSportSession.Snapshot){
+  precondition(scalar(a).map(\.bitPattern)==scalar(b).map(\.bitPattern) && a.section==b.section && a.contacts==b.contacts && a.controls==b.controls && a.tyres==b.tyres && a.reverse==b.reverse && a.flight.airborne==b.flight.airborne && a.flight.crest==b.flight.crest)
+  for i in 0..<4{precondition(a.wheel[i].section==b.wheel[i].section)}
+ }
+ static func main()throws {
+    let argv=CommandLine.arguments,d=try TidalPreparedDistrict(),mesh=try TidalStockGeometryWitness(baseURL:URL(fileURLWithPath:argv[1]),materialURL:URL(fileURLWithPath:argv[2])),solver=P()
+    var paired=0,words=0,analyses=0,totalFaces=0,allClear=0,actualRetained=0,actualCrossings=0,uncertain=0,certified=0,phaseBounds=0,phaseGuaranteed=0,episodeEndpoints=0,episodeActual=0,episodeUnknown=0,newFirst=0,prefixAnalyses=0,prefixUnknown=0,prefixRetained=0,prefixCrossings=0,allPhysicalClear=0,allOrbitClear=0
+    for (road,range) in [("tidal-quay",451...452),("glasshouse-crest",268...270)] {
+      let a=try TidalSportSession(prepared:d,road:road,fraction:0.13),s=try EarlyWitnessTidalSportSession(prepared:d,road:road,fraction:0.13);try a.resume(a.lease);try s.resume(s.lease);same(a.snapshot,s.snapshot)
+      var firstWitness:[String:Int]=[:],firstUnknown:[String:Int]=[:],lastPhysicalClear:Int?,lastOrbitClear:Int?
+      let profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]}
+      let suspension=try PassSuspension(vehicleID:31,mode:.init(handling:"sport",ruleset:StockPassMode.supportedRuleset,scope:"standalone-pass",stock:true))
+      for i in 0..<range.upperBound {
+        let c=PassAssistCommand(steer:0,throttle:1,brake:0,handbrake:0,nitro:i>120 && i<250)
+        let old=s.snapshot,n=try s.advance(c,lease:s.lease),original=try a.advance(c,lease:a.lease);same(original,n);paired+=1;words+=scalar(original).count
+        if n.flight.airborne&&(road=="tidal-quay" ? n.flight.launches==2:n.flight.launches==1),let q=s.decision {
+            let path=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack)
+            for profile in profiles{
+                let key="\(profile.wheel).\(profile.shape.rawValue)",end=try solver.endpoint(profile:profile,path:path,t:1,field:d.field);episodeEndpoints+=1
+                if end.uncertainFaces>0||end.roadPossible{episodeUnknown+=1;if firstUnknown[key]==nil{firstUnknown[key]=i+1}}
+                if let hit=end.witnesses.min(by:{$0.normalGap<$1.normalGap}){
+                    episodeActual+=1
+                    if firstWitness[key]==nil{
+                        firstWitness[key]=i+1;newFirst+=1
+                        let before=try solver.endpoint(profile:profile,path:path,t:0,field:d.field),whole=try solver.analyze(profile:profile,path:path,field:d.field)
+                        print("FIRST_EPISODE_CONTACT",road,i+1,key,"kind",hit.witnessKind.rawValue,"source",hit.face.section,"gap",hit.normalGap,"wasAirborne",q.wasAirborne,"launch",q.launched,"priorConfirmed",before.witnesses.count,"priorUnknown",before.uncertainFaces,"roadPotential",end.roadPossible,"earlierUnknown",firstUnknown[key] as Any,"retained",whole.retained.count,"firstCrossing",whole.earliest.map{[$0.0,$0.1]} as Any,"intervalUnknown",whole.firstUncertain as Any)
+                    }
+                }
+            }
+        }
+        // The entire relevant original airborne prefix, including launch
+        // retained contact and brief contacts between positive endpoints.
+        if road=="glasshouse-crest",i+1<range.lowerBound,n.flight.airborne,n.flight.launches==1,let q=s.decision {
+            let path=P.Path(before:q.before,after:q.proposed,beforeRack:q.beforeRack,afterRack:q.proposedRack)
+            var physicalClear=true,orbitClear=true
+            for profile in profiles{
+                let a=try solver.analyze(profile:profile,path:path,field:d.field);prefixAnalyses+=1;prefixUnknown+=a.uncertainFaces;prefixRetained+=a.retained.count;prefixCrossings+=a.crossings.count
+                let clear=a.uncertainFaces==0 && !a.roadPossible && a.retained.isEmpty && a.crossings.isEmpty
+                if profile.shape == .sourcePhysicalCylinder{physicalClear = physicalClear && clear}else{orbitClear = orbitClear && clear}
+                if !clear{print("EARLY_PREFIX_NONCLEAR",road,i+1,profile.wheel,profile.shape.rawValue,"sourceLaunch",q.launched,"retained",a.retained.count,"crossing",a.earliest.map{[$0.0,$0.1]} as Any,"unknown",a.uncertainFaces,"roadPotential",a.roadPossible,"lastPhysicalClear",lastPhysicalClear as Any)}
+            }
+            if physicalClear{lastPhysicalClear=i+1;allPhysicalClear+=1};if orbitClear{lastOrbitClear=i+1;allOrbitClear+=1}
+            print("ALL_TYRES_PREFIX_CLEAR",road,i+1,physicalClear,orbitClear)
+        }
+        if range.contains(i+1) {
+           let w=s.decision!;let path=P.Path(before:w.before,after:w.proposed,beforeRack:w.beforeRack,afterRack:w.proposedRack)
+           let actualGuard=try w.selectedY<=w.priorY+0.34 && suspension.pureRollTouches(state:w.sprung,height:w.verticalY-w.selectedY,closing:w.closing)
+           precondition(n.flight.airborne && !w.originalTouch && actualGuard==w.originalTouch && w.sprung.frontLoad==0 && w.sprung.rearLoad==0)
+           print("SOURCE_DECISION",road,i+1,"launch",w.launched,"wasAirborne",w.wasAirborne,"leaving",w.leaving,"crest",w.crest,"centerGap",w.verticalY-w.selectedY,"closing",w.closing,"originalTouch",w.originalTouch,"sourceOriginalLoads",old.tyres.suspension.frontLoad,old.tyres.suspension.rearLoad,"newLoads",w.sprung.frontLoad,w.sprung.rearLoad)
+           // All four source and stock rotating rubber shapes near actual
+           // earliest observed source support-conflict tick. No whole map
+           // promotion from a single wheel witness.
+           var physicalClear=true,orbitClear=true
+           for profile in profiles{let j=profile.wheel
+              let result=try solver.analyze(profile:profile,path:path,field:d.field);analyses+=1;totalFaces+=result.faceCount;allClear+=result.clearFaces;uncertain+=result.uncertainFaces;actualRetained+=result.retained.count;actualCrossings+=result.crossings.count;certified+=result.crossings.filter{$0.3}.count
+              let clear=result.uncertainFaces==0 && !result.roadPossible && result.retained.isEmpty && result.crossings.isEmpty
+              if profile.shape == .sourcePhysicalCylinder{physicalClear = physicalClear && clear}else{orbitClear = orbitClear && clear}
+              print("TYRE_SWEEP",road,i+1,j,profile.shape.rawValue,"ringCount",profile.rings.count,"faces",result.faceCount,"clear",result.clearFaces,"uncertain",result.uncertainFaces,"roadPossible",result.roadPossible,"firstUncertain",result.firstUncertain as Any,"retained",result.retained.count,"crossings",result.crossings.count)
+              for h in result.retained {print("RETAINED",road,i+1,j,profile.shape.rawValue,h.witnessKind.rawValue,h.face.id,h.face.section,"gap",h.normalGap,h.verticalGap,"radius",h.ringRadius,"point",h.point)}
+              for (l,u,h,local) in result.crossings {
+                  if h.witnessKind == .normalSupport{let gl=try solver.normalGap(profile:profile,path:path,t:l,face:h.face),gu=try solver.normalGap(profile:profile,path:path,t:u,face:h.face),closing = -(gu-gl)/((u-l)*(1.0/120.0));let stock=try suspension.pureRollTouches(state:w.sprung,height:w.verticalY-w.selectedY,closing:closing);precondition(closing>0 && !stock);print("NORMAL_CLOSING",road,i+1,j,profile.shape.rawValue,closing,"stockStillRefusesWithRealWheelClosing",!stock)}
+                  print("CROSSING",road,i+1,j,profile.shape.rawValue,h.witnessKind.rawValue,"face",h.face.id,h.face.section,"bracket",l,u,"local",local,"gap",h.normalGap,h.verticalGap,"point",h.point,"ring",h.ringRadius,h.ringAxial,"earlierUncertain",result.firstUncertain as Any)}
+              for h in try solver.witnesses(profile:profile,path:path,t:1,field:d.field){print("END_SUPPORT",road,i+1,j,profile.shape.rawValue,h.witnessKind.rawValue,h.face.id,h.face.section,h.normalGap,h.verticalGap,"point",h.point,"ring",h.ringRadius,h.ringAxial)
+                  if let b=try TidalRubberPhaseBound.qualify(h,profile:profile,path:path,mesh:mesh,field:d.field){phaseBounds+=1;if b.allPhasesIntersect{phaseGuaranteed+=1};print("PHASE_BOUND",road,i+1,j,b.count,b.maxAngularGap,b.normalGapUpper,b.pointDiskRadius,b.actualSourcePlaneCertified,b.allPhasesIntersect)}
+              }
+           }
+           if physicalClear{lastPhysicalClear=i+1;allPhysicalClear+=1};if orbitClear{lastOrbitClear=i+1;allOrbitClear+=1}
+           print("ALL_TYRES_TARGET_CLEAR",road,i+1,physicalClear,orbitClear,"lastPhysicalClear",lastPhysicalClear as Any,"lastOrbitClear",lastOrbitClear as Any)
+        }
+      }
+      try a.retire(a.lease);try s.retire(s.lease)
+    }
+    // Independent convex primitive tests: full horizontal triangle covers
+    // cylinder projection, exact plane gap determines intersection. Verify
+    // every positive support separating axis independently, no false clear.
+    var gjkClear=0,gjkIntersect=0,gjkUnknown=0,gjkNeg=0
+    typealias G=TidalFiniteSupportGJK
+    for i in 0..<512 {
+        let radius=0.25+Double(i%11)*0.01,h=0.09+Double(i%5)*0.01,angle=Double(i%23)*0.11,axis=C.V(cos(angle),sin(angle)*0.2,sin(angle)*sqrt(0.96)),center=C.V(0.0,Double(i%31)*0.05-0.10,0.0)
+        func maximum(_ n:C.V)->C.V{let m=C.dot(n,axis),r=n-axis*m,q=C.norm(r);return center+axis*((m>=0 ? 1.0:-1.0)*h)+(q>1e-12 ? r*(radius/q):.zero)}
+        let triangle=G.TrianglePrism(top:[.init(-4,0,-4),.init(4,0,-4),.init(0,0,4)],bottom:-4),clearGap=maximum(.init(0,-1,0)).y
+        switch G.probe(wheel:.init(maximum:maximum),terrain:triangle,seed:center){
+        case .separated(let n,let gap):precondition(clearGap>=(-1e-8)&&gap>0&&abs(C.dot(maximum(-n)-triangle.maximum(n),n)-gap)<1e-10);gjkClear+=1
+        case .intersection(let a,let b,let residual):precondition(clearGap<=1e-8&&C.norm(a-b)<=1e-8&&residual<=1e-8);gjkIntersect+=1
+        case .uncertain:gjkUnknown+=1
+        }
+    }
+    let badPrism=G.TrianglePrism(top:[],bottom:-4)
+    if case .uncertain=G.probe(wheel:.init(maximum:{$0}),terrain:badPrism,seed:.zero){gjkNeg+=1}else{fatalError("invalid triangle admitted")}
+    precondition(gjkClear>0&&gjkIntersect>0&&gjkClear+gjkIntersect+gjkUnknown==512&&gjkNeg==1)
+    print("FINITE_PRISM_ANALYTIC",gjkClear,gjkIntersect,gjkUnknown,gjkNeg)
+    precondition(paired==722&&words==722*39&&analyses==40&&totalFaces>0&&actualRetained>0&&actualCrossings>0)
+    print("EARLY_SUPPORT_SWEEP_ONLY paired=\(paired) exactPoseWords=\(words) analyses=\(analyses) triangles=\(totalFaces) clearanceProofs=\(allClear) retained=\(actualRetained) crossing=\(actualCrossings) localCertificates=\(certified) unresolved=\(uncertain) episodeEndpoints=\(episodeEndpoints) episodeActual=\(episodeActual) episodeUnknown=\(episodeUnknown) firstWitnesses=\(newFirst) phaseBounds=\(phaseBounds) phaseGuaranteed=\(phaseGuaranteed) prefixAnalyses=\(prefixAnalyses) prefixUnknown=\(prefixUnknown) prefixRetained=\(prefixRetained) prefixCrossings=\(prefixCrossings) allPhysicalClear=\(allPhysicalClear) allOrbitClear=\(allOrbitClear) product=false stockLanding=false")
+ }
+}

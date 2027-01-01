@@ -1,0 +1,3 @@
+NORTH115_STAGE_HOST_SOURCE_COUNT 197
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+REEF_PARTICULATE_ACTUAL_STAGE_SIGNATURE_TYPECHECK_PASS exactGraph347 hostSources197 noReplay=true noGPU=true
