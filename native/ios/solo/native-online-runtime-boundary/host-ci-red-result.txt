@@ -1,0 +1,4 @@
+mode=--host
+exit=97
+noProductionChange=true
+noProductActivation=true

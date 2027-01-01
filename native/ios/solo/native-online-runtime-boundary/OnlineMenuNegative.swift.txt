@@ -1,0 +1,35 @@
+import Foundation
+@main @MainActor enum OnlineMenuNegative {
+ static func main()throws{
+  let build=NativeEditionBuild(version:"0.1.27",build:"58",canyonSource:"9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0",citySource:"9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0")!
+  let originalOnlineIDs=["online","global","room","rooms","multiplayer","city/online","party","join","host","link"]
+  let modes=Set(NativeEditionMode.allCases.map(\.rawValue))
+  precondition(modes==["city","downhill","expandedCity","tidal"])
+  var invalid=0,unoffered=0,accepted=0
+  for _ in 0..<64{
+   let owner=NativeModeSwitchOwner();var p=NativeSoloEditionMenuPublication(build:build)
+   var effects:[NativeEditionEffect]=[]
+   let gate=NativeSoloLaunchGate(owner:p.ownerID,currentSnapshot:{p.current(eligible:true,owner:owner)},admit:{request in
+    effects=p.admit(request,eligible:true,owner:owner)
+    return effects.isEmpty ? .refused:.acceptedForPreparation
+   })
+   precondition(p.publish(eligible:true,owner:owner));let snapshot=gate.present()!
+   precondition(snapshot.offers.count==4)
+   for id in originalOnlineIDs{
+    precondition(NativeEditionMode(rawValue:id)==nil)
+    do{_=try NativeSoloLaunchCatalog.lookup(stableID:id);fatalError("Online row exists")}catch NativeSoloLaunchFault.unknownChoice{invalid+=1}
+   }
+   for choice in NativeSoloLaunchCatalog.choices where snapshot.offers[choice]==nil{
+    do{_=try gate.request(choice,from:snapshot);fatalError("Unqualified row admitted")}catch NativeSoloLaunchFault.unavailable{unoffered+=1}
+   }
+   precondition(effects.isEmpty && owner.heldLease==nil && owner.phase == .menu)
+   // Real standalone expanded City remains accessible; failure is specifically
+   // missing online route and does not mean all native launch is broken.
+   let acceptedResult=try gate.request(.expandedCity,from:snapshot)
+   precondition(acceptedResult == .acceptedForPreparation)
+   precondition(effects.count==1 && owner.heldLease?.mode == .expandedCity)
+   accepted+=1
+  }
+  print("NATIVE_ONLINE_MENU_NEGATIVE_PASS scopes=64 catalog=\(NativeSoloLaunchCatalog.choices.count) applicableOffers=4 invalidOnline=\(invalid) unoffered=\(unoffered) acceptedOfflineCity=\(accepted) noSocketStarted=true")
+ }
+}

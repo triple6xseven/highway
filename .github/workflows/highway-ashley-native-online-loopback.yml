@@ -1,0 +1,215 @@
+name: Ashley Native Lab local-only online runtime qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/native-online-runtime-boundary/**'
+      - '.github/workflows/highway-ashley-native-online-loopback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-online-loopback-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-graph:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Initialize source evidence
+        run: mkdir -p "$RUNNER_TEMP/online-source-evidence"
+      - name: Checkout only the exact existing Build58 recipe
+        uses: actions/checkout@v6
+        with:
+          ref: 3093a3fad07691dc38957f76093b30f07de5e4a4
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact original donor54 fixture (not a new IPA)
+        uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - name: Retrieve pinned original physical source fixture
+        uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - name: Retrieve pinned original physical scene fixture
+        uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Reconstruct and verify exactly the delivered Build58-R2 source graph
+        run: |
+          set -euo pipefail
+          {
+            test "$(git rev-parse HEAD)" = 3093a3fad07691dc38957f76093b30f07de5e4a4
+            b=native/ios
+            bash "$b/solo/city-product-58-health-pose/prepare.sh"
+            python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+            python3 -B "$b/solo/city-product-58-health-pose-r2/verify-link.py" --check-plan "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected58-r2"
+            python3 -B - "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/online-build58" "$RUNNER_TEMP/online-source-evidence" <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil,sys
+          assert __debug__
+          source,out,evidence=map(Path,sys.argv[1:])
+          leaves=list(source.iterdir())
+          assert len(leaves)==344 and all(p.suffix=='.swift' and p.is_file() and not p.is_symlink() for p in leaves)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          roster={p.name:sha(p.read_bytes()) for p in leaves}
+          graph=sha((json.dumps(roster,sort_keys=True,separators=(',',':'))+'\n').encode())
+          assert graph=='342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617'
+          assert not out.exists()
+          out.mkdir()
+          shutil.copytree(source,out/'graph')
+          assert {p.name:sha(p.read_bytes()) for p in (out/'graph').iterdir()}==roster
+          receipt={'graph':graph,'leaves':344,'recipeCommit':'3093a3fad07691dc38957f76093b30f07de5e4a4','oldOwnerCommit':'c2400efa5cdf94075fe21b2c36635b503bda8bf2','webMainCommit':'b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6','originalFixtureRunIDs':[53059959958,53016917648,52888624109],'originalFixtureArtifactIDs':[18369557160,18351261047,18297229934],'sourceOnly':True,'newProductLink':False,'productActivation':False,'noIPA':True}
+          data=(json.dumps(receipt,sort_keys=True,separators=(',',':'))+'\n')
+          (out/'GRAPH-RECEIPT.json').write_text(data)
+          (evidence/'GRAPH-RECEIPT.json').write_text(data)
+          print('NATIVE_ONLINE_EXACT_BUILD58_SOURCE_PASS '+data.strip())
+          PY
+          } 2>&1 | tee "$RUNNER_TEMP/online-source-evidence/reconstruct.log"
+      - if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-online-build58-exact-swift-sources
+          path: ${{ runner.temp }}/online-build58
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-online-source-reconstruction-evidence
+          path: ${{ runner.temp }}/online-source-evidence
+          if-no-files-found: warn
+  host:
+    needs: source-graph
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Initialize Linux evidence
+        run: mkdir -p "$RUNNER_TEMP/online-host-evidence"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Checkout exact original Web commit, read-only
+        uses: actions/checkout@v6
+        with:
+          ref: b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+          path: web-reference
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v5
+        with:
+          name: native-online-build58-exact-swift-sources
+          path: ${{ runner.temp }}/online-build58
+      - name: Install only pinned local-socket test library and record toolchain
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/native-online-runtime-boundary
+          {
+            (cd "$d" && shasum -a 256 -c SHA256SUMS)
+            python3 --version
+            node --version
+            swift --version
+            python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --require-hashes -r "$d/requirements-ci.txt"
+            test "$(python3 -c 'import websockets;print(websockets.__version__)')" = 16.0
+          } 2>&1 | tee "$RUNNER_TEMP/online-host-evidence/tools.log"
+      - name: Actual Linux native menu and real WebSocket negatives, no activation
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/native-online-runtime-boundary
+          test "$(git -C web-reference rev-parse HEAD)" = b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+          python3 -B "$d/verify-ci-graph.py" "$RUNNER_TEMP/online-build58"
+          cp "$RUNNER_TEMP/online-build58/GRAPH-RECEIPT.json" "$RUNNER_TEMP/online-host-evidence/"
+          ONLINE_CI_EVIDENCE_DIR="$RUNNER_TEMP/online-host-evidence" bash "$d/check.sh" --host "$RUNNER_TEMP/online-build58/graph" "$PWD/web-reference" 2>&1 | tee "$RUNNER_TEMP/online-host-evidence/qualification.log"
+          grep -q '^NATIVE_ONLINE_MENU_NEGATIVE_PASS scopes=64 catalog=161 applicableOffers=4 invalidOnline=640 unoffered=10048 acceptedOfflineCity=64 noSocketStarted=true$' "$RUNNER_TEMP/online-host-evidence/qualification.log"
+          grep -q '^ORIGINAL_WEB_WORKER_REAL_LOOPBACK_PASS ' "$RUNNER_TEMP/online-host-evidence/qualification.log"
+          grep -Fx 'WORKER_HTTP_STATUS highway-native://localhost 403' "$RUNNER_TEMP/online-host-evidence/strict.log"
+          grep -Fx 'WORKER_HTTP_STATUS capacitor://localhost 101' "$RUNNER_TEMP/online-host-evidence/strict.log"
+          grep -q 'ready=0 rooms=0.*socketFailure' "$RUNNER_TEMP/online-host-evidence/native.log"
+          grep -q 'invalid Connection header: keep-alive' "$RUNNER_TEMP/online-host-evidence/probe.log"
+          grep -Fx 'exit=0' "$RUNNER_TEMP/online-host-evidence/TEST-RESULT.txt"
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-online-linux-negative-evidence
+          path: ${{ runner.temp }}/online-host-evidence
+          if-no-files-found: warn
+  apple-native:
+    needs: source-graph
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - name: Initialize native Apple evidence
+        run: mkdir -p "$RUNNER_TEMP/online-apple-evidence"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Checkout exact original Web commit, read-only
+        uses: actions/checkout@v6
+        with:
+          ref: b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+          path: web-reference
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v5
+        with:
+          name: native-online-build58-exact-swift-sources
+          path: ${{ runner.temp }}/online-build58
+      - name: Install only pinned local-socket test library and record toolchain
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/native-online-runtime-boundary
+          {
+            (cd "$d" && shasum -a 256 -c SHA256SUMS)
+            python3 --version
+            node --version
+            xcrun --sdk macosx swiftc --version
+            python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --require-hashes -r "$d/requirements-ci.txt"
+            test "$(python3 -c 'import websockets;print(websockets.__version__)')" = 16.0
+          } 2>&1 | tee "$RUNNER_TEMP/online-apple-evidence/tools.log"
+      - name: Actual Apple CryptoKit and native URLSession WebSocket to original Web Bridge
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/native-online-runtime-boundary
+          test "$(git -C web-reference rev-parse HEAD)" = b85e1a80e923d65c195a1f2a09f2c33dfbbdc5f6
+          python3 -B "$d/verify-ci-graph.py" "$RUNNER_TEMP/online-build58"
+          cp "$RUNNER_TEMP/online-build58/GRAPH-RECEIPT.json" "$RUNNER_TEMP/online-apple-evidence/"
+          ONLINE_CI_EVIDENCE_DIR="$RUNNER_TEMP/online-apple-evidence" bash "$d/check.sh" --apple-native "$RUNNER_TEMP/online-build58/graph" "$PWD/web-reference" 2>&1 | tee "$RUNNER_TEMP/online-apple-evidence/qualification.log"
+          grep -Fx 'APPLE_REAL_NATIVE_WEB_LOOPBACK_PASS directory=1 encryptedPeer=1 decryptedPacket=1 peerClosed=1 ended=1 retiredSendRefused=true gameplayAdmission=false' "$RUNNER_TEMP/online-apple-evidence/qualification.log"
+          grep -Fx 'WEB_REAL_NATIVE_PEER_PASS actualCiphertextEachDirection=true nativeByeObserved=true' "$RUNNER_TEMP/online-apple-evidence/web.log"
+          grep -Fx 'WORKER_HTTP_STATUS highway-native://localhost 101' "$RUNNER_TEMP/online-apple-evidence/strict.log"
+          grep -Fx 'exit=0' "$RUNNER_TEMP/online-apple-evidence/TEST-RESULT.txt"
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-online-apple-local-loopback-evidence
+          path: ${{ runner.temp }}/online-apple-evidence
+          if-no-files-found: warn

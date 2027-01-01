@@ -1,0 +1,51 @@
+#if canImport(CryptoKit)
+import Foundation
+import CryptoKit
+@main @MainActor final class AppleNativePeer {
+ static func main()async throws{
+  let scope=try NativeRelayScope.explicit(group:"LOOPBACK",world:true)
+  let local=RelayEndpoint("gnativeprobe")!,peer=RelayEndpoint("r0")!
+  var ready=0,rooms=0,encrypted=0,messages=0,closed=0,ended=0
+  var failure:String?,dialed=false
+  var relay:NativeEncryptedRelay!
+  relay=NativeEncryptedRelay(scope:scope,local:local){event in
+   switch event{
+   case .directoryReady:ready+=1
+   case .directory(let d):
+    if case .rooms(let entries)=d,entries.contains(peer),!dialed{
+     rooms+=1;dialed=true
+     if !relay.dial(peer){failure="real dial refused"}
+    }
+   case .encryptedPeer(let p):
+    guard p==peer else{failure="foreign channel";return}
+    encrypted+=1
+    do{try relay.send("{\"type\":\"probe\",\"value\":\"native-loopback-token-native-to-web\"}",to:p,urgent:true)}
+    catch{failure="actual send failed: "+String(describing:error)}
+   case .decryptedPacket(let p,let value):
+    guard p==peer,value=="{\"type\":\"probe\",\"value\":\"native-loopback-token-web-to-native\"}" else{failure="bad peer plaintext";return}
+    messages+=1;relay.leave(peer)
+   case .peerClosed(let p):
+    if p==peer{closed+=1}else{failure="foreign close"}
+   case .ended(let reason):
+    ended+=1
+    if reason != .cancelled || messages != 1{failure="unexpected transport termination: \(reason)"}
+   }
+  }
+  guard relay.start() else{throw TestFailure.failed("real relay start refused")}
+  for _ in 0..<480{
+   if failure != nil || (messages==1 && closed==1){break}
+   try await Task.sleep(nanoseconds:25_000_000)
+  }
+  guard failure==nil,ready==1,rooms==1,encrypted==1,messages==1,closed==1 else{
+   relay.stop();throw TestFailure.failed("native actual peer did not qualify: \(String(describing:failure)), \(ready)/\(rooms)/\(encrypted)/\(messages)/\(closed)")
+  }
+  // Give the genuine FIFO and remote server a chance to deliver actual Bye.
+  try await Task.sleep(nanoseconds:250_000_000)
+  relay.stop();guard ended==1,!relay.start() else{throw TestFailure.failed("stale socket reopened")}
+  do{try relay.send("stale",to:peer,urgent:true);throw TestFailure.failed("retired owner sent packet")}
+  catch RelayCryptoFailure.stale{}
+  print("APPLE_REAL_NATIVE_WEB_LOOPBACK_PASS directory=1 encryptedPeer=1 decryptedPacket=1 peerClosed=1 ended=1 retiredSendRefused=true gameplayAdmission=false")
+ }
+ enum TestFailure:Error{case failed(String)}
+}
+#endif

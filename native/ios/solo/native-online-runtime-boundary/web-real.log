@@ -1,0 +1,8 @@
+ORIGINAL_WEB_WORKER_REAL_LOOPBACK_PASS directory=true ecdhAESGCM=true encryptedPackets=2 opaqueWorker=true nativeOriginRejected=true capacitorOriginRetained=true remoteBye=true socketCleanup=true gameplayAdmission=false
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_HTTP_STATUS https://triple6xseven.github.io 101
+WORKER_HTTP_STATUS highway-native://localhost 403
+WORKER_HTTP_STATUS capacitor://localhost 101
+WORKER_LIFETIME {"accepted": 3, "closed": 1, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 403}, {"origin": "capacitor://localhost", "status": 101}]}
+WORKER_LIFETIME {"accepted": 3, "closed": 2, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 403}, {"origin": "capacitor://localhost", "status": 101}]}
+WORKER_LIFETIME {"accepted": 3, "closed": 3, "frames": 6, "encryptedFrames": 2, "origins": [{"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "https://triple6xseven.github.io", "status": 101}, {"origin": "highway-native://localhost", "status": 403}, {"origin": "capacitor://localhost", "status": 101}]}
