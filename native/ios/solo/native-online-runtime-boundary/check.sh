@@ -15,7 +15,7 @@ cleanup() {
   if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; fi
   if [[ -n "$web" ]]; then kill "$web" 2>/dev/null || true; wait "$web" 2>/dev/null || true; fi
   if [[ -n "$evidence" ]]; then
-    for file in strict.log probe.log native.log web.log; do
+    for file in strict.log probe.log native.log native-diagnostic.log probe-before.log probe-after.log PROBE-RESULT.json web.log; do
       if [[ -f "$w/$file" && ! -L "$w/$file" ]]; then cp "$w/$file" "$evidence/$file"; fi
     done
     printf 'mode=%s\nexit=%s\nnoProductionChange=true\nnoProductActivation=true\n' "$mode" "$result" >"$evidence/TEST-RESULT.txt"
@@ -45,18 +45,29 @@ if [[ "$mode" == --host ]];then
  grep -q '"closed": 3, "frames": 6, "encryptedFrames": 2' "$w/strict.log"
  if [[ "$(uname -s)" == Linux ]];then
   kill "$server";wait "$server"||true;server=""
-  python3 -B "$d/server-probe.py" "$w/probe-port" >"$w/probe.log" 2>&1 & server=$!
+  printf 'control-before\n' >"$w/probe-phase"
+  python3 -B "$d/server-probe.py" "$w/probe-port" "$w/probe-phase" >"$w/probe.log" 2>&1 & server=$!
   waitfile "$w/probe-port"
   mkdir "$w/probe-source"
   python3 -B "$d/project-local.py" "$graph" "$w/main" "$w/probe-source" "$(cat "$w/probe-port")" strict
   cp "$d/TransportProbe.swift.txt" "$w/Transport.swift"
   "${SWIFTC:-swiftc}" -O -parse-as-library -swift-version 5 "$w/probe-source/RelayProtocol.swift" "$graph/RelaySendWindow.swift" "$graph/RelaySocketTransport.swift" "$w/Transport.swift" -o "$w/native"
-  "$w/native"|tee "$w/native.log";sleep .2;cat "$w/probe.log"
-  # This is the observed Linux FoundationNetworking failure, not a required
-  # property of future Linux distributions. A positive native socket result
-  # requires a new receipt; do not silently relabel it as this negative.
-  grep -q 'ready=0 rooms=0.*socketFailure' "$w/native.log"
-  grep -q 'invalid Connection header: keep-alive' "$w/probe.log"
+  # Separate diagnostic run uses only two guarded error-print seams. The
+  # first run remains the exact uninstrumented socket transport owner.
+  python3 -B "$d/probe-instrument.py" "$graph/RelaySocketTransport.swift" "$w/RelaySocketTransportDiagnostic.swift"
+  "${SWIFTC:-swiftc}" -O -parse-as-library -swift-version 5 "$w/probe-source/RelayProtocol.swift" "$graph/RelaySendWindow.swift" "$w/RelaySocketTransportDiagnostic.swift" "$w/Transport.swift" -o "$w/native-diagnostic"
+  node "$d/probe-controls.mjs" "$(cat "$w/probe-port")" control-before | tee "$w/probe-before.log"
+  printf 'native-exact\n' >"$w/probe-phase"
+  "$w/native" | tee "$w/native.log";sleep .25
+  printf 'native-diagnostic\n' >"$w/probe-phase"
+  "$w/native-diagnostic" | tee "$w/native-diagnostic.log";sleep .25
+  printf 'control-after\n' >"$w/probe-phase"
+  node "$d/probe-controls.mjs" "$(cat "$w/probe-port")" control-after | tee "$w/probe-after.log"
+  sleep .25;cat "$w/probe.log"
+  # Require both real controlled WS exchanges and exact native negative,
+  # classify actual TCP/HTTP events instead of expecting a previous toolchain's
+  # error string. Native WS upgrade/open or ready/rooms is not a negative.
+  python3 -B "$d/verify-probe.py" "$w/probe.log" "$w/probe-before.log" "$w/probe-after.log" "$w/native.log" "$w/native-diagnostic.log" "$w/PROBE-RESULT.json"
  fi
 elif [[ "$mode" == --apple-native ]];then
  [[ "$(uname -s)" == Darwin ]]

@@ -69,8 +69,9 @@ The real HTTP request arrives with invalid Connection: keep-alive and the
 real server refuses upgrade. Native emits socketFailure; zero admitted/directory
 events. The FoundationNetworking/Linux result is **not** an Apple result
 or a positive Web↔Native interoperability claim. No synthetic connection is
-treated as a real socket. The host checks intentionally preserve that observed
-negative; a newer Linux runtime gaining socket support requires a new receipt.
+treated as a real socket. That observation is specifically Swift 6.1.2 on the earlier local machine,
+not every Linux runtime. A newer runtime gaining native socket support still
+requires a new receipt; no WebSocket admission may be relabeled as a negative.
 
 ## Next actual Apple gate (not run)
 
@@ -112,9 +113,10 @@ The host and Apple jobs consume that same graph artifact, independently reject
 any changed receipt or leaf, and independently check out exact Web main b85e1a8.
 Only temporary localhost source projections and actual loopback sockets run.
 No full product link, IPA, deployment, origin change, remote credentials,
-or gameplay activation. Tool versions are recorded; if a newer Linux Swift
-socket implementation no longer produces the observed negative, the explicit
-Linux gate fails closed and captures the actual new receipt for inspection.
+or gameplay activation. Tool versions are recorded. The R2 Linux gate rejects
+any successful native WebSocket or gameplay-admission state and captures the
+actual observed transport stage, rather than expecting a historical error
+string on a different FoundationNetworking/toolchain version.
 
 The CI shell preserves synthetic socket/peer logs and actual test exit code
 before retiring its temporary copy on success or failure. An actual repeated
@@ -122,6 +124,36 @@ Linux run passed with evidence preservation. A separate intentionally blocked
 native compilation (exit97, not a feature result) after real successful Web
 loopback proved the red job still retains actual Worker receipts and fails
 without false success. Every job uploads evidence even when a test fails.
-The workflow, graph/receipt validator, source fixture pins and synthetic log
-retention gates were validated locally. A full workflow run and Apple
-CryptoKit/URLSession interop remain pending; nothing triggered in this lane.
+The original workflow and graph/receipt validator were validated locally.
+First hosted run 53184444472 reconstructed the exact graph and the Linux
+actual source/menu/original WebCrypto/origin rejection proofs passed. The
+Linux job then failed the specific historical header assertion. Independently
+downloaded raw artifact 18418873912, exact ZIP SHA256 04663a...d7770, contains
+Swift 6.4.3, actual native socketFailure, ready=0 rooms=0, and a zero-byte
+probe.log. There is NO server handshake or TCP-accept evidence in that artifact.
+It would be wrong to infer that CI emitted the keep-alive header.
+
+R2 uses two real Node WebSocket controls, one before and one after the native
+attempts, on the same localhost TCP listener. Both must open, read real
+ready and rooms, exchange heartbeat, and close. The real server now records
+TCP accept/retirement, parsed HTTP request headers, actual HTTP response and
+WebSocket open separately. The original socket transport owner is compiled
+and run exactly as before; a second audit-only copy adds two guarded
+NSError domain/code prints at its actual receive/write catches. No control
+flow, admission or production owner changes. Both native attempts must retain
+zero ready/rooms and actual socketFailure, no accepted native WebSocket, no
+native HTTP101, and any accepted TCP socket must retire. The receipt classifies
+only observed stages (NO_TCP_ACCEPT_OBSERVED, TCP_ACCEPT_OBSERVED_NO_PARSED_HTTP,
+HTTP_REQUEST_OBSERVED_NO_RESPONSE, HTTP_UPGRADE_REFUSAL_OBSERVED).
+
+The R2 actual local Swift 6.1.2 run passed both real controls. Both exact and
+diagnostic native attempts reached the real server, with actual Connection:
+keep-alive and Upgrade: websocket, HTTP426, closed TCP and no WS open.
+The separate diagnostic receipt observed receive NSURLErrorDomain code -1.
+This is explicitly not the prior hosted Swift6.4.3 result. Ten verifier
+negatives rejected missing control, accepted native WS/HTTP101, emitted ready,
+missing diagnostic, wrong origin, duplicated/retained TCP. A constructed
+no-TCP branch fixture tests classification only; it is not a network receipt.
+The existing Apple path and prior source/Web gates remain unchanged.
+R2 hosted rerun and Apple actual interop are pending; nothing triggered
+or published in this preparation.

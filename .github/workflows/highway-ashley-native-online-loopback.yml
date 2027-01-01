@@ -148,7 +148,19 @@ jobs:
           grep -Fx 'WORKER_HTTP_STATUS highway-native://localhost 403' "$RUNNER_TEMP/online-host-evidence/strict.log"
           grep -Fx 'WORKER_HTTP_STATUS capacitor://localhost 101' "$RUNNER_TEMP/online-host-evidence/strict.log"
           grep -q 'ready=0 rooms=0.*socketFailure' "$RUNNER_TEMP/online-host-evidence/native.log"
-          grep -q 'invalid Connection header: keep-alive' "$RUNNER_TEMP/online-host-evidence/probe.log"
+          grep -q '^REAL_PROBE_CONTROL_PASS ' "$RUNNER_TEMP/online-host-evidence/probe-before.log"
+          grep -q '^REAL_PROBE_CONTROL_PASS ' "$RUNNER_TEMP/online-host-evidence/probe-after.log"
+          grep -q '^NATIVE_SOCKET_ERROR phase=' "$RUNNER_TEMP/online-host-evidence/native-diagnostic.log"
+          grep -q '^NATIVE_REAL_LOOPBACK_NEGATIVE_PASS ' "$RUNNER_TEMP/online-host-evidence/qualification.log"
+          python3 -B - "$RUNNER_TEMP/online-host-evidence/PROBE-RESULT.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert p['sameListenerGenuineControls']==2 and p['noProductionChange'] and p['noProductActivation'] and not p['appleResult']
+          for n in ('nativeExact','nativeDiagnostic'):
+              r=p[n]
+              assert r['state']=='socketFailure' and r['ready']==r['rooms']==0 and not r['nativeWebSocketOpened']
+          assert p['nativeExact']['diagnosticError'] is None and p['nativeDiagnostic']['diagnosticError'] is not None
+          PY
           grep -Fx 'exit=0' "$RUNNER_TEMP/online-host-evidence/TEST-RESULT.txt"
       - if: always()
         uses: actions/upload-artifact@v6
