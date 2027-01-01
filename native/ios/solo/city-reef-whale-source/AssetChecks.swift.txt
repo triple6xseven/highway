@@ -1,0 +1,8 @@
+import Foundation
+let bytes=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
+let a=try CityReefWhaleAsset.decode(bytes)
+precondition(a.positions.count==10680 && a.uv.count==7120 && a.pigment.count==10680 && a.indices.count==8256)
+var invalid=[bytes.dropLast(),bytes+Data([0])]
+for i in [0,127,1024,32768,49960] {var tampered=bytes;tampered[i] ^= 1;invalid.append(tampered)}
+for bad in invalid {do{_ = try CityReefWhaleAsset.decode(bad);fatalError("tamper accepted")}catch{}}
+print("WHALE_ASSET_PASS originalVertices=890 originalIndices=4128 immutableBytes=\(a.positions.count+a.uv.count+a.pigment.count+a.indices.count) rejected=\(invalid.count) sourceOnly=true")
