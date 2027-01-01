@@ -48,6 +48,12 @@ jobs:
           run-id: 53180319565
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/tidal-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          run-id: 53185469018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor60-product
       - name: Materialize the exact original interface and gameplay product
         run: |
           set -euo pipefail
@@ -63,10 +69,53 @@ jobs:
           python3 -B "$c/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
           cmp "$RUNNER_TEMP/combined60.json" "$c/COMBINED-GRAPH.json"
           python3 -B "$d/compose.py" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-product"
+      - name: Restore and verify authentic combined product resources
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/original-gameplay-product
+          donor="$RUNNER_TEMP/donor60-product/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          python3 -B "$d/restore-resource-capsules.py" "$RUNNER_TEMP/new-product-assets"
+          python3 -B "$d/validate-resources.py" "$donor" "$RUNNER_TEMP/new-product-assets"
+          python3 -B "$d/prepare-product-resources.py" "$donor" "$RUNNER_TEMP/product-assets"
       - name: Real unified product iPhoneOS SDK, Metal and ARM64 build
+        id: product-build
         run: |
           set -euo pipefail
           python3 -B native/ios/solo/original-gameplay-product/build-apple.py "$RUNNER_TEMP/selected-product" "$RUNNER_TEMP/product-link"
+      - name: Actual original City physical and shared Metal scene qualification
+        if: ${{ always() && steps.product-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/original-gameplay-product
+          family="$d/city-wet-witness"
+          (cd "$family" && shasum -a 256 -c SHA256SUMS)
+          rev=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          mkdir "$RUNNER_TEMP/original-node"
+          for f in package.json package-lock.json; do
+            git -C "$RUNNER_TEMP/owner" show "$rev:$f" > "$RUNNER_TEMP/original-node/$f"
+          done
+          npm ci --prefix "$RUNNER_TEMP/original-node" --ignore-scripts --no-fund --no-audit
+          graph="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["productGraph"])' "$d/GRAPH.json")"
+          python3 -B "$family/run-aggregate-apple.py" --expected-graph "$graph" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected-product" "$RUNNER_TEMP/product-assets" "$RUNNER_TEMP/original-node/node_modules" "$RUNNER_TEMP/actual-city-wet"
+      - name: Actual three original Downhill source renderers and native route leases
+        if: ${{ always() && steps.product-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          family=native/ios/solo/original-gameplay-downhill-apple
+          (cd "$family" && shasum -a 256 -c SHA256SUMS)
+          python3 -B "$family/run.py" "$RUNNER_TEMP/selected-product" native/ios/solo/original-gameplay-product "$RUNNER_TEMP/product-assets" "$RUNNER_TEMP/three-downhill-apple"
+      - name: Actual original Garage stripe Metal material qualification
+        if: ${{ always() && steps.product-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/original-gameplay-product
+          bash "$d/stripe-witness/check-apple-metal.sh" "$RUNNER_TEMP/selected-product" "$RUNNER_TEMP/product-assets/ZxcAppearanceStockV1" "$RUNNER_TEMP/stripe-witness" | tee "$RUNNER_TEMP/stripe-witness.log"
+      - name: Original UIKit views on actual private landscape simulator
+        if: ${{ always() && steps.product-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          d=native/ios/solo/original-gameplay-product
+          python3 -B "$d/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/selected-product" "$RUNNER_TEMP/product-link" "$RUNNER_TEMP/new-product-assets" "$RUNNER_TEMP/ui-witness"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -75,4 +124,16 @@ jobs:
             ${{ runner.temp }}/product-link/HighwayNative
             ${{ runner.temp }}/product-link/*.metallib
             ${{ runner.temp }}/product-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/actual-city-wet/actual
+            ${{ runner.temp }}/actual-city-wet/actual-apple.log
+            ${{ runner.temp }}/actual-city-wet/AGGREGATE-APPLE-PLAN.json
+            ${{ runner.temp }}/actual-city-wet/ACTUAL-LIVE-ORIGINAL-FAUNA.json
+            ${{ runner.temp }}/actual-city-wet/ACTUAL-WHALE-SEMANTIC.json
+            ${{ runner.temp }}/three-downhill-apple/evidence
+            ${{ runner.temp }}/three-downhill-apple/PLAN.json
+            ${{ runner.temp }}/three-downhill-apple/actual-metal.log
+            ${{ runner.temp }}/three-downhill-apple/apple-swift-compile.log
+            ${{ runner.temp }}/stripe-witness.log
+            ${{ runner.temp }}/ui-witness/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/ui-witness/UIKIT-WITNESS-RECEIPT.json
           if-no-files-found: warn

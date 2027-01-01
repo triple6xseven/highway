@@ -1,0 +1,88 @@
+[
+  {
+    "captures": [
+      "tick-1",
+      "tick-443",
+      "station-500",
+      "station-1000",
+      "station-1700",
+      "last-valid-authored-end"
+    ],
+    "landings": 0,
+    "maxSpeed": 28.227364659965627,
+    "meanSpeed": 22.65848206582512,
+    "nitroTicks": 247,
+    "replay": false,
+    "rolledTicks": 0,
+    "routeID": "canyon",
+    "station": 2400.0267737643667,
+    "takeoffs": 0,
+    "ticks": 12759
+  },
+  {
+    "captures": [
+      "tick-1",
+      "first-flight",
+      "first-landing",
+      "tick-443",
+      "station-500",
+      "first-roll",
+      "station-1000",
+      "station-1700",
+      "station-2400",
+      "actual-seam",
+      "station-2500"
+    ],
+    "landings": 6,
+    "maxSpeed": 66.23229152110994,
+    "meanSpeed": 52.37459291723322,
+    "nitroTicks": 429,
+    "replay": false,
+    "rolledTicks": 1115,
+    "routeID": "ridge1",
+    "station": 2500.3360066570517,
+    "takeoffs": 6,
+    "ticks": 5867
+  },
+  {
+    "captures": [
+      "tick-1",
+      "first-flight",
+      "first-landing",
+      "tick-443",
+      "station-500",
+      "first-roll",
+      "station-1000",
+      "station-1700",
+      "station-2400",
+      "actual-seam",
+      "station-2500"
+    ],
+    "landings": 6,
+    "maxSpeed": 58.44612126230841,
+    "meanSpeed": 44.70501217283799,
+    "nitroTicks": 452,
+    "replay": false,
+    "rolledTicks": 1004,
+    "routeID": "ridge2",
+    "station": 2500.2951369907137,
+    "takeoffs": 6,
+    "ticks": 6941
+  },
+  {
+    "captures": [
+      "tick-1",
+      "tick-443"
+    ],
+    "landings": 0,
+    "maxSpeed": 28.227364659965627,
+    "meanSpeed": 20.594229911767197,
+    "nitroTicks": 247,
+    "replay": true,
+    "rolledTicks": 0,
+    "routeID": "canyon",
+    "station": 75.91140444174994,
+    "takeoffs": 0,
+    "ticks": 443
+  }
+]

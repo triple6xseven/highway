@@ -1,0 +1,18 @@
+{
+  "actualAppleSimulatorCompiled": false,
+  "actualSwiftSyntaxParseBothRoutes": true,
+  "actualUIKitSimulatorExecuted": false,
+  "privateOnly": true,
+  "productActivation": false,
+  "pythonSyntax": true,
+  "schema": "highway-private-actual-ui-simulator-witness-source-v1",
+  "sourceFiles": {
+    "OriginalDriveUIKitChecks.swift": "b8eb8f6aa6d5df4af56b5e9ba0c9f1c3b270c66ce6d6027b2dce1a54073df10b",
+    "OriginalGarageUIKitChecks.swift": "5da27dddba2d2ec97609fa8eafda3a077fd68501450dd0c43cb277312f9a002d",
+    "OriginalMenuUIKitChecks.swift": "1425db46d1c173d1449fe5007daef1c9c940b4c013c13f0d8e25bc3f19033b61",
+    "README.md": "978969f3b80928be5b8119cd5c33741c13c67b0ef8f7aaedd50fb082e8be498f",
+    "ThumbUIKitChecks.swift": "31bcc389d91373b8319072594e9f1c6f48917482fa95049125b891aa92e6344a",
+    "UIKitWitnessHost.swift": "9f8df6dec2ddc5d9ef333667cc8c2866f78350ced3212a268da9b5d0967c46af",
+    "run-ui-witness.py": "f83855873c9133b311186424ff3d796db0097d37e95f0f1fde38e0e8134467b1"
+  }
+}

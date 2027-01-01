@@ -59,5 +59,33 @@
     "additionalSources": {
       "metal/FleetStockLamp.metal": "c0e0bc2f3e46bc69f1ce15631987a85fac5a56679705647450019ddd80c8049b"
     }
+  },
+  {
+    "library": "FoxfireScene",
+    "source": "metal/FoxfireScene.metal",
+    "sha256": "f81dee1e988c90d36a2879fa324feed28cc7bf885753c8f0d46917b3a3e29db3"
+  },
+  {
+    "library": "Player",
+    "source": "metal/ZxcAdvancedPlayer.metal",
+    "sha256": "a2bb531cbb2ac35cfd38aa078bba274ecbbcdf4c78bb2daae9243cf4953d3c81",
+    "additionalSources": {
+      "metal/ZxcOriginalStripe.metal": "5d0c917571334a965c562f1e506e99b5c485ae0756859986710339ed70b2b6a1"
+    },
+    "donorReplacement": {
+      "sha256": "dc8adf7818e8acc6f0b2e20e4f312d90da9de8c280eb9267ddf3c8afe126c90c",
+      "requiredSymbols": [
+        "zxcAdvancedOpaqueVertex",
+        "zxcAdvancedOpaqueFragment",
+        "zxcAdvancedOpticalVertex",
+        "zxcAdvancedOpticalFragment",
+        "zxcOriginalStripeVertex",
+        "zxcOriginalStripeFragment"
+      ]
+    },
+    "compilerFlags": [
+      "-std=metal3.0",
+      "-fno-fast-math"
+    ]
   }
 ]

@@ -22,18 +22,27 @@ through 21 center owners and 22 matched owner-window transitions, with
 source physical pose parity. The old 48-owner product refused that route at
 tick 4,056. The original named map travel passed 12 exact arrival points,
 11 cross-window atomic commits, original first physics step at each target,
-and corrupted-target refusal without mutating the old state. Broad *render*
-admission remains deliberately off pending actual Apple validation.
+and corrupted-target refusal without mutating the old state. The authenticated north extension to 136 districts adds owners 152/153:
+5,575 exact native original route ticks through both prior breaks, and
+existing 12 named map arrivals preserve their matched physical windows.
+The actual same Thumb route proceeds another 532 committed ticks beyond
+the former missing152/153 boundary. The genuine unqualified Sunrise ramp
+interaction is still refused locally instead of inventing contact or
+blocking the whole district. Broad *render* admission remains deliberately
+off pending actual Apple validation.
 
-The existing menu now owns original live 3D showroom artwork; Saffron Ridge
-is a real second original Downhill route (not a Canyon fallback) with a 2.4 km
+The existing menu now owns original live 3D showroom artwork; Saffron Ridge and Foxfire Steps are real second and third original Downhill routes (not a Canyon fallback) with a 2.4 km
 native touch-drive source proof. With the existing pure-roll solver, the
 actual full-gas/Nitro route passed 2.5 km, six takeoff/landing pairs and
-the original route seam; the old strict per-force threshold remains failed
+the original route seam. Foxfire also passed 2.5 km, six takeoff/landing
+pairs and 576,103 strict original source numeric comparisons. The old
+Saffron strict per-force threshold remains failed
 (2.25 micro-newton maximum residual), separate from actual source pose/event
 consequence and geometry proof. The actual original garage now integrates
 all 33 authentic stock models for browsing on its existing drawable owner;
 non-ZXC stock previews do not become durable driving selections. Original
+ZXC stripe is an actual source material and existing durable finish
+transaction, conditional on the real Apple stock and kit shader gate. Original
 Thumb controls, left/right hands,
 layout, size, response and gestures drive the actual leased native controls;
 the old Arrow cycles remain unchanged. The native source graph also includes
@@ -56,7 +65,11 @@ notices for original UI fonts; preserve both in the eventual IPA.
 
 `METAL-SOURCES.json` pins the genuine new source shaders and include.
 `RESOURCE-PINS.json` records the exact independently prepared new resource
-leaves for the eventual real product archive. The actual iPhoneOS SDK check
+leaves for the eventual real product archive, and the compact authenticated
+resource capsules in this folder reproducibly restore them. The same
+product CI verifies the old authorized Build60 donor and restores the new
+source assets before compiling. It retains only private qualification
+receipts (no second downloadable test application). The actual iPhoneOS SDK check
 of the previous source graph failed on a UIKit 26.5 property collision
 (`NativeSoloSettingsPanel.tab`); the current optionsTab source correction is
 included. The next actual run stopped at the original showroom shader’s
@@ -64,7 +77,10 @@ reserved Metal identifier (thread); its exact three-token rename preserves
 the math. New Metal libraries now explicitly target iOS 16, and the same
 product job reports all independent shader and SDK compiler errors instead
 of hiding later errors behind the first failed library. The broad scene
-resource archive now carries its actual matched collision receipt. This is
+resource archive now carries its actual matched collision receipt. The
+following actual Apple run compiled all eleven original Metal libraries
+for iOS 16; the iPhoneOS SDK exposed a nested file/stream read name
+collision in the actual showroom source, fixed by a name-only rename. This is
 not a new preview IPA.
 
 ## Positive product gate (still pending)

@@ -40,12 +40,14 @@ for spec in shader_plan:
             candidate=here/extra;raw=candidate.read_bytes()
             assert digest(raw)==pin
             source_list.append((candidate,raw))
+        compiler_flags=spec.get('compilerFlags',[])
+        assert all(x in ('-std=metal3.0','-fno-fast-math') for x in compiler_flags)
         air_files=[]
         for i,(path,raw) in enumerate(source_list):
             msl=out/(name+'-'+str(i)+'.metal')
             msl.write_bytes(raw)
             air=out/(name+'-'+str(i)+'.air')
-            subprocess.run(['xcrun','-sdk','iphoneos','metal','-mios-version-min=16.0','-I',str(path.parent),'-c',str(msl),'-o',str(air)],check=True)
+            subprocess.run(['xcrun','-sdk','iphoneos','metal','-mios-version-min=16.0',*compiler_flags,'-I',str(path.parent),'-c',str(msl),'-o',str(air)],check=True)
             air_files.append(str(air))
         lib=out/(name+'.metallib')
         subprocess.run(['xcrun','-sdk','iphoneos','metallib',*air_files,'-o',str(lib)],check=True)
@@ -54,6 +56,8 @@ for spec in shader_plan:
         assert struct.unpack_from('<HH',binary,12)==(16,0),name
         triples=re.findall(rb'air64(?:_[A-Za-z0-9]+)?-apple-ios([0-9]+)\.([0-9]+)(?:\.([0-9]+))?',binary)
         assert triples and all(tuple(int(v or b'0') for v in x)==(16,0,0) for x in triples),name
+        for symbol in spec.get('donorReplacement',{}).get('requiredSymbols',[]):
+            assert symbol.encode('ascii') in binary,(name,symbol)
         libraries[name]=digest(binary)
     except (subprocess.CalledProcessError,AssertionError) as error:
         failed.append(spec["library"]);print("PRODUCT_METAL_FAILED",spec["library"],str(error),flush=True)
