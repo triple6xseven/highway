@@ -1,0 +1,70 @@
+name: Ashley City full native collision catalogue
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-full-collision-store/**'
+      - '.github/workflows/highway-ashley-city-full-collision-store.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-full-collision-store-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact original full world and prior 38 projections
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-full-collision-store
+          python3 -B "$lane/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+          python3 -B "$lane/ExportChecks.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+      - name: Actual native host decoder and atomic four-owner window
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-full-collision-store
+          height=native/ios/solo/city-full-height-store/CityFullHeightStore.swift
+          deps=()
+          if [[ "${{ runner.os }}" == Linux ]]; then
+            owner="$RUNNER_TEMP/owner"
+            git init -q "$owner"
+            git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+            git -C "$owner" show FETCH_HEAD:native/ios/city-lab/world/CityTileArchive.swift > "$RUNNER_TEMP/CityTileArchive.swift"
+            deps+=("$RUNNER_TEMP/CityTileArchive.swift")
+          fi
+          swiftc -O -parse-as-library "${deps[@]}" "$height" "$lane/CityFullCollisionStore.swift" "$lane/StoreChecks.swift" -o "$RUNNER_TEMP/store-check"
+          "$RUNNER_TEMP/store-check" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/full-source/collision-source.json"
+      - name: Actual ARM64 iPhoneOS SDK storage typecheck
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios16.0 -sdk "$sdk" -parse-as-library -typecheck native/ios/solo/city-full-height-store/CityFullHeightStore.swift native/ios/solo/city-full-collision-store/CityFullCollisionStore.swift
+          echo 'ASHLEY_CITY_FULL_COLLISION_IPHONEOS_PASS storageOnly=true gameplayAdmission=false physicalDevice=false'
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'Linux' && success()
+        with:
+          name: city-full-collision-store-v1
+          path: ${{ runner.temp }}/cooked
+          if-no-files-found: error
