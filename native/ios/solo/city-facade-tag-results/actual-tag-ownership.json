@@ -1,0 +1,121 @@
+{
+  "actualGPUDevice": "Apple Paravirtual device",
+  "actualIdentityCaptured": true,
+  "actualOffscreen": true,
+  "actualPresented": false,
+  "gradientLitRepeatPixelDiff": {
+    "C2": 0,
+    "C3": 0
+  },
+  "gradientTagRepeatPixelDiff": {
+    "TG2": 1,
+    "TG3": 1
+  },
+  "litAllCrossPairPixelDiff": {
+    "A1-C1": 1,
+    "A1-C2": 1,
+    "A1-C3": 1,
+    "A2-C1": 1,
+    "A2-C2": 1,
+    "A2-C3": 1,
+    "A3-C1": 3,
+    "A3-C2": 3,
+    "A3-C3": 3
+  },
+  "litWords": {
+    "A1": "ff41334e",
+    "A2": "ff41334e",
+    "A3": "ff41334e",
+    "C1": "ff41334e",
+    "C2": "ff41334e",
+    "C3": "ff41334e"
+  },
+  "originalLitRepeatPixelDiff": {
+    "A2": 0,
+    "A3": 2
+  },
+  "originalTagRepeatPixelDiff": {
+    "TO2": 2,
+    "TO3": 2
+  },
+  "performanceClaim": false,
+  "physicalDevice": false,
+  "primitiveActive": false,
+  "primitiveHardwareSupported": false,
+  "primitiveMarkers": {},
+  "priorActualLitWord": "ff41334e",
+  "priorActualTagKinds": {
+    "ABBAStockA1": 1,
+    "ABBAStockA2": 1,
+    "FocusedGradient": 1,
+    "FocusedStock": 4
+  },
+  "priorStrictGateFailed": true,
+  "productQualified": false,
+  "rawTagWords": {
+    "TG1": "ffa904e7",
+    "TG2": "ffa901e7",
+    "TG3": "ffa901e7",
+    "TO1": "ffa904e7",
+    "TO2": "ffa904e7",
+    "TO3": "ffa904e7"
+  },
+  "rowMarkers": {
+    "ROWG1": {
+      "inner": false,
+      "kind": 4,
+      "lane": "asterion",
+      "mesh": 129,
+      "ordinal": 3
+    },
+    "ROWG2": {
+      "inner": false,
+      "kind": 1,
+      "lane": "asterion",
+      "mesh": 129,
+      "ordinal": 3
+    },
+    "ROWO1": {
+      "inner": false,
+      "kind": 1,
+      "lane": "asterion",
+      "mesh": 129,
+      "ordinal": 3
+    },
+    "ROWO2": {
+      "inner": false,
+      "kind": 4,
+      "lane": "asterion",
+      "mesh": 129,
+      "ordinal": 3
+    }
+  },
+  "sourceGeometryDepthAlphaExact": true,
+  "strictCurrentCombinedParity": false,
+  "strictCurrentLitParity": false,
+  "strictCurrentTagParity": false,
+  "suspectDepthWord": "3f7fc268",
+  "suspectPixel": [
+    31,
+    135
+  ],
+  "tagAllCrossPairPixelDiff": {
+    "TO1-TG1": 2,
+    "TO1-TG2": 3,
+    "TO1-TG3": 3,
+    "TO2-TG1": 0,
+    "TO2-TG2": 1,
+    "TO2-TG3": 1,
+    "TO3-TG1": 0,
+    "TO3-TG2": 1,
+    "TO3-TG3": 1
+  },
+  "tagKinds": {
+    "TG1": 4,
+    "TG2": 1,
+    "TG3": 1,
+    "TO1": 4,
+    "TO2": 4,
+    "TO3": 4
+  }
+}

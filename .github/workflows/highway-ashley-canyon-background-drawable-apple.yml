@@ -1,0 +1,58 @@
+name: Ashley Downhill actual Apple background resource retirement
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/canyon-background-drawable-apple/**'
+      - '.github/workflows/highway-ashley-canyon-background-drawable-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-canyon-background-drawable-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-background:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact source SDK typecheck and actual MetalKit primitive resource retirement
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-57/prepare.sh"
+          python3 -B "$b/solo/canyon-background-drawable/overlay.py" "$RUNNER_TEMP/hardened41" "$RUNNER_TEMP/canyon-trim-overlay"
+          python3 -B "$b/solo/canyon-background-drawable-apple/run.py" "$RUNNER_TEMP/wave48" "$RUNNER_TEMP/canyon-trim-overlay" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/background-test" | tee "$RUNNER_TEMP/background-test.log"
+          grep -F 'APPLE_BACKGROUND_COMBINED_TEST_PASS actualSDK=true actualMacPrimitive=true noUIKitExecution=true physicalIPhone=false noIPA=true' "$RUNNER_TEMP/background-test.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: canyon-background-drawable-apple-evidence
+          path: |
+            ${{ runner.temp }}/background-test/PLAN.json
+            ${{ runner.temp }}/background-test/APPLE-METALKIT-EVIDENCE.json
+            ${{ runner.temp }}/background-test.log
+          if-no-files-found: warn

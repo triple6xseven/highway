@@ -1,0 +1,196 @@
+import Foundation
+typealias V=CityRampForcePhase
+func controls(_ o:Obj)->CityControlsState{
+    let a=object(o["assist"]),d=object(o["drive"])
+    var v=CityControlsState()
+    v.assists.wheelAngle=word(a,"wheelAngle");v.assists.steer=word(a,"steer");v.assists.boost=word(a,"boost")
+    v.assists.brake=word(a,"brake");v.assists.handbrake=word(a,"handbrake");v.assists.nitro=word(a,"nitro")
+    v.assists.tank=word(a,"tank");v.assists.empty=a["empty"] as! Bool
+    v.drivetrain.rpm=word(d,"rpm");v.drivetrain.gear=Int(word(d,"gear"));v.drivetrain.shift=word(d,"shift")
+    v.drivetrain.turbo=word(d,"turbo");v.drivetrain.torque=word(d,"torque")
+    v.drivetrain.axleTorque=word(d,"axleTorque");v.drivetrain.overrun=word(d,"overrun")
+    return v
+}
+func tyreMemory(_ o:Obj,_ spring:PassSuspensionState)->CityTyreState{
+    let t=object(o["tyres"])
+    return .init(suspension:spring,tyres:.init(front:.init(wheel:word(t,"frontWheel"),flex:word(t,"frontFlex"),slide:word(t,"frontSlide")),
+                 rear:.init(wheel:word(t,"rearWheel"),flex:word(t,"rearFlex"),slide:word(t,"rearSlide"))))
+}
+func memory(_ o:Obj,_ spring:PassSuspensionState)->V.Memory{
+    let prior=object(o["previous"])
+    return .init(controls:controls(o),tyres:tyreMemory(o,spring),ax:word(prior,"ax"),ay:word(prior,"ay"))
+}
+func external(_ o:Obj,x:Double,z:Double)->V.RoadWitness{
+    let t:V.TerrainProbe?
+    if o["terrain"] is NSNull{t=nil}
+    else{
+        let v=object(o["terrain"])
+        t = .init(fx:word(v,"fx"),fz:word(v,"fz"),bx:word(v,"bx"),bz:word(v,"bz"),forward:word(v,"forward"),back:word(v,"back"))
+    }
+    return .init(x:x,z:z,street:word(o,"street"),gameGrip:word(o,"grip"),weatherGrip:word(o,"weatherGrip"),terrain:t)
+}
+func snapshot(_ state:Obj,_ frame:Obj,_ ground:F.Floor,tick:Int,time:Double)->T.Snapshot{
+    let p=object(state["p"])
+    let pose=T.Pose(x:word(p,"x"),z:word(p,"z"),azimuth:word(p,"azimuth"),s:word(p,"s"),mx:word(p,"mx"),mz:word(p,"mz"),
+                    v:word(p,"v"),vx:word(p,"vx"),heading:word(p,"heading"),slip:word(p,"slip"),
+                    longitudinal:word(frame,"longitudinal"),lateral:word(frame,"lateral"),frontWheel:word(frame,"frontWheel"),
+                    rearWheel:word(frame,"rearWheel"),yawRate:word(frame,"yawRate"))
+    return .init(tick:tick,time:time,pose:pose,vertical:vertical(state),suspension:sprung(state),ground:ground,takeoff:false,touchdown:false)
+}
+struct Metric{
+    var total=0,exact=0,maxAbsolute=0.0,maxRelative=0.0,worst=""
+    var firstNonexact:String?
+    mutating func c(_ k:String,_ a:Double,_ b:Double,_ name:String,_ tick:Int,tolerance:Double=3e-12){
+        total+=1;if a.bitPattern==b.bitPattern{exact+=1}else if firstNonexact==nil{
+            firstNonexact="\(name):\(tick):\(k):\(a) vs \(b)"
+        }
+        let delta=abs(a-b),rel=delta/max(1,abs(b))
+        if delta>maxAbsolute{maxAbsolute=delta;worst="\(name):\(tick):\(k)"}
+        maxRelative=max(maxRelative,rel)
+        guard a.isFinite,rel<=tolerance else{fatalError("\(name):\(tick):\(k) \(a) vs \(b) diff \(delta)")}
+    }
+}
+func inspect(_ r:V.Candidate,_ trace:Obj,_ sourceLaunch:Double,_ name:String,_ n:Int,_ m:inout Metric){
+    let force=object(trace["force"]),mem=object(force["memory"]),refControls=controls(mem),spring=sprung(object(force["suspension"])),refTyres=tyreMemory(mem,spring)
+    let a=r.state.controls.assists,b=refControls.assists,d=r.state.controls.drivetrain,e=refControls.drivetrain
+    guard a.empty==b.empty,d.gear==e.gear else{fatalError("control discrete mismatch")}
+    let road=object(force["road"])
+    guard r.road.citySport==road["citySport"] as! Bool,r.road.streetClutch==road["streetClutch"] as! Bool,
+          !r.tyre.motion.bodyContact,word(force,"extraSoloNitro")==0 else{fatalError("source branch mismatch")}
+    for(k,x,y) in [
+        ("slope",r.road.slope,word(road,"slope")),("crossSlope",r.road.crossSlope,word(road,"crossSlope")),
+        ("normalAccel",r.road.normalAccel,word(road,"normalAccel")),("launch",r.road.launch,sourceLaunch),("grip",r.road.grip,word(road,"grip")),
+        ("wheelAngle",a.wheelAngle,b.wheelAngle),("steer",a.steer,b.steer),("boost",a.boost,b.boost),("brake",a.brake,b.brake),
+        ("handbrake",a.handbrake,b.handbrake),("nitro",a.nitro,b.nitro),("tank",a.tank,b.tank),
+        ("rpm",d.rpm,e.rpm),("shift",d.shift,e.shift),("turbo",d.turbo,e.turbo),("torque",d.torque,e.torque),
+        ("axleTorque",d.axleTorque,e.axleTorque),("overrun",d.overrun,e.overrun),
+        ("frontWheel",r.state.tyres.tyres.front.wheel,refTyres.tyres.front.wheel),("rearWheel",r.state.tyres.tyres.rear.wheel,refTyres.tyres.rear.wheel),
+        ("frontFlex",r.state.tyres.tyres.front.flex,refTyres.tyres.front.flex),("rearFlex",r.state.tyres.tyres.rear.flex,refTyres.tyres.rear.flex),
+        ("frontSlide",r.state.tyres.tyres.front.slide,refTyres.tyres.front.slide),("rearSlide",r.state.tyres.tyres.rear.slide,refTyres.tyres.rear.slide),
+        ("ax",r.state.ax,word(object(force["forces"]),"ax")),("ay",r.state.ay,word(object(force["forces"]),"ay")),
+        ("yawMoment",r.tyre.forces.yawMoment,word(object(force["forces"]),"moment")),("yawRate",r.tyre.motion.yawRate,word(force,"yawRate"))
+    ]{m.c(k,x,y,name,n)}
+    let ft=r.tyre.forces,raw=object(force["forces"])
+    for(k,x,y) in [
+        ("frontFx",ft.front.fx,word(raw,"frontFx")),("frontFy",ft.front.fy,word(raw,"frontFy")),("frontLimit",ft.front.limit,word(raw,"frontLimit")),
+        ("frontSlip",ft.front.slip,word(raw,"frontSlip")),("frontLongSlip",ft.front.longSlip,word(raw,"frontLongSlip")),
+        ("rearFx",ft.rear.fx,word(raw,"rearFx")),("rearFy",ft.rear.fy,word(raw,"rearFy")),("rearLimit",ft.rear.limit,word(raw,"rearLimit")),
+        ("rearSlip",ft.rear.slip,word(raw,"rearSlip")),("rearLongSlip",ft.rear.longSlip,word(raw,"rearLongSlip"))
+    ]{m.c(k,x,y,name,n)}
+    let s=r.state.tyres.suspension
+    for(k,x,y) in [
+        ("roll",s.roll,spring.roll),("rollRate",s.rollRate,spring.rollRate),("pitch",s.pitch,spring.pitch),("pitchRate",s.pitchRate,spring.pitchRate),
+        ("tumbleRoll",s.tumbleRoll,spring.tumbleRoll),("tumblePitch",s.tumblePitch,spring.tumblePitch),("airPitch",s.airPitch,spring.airPitch),
+        ("deflection",s.deflection,spring.deflection),("heaveRate",s.heaveRate,spring.heaveRate),("touchSpeed",s.touchSpeed,spring.touchSpeed),
+        ("airTime",s.airTime,spring.airTime),("flightAngle",s.flightAngle,spring.flightAngle),("flightRate",s.flightRate,spring.flightRate),
+        ("bankRate",s.bankRate,spring.bankRate),("endRate",s.endRate,spring.endRate),("wheelImpulse",s.wheelImpulse,spring.wheelImpulse),
+        ("preLanding",s.preLanding,spring.preLanding),("landing",s.landing,spring.landing),("gradeForce",s.gradeForce,spring.gradeForce),
+        ("support",s.support,spring.support),("frontLoad",s.frontLoad,spring.frontLoad),("rearLoad",s.rearLoad,spring.rearLoad),("transfer",s.transfer,spring.transfer)
+    ]{m.c(k,x,y,name,n)}
+}
+@main struct Check {
+ @MainActor static func main()throws{
+    let base=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true),inputs=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
+    let phase=try V()
+    var independent=Metric(),native=Metric(),motion=Metric(),nLive=0,nIndependent=0,cityGround=0,cityAir=0,stuntGround=0,stuntAir=0,refused=0
+    var failures:[String]=[]
+    func denied(_ what:V.Failure,_ action:()throws->Void){
+        do{try action();fatalError("invalid force accepted")}
+        catch let e as V.Failure{guard e==what else{fatalError("wrong refusal \(e) vs \(what)")};refused+=1}
+        catch{fatalError("unexpected failure \(error)")}
+    }
+    for name in ["sunrise-ground","skyglass-roof","roofline-lift"]{
+        let tape=object(try JSONSerialization.jsonObject(with:Data(contentsOf:base.appendingPathComponent(name+".json"))))
+        let captured=object(try JSONSerialization.jsonObject(with:Data(contentsOf:inputs.appendingPathComponent(name+"-force.json"))))
+        let spawn=proof(tape,captured["sourceTapeSHA256"] as! String)
+        let rows=tape["rows"] as! [Obj],forceRows=captured["rows"] as! [Obj],plan=object(tape["plan"])
+        let take=plan["launch"] as! Int,land=plan["touch"] as! Int
+        let live=try CityAuthoredRampForceTransaction(spawn:spawn)
+        guard live.memory == .fresh,forceRows.count==land else{fatalError("initial force memory")}
+        var prev=object(tape["spawn"]),continued=true,launch:[Int]=[],touch:[Int]=[],negativeProbe=false,negativeRamp=false
+        for (i,trace) in forceRows.enumerated(){
+            let n=i+1,row=rows[i],actual=object(trace["initial"]),rawMemory=object(actual["memory"]),local=object(actual["frame"])
+            let sourceState=object(prev["state"]),sourceGround=floor(object(prev["ground"])),prevP=object(sourceState["p"])
+            let s=snapshot(sourceState,local,sourceGround,tick:i,time:word(prev,"time"))
+            let beforeMem=memory(rawMemory,s.suspension)
+            let command=command(object(row["command"])),road=external(object(trace["external"]),x:word(prevP,"x"),z:word(prevP,"z"))
+            let one=try phase.recompute(s,memory:beforeMem,command:command,road:road)
+            let expectedLaunch=word(object(object(row["flight"])["before"]),"surfaceLaunch")
+            inspect(one,trace,expectedLaunch,name,n,&independent);nIndependent+=1
+            if !negativeProbe,let terrain=road.terrain{
+                denied(.staleTerrain){_=try phase.recompute(s,memory:beforeMem,command:command,road:.init(x:road.x,z:road.z,street:road.street,gameGrip:1,weatherGrip:1,terrain:nil))}
+                let wrong=V.TerrainProbe(fx:terrain.fx+1,fz:terrain.fz,bx:terrain.bx,bz:terrain.bz,forward:terrain.forward,back:terrain.back)
+                denied(.staleTerrain){_=try phase.recompute(s,memory:beforeMem,command:command,road:.init(x:road.x,z:road.z,street:road.street,gameGrip:1,weatherGrip:1,terrain:wrong))}
+                denied(.staleTerrain){_=try phase.recompute(s,memory:beforeMem,command:command,road:.init(x:road.x+1,z:road.z,street:road.street,gameGrip:1,weatherGrip:1,terrain:road.terrain))}
+                denied(.staleTerrain){_=try phase.recompute(s,memory:beforeMem,command:command,road:.init(x:road.x,z:road.z,street:road.street,gameGrip:1,weatherGrip:0.9,terrain:road.terrain))}
+                denied(.inconsistentMemory){_=try phase.recompute(s,memory:beforeMem,command:.init(steer:0.1,throttle:1,brake:0,handbrake:0,nitro:false),road:road)}
+                var invalid=beforeMem.tyres;invalid.suspension.airPitch+=0.1
+                denied(.inconsistentMemory){_=try phase.recompute(s,memory:.init(controls:beforeMem.controls,tyres:invalid,ax:beforeMem.ax,ay:beforeMem.ay),command:command,road:road)}
+                negativeProbe=true
+            }
+            if !negativeRamp,s.ground.rampID != nil,!s.vertical.airborne{
+                let extra=V.TerrainProbe(fx:road.x,fz:road.z,bx:road.x,bz:road.z,forward:0,back:0)
+                denied(.staleTerrain){_=try phase.recompute(s,memory:beforeMem,command:command,road:.init(x:road.x,z:road.z,street:road.street,gameGrip:1,weatherGrip:1,terrain:extra))}
+                negativeRamp=true
+            }
+            if one.road.citySport{if s.vertical.airborne{cityAir+=1}else{cityGround+=1}}else{if s.vertical.airborne{stuntAir+=1}else{stuntGround+=1}}
+            let next=floor(object(object(object(row["flight"])["before"])["next"]))
+            let sourceTime=word(object(row["after"]),"time")
+            if continued {
+                do{
+                    let old=live.snapshot,mem=live.memory
+                    let candidate=try live.prepare(tick:n,time:sourceTime,command:command,external:road,next:next,token:live.token)
+                    guard old==live.snapshot,mem==live.memory else{fatalError("prepare mutation")}
+                    inspect(candidate.forces,trace,expectedLaunch,name,n,&native);nLive+=1
+                    if n==1{
+                        denied(.sequence){_=try live.prepare(tick:3,time:sourceTime,command:command,external:road,next:next,token:live.token)}
+                        let other=try CityAuthoredRampForceTransaction(spawn:spawn)
+                        denied(.sequence){_=try live.prepare(tick:n,time:sourceTime,command:command,external:road,next:next,token:other.token)}
+                        guard old==live.snapshot,mem==live.memory else{fatalError("wrong input mutation")}
+                    }
+                    if n==take || n==land{
+                        let parallel=try live.prepare(tick:n,time:sourceTime,command:command,external:road,next:next,token:live.token)
+                        guard parallel.next==candidate.next,parallel.forces.state==candidate.forces.state,live.snapshot==old,live.memory==mem else{fatalError("parallel force candidate mutated history")}
+                        let other=try CityAuthoredRampForceTransaction(spawn:spawn)
+                        denied(.sequence){_=try other.commit(candidate,token:other.token)}
+                        _=try live.commit(candidate,token:live.token)
+                        let committed=live.snapshot;let committedMemory=live.memory
+                        denied(.sequence){_=try live.commit(parallel,token:live.token)}
+                        guard committed==live.snapshot,committedMemory==live.memory else{fatalError("stale force commit mutation")}
+                    }else{_=try live.commit(candidate,token:live.token)}
+                    let result=live.snapshot
+                    if result.takeoff{launch.append(n)};if result.touchdown{touch.append(n)}
+                    let p=object(object(row["after"])["state"]),world=object(p["p"]),d=object(p["d"])
+                    let q=result.pose,v=result.vertical
+                    for(k,a,b) in [("x",q.x,word(world,"x")),("z",q.z,word(world,"z")),("s",q.s,word(world,"s")),
+                               ("mx",q.mx,word(world,"mx")),("mz",q.mz,word(world,"mz")),("azimuth",q.azimuth,word(world,"azimuth")),
+                               ("v",q.v,word(world,"v")),("vx",q.vx,word(world,"vx")),("heading",q.heading,word(world,"heading")),
+                               ("slip",q.slip,word(world,"slip")),("frontWheel",q.frontWheel,word(d,"frontWheel")),("rearWheel",q.rearWheel,word(d,"rearWheel")),("yawRate",q.yawRate,word(d,"yawRate")),
+                               ("altitude",v.altitude,word(world,"altitude")),("airV",v.airV,word(world,"airV")),("grade",v.grade,word(world,"grade")),("bank",v.bank,word(world,"bank")),
+                               ("airPitch",v.airPitch,word(world,"airPitch")),("flight",v.flight,word(world,"flight")),("flightLength",v.flightLength,word(world,"flightLength"))]{
+                        motion.c(k,a,b,name,n)
+                    }
+                    guard v.airborne==p["airborne"] as! Bool,v.landings==Int(word(world,"landings")) else{fatalError("flight event mismatch")}
+                }catch{
+                    failures.append("\(name) tick \(n) \(error)")
+                    print("continued force replay refused \(name) tick \(n): \(error), native ticks \(live.snapshot.tick)")
+                    continued=false
+                }
+            }
+            prev=object(row["after"])
+        }
+        guard negativeProbe,negativeRamp else{fatalError("missing source witness negatives")}
+        if continued{guard launch==[take],touch==[land] else{fatalError("wrong launch/landing")}}
+        print("\(name): source force recompute all \(forceRows.count); native-carried accepted \(live.snapshot.tick), launches \(launch), touchdown \(touch)")
+        guard live.retire(live.token)else{fatalError("retire")}
+        let dummy=V.RoadWitness(x:live.snapshot.pose.x,z:live.snapshot.pose.z,street:0,gameGrip:1,weatherGrip:1,terrain:nil)
+        denied(.sequence){_=try live.prepare(tick:land+1,time:live.snapshot.time+F.step,command:.init(steer:0,throttle:0,brake:0,handbrake:0,nitro:false),external:dummy,next:live.snapshot.ground,token:live.token)}
+    }
+    print("independent force channels \(independent.exact)/\(independent.total) bitwise, max \(independent.maxAbsolute), relative \(independent.maxRelative), worst \(independent.worst), first nonexact \(independent.firstNonexact ?? "-")")
+    print("continuous force channels \(native.exact)/\(native.total) bitwise, max \(native.maxAbsolute), relative \(native.maxRelative), worst \(native.worst), first nonexact \(native.firstNonexact ?? "-")")
+    print("continuous pose \(motion.exact)/\(motion.total) bitwise, max \(motion.maxAbsolute), relative \(motion.maxRelative), worst \(motion.worst)")
+    guard failures.isEmpty,nIndependent==2818,nLive==2818,cityGround==540,cityAir==456,stuntGround==1385,stuntAir==437 else{fatalError("incomplete actual source replay \(failures)")}
+    print("negative force/transaction refusals \(refused)")
+    print("source branches city ground/air \(cityGround)/\(cityAir) stunt ground/air \(stuntGround)/\(stuntAir); independent \(nIndependent), continuous \(nLive), blockers \(failures)")
+ }
+}
