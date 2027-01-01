@@ -33,21 +33,15 @@ cp "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/bundle-root/CityHeliosPhysicalAs
 python3 -B "$next/overlay41.py" "$RUNNER_TEMP/final55" "$RUNNER_TEMP/scope41"
 python3 -B "$next/harden-prerequisites.py" "$RUNNER_TEMP/scope41" "$RUNNER_TEMP/hardened41"
 wave="$b/solo/city-wave48"
-frontier="$b/solo/city-frontier-audit"
 route="$b/solo/city-wave48-routes"
-python3 -B "$b/solo/city-full-collision-store/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
-if ! command -v sha256sum >/dev/null; then
-  mkdir "$RUNNER_TEMP/hash-bin"
-  printf '#!/bin/sh\nexec shasum -a 256 "$@"\n' >"$RUNNER_TEMP/hash-bin/sha256sum"
-  chmod +x "$RUNNER_TEMP/hash-bin/sha256sum"
-  export PATH="$RUNNER_TEMP/hash-bin:$PATH"
-fi
-bash "$frontier/run.sh" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/frontier"
-python3 -B "$wave/export48.py" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/frontier/corridors.json" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/wave48.json"
+selected="$b/solo/city-product-57"
+# The complete corridor audit was reproduced and pinned by the source gate.
+# Reconstruct the verified archive from its exact first-wave capsule instead of
+# re-running every unrelated corridor and relying on GNU checksum semantics.
+python3 -B "$selected/export-from-capsule.py" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/wave48.json"
 python3 -B "$wave/overlay48.py" "$RUNNER_TEMP/hardened41" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/wave48"
 python3 -B "$route/palm-owner-gate.py" "$RUNNER_TEMP/wave48" "$RUNNER_TEMP/stage48"
 cp "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/bundle-root/CityHeliosPhysicalAssetsX44/terrain-asterion-48.json"
-selected="$b/solo/city-product-57"
 python3 -B "$b/solo/city-light-prop-response/overlay.py" "$RUNNER_TEMP/stage48" "$RUNNER_TEMP/light.swift"
 python3 -B "$selected/activate48.py" "$RUNNER_TEMP/stage48" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/light.swift"
 python3 -B "$selected/verify-link.py" --check-plan "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48"

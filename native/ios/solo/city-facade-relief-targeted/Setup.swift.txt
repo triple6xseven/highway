@@ -1,0 +1,61 @@
+        let map=try Data(contentsOf:URL(fileURLWithPath:a[8])),out=URL(fileURLWithPath:a[9],isDirectory:true)
+        try need(map.count==65536&&CityArchiveDigest.hex(map)=="92336220bf67a170a850f6de2d0e5834f8cabaa650668808e650883c3642b8e8","actual original authored baked atlas")
+        try FileManager.default.createDirectory(at:out,withIntermediateDirectories:false)
+        let atlasOut=out.appendingPathComponent("atlas-readback",isDirectory:true)
+        try FileManager.default.createDirectory(at:atlasOut,withIntermediateDirectories:false)
+        try map.write(to:atlasOut.appendingPathComponent("source.rgba8"))
+        let focus:Set<Int>=[0,1908,8880,10252]
+        try need(w==986 && h==455,"exact previous landscape extent")
+        let actualOwner=routeStage.scope41PhysicalOwnerForMetalTest
+        @MainActor func textureReceipt(_ tex:MTLTexture,_ label:String)throws->[String:Any]{
+            try need(tex.device===device&&tex.pixelFormat == .rgba8Unorm&&tex.width==128&&tex.height==128&&tex.mipmapLevelCount==8&&tex.sampleCount==1&&tex.usage.contains(.shaderRead),"actual candidate immutable atlas identity")
+            var bytes=Data(),sizes=[Int](),hashes=[String]()
+            for level in 0..<8 {
+                let size=max(1,128>>level),stride=((size*4+255)/256)*256
+                let data=try nonnil(device.makeBuffer(length:stride*size,options:.storageModeShared),"actual mip readback buffer")
+                let command=try nonnil(queue.makeCommandBuffer(),"actual mip readback command"),blit=try nonnil(command.makeBlitCommandEncoder(),"actual mip readback encoder")
+                blit.copy(from:tex,sourceSlice:0,sourceLevel:level,sourceOrigin:.init(),sourceSize:.init(width:size,height:size,depth:1),to:data,destinationOffset:0,destinationBytesPerRow:stride,destinationBytesPerImage:stride*size)
+                blit.endEncoding();command.commit();command.waitUntilCompleted()
+                try need(command.status == .completed,"actual mip readback terminal")
+                var raw=Data();raw.reserveCapacity(size*size*4)
+                for y in 0..<size{raw.append(data.contents().advanced(by:y*stride).assumingMemoryBound(to:UInt8.self),count:size*4)}
+                if level==0{try need(raw==map,"actual exact unmodified GPU level0 source bytes")}
+                hashes.append(CityArchiveDigest.hex(raw));sizes.append(raw.count);bytes.append(raw)
+            }
+            try need(bytes.count==87380&&tex.allocatedSize>=65536,"actual eight mips and allocation distinct from nominal bytes")
+            try bytes.write(to:atlasOut.appendingPathComponent(label+".rgba8"))
+            return ["levelSHA":hashes,"levelBytes":sizes,"allSHA":CityArchiveDigest.hex(bytes),"nominalBytes":bytes.count,"textureAllocatedSize":tex.allocatedSize]
+        }
+        var allocation=[[String:Any]](),mips=[String:[String:Any]]()
+        @MainActor func construct(_ label:String,_ libraryName:String,_ amount:Float?,_ candidate:Bool)throws->CityAsterionSceneMetal{
+            let before=device.currentAllocatedSize
+            CityFacadeReliefExperiment.bytes=candidate ? map:nil
+            CityFacadeReliefExperiment.amount=amount ?? 0
+            defer{CityFacadeReliefExperiment.bytes=nil;CityFacadeReliefExperiment.amount=0}
+            let gpu=try makeGPU(libraryName),after=device.currentAllocatedSize
+            let texture=try gpu.facadeReliefTextureForMetalTest()
+            if candidate{mips[label]=try textureReceipt(try nonnil(texture,"actual candidate atlas uploaded once"),label)}
+            else{try need(texture==nil,"stock renderer owns no extra atlas")}
+            allocation.append(["mode":label,"before":before,"after":after,"incrementalObservedBytes":Int64(after)-Int64(before),"candidateAtlas":candidate,"amount":amount ?? 0])
+            return gpu
+        }
+        let A=try construct("A","Buildings",nil,false)
+        let O=try construct("O","BuildingsRelief",0,true),B=try construct("B","BuildingsRelief",1,true)
+        let M1=try construct("M1","BuildingsReliefMarker1",1,true),M2=try construct("M2","BuildingsReliefMarker2",1,true)
+        let reference=try nonnil(mips["O"],"actual off atlas receipt")
+        let digest=reference["allSHA"] as? String
+        try need(digest != nil && mips.count==4 && mips.values.allSatisfy{($0["allSHA"] as? String)==digest},"all candidate/diagnostic GPU mip bytes equal across actual owners")
+        let variants:[(String,CityAsterionSceneMetal)]=[("A1",A),("O1",O),("B1",B),("O2",O),("B2",B),("A2",A),("B3",B),("A3",A),("O3",O),("M1",M1),("M2",M2)]
+        var receipts=0
+        func wordHash<T>(_ words:[T])->String {words.withUnsafeBytes{CityArchiveDigest.hex(Data($0))}}
+        func vecHash(_ words:[SIMD4<Float>])->String {wordHash(words.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]})}
+        func png(_ rgba:[UInt32],out:URL)throws {
+            let data=rgba.withUnsafeBytes{Data($0)}
+            guard let provider=CGDataProvider(data:data as CFData),let space=CGColorSpace(name:CGColorSpace.sRGB),
+                  let image=CGImage(width:w,height:h,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:w*4,space:space,
+                    bitmapInfo:[.byteOrder32Little,CGBitmapInfo(rawValue:CGImageAlphaInfo.noneSkipFirst.rawValue)],provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent),
+                  let destination=CGImageDestinationCreateWithURL(out as CFURL,"public.png" as CFString,1,nil)else{throw Fail.message("actual readback PNG")}
+            CGImageDestinationAddImage(destination,image,nil)
+            try need(CGImageDestinationFinalize(destination),"actual PNG finalized")
+        }
+        var frames=[[String:Any]]()
