@@ -1,0 +1,14 @@
+{
+  "actualGPU": false,
+  "allPossibleInterpolatingTapsZero": true,
+  "allSourceTemplates": 754,
+  "eligibleLegalOrigins": 8512,
+  "eligiblePatches": 532,
+  "eligibleSourceVertexImages": 6418048,
+  "exactSourceFloatWrapAtLegalCoordinates": true,
+  "maxFloat32BendUVNormError": 1.1656019438532894e-07,
+  "maxFloat32GardenUVNormError": 1.6954210080299958e-07,
+  "negativePatchesWithActualVariableSamplesOrTrail": 701,
+  "rejectedPatches": 764,
+  "sourceManifestSHA": "72ec083aa8f78cc3e1f471b367a06a3d83b67dcf9e785815c1486bc39c8af0e4"
+}

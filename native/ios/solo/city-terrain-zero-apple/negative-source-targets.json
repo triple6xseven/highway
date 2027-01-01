@@ -1,0 +1,26 @@
+[
+  {
+    "bin": 7,
+    "gardenNonzeroRows": 0,
+    "laneNonzeroRows": 104,
+    "rows": 2464,
+    "tick": 300,
+    "trailRows": 12
+  },
+  {
+    "bin": 4,
+    "gardenNonzeroRows": 0,
+    "laneNonzeroRows": 8,
+    "rows": 88,
+    "tick": 1983,
+    "trailRows": 0
+  },
+  {
+    "bin": 7,
+    "gardenNonzeroRows": 0,
+    "laneNonzeroRows": 52,
+    "rows": 448,
+    "tick": 1983,
+    "trailRows": 0
+  }
+]

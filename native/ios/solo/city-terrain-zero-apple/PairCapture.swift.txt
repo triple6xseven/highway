@@ -1,0 +1,177 @@
+        let result=URL(fileURLWithPath:a[8],isDirectory:true)
+        try FileManager.default.createDirectory(at:result,withIntermediateDirectories:false)
+        let journeyData=try Data(contentsOf:URL(fileURLWithPath:a[7]))
+        try need(CityArchiveDigest.hex(journeyData)=="21802f6b72c8ca6a5318065c956336635a6259caf0487bcf7990b32bc5135aad","exact original east-clean route")
+        let journey=try JSONDecoder().decode(Route.self,from:journeyData)
+        try need(journey.sourceRevision==CityTileGrid.sourceRevision&&journey.sourceTree==CityTileGrid.sourceTree&&journey.sourceNoTravel&&journey.label=="east-clean"&&journey.rows.count==4170&&journey.owners==[189,190,191,173,155,137],"exact original route")
+        let routeStage=try CityHeliosProductSession.qualifyScope48ForMetalTest(old.stageAssets,physical:physical,domain:domain)
+        let routeHandlers=try nonnil(routeStage.handlers(),"actual physical qualification controls")
+        try need(routeStage.handlers()==nil&&routeStage.confirmAttachment(true),"one attached source input owner")
+        routeStage.setFocused(true);routeStage.certifyLayout(true)
+        let routeRun=try routeStage.resume(),routeOwner=routeStage.scope48PhysicalOwnerForMetalTest
+        try need(routeHandlers.currentLease()==routeRun && !routeStage.presentationAvailable,"physical-only test lease")
+        try need(try routeStage.openAsterionSource(run:routeRun,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual scope48 source")
+        let before=device.currentAllocatedSize,beginA=DispatchTime.now().uptimeNanoseconds
+        let baseline=try makeGPU("Terrain")
+        let allocatedA=device.currentAllocatedSize,endA=DispatchTime.now().uptimeNanoseconds
+        let candidate=try makeGPU("TerrainZero")
+        let allocatedB=device.currentAllocatedSize,endB=DispatchTime.now().uptimeNanoseconds
+        try need(!baseline.zeroTerrainAvailableForTest && candidate.zeroTerrainAvailableForTest,"actual stock/candidate immutable pipeline ownership")
+        print("TERRAIN_ZERO_SETUP device=\(device.name) before=\(before) afterA=\(allocatedA) afterB=\(allocatedB) setupAMs=\(Double(endA-beginA)/1e6) setupBMs=\(Double(endB-endA)/1e6) separateOwners=true")
+        var touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:routeHandlers),routeSteer=0.0
+        let point=NativeInputPoint(x:100,y:100)
+        try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual route pedal pair")
+        touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+        var owners=[189],routeMax=0.0,frames=0,observed=0,passes=0,peak=0
+        let targetTicks:Set<Int>=[0,300,1983,3047,3945]
+        try need(w==986&&h==455,"user device source extent")
+        func hash<T>(_ v:[T])->String{v.withUnsafeBytes{CityArchiveDigest.hex(Data($0))}}
+        func floatWords(_ v:[SIMD4<Float>])->[UInt32]{v.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}}
+        @MainActor func drawRoute(_ id:Int,_ tick:Int)throws{
+            let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"source target frame")
+            let dir=result.appendingPathComponent(String(tick),isDirectory:true)
+            try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)
+            try need(try routeStage.withAsterionScene(f){p,auth,run,current in
+                try need(current()&&f.palette.owner==id&&p.source.sourceReadout.snapshot==routeStage.readout.snapshot&&p.source.camera.pose.physicalOwner==routeOwner,"same physical/render source and owner")
+                let pop=try nonnil(p.source.population,"actual population")
+                try need(pop.decoration != nil && pop.parked != nil && !p.facadeRows.isEmpty,"complete actual source packet")
+                let camera=p.source.camera.view.glClip.flatMap{[$0.x.bitPattern,$0.y.bitPattern,$0.z.bitPattern,$0.w.bitPattern]}
+                var rowWords=[UInt64](),near=0,all=0,nearDraws=0
+                var rows=[[String:Any]]()
+                for r in p.facadeRows {
+                    let chosen=r.start..<(r.start+r.count)
+                    try need(chosen.lowerBound%3==0&&chosen.upperBound%3==0&&chosen.upperBound<=r.mesh.indices,"exact real indexed range")
+                    all+=r.count
+                    if r.inner{near+=r.count;nearDraws+=1}
+                    rowWords += [UInt64(r.mesh.id),UInt64(r.start),UInt64(r.count),r.inner ? 1:0,r.offsetX.bitPattern,r.offsetZ.bitPattern,r.clipZ.bitPattern]
+                    for run in r.runs{rowWords += [UInt64(run.lowerBound),UInt64(run.upperBound)]}
+                    rows.append(["mesh":r.mesh.id,"lane":String(describing:r.mesh.lane),"inner":r.inner,"start":r.start,"count":r.count,"offsetX":r.offsetX,"offsetZ":r.offsetZ,"vertexOffset":r.mesh.vertexOffset,"indexOffset":r.mesh.indexOffset,"indexStride":r.mesh.indexStride,"vertices":r.mesh.vertices,"indices":r.mesh.indices])
+                }
+                try need(near<all&&all>0,"actual complete original facade rows unchanged")
+                let eligibleBins:[Int:[Int]]=[0:[0,1,3,4,7],300:[1,3,4],1983:[0,1,3],3047:[1,3,4,7],3945:[1,3,4,7]]
+                let expectedBins=try nonnil(eligibleBins[tick],"exact original source-certified bins")
+                let batches=p.terrain.batches.map{b in
+                    ["bin":b.bin,"vertices":b.vertexCount,"indices":b.indexCount,"origins":b.origins.map{[$0.x.bitPattern,$0.y.bitPattern]},"eligible":CityTerrainZeroCertificate.supportsBatch(b.origins)] as [String:Any]
+                }
+                try need(p.terrain.batches.filter{CityTerrainZeroCertificate.supportsBatch($0.origins)}.map(\.bin)==expectedBins,"original source batch certificate")
+                let material=floatWords(f.materialWords),dynamic=floatWords(pop.decoration?.matrices ?? [])
+                let traffic=floatWords(pop.traffic.sedan+pop.traffic.truck)
+                let parked=floatWords(pop.parked?.selection.batches.flatMap{$0.columns} ?? [])
+                let sourceKey="\(hash(camera)):\(hash(material)):\(hash(rowWords)):\(hash(dynamic)):\(hash(traffic)):\(hash(parked)):\(hash(pop.decoration?.glow.ids ?? []))"
+                let meta:[String:Any]=["tick":tick,"owner":id,"nearIndices":near,"totalIndices":all,"nearDraws":nearDraws,"sourceKey":sourceKey,"rows":rows,"cameraDoubleBits":camera.map{String(format:"%016llx",$0)},"clipFloatBits":floatWords(p.clip),"uniformFloatBits":floatWords(p.material.vectors),"dynamicFloatBits":dynamic,"sourceMaterial":material,"palmIDs":pop.palms.batch.siteIDs,"palmMatrices":pop.palms.batch.models.map{$0.elements.map(\.bitPattern)},"terrainBatches":batches,"expectedBins":expectedBins]
+                try JSONSerialization.data(withJSONObject:meta,options:[.sortedKeys]).write(to:dir.appendingPathComponent("source.json"))
+                var firstCounts:[Int]?
+                @MainActor func capture(_ mode:String)throws{
+                    let usingCandidate = !mode.hasPrefix("A")
+                    let gpu=usingCandidate ? candidate:baseline
+                    gpu.enableZeroTerrainForTest(mode.hasPrefix("B"))
+                    let cmd=try nonnil(queue.makeCommandBuffer(),"actual independent command")
+                    let encodeStart=DispatchTime.now().uptimeNanoseconds
+                    let n=try gpu.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,current:current)
+                    let cpu=Double(DispatchTime.now().uptimeNanoseconds-encodeStart)/1e6
+                    try need(current()&&n.terrain>0&&n.facade>0&&n.player>0&&n.omittedDynamicIndices==0,"actual complete same-source encode")
+                    let counts=[n.terrain,n.facade,n.street,n.traffic,n.skyline,n.streetGlow,n.player,n.sky,n.palms,n.parked,n.optics,n.rail,n.relic,n.building,n.air,n.dynamicIndices]
+                    let evidence=gpu.zeroTerrainEvidenceForTest
+                    let selected=mode.hasPrefix("B") ? expectedBins:[]
+                    try need(evidence.map(\.bin).sorted()==p.terrain.batches.map(\.bin).sorted() && evidence.filter(\.selected).map(\.bin).sorted()==selected.sorted() && evidence.filter(\.eligible).map(\.bin).sorted()==selected.sorted(),"exact per-batch source pipeline selection")
+                    for b in p.terrain.batches {
+                        let j=try nonnil(evidence.first(where:{$0.bin==b.bin}),"source batch")
+                        try need(j.vertices==b.vertexCount&&j.indices==b.indexCount&&j.instances==b.origins.count&&j.origins==b.origins,"unaltered actual original geometry and instances")
+                    }
+                    try need(n.terrain==p.terrain.batches.count,"actual original draw count unchanged")
+                    if let firstCounts{try need(firstCounts==counts,"every actual source draw count unchanged")}else{firstCounts=counts}
+                    let meta=evidence.map{["bin":$0.bin,"vertices":$0.vertices,"indices":$0.indices,"origins":$0.origins.map{[$0.x.bitPattern,$0.y.bitPattern]},"eligible":CityTerrainZeroCertificate.supportsBatch($0.origins),"selected":$0.selected] as [String:Any]}
+                    try JSONSerialization.data(withJSONObject:meta,options:[.sortedKeys]).write(to:dir.appendingPathComponent(mode+".terrain.json"))
+                    try need(n.facade==rows.count,"original source facade calls unchanged")
+                    cmd.commit();cmd.waitUntilCompleted()
+                    let ms=(cmd.gpuEndTime-cmd.gpuStartTime)*1000
+                    try need(cmd.status == .completed&&ms.isFinite&&ms>0&&cpu.isFinite&&cpu>0&&current(),"actual command time and terminal")
+                    let copy=try nonnil(queue.makeCommandBuffer(),"actual readback command"),blit=try nonnil(copy.makeBlitCommandEncoder(),"actual readback encoder")
+                    for (texture,buffer) in [(color,readback),(depth,depthReadback)]{
+                        blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                                  to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+                    }
+                    blit.endEncoding();copy.commit();copy.waitUntilCompleted()
+                    try need(copy.status == .completed && current(),"actual exact color/depth copy")
+                    let rgba=words(readback),z=words(depthReadback)
+                    try need(rgba.count==w*h&&rgba.contains{($0&0x00ffffff) != 0}&&z.count==w*h&&z.contains{Float(bitPattern:$0)<1}&&z.allSatisfy{let n=Float(bitPattern:$0);return n.isFinite&&(0...1).contains(n)},"real nonempty source frame")
+                    let c=rgba.withUnsafeBytes{Data($0)},d=z.withUnsafeBytes{Data($0)}
+                    try c.write(to:dir.appendingPathComponent(mode+".bgra"));try d.write(to:dir.appendingPathComponent(mode+".depth"))
+                    print("TERRAIN_ZERO_CAPTURE tick=\(tick) owner=\(id) mode=\(mode) cpuMs=\(cpu) gpuMs=\(ms) color=\(CityArchiveDigest.hex(c)) depth=\(CityArchiveDigest.hex(d)) draws=\(counts.map(String.init).joined(separator:","))")
+                    passes+=1
+                }
+                // Actual raw vertex outputs of both source VS entry bodies,
+                // using same authenticated immutable textures and indexed
+                // template rows. Diagnostic forced B is isolated from live
+                // pass; nonqualified bins MUST stay original in normal B.
+                @MainActor func inspectVertex(_ bin:Int)throws {
+                    let b=try nonnil(p.terrain.batches.first(where:{$0.bin==bin}),"actual source batch")
+                    let n=b.vertexCount*b.origins.count,pw=256
+                    var ph=1;while pw*ph<n{ph*=2}
+                    let pr=pw*16
+                    let tex=try (0..<4).map{_ in
+                        let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba32Uint,width:pw,height:ph,mipmapped:false)
+                        d.storageMode = .private;d.usage = .renderTarget
+                        return try nonnil(device.makeTexture(descriptor:d),"actual integer diagnostic render target")
+                    }
+                    let buffers=try (0..<4).map{_ in try nonnil(device.makeBuffer(length:pr*ph,options:.storageModeShared),"actual integer vertex readback")}
+                    for z in [false,true]{
+                        let cmd=try nonnil(queue.makeCommandBuffer(),"actual vertex diagnostic command")
+                        try need(try candidate.encodeZeroTerrainProbeForTest(p,bin:bin,candidate:z,command:cmd,targets:tex,current:current)==n,"real source template vertex count")
+                        let blit=try nonnil(cmd.makeBlitCommandEncoder(),"actual integer vertex copy")
+                        for i in 0..<4{blit.copy(from:tex[i],sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:pw,height:ph,depth:1),to:buffers[i],destinationOffset:0,destinationBytesPerRow:pr,destinationBytesPerImage:pr*ph)}
+                        blit.endEncoding();cmd.commit();cmd.waitUntilCompleted()
+                        try need(cmd.status == .completed&&current(),"actual vertex diagnostic completion")
+                        for i in 0..<4{
+                            let bytes=Data(bytes:buffers[i].contents(),count:pr*ph)
+                            let file="\(bin).\(z ? "B":"A").\(i).vertex"
+                            try bytes.write(to:dir.appendingPathComponent(file))
+                        }
+                    }
+                    print("TERRAIN_ZERO_VERTEX tick=\(tick) bin=\(bin) rows=\(n) grid=\(pw)x\(ph) eligible=\(CityTerrainZeroCertificate.supportsBatch(b.origins)) actualMetal=true")
+                }
+                // O and B share one candidate owner and immutable library.
+                // A is independent original owner. Alternate paired order;
+                // first captured frame is cold/warmup excluded from timing.
+                let modes = frames%2==0 ? ["A1","O1","B1","B2","O2","A2"]:["B1","O1","A1","A2","O2","B2"]
+                for mode in modes{try capture(mode)}
+                for batch in p.terrain.batches{try inspectVertex(batch.bin)}
+                try need(current(),"same current immutable packet through all paired captures")
+                return true
+            }==true,"one real source closure")
+            try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source declined")
+            frames+=1
+        }
+        let warp=routeStage.readout.snapshot.recoveryWarp
+        for t in 0...journey.rows.count{
+            if t>0{
+                let r=journey.rows[t-1].command
+                try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"actual discrete arrow input bounds")
+                touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas)
+                touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                if routeSteer != r.steer{
+                    if routeSteer != 0{touches.end(902,terminal:.ended,point:point)}
+                    if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"actual steering touch")}
+                    routeSteer=r.steer
+                }
+            }
+            let step=try nonnil(routeStage.advance(at:1000+Double(t)*TickClock.stepSeconds,run:routeRun),"actual Apple physical callback")
+            try need(step.committed==(t==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running,"exact original route tick")
+            let s=step.readout.snapshot,b=s.pose.body,id=try CityTileGrid.owner(b.x,b.z),ids=step.readout.physicsTileIDs
+            try need(ids.count<=4&&ids.contains(id)&&step.readout.physicsHeightBytes==ids.count*6724&&routeStage.scope48PhysicalOwnerForMetalTest==routeOwner && !routeStage.presentationAvailable,"bounded original physical owner")
+            if owners.last != id{owners.append(id)};peak=max(peak,ids.count)
+            if t==0{try need(b.x==0&&b.z==127&&b.azimuth==0&&s.ticks==0,"actual original Orbital")}
+            else {
+                let q=journey.rows[t-1].state
+                try need(s.ticks==t&&s.recoveryWarp==warp&&s.ground.kind == .terrain&&q.ground=="terrain"&&id==q.owner&&s.pose.gear==q.gear&&s.pose.reverse==q.reverse&&b.airborne==q.airborne&&s.wallHistory.gameHits==q.hits&&s.streetHistory.total==q.streetTotal&&s.streetHistory.active.map(\.id)==q.streetActive&&s.trafficHistory?.destroyed==q.trafficDestroyed&&s.closePasses==q.closePasses,"exact original discrete route")
+                for (x,y) in zip([b.x,b.z,b.altitude,b.azimuth,b.mx,b.mz,s.pose.yawRate,s.pose.s],[q.x,q.z,q.y,q.a,q.mx,q.mz,q.yaw,q.s]){
+                    let e=abs(x-y);try need(e.isFinite&&e<=1e-5,"actual Apple original coordinate bound");routeMax=max(routeMax,e)
+                }
+            }
+            if targetTicks.contains(t){try autoreleasepool{try drawRoute(id,t)}}
+            else{try need(try routeStage.observeScope48ForMetalTest(run:routeRun,width:w,height:h),"same actual source callback observed");observed+=1}
+        }
+        try need(owners==journey.owners&&passes==30&&frames==5&&frames+observed==4171&&peak<=4,"complete targeted source route")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"actual pause, no display")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"source cache retired")
+        print("TERRAIN_ZERO_COMPLETE route=east-clean ticks=4170 frames=5 passes=30 observed=\(observed) peak=\(peak) residual=\(routeMax) actualOffscreen=true actualPresented=false physicalDevice=false productQualified=false")

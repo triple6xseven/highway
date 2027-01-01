@@ -1,0 +1,5631 @@
+{
+  "actualBuild57StageSourceWitnessSHA": "a0146406a598b66bed30a0202aa789f1512172cb00ebc9d8f6e4e748f8cb4744",
+  "actualGPU": false,
+  "samples": [
+    {
+      "baselineVertexTextureSamples": 16107,
+      "bins": [
+        [
+          629,
+          665,
+          701,
+          737
+        ],
+        [
+          666,
+          700,
+          702,
+          703,
+          738
+        ],
+        [],
+        [
+          628,
+          630,
+          631,
+          663,
+          664,
+          667,
+          668
+        ],
+        [
+          521,
+          557,
+          593
+        ],
+        [],
+        [],
+        [
+          522,
+          554,
+          555,
+          556,
+          558,
+          559,
+          560,
+          561,
+          589,
+          590,
+          591,
+          592,
+          594,
+          595,
+          596,
+          597,
+          598,
+          626,
+          627,
+          632,
+          633
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 23970,
+      "noTrailVertexWorkSkipped": 5369,
+      "origins": 40,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        5369,
+        5369
+      ],
+      "tick": 0,
+      "uniqueSourceVertices": 5369,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        5369,
+        5369
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15120,
+      "bins": [
+        [
+          629,
+          665,
+          701,
+          737
+        ],
+        [
+          666,
+          702,
+          703,
+          738
+        ],
+        [],
+        [
+          628,
+          630,
+          631,
+          664,
+          667,
+          668
+        ],
+        [
+          521,
+          557,
+          593
+        ],
+        [],
+        [],
+        [
+          520,
+          522,
+          523,
+          554,
+          555,
+          556,
+          558,
+          559,
+          560,
+          561,
+          590,
+          591,
+          592,
+          594,
+          595,
+          596,
+          597,
+          598,
+          627,
+          632,
+          633,
+          634,
+          669
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 21996,
+      "noTrailVertexWorkSkipped": 5040,
+      "origins": 40,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        5040,
+        5040
+      ],
+      "tick": 60,
+      "uniqueSourceVertices": 5040,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        5040,
+        5040
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15795,
+      "bins": [
+        [
+          629,
+          665,
+          701,
+          737
+        ],
+        [
+          666,
+          702,
+          703,
+          738,
+          739
+        ],
+        [],
+        [
+          630,
+          631,
+          667,
+          668,
+          704,
+          740
+        ],
+        [
+          521,
+          557,
+          593,
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          522,
+          523,
+          558,
+          559,
+          560,
+          561,
+          594,
+          595,
+          596,
+          597,
+          598,
+          632,
+          633,
+          634,
+          669,
+          670,
+          671,
+          705,
+          706,
+          707,
+          741
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 23556,
+      "noTrailVertexWorkSkipped": 5265,
+      "origins": 41,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        36,
+        5265,
+        5265
+      ],
+      "tick": 120,
+      "uniqueSourceVertices": 5265,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        36,
+        5265,
+        5265
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16719,
+      "bins": [
+        [],
+        [
+          666,
+          702,
+          703,
+          738,
+          739
+        ],
+        [],
+        [
+          630,
+          631,
+          667,
+          668,
+          704,
+          740,
+          775,
+          776
+        ],
+        [
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          559,
+          560,
+          561,
+          595,
+          596,
+          597,
+          598,
+          632,
+          633,
+          634,
+          669,
+          670,
+          671,
+          705,
+          706,
+          707,
+          741,
+          777,
+          778,
+          779,
+          813,
+          814
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24792,
+      "noTrailVertexWorkSkipped": 5573,
+      "origins": 37,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5573,
+        5573
+      ],
+      "tick": 180,
+      "uniqueSourceVertices": 5573,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5573,
+        5573
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16719,
+      "bins": [
+        [],
+        [
+          666,
+          702,
+          703,
+          738,
+          739
+        ],
+        [],
+        [
+          631,
+          667,
+          668,
+          704,
+          740,
+          775,
+          776
+        ],
+        [
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          560,
+          561,
+          596,
+          597,
+          598,
+          632,
+          633,
+          634,
+          669,
+          670,
+          671,
+          705,
+          706,
+          707,
+          741,
+          777,
+          778,
+          779,
+          812,
+          813,
+          814,
+          849,
+          850
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24792,
+      "noTrailVertexWorkSkipped": 5461,
+      "origins": 37,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5349,
+        5573
+      ],
+      "tick": 240,
+      "uniqueSourceVertices": 5573,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        2997,
+        5573
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15732,
+      "bins": [
+        [],
+        [
+          702,
+          703,
+          738,
+          739
+        ],
+        [],
+        [
+          631,
+          667,
+          668,
+          704,
+          705,
+          740,
+          741,
+          775,
+          776
+        ],
+        [
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          561,
+          596,
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          669,
+          670,
+          671,
+          706,
+          707,
+          777,
+          778,
+          779,
+          812,
+          813,
+          814,
+          815,
+          849,
+          850
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 22818,
+      "noTrailVertexWorkSkipped": 5132,
+      "origins": 37,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5020,
+        5244
+      ],
+      "tick": 300,
+      "uniqueSourceVertices": 5244,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        2780,
+        5244
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 17370,
+      "bins": [
+        [],
+        [
+          667,
+          702,
+          703,
+          738,
+          739,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          704,
+          705,
+          740,
+          741,
+          776,
+          812
+        ],
+        [
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          561,
+          596,
+          597,
+          598,
+          633,
+          634,
+          635,
+          669,
+          670,
+          671,
+          706,
+          707,
+          777,
+          778,
+          779,
+          813,
+          814,
+          815,
+          849,
+          850
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 26340,
+      "noTrailVertexWorkSkipped": 5678,
+      "origins": 36,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5790
+      ],
+      "tick": 360,
+      "uniqueSourceVertices": 5790,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        3550,
+        5790
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          667,
+          702,
+          703,
+          738,
+          739,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          704,
+          705,
+          740,
+          741,
+          776,
+          812
+        ],
+        [
+          742,
+          743
+        ],
+        [],
+        [],
+        [
+          597,
+          598,
+          633,
+          634,
+          635,
+          669,
+          670,
+          671,
+          706,
+          707,
+          777,
+          778,
+          779,
+          813,
+          814,
+          815,
+          849,
+          850
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5454,
+      "origins": 34,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5342,
+        5566
+      ],
+      "tick": 420,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        3550,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19020,
+      "bins": [
+        [],
+        [
+          667,
+          702,
+          703,
+          704,
+          738,
+          739,
+          740,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          669,
+          705,
+          741,
+          776,
+          777,
+          812
+        ],
+        [
+          742,
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          597,
+          598,
+          633,
+          634,
+          635,
+          670,
+          671,
+          706,
+          707,
+          708,
+          778,
+          779,
+          813,
+          814,
+          815,
+          849,
+          850
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 29868,
+      "noTrailVertexWorkSkipped": 6228,
+      "origins": 36,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        6116,
+        6340
+      ],
+      "tick": 480,
+      "uniqueSourceVertices": 6340,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        4436,
+        6340
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19692,
+      "bins": [
+        [],
+        [
+          667,
+          702,
+          703,
+          704,
+          738,
+          739,
+          740,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          669,
+          705,
+          741,
+          776,
+          777,
+          812
+        ],
+        [
+          742,
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          562,
+          597,
+          598,
+          633,
+          634,
+          635,
+          670,
+          671,
+          706,
+          707,
+          708,
+          778,
+          779,
+          813,
+          814,
+          815,
+          849,
+          850,
+          886
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30720,
+      "noTrailVertexWorkSkipped": 6452,
+      "origins": 38,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        6228,
+        6564
+      ],
+      "tick": 540,
+      "uniqueSourceVertices": 6564,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        4436,
+        6564
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 21036,
+      "bins": [
+        [],
+        [
+          667,
+          702,
+          703,
+          704,
+          738,
+          739,
+          740,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          669,
+          705,
+          741,
+          776,
+          777,
+          812
+        ],
+        [
+          742,
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          562,
+          597,
+          598,
+          599,
+          633,
+          634,
+          635,
+          670,
+          671,
+          672,
+          706,
+          707,
+          708,
+          778,
+          779,
+          780,
+          813,
+          814,
+          815,
+          849,
+          850,
+          851,
+          886
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 32424,
+      "noTrailVertexWorkSkipped": 6900,
+      "origins": 42,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        6564,
+        7012
+      ],
+      "tick": 600,
+      "uniqueSourceVertices": 7012,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        4436,
+        7012
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 18390,
+      "bins": [
+        [],
+        [
+          667,
+          703,
+          704,
+          739,
+          740,
+          775
+        ],
+        [],
+        [
+          632,
+          668,
+          669,
+          705,
+          741,
+          776,
+          777,
+          812
+        ],
+        [
+          742,
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          562,
+          597,
+          598,
+          599,
+          633,
+          634,
+          635,
+          670,
+          671,
+          672,
+          706,
+          707,
+          708,
+          778,
+          779,
+          780,
+          813,
+          814,
+          815,
+          849,
+          850,
+          851,
+          886
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 27624,
+      "noTrailVertexWorkSkipped": 6018,
+      "origins": 40,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5682,
+        6130
+      ],
+      "tick": 660,
+      "uniqueSourceVertices": 6130,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        3554,
+        6130
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15072,
+      "bins": [
+        [
+          742
+        ],
+        [
+          703,
+          704,
+          739,
+          740
+        ],
+        [],
+        [
+          668,
+          669,
+          705,
+          706,
+          741,
+          776,
+          777
+        ],
+        [
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          562,
+          597,
+          598,
+          599,
+          633,
+          634,
+          635,
+          670,
+          671,
+          672,
+          707,
+          708,
+          778,
+          779,
+          780,
+          813,
+          814,
+          815,
+          849,
+          850,
+          851,
+          886
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 21972,
+      "noTrailVertexWorkSkipped": 4912,
+      "origins": 36,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        4576,
+        5024
+      ],
+      "tick": 720,
+      "uniqueSourceVertices": 5024,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        2560,
+        5024
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16710,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          739,
+          740,
+          776
+        ],
+        [],
+        [
+          669,
+          705,
+          706,
+          741,
+          777
+        ],
+        [
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          598,
+          599,
+          633,
+          634,
+          635,
+          636,
+          670,
+          671,
+          672,
+          707,
+          708,
+          778,
+          779,
+          780,
+          813,
+          814,
+          815,
+          816,
+          850,
+          851,
+          886
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 25494,
+      "noTrailVertexWorkSkipped": 5570,
+      "origins": 35,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5234,
+        5570
+      ],
+      "tick": 780,
+      "uniqueSourceVertices": 5570,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        3218,
+        5570
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16374,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          739,
+          740,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          705,
+          706,
+          741,
+          777,
+          813
+        ],
+        [
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          598,
+          599,
+          634,
+          635,
+          636,
+          670,
+          671,
+          672,
+          707,
+          708,
+          778,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 25068,
+      "noTrailVertexWorkSkipped": 5458,
+      "origins": 34,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5234,
+        5458
+      ],
+      "tick": 840,
+      "uniqueSourceVertices": 5458,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        3442,
+        5458
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16374,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          739,
+          740,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          705,
+          706,
+          741,
+          777,
+          778,
+          813
+        ],
+        [
+          743,
+          744
+        ],
+        [],
+        [],
+        [
+          598,
+          599,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 25068,
+      "noTrailVertexWorkSkipped": 5458,
+      "origins": 34,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5234,
+        5458
+      ],
+      "tick": 900,
+      "uniqueSourceVertices": 5458,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        3666,
+        5458
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 18372,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          705,
+          739,
+          740,
+          741,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          709,
+          743,
+          744,
+          745
+        ],
+        [],
+        [],
+        [
+          598,
+          599,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 29028,
+      "noTrailVertexWorkSkipped": 6124,
+      "origins": 36,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5900,
+        6124
+      ],
+      "tick": 930,
+      "uniqueSourceVertices": 6124,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        4332,
+        6124
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 18372,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          705,
+          739,
+          740,
+          741,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          709,
+          743,
+          744,
+          745
+        ],
+        [],
+        [],
+        [
+          598,
+          599,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 29028,
+      "noTrailVertexWorkSkipped": 6124,
+      "origins": 36,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5900,
+        6124
+      ],
+      "tick": 960,
+      "uniqueSourceVertices": 6124,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        4332,
+        6124
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19740,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          705,
+          739,
+          740,
+          741,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          673,
+          709,
+          743,
+          744,
+          745,
+          781
+        ],
+        [],
+        [],
+        [
+          563,
+          598,
+          599,
+          600,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851,
+          852,
+          887
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 30744,
+      "noTrailVertexWorkSkipped": 6580,
+      "origins": 42,
+      "owner": 189,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        6132,
+        6580
+      ],
+      "tick": 1020,
+      "uniqueSourceVertices": 6580,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        4340,
+        6580
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19740,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          705,
+          739,
+          740,
+          741,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          673,
+          709,
+          743,
+          744,
+          745,
+          781
+        ],
+        [],
+        [],
+        [
+          563,
+          598,
+          599,
+          600,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851,
+          852,
+          887
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 30744,
+      "noTrailVertexWorkSkipped": 6580,
+      "origins": 42,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        6132,
+        6580
+      ],
+      "tick": 1056,
+      "uniqueSourceVertices": 6580,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        4340,
+        6580
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19740,
+      "bins": [
+        [
+          742
+        ],
+        [
+          668,
+          703,
+          704,
+          705,
+          739,
+          740,
+          741,
+          776
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          673,
+          709,
+          743,
+          744,
+          745,
+          781
+        ],
+        [],
+        [],
+        [
+          563,
+          598,
+          599,
+          600,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851,
+          852,
+          887
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 30744,
+      "noTrailVertexWorkSkipped": 6580,
+      "origins": 42,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        6132,
+        6580
+      ],
+      "tick": 1080,
+      "uniqueSourceVertices": 6580,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        4340,
+        6580
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 14448,
+      "bins": [
+        [
+          742
+        ],
+        [
+          704,
+          705,
+          740,
+          741
+        ],
+        [],
+        [
+          633,
+          669,
+          670,
+          706,
+          777,
+          778,
+          813
+        ],
+        [
+          673,
+          709,
+          743,
+          744,
+          745,
+          781
+        ],
+        [],
+        [],
+        [
+          563,
+          598,
+          599,
+          600,
+          634,
+          635,
+          636,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          850,
+          851,
+          852,
+          887
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 21144,
+      "noTrailVertexWorkSkipped": 4816,
+      "origins": 38,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        4368,
+        4816
+      ],
+      "tick": 1140,
+      "uniqueSourceVertices": 4816,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        2576,
+        4816
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 13128,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          704,
+          705,
+          740,
+          741
+        ],
+        [],
+        [
+          669,
+          670,
+          706,
+          707,
+          777,
+          778
+        ],
+        [
+          637,
+          673,
+          709,
+          744,
+          745,
+          781,
+          817
+        ],
+        [],
+        [],
+        [
+          563,
+          599,
+          600,
+          634,
+          635,
+          636,
+          671,
+          672,
+          708,
+          779,
+          780,
+          814,
+          815,
+          816,
+          851,
+          852,
+          887
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19452,
+      "noTrailVertexWorkSkipped": 4376,
+      "origins": 36,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        36,
+        4040,
+        4376
+      ],
+      "tick": 1200,
+      "uniqueSourceVertices": 4376,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        36,
+        2472,
+        4376
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 14430,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          704,
+          705,
+          740,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          706,
+          707,
+          778,
+          814
+        ],
+        [
+          637,
+          673,
+          709,
+          744,
+          745,
+          781,
+          817
+        ],
+        [],
+        [],
+        [
+          599,
+          600,
+          635,
+          636,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815,
+          816,
+          851,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 22548,
+      "noTrailVertexWorkSkipped": 4810,
+      "origins": 34,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        36,
+        4586,
+        4810
+      ],
+      "tick": 1260,
+      "uniqueSourceVertices": 4810,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        36,
+        3354,
+        4810
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 14430,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          704,
+          705,
+          740,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          706,
+          707,
+          778,
+          814
+        ],
+        [
+          637,
+          673,
+          709,
+          744,
+          745,
+          781,
+          817
+        ],
+        [],
+        [],
+        [
+          599,
+          600,
+          635,
+          636,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815,
+          816,
+          851,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 22548,
+      "noTrailVertexWorkSkipped": 4810,
+      "origins": 34,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        36,
+        4586,
+        4810
+      ],
+      "tick": 1320,
+      "uniqueSourceVertices": 4810,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        36,
+        3354,
+        4810
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15441,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          704,
+          705,
+          706,
+          740,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          671,
+          707,
+          778,
+          779,
+          814
+        ],
+        [
+          637,
+          673,
+          709,
+          710,
+          744,
+          745,
+          746,
+          781,
+          817
+        ],
+        [],
+        [],
+        [
+          599,
+          600,
+          635,
+          636,
+          672,
+          708,
+          780,
+          815,
+          816,
+          851,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 24534,
+      "noTrailVertexWorkSkipped": 5147,
+      "origins": 36,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        44,
+        4923,
+        5147
+      ],
+      "tick": 1380,
+      "uniqueSourceVertices": 5147,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        44,
+        3915,
+        5147
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16113,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          704,
+          705,
+          706,
+          740,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          671,
+          707,
+          778,
+          779,
+          814
+        ],
+        [
+          637,
+          673,
+          709,
+          710,
+          744,
+          745,
+          746,
+          781,
+          817
+        ],
+        [],
+        [],
+        [
+          564,
+          599,
+          600,
+          635,
+          636,
+          672,
+          708,
+          780,
+          815,
+          816,
+          851,
+          852,
+          888
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 25386,
+      "noTrailVertexWorkSkipped": 5371,
+      "origins": 38,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        44,
+        5035,
+        5371
+      ],
+      "tick": 1440,
+      "uniqueSourceVertices": 5371,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        44,
+        3915,
+        5371
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16161,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          704,
+          705,
+          706,
+          740,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          671,
+          707,
+          778,
+          779,
+          814
+        ],
+        [
+          601,
+          637,
+          673,
+          674,
+          709,
+          710,
+          744,
+          745,
+          746,
+          781,
+          782,
+          817,
+          853
+        ],
+        [],
+        [],
+        [
+          564,
+          599,
+          600,
+          635,
+          636,
+          672,
+          708,
+          780,
+          815,
+          816,
+          851,
+          852,
+          888
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 25410,
+      "noTrailVertexWorkSkipped": 5387,
+      "origins": 42,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        60,
+        5047,
+        5387
+      ],
+      "tick": 1500,
+      "uniqueSourceVertices": 5387,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        60,
+        3879,
+        5387
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 13515,
+      "bins": [
+        [
+          742,
+          743
+        ],
+        [
+          669,
+          705,
+          706,
+          741,
+          777
+        ],
+        [],
+        [
+          634,
+          670,
+          671,
+          707,
+          778,
+          779,
+          814
+        ],
+        [
+          601,
+          637,
+          673,
+          674,
+          709,
+          710,
+          744,
+          745,
+          746,
+          781,
+          782,
+          817,
+          853
+        ],
+        [],
+        [],
+        [
+          564,
+          599,
+          600,
+          635,
+          636,
+          672,
+          708,
+          780,
+          815,
+          816,
+          851,
+          852,
+          888
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 20610,
+      "noTrailVertexWorkSkipped": 4505,
+      "origins": 40,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        60,
+        4165,
+        4505
+      ],
+      "tick": 1560,
+      "uniqueSourceVertices": 4505,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        60,
+        2997,
+        4505
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 10197,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          705,
+          706,
+          741
+        ],
+        [],
+        [
+          670,
+          671,
+          707,
+          708,
+          778,
+          779
+        ],
+        [
+          601,
+          637,
+          673,
+          674,
+          709,
+          710,
+          745,
+          746,
+          781,
+          782,
+          817,
+          853
+        ],
+        [],
+        [],
+        [
+          564,
+          599,
+          600,
+          635,
+          636,
+          672,
+          780,
+          815,
+          816,
+          851,
+          852,
+          888
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 14958,
+      "noTrailVertexWorkSkipped": 3399,
+      "origins": 36,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        60,
+        3059,
+        3399
+      ],
+      "tick": 1620,
+      "uniqueSourceVertices": 3399,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        60,
+        2007,
+        3399
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11187,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          741,
+          778
+        ],
+        [],
+        [
+          671,
+          707,
+          708,
+          779
+        ],
+        [
+          601,
+          637,
+          638,
+          673,
+          674,
+          709,
+          710,
+          745,
+          746,
+          781,
+          782,
+          817,
+          818,
+          853
+        ],
+        [],
+        [],
+        [
+          600,
+          635,
+          636,
+          672,
+          780,
+          815,
+          816,
+          852,
+          888
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 17640,
+      "noTrailVertexWorkSkipped": 3729,
+      "origins": 35,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        68,
+        3501,
+        3729
+      ],
+      "tick": 1680,
+      "uniqueSourceVertices": 3729,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        68,
+        2665,
+        3729
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 10851,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          707,
+          708,
+          779,
+          815
+        ],
+        [
+          601,
+          637,
+          638,
+          673,
+          674,
+          709,
+          710,
+          745,
+          746,
+          781,
+          782,
+          817,
+          818,
+          853
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          672,
+          780,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 17214,
+      "noTrailVertexWorkSkipped": 3617,
+      "origins": 34,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        68,
+        3501,
+        3617
+      ],
+      "tick": 1740,
+      "uniqueSourceVertices": 3617,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        68,
+        2889,
+        3617
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 10851,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          707,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          601,
+          637,
+          638,
+          673,
+          674,
+          709,
+          710,
+          745,
+          746,
+          781,
+          782,
+          817,
+          818,
+          853
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 17214,
+      "noTrailVertexWorkSkipped": 3617,
+      "origins": 34,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        68,
+        3501,
+        3617
+      ],
+      "tick": 1800,
+      "uniqueSourceVertices": 3617,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        68,
+        3113,
+        3617
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11862,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          601,
+          637,
+          638,
+          673,
+          674,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          817,
+          818,
+          853
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19200,
+      "noTrailVertexWorkSkipped": 3954,
+      "origins": 36,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        76,
+        3838,
+        3954
+      ],
+      "tick": 1828,
+      "uniqueSourceVertices": 3954,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        76,
+        3442,
+        3954
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11862,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          601,
+          637,
+          638,
+          673,
+          674,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          817,
+          818,
+          853
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19200,
+      "noTrailVertexWorkSkipped": 3954,
+      "origins": 36,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        76,
+        3838,
+        3954
+      ],
+      "tick": 1860,
+      "uniqueSourceVertices": 3954,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        76,
+        3442,
+        3954
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11934,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          783,
+          817,
+          818,
+          853,
+          854,
+          889
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19236,
+      "noTrailVertexWorkSkipped": 3978,
+      "origins": 42,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        100,
+        3854,
+        3978
+      ],
+      "tick": 1920,
+      "uniqueSourceVertices": 3978,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        100,
+        3442,
+        3978
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11934,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          783,
+          817,
+          818,
+          853,
+          854,
+          889
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19236,
+      "noTrailVertexWorkSkipped": 3978,
+      "origins": 42,
+      "owner": 190,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        100,
+        3854,
+        3978
+      ],
+      "tick": 1980,
+      "uniqueSourceVertices": 3978,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        100,
+        3442,
+        3978
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11934,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          783,
+          817,
+          818,
+          853,
+          854,
+          889
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19236,
+      "noTrailVertexWorkSkipped": 3978,
+      "origins": 42,
+      "owner": 191,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        100,
+        3854,
+        3978
+      ],
+      "tick": 1983,
+      "uniqueSourceVertices": 3978,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        100,
+        3442,
+        3978
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11934,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707,
+          741,
+          778
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780,
+          815
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          783,
+          817,
+          818,
+          853,
+          854,
+          889
+        ],
+        [],
+        [],
+        [
+          600,
+          636,
+          816,
+          852
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 19236,
+      "noTrailVertexWorkSkipped": 3978,
+      "origins": 42,
+      "owner": 191,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        100,
+        3854,
+        3978
+      ],
+      "tick": 2003,
+      "uniqueSourceVertices": 3978,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        100,
+        3442,
+        3978
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 9264,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          670,
+          705,
+          706,
+          707
+        ],
+        [],
+        [
+          635,
+          671,
+          672,
+          708,
+          779,
+          780
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747,
+          781,
+          782,
+          783,
+          817,
+          818,
+          854
+        ],
+        [],
+        [],
+        [
+          564,
+          599,
+          600,
+          636,
+          816
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 14424,
+      "noTrailVertexWorkSkipped": 3088,
+      "origins": 38,
+      "owner": 191,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        92,
+        3084,
+        3088
+      ],
+      "tick": 2040,
+      "uniqueSourceVertices": 3088,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        92,
+        3008,
+        3088
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 11544,
+      "bins": [
+        [
+          742,
+          743,
+          744
+        ],
+        [
+          669,
+          670,
+          706,
+          707
+        ],
+        [],
+        [
+          633,
+          634,
+          635,
+          671,
+          672,
+          708
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638,
+          673,
+          674,
+          675,
+          709,
+          710,
+          711,
+          745,
+          746,
+          747
+        ],
+        [],
+        [],
+        [
+          525,
+          526,
+          527,
+          561,
+          562,
+          563,
+          564,
+          597,
+          598,
+          599,
+          600,
+          636
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 17370,
+      "noTrailVertexWorkSkipped": 3848,
+      "origins": 39,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        68,
+        3848,
+        3848
+      ],
+      "tick": 2100,
+      "uniqueSourceVertices": 3848,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        68,
+        3848,
+        3848
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15759,
+      "bins": [
+        [
+          742
+        ],
+        [
+          669,
+          670,
+          705,
+          706,
+          707
+        ],
+        [],
+        [
+          632,
+          633,
+          634,
+          635,
+          668,
+          671,
+          672
+        ],
+        [
+          565,
+          601,
+          602,
+          637,
+          638
+        ],
+        [],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600,
+          631,
+          636
+        ]
+      ],
+      "drawCalls": 5,
+      "indices": 23538,
+      "noTrailVertexWorkSkipped": 5253,
+      "origins": 38,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        24,
+        5253,
+        5253
+      ],
+      "tick": 2160,
+      "uniqueSourceVertices": 5253,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        24,
+        5253,
+        5253
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16071,
+      "bins": [
+        [],
+        [
+          669,
+          670,
+          704,
+          705,
+          706
+        ],
+        [],
+        [
+          632,
+          633,
+          634,
+          635,
+          667,
+          668,
+          671
+        ],
+        [
+          565,
+          593,
+          601,
+          629
+        ],
+        [],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600,
+          630,
+          631,
+          636
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23952,
+      "noTrailVertexWorkSkipped": 5357,
+      "origins": 37,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        5357,
+        5357
+      ],
+      "tick": 2220,
+      "uniqueSourceVertices": 5357,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        5357,
+        5357
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 17394,
+      "bins": [
+        [],
+        [
+          669,
+          670,
+          671,
+          704,
+          705,
+          706
+        ],
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          636,
+          667,
+          668
+        ],
+        [
+          565,
+          593,
+          601,
+          629
+        ],
+        [],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          596,
+          599,
+          600,
+          630,
+          631
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 26352,
+      "noTrailVertexWorkSkipped": 5798,
+      "origins": 38,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        5798,
+        5798
+      ],
+      "tick": 2280,
+      "uniqueSourceVertices": 5798,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        5798,
+        5798
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16395,
+      "bins": [
+        [],
+        [
+          669,
+          670,
+          671,
+          705,
+          706
+        ],
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          636,
+          667,
+          668
+        ],
+        [
+          565,
+          593,
+          601
+        ],
+        [],
+        [],
+        [
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          596,
+          599,
+          600,
+          630,
+          631
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24372,
+      "noTrailVertexWorkSkipped": 5465,
+      "origins": 37,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5465,
+        5465
+      ],
+      "tick": 2340,
+      "uniqueSourceVertices": 5465,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        5465,
+        5465
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16710,
+      "bins": [
+        [],
+        [
+          668,
+          669,
+          670,
+          671,
+          705,
+          706
+        ],
+        [],
+        [
+          597,
+          598,
+          631,
+          632,
+          633,
+          634,
+          635,
+          636
+        ],
+        [
+          565,
+          593,
+          601
+        ],
+        [],
+        [],
+        [
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          596,
+          599,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25494,
+      "noTrailVertexWorkSkipped": 5570,
+      "origins": 35,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5570,
+        5570
+      ],
+      "tick": 2400,
+      "uniqueSourceVertices": 5570,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        5570,
+        5570
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 17685,
+      "bins": [
+        [],
+        [
+          634,
+          668,
+          669,
+          670,
+          671,
+          705,
+          706
+        ],
+        [],
+        [
+          596,
+          597,
+          598,
+          599,
+          631,
+          632,
+          633,
+          635,
+          636
+        ],
+        [
+          565,
+          601
+        ],
+        [],
+        [],
+        [
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 27462,
+      "noTrailVertexWorkSkipped": 5895,
+      "origins": 34,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5895,
+        5895
+      ],
+      "tick": 2460,
+      "uniqueSourceVertices": 5895,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5895,
+        5895
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19368,
+      "bins": [
+        [],
+        [
+          633,
+          634,
+          668,
+          669,
+          670,
+          671,
+          705,
+          706
+        ],
+        [],
+        [
+          596,
+          597,
+          598,
+          599,
+          631,
+          632,
+          635,
+          636
+        ],
+        [
+          529,
+          565,
+          566,
+          601
+        ],
+        [],
+        [],
+        [
+          489,
+          490,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30300,
+      "noTrailVertexWorkSkipped": 6456,
+      "origins": 38,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        6456,
+        6456
+      ],
+      "tick": 2520,
+      "uniqueSourceVertices": 6456,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        6456,
+        6456
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 20388,
+      "bins": [
+        [],
+        [
+          633,
+          634,
+          668,
+          669,
+          670,
+          671,
+          705,
+          706
+        ],
+        [],
+        [
+          596,
+          597,
+          598,
+          599,
+          631,
+          632,
+          635,
+          636
+        ],
+        [
+          529,
+          557,
+          565,
+          566,
+          601
+        ],
+        [],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 31584,
+      "noTrailVertexWorkSkipped": 6796,
+      "origins": 42,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ],
+      "tick": 2580,
+      "uniqueSourceVertices": 6796,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 17742,
+      "bins": [
+        [],
+        [
+          633,
+          634,
+          668,
+          669,
+          670,
+          671
+        ],
+        [],
+        [
+          596,
+          597,
+          598,
+          599,
+          631,
+          632,
+          635,
+          636
+        ],
+        [
+          529,
+          557,
+          565,
+          566,
+          601
+        ],
+        [],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          594,
+          595,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 26784,
+      "noTrailVertexWorkSkipped": 5914,
+      "origins": 40,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5914,
+        5914
+      ],
+      "tick": 2640,
+      "uniqueSourceVertices": 5914,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        5914,
+        5914
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16419,
+      "bins": [
+        [],
+        [
+          633,
+          634,
+          669,
+          670,
+          671
+        ],
+        [],
+        [
+          562,
+          596,
+          597,
+          598,
+          599,
+          632,
+          635,
+          636
+        ],
+        [
+          529,
+          557,
+          565,
+          566,
+          601
+        ],
+        [],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          561,
+          563,
+          564,
+          594,
+          595,
+          600
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24384,
+      "noTrailVertexWorkSkipped": 5473,
+      "origins": 39,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ],
+      "tick": 2700,
+      "uniqueSourceVertices": 5473,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15735,
+      "bins": [
+        [],
+        [
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          561,
+          562,
+          596,
+          597,
+          598,
+          599,
+          600,
+          632
+        ],
+        [
+          529,
+          565,
+          566,
+          601
+        ],
+        [],
+        [],
+        [
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          563,
+          564,
+          595
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23526,
+      "noTrailVertexWorkSkipped": 5245,
+      "origins": 36,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        5245,
+        5245
+      ],
+      "tick": 2760,
+      "uniqueSourceVertices": 5245,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        5245,
+        5245
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          632,
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          561,
+          562,
+          596,
+          597,
+          598,
+          599,
+          600
+        ],
+        [
+          529,
+          565
+        ],
+        [],
+        [],
+        [
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          563,
+          564,
+          595
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5566,
+      "origins": 34,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ],
+      "tick": 2820,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          632,
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          561,
+          562,
+          563,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600
+        ],
+        [
+          529,
+          565
+        ],
+        [],
+        [],
+        [
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          560,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5566,
+      "origins": 34,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ],
+      "tick": 2880,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19356,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          595,
+          596,
+          599,
+          600
+        ],
+        [
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          453,
+          454,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30294,
+      "noTrailVertexWorkSkipped": 6452,
+      "origins": 37,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        6452,
+        6452
+      ],
+      "tick": 2940,
+      "uniqueSourceVertices": 6452,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        6452,
+        6452
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19704,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          595,
+          596,
+          599,
+          600
+        ],
+        [
+          493,
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          453,
+          454,
+          455,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30726,
+      "noTrailVertexWorkSkipped": 6568,
+      "origins": 39,
+      "owner": 173,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        6568,
+        6568
+      ],
+      "tick": 3000,
+      "uniqueSourceVertices": 6568,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        6568,
+        6568
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 20388,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          669,
+          670
+        ],
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          595,
+          596,
+          599,
+          600
+        ],
+        [
+          493,
+          521,
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          452,
+          453,
+          454,
+          455,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 31584,
+      "noTrailVertexWorkSkipped": 6796,
+      "origins": 42,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ],
+      "tick": 3047,
+      "uniqueSourceVertices": 6796,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19065,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          632,
+          633,
+          634,
+          635,
+          670
+        ],
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          595,
+          596,
+          599,
+          600
+        ],
+        [
+          493,
+          521,
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          452,
+          453,
+          454,
+          455,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 29184,
+      "noTrailVertexWorkSkipped": 6355,
+      "origins": 41,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        6355,
+        6355
+      ],
+      "tick": 3060,
+      "uniqueSourceVertices": 6355,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        6355,
+        6355
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16419,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          633,
+          634,
+          635
+        ],
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          595,
+          596,
+          599,
+          600
+        ],
+        [
+          493,
+          521,
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          452,
+          453,
+          454,
+          455,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          558,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24384,
+      "noTrailVertexWorkSkipped": 5473,
+      "origins": 39,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ],
+      "tick": 3120,
+      "uniqueSourceVertices": 5473,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16071,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          596,
+          600
+        ],
+        [
+          493,
+          529,
+          530,
+          565
+        ],
+        [],
+        [],
+        [
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          527,
+          528,
+          559,
+          564
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23952,
+      "noTrailVertexWorkSkipped": 5357,
+      "origins": 37,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        5357,
+        5357
+      ],
+      "tick": 3180,
+      "uniqueSourceVertices": 5357,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        5357,
+        5357
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15723,
+      "bins": [
+        [],
+        [
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          564,
+          596
+        ],
+        [
+          493,
+          529,
+          530
+        ],
+        [],
+        [],
+        [
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          527,
+          528,
+          559
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23520,
+      "noTrailVertexWorkSkipped": 5241,
+      "origins": 35,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        12,
+        5241,
+        5241
+      ],
+      "tick": 3240,
+      "uniqueSourceVertices": 5241,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        12,
+        5241,
+        5241
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          596,
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          525,
+          526,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564
+        ],
+        [
+          493,
+          529
+        ],
+        [],
+        [],
+        [
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          524,
+          527,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5566,
+      "origins": 34,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ],
+      "tick": 3300,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 17685,
+      "bins": [
+        [],
+        [
+          562,
+          596,
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          559,
+          560,
+          561,
+          563,
+          564
+        ],
+        [
+          493,
+          529
+        ],
+        [],
+        [],
+        [
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 27462,
+      "noTrailVertexWorkSkipped": 5895,
+      "origins": 34,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5895,
+        5895
+      ],
+      "tick": 3360,
+      "uniqueSourceVertices": 5895,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5895,
+        5895
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19368,
+      "bins": [
+        [],
+        [
+          561,
+          562,
+          596,
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          559,
+          560,
+          563,
+          564
+        ],
+        [
+          457,
+          493,
+          494,
+          529
+        ],
+        [],
+        [],
+        [
+          417,
+          418,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30300,
+      "noTrailVertexWorkSkipped": 6456,
+      "origins": 38,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        6456,
+        6456
+      ],
+      "tick": 3420,
+      "uniqueSourceVertices": 6456,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        6456,
+        6456
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 20388,
+      "bins": [
+        [],
+        [
+          561,
+          562,
+          596,
+          597,
+          598,
+          599,
+          633,
+          634
+        ],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          559,
+          560,
+          563,
+          564
+        ],
+        [
+          457,
+          485,
+          493,
+          494,
+          529
+        ],
+        [],
+        [],
+        [
+          416,
+          417,
+          418,
+          419,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 31584,
+      "noTrailVertexWorkSkipped": 6796,
+      "origins": 42,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ],
+      "tick": 3480,
+      "uniqueSourceVertices": 6796,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        6796,
+        6796
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16419,
+      "bins": [
+        [],
+        [
+          561,
+          562,
+          597,
+          598,
+          599
+        ],
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          559,
+          560,
+          563,
+          564
+        ],
+        [
+          457,
+          485,
+          493,
+          494,
+          529
+        ],
+        [],
+        [],
+        [
+          416,
+          417,
+          418,
+          419,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          522,
+          523,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24384,
+      "noTrailVertexWorkSkipped": 5473,
+      "origins": 39,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ],
+      "tick": 3540,
+      "uniqueSourceVertices": 5473,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        5473,
+        5473
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16083,
+      "bins": [
+        [],
+        [
+          561,
+          562,
+          597,
+          598,
+          599
+        ],
+        [],
+        [
+          490,
+          524,
+          525,
+          526,
+          527,
+          560,
+          563,
+          564
+        ],
+        [
+          457,
+          485,
+          493,
+          494,
+          529
+        ],
+        [],
+        [],
+        [
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          489,
+          491,
+          492,
+          523,
+          528
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23958,
+      "noTrailVertexWorkSkipped": 5361,
+      "origins": 38,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        20,
+        5361,
+        5361
+      ],
+      "tick": 3600,
+      "uniqueSourceVertices": 5361,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        20,
+        5361,
+        5361
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15735,
+      "bins": [
+        [],
+        [
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          489,
+          490,
+          524,
+          525,
+          526,
+          527,
+          528,
+          560
+        ],
+        [
+          457,
+          493,
+          494,
+          529
+        ],
+        [],
+        [],
+        [
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          491,
+          492,
+          523
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23526,
+      "noTrailVertexWorkSkipped": 5245,
+      "origins": 36,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        5245,
+        5245
+      ],
+      "tick": 3660,
+      "uniqueSourceVertices": 5245,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        5245,
+        5245
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          489,
+          490,
+          524,
+          525,
+          526,
+          527,
+          528
+        ],
+        [
+          457,
+          493
+        ],
+        [],
+        [],
+        [
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          491,
+          492,
+          523
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5566,
+      "origins": 34,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ],
+      "tick": 3720,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16698,
+      "bins": [
+        [],
+        [
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          489,
+          490,
+          491,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528
+        ],
+        [
+          457,
+          493
+        ],
+        [],
+        [],
+        [
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          488,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25488,
+      "noTrailVertexWorkSkipped": 5566,
+      "origins": 34,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ],
+      "tick": 3780,
+      "uniqueSourceVertices": 5566,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        8,
+        5566,
+        5566
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19032,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          523,
+          524,
+          527,
+          528
+        ],
+        [
+          382,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          381,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 29874,
+      "noTrailVertexWorkSkipped": 6344,
+      "origins": 37,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        16,
+        6344,
+        6344
+      ],
+      "tick": 3840,
+      "uniqueSourceVertices": 6344,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        16,
+        6344,
+        6344
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19056,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          523,
+          524,
+          527,
+          528
+        ],
+        [
+          382,
+          383,
+          421,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          381,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 29886,
+      "noTrailVertexWorkSkipped": 6352,
+      "origins": 39,
+      "owner": 155,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        24,
+        6352,
+        6352
+      ],
+      "tick": 3900,
+      "uniqueSourceVertices": 6352,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        24,
+        6352,
+        6352
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19740,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          523,
+          524,
+          527,
+          528
+        ],
+        [
+          382,
+          383,
+          421,
+          449,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30744,
+      "noTrailVertexWorkSkipped": 6580,
+      "origins": 42,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        6580,
+        6580
+      ],
+      "tick": 3945,
+      "uniqueSourceVertices": 6580,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        6580,
+        6580
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 19740,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          560,
+          561,
+          562,
+          563,
+          597,
+          598
+        ],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          523,
+          524,
+          527,
+          528
+        ],
+        [
+          382,
+          383,
+          421,
+          449,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 30744,
+      "noTrailVertexWorkSkipped": 6580,
+      "origins": 42,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        6580,
+        6580
+      ],
+      "tick": 3960,
+      "uniqueSourceVertices": 6580,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        6580,
+        6580
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15771,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          561,
+          562,
+          563
+        ],
+        [],
+        [
+          488,
+          489,
+          490,
+          491,
+          523,
+          524,
+          527,
+          528
+        ],
+        [
+          382,
+          383,
+          421,
+          449,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          486,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 23544,
+      "noTrailVertexWorkSkipped": 5257,
+      "origins": 39,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        5257,
+        5257
+      ],
+      "tick": 4020,
+      "uniqueSourceVertices": 5257,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        5257,
+        5257
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 16434,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          527,
+          561,
+          562,
+          563
+        ],
+        [],
+        [
+          453,
+          454,
+          488,
+          489,
+          490,
+          491,
+          524,
+          528
+        ],
+        [
+          382,
+          383,
+          384,
+          421,
+          449,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          379,
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          455,
+          456,
+          487,
+          492
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 25098,
+      "noTrailVertexWorkSkipped": 5478,
+      "origins": 39,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        32,
+        5478,
+        5478
+      ],
+      "tick": 4080,
+      "uniqueSourceVertices": 5478,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        32,
+        5478,
+        5478
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 14763,
+      "bins": [
+        [],
+        [
+          525,
+          526,
+          527,
+          561,
+          562
+        ],
+        [],
+        [
+          453,
+          454,
+          488,
+          489,
+          490,
+          491,
+          492,
+          524
+        ],
+        [
+          382,
+          383,
+          384,
+          421,
+          457,
+          458,
+          493
+        ],
+        [],
+        [],
+        [
+          379,
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          455,
+          456,
+          487
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 22266,
+      "noTrailVertexWorkSkipped": 4921,
+      "origins": 36,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        28,
+        4921,
+        4921
+      ],
+      "tick": 4140,
+      "uniqueSourceVertices": 4921,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        28,
+        4921,
+        4921
+      ]
+    },
+    {
+      "baselineVertexTextureSamples": 15738,
+      "bins": [
+        [],
+        [
+          524,
+          525,
+          526,
+          527,
+          561,
+          562
+        ],
+        [],
+        [
+          453,
+          454,
+          488,
+          489,
+          490,
+          491,
+          492
+        ],
+        [
+          382,
+          383,
+          384,
+          421,
+          457,
+          458
+        ],
+        [],
+        [],
+        [
+          379,
+          380,
+          381,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          450,
+          451,
+          452,
+          455,
+          456,
+          487
+        ]
+      ],
+      "drawCalls": 4,
+      "indices": 24234,
+      "noTrailVertexWorkSkipped": 5246,
+      "origins": 35,
+      "owner": 137,
+      "perInstanceExactConstantTextureSamplesSkipped": [
+        24,
+        5246,
+        5246
+      ],
+      "tick": 4170,
+      "uniqueSourceVertices": 5246,
+      "wholeBatchExactConstantTextureSamplesSkipped": [
+        24,
+        5246,
+        5246
+      ]
+    }
+  ],
+  "sourceSelectionRecomputed": true
+}

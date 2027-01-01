@@ -1,0 +1,71 @@
+name: Ashley City exact terrain vertex workload Apple diagnostic
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-terrain-zero-apple/**'
+      - '.github/workflows/highway-ashley-city-terrain-zero-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-terrain-zero-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual identical frame and vertex controls
+        run: |
+          set -euo pipefail
+          b=native/ios
+          d="$b/solo/city-terrain-zero-apple"
+          bash "$b/solo/city-product-57/prepare.sh"
+          node "$b/solo/city-wave48-routes/generate-routes.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$d/compare.py" --selftest
+          set +e
+          python3 -B "$d/run.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/east-clean.json" "$RUNNER_TEMP/terrain-zero-test" 2>&1 | tee "$RUNNER_TEMP/terrain-zero-test.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          if test -d "$RUNNER_TEMP/terrain-zero-test/frames"; then
+            (cd "$RUNNER_TEMP/terrain-zero-test" && tar -czf raw-frames.tar.gz frames)
+          fi
+          exit "$rc"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-terrain-zero-actual-apple-evidence
+          path: |
+            ${{ runner.temp }}/terrain-zero-test/terrain-zero.log
+            ${{ runner.temp }}/terrain-zero-test/frames/comparison.json
+            ${{ runner.temp }}/terrain-zero-test/raw-frames.tar.gz
+            ${{ runner.temp }}/terrain-zero-test.log
+          if-no-files-found: warn
