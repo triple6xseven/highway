@@ -1,0 +1,166 @@
+import Foundation
+typealias F=CityCenteredRampFlight
+typealias Obj=[String:Any]
+func object(_ v:Any?)->Obj{guard let o=v as? Obj else{fatalError("malformed fixture object")};return o}
+func bits(_ v:Any?)->Double?{
+    if v is NSNull || v==nil{return nil}
+    guard let s=v as? String,let n=UInt64(s,radix:16)else{fatalError("bad word")}
+    return Double(bitPattern:n)
+}
+func word(_ o:Obj,_ name:String)->Double{guard let n=bits(o[name]),n.isFinite else{fatalError("missing "+name)};return n}
+func optionalIndex(_ v:Any?)->Int?{if v is NSNull || v==nil{return nil};guard let n=v as? Int else{fatalError("bad index")};return n}
+func floor(_ o:Obj)->F.Floor{.init(y:word(o,"y"),gx:word(o,"gx"),gz:word(o,"gz"),structureSerial:optionalIndex(o["structure"]),rampID:optionalIndex(o["ramp"]),banked:o["banked"] as! Bool)}
+func vertical(_ state:Obj)->F.Vertical{
+    let p=object(state["p"])
+    return .init(altitude:word(p,"altitude"),airV:word(p,"airV"),grade:word(p,"grade"),bank:word(p,"bank"),
+        airPitch:word(p,"airPitch"),flight:word(p,"flight"),landAt:word(p,"landAt"),flightLength:word(p,"flightLength"),
+        launchAt:word(p,"launchAt"),downforce:word(p,"downforce"),launchX:bits(p["launchX"]),launchZ:bits(p["launchZ"]),
+        launch:state["launch"] as! String,landings:Int(word(p,"landings")),airborne:state["airborne"] as! Bool)
+}
+func sprung(_ state:Obj)->PassSuspensionState{
+    let p=object(state["p"]),d=object(state["d"])
+    var s=PassSuspensionState()
+    s.roll=word(p,"roll");s.rollRate=word(p,"rollRate");s.pitch=word(p,"pitch");s.pitchRate=word(p,"pitchRate")
+    s.tumbleRoll=word(p,"tumbleRoll");s.tumblePitch=word(p,"tumblePitch");s.airPitch=word(p,"airPitch")
+    s.deflection=word(d,"deflection");s.heaveRate=word(d,"heaveRate");s.touchSpeed=word(d,"touchSpeed")
+    s.airTime=word(d,"airTime");s.flightAngle=word(d,"flightAngle");s.flightRate=word(d,"flightRate")
+    s.bankRate=word(d,"bankRate");s.endRate=word(d,"endRate");s.wheelImpulse=word(d,"wheelImpulse")
+    s.preLanding=word(d,"preLanding");s.landing=word(d,"landing");s.gradeForce=word(d,"gradeForce")
+    s.support=word(d,"support");s.frontLoad=word(d,"frontLoad");s.rearLoad=word(d,"rearLoad");s.transfer=word(d,"transfer")
+    return s
+}
+func motion(_ probe:Obj)->F.Motion{
+    let state=object(probe["state"]),p=object(state["p"])
+    return .init(x:word(p,"x"),z:word(p,"z"),mx:word(p,"mx"),mz:word(p,"mz"),azimuth:word(p,"azimuth"),
+        distance:word(p,"s"),slip:word(p,"slip"),time:word(probe,"time"),surfaceLaunch:word(probe,"surfaceLaunch"),
+        kerbLift:word(p,"kerbLift"),ridge:word(p,"ridge") != 0,prototype:word(p,"prototype") != 0,
+        adrenaline:false,reverse:state["reverse"] as! Bool,loose:word(p,"loose"))
+}
+let solver=try F()
+struct Metrics {
+    var count=0,exact=0,maxAbsolute=0.0,maxRelative=0.0
+    var worst=""
+    mutating func compare(_ key:String,_ actual:Double,_ expected:Double,_ tick:Int,_ id:String){
+        count+=1
+        if actual.bitPattern==expected.bitPattern{exact+=1}
+        let delta=abs(actual-expected),relative=delta/max(1,abs(expected))
+        if delta>maxAbsolute{maxAbsolute=delta;worst=key+" "+id+" "+String(tick)}
+        maxRelative=max(maxRelative,relative)
+        guard actual.isFinite,relative<=3e-12 else{fatalError("\(id) tick \(tick) \(key): \(actual) != \(expected)")}
+    }
+}
+var individual=Metrics(),continuous=Metrics(),verticalExact=0,ticks=0,departures=0,touchdowns=0,airTicks=0,followTicks=0
+var authentic:(F.Vertical,F.Motion,PassSuspensionState,F.Floor,F.Floor)?
+func check(_ r:F.Result,_ frame:Obj,_ after:Obj,_ tick:Int,_ name:String,_ metrics:inout Metrics){
+    let core=object(frame["beforeWalls"]),src=object(core["state"]),expected=vertical(src),s=sprung(src),p=object(src["p"])
+    let a=r.vertical
+    guard a.airborne==expected.airborne,a.landings==expected.landings,a.launch==expected.launch else{fatalError("state machine mismatch")}
+    let vals:[(String,Double,Double)] = [
+        ("altitude",a.altitude,expected.altitude),("airV",a.airV,expected.airV),("grade",a.grade,expected.grade),("bank",a.bank,expected.bank),
+        ("airPitch",a.airPitch,expected.airPitch),("flight",a.flight,expected.flight),("landAt",a.landAt,expected.landAt),
+        ("flightLength",a.flightLength,expected.flightLength),("launchAt",a.launchAt,expected.launchAt),("downforce",a.downforce,expected.downforce),
+        ("mx",r.mx,word(p,"mx")),("mz",r.mz,word(p,"mz")),("strut",r.strut,word(p,"strut")),("strutRate",r.strutRate,word(p,"strutRate"))
+    ]
+    for (nameKey,value,want) in vals{metrics.compare(nameKey,value,want,tick,name)}
+    guard (a.launchX==nil)==(expected.launchX==nil),(a.launchZ==nil)==(expected.launchZ==nil)else{fatalError("launch position presence")}
+    if let x=a.launchX,let y=expected.launchX{metrics.compare("launchX",x,y,tick,name)}
+    if let x=a.launchZ,let y=expected.launchZ{metrics.compare("launchZ",x,y,tick,name)}
+    let s0=r.suspension
+    for (k,v,e) in [
+        ("roll",s0.roll,s.roll),("rollRate",s0.rollRate,s.rollRate),("pitch",s0.pitch,s.pitch),("pitchRate",s0.pitchRate,s.pitchRate),
+        ("tumbleRoll",s0.tumbleRoll,s.tumbleRoll),("tumblePitch",s0.tumblePitch,s.tumblePitch),("s.airPitch",s0.airPitch,s.airPitch),
+        ("deflection",s0.deflection,s.deflection),("heaveRate",s0.heaveRate,s.heaveRate),("touchSpeed",s0.touchSpeed,s.touchSpeed),
+        ("airTime",s0.airTime,s.airTime),("flightAngle",s0.flightAngle,s.flightAngle),("flightRate",s0.flightRate,s.flightRate),
+        ("bankRate",s0.bankRate,s.bankRate),("endRate",s0.endRate,s.endRate),("wheelImpulse",s0.wheelImpulse,s.wheelImpulse),
+        ("preLanding",s0.preLanding,s.preLanding),("landing",s0.landing,s.landing),("gradeForce",s0.gradeForce,s.gradeForce),
+        ("support",s0.support,s.support),("frontLoad",s0.frontLoad,s.frontLoad),("rearLoad",s0.rearLoad,s.rearLoad),("transfer",s0.transfer,s.transfer)
+    ]{metrics.compare(k,v,e,tick,name)}
+    let postP=object(object(after["state"])["p"])
+    metrics.compare("afterFlight.airY",r.airY,word(postP,"airY"),tick,name)
+}
+for file in CommandLine.arguments.dropFirst(){
+    let root=object(try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:file),options:.mappedIfSafe)))
+    let setup=object(root["setup"]),actual=PassSuspensionData.profiles[31]
+    for (key,value) in [("mass",actual.mass),("wheelbase",actual.wheelbase),("track",actual.track),("cgHeight",actual.cgHeight),
+                        ("frontWeight",actual.frontWeight),("stiffness",actual.stiffness),("damping",actual.damping)]{
+        guard value.bitPattern==word(setup,key).bitPattern else{fatalError("original suspension profile mismatch "+key)}
+    }
+    let plan=object(root["plan"]),name=plan["name"] as! String,wantTake=plan["launch"] as! Int,wantLand=plan["touch"] as! Int
+    let rows=root["rows"] as! [Obj]
+    var priorState:F.Vertical?,priorNative:F.Vertical?,sourcePreviousSusp:PassSuspensionState?,nativePreviousSusp:PassSuspensionState?
+    var take:[Int]=[],land:[Int]=[],follow=0,air=0,vMaxErr=0.0
+    for (idx,row) in rows.enumerated(){
+        let n=idx+1,trace=object(row["flight"]),before=object(trace["before"]),after=object(trace["afterFlight"]),inState=object(before["state"])
+        let prior=floor(object(before["prior"])),next=floor(object(before["next"])),q=vertical(inState),s=sprung(inState),p=motion(before)
+        if let priorState{guard priorState==q else{fatalError("source prior vertical continuity broken \(name) \(n)")}}
+        let one=try solver.advance(vertical:q,motion:p,suspension:s,prior:prior,next:next)
+        check(one,trace,after,n,name,&individual)
+        let expected=vertical(object(after["state"]))
+        if one.vertical.altitude.bitPattern==expected.altitude.bitPattern && one.vertical.airV.bitPattern==expected.airV.bitPattern{verticalExact+=1}
+
+        // Maintain this isolated native vertical state end-to-end. External
+        // actual motion and support are source-tape inputs, not a native
+        // world replay. The real motion phase owns sprung forces and wheel
+        // torque updates; apply only its recorded flight-rate change to our
+        // carried native rigid flight state during an airborne tick.
+        let carried=priorNative ?? q
+        var liveS=s
+        liveS.airPitch=carried.airPitch
+        if q.airborne,let prev=sourcePreviousSusp,let native=nativePreviousSusp{
+            let impulse=s.flightRate-prev.flightRate
+            liveS.flightAngle=native.flightAngle+(s.flightAngle-prev.flightAngle)
+            liveS.flightRate=native.flightRate+impulse
+            liveS.bankRate=native.bankRate+(s.bankRate-prev.bankRate)
+            liveS.tumbleRoll=native.tumbleRoll+(s.tumbleRoll-prev.tumbleRoll)
+            // This witness accepts only the actual source's zero end-axis.
+            guard s.tumblePitch==0,s.endRate==0 else{fatalError("unexpected source end rotation")}
+        }
+        let joined=try solver.advance(vertical:carried,motion:p,suspension:liveS,prior:prior,next:next)
+        check(joined,trace,after,n,name,&continuous)
+        vMaxErr=max(vMaxErr,abs(joined.vertical.altitude-expected.altitude),abs(joined.vertical.airV-expected.airV))
+        guard one.tookOff==joined.tookOff,one.touchedDown==joined.touchedDown else{fatalError("continuous event disagreement")}
+        if joined.tookOff{take.append(n);departures+=1;if authentic==nil{authentic=(q,p,s,prior,next)}}
+        if joined.touchedDown{land.append(n);touchdowns+=1
+            guard joined.vertical.altitude==next.y,joined.vertical.airV==0,joined.loss != nil,
+                  joined.suspension.deflection==s.deflection,joined.suspension.heaveRate==s.heaveRate
+            else{fatalError("invented landing spring/rebound")}
+        }
+        if n>wantLand{guard !joined.vertical.airborne,joined.vertical.airV==0 else{fatalError("source follow-up bounce")};follow+=1;followTicks+=1}
+        if joined.vertical.airborne{air+=1;airTicks+=1}
+        priorState=expected;priorNative=joined.vertical
+        sourcePreviousSusp=sprung(object(after["state"]));nativePreviousSusp=joined.suspension;ticks+=1
+    }
+    guard take==[wantTake],land==[wantLand],follow==plan["follow"] as! Int else{fatalError("source transition ticks differ")}
+    print("\(name): \(rows.count) isolated consecutive ticks, takeoff \(take), touchdown \(land), \(air) airborne output ticks, \(follow) grounded follow-up, max altitude/airV error \(vMaxErr)")
+}
+guard let (q,p,s,prior,next)=authentic else{fatalError("no ramp source launch")}
+var refused=0
+func reject(_ why:F.Failure,_ call:()throws->Void){
+    do{try call();fatalError("accepted unsupported flight")}
+    catch let e as F.Failure{guard e==why else{fatalError("wrong refusal \(e)")};refused+=1}catch{fatalError("unexpected error \(error)")}
+}
+func altered(_ x:Double=p.x,_ airborneRidge:Bool=false,_ prototype:Bool=false,_ adr:Bool=false,_ reverse:Bool=false,_ loose:Double=0,_ launch:Double=p.surfaceLaunch,_ azimuth:Double=p.azimuth,_ lift:Double=0)->F.Motion{
+    .init(x:x,z:p.z,mx:p.mx,mz:p.mz,azimuth:azimuth,distance:p.distance,slip:p.slip,time:p.time,surfaceLaunch:launch,kerbLift:lift,ridge:airborneRidge,prototype:prototype,adrenaline:adr,reverse:reverse,loose:loose)
+}
+let id=prior.rampID!,r=CitySourceRampData.ramps[id]
+reject(.unsupportedOffset){_ = try solver.advance(vertical:q,motion:altered(r.x+r.width*0.5),suspension:s,prior:prior,next:next)}
+let noRamp=F.Floor(y:prior.y,gx:prior.gx,gz:prior.gz,structureSerial:prior.structureSerial,rampID:nil,banked:false)
+reject(.unsupportedDrop){_ = try solver.advance(vertical:q,motion:p,suspension:s,prior:noRamp,next:next)}
+reject(.unsupportedCrest){_ = try solver.advance(vertical:q,motion:altered(p.x,false,false,false,false,0,9),suspension:s,prior:noRamp,next:next)}
+for bad in [altered(p.x,true),altered(p.x,false,true),altered(p.x,false,false,true),altered(p.x,false,false,false,true),altered(p.x,false,false,false,false,0.01)]{
+    reject(.unsupportedScope){_ = try solver.advance(vertical:q,motion:bad,suspension:s,prior:prior,next:next)}
+}
+var tumbling=s;tumbling.tumblePitch=0.01
+reject(.unsupportedAxes){_ = try solver.advance(vertical:q,motion:p,suspension:tumbling,prior:prior,next:next)}
+reject(.invalidInput){_ = try solver.advance(vertical:q,motion:altered(.nan),suspension:s,prior:prior,next:next)}
+var corrupt=s;corrupt.flightRate = .nan
+reject(.invalidInput){_ = try solver.advance(vertical:q,motion:p,suspension:corrupt,prior:prior,next:next)}
+let wrongBank=F.Floor(y:next.y,gx:next.gx,gz:next.gz,structureSerial:next.structureSerial,rampID:next.rampID,banked:true)
+reject(.unsupportedScope){_ = try solver.advance(vertical:q,motion:p,suspension:s,prior:prior,next:wrongBank)}
+reject(.invalidInput){_ = try solver.advance(vertical:q,motion:p,suspension:s,prior:prior,next:next,dt:0.01)}
+var air=q;air.airborne=true;air.launch="";air.launchX=nil;air.launchZ=nil
+reject(.unsupportedDrop){_ = try solver.advance(vertical:air,motion:p,suspension:s,prior:prior,next:next)}
+guard ticks==2980,departures==3,touchdowns==3,followTicks==162,airTicks==893 else{fatalError("coverage")}
+print("3 routes; \(ticks) source-aligned consecutive vertical ticks, \(departures) ramp departures, \(touchdowns) first touchdowns, \(airTicks) airborne output ticks, \(followTicks) stable-ground followup, \(verticalExact) individual altitude/airV exact bits")
+print("stepwise channels \(individual.count), bitwise \(individual.exact), max abs \(individual.maxAbsolute) at \(individual.worst), relative \(individual.maxRelative)")
+print("carried native vertical/rigid channels \(continuous.count), bitwise \(continuous.exact), max abs \(continuous.maxAbsolute) at \(continuous.worst), relative \(continuous.maxRelative); \(refused) negative refusals")

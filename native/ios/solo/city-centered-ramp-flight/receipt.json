@@ -1,0 +1,185 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "jsFiles": 511,
+  "jsGraphSHA": "6be504d380d73ec5c25950cf9c59c549f1749318a680477b922c6b363f38608e",
+  "files": {
+    "src/city/drive.js": {
+      "gitBlob": "2a60b1ae349728cb92dff3a371fb189497637d8a",
+      "sha256": "b08b25d4bff48f1cce9f7540828c484496f151a34b62f0e989ab242807dc43b7"
+    },
+    "src/city/atlas.js": {
+      "gitBlob": "1b0bb1011f8626b2b3f56802ab8363fbde595287",
+      "sha256": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2"
+    },
+    "src/city/blocks.js": {
+      "gitBlob": "714ad55272185796b24d0927110e4add27afb232",
+      "sha256": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c"
+    },
+    "src/city/curbs.js": {
+      "gitBlob": "2c83cbaf96a14db16eccef272d2ca4e890c1fd6f",
+      "sha256": "f88f6cbca2503b801e5ddc90216a540f4c25c082a6c4da1dd49b7ec8a9f01774"
+    },
+    "src/city/ramp-walls.js": {
+      "gitBlob": "aac9b9d8e4520f01be0215efef54d11acbe55c21",
+      "sha256": "d97be7e63946d6874facf7d01da36e4387e79e0ec70fdf058643630183c7ef6b"
+    },
+    "src/physics/suspension.js": {
+      "gitBlob": "e294195cbf5935fbc1d533a41f20e6aef0fa1dfc",
+      "sha256": "af5ea75347ff038ee1a383d55dae2c88ef01253dc6affa257f750b10ccd85168"
+    },
+    "src/physics/air-chassis.js": {
+      "gitBlob": "969b31bd5bfa37dd854ac6ee6c6ff534b9eac760",
+      "sha256": "d90f3ff559ad291517530994ae84a832ed08262b50eb29c5bb289beb16cb9bbd"
+    },
+    "src/physics/endwise.js": {
+      "gitBlob": "3c98aab0295a29eec93db9062626194110309685",
+      "sha256": "8a15e81f4e46e04af524100a7a0415c6e05fe5eec658ca7140aa1fa0218c9b4c"
+    },
+    "src/physics/damping.js": {
+      "gitBlob": "c4f4b6f499ebe66ba664b124977745dd9605f0a3",
+      "sha256": "5205b9785524e77cff73ad9befe1fd197daaf1facd4307f739d35c08eb0a19d4"
+    },
+    "src/physics/roll-contact.js": {
+      "gitBlob": "2a17cc3b96b491a6d698e4f1e5d8c3ca1a99b5b0",
+      "sha256": "854d24565666065210455ed400569da7794216362e6efc75327491e9b859ba89"
+    },
+    "src/physics/vehicle.js": {
+      "gitBlob": "564719f25f2216d78fc5a4242e8ca7a29a004d99",
+      "sha256": "b39b04f1b16bf32611eb33d7bc54b6bdd088c2ce14958a76cfa2e363ab12f0cb"
+    },
+    "src/physics/version.js": {
+      "gitBlob": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+      "sha256": "a7820a617859a453adf410ca44a05aaa27c0fe9c79c02c773ee6b9f4ba3d11a2"
+    },
+    "src/physics/session.js": {
+      "gitBlob": "d91051dbfd8a0ad225e8228b6081f95524597629",
+      "sha256": "b9a990209bfcea4df7181abb7f95554f24ff82379e1ae97e1cb3299ad6565c0a"
+    }
+  },
+  "oldArchiveSHA": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69",
+  "responseBits": [
+    "3fa7582a3ad772b0",
+    "3fc81278456cb570",
+    "3fc2be6006ffba10",
+    "3fbc30b5504cc4b0"
+  ],
+  "dt": "3f81111111111111",
+  "summaries": [
+    {
+      "name": "sunrise-ground",
+      "ticks": 1116,
+      "owners": [
+        135,
+        153,
+        171,
+        189
+      ],
+      "oldRefusal": 356,
+      "firstMissing": [
+        152,
+        153
+      ],
+      "firstRamp": 462,
+      "launch": 540,
+      "touch": 996,
+      "follow": 120,
+      "launchName": "Sunrise",
+      "takeoff": [
+        6,
+        -57.60824794890933,
+        5.825420443009574,
+        17.09652058125764,
+        53.550725842809086
+      ],
+      "touchdown": [
+        6,
+        139.29611591601991,
+        0,
+        44.54942917248539,
+        3.8083333333333225,
+        196.90436386492925
+      ],
+      "landingStructure": null,
+      "landingRamp": null,
+      "sha256": "da49e819c2537b6c727c0f176eb818d1943255a4bdb17768ced8238131761996",
+      "bytes": 9776941
+    },
+    {
+      "name": "skyglass-roof",
+      "ticks": 970,
+      "owners": [
+        193,
+        175,
+        157
+      ],
+      "oldRefusal": 1,
+      "firstMissing": [
+        192,
+        193
+      ],
+      "firstRamp": 595,
+      "launch": 700,
+      "touch": 940,
+      "follow": 30,
+      "launchName": "Skyglass",
+      "takeoff": [
+        480,
+        53.70809470295141,
+        5.435012959833232,
+        11.330251045894457,
+        39.02722745994407
+      ],
+      "touchdown": [
+        480,
+        -23.35075986845347,
+        8.5,
+        37.11807652656421,
+        2.008333333333329,
+        77.05885457140488
+      ],
+      "landingStructure": 0,
+      "landingRamp": null,
+      "sha256": "4b77f1df774a5460bbffb6b7be8f3789f5f562db62986ec966fe29cc82379ea6",
+      "bytes": 8462800
+    },
+    {
+      "name": "roofline-lift",
+      "ticks": 894,
+      "owners": [
+        194,
+        176,
+        158
+      ],
+      "oldRefusal": 1,
+      "firstMissing": [
+        193,
+        194
+      ],
+      "firstRamp": 571,
+      "launch": 685,
+      "touch": 882,
+      "follow": 12,
+      "launchName": "Roofline",
+      "takeoff": [
+        600,
+        53.7741574610444,
+        5.13416938352793,
+        9.826049900545572,
+        41.00727348114529
+      ],
+      "touchdown": [
+        600,
+        -12.803787089800737,
+        8.05545328716152,
+        38.85902595503537,
+        1.6499999999999966,
+        66.57794455084515
+      ],
+      "landingStructure": 4,
+      "landingRamp": 2,
+      "sha256": "bc6bdc2b6bbffbe40f370db1ab6b564e4d2afd5682b19dae1230316c677a5b1c",
+      "bytes": 7794488
+    }
+  ]
+}

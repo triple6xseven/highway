@@ -1,0 +1,1947 @@
+{
+  "actualOffscreen": true,
+  "actualPresented": false,
+  "allOriginalEmissiveExpressionsBytePreserved": true,
+  "frames": [
+    {
+      "counts": {
+        "AA": 2,
+        "directLocalNoEffect": 567,
+        "directTerrainLocal": 14702,
+        "emissionChanged": 0,
+        "emissionInvalid": 0,
+        "emissivePositive": 14702,
+        "enabledRepeat": 2,
+        "localBright": 0,
+        "localEffect": 14193,
+        "localEffectUnattributed": 58,
+        "localUnstable": 0,
+        "markerVisibilityMismatch": 0,
+        "offMismatch": 2,
+        "offNovel": 2,
+        "outsideChange": 6,
+        "outsideKnownFacade4or5": 6,
+        "outsideNovel": 2,
+        "outsideOtherFacade": 0,
+        "outsideUnattributed": 0
+      },
+      "directEmitterSamples": 14702,
+      "exactSampledEmitterTerms": true,
+      "localExamples": [
+        {
+          "A": [
+            79,
+            65,
+            95
+          ],
+          "E": [
+            79,
+            64,
+            95
+          ],
+          "pixel": [
+            603,
+            341
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0013389366213232279,
+            0.00012706236157100648,
+            0.000655805692076683
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0013389366213232279,
+            0.00012706236157100648,
+            0.000655805692076683
+          ],
+          "receiverVisibilityBytes": [
+            253,
+            253
+          ]
+        },
+        {
+          "A": [
+            62,
+            47,
+            79
+          ],
+          "E": [
+            61,
+            47,
+            78
+          ],
+          "pixel": [
+            382,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.00010019257024396211,
+            0.001194603624753654,
+            0.0012845200253650546
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.00010019257024396211,
+            0.001194603624753654,
+            0.0012845200253650546
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            83,
+            68,
+            99
+          ],
+          "E": [
+            82,
+            68,
+            99
+          ],
+          "pixel": [
+            603,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0013260439736768603,
+            0.00012583886564243585,
+            0.0006494909175671637
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0013260439736768603,
+            0.00012583886564243585,
+            0.0006494909175671637
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            80,
+            65,
+            96
+          ],
+          "E": [
+            79,
+            65,
+            96
+          ],
+          "pixel": [
+            604,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0013382821343839169,
+            0.00012700023944489658,
+            0.0006554850842803717
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0013382821343839169,
+            0.00012700023944489658,
+            0.0006554850842803717
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            61,
+            47,
+            79
+          ],
+          "E": [
+            61,
+            47,
+            78
+          ],
+          "pixel": [
+            380,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.00010256161476718262,
+            0.0012228498235344887,
+            0.0013148923171684146
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.00010256161476718262,
+            0.0012228498235344887,
+            0.0013148923171684146
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            81,
+            67,
+            98
+          ],
+          "E": [
+            81,
+            66,
+            97
+          ],
+          "pixel": [
+            603,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0013087765546515584,
+            0.00012420021812431514,
+            0.0006410334026440978
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0013087765546515584,
+            0.00012420021812431514,
+            0.0006410334026440978
+          ],
+          "receiverVisibilityBytes": [
+            251,
+            251
+          ]
+        },
+        {
+          "A": [
+            55,
+            41,
+            72
+          ],
+          "E": [
+            54,
+            41,
+            71
+          ],
+          "pixel": [
+            381,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.00010410275717731565,
+            0.0012412250507622957,
+            0.0013346505584195256
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.00010410275717731565,
+            0.0012412250507622957,
+            0.0013346505584195256
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            61,
+            46,
+            78
+          ],
+          "E": [
+            61,
+            46,
+            77
+          ],
+          "pixel": [
+            604,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0013025898952037096,
+            0.00012361312110442668,
+            0.0006380031700246036
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0013025898952037096,
+            0.00012361312110442668,
+            0.0006380031700246036
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        }
+      ],
+      "outsideExamples": [
+        {
+          "A": [
+            "0xff331f3e",
+            "0xff331f3e",
+            "0xff331f3e"
+          ],
+          "E": [
+            "0xff331f3e",
+            "0xff331f3d",
+            "0xff331f3e"
+          ],
+          "O": [
+            "0xff331f3e",
+            "0xff331f3e",
+            "0xff331f3e"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            306,
+            162
+          ]
+        },
+        {
+          "A": [
+            "0xff28213e",
+            "0xff28213e",
+            "0xff28213e"
+          ],
+          "E": [
+            "0xff28213e",
+            "0xff282140",
+            "0xff28213e"
+          ],
+          "O": [
+            "0xff28213e",
+            "0xff28213e",
+            "0xff28213e"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            6,
+            189
+          ]
+        },
+        {
+          "A": [
+            "0xff221c36",
+            "0xff221c36",
+            "0xff221c36"
+          ],
+          "E": [
+            "0xff221c36",
+            "0xff221c36",
+            "0xff221c36"
+          ],
+          "O": [
+            "0xff221c36",
+            "0xff231d37",
+            "0xff221c36"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            62,
+            189
+          ]
+        },
+        {
+          "A": [
+            "0xff221c36",
+            "0xff221c36",
+            "0xff221c36"
+          ],
+          "E": [
+            "0xff221c36",
+            "0xff221c36",
+            "0xff221c36"
+          ],
+          "O": [
+            "0xff221c36",
+            "0xff231d37",
+            "0xff221c36"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            63,
+            189
+          ]
+        },
+        {
+          "A": [
+            "0xff27203e",
+            "0xff282140",
+            "0xff27203e"
+          ],
+          "E": [
+            "0xff27203e",
+            "0xff27203e",
+            "0xff27203e"
+          ],
+          "O": [
+            "0xff27203e",
+            "0xff27203e",
+            "0xff27203e"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            2,
+            191
+          ]
+        },
+        {
+          "A": [
+            "0xff27213e",
+            "0xff282140",
+            "0xff27213e"
+          ],
+          "E": [
+            "0xff27213e",
+            "0xff27213e",
+            "0xff27213e"
+          ],
+          "O": [
+            "0xff27213e",
+            "0xff27213e",
+            "0xff27213e"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            3,
+            191
+          ]
+        }
+      ],
+      "owner": 189,
+      "priorBrightPoint": null,
+      "sourceMatchPrior": {
+        "cameraSHA": true,
+        "depthSHA": true,
+        "draws": true,
+        "dynamicSHA": true,
+        "facadeSHA": true,
+        "materialSHA": true,
+        "owner": true,
+        "parkedSHA": true,
+        "terrainSHA": true,
+        "trafficSHA": true,
+        "window": true
+      },
+      "strictLit": false,
+      "tick": 0
+    },
+    {
+      "counts": {
+        "AA": 0,
+        "directLocalNoEffect": 945,
+        "directTerrainLocal": 14759,
+        "emissionChanged": 0,
+        "emissionInvalid": 0,
+        "emissivePositive": 14759,
+        "enabledRepeat": 4,
+        "localBright": 0,
+        "localEffect": 13854,
+        "localEffectUnattributed": 40,
+        "localUnstable": 0,
+        "markerVisibilityMismatch": 0,
+        "offMismatch": 6,
+        "offNovel": 6,
+        "outsideChange": 7,
+        "outsideKnownFacade4or5": 0,
+        "outsideNovel": 4,
+        "outsideOtherFacade": 7,
+        "outsideUnattributed": 0
+      },
+      "directEmitterSamples": 14759,
+      "exactSampledEmitterTerms": true,
+      "localExamples": [
+        {
+          "A": [
+            80,
+            82,
+            114
+          ],
+          "E": [
+            80,
+            81,
+            114
+          ],
+          "pixel": [
+            382,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.005730298813432455,
+            0.06832278519868851,
+            0.07346536219120026
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.005730298813432455,
+            0.06832278519868851,
+            0.07346536219120026
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            67,
+            69,
+            102
+          ],
+          "E": [
+            67,
+            69,
+            101
+          ],
+          "pixel": [
+            382,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.005742636974900961,
+            0.06846989691257477,
+            0.07362353801727295
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.005742636974900961,
+            0.06846989691257477,
+            0.07362353801727295
+          ],
+          "receiverVisibilityBytes": [
+            251,
+            251
+          ]
+        },
+        {
+          "A": [
+            54,
+            55,
+            87
+          ],
+          "E": [
+            53,
+            55,
+            87
+          ],
+          "pixel": [
+            380,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0056402613408863544,
+            0.06724926084280014,
+            0.07231102883815765
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0056402613408863544,
+            0.06724926084280014,
+            0.07231102883815765
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            55,
+            56,
+            89
+          ],
+          "E": [
+            54,
+            56,
+            88
+          ],
+          "pixel": [
+            382,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.005775473080575466,
+            0.06886139512062073,
+            0.07404451072216034
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.005775473080575466,
+            0.06886139512062073,
+            0.07404451072216034
+          ],
+          "receiverVisibilityBytes": [
+            249,
+            249
+          ]
+        },
+        {
+          "A": [
+            100,
+            255,
+            255
+          ],
+          "E": [
+            99,
+            255,
+            255
+          ],
+          "pixel": [
+            605,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.13554595410823822,
+            1.6161247491836548,
+            1.7377684116363525
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.13554595410823822,
+            1.6161247491836548,
+            1.7377684116363525
+          ],
+          "receiverVisibilityBytes": [
+            253,
+            253
+          ]
+        },
+        {
+          "A": [
+            69,
+            71,
+            103
+          ],
+          "E": [
+            69,
+            70,
+            103
+          ],
+          "pixel": [
+            380,
+            345
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.005649013910442591,
+            0.06735362112522125,
+            0.07242324948310852
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.005649013910442591,
+            0.06735362112522125,
+            0.07242324948310852
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            66,
+            68,
+            100
+          ],
+          "E": [
+            65,
+            67,
+            100
+          ],
+          "pixel": [
+            381,
+            345
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.005732719786465168,
+            0.06835165619850159,
+            0.07349640130996704
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.005732719786465168,
+            0.06835165619850159,
+            0.07349640130996704
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        },
+        {
+          "A": [
+            97,
+            255,
+            255
+          ],
+          "E": [
+            96,
+            255,
+            255
+          ],
+          "pixel": [
+            604,
+            345
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.13456623256206512,
+            1.6044434309005737,
+            1.725208044052124
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.13456623256206512,
+            1.6044434309005737,
+            1.725208044052124
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        }
+      ],
+      "outsideExamples": [
+        {
+          "A": [
+            "0xff3a2048",
+            "0xff3a2048",
+            "0xff3a2048"
+          ],
+          "E": [
+            "0xff3a2048",
+            "0xff3a2048",
+            "0xff3a2048"
+          ],
+          "O": [
+            "0xff3a2048",
+            "0xff3a2048",
+            "0xff341d43"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            216,
+            62
+          ]
+        },
+        {
+          "A": [
+            "0xff3d224b",
+            "0xff3d224b",
+            "0xff3d224b"
+          ],
+          "E": [
+            "0xff3d224b",
+            "0xff3d224b",
+            "0xff3d224b"
+          ],
+          "O": [
+            "0xff3d224b",
+            "0xff3d224b",
+            "0xff341d43"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            216,
+            63
+          ]
+        },
+        {
+          "A": [
+            "0xff422651",
+            "0xff422651",
+            "0xff422651"
+          ],
+          "E": [
+            "0xff361f48",
+            "0xff422651",
+            "0xff422651"
+          ],
+          "O": [
+            "0xff361f48",
+            "0xff422651",
+            "0xff361f48"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            216,
+            64
+          ]
+        },
+        {
+          "A": [
+            "0xff3d2d51",
+            "0xff3d2d51",
+            "0xff3d2d51"
+          ],
+          "E": [
+            "0xff341e44",
+            "0xff3d2d51",
+            "0xff3d2d51"
+          ],
+          "O": [
+            "0xff341e44",
+            "0xff3d2d51",
+            "0xff341e44"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            216,
+            65
+          ]
+        },
+        {
+          "A": [
+            "0xff341e43",
+            "0xff341e43",
+            "0xff341e43"
+          ],
+          "E": [
+            "0xff331d43",
+            "0xff341e43",
+            "0xff341e43"
+          ],
+          "O": [
+            "0xff331d43",
+            "0xff341e43",
+            "0xff341e43"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            218,
+            89
+          ]
+        },
+        {
+          "A": [
+            "0xff3d2d51",
+            "0xff3d2d51",
+            "0xff3d2d51"
+          ],
+          "E": [
+            "0xff3d2d51",
+            "0xff3d2d51",
+            "0xff341d44"
+          ],
+          "O": [
+            "0xff3d2d51",
+            "0xff3d2d51",
+            "0xff3d2d51"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            218,
+            92
+          ]
+        },
+        {
+          "A": [
+            "0xff321f43",
+            "0xff321f43",
+            "0xff321f43"
+          ],
+          "E": [
+            "0xff321f43",
+            "0xff321f43",
+            "0xff321f43"
+          ],
+          "O": [
+            "0xff321f43",
+            "0xff321f43",
+            "0xff311c40"
+          ],
+          "facadeTagKind": 1,
+          "pixel": [
+            207,
+            107
+          ]
+        }
+      ],
+      "owner": 170,
+      "priorBrightPoint": {
+        "currentLinearRGB": [
+          240,
+          255,
+          255
+        ],
+        "currentOriginalRGB": [
+          253,
+          255,
+          255
+        ],
+        "currentSameDepthCameraMaterial": true,
+        "directTerrainReceiver": true,
+        "pixel": [
+          600,
+          407
+        ],
+        "previousOriginalRGB": [
+          253,
+          255,
+          255
+        ],
+        "previousWholeColorShadowRGB": [
+          150,
+          211,
+          253
+        ],
+        "rawAuthoredEmitterRGB_A": [
+          0.7157893776893616,
+          1.183511734008789,
+          1.351764440536499
+        ],
+        "rawAuthoredEmitterRGB_E": [
+          0.7157893776893616,
+          1.183511734008789,
+          1.351764440536499
+        ],
+        "rawEmitterRGBExact": true
+      },
+      "sourceMatchPrior": {
+        "cameraSHA": true,
+        "depthSHA": true,
+        "draws": true,
+        "dynamicSHA": true,
+        "facadeSHA": true,
+        "materialSHA": true,
+        "owner": true,
+        "parkedSHA": true,
+        "terrainSHA": true,
+        "trafficSHA": true,
+        "window": true
+      },
+      "strictLit": false,
+      "tick": 720
+    },
+    {
+      "counts": {
+        "AA": 0,
+        "directLocalNoEffect": 1000,
+        "directTerrainLocal": 7622,
+        "emissionChanged": 0,
+        "emissionInvalid": 0,
+        "emissivePositive": 7622,
+        "enabledRepeat": 0,
+        "localBright": 0,
+        "localEffect": 6631,
+        "localEffectUnattributed": 9,
+        "localUnstable": 0,
+        "markerVisibilityMismatch": 0,
+        "offMismatch": 0,
+        "offNovel": 0,
+        "outsideChange": 0,
+        "outsideKnownFacade4or5": 0,
+        "outsideNovel": 0,
+        "outsideOtherFacade": 0,
+        "outsideUnattributed": 0
+      },
+      "directEmitterSamples": 7622,
+      "exactSampledEmitterTerms": true,
+      "localExamples": [
+        {
+          "A": [
+            74,
+            111,
+            148
+          ],
+          "E": [
+            73,
+            111,
+            147
+          ],
+          "pixel": [
+            383,
+            341
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.01869398169219494,
+            0.2228897511959076,
+            0.2396663874387741
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.01869398169219494,
+            0.2228897511959076,
+            0.2396663874387741
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            83,
+            119,
+            156
+          ],
+          "E": [
+            83,
+            119,
+            155
+          ],
+          "pixel": [
+            382,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018092602491378784,
+            0.21571946144104004,
+            0.23195642232894897
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018092602491378784,
+            0.21571946144104004,
+            0.23195642232894897
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            82,
+            118,
+            154
+          ],
+          "E": [
+            81,
+            117,
+            154
+          ],
+          "pixel": [
+            382,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018167896196246147,
+            0.21661719679832458,
+            0.23292171955108643
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018167896196246147,
+            0.21661719679832458,
+            0.23292171955108643
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            82,
+            118,
+            154
+          ],
+          "E": [
+            81,
+            118,
+            154
+          ],
+          "pixel": [
+            382,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018254846334457397,
+            0.21765391528606415,
+            0.23403646051883698
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018254846334457397,
+            0.21765391528606415,
+            0.23403646051883698
+          ],
+          "receiverVisibilityBytes": [
+            253,
+            253
+          ]
+        },
+        {
+          "A": [
+            77,
+            113,
+            150
+          ],
+          "E": [
+            76,
+            113,
+            149
+          ],
+          "pixel": [
+            382,
+            345
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018424201756715775,
+            0.21967317163944244,
+            0.23620769381523132
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018424201756715775,
+            0.21967317163944244,
+            0.23620769381523132
+          ],
+          "receiverVisibilityBytes": [
+            251,
+            251
+          ]
+        },
+        {
+          "A": [
+            70,
+            107,
+            143
+          ],
+          "E": [
+            70,
+            106,
+            143
+          ],
+          "pixel": [
+            380,
+            346
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018395762890577316,
+            0.21933406591415405,
+            0.23584307730197906
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018395762890577316,
+            0.21933406591415405,
+            0.23584307730197906
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            67,
+            104,
+            141
+          ],
+          "E": [
+            66,
+            104,
+            140
+          ],
+          "pixel": [
+            382,
+            346
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.01867813989520073,
+            0.22270087897777557,
+            0.23946329951286316
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.01867813989520073,
+            0.22270087897777557,
+            0.23946329951286316
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        },
+        {
+          "A": [
+            62,
+            100,
+            136
+          ],
+          "E": [
+            62,
+            99,
+            136
+          ],
+          "pixel": [
+            380,
+            347
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.018620654940605164,
+            0.22201547026634216,
+            0.23872631788253784
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.018620654940605164,
+            0.22201547026634216,
+            0.23872631788253784
+          ],
+          "receiverVisibilityBytes": [
+            253,
+            253
+          ]
+        }
+      ],
+      "outsideExamples": [],
+      "owner": 170,
+      "priorBrightPoint": {
+        "currentLinearRGB": [
+          207,
+          250,
+          255
+        ],
+        "currentOriginalRGB": [
+          214,
+          255,
+          255
+        ],
+        "currentSameDepthCameraMaterial": true,
+        "directTerrainReceiver": true,
+        "pixel": [
+          420,
+          418
+        ],
+        "previousOriginalRGB": [
+          214,
+          255,
+          255
+        ],
+        "previousWholeColorShadowRGB": [
+          142,
+          146,
+          180
+        ],
+        "rawAuthoredEmitterRGB_A": [
+          0.7295782566070557,
+          1.0246937274932861,
+          1.1781173944473267
+        ],
+        "rawAuthoredEmitterRGB_E": [
+          0.7295782566070557,
+          1.0246937274932861,
+          1.1781173944473267
+        ],
+        "rawEmitterRGBExact": true
+      },
+      "sourceMatchPrior": {
+        "cameraSHA": true,
+        "depthSHA": true,
+        "draws": true,
+        "dynamicSHA": true,
+        "facadeSHA": true,
+        "materialSHA": true,
+        "owner": true,
+        "parkedSHA": true,
+        "terrainSHA": true,
+        "trafficSHA": true,
+        "window": true
+      },
+      "strictLit": true,
+      "tick": 1908
+    },
+    {
+      "counts": {
+        "AA": 0,
+        "directLocalNoEffect": 1428,
+        "directTerrainLocal": 10995,
+        "emissionChanged": 0,
+        "emissionInvalid": 0,
+        "emissivePositive": 10995,
+        "enabledRepeat": 2,
+        "localBright": 0,
+        "localEffect": 9573,
+        "localEffectUnattributed": 6,
+        "localUnstable": 0,
+        "markerVisibilityMismatch": 0,
+        "offMismatch": 2,
+        "offNovel": 2,
+        "outsideChange": 3,
+        "outsideKnownFacade4or5": 3,
+        "outsideNovel": 2,
+        "outsideOtherFacade": 0,
+        "outsideUnattributed": 0
+      },
+      "directEmitterSamples": 10995,
+      "exactSampledEmitterTerms": true,
+      "localExamples": [
+        {
+          "A": [
+            64,
+            82,
+            113
+          ],
+          "E": [
+            64,
+            81,
+            112
+          ],
+          "pixel": [
+            366,
+            384
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.0102665601298213,
+            0.12240896373987198,
+            0.1316225379705429
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.0102665601298213,
+            0.12240896373987198,
+            0.1316225379705429
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            65,
+            82,
+            113
+          ],
+          "E": [
+            64,
+            82,
+            112
+          ],
+          "pixel": [
+            367,
+            384
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.010325668379664421,
+            0.1231137290596962,
+            0.13238035142421722
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.010325668379664421,
+            0.1231137290596962,
+            0.13238035142421722
+          ],
+          "receiverVisibilityBytes": [
+            249,
+            249
+          ]
+        },
+        {
+          "A": [
+            72,
+            89,
+            120
+          ],
+          "E": [
+            72,
+            88,
+            120
+          ],
+          "pixel": [
+            365,
+            385
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.01007776241749525,
+            0.12015792727470398,
+            0.12920206785202026
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.01007776241749525,
+            0.12015792727470398,
+            0.12920206785202026
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            69,
+            85,
+            117
+          ],
+          "E": [
+            68,
+            85,
+            116
+          ],
+          "pixel": [
+            366,
+            385
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.010148471221327782,
+            0.1210009828209877,
+            0.13010857999324799
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.010148471221327782,
+            0.1210009828209877,
+            0.13010857999324799
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        },
+        {
+          "A": [
+            65,
+            82,
+            113
+          ],
+          "E": [
+            64,
+            81,
+            112
+          ],
+          "pixel": [
+            367,
+            385
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.010225342586636543,
+            0.12191753834486008,
+            0.13109411299228668
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.010225342586636543,
+            0.12191753834486008,
+            0.13109411299228668
+          ],
+          "receiverVisibilityBytes": [
+            247,
+            247
+          ]
+        },
+        {
+          "A": [
+            60,
+            78,
+            109
+          ],
+          "E": [
+            59,
+            77,
+            107
+          ],
+          "pixel": [
+            368,
+            385
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.010308134369552135,
+            0.12290465831756592,
+            0.13215555250644684
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.010308134369552135,
+            0.12290465831756592,
+            0.13215555250644684
+          ],
+          "receiverVisibilityBytes": [
+            244,
+            244
+          ]
+        },
+        {
+          "A": [
+            56,
+            74,
+            105
+          ],
+          "E": [
+            55,
+            73,
+            103
+          ],
+          "pixel": [
+            369,
+            385
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.010396712459623814,
+            0.12396079301834106,
+            0.13329117000102997
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.010396712459623814,
+            0.12396079301834106,
+            0.13329117000102997
+          ],
+          "receiverVisibilityBytes": [
+            241,
+            241
+          ]
+        },
+        {
+          "A": [
+            66,
+            83,
+            114
+          ],
+          "E": [
+            66,
+            82,
+            113
+          ],
+          "pixel": [
+            366,
+            386
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.01005025114864111,
+            0.11982990801334381,
+            0.1288493573665619
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.01005025114864111,
+            0.11982990801334381,
+            0.1288493573665619
+          ],
+          "receiverVisibilityBytes": [
+            249,
+            249
+          ]
+        }
+      ],
+      "outsideExamples": [
+        {
+          "A": [
+            "0xff321e3e",
+            "0xff321e3e",
+            "0xff321e3e"
+          ],
+          "E": [
+            "0xff321e3e",
+            "0xff321e3e",
+            "0xff321e3e"
+          ],
+          "O": [
+            "0xff321e3d",
+            "0xff321e3e",
+            "0xff321e3e"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            420,
+            132
+          ]
+        },
+        {
+          "A": [
+            "0xff2d1b3a",
+            "0xff2d1b3a",
+            "0xff2d1b3a"
+          ],
+          "E": [
+            "0xff2d1c3a",
+            "0xff2d1b3a",
+            "0xff2d1b3a"
+          ],
+          "O": [
+            "0xff2d1c3a",
+            "0xff2d1b3a",
+            "0xff2d1b3a"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            416,
+            138
+          ]
+        },
+        {
+          "A": [
+            "0xff301e41",
+            "0xff301e41",
+            "0xff301e41"
+          ],
+          "E": [
+            "0xff301f41",
+            "0xff301e41",
+            "0xff301e41"
+          ],
+          "O": [
+            "0xff301e41",
+            "0xff301e41",
+            "0xff301e41"
+          ],
+          "facadeTagKind": 4,
+          "pixel": [
+            464,
+            165
+          ]
+        }
+      ],
+      "owner": 169,
+      "priorBrightPoint": {
+        "currentLinearRGB": [
+          76,
+          244,
+          255
+        ],
+        "currentOriginalRGB": [
+          87,
+          254,
+          255
+        ],
+        "currentSameDepthCameraMaterial": true,
+        "directTerrainReceiver": true,
+        "pixel": [
+          594,
+          400
+        ],
+        "previousOriginalRGB": [
+          87,
+          254,
+          255
+        ],
+        "previousWholeColorShadowRGB": [
+          55,
+          146,
+          172
+        ],
+        "rawAuthoredEmitterRGB_A": [
+          0.11706884205341339,
+          0.8126057982444763,
+          0.8768463730812073
+        ],
+        "rawAuthoredEmitterRGB_E": [
+          0.11706884205341339,
+          0.8126057982444763,
+          0.8768463730812073
+        ],
+        "rawEmitterRGBExact": true
+      },
+      "sourceMatchPrior": {
+        "cameraSHA": true,
+        "depthSHA": true,
+        "draws": true,
+        "dynamicSHA": true,
+        "facadeSHA": true,
+        "materialSHA": true,
+        "owner": true,
+        "parkedSHA": true,
+        "terrainSHA": true,
+        "trafficSHA": true,
+        "window": true
+      },
+      "strictLit": false,
+      "tick": 3960
+    },
+    {
+      "counts": {
+        "AA": 0,
+        "directLocalNoEffect": 706,
+        "directTerrainLocal": 10329,
+        "emissionChanged": 0,
+        "emissionInvalid": 0,
+        "emissivePositive": 10329,
+        "enabledRepeat": 0,
+        "localBright": 0,
+        "localEffect": 9640,
+        "localEffectUnattributed": 17,
+        "localUnstable": 0,
+        "markerVisibilityMismatch": 0,
+        "offMismatch": 0,
+        "offNovel": 0,
+        "outsideChange": 0,
+        "outsideKnownFacade4or5": 0,
+        "outsideNovel": 0,
+        "outsideOtherFacade": 0,
+        "outsideUnattributed": 0
+      },
+      "directEmitterSamples": 10329,
+      "exactSampledEmitterTerms": true,
+      "localExamples": [
+        {
+          "A": [
+            68,
+            81,
+            110
+          ],
+          "E": [
+            67,
+            81,
+            110
+          ],
+          "pixel": [
+            386,
+            341
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.00934954360127449,
+            0.11147531867027283,
+            0.11986593157052994
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.00934954360127449,
+            0.11147531867027283,
+            0.11986593157052994
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        },
+        {
+          "A": [
+            61,
+            74,
+            103
+          ],
+          "E": [
+            60,
+            73,
+            102
+          ],
+          "pixel": [
+            386,
+            342
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.009251809678971767,
+            0.11031003296375275,
+            0.11861293762922287
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.009251809678971767,
+            0.11031003296375275,
+            0.11861293762922287
+          ],
+          "receiverVisibilityBytes": [
+            248,
+            248
+          ]
+        },
+        {
+          "A": [
+            75,
+            87,
+            117
+          ],
+          "E": [
+            75,
+            87,
+            116
+          ],
+          "pixel": [
+            383,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.008998192846775055,
+            0.10728612542152405,
+            0.11536142975091934
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.008998192846775055,
+            0.10728612542152405,
+            0.11536142975091934
+          ],
+          "receiverVisibilityBytes": [
+            254,
+            254
+          ]
+        },
+        {
+          "A": [
+            73,
+            85,
+            115
+          ],
+          "E": [
+            72,
+            85,
+            114
+          ],
+          "pixel": [
+            384,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.009112028405070305,
+            0.10864340513944626,
+            0.11682086437940598
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.009112028405070305,
+            0.10864340513944626,
+            0.11682086437940598
+          ],
+          "receiverVisibilityBytes": [
+            252,
+            252
+          ]
+        },
+        {
+          "A": [
+            70,
+            83,
+            112
+          ],
+          "E": [
+            69,
+            82,
+            111
+          ],
+          "pixel": [
+            385,
+            343
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.009225396439433098,
+            0.10999510437250137,
+            0.11827430129051208
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.009225396439433098,
+            0.10999510437250137,
+            0.11827430129051208
+          ],
+          "receiverVisibilityBytes": [
+            249,
+            249
+          ]
+        },
+        {
+          "A": [
+            87,
+            99,
+            129
+          ],
+          "E": [
+            86,
+            99,
+            128
+          ],
+          "pixel": [
+            383,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.009146265685558319,
+            0.10905161499977112,
+            0.11725980788469315
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.009146265685558319,
+            0.10905161499977112,
+            0.11725980788469315
+          ],
+          "receiverVisibilityBytes": [
+            253,
+            253
+          ]
+        },
+        {
+          "A": [
+            88,
+            101,
+            131
+          ],
+          "E": [
+            88,
+            101,
+            130
+          ],
+          "pixel": [
+            384,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.00926920585334301,
+            0.11051744222640991,
+            0.11883595585823059
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.00926920585334301,
+            0.11051744222640991,
+            0.11883595585823059
+          ],
+          "receiverVisibilityBytes": [
+            250,
+            250
+          ]
+        },
+        {
+          "A": [
+            81,
+            94,
+            123
+          ],
+          "E": [
+            80,
+            93,
+            122
+          ],
+          "pixel": [
+            385,
+            344
+          ],
+          "rawAuthoredEmitterRGB_A": [
+            0.009393762797117233,
+            0.11200255155563354,
+            0.12043285369873047
+          ],
+          "rawAuthoredEmitterRGB_E": [
+            0.009393762797117233,
+            0.11200255155563354,
+            0.12043285369873047
+          ],
+          "receiverVisibilityBytes": [
+            247,
+            247
+          ]
+        }
+      ],
+      "outsideExamples": [],
+      "owner": 168,
+      "priorBrightPoint": {
+        "currentLinearRGB": [
+          163,
+          245,
+          255
+        ],
+        "currentOriginalRGB": [
+          175,
+          255,
+          255
+        ],
+        "currentSameDepthCameraMaterial": true,
+        "directTerrainReceiver": true,
+        "pixel": [
+          503,
+          406
+        ],
+        "previousOriginalRGB": [
+          175,
+          255,
+          255
+        ],
+        "previousWholeColorShadowRGB": [
+          104,
+          146,
+          178
+        ],
+        "rawAuthoredEmitterRGB_A": [
+          0.4600449502468109,
+          0.8129990100860596,
+          0.9235588312149048
+        ],
+        "rawAuthoredEmitterRGB_E": [
+          0.4600449502468109,
+          0.8129990100860596,
+          0.9235588312149048
+        ],
+        "rawEmitterRGBExact": true
+      },
+      "sourceMatchPrior": {
+        "cameraSHA": true,
+        "depthSHA": true,
+        "draws": true,
+        "dynamicSHA": true,
+        "facadeSHA": true,
+        "materialSHA": true,
+        "owner": true,
+        "parkedSHA": true,
+        "terrainSHA": true,
+        "trafficSHA": true,
+        "window": true
+      },
+      "strictLit": true,
+      "tick": 5873
+    }
+  ],
+  "markerAttributionIsDiagnosticOnly": true,
+  "noPerformanceClaim": true,
+  "physicalDevice": false,
+  "productQualified": false,
+  "qualified": false,
+  "targetedExactEmitterTermEvidence": true,
+  "targetedLocalEffectPixels": 53891,
+  "targetedStrictLitPass": false
+}

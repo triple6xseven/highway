@@ -1,0 +1,38 @@
+import Foundation
+@main struct OldDomainRefusal {
+    @MainActor static func main()throws{
+        let bytes=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
+        let archive=try CityTileArchive(data:bytes,scope:.qualifiedAsterionCombinedX47,heightRoot:URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true))
+        guard archive.tileIDs.count==41 else{fatalError("wrong archive")}
+        var totalAccepted=0
+        for file in CommandLine.arguments.dropFirst(3){
+            let route=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:file))) as! [String:Any]
+            let name=(route["plan"] as! [String:Any])["name"] as! String
+            let expected=route["oldRefusal"] as! Int,expectedMissing=route["firstMissing"] as! [Int]
+            let rows=route["rows"] as! [[String:Any]]
+            let cache=try CityTileCache(archive:archive,capacity:4),lease=cache.begin()
+            var passed=0
+            for (i,row) in rows.enumerated(){
+                let ids=row["halo"] as! [Int]
+                let before=cache.window(for:lease),metrics=cache.metrics,bytes=cache.residentHeightBytes
+                do{
+                    guard let proposed=try cache.admit(ids,lease:lease),cache.accepts(proposed),proposed.tileIDs==ids,i+1<expected else{fatalError("unsupported route admitted")}
+                    passed+=1
+                }catch let e as CityTileError{
+                    let missing=ids.filter{!archive.tileIDs.contains($0)}
+                    guard e == .invalidWindow,i+1==expected,missing==expectedMissing,
+                          cache.metrics==metrics,cache.residentHeightBytes==bytes,
+                          cache.window(for:lease)?.revision==before?.revision,
+                          cache.window(for:lease)?.tileIDs==before?.tileIDs,
+                          before.map({cache.accepts($0)}) ?? true
+                    else{throw e}
+                    print("\(name): actual archive denied requested halo at source tick \(i+1), missing \(missing), accepted prior cache transactions \(passed); lease/window/metrics preserved")
+                    break
+                }
+            }
+            guard passed==expected-1,cache.retire(lease),cache.residentTiles==0 else{fatalError("cache retirement")}
+            totalAccepted+=passed
+        }
+        guard totalAccepted==355 else{fatalError("unexpected accepted prefix")}
+    }
+}
