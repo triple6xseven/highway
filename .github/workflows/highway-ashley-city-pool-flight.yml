@@ -37,7 +37,8 @@ jobs:
           python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
           python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
           python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
-          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
           donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
           test "$(sha256sum "$donor" | cut -d' ' -f1)" = af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730
-          bash "$b/solo/city-pool-flight/check.sh" "$RUNNER_TEMP/build51" "$donor" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/projected"
+          bash "$b/solo/city-pool-flight/check.sh" "$RUNNER_TEMP/build51" "$donor" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph"
