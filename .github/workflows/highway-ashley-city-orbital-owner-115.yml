@@ -1,0 +1,67 @@
+name: Ashley City default Orbital continuous road to owner115
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-orbital-owner-115/**'
+      - '.github/workflows/highway-ashley-city-orbital-owner-115.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-orbital-owner-115-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
+      - name: Actual default Orbital drive through original roads, old38 and new39
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/solo/city-full-collision-store/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          python3 - "$donor" "$RUNNER_TEMP/physical" <<'PY'
+          import hashlib,zipfile,sys
+          from pathlib import Path
+          p,d=map(Path,sys.argv[1:])
+          sha=lambda x:hashlib.sha256(x).hexdigest()
+          assert sha(p.read_bytes())=='af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730'
+          d.mkdir()
+          with zipfile.ZipFile(p) as z:
+              for n,h in [('traffic-registry.json','913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5'),('traffic-only-elevation.bin','b816980b3d43822ad0bc77ea602dee51ec4dfba28c20e7c28e08018c70eaf3b9')]:
+                  b=z.read('Payload/HighwayNative.app/CityHeliosPhysicalAssetsX44/'+n)
+                  assert sha(b)==h,n
+                  (d/n).write_bytes(b)
+          PY
+          bash "$b/solo/city-orbital-owner-115/verify-host.sh" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$PWD" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/cooked" "$RUNNER_TEMP/physical" "$b/solo/city-next-owner-115" "$b/solo/city-full-collision-store/CityFullCollisionStore.swift" "$b/solo/city-collision-projection/CityCollisionSourceProjection.swift"
