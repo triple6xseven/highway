@@ -1,0 +1,3 @@
+DRY134_ADAPTER_ACTUAL_HOST_TYPES_START swift=198
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+DRY134_ADAPTER_ACTUAL_HOST_TYPES_PASS noMetalMocks=true noGPUClaims=true noProduct=true

@@ -1,0 +1,153 @@
+APPLE_ONE_FLIGHT_OVERLAP_PLAN {"actualDrawable": false, "baseGraph": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f", "candidate": {"CityAsterionDecoration.swift": "61d577c9fb50fa5f7fca37b00bbdf620364ce15005daa9306c423a31b5f0b81d", "CityPracticeStage.swift": "c7967568061f32bf5e3d81cae80e42ef07e137ab23a377c39223812b51237251"}, "candidateGraph": "d0b9b7f11245d2461dd1eb588771f2f885904af042888c2ac745dedc9d2211df", "flags": ["HIGHWAY_CITY_CHASE_VIEW", "HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK", "HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE", "HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33", "HIGHWAY_CITY_STAGE_METAL", "HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE", "HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW", "HIGHWAY_X34_SHARED_FACADE", "HIGHWAY_NATIVE_UNIFIED_X34", "HIGHWAY_RESTRICTED_PRACTICE", "HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW", "HIGHWAY_CITY_EXPANDED_RELICS", "HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE", "HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE", "HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE", "HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE", "HIGHWAY_CITY_LIGHT_PROP_SOURCE_QUALIFICATION", "HIGHWAY_TIDAL_LIVE_CANDIDATE"], "physicalDevice": false, "probeSHA": "60bcd8b905a44112d36a0dbb4a7a6c00dfce278b8dfbe0114cc7c0b783e79ad9", "productActivation": false, "routeSHA": "c93c842239266192224a382aa7ee224960aeeb6e08d7d72a3f81e0c2e828c0c1", "schema": "exact-build57-bounded-one-flight-overlap-private-apple-r4", "sourceCount": 344, "stageTestExtensionSHA": "a7a44a3f077321601b490b9f0c7eccf9706f7771180c7a36ae30802631c6441f", "waveSHA": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"}
+APPLE_ONE_FLIGHT_OVERLAP_R4_PRIOR_EXACT_SDK_AND_TERMINAL_PIN_PASS noDuplicateSDK=true
+X31 disposable Stage overlay SHA 0d74421c4e313a0d98408e349411a967241c6012f6db6146ed643d1c6edb8540
+X33 disposable Stage overlay SHA eaa040b83a096595ab5278eb92504371cf828f4e0a926cf36e2f246b7d6d8d60
+CityPracticeStage.swift e6987b3663649f3bb21df53525ebb2a25cf199f184b6d3630aecfcab9e89efa7
+CityVehicleDrawContract.swift c85f81925f8d753b5f4afa86ee610ec9aefa21a3259ba50831e74c94d419d86c
+NativeCityVehicleDraw.swift a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b
+ZxcAdvancedPlayer.metal a2bb531cbb2ac35cfd38aa078bba274ecbbcdf4c78bb2daae9243cf4953d3c81
+CityTerrainContextMetal.swift 01b70713db60188f88593c9686275c8c5407b2eacc4a4bf206fee35044b9b743
+CityAdvancedSkyMetal.swift fcc32c2e5c5533a2835f535a647c7ef875c4f904a22c692315beff2f05e6ca0a
+CityStreetDrawMetal.swift 7eefbc4fd2fb3544c9f4c61a7f0eb043d3600eb64ba8ec9529edd45cfd009813
+CityStageAdvancedMetalResources.swift 79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70
+CityPracticeStageAdapter.swift 6dc9574979eebf60be55a6f91e151c543b2189cd5f2fff176bf183a12e9dd9ca
+CityPracticeFrameEvents.swift 670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a
+CityPracticeSurface.swift 2bf09a7f90342b3091683ef324d2bb62a58a680d340a1ad99561d4e9ef9f591f
+CityPracticeStageAdapter.swift fd79ad87c0e4345149bf865dbb4d4c825554a9828d54edbc0e374640e266e502
+CityX33PreviewResources.swift 663ee963fb51d2392c9ae663ecdb74b1bddd9e9505ee7647ea904935ed717ead
+CityDevController.swift ac0b3fcb1a6f8088ed6ba461d8106d0dc5fcea6484fd757cff424fddbd2eeacb
+CityStreetVisualQualification.cached-probe.swift 5a2c30e9524b333722bbd58339c1e1146a22ccf2684d28258390b01b4cad9d1e
+CityStreetDrawPlanCachedProbe.swift bc82afe9025a925ceb3cd7f8e4760c90cbac9e407752db11d7b3f83bbb6f7b38
+review-only patch /var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/highway-x34-sdk-u89xgms4/street.diff 3d47e7fa4c4efc45cadd4954e5023bdfe69baa5d0451d908c61f8ac2086b7921
+CityPracticeStageAdapter.swift 6dc9574979eebf60be55a6f91e151c543b2189cd5f2fff176bf183a12e9dd9ca
+CityPracticeFrameEvents.swift 670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a
+CanyonModeStageController.swift ff0a3b5785226e8d3c7c38d7051d3b609be26acf2e5acbb2c36d7eec024d5d40
+CityModeStageController.swift d8b6630fb9f8315388787df2e40bbff20cd53b1c14cf7cd0ebc6dd71352d2f28
+Extended exact City adapter 5ea9ad20f7e71a8502c79a0fc2a0a7a87849a6ca51f822c52418eafcfe9a034c
+CityX33PreviewDiagnostics.swift 71db67f6e8f0575bc357fc345cdb6ecd7deedd6acada79387389e25f6ffdc547
+CityModeStageController.swift 2a374682a0328edc2e97cd3f72c3b84da0daba31b90769901984ff89351ca620
+CityPracticeStageAdapter.swift 2e1c31bc77e1de53e0da8d35b5eaa5235777bf546c5e311385970123191b51bc
+X31 disposable Stage overlay SHA 0d74421c4e313a0d98408e349411a967241c6012f6db6146ed643d1c6edb8540
+X33 disposable Stage overlay SHA eaa040b83a096595ab5278eb92504371cf828f4e0a926cf36e2f246b7d6d8d60
+CityPracticeStage.swift e6987b3663649f3bb21df53525ebb2a25cf199f184b6d3630aecfcab9e89efa7
+CityVehicleDrawContract.swift c85f81925f8d753b5f4afa86ee610ec9aefa21a3259ba50831e74c94d419d86c
+NativeCityVehicleDraw.swift a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b
+ZxcAdvancedPlayer.metal a2bb531cbb2ac35cfd38aa078bba274ecbbcdf4c78bb2daae9243cf4953d3c81
+CityTerrainContextMetal.swift 01b70713db60188f88593c9686275c8c5407b2eacc4a4bf206fee35044b9b743
+CityAdvancedSkyMetal.swift fcc32c2e5c5533a2835f535a647c7ef875c4f904a22c692315beff2f05e6ca0a
+CityStreetDrawMetal.swift 7eefbc4fd2fb3544c9f4c61a7f0eb043d3600eb64ba8ec9529edd45cfd009813
+CityStageAdvancedMetalResources.swift 79d0d1e107c391b564942747cdf4e100a221952d8def8888a02650253f06db70
+CityPracticeStageAdapter.swift 6dc9574979eebf60be55a6f91e151c543b2189cd5f2fff176bf183a12e9dd9ca
+CityPracticeFrameEvents.swift 670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a
+CityPracticeSurface.swift 2bf09a7f90342b3091683ef324d2bb62a58a680d340a1ad99561d4e9ef9f591f
+CityPracticeStageAdapter.swift fd79ad87c0e4345149bf865dbb4d4c825554a9828d54edbc0e374640e266e502
+CityX33PreviewResources.swift 663ee963fb51d2392c9ae663ecdb74b1bddd9e9505ee7647ea904935ed717ead
+CityDevController.swift ac0b3fcb1a6f8088ed6ba461d8106d0dc5fcea6484fd757cff424fddbd2eeacb
+CityStreetVisualQualification.cached-probe.swift 5a2c30e9524b333722bbd58339c1e1146a22ccf2684d28258390b01b4cad9d1e
+CityStreetDrawPlanCachedProbe.swift bc82afe9025a925ceb3cd7f8e4760c90cbac9e407752db11d7b3f83bbb6f7b38
+review-only patch /var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/highway-x34-sdk-avagfcme/street.diff 3d47e7fa4c4efc45cadd4954e5023bdfe69baa5d0451d908c61f8ac2086b7921
+CityPracticeStageAdapter.swift 6dc9574979eebf60be55a6f91e151c543b2189cd5f2fff176bf183a12e9dd9ca
+CityPracticeFrameEvents.swift 670efb5313a067f843bad8e2275d373e9dc0ef3219abf6db464784029d2d350a
+CanyonModeStageController.swift ff0a3b5785226e8d3c7c38d7051d3b609be26acf2e5acbb2c36d7eec024d5d40
+CityModeStageController.swift d8b6630fb9f8315388787df2e40bbff20cd53b1c14cf7cd0ebc6dd71352d2f28
+Extended exact City adapter 5ea9ad20f7e71a8502c79a0fc2a0a7a87849a6ca51f822c52418eafcfe9a034c
+CityX33PreviewDiagnostics.swift 71db67f6e8f0575bc357fc345cdb6ecd7deedd6acada79387389e25f6ffdc547
+CityModeStageController.swift 2a374682a0328edc2e97cd3f72c3b84da0daba31b90769901984ff89351ca620
+CityPracticeStageAdapter.swift 2e1c31bc77e1de53e0da8d35b5eaa5235777bf546c5e311385970123191b51bc
+X36 exact loader overlay cb0213a769d8c78d455bdfb9665e0afd383aaf8b7e3f4ba26dd906f55b0a011e
+X36 nonactivation session overlay fe6895892c3ac91bba4ce01cb8a9c9b61ce260cc16d62beb85f19dee07dc6cf8
+Source graph + Swift lexical parse only: 152 inputs
+X36 data-only archive, typed traffic-only ground, qualified checkpoint, bounded planner, facade structural source and explicit no-playable-session guard
+X41 stage source proposal e6987b3663649f3bb21df53525ebb2a25cf199f184b6d3630aecfcab9e89efa7 ef17325d71a6f6908c3fb23e8c0c6d78ffdedee54d3ae9c0446210a5b578b554
+CityModeStageController.swift 682c970f0e6b6b24cdb9e53d3d1afe0d85501a7cbdf0b8ddace8dac9dd049f55 28759
+UnifiedNativeModeApplication.swift e91f0ba438089c83fee91815a96743f98b1236b61c306cc80f442de413e6ee34 12196
+X42 exact host overlays 1de6d0291a759f251843001aa865eaedfc1da42a868841da65cefa6078a78ea1 0b9d7dc0d4fe865c454bffd2bca348484b53b17234d15efe5ceffe15a0f5272a
+X42 disposable route scope gates only
+X43 Stage physical scope and separate blocked binder fb52a467e302432d132b34d2b7baf194eabd6b243aaf0ef402f297aae6f67f7b 716354243c147640a2352e6a66f052133f0a553c55fb592b8c2bd61ea22803fa d335d0f7aaed0ccfcfb05be02919c17c85f9a3ac9eae397cd67ed15f33191d8d
+X43 Stage ef17325d71a6f6908c3fb23e8c0c6d78ffdedee54d3ae9c0446210a5b578b554 00a7eefaa7582c36c0674d4d5ce82576c923b44b6e92247b720bec10971d8482
+X43 Stage 716354243c147640a2352e6a66f052133f0a553c55fb592b8c2bd61ea22803fa 47dfe827ce70621151d6e4ac50a1bc993faee10f5a4be1c62158447a8bb11db2
+X44 generated Stage 8ba39e02cab858611c19767716345fccd3b155ae498b9106ee431428b459a962 binder 9893e4c2c70513010abc17d3b9c6e86097f987251c9204222edfc724b08b120c
+X44 candidate graph 166 20f7fb58fb64f550394abd0608f7a2949216834920c3d29c2149a78f44460676
+Source graph + Swift lexical parse only: 158 inputs
+X44 joined exact Stage 47dfe827ce70621151d6e4ac50a1bc993faee10f5a4be1c62158447a8bb11db2
+X44 Stage transform orders identical 47dfe827ce70621151d6e4ac50a1bc993faee10f5a4be1c62158447a8bb11db2
+X44 joined X43 actual binder 4a64760d5978c0c4f595c494f18d28f72d3a4bca2aeb9620d1ba7ff8c2670dcc
+X44 optional visual source resource 66057ab964a39d230a6211b548186b26076edac4637119d3e4e9960dc5cda450
+ASHLEY_X44_SOURCE_PASS candidate=192 baseline=152 receipt=6ac9be53388984e113130708e1f1633350245c92c011eba43b79ec4feef9ef55 runtime=false
+ASHLEY_PAUSED_GARAGE_OVERLAY {"base": "6ac9be53388984e113130708e1f1633350245c92c011eba43b79ec4feef9ef55", "changed": {"CityAdvancedChaseCamera.swift": "93f4107e15bb2c7ab483c3138fa1f0df8313d5dd8587dc0ddc4b46ed14702612", "CityPracticeStage.swift": "47cede6ca4abc74da232271fe776fbad3c9276af4ce01fa013fe8ee329a9b8fd", "CityStageComposedSourceBinding.swift": "d0bc4aa6e81c729c00a3cd608955d4c69a890604f9a072ac678b2fb8d6627d4f", "CityTrafficFullContextAuthority.swift": "36af1dff6a382ca146adf5e6de4036b06b7c63445b9c9f17de34b75dedb2f1e0"}, "inputs": 192, "runtime": false}
+ASHLEY_GARAGE_ADAPTER_GRAPH_PASS 193 sources changedOwners=4 added=1 noLiveUI=true
+ASHLEY_GARAGE_LANDSCAPE_GRAPH_PASS 194 sources changedOwners=1 added=1 noLiveUI=true
+ASHLEY_GARAGE_CONTROLLER_GRAPH_PASS sources=195 changedOwners=2 added=1
+ASHLEY_GARAGE_STARTUP_GRAPH_PASS sources=196 changedOwners=3 added=1
+ASHLEY_CITY_FIRST_FRAME_GRAPH_PASS sources=198 changedOwners=3 added=2 priorGateExact=true
+ASHLEY_X44_LIVE_AUDIO_GRAPH_PASS sources=206 changedOwners=7 added=8 firstDisplayRequired=true
+CITY_X33_PREVIEW_RESOURCES_PASS mode=extract files=59 bytes=18320864 singleAshleyRevision=a noBundleIdentity=true
+CITY_X33_PREVIEW_RESOURCES_PASS mode=verify files=59 bytes=18320864 singleAshleyRevision=a noBundleIdentity=true
+{
+  "Buildings/BuildingTiles.native.bin": {
+    "bytes": 4063636,
+    "sha256": "57bcfc3d861634d92d22080324ab3e38748063cead0b0936b7535b9422174585"
+  },
+  "Buildings/buildings.v1.json": {
+    "bytes": 998240,
+    "sha256": "a2adb8cf5c6592a2871bae2efbf7ed44f533993c33709362459ebfe52b7644a7"
+  },
+  "Buildings/facade.fragment.glsl": {
+    "bytes": 16924,
+    "sha256": "a794120c8a33f5eeb08413ba7feec07ee1c2568b1b64810735d7bd5f1f3225a7"
+  },
+  "Buildings/facade.vertex.glsl": {
+    "bytes": 960,
+    "sha256": "94383cf344dd804044f18e1d36519fc87bda3907c04b33606c6a57855694c2db"
+  },
+  "Buildings/passes.rgba8": {
+    "bytes": 2228212,
+    "sha256": "8b128db1f0a664c0f94c352675b4a67bee77998a90ddf97fd12aeba16f4f0d9d"
+  },
+  "Buildings/stores.rgba8": {
+    "bytes": 5592404,
+    "sha256": "18250d1ccc7fa9f7f4943bafd243294cf631ebd5d2d49873a7657990d2d9e93e"
+  },
+  "PalmCityPlacements.json": {
+    "bytes": 11140,
+    "sha256": "795192447cbd9afaa1459f9f7afc8c7c92dea34a9fa2d0e8f347ce4243bd0b1a"
+  },
+  "ParkedTraffic.native.bin": {
+    "bytes": 57181,
+    "sha256": "8a177794423acdd734d37be4207833069ba61d934d49fde99b09d0dfa59123e2"
+  },
+  "Skyline/SkylineIndices.bin": {
+    "bytes": 72,
+    "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+  },
+  "Skyline/SkylineNormals.bin": {
+    "bytes": 288,
+    "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+  },
+  "Skyline/SkylinePlacements.bin": {
+    "bytes": 37092,
+    "sha256": "4cce0de8d0fff7830d8ab74c355cc96a8b37003dec78c8c8f9ef1ab8c90f970a"
+  },
+  "Skyline/SkylinePositions.bin": {
+    "bytes": 288,
+    "sha256": "684624d0687cbb7ce0a1119f1588586e3d1d758cf5bee26b78af640572a1e1bd"
+  }
+}
+ASHLEY_PAUSED_GARAGE_PACKAGE_PASS leaves=82 bytes=48055767 canonical=cbe61ae61e47f1031b78bcf654eb221daadf55cf72a39d35aee7ef9c259e0ae7
+CONTEXT_MSL_GENERATED efa0ee4af6fffae696e2c33552592f9e43254ba97b74c075942a899e419f1146
+X30 source-derived composed traffic MSL 1c508ca9913bf63c6043780e229d6eab0f9ccd67434e535ec7c02bdfea699c76
+CityVehicleDrawContract.swift c85f81925f8d753b5f4afa86ee610ec9aefa21a3259ba50831e74c94d419d86c
+NativeCityVehicleDraw.swift a4d3525d60a7d4d21660487cf26647ae7f0c1866e9ab9894051b4350e5a3fb0b
+ZxcAdvancedPlayer.metal a2bb531cbb2ac35cfd38aa078bba274ecbbcdf4c78bb2daae9243cf4953d3c81
+receipt 4761 9e70f88d562f99051ededddf8fe9ae6092dd3b03b8cb211a0ede834508e37226; supplement 401080 7d65ca23ad8bf41ef18028ee947a63b67886f84b9656a96ee75cd3437606bdf7
+ONE_FLIGHT_OVERLAP_ROUTE arm=0 candidate=false ticks=2321 actualDraws=10 observations=2314 sameTickCuts=2 maxOriginalResidual=0.0 owners=[189, 188, 206] noDisplay=true
+ONE_FLIGHT_OVERLAP_ROUTE arm=1 candidate=true ticks=2321 actualDraws=10 observations=2314 sameTickCuts=2 maxOriginalResidual=0.0 owners=[189, 188, 206] noDisplay=true
+ONE_FLIGHT_OVERLAP_ROUTE arm=2 candidate=true ticks=2321 actualDraws=10 observations=2314 sameTickCuts=2 maxOriginalResidual=0.0 owners=[189, 188, 206] noDisplay=true
+ONE_FLIGHT_OVERLAP_ROUTE arm=3 candidate=false ticks=2321 actualDraws=10 observations=2314 sameTickCuts=2 maxOriginalResidual=0.0 owners=[189, 188, 206] noDisplay=true
+ONE_FLIGHT_COLOR_HASH_CONTROL A_A_changedTicks=[] B_B_changedTicks=[1] A_B_changedTicks=[] exactRasterEquality=false noRelaxedTolerance=true
+ONE_FLIGHT_TIMING candidate=false condition=immediateAfterCommit n=4 cpuPrepareP50=0.2951970000140136 cpuPrepareP95=0.47556900017298176 cpuEquivalentPacketWorkP95=0.6090000001677254 sceneLeaseP95=0.1430560000699188 selectionP95=0.0 encoderP95=4.6520160001364275 independentAuditP95=0.27862600018124795 priorGPU_P95=5262.066731999994 actualIntersectP50=0.0 actualIntersectP95=0.0 positiveOverlapCount=0 priorGPUEndToNextCommitP50=4.769663999923068 priorGPUEndToNextCommitP95=6.370371000002706 rawCallbackToNextCommitP95=5282.687086000124
+ONE_FLIGHT_TIMING candidate=false condition=8msAfterCommit n=4 cpuPrepareP50=0.2352280000650353 cpuPrepareP95=0.2757419999852573 cpuEquivalentPacketWorkP95=0.40118099991559575 sceneLeaseP95=0.13288499985719682 selectionP95=0.0 encoderP95=4.164174999914394 independentAuditP95=0.2936599998974998 priorGPU_P95=11.075727999923402 actualIntersectP50=0.0 actualIntersectP95=0.0 positiveOverlapCount=0 priorGPUEndToNextCommitP50=4.758267000170235 priorGPUEndToNextCommitP95=43.258874000002834 rawCallbackToNextCommitP95=5.2456509999956324
+ONE_FLIGHT_TIMING candidate=true condition=immediateAfterCommit n=4 cpuPrepareP50=0.3231450000384939 cpuPrepareP95=0.39779400003681076 cpuEquivalentPacketWorkP95=0.6129959999725543 sceneLeaseP95=0.10369300002821547 selectionP95=0.12275599988242902 encoderP95=3.965182999991157 independentAuditP95=0.2868359999865788 priorGPU_P95=41.28484200009552 actualIntersectP50=0.0 actualIntersectP95=0.35426499994173355 positiveOverlapCount=2 priorGPUEndToNextCommitP50=4.4567330000973016 priorGPUEndToNextCommitP95=4.987455999980739 rawCallbackToNextCommitP95=57.85093600002256
+ONE_FLIGHT_TIMING candidate=true condition=8msAfterCommit n=4 cpuPrepareP50=0.3415710000354011 cpuPrepareP95=0.5199449999508943 cpuEquivalentPacketWorkP95=0.7734929999969609 sceneLeaseP95=0.1536280001346313 selectionP95=0.0999199999114353 encoderP95=3.859323000142467 independentAuditP95=0.27414300006967096 priorGPU_P95=9.744665999960489 actualIntersectP50=0.0 actualIntersectP95=0.0 positiveOverlapCount=0 priorGPUEndToNextCommitP50=23.50615199998174 priorGPUEndToNextCommitP95=48.620509000102174 rawCallbackToNextCommitP95=5.027675000064846
+APPLE_BUILD57_ONE_FLIGHT_PREPLAN_OFFSCREEN_PASS device=Apple Paravirtual device actualCommands=40 exactPhysicsComparisons=6966 exactSourceWords=156084 expired=4 lookRejected=2 positiveOverlapSamples=2 measuredUsefulOverlap=true oneFlight=true actualDrawable=false physicalDevice=false FPS=false noActivation=true
+APPLE_ONE_FLIGHT_OVERLAP_EVIDENCE_SHA 1461d3ba0b660ba995cb326625be2f636d00f846bba2be417e75bf58561f026a pairedIntervals=16 actualCommands=40 physicalDevice=false
