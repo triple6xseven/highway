@@ -1,0 +1,21 @@
+# Original City district 152: Build58 first missing halo
+
+**Source fixture only.** Neither Build58 nor Build59 contains a playable district 152 from this patch. Nothing changes in the app, Web, graphics, release CI or saves. The real iPhone log reports an atomic refusal after tick 1262 (owner 170, missing 152), not a crash, GPU failure, or pool collision. No user commands were captured; this is a fresh same-boundary route, not a reconstruction of that drive.
+
+## Reproduce
+
+Use the exact original Git object 9c9b6057e748332cb172de3b7a96a4158debb9c6 and its original src tree b6ee798ba74c022ec92094864d083bbe56fb7cd1, Node 24.24.0, Python 3, and a fresh output directory. Extract the shipped terrain-asterion-48.json from Build58 IPA (SHA256 ccfa3507dcd68d36fd5f387414fa1e519bd689a9e0cac51c38c1cfa91d6bb2d1; publication run 53082162423). Use city-full-source-input from run 53016917648, artifact 18351261047 (ZIP SHA256 c4cbbbcca78e64e8c41107ee265c7c016e24f4f3eefe4a8ea15f906202c8abb2).
+
+    bash check.sh SOURCE_OWNER_GIT BUILD58_WAVE48_JSON FULL_SOURCE_DIR NEW_WORKDIR
+
+The private delta, receipt and replay commands are regenerated. Do not copy this data-only JSON into the app. It is not a CityTileArchive. The harness independently checks the entire old wave plus all three input hashes before generating it. Three shared edges match the old archive in **123/123 Float32 height words** (134/151/170). From the original JS world: **1,681/1,681** height samples, 256 complete wall broadphase cells, all 36 street candidate bins, all 29 authored street objects and the six colliders. This includes tower 379, Helios pool 3, five real mast/lamp colliders 1257–1261, and five palms. Positive pool surface and tower/post floor contacts are checked; they cannot be silently flattened. Unknown owner 153 is a refusal on the east edge, not admitted by this delta. Foreign donor, tampered delta, and overwriting a result each fail.
+
+## Route
+
+A clean stock ZXC 31 Sport drive starts from the original Orbital spawn and uses only normal controls, no travel/recovery/teleports. A fresh copy of the world replays commands with an observer that records only actual wall impulses and underside events. It has no such events or other recorded hits on this route. Both source worlds match every measured pose/footprint word for 2,522 ticks, including ground drives in 152. The first 9m footprint missing from the shipping data is at tick **2057**, owner **170**, required **[151,152,169,170]**, 0.432 m from the user’s coordinate. That supplied coordinate separately reproduces the exact original elevation **5.292413666999181**. The centre enters district 152 at 2122. Max four districts in the footprint. Source Recover chooses a safe point in 152; it was not invoked mid-drive. The closed route meets only one new owner and goes 297.43 m. The 18,377-byte data delta SHA256 is ccc46bf1b66585772f8901f965f00a3c8b2ce7e9cd42cf40f0d90c604ba71e02. Receipt and commands hashes distinguish this new route from earlier witnesses.
+
+## Native qualification gate
+
+1. Apply the sealed tile and its six static / 29 street records to a **private** 48+152 archive; validate the old 48 byte-for-byte, all source projection contracts and this exact district. Do not broaden to 91, 134, 137 or all 324. Keep new palm IDs out of every other owner.
+2. Stage validation must own the fixed-step state and the physical tile lease. Replay the generated commands using existing stock Sport, actual floor→contact→vehicle transaction and Recover. Compare native committed states at *every* tick, not supplied oracle coordinates. Verify 2057 topological transition, 2122 centre entry, unchanged geometry in old 48, bounded four-owner working set, no query I/O, stale generation and absent-153 refusal with no partial commits. Test pool/top/post/palm authority separately; deny unsupported contact before publishing any partial effect.
+3. Full City scene must accept the live native packet, including pool and all visible facade/street/palm source assets. Compare the old route and new corridor on Apple GPU and verify opt-in real-device presentation + Copy log. Do not enable a product menu or claim XS Max FPS based on this source proof.
