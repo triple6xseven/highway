@@ -82,7 +82,7 @@ def main():
         # Neither path generates an IPA, alters a shipped menu or grants display.
         sdk=subprocess.check_output(['xcrun','--sdk','iphoneos','--show-sdk-path'],text=True).strip()
         for label,sources,sdkflags in (
-            ('private',[merged(n) for n in sorted(files)],flags+['HIGHWAY_CITY_STAGE_METAL_TEST','HIGHWAY_CITY_STAGE_NORTH115_METAL'])):
+            ('private',[merged(n) for n in sorted(files)],flags+['HIGHWAY_CITY_STAGE_METAL_TEST','HIGHWAY_CITY_STAGE_NORTH115_METAL']),):
             run('xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',sdk,'-swift-version','5','-parse-as-library','-typecheck','-module-cache-path',d/('ios-cache-'+label),*[x for f in sdkflags for x in ('-D',f)],*sources)
             print('NORTH115_IOS16_SDK_PASS variant='+label+' noIPA=true physicalDevice=false',flush=True)
         maclibs=d/'maclibs';maclibs.mkdir()

@@ -1,10 +1,5 @@
 name: Ashley City owner115 actual SDK and Metal source routes
 on:
-  push:
-    branches: [Ashley]
-    paths:
-      - 'native/ios/solo/city-apple-owner-115/**'
-      - '.github/workflows/highway-ashley-city-apple-owner-115.yml'
   workflow_dispatch:
 permissions:
   contents: read

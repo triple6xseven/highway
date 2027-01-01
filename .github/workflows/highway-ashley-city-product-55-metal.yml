@@ -1,0 +1,83 @@
+name: Ashley Build55 actual selected product Metal source and road
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-55-metal/**'
+      - '.github/workflows/highway-ashley-city-product-55-metal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-55-metal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual selected current Build55 product initial render, then complete default Orbital route and Recover
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
+          python3 -B "$b/nextgen-sport/project-source.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/projected"
+          python3 -B "$b/nextgen-live/overlay.py" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/live"
+          python3 -B "$b/solo/city-route-stop/overlay.py" "$RUNNER_TEMP/live" "$RUNNER_TEMP/route-stop"
+          python3 -B "$b/solo/city-pool-portal-product/overlay.py" "$RUNNER_TEMP/route-stop" "$RUNNER_TEMP/build54"
+          lane="$b/solo/city-product-55"
+          python3 -B "$b/solo/city-command-latency/overlay.py" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/latency"
+          python3 -B "$lane/overlay.py" "$RUNNER_TEMP/latency" "$RUNNER_TEMP/scope39"
+          python3 -B "$lane/depth-product.py" "$PWD" "$RUNNER_TEMP/scope39" "$RUNNER_TEMP/final55"
+          python3 -B "$b/solo/city-next-owner-115/export.py" "$RUNNER_TEMP/full-source/collision-source.json" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source/height.bin" "$RUNNER_TEMP/north.json"
+          donor="$(find "$RUNNER_TEMP/donor54" -name 'Highway-Native-Lab-0.1.23-build54-city-contact-unsigned.ipa' -type f)"
+          sha=991117e4ddcbc87e34f6e465e39c82402d452822841e4a6cab466a88dbb6ed49
+          python3 -B "$lane/package54.py" --check-plan "$RUNNER_TEMP/final55" "$donor" "$sha" "$RUNNER_TEMP/north.json"
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          test "$(git -C "$RUNNER_TEMP/owner" rev-parse "$pin:src")" = b6ee798ba74c022ec92094864d083bbe56fb7cd1
+          mkdir "$RUNNER_TEMP/pinned-src"
+          git -C "$RUNNER_TEMP/owner" archive "$pin" src | tar -xf - -C "$RUNNER_TEMP/pinned-src"
+          printf '{"type":"module"}\n' > "$RUNNER_TEMP/pinned-src/package.json"
+          EXTEND=1 TURN_X=-222 NORTH_X=-229 CRUISE=7 node "$b/solo/city-orbital-owner-115/orbital-route.mjs" "$RUNNER_TEMP/pinned-src" "$RUNNER_TEMP/route.json"
+          node "$lane/recovery-witness.mjs" "$RUNNER_TEMP/pinned-src" "$RUNNER_TEMP/route.json" "$RUNNER_TEMP/recovery.json"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$b/solo/city-product-55-metal/apple-product39.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/final55" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/route.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/recovery.json" | tee "$RUNNER_TEMP/build55-metal.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build55-actual-current-metal-route
+          path: ${{ runner.temp }}/build55-metal.log
+          if-no-files-found: warn

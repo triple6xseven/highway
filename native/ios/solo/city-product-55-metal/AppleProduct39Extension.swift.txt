@@ -1,0 +1,16 @@
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE
+// Exact current product Stage construction, isolated physical qualification.
+// No displayed token/permit or product input grant.
+extension CityHeliosProductSession {
+    static func qualifyProduct39ForMetalTest(_ a:CityStageAssets,physical:CityHeliosProductAssets)throws->CityHeliosProductSession{
+        let domain=CityExpandedWorldDomain.product
+        guard domain == .extended39,physical.scope==domain.scope,physical.heightRoot != nil else{throw Failure.invalidStage}
+        let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:.orbital,damageOrbitalWitness:true)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:189,orbitalWitness:true)
+    }
+    func observeProduct39ForMetalTest(run captured:CityStageRun,width:Int,height:Int)throws->Bool{
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{return false}
+        return try stage.observeDrawableInterval(run:captured,width:width,height:height)
+    }
+}
+#endif

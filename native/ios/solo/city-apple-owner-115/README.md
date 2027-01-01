@@ -68,3 +68,8 @@ this Build51 test overlay over newer pool or rendering changes.
 
 The local route verifier is explicitly MainActor-isolated; the generated
 probe otherwise remains identical. Syntax parsed after this annotation.
+
+Earlier Mac run 53063551740 completed exact plan, then failed before SDK
+with a one-element tuple syntax error in the harness. Fixed the tuple.
+The original private Build51 witness is now manually runnable; the current
+Build55 product Metal workflow is prioritized to avoid redundant SDK work.
