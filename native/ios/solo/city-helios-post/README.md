@@ -106,3 +106,39 @@ that point. Neither JS route alone is a native-admission receipt.
 
 Generated source oracle/archive binaries are local test artifacts,
 not release assets. No changes to original graph, packs or source files.
+
+## CI staging inputs
+
+Same authenticated artifacts as the existing full-collision and Stage
+qualification:
+- city-full-source-input run **53016917648**, root height.bin, height.json,
+  bends.bin, collision-source.json; download to $RUNNER_TEMP/full-source.
+- city-expanded-admission-source-assets run **52888624109**; download to
+  $RUNNER_TEMP/scene-assets. prior38 = damage38.json. Existing registry.json
+  and owner traffic-only-elevation.bin have exact hashes
+  913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5 and
+  b816980b3d43822ad0bc77ea602dee51ec4dfba28c20e7c28e08018c70eaf3b9
+  (used only by separate East route witness, not component).
+
+Prepare exact Build51 graph via existing product-garage-entry/prepare.sh
+and map/damage/playability/expanded/ city-budget-product overlays
+(316 Swift files graph SHA 379efd336cc9dc873b38e6c6dd960e15dee3d428c22e7de0e0ce34135e3bd408).
+Use Node 24.24.0 and host Swift. Regenerate cooked full collision with
+existing exporter, no second artifact required:
+
+```sh
+b=native/ios/solo
+python3 -B "$b/city-full-collision-store/export.py" \
+ "$RUNNER_TEMP/full-source/collision-source.json" \
+ "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/cooked"
+bash "$b/city-helios-post/tests/verify-host.sh" \
+ "$RUNNER_TEMP/build51" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/cooked" \
+ "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/scene-assets/damage38.json" \
+ "$b/city-full-collision-store/CityFullCollisionStore.swift" \
+ "$b/city-collision-projection/CityCollisionSourceProjection.swift" \
+ "$RUNNER_TEMP/helios-post-work"
+```
+
+Source lock rejects changed input; terminal HELIOS_POST_HOST_PASS is
+component evidence only (liveAdmission=false); no need to rerun unrelated
+renderer CI. Keep logs, not generated 12k-row oracle or binaries.
