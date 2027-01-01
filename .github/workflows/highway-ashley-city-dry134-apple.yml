@@ -1,0 +1,88 @@
+name: Ashley City dry223 and 241 actual Apple Metal scene
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-dry134-apple/**'
+      - '.github/workflows/highway-ashley-city-dry134-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-dry134-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 64
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Reconstruct exact private original inputs and actual source tape
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/owner-checkout"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git \
+            c2400efa5cdf94075fe21b2c36635b503bda8bf2 \
+            60f19a3af4cd176c6677045c095b4a65c8c8aff2 \
+            6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c \
+            fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f \
+            57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa \
+            0a7d0cb408d7595b0b17517c0ecad02208e94583 \
+            9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          d="$GITHUB_WORKSPACE/native/ios/solo/city-dry134-apple"
+          (cd "$d" && shasum -a 256 -c SHA256SUMS && shasum -a 256 -c SHA256SUMS.prepare-inputs)
+          donor="$(find "$RUNNER_TEMP/donor54" -type f -name 'Highway-Native-Lab-0.1.23-build54-city-contact-unsigned.ipa')"
+          python3 -B "$d/prepare-apple-inputs.py" "$GITHUB_WORKSPACE" "$owner" "$donor" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/scene-assets" "$RUNNER_TEMP/dry134-inputs" 2>&1 | tee "$RUNNER_TEMP/dry134-input-prepare.log"
+      - name: Actual Apple scene, depth and original Three oracle
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          repo="$GITHUB_WORKSPACE"
+          d="$repo/native/ios/solo/city-dry134-apple"
+          input="$RUNNER_TEMP/dry134-inputs"
+          python3 -B "$d/run-apple.py" --original-source "$input/source-pair/original" \
+            --oracle-script "$repo/native/ios/solo/city-dry-network-source/addendum-source/verify-sparse-camera-apple-tolerance.mjs" \
+            --islands "$input/dry-assets/islands.glb" "$repo" "$RUNNER_TEMP/owner-checkout" "$input/graph" "$input/dynamic-overlay" "$input/dynamic-overlay-sha.txt" \
+            "$input/resources" "$input/dry-assets" "$input/CityOriginalPinePhysicalLedger.generated.json" "$input/tapes/alt223.json" "$RUNNER_TEMP/dry134-apple" 2>&1 | tee "$RUNNER_TEMP/dry134-apple-run.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-dry134-actual-apple-evidence
+          path: |
+            ${{ runner.temp }}/dry134-input-prepare.log
+            ${{ runner.temp }}/dry134-inputs/AppleInputs.json
+            ${{ runner.temp }}/dry134-apple-run.log
+            ${{ runner.temp }}/dry134-apple/ApplePlan.json
+            ${{ runner.temp }}/dry134-apple/actual-apple.log
+            ${{ runner.temp }}/dry134-apple/actual-original-oracle.json
+            ${{ runner.temp }}/dry134-apple/actual/*.json
+          if-no-files-found: warn
