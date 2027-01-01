@@ -10,7 +10,7 @@ test "$(git -C "$owner" rev-parse "$pin:src")" = b6ee798ba74c022ec92094864d083bb
 mkdir "$temp/pin"
 git -C "$owner" archive "$pin" src | tar -xf - -C "$temp/pin"
 printf '{"type":"module"}\n' >"$temp/pin/package.json"
-node "$here/digital-route.mjs" "$temp/route.json"
+node "$here/digital-route.mjs" "$temp/pin" "$temp/route.json"
 python3 -B "$here/visual-owners.py" "$full/collision-source.json" "$visual/CityStreetPlacements"
 python3 -B "$previous/export.py" "$full/collision-source.json" "$prior" "$full/height.bin" "$temp/east172.json"
 python3 -B "$here/stage-overlay.py" "$graph" "$previous/overlay.py" "$temp/overlay"
