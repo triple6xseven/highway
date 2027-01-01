@@ -1,0 +1,70 @@
+name: Ashley actual one City command terminal diagnostic R2
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-overlap-terminal-city-r2/**'
+      - '.github/workflows/highway-ashley-city-overlap-terminal-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-overlap-terminal-r2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: One genuine City source scene after verified primitive result
+        run: |
+          set -euo pipefail
+          b=native/ios
+          d="$b/solo/city-overlap-terminal-city-r2"
+          echo "fbc7cdfd4ea7bdbf512c870c5561359d88d7aba7ab3f532035583e83664c84d7  $d/ACTUAL-PRIMITIVE-TERMINAL.json" | shasum -a 256 -c
+          python3 - "$d/ACTUAL-PRIMITIVE-TERMINAL.json" <<'PYCODE'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert p['gateResult']=='matchedRealTerminal' and p['originalReceiptMatched'] and p['originalReceiptCompleted'] and p['stageIdentityIsActual'] is False
+          assert p['actualDrawable'] is False and p['newCommandWhilePending'] is False
+          PYCODE
+          bash "$b/solo/city-product-57/prepare.sh"
+          node "$b/solo/city-wave48-routes/generate-routes.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$b/solo/city-overlap-apple/overlay.py" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/terminal-overlay"
+          python3 -B "$d/run-city.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/south206.json" "$RUNNER_TEMP/terminal-overlay" "$RUNNER_TEMP/terminal-city-test" 2>&1 | tee "$RUNNER_TEMP/terminal-city.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: actual-city-first-terminal-r2-evidence
+          path: |
+            ${{ runner.temp }}/terminal-city-test/PLAN.json
+            ${{ runner.temp }}/terminal-city-test/ACTUAL-CITY-FIRST-TERMINAL.json
+            ${{ runner.temp }}/terminal-city.log
+          if-no-files-found: warn

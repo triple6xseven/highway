@@ -1,0 +1,107 @@
+{
+  "actualDrawable" : false,
+  "blockedEnd" : 441.03742066200005,
+  "classification" : "matchingOriginalReceiptAfterYield_nonterminalAtBlockEnd",
+  "device" : "Apple Paravirtual device",
+  "diagnosticObserverReached" : true,
+  "driverEvents" : [
+    {
+      "at" : 440.78883877500004,
+      "onMainThread" : false,
+      "sameCommand" : true,
+      "source" : "scheduledHandler",
+      "status" : "scheduled",
+      "statusRaw" : 3
+    },
+    {
+      "at" : 441.10140429200004,
+      "gpuEnd" : 441.101285989,
+      "gpuStart" : 440.788781696,
+      "onMainThread" : false,
+      "sameCommand" : true,
+      "source" : "originalHandlerEntry",
+      "status" : "completed",
+      "statusRaw" : 4
+    },
+    {
+      "at" : 441.10150699800005,
+      "gpuEnd" : 441.101285989,
+      "gpuStart" : 440.788781696,
+      "latchAccepted" : true,
+      "onMainThread" : false,
+      "sameCommand" : true,
+      "source" : "originalHandlerAfterLatch",
+      "status" : "completed",
+      "statusRaw" : 4
+    },
+    {
+      "at" : 441.101514767,
+      "gpuEnd" : 441.101285989,
+      "gpuStart" : 440.788781696,
+      "onMainThread" : false,
+      "sameCommand" : true,
+      "source" : "nonisolatedObserverOnly",
+      "status" : "completed",
+      "statusRaw" : 4
+    }
+  ],
+  "endedAt" : 441.101615921,
+  "gateResult" : "matchedRealTerminal",
+  "gpuMilliseconds" : 312.5042930000177,
+  "issuedAt" : 440.78674628500005,
+  "label" : "primitive-transport-only",
+  "newCommandWhilePending" : false,
+  "originalLatchAccepted" : true,
+  "originalReceiptAtBlockedEnd" : false,
+  "originalReceiptCompleted" : true,
+  "originalReceiptMatched" : true,
+  "originalSignalWhileMainBlocked" : false,
+  "ownerObservations" : [
+    {
+      "at" : 440.786866078,
+      "onMainThread" : true,
+      "sameCommand" : true,
+      "source" : "afterCommit",
+      "status" : "committed",
+      "statusRaw" : 2
+    },
+    {
+      "at" : 441.03743026,
+      "onMainThread" : true,
+      "sameCommand" : true,
+      "source" : "blocked250msEnd",
+      "status" : "scheduled",
+      "statusRaw" : 3
+    },
+    {
+      "at" : 441.050204811,
+      "onMainThread" : true,
+      "sameCommand" : true,
+      "source" : "yielded_0.01s",
+      "status" : "scheduled",
+      "statusRaw" : 3
+    },
+    {
+      "at" : 441.089925794,
+      "onMainThread" : true,
+      "sameCommand" : true,
+      "source" : "yielded_0.05s",
+      "status" : "scheduled",
+      "statusRaw" : 3
+    },
+    {
+      "at" : 441.101616775,
+      "gpuEnd" : 441.101285989,
+      "gpuStart" : 440.788781696,
+      "onMainThread" : true,
+      "sameCommand" : true,
+      "source" : "final",
+      "status" : "completed",
+      "statusRaw" : 4
+    }
+  ],
+  "physicalIPhone" : false,
+  "schema" : "highway-real-metal-terminal-first-command-diagnostic-v1",
+  "stageIdentityIsActual" : false,
+  "usedWaitUntilCompletedForDiagnostic" : false
+}
