@@ -1,0 +1,138 @@
+import Foundation
+typealias P=CityRampSupportPreparation
+let fixture=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]),options:.mappedIfSafe),recSize=224
+guard fixture.count%recSize==0 else{fatalError("malformed fixture")}
+var count=0,clear=0,rampLoads=0,rampClears=0,terrainLoads=0,wheelClear=0,wheelOld=0,structureRamp=0,oldN=0,oldPool=0,launchN=0,exactOldNormals=0,exactOldLaunch=0,maxOldNormalDelta=0.0,words=0,negativeZeroWords=0
+var authentic:(Double,Double,Double,CitySourceRampFloor.Prior,CitySourceRampFloor.Snapshot,P.RampPhaseWitness,P.Body,P.FinalFloor,P.PatchMemory,Int,[Int])?
+try fixture.withUnsafeBytes {(b:UnsafeRawBufferPointer) in
+    func d(_ off:Int)->Double{Double(bitPattern:UInt64(littleEndian:b.loadUnaligned(fromByteOffset:off,as:UInt64.self)))}
+    func i(_ off:Int)->Int{Int(Int16(littleEndian:b.loadUnaligned(fromByteOffset:off,as:Int16.self)))}
+    func word(_ off:Int)->UInt32{UInt32(littleEndian:b.loadUnaligned(fromByteOffset:off,as:UInt32.self))}
+    for o in Swift.stride(from:0,to:b.count,by:recSize){
+        let x=d(o),z=d(o+8),alt=d(o+16),owner=i(o+208),sid=i(o+210),rid=i(o+212),finalID=i(o+214),flags=i(o+216)
+        let prior=CitySourceRampFloor.Prior(y:d(o+24),gx:d(o+32),gz:d(o+40),structureSerial:sid<0 ? nil:sid)
+        let expected=CitySourceRampFloor.Snapshot(y:d(o+48),gx:d(o+56),gz:d(o+64),structureSerial:prior.structureSerial,rampID:rid<0 ? nil:rid)
+        let ids=try CitySourceRampFloor.expectedRampIDs(ownerID:owner)
+        let witness=try P.verifyPhase(x:x,z:z,altitude:alt,prior:prior,admittedOwnerID:owner,floorRampIDs:ids,expected:expected)
+        let floor=P.FinalFloor(y:d(o+72),gx:d(o+80),gz:d(o+88),hasStructure:flags&2 != 0,rampID:finalID<0 ? nil:finalID)
+        let mx=d(o+96),mz=d(o+104),air=flags&1 != 0
+        let body=P.Body(x:x,z:z,altitude:d(o+136),mx:mx,mz:mz,airborne:air,ridge:false,adrenaline:false,loose:0,kerbLift:0)
+        let v=OldCityReference.travelSpeed(mx,mz),expectedV=d(o+112)
+        guard v.bitPattern==expectedV.bitPattern else{fatalError("old norm/source differ \(mx) \(mz)")}
+        let prepared=try P.groundLoad(body,floor:floor,witness:witness,travelSpeed:v,admittedOwnerID:owner,floorRampIDs:ids)
+        let sourceNormal=d(o+120),sourceLaunch=d(o+128)
+        guard prepared.surface == (flags&128 != 0 ? .constructed:.existingStreetTerrain) else{fatalError("constructed/terrain classification mismatch")}
+        switch prepared.plan{
+        case .clear:
+            guard flags&32 != 0,sourceNormal.bitPattern==0,sourceLaunch.bitPattern==0 else{fatalError("source clear mismatch")}
+            clear+=1;if rid>=0{rampClears+=1}
+        case .ramp(let normal):
+            guard flags&64 != 0,rid>=0,normal.bitPattern==sourceNormal.bitPattern,sourceLaunch.bitPattern==0
+            else{fatalError("ramp normal mismatch \(rid) \(mx) \(mz) \(normal) \(sourceNormal)")}
+            rampLoads+=1
+        case .existingTerrain:
+            guard flags&32==0,flags&64==0,rid<0,!floor.hasStructure else{fatalError("wrong terrain delegation")}
+            let original=OldCityReference.terrain(v:v,floorY:floor.y,forward:d(o+144),back:d(o+152))
+            let delta=abs(original.normal-sourceNormal)
+            guard delta<=1e-10*max(1,abs(sourceNormal)),original.launch.bitPattern==sourceLaunch.bitPattern
+            else{fatalError("legacy terrain source mismatch")}
+            if original.normal.bitPattern==sourceNormal.bitPattern{exactOldNormals+=1}
+            if original.launch.bitPattern==sourceLaunch.bitPattern{exactOldLaunch+=1}
+            maxOldNormalDelta=max(maxOldNormalDelta,delta);terrainLoads+=1
+        }
+        let memory=P.PatchMemory(words:(0..<4).map{word(o+176+4*$0)},ready:flags&4 != 0,quiet:d(o+160))
+        let wheel=try P.wheelPreparation(body,floor:floor,witness:witness,memory:memory,admittedOwnerID:owner,floorRampIDs:ids)
+        switch wheel{
+        case .clearKeepingWords(let next):
+            guard flags&16 != 0, next.words==(0..<4).map({word(o+192+4*$0)}),
+                  next.words==memory.words,!next.ready,flags&8==0,next.quiet.bitPattern==d(o+168).bitPattern,next.quiet==0
+            else{fatalError("clear failed to retain exact words")}
+            wheelClear+=1;words+=next.words.count;negativeZeroWords+=next.words.filter{$0==0x80000000}.count
+        case .existingTerrain:
+            guard flags&16==0,!air,!floor.hasStructure,rid<0 else{fatalError("wrong wheel delegation")}
+            wheelOld+=1
+        }
+        if rid>=0 && floor.hasStructure{structureRamp+=1}
+        if flags&256 != 0 {oldN+=1;if flags&512 != 0 {oldPool+=1}}
+        if sourceLaunch != 0 {launchN+=1}
+        if rid==2 && sid==4 && !air && abs(mz)>4 && authentic==nil {
+            authentic=(x,z,alt,prior,expected,witness,body,floor,memory,owner,ids)
+        }
+        count+=1
+    }
+}
+guard let (x,z,alt,prior,expected,witness,body,floor,memory,owner,ids)=authentic else{fatalError("missing authentic roof ramp")}
+var rejected=0
+func reject(_ e:P.Failure,_ action:()throws->Void){
+    do{try action();fatalError("accepted wrong state")}
+    catch let actual as P.Failure {guard actual==e else{fatalError("wrong failure \(actual) expected \(e)")};rejected+=1}
+    catch{fatalError("incorrect failure")}
+}
+func rejectTile(_ e:CityTileError,_ action:()throws->Void){
+    do{try action();fatalError("accepted wrong tile")}
+    catch let actual as CityTileError {guard actual==e else{fatalError("wrong tile refusal")};rejected+=1}
+    catch{fatalError("incorrect tile failure")}
+}
+let velocity=OldCityReference.travelSpeed(body.mx,body.mz)
+func plan(_ body:P.Body,_ floor:P.FinalFloor=floor,_ id:Int=owner,_ ramps:[Int]=ids,_ v:Double=velocity)throws->P.LoadPreparation{
+    try P.groundLoad(body,floor:floor,witness:witness,travelSpeed:v,admittedOwnerID:id,floorRampIDs:ramps)
+}
+func wheel(_ body:P.Body,_ floor:P.FinalFloor=floor,_ memory:P.PatchMemory=memory,_ id:Int=owner,_ ramps:[Int]=ids)throws->P.WheelPlan{
+    try P.wheelPreparation(body,floor:floor,witness:witness,memory:memory,admittedOwnerID:id,floorRampIDs:ramps)
+}
+func changed(_ x:Double=body.x,_ z:Double=body.z,_ y:Double=body.altitude,
+             _ ridge:Bool=false,_ adr:Bool=false,_ loose:Double=0,_ lift:Double=0)->P.Body{
+    .init(x:x,z:z,altitude:y,mx:body.mx,mz:body.mz,airborne:false,ridge:ridge,adrenaline:adr,loose:loose,kerbLift:lift)
+}
+let forged=P.FinalFloor(y:floor.y,gx:floor.gx,gz:floor.gz,hasStructure:true,rampID:nil)
+reject(.rampMismatch){_ = try plan(body,forged)}
+reject(.rampMismatch){_ = try wheel(body,forged)}
+reject(.rampMismatch){
+    _=try P.verifyPhase(x:x,z:z,altitude:alt,prior:prior,admittedOwnerID:owner,floorRampIDs:ids,
+        expected:.init(y:expected.y,gx:expected.gx,gz:expected.gz,structureSerial:expected.structureSerial,rampID:nil))
+}
+reject(.invalidFloor){
+    _=try P.verifyPhase(x:x,z:z,altitude:alt,prior:prior,admittedOwnerID:owner,floorRampIDs:ids,
+        expected:.init(y:expected.y.nextUp,gx:expected.gx,gz:expected.gz,structureSerial:expected.structureSerial,rampID:expected.rampID))
+}
+reject(.invalidFloor){
+    _=try P.verifyPhase(x:x,z:z,altitude:alt,prior:prior,admittedOwnerID:owner,floorRampIDs:ids,
+        expected:.init(y:expected.y,gx:expected.gx,gz:expected.gz,structureSerial:nil,rampID:expected.rampID))
+}
+for wrong in [-1,0,324,owner+1]{
+    reject(.invalidMembership){_ = try plan(body,floor,wrong)}
+    reject(.invalidMembership){_ = try wheel(body,floor,memory,wrong)}
+}
+rejectTile(.invalidMembership){_ = try P.verifyPhase(x:x,z:z,altitude:alt,prior:prior,admittedOwnerID:owner,floorRampIDs:[],expected:expected)}
+reject(.invalidMembership){_ = try plan(body,floor,owner,[])}
+reject(.invalidMembership){_ = try wheel(body,floor,memory,owner,[])}
+reject(.invalidMembership){_ = try plan(changed(body.x+120))}
+let lostStructure=P.FinalFloor(y:floor.y,gx:floor.gx,gz:floor.gz,hasStructure:false,rampID:floor.rampID)
+reject(.invalidFloor){_ = try plan(body,lostStructure)}
+reject(.invalidFloor){_ = try wheel(changed(body.x,body.z,body.altitude.nextUp))}
+for invalid in [changed(.nan),changed(body.x,body.z,body.altitude,false,false,0,0.01)]{
+    reject(.invalidBody){_ = try plan(invalid)}
+    reject(.invalidBody){_ = try wheel(invalid)}
+}
+for invalid in [changed(body.x,body.z,body.altitude,true),changed(body.x,body.z,body.altitude,false,true),changed(body.x,body.z,body.altitude,false,false,0.01)]{
+    reject(.unsupportedScope){_ = try plan(invalid)}
+    reject(.unsupportedScope){_ = try wheel(invalid)}
+}
+for bad in [Double.nan,.infinity,velocity.nextUp,velocity.nextDown,-1]{
+    reject(.invalidSpeed){_ = try plan(body,floor,owner,ids,bad)}
+}
+for bad in [P.PatchMemory(words:[],ready:true,quiet:0),
+            .init(words:[0,0,0,Float.nan.bitPattern],ready:true,quiet:0),
+            .init(words:[0,0,0,0],ready:false,quiet:.nan),.init(words:[0,0,0,0],ready:false,quiet:-1)]{
+    reject(.invalidMemory){_ = try wheel(body,floor,bad)}
+}
+// An independently authenticated same-owner wall projection won't re-select
+// the earlier floor at corrected coordinates. No actual wall/flight action.
+let origin=CityTileGrid.origin(owner),corrected=changed(origin.0+5,origin.1+5)
+let direct=try plan(body),projected=try plan(corrected)
+guard direct==projected,try wheel(body)==wheel(corrected) else{fatalError("history reselected after same-owner projection")}
+guard count==81947,clear==35279,rampLoads==19200,rampClears==11200,terrainLoads==27468,wheelClear==47612,wheelOld==34335,
+      structureRamp==16017,oldN==20178,oldPool==2166,launchN==386 else{fatalError("coverage")}
+print("source \(count) actual selected phase+norm+surface+load/wheel plans; \(rampLoads) computed ramp normalAccel bitwise, \(rampClears) ramp source early-clear, \(clear) total source clear, \(terrainLoads) original terrain delegates")
+print("retained structure+ramp \(structureRamp); old owners \(oldN) incl pool \(oldPool); clear words \(words) (\(negativeZeroWords) negative zero), \(wheelClear) source wheel clear, \(wheelOld) untouched wheel delegates")
+print("old extracted terrain normal bitwise \(exactOldNormals)/\(terrainLoads), max numeric difference \(maxOldNormalDelta), launch bitwise \(exactOldLaunch)/\(terrainLoads), source nonzero legacy launch \(launchN); \(rejected) invalid refusals; one same-owner retained history check")

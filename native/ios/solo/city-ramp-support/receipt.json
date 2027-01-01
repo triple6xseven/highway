@@ -1,0 +1,52 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "jsFiles": 511,
+  "jsGraphSHA": "6be504d380d73ec5c25950cf9c59c549f1749318a680477b922c6b363f38608e",
+  "files": {
+    "src/city/drive.js": {
+      "gitBlob": "2a60b1ae349728cb92dff3a371fb189497637d8a",
+      "sha256": "b08b25d4bff48f1cce9f7540828c484496f151a34b62f0e989ab242807dc43b7"
+    },
+    "src/city/curbs.js": {
+      "gitBlob": "2c83cbaf96a14db16eccef272d2ca4e890c1fd6f",
+      "sha256": "f88f6cbca2503b801e5ddc90216a540f4c25c082a6c4da1dd49b7ec8a9f01774"
+    },
+    "src/city/atlas.js": {
+      "gitBlob": "1b0bb1011f8626b2b3f56802ab8363fbde595287",
+      "sha256": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2"
+    },
+    "src/city/blocks.js": {
+      "gitBlob": "714ad55272185796b24d0927110e4add27afb232",
+      "sha256": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c"
+    },
+    "src/city/grid.js": {
+      "gitBlob": "5b03a66a8ce1e40811dfe663e45f214036076c4b",
+      "sha256": "7a09c6a3b356edd5f78479f5f57216dbbaa451d8e4ad659297410563ee13b576"
+    },
+    "src/city/helios-pools.js": {
+      "gitBlob": "e2544620328dd6db94a67fe2b7799643db7f4dd2",
+      "sha256": "b0927817586e655326576d80b51a1e5a0d3c94c9c559a7f7f178814186869b15"
+    }
+  },
+  "phaseGoldenSHA256": "eefae2f644b623a876cae189e23f4e93168b25571c1355b56865d30f96516879",
+  "rows": 81947,
+  "realRows": 19258,
+  "selectedRows": 4313,
+  "actualRampRows": 1600,
+  "clear": 35279,
+  "rampLoads": 19200,
+  "rampClears": 11200,
+  "terrainLoads": 27468,
+  "wheelClear": 47612,
+  "wheelOld": 34335,
+  "structureRamp": 16017,
+  "oldN": 20178,
+  "oldPool": 2166,
+  "transitions": 1528,
+  "writeN": 27541,
+  "launchN": 386,
+  "untouchedStructure": 8056,
+  "bytes": 18356128,
+  "goldenSHA256": "179491a13875b5a83e7e0c3ef5b0d70b24891b192cc5b51c0f13becf67cc3c45"
+}

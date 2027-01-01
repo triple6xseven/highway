@@ -1,0 +1,26 @@
+import Foundation
+@main struct RealWindowCheck {
+    @MainActor static func main() throws {
+        let bytes=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
+        let archive=try CityTileArchive(data:bytes,scope:.qualifiedAsterionCombinedX47,heightRoot:URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true))
+        let cache=try CityTileCache(archive:archive),lease=cache.begin()
+        guard archive.tileIDs.count==41,!archive.tileIDs.contains(158),let window=try cache.admit([171],lease:lease),cache.accepts(window)
+        else{fatalError("wrong real active old41 window")}
+        let y=try window.baseHeight(x:0,z:0)
+        // Actual old source floorAt(0,0,50) is terrain 0/0/0; independently
+        // prove admitted tile, not a forged ramp or full-world numerical list.
+        let prior=CitySourceRampFloor.Prior(y:y,gx:0,gz:0,structureSerial:nil)
+        let expected=CitySourceRampFloor.Snapshot(y:y,gx:0,gz:0,structureSerial:nil,rampID:nil)
+        let known=try CityRampSupportPreparation.verifyPhase(x:0,z:0,altitude:50,prior:prior,window:window,expected:expected)
+        guard y==0,known.ownerID==171 else{fatalError("old floor proof")}
+        var denied=0
+        for (x,z) in [(600.0,-28.0),(480,54),(0,434)] {
+            do {
+                _=try CityRampSupportPreparation.verifyPhase(x:x,z:z,altitude:50,prior:prior,window:window,expected:expected)
+                fatalError("unavailable physical ramp accepted via global numeric catalogue")
+            }catch let e as CityTileError {guard e == .unavailableTile else{throw e};denied+=1}
+        }
+        guard cache.accepts(window),cache.residentTiles==1,cache.retire(lease),!cache.accepts(window) else{fatalError("retirement/window state changed")}
+        print("actual old41 admitted+retired window unchanged; one available old proof and \(denied) unavailable physical ramp refusals")
+    }
+}
