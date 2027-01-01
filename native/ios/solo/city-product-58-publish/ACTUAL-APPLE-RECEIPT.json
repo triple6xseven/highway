@@ -1,0 +1,20 @@
+{
+  "actualDefaultOrbitalRoutes": 1,
+  "actualOffscreenScope48": true,
+  "actualRouteTicks": 2321,
+  "appleSDK": true,
+  "approved": true,
+  "displayPermitFabricated": false,
+  "executableSHA256": "0dc221b41e063fbd47a7e0984df69334026f8d098381512550227bc77520732d",
+  "graphSHA256": "342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617",
+  "healthPoseOwners": 7,
+  "linkArtifactSHA256": "f05f5b38347e1a5782357f45df8a82b4defcf820a2766dc9f388bb5e3cb9bf4c",
+  "linkSourceRevision": "9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0",
+  "macProjectionSHA256": "eb1b1128e28cbf15938743d1ebcfccdd913a93c45f9e888fae60b371294598f4",
+  "metalArtifactSHA256": "d1b476c0aaf0cec31d884743d154ca9354aff460fe87814cdcc32716d731006b",
+  "metalGraphSHA256": "8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654",
+  "metalLogSHA256": "e206966641ade6b5ecb6524fbfb952f5e16998d5135cd873a7cd565bfa392e28",
+  "metalSourceRevision": "df5ee9772b402cf54c10e2eb6e1881aa5371772f",
+  "physicalIPhone": false,
+  "waveArchiveSHA256": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+}

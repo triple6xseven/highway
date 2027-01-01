@@ -1,0 +1,440 @@
+{
+  "air_triples": 52,
+  "build": "58",
+  "bundle_id": "io.github.triple6xseven.highway.nativeprototype",
+  "donor_ipa_sha256": "c1fb88809365e5e47de96652d1ca8233ca2b5506f52acef434cb30e078186059",
+  "executable_sha256": "0dc221b41e063fbd47a7e0984df69334026f8d098381512550227bc77520732d",
+  "expanded_city_physical_scope": 48,
+  "ipa_bytes": 19779003,
+  "ipa_sha256": "ccfa3507dcd68d36fd5f387414fa1e519bd689a9e0cac51c38c1cfa91d6bb2d1",
+  "libraries": {
+    "BiomeAir": "809754be2f5654a8dbc170fbc7e529250b30b2783ecc635b2a435def5c895605",
+    "BuildingGlow": "02fb1340c3c27a823ce4cfc067936a5d1a830e18ba828ed824e1db76f69126cc",
+    "Buildings": "ac0749523269eb6352e7a985fac44bf22e541f58268f15efab90655d8aa02f4d",
+    "Landmarks": "719dcb7450b255b20cbeca8126321a192341e51e5c5e6754f4182cbdfe75b52f",
+    "Palm": "7d75f2daabbf9bb27135de704878105cb3042f9a5ecacd647315f27769ca7a53",
+    "Parked": "4abaabc73a0676ee1410870281eba40d852d9246e10ac45e1e5c1e483cd559ce",
+    "Player": "dc8adf7818e8acc6f0b2e20e4f312d90da9de8c280eb9267ddf3c8afe126c90c",
+    "Sky": "ba0ae7fd65db34925dbd0be2127835bf3035983e617f8c5d2308619e36b1756c",
+    "Skyline": "accb8b0aad781492a7591b1e48b4d98eb45c971da3d84e5ff13c9a0273f028bb",
+    "Street": "86ec9347f67845587126acf191f6f90d155e00fe5ac5be40e7c3a80f998e0c3f",
+    "Terrain": "d8a38aa962033d0d248acbbd2da6e36e2dbc3ba272b49a28b0c2afc713e2dbcd",
+    "Tidal": "d52ee505e95c0fb043da119a8c94d0e58bbb559843da9b4ea1260f14ae54734f",
+    "Traffic": "9b4525698311ede70983c0e9f15b5e6b4fc9fa46ea7176a58d65a1cc39d8df14",
+    "default": "990c3d388f1b07a8caca47977cccb28c8d22768ad721f782305a113df086423f"
+  },
+  "metal_source_sha256": "a9999b1c346abe96fc23c664c7a49f2418e523d5151194d2108775274668d324",
+  "mode": "Same-bundle Native Lab candidate: unchanged 48 City districts, background drawable lifetime, bounded Tidal refusal evidence and pose validation; no physical-device qualification",
+  "old_leaves_unchanged": 119,
+  "owner_source": "c2400efa5cdf94075fe21b2c36635b503bda8bf2",
+  "physical_device_verified": false,
+  "release_qualified": false,
+  "resource_inventory_sha256": "07afe2aae271106ee8c8f23775aabe99ddad6c3dd70405acca8be61975db3667",
+  "resources": {
+    "AdvancedPreviewResourceManifest.json": {
+      "bytes": 15386,
+      "sha256": "6b80c39e2943c066cb4b2e04b6d36966b56d5577a3ed2eb6fbfb0d66f1ddd636"
+    },
+    "CanyonFullScenery.bin": {
+      "bytes": 4902740,
+      "sha256": "855827d88c2023507861e1e057604262b964932662d3e819b04f54cbe2e12177"
+    },
+    "CanyonFullScenery.json": {
+      "bytes": 53883,
+      "sha256": "bb9dc9caf2d1c0a3d2162087b43455f09cd311ce2a090f0949e74440127a5995"
+    },
+    "CanyonScenery.bin": {
+      "bytes": 3563984,
+      "sha256": "d6fb8e7172e780795bb43165fc738319b932ce77a5fea9ffb0d94077856d7587"
+    },
+    "CanyonScenery.json": {
+      "bytes": 41690,
+      "sha256": "68c075f2c79731f528944e39305dd5719b9ad100c8354d50ff1b42f0c2aa5985"
+    },
+    "CityAdvancedChaseObstacles.json": {
+      "bytes": 475344,
+      "sha256": "ace047060e89090078105f89f02167c6a871a502fd1d3ae2f9872e7ad4624182"
+    },
+    "CityAdvancedSkyX33/SkyIndices.bin": {
+      "bytes": 4992,
+      "sha256": "e8fbdc8efee93d554145c26f566b1644aba6eeb2025c670d8e5b0d6cca3865c3"
+    },
+    "CityAdvancedSkyX33/SkyPositions.bin": {
+      "bytes": 5940,
+      "sha256": "0d91b37d08d9551784bcd8e894b545f3170f4456a4b5036ed7275fb99a0117ab"
+    },
+    "CityAsterionFacadePrior/ExtraFacades.native.bin": {
+      "bytes": 401080,
+      "sha256": "7d65ca23ad8bf41ef18028ee947a63b67886f84b9656a96ee75cd3437606bdf7"
+    },
+    "CityAsterionFacadePrior/SupplementReceipt.v1.json": {
+      "bytes": 4761,
+      "sha256": "9e70f88d562f99051ededddf8fe9ae6092dd3b03b8cb211a0ede834508e37226"
+    },
+    "CityAsterionFacades/AsterionFacadeReceipt.json": {
+      "bytes": 35955,
+      "sha256": "1f960c5123837cfc3d4b81702f0ac4e92642c0e5cb4ba0910ab4c5360648e76c"
+    },
+    "CityAsterionFacades/AsterionFacades.native.bin": {
+      "bytes": 2866988,
+      "sha256": "28a3627018205db53aee52ae6a946fc26dcae7f4930d08bf8f7d5e64acd9d166"
+    },
+    "CityAsterionGlow/BuildingGlow.native.bin": {
+      "bytes": 78884,
+      "sha256": "e9dd54770bb0b6bb43a50216c43af39d05e53c955cb9c70386a73d6fa9030764"
+    },
+    "CityAsterionGlow/BuildingGlowManifest.v1.json": {
+      "bytes": 1559,
+      "sha256": "3def30ac2251b22edab0bc8f90267b6f2df82956946a533e3698cff247be5c25"
+    },
+    "CityAsterionLandmarks/AssetPack.v1.json": {
+      "bytes": 61462,
+      "sha256": "8bf8d5d95443f509e657b69e3e29808e7b5a78bd062ba394a8ab8c9a96e01de3"
+    },
+    "CityComposedVisualAssetsV1/CityComposedVisualManifest.json": {
+      "bytes": 6927,
+      "sha256": "7d325dde1103e5b72e37b896becb0a82f53cac3114fe47bcbbac36a1b778734f"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/city/foliage/palm-catalog.v1.json": {
+      "bytes": 4376,
+      "sha256": "f8a99b422ab6b82dcae6b1fc10a8cb0a778652258e83b1d8fcbb89fadac2b8f9"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/city/foliage/palm.native.bin": {
+      "bytes": 77316,
+      "sha256": "0346dca7d39af6d426dae872dcea8bd548ac73b3cf08467a009a84626b6b5d19"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainFragment.glsl": {
+      "bytes": 28162,
+      "sha256": "122e6579da6b5916ec61925a127264346cc24ca43e945c4223b6e4d745b0201d"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainIndices.bin": {
+      "bytes": 4812,
+      "sha256": "2dde09e73a021b0407e6359390d7b91cfd2e5f8c1c17ac7383965283d42f087f"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainManifest.json": {
+      "bytes": 9461,
+      "sha256": "7fbf3ea90ba635a4e00fc0503aa1dad2c77ebb733da18b4d76cebd83f7f45871"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainVertex.glsl": {
+      "bytes": 1820,
+      "sha256": "f92a0e2dc10879917a6a993d65027287fa06ea006d097dc68241ea4639b65cf5"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/terrain/TerrainVertices.bin": {
+      "bytes": 63696,
+      "sha256": "aaf7b0e0832e2a1c53734023fd02383329104d042417a3b81e27a6b3b4b9381a"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/bendField.bin": {
+      "bytes": 2880,
+      "sha256": "2a7c98b6301460c2a99492e48219496c6d7f6f7e949a9bf2372a2d96897afbc8"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/cityInk.bin": {
+      "bytes": 4194304,
+      "sha256": "9ca358007a06222b6d6d1a3042f94d54b0891b2420ce0ab94cf8b3cebc8dd227"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/gardens.bin": {
+      "bytes": 36864,
+      "sha256": "59790a051863bedef15a2a70223479bac5169ed77722017b94e3944d8c1adff0"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/rough.bin": {
+      "bytes": 1048576,
+      "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/textures/tideMap.bin": {
+      "bytes": 147456,
+      "sha256": "50a4dddd69ce81eaa17fcd3c855b8c6f210fc46eaade0c4a9735efedd9401d06"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/world/HeliosOrbitalTiles.json": {
+      "bytes": 86421,
+      "sha256": "4e6bdebc0436fe4bb2bcaf63b53109c8e78dbf9c34b53393fb2e80df21a570b0"
+    },
+    "CityComposedVisualAssetsV1/CityPracticeAssets/world/PalmPlacements.json": {
+      "bytes": 12995,
+      "sha256": "9ad341764d00b652b0683c414a3f780ed967a5faf7f6342a1408cc791a0b924a"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/HeightField.r32f": {
+      "bytes": 2073600,
+      "sha256": "d64ddaa4a0bb1c2834066d14fb2199ba98ba154caf54f30e521394f1a144b090"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainLODIndices.bin": {
+      "bytes": 7536,
+      "sha256": "e0a48dcaf5f6feed2630aeaf748f9770fde3d3f5049fdf0bb30868da6d19d2af"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainLODVertices.bin": {
+      "bytes": 9048,
+      "sha256": "cfe1d11375359f9700effba0e4695316277788a90e5eb2850a068767678785ee"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainRegions.bin": {
+      "bytes": 41472,
+      "sha256": "912ba4b2fd1c625fe6912b44eabd4887d0339d74f445833035da418495f64e82"
+    },
+    "CityComposedVisualAssetsV1/CityTerrainVisualContextV1/TerrainVisualContextManifest.json": {
+      "bytes": 14286,
+      "sha256": "72ec083aa8f78cc3e1f471b367a06a3d83b67dcf9e785815c1486bc39c8af0e4"
+    },
+    "CityComposedVisualAssetsV1/LICENSE": {
+      "bytes": 2228,
+      "sha256": "967eb2e5226159fb57966f5854ba55d710e80a234cadc965f29d8c2964af2be9"
+    },
+    "CityComposedVisualAssetsV1/MovingTraffic/moving-mesh.bin": {
+      "bytes": 21276,
+      "sha256": "a01b06fb18c402a0ad8b674b703c1da0f919d97078edd2cbff12008a21f081fe"
+    },
+    "CityComposedVisualAssetsV1/StreetAdvertAtlas/StreetAdverts.rgba8": {
+      "bytes": 2796204,
+      "sha256": "693f2fc9a76a24571bcd6dc91a64e9260a694bffbddf911b26aa16e358b6bbe9"
+    },
+    "CityComposedVisualAssetsV1/StreetAdvertAtlas/street-atlas.v1.json": {
+      "bytes": 2860,
+      "sha256": "7886183fe27219ce4de1853745abd608f6b57d5d57c5aacba9edf629d3595453"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/StreetMaterial.source.bin": {
+      "bytes": 7786,
+      "sha256": "4eb21234d8f515d545e2592dfddebab91ea6eec23f1a9672c074e5cce03f7c00"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/StreetMeshes.native.bin": {
+      "bytes": 310800,
+      "sha256": "2aa88fbf684a26f8e40b99bfa295e912d21ba474fc5575769abc6bc676ee4078"
+    },
+    "CityComposedVisualAssetsV1/StreetMeshes/street-mesh-catalog.v1.json": {
+      "bytes": 21161,
+      "sha256": "bfd01d17c572ccdcbd2b3ef10c0affcd1495a96419eec43afa9932c2826ab27e"
+    },
+    "CityComposedVisualAssetsV1/V8-LICENSE.txt": {
+      "bytes": 3613,
+      "sha256": "78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b"
+    },
+    "CityFullHeightStoreV1/height.bin": {
+      "bytes": 2178592,
+      "sha256": "0b86e390819762845c5cfd38571ff7f766a767436902c86aeb9055bf2874419a"
+    },
+    "CityFullHeightStoreV1/height.json": {
+      "bytes": 28271,
+      "sha256": "2ac62fddc0a7c0b1209890f62996390b18e726e431fcde569d14cec66726bf42"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-asterion-36.json": {
+      "bytes": 722350,
+      "sha256": "d4cda080d15b0de3d7356ff642bd624a6c1ad571cfdbe9e4233e80946275e055"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-asterion-38.json": {
+      "bytes": 760816,
+      "sha256": "52f941e8d7ee83c3f15552267e5ee8438f058bf2be6a5561734b6bf368fb0de4"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-asterion-39.json": {
+      "bytes": 777003,
+      "sha256": "df9d4d2e7894138ba13c7d98ada567db93daaca1ff841ea3b0e8796988697c22"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-asterion-41.json": {
+      "bytes": 821448,
+      "sha256": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-asterion-48.json": {
+      "bytes": 970553,
+      "sha256": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+    },
+    "CityHeliosPhysicalAssetsX44/traffic-only-elevation.bin": {
+      "bytes": 1049904,
+      "sha256": "b816980b3d43822ad0bc77ea602dee51ec4dfba28c20e7c28e08018c70eaf3b9"
+    },
+    "CityHeliosPhysicalAssetsX44/traffic-registry.json": {
+      "bytes": 65081,
+      "sha256": "913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5"
+    },
+    "CityPopulationAssetsV1/Buildings/BuildingTiles.native.bin": {
+      "bytes": 4063636,
+      "sha256": "57bcfc3d861634d92d22080324ab3e38748063cead0b0936b7535b9422174585"
+    },
+    "CityPopulationAssetsV1/Buildings/buildings.v1.json": {
+      "bytes": 998240,
+      "sha256": "a2adb8cf5c6592a2871bae2efbf7ed44f533993c33709362459ebfe52b7644a7"
+    },
+    "CityPopulationAssetsV1/Buildings/facade.fragment.glsl": {
+      "bytes": 16924,
+      "sha256": "a794120c8a33f5eeb08413ba7feec07ee1c2568b1b64810735d7bd5f1f3225a7"
+    },
+    "CityPopulationAssetsV1/Buildings/facade.vertex.glsl": {
+      "bytes": 960,
+      "sha256": "94383cf344dd804044f18e1d36519fc87bda3907c04b33606c6a57855694c2db"
+    },
+    "CityPopulationAssetsV1/Buildings/passes.rgba8": {
+      "bytes": 2228212,
+      "sha256": "8b128db1f0a664c0f94c352675b4a67bee77998a90ddf97fd12aeba16f4f0d9d"
+    },
+    "CityPopulationAssetsV1/Buildings/stores.rgba8": {
+      "bytes": 5592404,
+      "sha256": "18250d1ccc7fa9f7f4943bafd243294cf631ebd5d2d49873a7657990d2d9e93e"
+    },
+    "CityPopulationAssetsV1/PalmCityPlacements.json": {
+      "bytes": 11140,
+      "sha256": "795192447cbd9afaa1459f9f7afc8c7c92dea34a9fa2d0e8f347ce4243bd0b1a"
+    },
+    "CityPopulationAssetsV1/ParkedTraffic.native.bin": {
+      "bytes": 57181,
+      "sha256": "8a177794423acdd734d37be4207833069ba61d934d49fde99b09d0dfa59123e2"
+    },
+    "CityPopulationAssetsV1/Skyline/SkylineIndices.bin": {
+      "bytes": 72,
+      "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+    },
+    "CityPopulationAssetsV1/Skyline/SkylineNormals.bin": {
+      "bytes": 288,
+      "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+    },
+    "CityPopulationAssetsV1/Skyline/SkylinePlacements.bin": {
+      "bytes": 37092,
+      "sha256": "4cce0de8d0fff7830d8ab74c355cc96a8b37003dec78c8c8f9ef1ab8c90f970a"
+    },
+    "CityPopulationAssetsV1/Skyline/SkylinePositions.bin": {
+      "bytes": 288,
+      "sha256": "684624d0687cbb7ce0a1119f1588586e3d1d758cf5bee26b78af640572a1e1bd"
+    },
+    "CityPracticeAdvancedAssetsV1/terrain-west.json": {
+      "bytes": 129503,
+      "sha256": "f17ff239611eabd97d7ceef571ca8fabcc092ccad175f6f329d72f3c4a0cbba8"
+    },
+    "CityPracticeAdvancedAssetsV1/traffic-registry.json": {
+      "bytes": 65081,
+      "sha256": "913a47c3522023e703550920648cb84fd4dfaab7cd555b39fb7f66d0501944f5"
+    },
+    "CityStreetPlacements/StreetPlacements.native.bin": {
+      "bytes": 705752,
+      "sha256": "e099dac426bc7603a6d7c693281d238563be43ccf229d3385e86697e4a7d1960"
+    },
+    "CityStreetPlacements/StreetPlacementsManifest.v1.json": {
+      "bytes": 985,
+      "sha256": "5c9db23cac319d4165d5f766d2f84726d8a6e13ea3050a45f0b66460bf342cd7"
+    },
+    "Kaido.json": {
+      "bytes": 1731222,
+      "sha256": "ca53b234a52c78634b066b80653694552f524f0f34f1300954436f298a01bff0"
+    },
+    "Slice.json": {
+      "bytes": 244658,
+      "sha256": "98062bbdb395bb7aa17fd1ab34e9753bbdbbc0c2d9355c230c9bd14921a50002"
+    },
+    "V8-LICENSE.txt": {
+      "bytes": 3613,
+      "sha256": "78525c0d6f30a84a8f349cf11bdd11c9c0bd9df87c7cbfa1cf51b3dd1af1ad5b"
+    },
+    "ZxcAppearanceStockV1/catalog.json": {
+      "bytes": 124024,
+      "sha256": "ffb7e2f0ce846666646cec5eecec50fa1e44b368950b50899912c059e202be81"
+    },
+    "ZxcAppearanceStockV1/imports/islands.glb": {
+      "bytes": 183380,
+      "sha256": "76fd5761deea3b84b820663d5f41f97208d60b6f6c7ffe627020df8f56e68e51"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/arches/part-1.native.bin": {
+      "bytes": 23392,
+      "sha256": "7526c5ea53fcc0939185fea583ecb38835a74a9cc76615b1c52fa5f0dab02d56"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/arches/part-2.native.bin": {
+      "bytes": 23392,
+      "sha256": "5f5c312746fe874d87ff7fe016226ba61561cb02ffcd04f0e5888456ca67b8d2"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/arches/part-3.native.bin": {
+      "bytes": 26832,
+      "sha256": "1e667147cd5d96a1431cbb8813b3d64bf291d8ecf3b9a37160787230017076fb"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/arches/part-4.native.bin": {
+      "bytes": 36672,
+      "sha256": "18a758377145ab00011c59e0d8bb8b5ed631bdcbb30d4c313fd45d775b8ade89"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/front/part-1.native.bin": {
+      "bytes": 4608,
+      "sha256": "3b96cd1b6a838663bc99a0180b40f38bfc1b2250112928e1ddabc7667ed4c672"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/front/part-2.native.bin": {
+      "bytes": 4608,
+      "sha256": "8c7d6438fea28fc4a667b83b9a1405201b14ab017d299cdc9659bdd7e6ee9676"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/front/part-3.native.bin": {
+      "bytes": 5984,
+      "sha256": "ed95758a9c89ae319045443d3f33343625895f4fb5b5df6eff1e22c0ccb0fd7a"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/front/part-4.native.bin": {
+      "bytes": 24228,
+      "sha256": "85e3dce9ddb23f1013a1258eaa4400bf3ce3787d606abd9aa8650e04002e3548"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/front/part-5.native.bin": {
+      "bytes": 32848,
+      "sha256": "9c3e88462e5bd9cf138bdf8f7fd010b103e24f97fa1339ad0bbffbfc88c3b22d"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/geometry.json": {
+      "bytes": 3034087,
+      "sha256": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/materials.json": {
+      "bytes": 2891837,
+      "sha256": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/rear/part-1.native.bin": {
+      "bytes": 8736,
+      "sha256": "6203c636c1849025cbd21e909a09fd543d5eedbce042acf52c599e25ffa7fec0"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/rear/part-2.native.bin": {
+      "bytes": 10800,
+      "sha256": "07a054dec5e5a49481931b9f6bc3700ccaa66dea294484256145fa02b7c09996"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/rear/part-3.native.bin": {
+      "bytes": 13552,
+      "sha256": "6184f1464cdb14edef6beb5a10783ac959f929cb5961d3b25e4b61ea567073ee"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/rear/part-4.native.bin": {
+      "bytes": 19288,
+      "sha256": "eb49a2354c3817d8f4a974f06bdd9fe0de1b7ca213b5e54b87297f7015cfbd98"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/rear/part-5.native.bin": {
+      "bytes": 42336,
+      "sha256": "553e4bcf85457e5d3e2ffabd218207ba6f941eee94d0d61fc98d80d85bfaef01"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/skirts/part-1.native.bin": {
+      "bytes": 6448,
+      "sha256": "1e4dffecb2bca25f7e9c06bbe122bb984a710024aa9680a4b67b3efcd54fff15"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/skirts/part-2.native.bin": {
+      "bytes": 6448,
+      "sha256": "583da4586cfa740ad54e615cf6e0c81702048eb87b29a3fe7f32caeb7144a940"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/skirts/part-3.native.bin": {
+      "bytes": 7480,
+      "sha256": "1bf7253bc5c9164e05a4530aab796581d175e31b596e8e81cd3272aad5f52870"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/skirts/part-4.native.bin": {
+      "bytes": 21128,
+      "sha256": "4bb031ee653e45a0ef6d84d7290af49b2b3c78ffbe67191ce6a324ecef8159cb"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/wing/part-2.native.bin": {
+      "bytes": 6192,
+      "sha256": "bc837be32734b1c4ee76b8e7c4804b03d1814f1d6bc97c4b0bed00f751101d88"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/wing/part-3.native.bin": {
+      "bytes": 12520,
+      "sha256": "e5b9e783e3a144abafb12c8531ba13ba01bbf858c308ce45dcebcfa70102f2b0"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/wing/part-4.native.bin": {
+      "bytes": 17000,
+      "sha256": "d24c395642328fff1b59c068a401322a2809507622f9117e31afd2835c6c3409"
+    },
+    "ZxcAppearanceStockV1/vehicles/zxc-mobile/wing/part-5.native.bin": {
+      "bytes": 14248,
+      "sha256": "de84494fb2560fcc5fc46a7daec13c0967770f6861151059d231f118ca60d905"
+    },
+    "ZxcMobile.json": {
+      "bytes": 3034087,
+      "sha256": "3f818304af4fea4e524cf86d69e5c8757aaf7b44bcffe33037891f7c2cc46dca"
+    },
+    "ZxcMobile.materials.json": {
+      "bytes": 2891837,
+      "sha256": "26f39f7fe56b844365c1a4d0de5b8350d04a5f13063c8467d8dfa4d7e7eb2cfd"
+    },
+    "ZxcSlice.json": {
+      "bytes": 245366,
+      "sha256": "2837cea56363814d3c4a0988c2cc4f059e2c109c5ff3ce3561cc3963c631b467"
+    }
+  },
+  "runtime_verified": false,
+  "schema": 1,
+  "source": "9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0",
+  "source_graph_sha256": "342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617",
+  "version": "0.1.27"
+}
