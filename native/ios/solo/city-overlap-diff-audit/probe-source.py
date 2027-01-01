@@ -61,7 +61,7 @@ def source(repo):
                         // Only the serial control. Each diagnostic uses the exact same
                         // still-authorized frame, actual full ordered render pass and
                         // physical owner. No source receipt escapes this closure.
-                        func capture(_ gpu:CityAsterionSceneMetal,_ label:String)throws {
+                        @MainActor func capture(_ gpu:CityAsterionSceneMetal,_ label:String)throws {
                             let probe=try nonnil(queue.makeCommandBuffer(),"actual diagnostic command")
                             let n=try gpu.encode(p,authority:auth,run:run,command:probe,color:colors[slot],depth:depths[slot],current:current)
                             try need(current()&&n.terrain>0&&n.facade>0&&n.player>0,"complete actual diagnostic draw")
