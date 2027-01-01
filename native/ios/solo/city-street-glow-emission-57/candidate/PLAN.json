@@ -1,0 +1,10 @@
+{
+  "baseGraph": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "candidateGraph": "412f0ab07b6d1dba794daba22e16ade355dee72f45cd693ed027352f433a3c0f",
+  "changedOwner": "CityX44StreetPlacements.swift",
+  "newSHA": "3114892532f8baa1bf63cc25bbffba591de24a56a14ba4b3bfa701ce2f9e1052",
+  "oldSHA": "5026ce0558adbe3c34217fcfa60767bd7ac17665e14593226b0757c4ee387a94",
+  "priorLazyRowIncluded": false,
+  "productActivation": false,
+  "sourceCount": 344
+}

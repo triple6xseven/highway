@@ -1,0 +1,1 @@
+CITY_COPY_HEALTH_ACTUAL_APPLE_SDK_PASS target=arm64-apple-ios16.0 exactGraph=7a4824b21c66fba0abe39f4fbdda6993a7a7ca5ecd4f96d25cdcafeae757ebd1 explicitCopyOnly=true noIPA=true physicalDevice=false

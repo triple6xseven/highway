@@ -1,0 +1,1 @@
+STREET_GLOW_EMISSION_REAL_STAGE_PASS actualTicks=2321 acceptedPackets=17 observed=2305 exactWords=139176 checks=273 sourceResidual=0.0 candidates=4726 rejected=4247 baselineMedianUs=24.1340625 candidateMedianUs=17.2253125 baselineP95Us=51.295984375 candidateP95Us=42.25190625 alloc=462242/189730 bytes=76605990/47875622 noMetal=true noPhysicalDevice=true

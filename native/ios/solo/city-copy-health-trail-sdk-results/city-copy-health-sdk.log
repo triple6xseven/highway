@@ -1,0 +1,63 @@
+/Users/runner/work/_temp/city-copy-health-selected/CityAdvancedSkyMetal.swift:67:53: warning: 'sampleCount' was deprecated in iOS 16.0 [#DeprecatedDeclaration]
+ 65 |         guard let vf=library.makeFunction(name:"cityAdvancedSkyVertex"),let ff=library.makeFunction(name:"cityAdvancedSkyFragment") else{throw CityAdvancedSkyError.allocation}
+ 66 |         let p=MTLRenderPipelineDescriptor()
+ 67 |         p.vertexFunction=vf;p.fragmentFunction=ff;p.sampleCount=1
+    |                                                     `- warning: 'sampleCount' was deprecated in iOS 16.0 [#DeprecatedDeclaration]
+ 68 |         p.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb
+ 69 |         p.colorAttachments[0].isBlendingEnabled=false
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/Users/runner/work/_temp/city-copy-health-selected/CityModeStageController.swift:323:13: warning: immutable value 'phase' was never used; consider removing it [#no-usage]
+321 |         let running = adapter.activeRun != nil, ready = focused && adapter.canStartRun
+322 |         var canResume = false
+323 |         let phase: String
+    |             `- warning: immutable value 'phase' was never used; consider removing it [#no-usage]
+324 |         switch state.phase {
+325 |         case .running: phase = "Running"
+/Users/runner/work/_temp/city-copy-health-selected/CityPracticeStage.swift:407:47: warning: implicit use of 'self' in closure; use 'self.' to make capture semantics explicit; this is an error in the Swift 6 language mode
+ 405 |                 // consumer's completion work. The latch also allows an
+ 406 |                 // immediate next callback to reconcile a real terminal event.
+ 407 |                 Task { @MainActor [self] in _=releaseIfTerminal() }
+     |                                               `- warning: implicit use of 'self' in closure; use 'self.' to make capture semantics explicit; this is an error in the Swift 6 language mode
+ 408 |                 completion(receipt)
+ 409 |             }
+/Users/runner/work/_temp/city-copy-health-selected/CitySkylineMetal.swift:37:89: warning: 'sampleCount' was deprecated in iOS 16.0 [#DeprecatedDeclaration]
+ 35 |         positions=try buffer(resource.positions);normals=try buffer(resource.normals);indices=try buffer(resource.indices)
+ 36 |         guard let vs=library.makeFunction(name:"citySkylineVertex"),let fs=library.makeFunction(name:"citySkylineFragment")else{throw CitySkylineError.allocation}
+ 37 |         let d=MTLRenderPipelineDescriptor();d.vertexFunction=vs;d.fragmentFunction=fs;d.sampleCount=1
+    |                                                                                         `- warning: 'sampleCount' was deprecated in iOS 16.0 [#DeprecatedDeclaration]
+ 38 |         d.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb;d.colorAttachments[0].isBlendingEnabled=false
+ 39 |         d.depthAttachmentPixelFormat = .depth32Float
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/Users/runner/work/_temp/city-copy-health-selected/TidalLiveMetal.swift:250:31: warning: capture of 'self' with non-Sendable type 'TidalLiveMetal?' in a '@Sendable' closure [#SendableClosureCaptures]
+  7 | /// One lifetime per real Tidal session. No simulation, clock, MTKView or replay
+  8 | /// belongs here. Input is a committed pose, not a separately advancing vehicle.
+  9 | final class TidalLiveMetal {
+    |             `- note: class 'TidalLiveMetal' does not conform to the 'Sendable' protocol
+ 10 |     enum Failure: Error, Equatable { case layout, world, car, device, resource(String), invalidPass, invalidFrame, retired, unavailable }
+ 11 |     struct Submission { let serial: UInt64; let shadowPagesRendered: Int }
+    :
+248 |                 let time = shown.presentedTime
+249 |                 Task { @MainActor in
+250 |                     guard let self, !self.closed, !self.fault else { return }
+    |                               `- warning: capture of 'self' with non-Sendable type 'TidalLiveMetal?' in a '@Sendable' closure [#SendableClosureCaptures]
+251 |                     event(time.isFinite && time > 0 ? .presented(serial,time) : .unshown(serial))
+252 |                 }
+
+/Users/runner/work/_temp/city-copy-health-selected/TidalLiveMetal.swift:260:17: warning: capture of 'self' with non-Sendable type 'TidalLiveMetal' in a '@Sendable' closure [#SendableClosureCaptures]
+  7 | /// One lifetime per real Tidal session. No simulation, clock, MTKView or replay
+  8 | /// belongs here. Input is a committed pose, not a separately advancing vehicle.
+  9 | final class TidalLiveMetal {
+    |             `- note: class 'TidalLiveMetal' does not conform to the 'Sendable' protocol
+ 10 |     enum Failure: Error, Equatable { case layout, world, car, device, resource(String), invalidPass, invalidFrame, retired, unavailable }
+ 11 |     struct Submission { let serial: UInt64; let shadowPagesRendered: Int }
+    :
+258 |             let message = success ? "" : (finished.error?.localizedDescription ?? "GPU command status " + String(finished.status.rawValue))
+259 |             Task { @MainActor in
+260 |                 self.pending -= 1
+    |                 `- warning: capture of 'self' with non-Sendable type 'TidalLiveMetal' in a '@Sendable' closure [#SendableClosureCaptures]
+261 |                 if !success { self.fault = true; self.lastNear = nil; self.lastFar = nil }
+262 |                 event(success ? .completed(serial) : .failed(serial,message))
+
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>

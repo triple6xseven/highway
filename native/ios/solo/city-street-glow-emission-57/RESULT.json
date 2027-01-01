@@ -1,0 +1,4044 @@
+{
+  "acceptedPackets" : 17,
+  "acceptedRows" : 479,
+  "actualTicks" : 2321,
+  "allocations" : [
+    {
+      "allocations" : 12673,
+      "bytes" : 2006243,
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "reference" : true,
+      "tick" : 0
+    },
+    {
+      "allocations" : 4737,
+      "bytes" : 1163491,
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "reference" : false,
+      "tick" : 0
+    },
+    {
+      "allocations" : 4737,
+      "bytes" : 1163491,
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "reference" : false,
+      "tick" : 0
+    },
+    {
+      "allocations" : 12673,
+      "bytes" : 2006243,
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "reference" : true,
+      "tick" : 0
+    },
+    {
+      "allocations" : 12801,
+      "bytes" : 2014435,
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "reference" : true,
+      "tick" : 2
+    },
+    {
+      "allocations" : 4737,
+      "bytes" : 1168611,
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "reference" : false,
+      "tick" : 2
+    },
+    {
+      "allocations" : 4737,
+      "bytes" : 1168611,
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "reference" : false,
+      "tick" : 2
+    },
+    {
+      "allocations" : 12801,
+      "bytes" : 2014435,
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "reference" : true,
+      "tick" : 2
+    },
+    {
+      "allocations" : 13761,
+      "bytes" : 2209507,
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "reference" : true,
+      "tick" : 128
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1366755,
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "reference" : false,
+      "tick" : 128
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1366755,
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "reference" : false,
+      "tick" : 128
+    },
+    {
+      "allocations" : 13761,
+      "bytes" : 2209507,
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "reference" : true,
+      "tick" : 128
+    },
+    {
+      "allocations" : 14081,
+      "bytes" : 2318051,
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "reference" : true,
+      "tick" : 256
+    },
+    {
+      "allocations" : 6017,
+      "bytes" : 1472227,
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "reference" : false,
+      "tick" : 256
+    },
+    {
+      "allocations" : 6017,
+      "bytes" : 1472227,
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "reference" : false,
+      "tick" : 256
+    },
+    {
+      "allocations" : 14081,
+      "bytes" : 2318051,
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "reference" : true,
+      "tick" : 256
+    },
+    {
+      "allocations" : 12865,
+      "bytes" : 2196195,
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "reference" : true,
+      "tick" : 512
+    },
+    {
+      "allocations" : 4801,
+      "bytes" : 1350371,
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "reference" : false,
+      "tick" : 512
+    },
+    {
+      "allocations" : 4801,
+      "bytes" : 1350371,
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "reference" : false,
+      "tick" : 512
+    },
+    {
+      "allocations" : 12865,
+      "bytes" : 2196195,
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "reference" : true,
+      "tick" : 512
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2391779,
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "reference" : true,
+      "tick" : 768
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1549027,
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "reference" : false,
+      "tick" : 768
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1549027,
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "reference" : false,
+      "tick" : 768
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2391779,
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "reference" : true,
+      "tick" : 768
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2193123,
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "reference" : true,
+      "tick" : 993
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1350371,
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "reference" : false,
+      "tick" : 993
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1350371,
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "reference" : false,
+      "tick" : 993
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2193123,
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "reference" : true,
+      "tick" : 993
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2211555,
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "reference" : true,
+      "tick" : 1085
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1368803,
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "reference" : false,
+      "tick" : 1085
+    },
+    {
+      "allocations" : 5761,
+      "bytes" : 1368803,
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "reference" : false,
+      "tick" : 1085
+    },
+    {
+      "allocations" : 13697,
+      "bytes" : 2211555,
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "reference" : true,
+      "tick" : 1085
+    },
+    {
+      "allocations" : 13761,
+      "bytes" : 2353379,
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "reference" : true,
+      "tick" : 1232
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1510627,
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "reference" : false,
+      "tick" : 1232
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1510627,
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "reference" : false,
+      "tick" : 1232
+    },
+    {
+      "allocations" : 13761,
+      "bytes" : 2353379,
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "reference" : true,
+      "tick" : 1232
+    },
+    {
+      "allocations" : 13185,
+      "bytes" : 2236131,
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "reference" : true,
+      "tick" : 1440
+    },
+    {
+      "allocations" : 5249,
+      "bytes" : 1393379,
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "reference" : false,
+      "tick" : 1440
+    },
+    {
+      "allocations" : 5249,
+      "bytes" : 1393379,
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "reference" : false,
+      "tick" : 1440
+    },
+    {
+      "allocations" : 13185,
+      "bytes" : 2236131,
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "reference" : true,
+      "tick" : 1440
+    },
+    {
+      "allocations" : 13825,
+      "bytes" : 2384099,
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "reference" : true,
+      "tick" : 1600
+    },
+    {
+      "allocations" : 5889,
+      "bytes" : 1541347,
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "reference" : false,
+      "tick" : 1600
+    },
+    {
+      "allocations" : 5889,
+      "bytes" : 1541347,
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "reference" : false,
+      "tick" : 1600
+    },
+    {
+      "allocations" : 13825,
+      "bytes" : 2384099,
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "reference" : true,
+      "tick" : 1600
+    },
+    {
+      "allocations" : 14337,
+      "bytes" : 2416355,
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "reference" : true,
+      "tick" : 1800
+    },
+    {
+      "allocations" : 6273,
+      "bytes" : 1570531,
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "reference" : false,
+      "tick" : 1800
+    },
+    {
+      "allocations" : 6273,
+      "bytes" : 1570531,
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "reference" : false,
+      "tick" : 1800
+    },
+    {
+      "allocations" : 14337,
+      "bytes" : 2416355,
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "reference" : true,
+      "tick" : 1800
+    },
+    {
+      "allocations" : 13377,
+      "bytes" : 2304739,
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "reference" : true,
+      "tick" : 2010
+    },
+    {
+      "allocations" : 5313,
+      "bytes" : 1458915,
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "reference" : false,
+      "tick" : 2010
+    },
+    {
+      "allocations" : 5313,
+      "bytes" : 1458915,
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "reference" : false,
+      "tick" : 2010
+    },
+    {
+      "allocations" : 13377,
+      "bytes" : 2304739,
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "reference" : true,
+      "tick" : 2010
+    },
+    {
+      "allocations" : 13569,
+      "bytes" : 2210019,
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "reference" : true,
+      "tick" : 2145
+    },
+    {
+      "allocations" : 5505,
+      "bytes" : 1364195,
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "reference" : false,
+      "tick" : 2145
+    },
+    {
+      "allocations" : 5505,
+      "bytes" : 1364195,
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "reference" : false,
+      "tick" : 2145
+    },
+    {
+      "allocations" : 13569,
+      "bytes" : 2210019,
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "reference" : true,
+      "tick" : 2145
+    },
+    {
+      "allocations" : 14017,
+      "bytes" : 2281187,
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "reference" : true,
+      "tick" : 2204
+    },
+    {
+      "allocations" : 5889,
+      "bytes" : 1427683,
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "reference" : false,
+      "tick" : 2204
+    },
+    {
+      "allocations" : 5889,
+      "bytes" : 1427683,
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "reference" : false,
+      "tick" : 2204
+    },
+    {
+      "allocations" : 14017,
+      "bytes" : 2281187,
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "reference" : true,
+      "tick" : 2204
+    },
+    {
+      "allocations" : 13953,
+      "bytes" : 2272995,
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "reference" : true,
+      "tick" : 2263
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1425635,
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "reference" : false,
+      "tick" : 2263
+    },
+    {
+      "allocations" : 5825,
+      "bytes" : 1425635,
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "reference" : false,
+      "tick" : 2263
+    },
+    {
+      "allocations" : 13953,
+      "bytes" : 2272995,
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "reference" : true,
+      "tick" : 2263
+    },
+    {
+      "allocations" : 13825,
+      "bytes" : 2303203,
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "reference" : true,
+      "tick" : 2321
+    },
+    {
+      "allocations" : 5697,
+      "bytes" : 1455843,
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "reference" : false,
+      "tick" : 2321
+    },
+    {
+      "allocations" : 5697,
+      "bytes" : 1455843,
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "reference" : false,
+      "tick" : 2321
+    },
+    {
+      "allocations" : 13825,
+      "bytes" : 2303203,
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "reference" : true,
+      "tick" : 2321
+    }
+  ],
+  "apple" : false,
+  "baselineAllocations" : 462242,
+  "baselineBytes" : 76605990,
+  "baselineMedianUs" : 24.1340625,
+  "baselineP95Us" : 51.295984375,
+  "candidateAllocations" : 189730,
+  "candidateBytes" : 47875622,
+  "candidateMedianUs" : 17.2253125,
+  "candidateP95Us" : 42.25190625,
+  "candidates" : 4726,
+  "census" : [
+    {
+      "accepted" : 17,
+      "capacity" : 0,
+      "frustum" : 67,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 17,
+      "radial" : 256,
+      "tick" : 0,
+      "visited" : 340
+    },
+    {
+      "accepted" : 17,
+      "capacity" : 0,
+      "frustum" : 67,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 17,
+      "radial" : 256,
+      "tick" : 2,
+      "visited" : 340
+    },
+    {
+      "accepted" : 25,
+      "capacity" : 0,
+      "frustum" : 57,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 25,
+      "radial" : 215,
+      "tick" : 128,
+      "visited" : 297
+    },
+    {
+      "accepted" : 31,
+      "capacity" : 0,
+      "frustum" : 54,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 31,
+      "radial" : 244,
+      "tick" : 256,
+      "visited" : 329
+    },
+    {
+      "accepted" : 36,
+      "capacity" : 0,
+      "frustum" : 34,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 36,
+      "radial" : 152,
+      "tick" : 512,
+      "visited" : 222
+    },
+    {
+      "accepted" : 36,
+      "capacity" : 0,
+      "frustum" : 51,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 36,
+      "radial" : 135,
+      "tick" : 768,
+      "visited" : 222
+    },
+    {
+      "accepted" : 25,
+      "capacity" : 0,
+      "frustum" : 67,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 25,
+      "radial" : 130,
+      "tick" : 993,
+      "visited" : 222
+    },
+    {
+      "accepted" : 28,
+      "capacity" : 0,
+      "frustum" : 66,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 28,
+      "radial" : 128,
+      "tick" : 1085,
+      "visited" : 222
+    },
+    {
+      "accepted" : 32,
+      "capacity" : 0,
+      "frustum" : 41,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 32,
+      "radial" : 194,
+      "tick" : 1232,
+      "visited" : 267
+    },
+    {
+      "accepted" : 29,
+      "capacity" : 0,
+      "frustum" : 42,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 29,
+      "radial" : 192,
+      "tick" : 1440,
+      "visited" : 263
+    },
+    {
+      "accepted" : 32,
+      "capacity" : 0,
+      "frustum" : 49,
+      "glows" : 111,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 32,
+      "radial" : 144,
+      "tick" : 1600,
+      "visited" : 225
+    },
+    {
+      "accepted" : 33,
+      "capacity" : 0,
+      "frustum" : 56,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 33,
+      "radial" : 136,
+      "tick" : 1800,
+      "visited" : 225
+    },
+    {
+      "accepted" : 28,
+      "capacity" : 0,
+      "frustum" : 72,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 28,
+      "radial" : 125,
+      "tick" : 2010,
+      "visited" : 225
+    },
+    {
+      "accepted" : 26,
+      "capacity" : 0,
+      "frustum" : 70,
+      "glows" : 113,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 26,
+      "radial" : 285,
+      "tick" : 2145,
+      "visited" : 381
+    },
+    {
+      "accepted" : 28,
+      "capacity" : 0,
+      "frustum" : 69,
+      "glows" : 114,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 28,
+      "radial" : 284,
+      "tick" : 2204,
+      "visited" : 381
+    },
+    {
+      "accepted" : 27,
+      "capacity" : 0,
+      "frustum" : 22,
+      "glows" : 114,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 27,
+      "radial" : 247,
+      "tick" : 2263,
+      "visited" : 296
+    },
+    {
+      "accepted" : 29,
+      "capacity" : 0,
+      "frustum" : 24,
+      "glows" : 114,
+      "hidden" : 0,
+      "opacity" : 0,
+      "opaqueRows" : 29,
+      "radial" : 216,
+      "tick" : 2321,
+      "visited" : 269
+    }
+  ],
+  "checks" : 273,
+  "exactWords" : 139176,
+  "glowRows" : 1908,
+  "gpu" : false,
+  "maxResidual" : 0,
+  "observedIntervals" : 2305,
+  "pairedMedianDeltaUs" : 6.823867187500001,
+  "pairedWins" : 193,
+  "physicalIPhone" : false,
+  "productActivation" : false,
+  "rejectedRows" : 4247,
+  "timings" : [
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1484785,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 2642299,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1066296,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 4475629,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1117012,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3606660,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1552678,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1068349,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 2355868,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1059576,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3967635,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1516383,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3980773,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1562112,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3976918,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1087718,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 2079451,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1074217,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 4115848,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1561391,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3190764,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3290865,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 3277705,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 72665702438976192,
+      "ns" : 1065995,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1543574,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 2704122,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1102520,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 3834143,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1051433,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 3277315,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1461481,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 2760216,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1460449,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1026676,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1048979,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1474811,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1021709,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1450063,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1464616,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1019395,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1458055,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1029019,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1022079,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1495962,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1037382,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1468701,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1521061,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75250208744428032,
+      "ns" : 1005474,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1575192,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1094968,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1113607,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1549724,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1142741,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1532998,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1484696,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 968849,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1269642,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1075880,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1141689,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1572187,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1117062,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1572839,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1528351,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1106346,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1733651,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1127667,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1102320,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1580961,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1077783,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1445156,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1533448,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 73933981569099264,
+      "ns" : 1106556,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1750286,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1331325,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1344415,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1733710,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1326929,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1782704,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1740030,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1364956,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1790065,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1348291,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1371625,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1734642,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1293257,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1730746,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1664016,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1362251,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1670225,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1517615,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1325836,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1681152,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1293458,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1656875,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1637566,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79657667331560256,
+      "ns" : 1332586,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 256
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1490163,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1027337,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1022189,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1477725,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1026506,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1480520,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1497785,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1028068,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1471535,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1078444,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1022720,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1536363,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1064072,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1755714,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1505557,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1055730,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1527359,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1009119,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1046296,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1435491,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1004302,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1441420,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1466568,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 86592482880392000,
+      "ns" : 1005884,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1544705,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1102600,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1134708,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1524796,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1100417,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1550775,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1495712,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1069971,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1528061,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1064473,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1056741,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1491777,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1074258,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1491736,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1506549,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1072215,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1510985,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1114469,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1132375,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1558096,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1077683,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1512067,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1508381,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79866151905073216,
+      "ns" : 1113447,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 768
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1083582,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1538357,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1603374,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1107187,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1549523,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1116030,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1096111,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1538496,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1094087,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1773190,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1555512,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1163782,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1544396,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1101989,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1116271,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1564156,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1114639,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1556564,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1558927,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1091723,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1570154,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1095910,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1093336,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 74125075765317504,
+      "ns" : 1550315,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1083742,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1511857,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1519037,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1075159,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1517505,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1126396,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1073306,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1548742,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1146526,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1513239,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1537375,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1122500,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1528041,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1117313,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1151704,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1530174,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1091393,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1562613,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1532447,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1095399,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1555492,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1080286,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1075800,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 75447726509566912,
+      "ns" : 1543353,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1085
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1561822,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1099345,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1081579,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1541281,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1097112,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1565197,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1549544,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1106777,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1540500,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1100687,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1218355,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1573289,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1093016,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1527800,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1518417,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1276312,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1511846,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1159156,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1068059,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1505627,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1091664,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1470153,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1504395,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77509915366835072,
+      "ns" : 1096121,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1615162,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1032394,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1073567,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1548341,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1018363,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1458867,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1483614,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1028829,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1484415,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1030772,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1060366,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1450855,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1024583,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1482222,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1453228,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1026485,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1475041,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1007557,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1006706,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1460830,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1029290,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1414199,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 1502272,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77666765765606720,
+      "ns" : 997762,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1440
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1531886,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1121799,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1126236,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1504556,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1061729,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1562062,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 3974404,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1172836,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1552047,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1108589,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1083732,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1582463,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1113136,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1565517,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1517575,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1100607,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1666659,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1063762,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1141639,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1535932,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1060747,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1585868,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1487970,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 76723261173894976,
+      "ns" : 1070001,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1600
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1610915,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1142891,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1142590,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1577355,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1131383,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1547430,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1557144,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1176912,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1536774,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1160147,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1104543,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1544455,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1132004,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1546790,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1525587,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1146246,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1537425,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1120216,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1140968,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1550374,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1163281,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1550485,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1540700,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79357513748044160,
+      "ns" : 1120728,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1385826,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1019826,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 986325,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1429452,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1004933,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1503604,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1413588,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1024353,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1455992,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1015859,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1010231,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1524415,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1212295,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1481821,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1514270,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1020997,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1438976,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1049089,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 996000,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1427229,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1003901,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1431847,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1435451,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78529712916811840,
+      "ns" : 1019024,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1171815,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1698638,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1559148,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1283963,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1575683,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1171854,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1195911,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1557666,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1152535,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1751367,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1612097,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1270513,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1542403,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1161188,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1109691,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1583424,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1125535,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1793010,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1649845,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1159996,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1618787,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1143512,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1131734,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 77352720818411072,
+      "ns" : 1722193,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1665648,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1698327,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1247638,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1662824,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1183412,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1669094,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1658297,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1269081,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1845729,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1446028,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1286517,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1676024,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1295681,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1676144,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1601231,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1164764,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1645168,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1359467,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1154118,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1634791,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1175740,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1630204,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1834482,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 78950098680094016,
+      "ns" : 1249502,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1103842,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3615423,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3465278,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 4038140,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1596494,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 4027565,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1099405,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 4536201,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1169331,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3642705,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1551666,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 5030635,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1559288,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3507310,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1099335,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3281541,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 2990753,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 3282943,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 2419704,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1119636,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1600530,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1330694,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1100196,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79000659756477248,
+      "ns" : 1570866,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1175700,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1515081,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1468001,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1161008,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1549663,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1039535,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1127388,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1525758,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1066966,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1494290,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1486268,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1049280,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1541562,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1069450,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1064984,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1537064,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1068769,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1509914,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1529052,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1063832,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1499879,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1046646,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1070893,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2321
+    },
+    {
+      "calls" : 64,
+      "checksum" : 79982204882142848,
+      "ns" : 1468221,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2321
+    }
+  ]
+}

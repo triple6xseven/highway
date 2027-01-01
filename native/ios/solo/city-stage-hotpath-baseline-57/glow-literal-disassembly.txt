@@ -1,0 +1,54 @@
+
+/workspace/scratch/54db85c7c904/street-lazy-stage-probe-v2/stage:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000002a0cb1 <$s5stage21CityX44StreetSelectorC6select33_3A9840B4B1B81FF2D73CF72449C1A254LL_4time4hitsAA0cD4PlanVAA0cD5InputV_SdSayAA0bD3HitVGtKFySWXEfU3_+0x14e1>:
+  2a0cb1:	49 89 6d 10          	mov    %rbp,0x10(%r13)
+  2a0cb5:	4f 89 74 fd 20       	mov    %r14,0x20(%r13,%r15,8)
+  2a0cba:	48 8d 3d f7 ed 0a 00 	lea    0xaedf7(%rip),%rdi        # 34fab8 <$ss23_ContiguousArrayStorageCys5SIMD4VySfGGMD>
+  2a0cc1:	e8 1a 65 e0 ff       	call   a71e0 <__swift_instantiateConcreteTypeFromMangledName>
+  2a0cc6:	be 40 00 00 00       	mov    $0x40,%esi
+  2a0ccb:	ba 0f 00 00 00       	mov    $0xf,%edx
+  2a0cd0:	48 89 c7             	mov    %rax,%rdi
+  2a0cd3:	e8 48 79 05 00       	call   2f8620 <swift_allocObject@plt>
+  2a0cd8:	48 c7 40 10 02 00 00 	movq   $0x2,0x10(%rax)
+  2a0cdf:	00 
+  2a0ce0:	48 c7 40 18 04 00 00 	movq   $0x4,0x18(%rax)
+  2a0ce7:	00 
+  2a0ce8:	0f 28 04 24          	movaps (%rsp),%xmm0
+  2a0cec:	0f 29 40 20          	movaps %xmm0,0x20(%rax)
+  2a0cf0:	66 0f 28 44 24 20    	movapd 0x20(%rsp),%xmm0
+  2a0cf6:	66 0f 29 40 30       	movapd %xmm0,0x30(%rax)
+  2a0cfb:	48 89 c7             	mov    %rax,%rdi
+  2a0cfe:	4c 8b ac 24 88 02 00 	mov    0x288(%rsp),%r13
+  2a0d05:	00 
+  2a0d06:	e8 95 ae ec ff       	call   16bba0 <$sSa6append10contentsOfyqd__n_t7ElementQyd__RszSTRd__lFs5SIMD4VySfG_SayAGGTg5>
+
+/workspace/scratch/54db85c7c904/street-lazy-stage-probe-v2/stage:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000002a42bf <$s5stage30CityX44StreetSelectorReferenceC6select33_3A9840B4B1B81FF2D73CF72449C1A254LL_4time4hitsAA0cD4PlanVAA0cD5InputV_SdSayAA0bD3HitVGtKFySWXEfU3_+0x14cf>:
+  2a42bf:	49 89 6d 10          	mov    %rbp,0x10(%r13)
+  2a42c3:	4f 89 74 fd 20       	mov    %r14,0x20(%r13,%r15,8)
+  2a42c8:	48 8d 3d e9 b7 0a 00 	lea    0xab7e9(%rip),%rdi        # 34fab8 <$ss23_ContiguousArrayStorageCys5SIMD4VySfGGMD>
+  2a42cf:	e8 0c 2f e0 ff       	call   a71e0 <__swift_instantiateConcreteTypeFromMangledName>
+  2a42d4:	be 40 00 00 00       	mov    $0x40,%esi
+  2a42d9:	ba 0f 00 00 00       	mov    $0xf,%edx
+  2a42de:	48 89 c7             	mov    %rax,%rdi
+  2a42e1:	e8 3a 43 05 00       	call   2f8620 <swift_allocObject@plt>
+  2a42e6:	48 c7 40 10 02 00 00 	movq   $0x2,0x10(%rax)
+  2a42ed:	00 
+  2a42ee:	48 c7 40 18 04 00 00 	movq   $0x4,0x18(%rax)
+  2a42f5:	00 
+  2a42f6:	0f 28 44 24 40       	movaps 0x40(%rsp),%xmm0
+  2a42fb:	0f 29 40 20          	movaps %xmm0,0x20(%rax)
+  2a42ff:	66 0f 28 04 24       	movapd (%rsp),%xmm0
+  2a4304:	66 0f 29 40 30       	movapd %xmm0,0x30(%rax)
+  2a4309:	48 89 c7             	mov    %rax,%rdi
+  2a430c:	4c 8b ac 24 d8 02 00 	mov    0x2d8(%rsp),%r13
+  2a4313:	00 
+  2a4314:	e8 87 78 ec ff       	call   16bba0 <$sSa6append10contentsOfyqd__n_t7ElementQyd__RszSTRd__lFs5SIMD4VySfG_SayAGGTg5>

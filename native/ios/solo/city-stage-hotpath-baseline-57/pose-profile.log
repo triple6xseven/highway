@@ -1,0 +1,2 @@
+POSE_ADMISSION_ACTUAL_STAGE_PASS physicalTicks=2321 actualPackets=12 observed=2311 exactNumericWords=64084 checks=231 sourceResidual=0.0 actualCurrentReadsPerArm=43008 baselineUs=30.662801757812503 candidateUs=26.3459677734375 pairedDeltaUs=4.297401367187501 pairedWins=66/84 observedAllocCallsA=24576 B=21504 bytesA=1572864 B=1376256 noMetal=true noDisplay=true physicalDevice=false
+PROFILE_BYTES=114543216 period_ns=50000 child_status=0
