@@ -1,0 +1,59 @@
+// Native masonry material-relief subset of original src/city/pc-facade-relief.js.
+// This is an opt-in *diffuse* correction, not a directional scene shadow map,
+// normal-map relighting of the world, or the full original PC parallax path.
+inline float facadeReliefLinearToSRGB(float x){return x<=.0031308f?x/.0773993808f:(pow(x,1.f/2.4f)-.0521327014f)/.9478672986f;}
+inline float facadeReliefChannel(float x,float factor){
+    if(x<=0.f||factor==1.f)return x;
+    return facadeReliefLinearToSRGB(x34EOTF(x)*factor);
+}
+inline float3 facadeReliefDiffuse(float3 base,float3 world,float3 eye,float3 dpX,float3 dpY,float sourceKind,float kind,float dist,float amount,float twilight,texture2d<float> atlas,sampler repeatS){
+    // dpY is the original GL-up derivative; explicit Metal gradient is
+    // converted below. The source material kind must not be remapped from
+    // a destructible/dynamic tag. All original window/neon/glass/rail/store
+    // branches are completely excluded.
+    if(!(amount>0.f&&amount<=1.f)||!isfinite(twilight)||kind!=sourceKind||!(kind==0.f||kind==4.f||kind==5.f)||!(dist>.01f&&dist<62.f))return base;
+    float3 face=cross(dpX,dpY);float n2=dot(face,face);
+    if(!(n2>1.e-14f&&n2<1.e12f))return base;
+    float3 normal=face*rsqrt(n2);
+    if(abs(normal.y)>.72f)return base;
+    bool zFacing=abs(normal.z)>=abs(normal.x);
+    float scale=kind==0.f?1.f/6.f:kind==4.f?1.f/4.f:1.f/3.f;
+    float2 uv=(zFacing?world.xy:world.zy)*scale;
+    float2 dx=(zFacing?dpX.xy:dpX.zy)*scale,dy=(zFacing?dpY.xy:dpY.zy)*scale;
+    float det=dx.x*dy.y-dx.y*dy.x;
+    float footprint=max(length(dx),length(dy))*128.f;
+    if(!(abs(det)>1.e-12f&&abs(det)<1.e12f&&footprint<4.f))return base;
+    float fade=(1.f-smoothstep(34.f,62.f,dist))*(1.f-smoothstep(1.f,4.f,footprint));
+    fade*=1.f-smoothstep(.72f,1.12f,max(base.x,max(base.y,base.z)));
+    if(!(fade>.001f))return base;
+    float3 tangent=(dpX*dy.y-dpY*dx.y)*sign(det);
+    float3 bitangent=(dpY*dx.x-dpX*dy.x)*sign(det);
+    float t2=dot(tangent,tangent);if(!(t2>1.e-14f&&t2<1.e12f))return base;
+    tangent*=rsqrt(t2);bitangent-=tangent*dot(tangent,bitangent);
+    float b2=dot(bitangent,bitangent);if(!(b2>1.e-14f&&b2<1.e12f))return base;
+    bitangent*=rsqrt(b2);
+    float3 viewDelta=eye-world;float view2=dot(viewDelta,viewDelta);
+    if(!(view2>1.e-8f&&view2<1.e12f))return base;
+    normal*=dot(normal,viewDelta)>=0.f?1.f:-1.f;
+    // One resident 128x128 material read; no implicit gradient in divergent
+    // branch, no parallax loop, screen-space occlusion or second draw pass.
+    float4 mapped=atlas.sample(repeatS,uv,gradient2d(dx,-dy));
+    if(all(abs(mapped.rg-float2(128.f/255.f))<float2(1.f/1024.f))&&mapped.a>.999f)return base;
+    float2 slope=clamp((mapped.rg*255.f-128.f)/127.f,float2(-1.f),float2(1.f));
+    float strength=kind==0.f?.48f:kind==4.f?.68f:.38f;
+    float2 xy=slope*strength;
+    float3 perturbed=normalize(normal*sqrt(max(.001f,1.f-dot(xy,xy)))+tangent*xy.x+bitangent*xy.y);
+    // Same authored City solar axis and height-horizon visibility curve.
+    float3 sun=normalize(float3(-.171f,.19f,-1.f));
+    float diffuse=clamp(dot(perturbed,sun)-dot(normal,sun),-.5f,.5f);
+    float visibility=mix(.58f,1.f,clamp(mapped.a,0.f,1.f));
+    // Original pcDirectionalShadow City twilight interval. No solar-normal
+    // contrast in the moonlit palette; ambient material cavities remain.
+    float incident=1.f-smoothstep(.53f,.94f,twilight);
+    float signedLight=(1.f+.86f*diffuse*incident)*visibility-1.f;
+    // Native addition deliberately modifies only the already-shaded
+    // diffuse value in linear light. Original additive haze/rim stays out.
+    float factor=1.f+amount*fade*signedLight;
+    if(!(factor>0.f&&isfinite(factor)))return base;
+    return float3(facadeReliefChannel(base.x,factor),facadeReliefChannel(base.y,factor),facadeReliefChannel(base.z,factor));
+}
