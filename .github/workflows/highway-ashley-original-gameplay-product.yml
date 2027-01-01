@@ -1,0 +1,78 @@
+name: Highway Native Lab original gameplay product
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/original-gameplay-product/**'
+      - '.github/workflows/highway-ashley-original-gameplay-product.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-original-gameplay-product-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  product:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: ashley-tidal-outskirts-apple-evidence
+          run-id: 53180319565
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/tidal-apple
+      - name: Materialize the exact original interface and gameplay product
+        run: |
+          set -euo pipefail
+          b=native/ios
+          l="$b/solo/tidal-health-log-apple-link"
+          c="$b/solo/tidal-health-log-graph"
+          d="$b/solo/original-gameplay-product"
+          python3 -B "$l/verify-evidence.py" "$RUNNER_TEMP/tidal-apple"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/send59"
+          python3 -B "$c/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
+          cmp "$RUNNER_TEMP/combined60.json" "$c/COMBINED-GRAPH.json"
+          python3 -B "$d/compose.py" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/selected-product"
+      - name: Real unified product iPhoneOS SDK, Metal and ARM64 build
+        run: |
+          set -euo pipefail
+          python3 -B native/ios/solo/original-gameplay-product/build-apple.py "$RUNNER_TEMP/selected-product" "$RUNNER_TEMP/product-link"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-original-gameplay-apple-build
+          path: |
+            ${{ runner.temp }}/product-link/HighwayNative
+            ${{ runner.temp }}/product-link/ReefBoundary.metallib
+            ${{ runner.temp }}/product-link/LINK-RECEIPT.json
+          if-no-files-found: warn
