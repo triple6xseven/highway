@@ -1,0 +1,911 @@
+{
+  "actualDisplayed": false,
+  "actualOffscreen": true,
+  "candidateQualifiedForFurtherTesting": false,
+  "medianBaselineGpuAbsoluteRepeatMs": 0.3710150000415524,
+  "medianOffGpuAbsoluteRepeatMs": 0.21541000000979693,
+  "medianPairedGpuSavedMs": -0.047319500026787864,
+  "negativeForcedBatchesDemonstrateDifference": 3,
+  "offCpuP95Ms": 7.02253,
+  "offGpuP95Ms": 10.723583000071812,
+  "offOnPairedDeltaCpuMs": [
+    -2.6244879999999995,
+    -1.2116770000000008,
+    -0.13391999999999982,
+    3.157393999999999,
+    1.7244419999999998,
+    -0.4583770000000005,
+    -2.0292570000000003,
+    -2.46385
+  ],
+  "offOnPairedDeltaGpuMs": [
+    12.188182000045344,
+    0.06802200005040504,
+    -0.2662070000951644,
+    0.026617000003170688,
+    0.071254999966186,
+    0.06939000013517216,
+    -0.0974269999005628,
+    -0.2565499999036547
+  ],
+  "onCpuP95Ms": 8.424437,
+  "onGpuP95Ms": 22.60251200004859,
+  "physicalDevice": false,
+  "productQualified": false,
+  "samples": [
+    {
+      "allPairs": {
+        "A1-A2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 2,
+          "depthPixelDiff": 0
+        },
+        "A1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 4,
+          "depthPixelDiff": 0
+        },
+        "A1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 1,
+          "depthPixelDiff": 0
+        },
+        "A1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 6,
+          "depthPixelDiff": 0
+        },
+        "A2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 2,
+          "depthPixelDiff": 0
+        },
+        "A2-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 3,
+          "depthPixelDiff": 0
+        },
+        "A2-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 2,
+          "depthPixelDiff": 0
+        },
+        "B1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 4,
+          "depthPixelDiff": 0
+        },
+        "O1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 5,
+          "depthPixelDiff": 0
+        },
+        "O1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 1,
+          "depthPixelDiff": 0
+        },
+        "O1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 1,
+          "depthPixelDiff": 0
+        },
+        "O2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 4,
+          "depthPixelDiff": 0
+        },
+        "O2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        }
+      },
+      "drawCounts": "5,13,11,1,1,1,5,1,1,4,1,0,3,118,0,0",
+      "nominalVertexSamplesRemoved": 10738,
+      "owner": 189,
+      "sourceKey": "1e020de49916614e5aa4d32c0cbf9c0f689c59a9cba4c683b6e717a63cb1420f:7874cdb1191b4223770a3dfdfcdee8c8197f48a6ead9891bc7b5e718605bbe3c:3244de0a41f41bdb05ba260642ff073971e94fcb4c7ab145c0d5eba4a20b0bae:a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4:b9175d84df5d4fc530c959ea168cdbc61da3a5e89d9f3a76ffb96c2747321d88:558a66b54bef9fd15abe95d3c7ae610f7b0ff878470c70fd102726104bd93954:3f26f86fefcaf6fae416b3a2b32d5acbe4e153d06103d7c3fffe17bf7115ec10",
+      "tick": 0,
+      "timing": {
+        "A1": {
+          "cpuMs": 6.541217,
+          "gpuMs": 9240.097187999936
+        },
+        "A2": {
+          "cpuMs": 5.700649,
+          "gpuMs": 9.87422899993362
+        },
+        "B1": {
+          "cpuMs": 4.200444,
+          "gpuMs": 39.049403000035454
+        },
+        "B2": {
+          "cpuMs": 5.590155,
+          "gpuMs": 15.666717999920365
+        },
+        "O1": {
+          "cpuMs": 4.485794,
+          "gpuMs": 37.488737000103356
+        },
+        "O2": {
+          "cpuMs": 6.898428,
+          "gpuMs": 11.278623999942283
+        }
+      },
+      "vertexDiagnostics": [
+        {
+          "bin": 0,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 16,
+          "strictRequired": true
+        },
+        {
+          "bin": 1,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 2205,
+          "strictRequired": true
+        },
+        {
+          "bin": 3,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 784,
+          "strictRequired": true
+        },
+        {
+          "bin": 4,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 12,
+          "strictRequired": true
+        },
+        {
+          "bin": 7,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 2352,
+          "strictRequired": true
+        }
+      ]
+    },
+    {
+      "allPairs": {
+        "A1-A2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "B1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        }
+      },
+      "drawCounts": "4,11,10,0,1,1,5,1,1,0,1,3,1,118,0,0",
+      "nominalVertexSamplesRemoved": 5560,
+      "owner": 189,
+      "sourceKey": "27ceb5585371ca104f2f4e4a3ca96ba624f2216a414ad9b4f2d551c84a60c1ac:8b5cd6b874408862dd49f2b46c68f1306c46a2942ed41412475b8a36f11ec010:fffef907fda020513ffc6687b512b4f6d108c454c717283e0feed63e401a34ba:a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:3f26f86fefcaf6fae416b3a2b32d5acbe4e153d06103d7c3fffe17bf7115ec10",
+      "tick": 300,
+      "timing": {
+        "A1": {
+          "cpuMs": 6.355356,
+          "gpuMs": 11.326059999873905
+        },
+        "A2": {
+          "cpuMs": 4.059003,
+          "gpuMs": 10.772976999987804
+        },
+        "B1": {
+          "cpuMs": 4.398042,
+          "gpuMs": 22.60251200004859
+        },
+        "B2": {
+          "cpuMs": 4.181982,
+          "gpuMs": 10.791605000122217
+        },
+        "O1": {
+          "cpuMs": 7.02253,
+          "gpuMs": 10.414330000003247
+        },
+        "O2": {
+          "cpuMs": 5.393659,
+          "gpuMs": 10.723583000071812
+        }
+      },
+      "vertexDiagnostics": [
+        {
+          "bin": 1,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 1764,
+          "strictRequired": true
+        },
+        {
+          "bin": 3,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 1008,
+          "strictRequired": true
+        },
+        {
+          "bin": 4,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 8,
+          "strictRequired": true
+        },
+        {
+          "bin": 7,
+          "eligible": false,
+          "exact": false,
+          "forcedDiagnosticOnly": true,
+          "pixelDiffPerPlane": [
+            0,
+            104,
+            0,
+            12
+          ],
+          "sourceRows": 2464,
+          "strictRequired": false
+        }
+      ]
+    },
+    {
+      "allPairs": {
+        "A1-A2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "B1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        }
+      },
+      "drawCounts": "5,11,9,0,1,1,5,1,0,0,1,3,0,94,0,576",
+      "nominalVertexSamplesRemoved": 6884,
+      "owner": 191,
+      "sourceKey": "afb637970323e57c2b80d7aecaf7053c6710202b34ce994da48c2792df8ace71:d6a5168777902256c5c60ae7083e2afe7ac599a744d793d04e649f9d0d4f7f85:60cc005fae5d93f1ce391b7f0bc9c77ca4329d7a65bcd2281747c5119063a1eb:a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:99f01a343728087cc88a74008a1312a7840d76e2fc0fab2c5a84e04182205b98",
+      "tick": 1983,
+      "timing": {
+        "A1": {
+          "cpuMs": 4.239288,
+          "gpuMs": 10.349096000027203
+        },
+        "A2": {
+          "cpuMs": 4.989985,
+          "gpuMs": 9.841134999987844
+        },
+        "B1": {
+          "cpuMs": 5.983767,
+          "gpuMs": 9.825837999869691
+        },
+        "B2": {
+          "cpuMs": 8.424437,
+          "gpuMs": 9.920895000050223
+        },
+        "O1": {
+          "cpuMs": 6.117687,
+          "gpuMs": 10.092044999964855
+        },
+        "O2": {
+          "cpuMs": 5.267043,
+          "gpuMs": 9.894278000047052
+        }
+      },
+      "vertexDiagnostics": [
+        {
+          "bin": 0,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 12,
+          "strictRequired": true
+        },
+        {
+          "bin": 1,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 2646,
+          "strictRequired": true
+        },
+        {
+          "bin": 3,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 784,
+          "strictRequired": true
+        },
+        {
+          "bin": 4,
+          "eligible": false,
+          "exact": false,
+          "forcedDiagnosticOnly": true,
+          "pixelDiffPerPlane": [
+            0,
+            8,
+            0,
+            0
+          ],
+          "sourceRows": 88,
+          "strictRequired": false
+        },
+        {
+          "bin": 7,
+          "eligible": false,
+          "exact": false,
+          "forcedDiagnosticOnly": true,
+          "pixelDiffPerPlane": [
+            0,
+            52,
+            0,
+            0
+          ],
+          "sourceRows": 448,
+          "strictRequired": false
+        }
+      ]
+    },
+    {
+      "allPairs": {
+        "A1-A2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "B1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        }
+      },
+      "drawCounts": "4,11,13,2,1,1,5,1,1,0,1,0,0,102,0,0",
+      "nominalVertexSamplesRemoved": 13592,
+      "owner": 155,
+      "sourceKey": "19514de33cca6a5ecd7facb5b1f1ec5371eb66f546cacd2e2435f1598609c7f3:ef135b053fa392328fc2ee0512bbc9aae65804614289ebe66f3ce01f580d0a33:fa6d49627469146e0028bcf7e5f7d5caa4b03c7515609b92755cac9a332ede11:a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4:07ef522e7e947637c37dac0c2822588c5fd151bf018535163f132170c5ec2536:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:409eac20d885cb4b85aec13e14c93f380554b153224e8b103143294d46c85bf3",
+      "tick": 3047,
+      "timing": {
+        "A1": {
+          "cpuMs": 6.597273,
+          "gpuMs": 8.772315000214803
+        },
+        "A2": {
+          "cpuMs": 5.948323,
+          "gpuMs": 8.969755000180157
+        },
+        "B1": {
+          "cpuMs": 6.277768,
+          "gpuMs": 9.057474999963233
+        },
+        "B2": {
+          "cpuMs": 4.450683,
+          "gpuMs": 8.822557000030429
+        },
+        "O1": {
+          "cpuMs": 4.553326,
+          "gpuMs": 8.986219999997047
+        },
+        "O2": {
+          "cpuMs": 4.90906,
+          "gpuMs": 8.753166999895257
+        }
+      },
+      "vertexDiagnostics": [
+        {
+          "bin": 1,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 3528,
+          "strictRequired": true
+        },
+        {
+          "bin": 3,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 896,
+          "strictRequired": true
+        },
+        {
+          "bin": 4,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 20,
+          "strictRequired": true
+        },
+        {
+          "bin": 7,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 2352,
+          "strictRequired": true
+        }
+      ]
+    },
+    {
+      "allPairs": {
+        "A1-A2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "A2-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "B1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O1-O2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B1": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        },
+        "O2-B2": {
+          "alphaPixelDiff": 0,
+          "colorPixelDiff": 0,
+          "depthPixelDiff": 0
+        }
+      },
+      "drawCounts": "4,12,10,2,1,2,5,1,0,0,1,3,0,93,0,0",
+      "nominalVertexSamplesRemoved": 13160,
+      "owner": 137,
+      "sourceKey": "9c9742255dbdf33f9b45fbb90fee18d0e83b4e1c991ec2bab5e240552660b8a5:36207964228fd2ed3cad3d8e3b66cf814178055be37f3f23b48b283a34bbd14e:767c466ca4ac2a8bb987a9a4a01f1146dfe79324c9e42ceda35f4f2c2f72f98c:a62693b6fc79da5f4bc01804ce3c25d37d7334373028dd768c4ebf0568fee1e4:7b53225eddfaccd7614014fa414f2ccae1a45124b16ca0f6c72e1937b0bbe2f8:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:2534cc36a309c620526aefff35b8d2e26e2fb9ab192e08f4dd584b39f5a1f2e8",
+      "tick": 3945,
+      "timing": {
+        "A1": {
+          "cpuMs": 4.501784,
+          "gpuMs": 9.344568999949843
+        },
+        "A2": {
+          "cpuMs": 4.463512,
+          "gpuMs": 9.110499999906096
+        },
+        "B1": {
+          "cpuMs": 4.135803,
+          "gpuMs": 9.084151000024576
+        },
+        "B2": {
+          "cpuMs": 4.00068,
+          "gpuMs": 9.028151000165963
+        },
+        "O1": {
+          "cpuMs": 6.16506,
+          "gpuMs": 9.181577999925139
+        },
+        "O2": {
+          "cpuMs": 6.46453,
+          "gpuMs": 9.284701000069617
+        }
+      },
+      "vertexDiagnostics": [
+        {
+          "bin": 1,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 3528,
+          "strictRequired": true
+        },
+        {
+          "bin": 3,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 896,
+          "strictRequired": true
+        },
+        {
+          "bin": 4,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 28,
+          "strictRequired": true
+        },
+        {
+          "bin": 7,
+          "eligible": true,
+          "exact": true,
+          "forcedDiagnosticOnly": false,
+          "pixelDiffPerPlane": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "sourceRows": 2128,
+          "strictRequired": true
+        }
+      ]
+    }
+  ],
+  "strictAlphaAllPairsExact": true,
+  "strictColorAllPairsExact": false,
+  "strictDepthAllPairsExact": true,
+  "strictEligibleVertexAllWordsExact": true,
+  "timingDiagnosticPass": false,
+  "warmupTickExcludedFromTiming": 0
+}
