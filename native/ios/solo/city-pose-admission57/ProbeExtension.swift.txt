@@ -1,0 +1,31 @@
+#if HIGHWAY_CITY_STAGE_HOST_ONLY
+// Disposable test-only exact original implementation. The actual Stage
+// current() closure can choose this or the untouched candidate on the SAME
+// accepted immutable frame, with all renderer-admission predicates intact.
+extension CityAdvancedVehiclePoseBinding {
+    private func cpuProbeReferenceMatches(_ frame:Frame,run:Run)->Bool {
+        guard !retired,active==run,frame.run==run,frame.owner==id,current?.id==frame.id,
+              let owner=try? live(),frame.physicalOwner==ObjectIdentifier(owner),owner.snapshot==frame.pose.snapshot else{return false}
+        return (try? binding.withAccepted(frame.pose){_ in true})==true
+    }
+    func cpuProbeReference<T>(_ frame:Frame,run:Run,_ read:(CityVehiclePoseFrame)throws->T)throws->T? {
+        guard !busy else{throw CityVehiclePoseError.nestedEncoding}
+        busy=true;defer{busy=false}
+        guard cpuProbeReferenceMatches(frame,run:run)else{return nil}
+        let result=try binding.withAccepted(frame.pose,read)
+        return cpuProbeReferenceMatches(frame,run:run) ? result:nil
+    }
+    // Real lower encoding busy state. Neither wrapper may invoke reader or
+    // throw preflight nestedEncoding; both preserve old nil refusal. The
+    // actual lower owner participates, no synthetic flag or receipt.
+    func cpuProbeLowerBusy(_ frame:Frame,run:Run)throws->Bool {
+        let actual=try binding.withAccepted(frame.pose){_ -> Bool in
+            var calls=0
+            let a:Int?=try cpuProbeReference(frame,run:run){_ in calls+=1;return 7}
+            let b:Int?=try withAccepted(frame,run:run){_ in calls+=1;return 7}
+            return a==nil&&b==nil&&calls==0
+        }
+        return actual==true
+    }
+}
+#endif

@@ -1,0 +1,4 @@
+POSE_ADMISSION_OVERLAY 4c01003a4a83381eec667a50087c5f9f90de12376dc3e83e4f4b65cf72644f9a [('CityVehiclePose.swift', 'c47278570938fe08aa0734198e437db75cf7f57617a5638b3b630cab6c59b076'), ('CityAdvancedVehiclePoseBinding.swift', 'c9358dc9dc343ebd4a0059833c279945d2ace7875ae43e29ed6d2ed1a4eb8779')] baseOwnerAndRealLowerCheck=true fullPostCheck=true noStageRendererChanges=true
+ALLOC_INTERPOSER_SANITY count=1 bytes=1024
+NORTH115_STAGE_HOST_SOURCE_COUNT 193
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.

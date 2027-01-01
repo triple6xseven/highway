@@ -1,0 +1,31 @@
+#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE
+// Disposable test-only access to the actual same immutable pose receipt in
+// an accepted source scene. The shipping Stage/camera APIs remain untouched.
+@MainActor struct ActualPoseProbeHandle {
+    fileprivate let pose:CityAdvancedVehiclePoseBinding,run:CityAdvancedVehiclePoseBinding.Run,frame:CityAdvancedVehiclePoseBinding.Frame
+    func read<T>(reference:Bool,_ f:(CityVehiclePoseFrame)throws->T)throws->T? {
+        if reference{return try pose.cpuProbeReference(frame,run:run,f)}
+        return try pose.withAccepted(frame,run:run,f)
+    }
+    func lowerBusy()throws->Bool{try pose.cpuProbeLowerBusy(frame,run:run)}
+    func rejectForeign(_ other:Self,reference:Bool)throws->Bool{
+        var calls=0
+        let a:Int?
+        if reference{a=try pose.cpuProbeReference(other.frame,run:other.run){_ in calls+=1;return 7}}
+        else{a=try pose.withAccepted(other.frame,run:other.run){_ in calls+=1;return 7}}
+        return a==nil&&calls==0
+    }
+}
+extension CityPracticeStage {
+    fileprivate func poseCPUProbeHandle(_ f:CityAsterionSourceFrame)throws->ActualPoseProbeHandle {
+        guard acceptingFrame,asterionSceneCurrent(f),let source=asterionFrameSource,source.attempted==f.interval.id else{throw CityHeliosRenderFailureX43.stale}
+        return .init(pose:source.pose,run:source.poseRun,frame:f.camera.pose)
+    }
+}
+extension CityHeliosProductSession {
+    func poseCPUProbeHandle(_ f:CityAsterionSourceFrame)throws->ActualPoseProbeHandle {
+        guard gate == .physicalQualificationOnly,run==f.interval.run,!presentationAvailable else{throw Failure.staleRun}
+        return try stage.poseCPUProbeHandle(f)
+    }
+}
+#endif

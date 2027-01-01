@@ -1,0 +1,1363 @@
+{
+  "allocations" : [
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 0
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 0
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 128
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 128
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 512
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 512
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 993
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 993
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 1232
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 1232
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 1800
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 1800
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2010
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2010
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2145
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2145
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2204
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2204
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2263
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2263
+    },
+    {
+      "bytes" : 131072,
+      "calls" : 256,
+      "observedAllocations" : 2048,
+      "reference" : true,
+      "tick" : 2321
+    },
+    {
+      "bytes" : 114688,
+      "calls" : 256,
+      "observedAllocations" : 1792,
+      "reference" : false,
+      "tick" : 2321
+    }
+  ],
+  "baselineAllocations" : 24576,
+  "baselineBytes" : 1572864,
+  "baselineUs" : 13.8798046875,
+  "candidateAllocations" : 21504,
+  "candidateBytes" : 1376256,
+  "candidateUs" : 11.615486328125,
+  "checks" : 231,
+  "exactWords" : 64084,
+  "maxResidual" : 0,
+  "medianPairedDeltaUs" : 1.8100595703125002,
+  "observed" : 2311,
+  "pairedWins" : 67,
+  "selected" : 12,
+  "timings" : [
+    {
+      "calls" : 512,
+      "ns" : 9143644,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 7030982,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 7494499,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 8313634,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 9105706,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 9632571,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 8218760,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 18207588,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 8421075,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 6005697,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 5040332,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 6480942,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 6303025,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 6460952,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 0
+    },
+    {
+      "calls" : 512,
+      "ns" : 6518970,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 5594988,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 4546379,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6744670,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6676698,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 5387445,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 5961911,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6587183,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6507252,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6836648,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 5778615,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6453772,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 8306843,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6126759,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2
+    },
+    {
+      "calls" : 512,
+      "ns" : 6860474,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 5867659,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 5607026,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6849117,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6438760,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6818191,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 38799797,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 18867881,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 21700178,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 5424542,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 5466264,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6541224,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6638139,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 5629160,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 128
+    },
+    {
+      "calls" : 512,
+      "ns" : 6456345,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5652435,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5603661,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6395944,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6466771,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5929472,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5605905,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6091616,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6288963,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5623931,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5436620,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6612651,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 6451599,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5539884,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 512
+    },
+    {
+      "calls" : 512,
+      "ns" : 5682670,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 7201778,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6619642,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 5801169,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 5396369,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6298107,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6634584,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 5806176,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 5463110,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6419981,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 5809591,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 4343163,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 4515081,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6288132,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 993
+    },
+    {
+      "calls" : 512,
+      "ns" : 6479770,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5550251,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5680987,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6495594,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6602346,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5656210,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5668689,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6628495,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6607613,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5459254,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 5626375,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6519351,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6707624,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 7099184,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 1232
+    },
+    {
+      "calls" : 512,
+      "ns" : 6438739,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5623371,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5819787,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 6688997,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 7756534,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5789411,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 6365949,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 7107146,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 6681826,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5662649,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5607517,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 6564589,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 7370683,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 5817984,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 1800
+    },
+    {
+      "calls" : 512,
+      "ns" : 7135529,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 6191547,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 8191880,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 13520917,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 11509888,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 7228388,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 5932347,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 8652784,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 7607931,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 8211369,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 6146389,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 9795255,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 7921012,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 6673142,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2010
+    },
+    {
+      "calls" : 512,
+      "ns" : 7313657,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7105774,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7448110,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 6916298,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7296071,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7319075,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7248048,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 10943043,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 5686847,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 15647601,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 13198833,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 13613957,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7392115,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 12200453,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2145
+    },
+    {
+      "calls" : 512,
+      "ns" : 7259045,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 6601635,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 4544006,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 6725451,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 4472637,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 4942565,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 4453799,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 10251568,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 8764522,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 8205181,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 14742267,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 8359181,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 9629856,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 5991575,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2204
+    },
+    {
+      "calls" : 512,
+      "ns" : 6790989,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 9674693,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 8545964,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 6391027,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 5988261,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 6877019,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 10264933,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 20400381,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 5676260,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 8878614,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 9011615,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 9071155,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 12456624,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 12509333,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2263
+    },
+    {
+      "calls" : 512,
+      "ns" : 8861348,
+      "reference" : false,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 7549432,
+      "reference" : true,
+      "round" : 0,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 9676417,
+      "reference" : true,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 6808666,
+      "reference" : false,
+      "round" : 1,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 6321643,
+      "reference" : false,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 6836659,
+      "reference" : true,
+      "round" : 2,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 11853506,
+      "reference" : true,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 8042935,
+      "reference" : false,
+      "round" : 3,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 8328486,
+      "reference" : false,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 11800876,
+      "reference" : true,
+      "round" : 4,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 9478377,
+      "reference" : true,
+      "round" : 5,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 10400187,
+      "reference" : false,
+      "round" : 5,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 9494401,
+      "reference" : false,
+      "round" : 6,
+      "tick" : 2321
+    },
+    {
+      "calls" : 512,
+      "ns" : 8451371,
+      "reference" : true,
+      "round" : 6,
+      "tick" : 2321
+    }
+  ]
+}
