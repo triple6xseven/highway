@@ -1,0 +1,2 @@
+LIGHT_MOTION_SOURCE_REPLAY_PASS ticks=2304 heatSteps=576 geometry=99 comparisons=18342 exact=17434 maxResidual=1.1368683772161603e-13 preMotionRefill=3 honk=1 actualSwift=true actualNativeCity=false
+LIGHT_MOTION_NEGATIVES_PASS partialWorld=true cancelledEntry=true staleTravel=true wrongOwner=true staleTick=true staleObservation=true nested=true duplicateTick=true staleReceipt=true badReceipt=5 stopBeforeMotion=true stopDuringMotion=2 refusedChargeNoRetry=true actualPhysicalRollbackClaim=false
