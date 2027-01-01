@@ -1,0 +1,80 @@
+name: Ashley Tidal outskirts health-log exact ARM64 link
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/tidal-health-log-apple-link/**'
+      - '.github/workflows/highway-ashley-tidal-health-log-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-tidal-health-log-link-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-link:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: ashley-tidal-outskirts-apple-evidence
+          run-id: 53180319565
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/tidal-apple
+      - name: Verify genuine Tidal results then link exact combined iOS graph
+        run: |
+          set -euo pipefail
+          b=native/ios
+          l="$b/solo/tidal-health-log-apple-link"
+          c="$b/solo/tidal-health-log-graph"
+          python3 -B "$l/verify-evidence.py" "$RUNNER_TEMP/tidal-apple"
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/send59"
+          python3 -B "$c/compose.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json"
+          cmp "$RUNNER_TEMP/combined60.json" "$c/COMBINED-GRAPH.json"
+          python3 -B "$c/verify-link.py" --check-plan "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/send59" "$RUNNER_TEMP/selected60" "$b/solo/native-ride-log/LOG-SOURCE-PROJECTION.json" "$RUNNER_TEMP/combined60.json" "$RUNNER_TEMP/plan60"
+          cmp "$RUNNER_TEMP/plan60/LINK-PLAN.json" "$c/LINK-PLAN.json"
+          mkdir "$RUNNER_TEMP/linked60"
+          python3 -B "$l/link-qualified.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected60" "$RUNNER_TEMP/plan60" "$RUNNER_TEMP/linked60/HighwayNative"
+          python3 -B - "$RUNNER_TEMP/linked60" "$RUNNER_TEMP/combined60.json" <<'PYCODE'
+          import hashlib,json,pathlib,subprocess,sys
+          p,c=map(pathlib.Path,sys.argv[1:]);h=lambda b:hashlib.sha256(b).hexdigest()
+          assert h(c.read_bytes())=='4f5114c7a4be184ee34e1d5c8c451b337c5f74a50d9e255c699cf490cc3dcf07'
+          r={'source':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'graph':'edb9f1d89f61c62b90c3c83f4bb7693ec429cd10995aa89b4426bedfffb0fb34','sources':345,'sdk':'arm64-apple-ios16.0','executable_sha256':h((p/'HighwayNative').read_bytes()),'combinedGraphSHA256':h(c.read_bytes()),'tidalAppleArtifactSHA256':'0469ed325ed360a578bb946a49a5383d4ef44a62ceb1b9f77ddb5d3c0275e666','physicalDevice':False,'noIPA':True}
+          (p/'LINK-RECEIPT.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build60-tidal-health-log-linked-executable-only
+          path: |
+            ${{ runner.temp }}/linked60
+            ${{ runner.temp }}/combined60.json
+            ${{ runner.temp }}/plan60
+          if-no-files-found: warn

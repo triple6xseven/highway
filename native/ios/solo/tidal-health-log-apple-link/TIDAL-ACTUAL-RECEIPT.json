@@ -1,0 +1,44 @@
+[
+  {
+    "gpuMS" : 620.47248300001456,
+    "indexCount" : 904188,
+    "name" : "interior",
+    "occupied" : 580160,
+    "variant" : "base"
+  },
+  {
+    "gpuMS" : 41.574924999963514,
+    "indexCount" : 932604,
+    "name" : "interior",
+    "occupied" : 580160,
+    "variant" : "annexA"
+  },
+  {
+    "gpuMS" : 31.125289999977213,
+    "indexCount" : 932604,
+    "name" : "interior",
+    "occupied" : 580160,
+    "variant" : "annexB"
+  },
+  {
+    "gpuMS" : 4.6488149999959205,
+    "indexCount" : 904188,
+    "name" : "outskirts",
+    "occupied" : 0,
+    "variant" : "base"
+  },
+  {
+    "gpuMS" : 15.344447000018135,
+    "indexCount" : 932604,
+    "name" : "outskirts",
+    "occupied" : 580160,
+    "variant" : "annexA"
+  },
+  {
+    "gpuMS" : 15.203878999955123,
+    "indexCount" : 932604,
+    "name" : "outskirts",
+    "occupied" : 580160,
+    "variant" : "annexB"
+  }
+]

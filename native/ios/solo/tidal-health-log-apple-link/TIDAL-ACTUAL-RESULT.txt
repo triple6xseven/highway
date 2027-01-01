@@ -1,0 +1,2 @@
+ASHLEY_NEXTGEN_TIDAL_METAL_PASS device=Apple Paravirtual device views=2 draws=6 actualOffscreen=true actualPresented=false noIPA=true physicalDevice=false
+TIDAL_OUTSKIRTS_APPLE_PASS originalAndCandidateInteriorByteExact=true newGroundPixels=580160 colorChanged=580160 repeatByteExact=true realOffscreen=true physicalDevice=false noFPSGuarantee=true
