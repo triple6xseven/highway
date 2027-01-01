@@ -1,0 +1,14 @@
+NEAR_OPAQUE_WITNESS tick=0 owner=189 bytes=12278 physicalOnly=true
+NEAR_OPAQUE_ROUTE tick=0
+NEAR_OPAQUE_WITNESS tick=930 owner=189 bytes=13695 physicalOnly=true
+NEAR_OPAQUE_WITNESS tick=1056 owner=190 bytes=11712 physicalOnly=true
+NEAR_OPAQUE_ROUTE tick=1200
+NEAR_OPAQUE_WITNESS tick=1828 owner=190 bytes=13687 physicalOnly=true
+NEAR_OPAQUE_WITNESS tick=1983 owner=191 bytes=11711 physicalOnly=true
+NEAR_OPAQUE_WITNESS tick=2003 owner=191 bytes=11318 physicalOnly=true
+NEAR_OPAQUE_ROUTE tick=2400
+NEAR_OPAQUE_WITNESS tick=3047 owner=155 bytes=11703 physicalOnly=true
+NEAR_OPAQUE_ROUTE tick=3600
+NEAR_OPAQUE_WITNESS tick=3945 owner=137 bytes=12099 physicalOnly=true
+NEAR_OPAQUE_WITNESS tick=4170 owner=137 bytes=11704 physicalOnly=true
+NEAR_OPAQUE_SOURCE_PASS ticks=4170 actualPackets=9 residual=0.0 owners=[189, 190, 191, 173, 155, 137]
