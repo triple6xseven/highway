@@ -1,0 +1,42 @@
+{
+  "actualDrawable": false,
+  "actualSceneCommandsPlanned": 4,
+  "actualSemanticPackets": 1,
+  "baseGraph": "04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f",
+  "candidate": {
+    "CityX44StreetPlacements.swift": "3114892532f8baa1bf63cc25bbffba591de24a56a14ba4b3bfa701ce2f9e1052"
+  },
+  "candidateGraph": "412f0ab07b6d1dba794daba22e16ade355dee72f45cd693ed027352f433a3c0f",
+  "flags": [
+    "HIGHWAY_CITY_CHASE_VIEW",
+    "HIGHWAY_CITY_ADVANCED_ASHLEY_LOOK",
+    "HIGHWAY_CITY_ADVANCED_VIEW_X32_CANDIDATE",
+    "HIGHWAY_CITY_ADVANCED_PLAYER_DRAW_X33",
+    "HIGHWAY_CITY_STAGE_METAL",
+    "HIGHWAY_CITY_STAGE_ADVANCED_X33_CANDIDATE",
+    "HIGHWAY_CITY_STAGE_ADVANCED_X33_PREVIEW",
+    "HIGHWAY_X34_SHARED_FACADE",
+    "HIGHWAY_NATIVE_UNIFIED_X34",
+    "HIGHWAY_RESTRICTED_PRACTICE",
+    "HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW",
+    "HIGHWAY_CITY_EXPANDED_RELICS",
+    "HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE",
+    "HIGHWAY_CITY_LIGHT_PROP_SOURCE_QUALIFICATION",
+    "HIGHWAY_TIDAL_LIVE_CANDIDATE"
+  ],
+  "macProofExtraFlags": [
+    "HIGHWAY_STREET_DAMAGE_HOST_ONLY"
+  ],
+  "physicalDevice": false,
+  "probeSHA": "77becfdfdc83109d4f8601e01da43fd4b8bd7d7ec797759a5adc56eb5954fc31",
+  "productActivation": false,
+  "routeSHA": "c93c842239266192224a382aa7ee224960aeeb6e08d7d72a3f81e0c2e828c0c1",
+  "schema": "exact-build57-street-glow-visual-proof-v1",
+  "sourceCount": 344,
+  "stageTestExtensionSHA": "b0ed9f1d3d68eca22f9e36e416847f71ddd90daf92189a38def4e0cb5f21b882",
+  "testOnlyStreetOwnerSHA": "a8b40982a08a8f3c8eb1a171138a21b40ac48dc5eb2dff2b2411eecb8c546de8",
+  "waveSHA": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949"
+}

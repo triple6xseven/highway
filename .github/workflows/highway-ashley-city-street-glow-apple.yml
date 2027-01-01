@@ -1,0 +1,76 @@
+name: Ashley actual Build59 glow emission visual reference
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-street-glow-apple-visual-57/**'
+      - '.github/workflows/highway-ashley-city-street-glow-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-street-glow-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact actual original glow versus allocation-only candidate
+        run: |
+          set -euo pipefail
+          b=native/ios
+          d="$b/solo/city-street-glow-apple-visual-57"
+          (cd "$d" && shasum -a 256 -c SHA256SUMS)
+          bash "$b/solo/city-product-57/prepare.sh"
+          node "$b/solo/city-wave48-routes/generate-routes.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          set +e
+          python3 -B "$d/run-visual.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/south206.json" "$b/solo/city-street-glow-emission-57/candidate" "$RUNNER_TEMP/glow-visual" 2>&1 | tee "$RUNNER_TEMP/glow-visual.log"
+          rc=${PIPESTATUS[0]}
+          if test -f "$RUNNER_TEMP/glow-visual/ACTUAL-GLOW-PIXEL-RESULT.json"; then
+            python3 -B "$d/verify-readbacks.py" "$RUNNER_TEMP/glow-visual" > "$RUNNER_TEMP/glow-independent.log" 2>&1
+            independent=$?
+            if test "$independent" != 0; then rc=$independent; fi
+          fi
+          set -e
+          exit "$rc"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-street-glow-actual-visual-evidence
+          path: |
+            ${{ runner.temp }}/glow-visual.log
+            ${{ runner.temp }}/glow-independent.log
+            ${{ runner.temp }}/glow-visual/PLAN.json
+            ${{ runner.temp }}/glow-visual/ACTUAL-GLOW-PIXEL-RESULT.json
+            ${{ runner.temp }}/glow-visual/TERMINAL-*.json
+            ${{ runner.temp }}/glow-visual/*.bgra
+            ${{ runner.temp }}/glow-visual/*.depth32f
+          if-no-files-found: warn

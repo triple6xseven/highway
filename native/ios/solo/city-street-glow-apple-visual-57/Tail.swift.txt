@@ -1,0 +1,158 @@
+        // Four actual offscreen one-command arms, one semantically identical
+        // genuine original initial packet. Fresh physical/render owners per
+        // arm; same queue/library/immutable original assets and attachments.
+        // BOTH arms use depth .store for this visual qualification only.
+        let output=URL(fileURLWithPath:a[8],isDirectory:true)
+        struct Captured {
+            let label:String,reference:Bool
+            let source:Evidence,plan:X44StreetPlan,draws:[Int]
+            let color,depth:[UInt32]
+            let colorSHA,depthSHA,alphaSHA,classification:String
+            let nonblack,occupied:Int
+        }
+        struct ArmReport:Encodable {
+            let label:String,reference:Bool,glows,opaqueRows,sourceWords:Int
+            let colorSHA,depthSHA,alphaSHA,terminalClassification:String
+            let draws:[Int],nonblack,occupiedDepth:Int
+        }
+        struct PairReport:Encodable {
+            let first,second,kind:String
+            let sourceEqual,planEqual,drawsEqual:Bool
+            let rawBGRADiff,rgbPixelDiff,alphaPixelDiff,depthWordDiff,maxRGBLSB:Int
+        }
+        struct Result:Encodable {
+            let schema="actual-street-glow-emission-visual-parity-v1"
+            let device:String,width,height,actualSceneCommands,semanticPackets,hiddenControlChecks,hiddenControlWords:Int
+            let arms:[ArmReport],pairs:[PairReport],passed:Bool
+            let actualAppleMetal=true,physicalIPhone=false,actualDrawable=false,actualDisplayed=false,actualCollisionInjected=false
+            let bothDepthStoredForReadback=true,actualOriginalSource=true,productActivation=false,noFPS=true
+        }
+        func samePlan(_ a:X44StreetPlan,_ b:X44StreetPlan)->Bool {
+            func equal(_ x:[SIMD4<Float>],_ y:[SIMD4<Float>])->Bool {
+                x.count==y.count && zip(x,y).allSatisfy{u,v in (0..<4).allSatisfy{u[$0].bitPattern==v[$0].bitPattern}}
+            }
+            return a.batches.count==b.batches.count && a.glowIDs==b.glowIDs && a.opaqueRows==b.opaqueRows && a.opaqueDraws==b.opaqueDraws && equal(a.glowWords,b.glowWords) && zip(a.batches,b.batches).allSatisfy{u,v in u.model==v.model && u.ids==v.ids && u.draws==v.draws && equal(u.words,v.words)}
+        }
+        func wordCount(_ p:X44StreetPlan)->Int {p.glowWords.count*4+p.batches.reduce(0){$0+$1.words.count*4}}
+        func hash(_ x:Data)->String {SHA256.hash(data:x).map{String(format:"%02x",$0)}.joined()}
+        var hiddenChecks=0,hiddenWords=0
+        // This is explicitly controlled source-only evidence, using the
+        // actual accepted initial camera and original visible glow ID. The
+        // real Stage snapshot/StreetState is never modified, no fake hit,
+        // and none of these controlled rows enters the actual GPU renderer.
+        @MainActor func hiddenControl(_ p:CityAsterionScenePacket,actual:X44StreetPlan)throws {
+            let s=p.source.sourceReadout.snapshot,b=s.pose.body,eye=p.source.camera.view.eye,i=p.input
+            let traffic=try nonnil(s.trafficHistory,"actual committed traffic clock")
+            let input=X44StreetInput(eye:eye,planes:i.planes,body:.init(b.x,b.altitude,b.z),trafficClock:traffic.clock,reach:i.reach)
+            let oldSelector=try CityX44StreetSelector(pack:placements,mesh:resource.street),newSelector=try CityX44StreetSelector(pack:placements,mesh:resource.street)
+            let id=try nonnil(actual.glowIDs.first,"actual original selected glow ID"),event=CityStreetHit(id:id,at:0,sound:"visual-proof-only",vx:0,vz:0,seq:1)
+            @MainActor func run(_ reference:Bool,time:Double,hits:[CityStreetHit])throws->X44StreetPlan {
+                CityX44StreetSelector.appleGlowProofReference=reference
+                defer{CityX44StreetSelector.appleGlowProofReference=false}
+                return try (reference ? oldSelector:newSelector).qualificationReduced(input,time:time,hits:hits)
+            }
+            let old=try run(true,time:20,hits:[]),healthy=try run(false,time:20,hits:[]),gi=try nonnil(old.glowIDs.firstIndex(of:id),"known actual source glow index")
+            try need(samePlan(old,healthy)&&samePlan(actual,old),"controlled original source baseline equals genuine actual plan")
+            hiddenChecks+=1;hiddenWords+=wordCount(old)
+            let position=old.glowWords[gi*2],tint=old.glowWords[gi*2+1]
+            for age in [0.0,15.999,16.0,16.28,20.0] {
+                let a=try run(true,time:age,hits:[event]),b=try run(false,time:age,hits:[event])
+                try need(samePlan(a,b)&&a.glowIDs==old.glowIDs,"bit exact source IDs, index and ordered hidden rows")
+                let point=a.glowWords[2*gi],colour=a.glowWords[2*gi+1]
+                try need(point.x.bitPattern==position.x.bitPattern&&point.z.bitPattern==position.z.bitPattern&&point.w.bitPattern==position.w.bitPattern&&point.y.bitPattern==(age<16 ? Float(-4000).bitPattern:position.y.bitPattern),"original hidden y and restore threshold")
+                try need((0..<4).allSatisfy{colour[$0].bitPattern==tint[$0].bitPattern},"exact original glow tint")
+                hiddenChecks+=3;hiddenWords+=wordCount(a)
+            }
+            emit("STREET_GLOW_CONTROLLED_HIDDEN_PASS",["actualSourceGlowID":id,"index":gi,"checks":hiddenChecks,"words":hiddenWords,"controlledSourceOnly":true,"actualCollisionInjected":false])
+        }
+        @MainActor func renderArm(_ label:String,reference:Bool,control:Bool)async throws->Captured {
+            let gpu=try makeGPU(),gpuOwner=UUID()
+            let stage=try CityHeliosProductSession.qualifyScope48ForMetalTest(old.stageAssets,physical:physical,domain:domain)
+            let handlers=try nonnil(stage.handlers(),"actual physical qualification handlers")
+            try need(stage.handlers()==nil&&stage.confirmAttachment(true),"test actual one physical binding")
+            stage.setFocused(true);stage.certifyLayout(true);let routeRun=try stage.resume(),physicalOwner=stage.scope48PhysicalOwnerForMetalTest
+            try need(handlers.currentLease()==routeRun && !stage.presentationAvailable,"physical-only lane, no display authority")
+            try need(try stage.openAsterionSource(run:routeRun,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual original source owner")
+            let zero=try nonnil(stage.advance(at:800,run:routeRun),"actual original initial callback"),before=stage.readout.snapshot
+            try need(zero.committed==0&&before.ticks==0&&before.pose.body.x==0&&before.pose.body.z==127,"exact original Orbital initial state")
+            let f=try nonnil(stage.prepareAsterionSource(run:routeRun,width:w,height:h),"actual original initial packet"),cmd=try nonnil(queue.makeCommandBuffer(),"one actual visual qualification command")
+            emit("STREET_GLOW_ARM_ENCODE_READY",["label":label,"reference":reference,"actualStageOwner":true,"sourceID":f.sourceID.uuidString,"tick":f.tick,"width":w,"height":h])
+            let result=try nonnil(stage.withAsterionScene(f){p,auth,r,current -> (CityAsterionSceneMetal.Counts,CityStageCommandIdentity,Evidence,X44StreetPlan) in
+                try need(current()&&p.source.camera.pose.physicalOwner==physicalOwner&&p.source.sourceReadout.snapshot==before,"same exact actual physical/source owner")
+                var actualPlan:X44StreetPlan?,captureCount=0
+                CityX44StreetSelector.appleGlowProofReference=reference
+                CityX44StreetSelector.appleGlowProofCapture={selected in
+                    actualPlan=selected;captureCount+=1
+                }
+                defer{CityX44StreetSelector.appleGlowProofCapture=nil;CityX44StreetSelector.appleGlowProofReference=false}
+                let n=try gpu.encode(p,authority:auth,run:r,command:cmd,color:color,depth:depth,discardDepthAfterPass:false,current:current)
+                CityX44StreetSelector.appleGlowProofCapture=nil;CityX44StreetSelector.appleGlowProofReference=false
+                let selected=try nonnil(actualPlan,"actual selector output captured inside unchanged shared renderer")
+                try need(captureCount==1&&selected.glowIDs.count==111&&selected.glowWords.count==222&&selected.opaqueRows>0,"one actual original glow selection, exact initial count")
+                try need(n.terrain>0&&n.facade>0&&n.player>0&&n.parked>0&&n.sky==1&&n.optics==1&&n.street>0&&n.streetGlow>0,"actual complete original scene and glow draw")
+                var parkedSort=try CityAsterionParkedSort(archive:parked)
+                let evidence=try fingerprint(p,actualStreet:selected,mesh:resource.street,parkSort:&parkedSort)
+                if control{try hiddenControl(p,actual:selected)}
+                try need(current()&&cmd.status == .notEnqueued,"controlled source-only checks cannot advance owner or command")
+                let identity=try stage.terminalMailboxOffscreenIdentity(f,run:routeRun,resourceOwner:gpuOwner)
+                return (n,identity,evidence,selected)
+            },"one same current accepted original source scene")
+            let (n,i,evidence,selected)=result
+            try need(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate actual source refused")
+            try need(i.tick==f.tick&&i.viewID==f.camera.id&&i.materialID==f.sourceID&&i.ownerID==gpuOwner && !i.presentationRequested,"actual nonpresentation identity")
+            // Same actual command, after the real shared encoder has ended.
+            // Both attachments retained by offscreen .store in both arms;
+            // no extra scene/command, no presentation or product policy change.
+            let blit=try nonnil(cmd.makeBlitCommandEncoder(),"same-command actual RAW color/depth readback")
+            for (texture,buffer) in [(color,readback),(depth,depthReadback)] {
+                blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+            }
+            blit.endEncoding()
+            let terminal=try await commitAndDiagnose(cmd,identity:i,label:"street-glow-\(label)",stageIdentityIsActual:true,output:output.appendingPathComponent("TERMINAL-\(label).json"))
+            // Reuse/read targets only after the actual matching original
+            // receipt & actual observer under the verified R3 mechanism.
+            let rgba=words(readback),z=words(depthReadback),nonblack=rgba.reduce(0){$0+(($1&0x00ffffff) != 0 ? 1:0)},occupied=z.reduce(0){$0+(Float(bitPattern:$1)<1 ? 1:0)}
+            try need(rgba.count==w*h&&nonblack>0&&z.count==w*h&&occupied>0&&z.allSatisfy{let n=Float(bitPattern:$0);return n.isFinite&&(0...1).contains(n)},"nonblank actual raw BGRA and finite occupied depth")
+            let colorRaw=rgba.withUnsafeBytes{Data($0)},depthRaw=z.withUnsafeBytes{Data($0)},alphaRaw=Data(rgba.map{UInt8(truncatingIfNeeded:$0>>24)})
+            try need(colorRaw.count==4*w*h&&depthRaw.count==4*w*h&&alphaRaw.count==w*h,"exact unpadded logical attachment bytes")
+            try colorRaw.write(to:output.appendingPathComponent("\(label).bgra"),options:.atomic);try depthRaw.write(to:output.appendingPathComponent("\(label).depth32f"),options:.atomic)
+            try need(stage.readout.snapshot==before && !stage.presentationAvailable,"actual terminal receipt cannot advance physics/display")
+            try need(stage.pause(run:routeRun)&&handlers.currentLease()==nil,"actual stopped test source after terminal")
+            try stage.retire();try need(stage.readout.phase == .retired,"actual terminal-gated Stage retirement")
+            let draws=[n.terrain,n.facade,n.street,n.traffic,n.skyline,n.streetGlow,n.omittedDynamicIndices,n.player,n.sky,n.palms,n.parked,n.optics,n.rail,n.relic,n.building,n.air,n.dynamicIndices]
+            let colorSHA=hash(colorRaw),depthSHA=hash(depthRaw),alphaSHA=hash(alphaRaw)
+            emit("STREET_GLOW_ARM_RAW_RECEIPT",["label":label,"reference":reference,"glows":selected.glowIDs.count,"sourceWords":evidence.words.count,"nonblack":nonblack,"occupiedDepth":occupied,"colorSHA":colorSHA,"depthSHA":depthSHA,"alphaSHA":alphaSHA,"draws":draws])
+            withExtendedLifetime(gpu){};withExtendedLifetime(readback){};withExtendedLifetime(depthReadback){}
+            return .init(label:label,reference:reference,source:evidence,plan:selected,draws:draws,color:rgba,depth:z,colorSHA:colorSHA,depthSHA:depthSHA,alphaSHA:alphaSHA,classification:terminal.classification,nonblack:nonblack,occupied:occupied)
+        }
+        var captures=[Captured]()
+        for (label,reference,control) in [("A1",true,true),("B1",false,false),("B2",false,false),("A2",true,false)] {
+            let captured=try await renderArm(label,reference:reference,control:control)
+            captures.append(captured)
+        }
+        var comparisons=[PairReport]()
+        for ai in captures.indices {for bi in captures.indices where bi>ai {
+            let a=captures[ai],b=captures[bi]
+            let kind=a.reference==b.reference ? (a.reference ? "A/A":"B/B"):"A/B"
+            var colorDiff=0,rgbDiff=0,alphaDiff=0,depthDiff=0,maxDelta=0
+            for (u,v) in zip(a.color,b.color) {
+                if u != v{colorDiff+=1}
+                if (u&0xffffff) != (v&0xffffff){rgbDiff+=1}
+                if (u>>24) != (v>>24){alphaDiff+=1}
+                for shift in [0,8,16]{maxDelta=max(maxDelta,abs(Int((u>>shift)&255)-Int((v>>shift)&255)))}
+            }
+            for (u,v) in zip(a.depth,b.depth) where u != v{depthDiff+=1}
+            let c=PairReport(first:a.label,second:b.label,kind:kind,sourceEqual:a.source.snapshot==b.source.snapshot&&a.source.words==b.source.words,planEqual:samePlan(a.plan,b.plan),drawsEqual:a.draws==b.draws,rawBGRADiff:colorDiff,rgbPixelDiff:rgbDiff,alphaPixelDiff:alphaDiff,depthWordDiff:depthDiff,maxRGBLSB:maxDelta)
+            comparisons.append(c)
+            emit("STREET_GLOW_PIXEL_PAIR",["first":c.first,"second":c.second,"kind":kind,"sourceEqual":c.sourceEqual,"planEqual":c.planEqual,"drawsEqual":c.drawsEqual,"BGRA":colorDiff,"RGB":rgbDiff,"alpha":alphaDiff,"depth":depthDiff,"maxRGBLSB":maxDelta])
+        }}
+        let ok=comparisons.count==6&&comparisons.allSatisfy{$0.sourceEqual&&$0.planEqual&&$0.drawsEqual&&$0.rawBGRADiff==0&&$0.alphaPixelDiff==0&&$0.depthWordDiff==0}&&hiddenChecks==16&&hiddenWords>0
+        let arms=captures.map{ArmReport(label:$0.label,reference:$0.reference,glows:$0.plan.glowIDs.count,opaqueRows:$0.plan.opaqueRows,sourceWords:$0.source.words.count,colorSHA:$0.colorSHA,depthSHA:$0.depthSHA,alphaSHA:$0.alphaSHA,terminalClassification:$0.classification,draws:$0.draws,nonblack:$0.nonblack,occupiedDepth:$0.occupied)}
+        let report=Result(device:device.name,width:w,height:h,actualSceneCommands:captures.count,semanticPackets:1,hiddenControlChecks:hiddenChecks,hiddenControlWords:hiddenWords,arms:arms,pairs:comparisons,passed:ok)
+        let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];try encoder.encode(report).write(to:output.appendingPathComponent("ACTUAL-GLOW-PIXEL-RESULT.json"),options:.atomic)
+        // Deliberately fail if A/A is not reproducible or any bit differs.
+        // Raw true attachments and diagnostic reports remain for attribution.
+        try need(ok,"strict A/A B/B and every A/B exact BGRA/depth/source/alpha parity failed; raw evidence retained, no qualification")
+        emit("STREET_GLOW_APPLE_STRICT_PARITY_PASS",["actualSceneCommands":4,"actualSemanticPackets":1,"pixelsComparedPerPair":w*h,"pairs":6,"actualGlowRows":111,"actualAppleMetal":true,"actualDisplayed":false,"physicalIPhone":false,"noFPS":true])
+    }
+}
