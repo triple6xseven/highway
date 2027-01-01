@@ -1,0 +1,2 @@
+BUILD59_HEALTH_LOG_PLAN_PASS graph=223a4d1c1421b2d2d364107b771a05109b218584e204c502b1a42e49881e7ce7 leaves=122 resources=100 libraries=14 airTriples=52 old48=true unchangedResources=true senderEnabled=false noIPA=true
+BUILD59_HEALTH_LOG_PLAN_NEGATIVES_PASS tamperedDonor=true tamperedSource=true missingOrIncompleteServer=4 unverifiedLink=true exactRestored=true noIPA=true controls=7
