@@ -1,0 +1,28 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "jsGraphSHA": "6be504d380d73ec5c25950cf9c59c549f1749318a680477b922c6b363f38608e",
+  "sourceReceiptSHA256": "59b29fcc9452a0f87160b0b880d285472a825c5363894e48c3a34a2dd01e5284",
+  "total": 2818,
+  "bodies": 0,
+  "records": [
+    {
+      "name": "sunrise-ground",
+      "ticks": 996,
+      "sha256": "a623dbe1d94cc77f817b1749958cbe8c44d68d828cdd9c6c31b609eb7e25d693",
+      "bytes": 7265865
+    },
+    {
+      "name": "skyglass-roof",
+      "ticks": 940,
+      "sha256": "6f90ffaa1e539f95f96a0b57b38987be867861f7f5e4fa44de3f3e246b9312fd",
+      "bytes": 6840842
+    },
+    {
+      "name": "roofline-lift",
+      "ticks": 882,
+      "sha256": "2dedb3ce973d2e1a913148c3400422eb4cb5a2d1d09790b6e6044adfe7f53f17",
+      "bytes": 6415855
+    }
+  ]
+}
