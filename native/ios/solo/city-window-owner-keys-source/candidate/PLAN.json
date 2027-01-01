@@ -1,0 +1,9 @@
+{
+  "actualActivation": false,
+  "baseGraph": "8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654",
+  "baseOwnerSHA": "f2afd6ff75b8d9c5ae1797462060c9703ce960a8794141a563d4e5d6f7ec0963",
+  "candidateGraph": "090c01af21f1b11f3e1f5cd1edb1e57312c59840da83387ccf3d4fe4cff74f58",
+  "candidateOwnerSHA": "313a05518cc05688ba930b0b70cf67e1f935f28dae8c0f9e2d4f5cd858cd0de5",
+  "changedOwner": "CityTileArchive.swift",
+  "sourceCount": 344
+}

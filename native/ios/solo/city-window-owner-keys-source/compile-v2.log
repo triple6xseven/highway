@@ -1,0 +1,4 @@
+ALLOC_INTERPOSER_SANITY count=1 bytes=1024
+OWNER_KEY_SOURCE_PROBE_COMPILE 29 fourActualOwnersWithExactPureAdmissionExtraction=true
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
+OWNER_KEY_PASS actualArchive48=true routePositions=2321 crossings=2 revisions=2 exactChecks=20950 noPhysicalTicks=true medianNS=111.05892944335938/26.331756591796875 allocationReads=131072 allocations=131072/0 bytes=6815744/0

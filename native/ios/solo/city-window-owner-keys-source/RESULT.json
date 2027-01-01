@@ -1,0 +1,653 @@
+{
+  "actualApple" : false,
+  "actualIPhone" : false,
+  "actualStageRun" : false,
+  "allocationReadsPerArm" : 131072,
+  "allocations" : [
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : false,
+      "bytes" : 0,
+      "checksum" : 271814223824896,
+      "count" : 0,
+      "reads" : 8192
+    },
+    {
+      "baseline" : true,
+      "bytes" : 425984,
+      "checksum" : 271814223824896,
+      "count" : 8192,
+      "reads" : 8192
+    }
+  ],
+  "baselineAllocations" : 131072,
+  "baselineBytes" : 6815744,
+  "baselineMedianNS" : 111.05892944335938,
+  "candidateAllocations" : 0,
+  "candidateBytes" : 0,
+  "candidateMedianNS" : 26.331756591796875,
+  "exactChecks" : 20950,
+  "finalResidentTiles" : 4,
+  "heightWordsChecked" : 2321,
+  "peakResidentTiles" : 4,
+  "physicalTicksCommitted" : 0,
+  "productActivation" : false,
+  "routeDecodeCount" : 8,
+  "routeOwnerCrossings" : 2,
+  "routePositionObservations" : 2321,
+  "routeRetireCount" : 4,
+  "routeReuseCount" : 4,
+  "routeWindowRevisions" : 2,
+  "timingReadsPerArm" : 655360,
+  "timings" : [
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 100.4521484375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 34.5576171875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 41.47662353515625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 104.4896240234375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 181.5013427734375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.01873779296875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 23.95391845703125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 206.60748291015625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 276.8719482421875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.86895751953125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 23.43865966796875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 719.0960083007812
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 115.5255126953125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 35.29608154296875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.94903564453125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 89.4559326171875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 129.09759521484375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 27.38311767578125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.2742919921875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 106.3802490234375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 130.95037841796875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 29.775634765625
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.35003662109375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 112.15191650390625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 113.95635986328125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 31.6962890625
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 29.9296875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 131.85748291015625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 93.1578369140625
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.37567138671875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 33.21771240234375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 110.893310546875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 236.84222412109375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 25.9197998046875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 27.5830078125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 112.0400390625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 114.92950439453125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 22.72955322265625
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 22.91845703125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 128.3255615234375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 101.87762451171875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.84271240234375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.8427734375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 119.061767578125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 103.80743408203125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 30.09295654296875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.74859619140625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 102.15087890625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 107.7843017578125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 25.51385498046875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 31.03729248046875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 105.139404296875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 112.14886474609375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 35.9990234375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.38922119140625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 96.876220703125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 106.56549072265625
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 31.469482421875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.5126953125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 101.70098876953125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 115.938720703125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.56280517578125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.856201171875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 86.177734375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 72.9815673828125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.69171142578125
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 20.83154296875
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 86.531005859375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 122.29779052734375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 25.50286865234375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 32.70245361328125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 117.239501953125
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 107.13519287109375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.85198974609375
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 24.6556396484375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 111.22454833984375
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 99.12322998046875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 18.99951171875
+    },
+    {
+      "baseline" : false,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 26.16851806640625
+    },
+    {
+      "baseline" : true,
+      "checksum" : 543628447649792,
+      "nsPerRead" : 67.1103515625
+    }
+  ]
+}
