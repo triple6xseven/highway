@@ -1,0 +1,3 @@
+SAFFRON_STOCK_RIDE_CLEAR_PASS ticks=3600 station=506.56307593917563 noRailHits=true route=ridge1
+SAFFRON_ACTUAL_GROUNDED_RIDE_PASS worldRows=5401 5401 commands, 5387 grounded cumulative ticks, 123 rail contacts / 3 counted hits / 709 following a hit, 1 reverse and 1 takeoff stops
+561593 numeric leaves compared; max absolute delta 2.091837814077735e-11, field 31/sport/rail-scrapes command 742 state.ground.force.front.fy
