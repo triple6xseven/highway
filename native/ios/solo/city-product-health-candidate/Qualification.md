@@ -1,0 +1,11 @@
+# Exact selected48 product health composition — isolated, not a release
+
+The currently published Build57 selected48 Swift graph is 04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f. Authenticated background-release changes (2 existing owners) from Build56 use the exact same base owner bytes in Build57. The diagnostic-only Tidal refusal ring (3 existing owners) is the separately tested exact Build57 candidate. The composition asserts nonoverlap and preserves the other 339 Swift inputs byte-identically.
+
+Private combined graph **15cb9558c1f62531cc2492e03012250b7450bd8af8ee928c4a45082bfe28004e**: all 344 source lexical parse with 18 actual flags PASS, actual existing iOS16 link plan PASS; no actual combined Apple SDK/link or IPA yet. Existing City graphics and physical owner/physics guards unchanged.
+
+Background operation: original MTKView attached depth and MSAA resources released only after actual GPU idle proof and real background or exact old-view retirement, not screenshot/inactive or normal pause. Actual previous Apple SDK + real Mac MetalKit primitive qualification run 53075914951 (see canyon-background-drawable-apple-results); 3 observed allocation drops 7,180,288 B on Mac. This is not a physical XS Max memory saving or resume claim.
+
+Tidal telemetry: original phone Build57 showed 3 physicsRefused followed by Recover; no retained detailed evidence. Diagnostic source actual paired 8,126 committed ticks, five genuine original atomic refusals, bounded source ring12 with rare event detail. No change to flight/physics or geometry, no automatic upload. Actual phone still needs the diagnostic-capable version; the existing two authored high-speed collision trajectories are not evidence of user's exact three errors. Separate true 3D contact and rigid lifecycle lanes do not yet admit their post-impact state.
+
+Build58 is not authorized by this source plan alone: wait actual City overlap/near facade results and any bounded pose improvement before selecting the coherent final graph. Then actual optimized Apple iPhoneOS SDK ARM64 link, existing immutable rendering resource inventory, independent archive verification and actual iPhone follow-up. No claim improved City FPS without measurement. No new application, changed main, changed Bundle ID, signing or installation.
