@@ -1,0 +1,2 @@
+TERMINAL_PRIMITIVE_PLAN {"actualDrawable": false, "actualStageIdentity": false, "exactReceiptTypesSHA": "e7af93983680e9348ef1b40d304646625c7411621c13b33b2d16a8bd6b5991c7", "noIPA": true, "physicalIPhone": false, "probeSHA": "daa198728a42e9cc9b97a6b7453393461f9d60983aa569570de340e4067790e9", "schema": "actual-metal-terminal-primitive-plan-v1", "sourceStageSHA": "1fa39108423b3dbb6c4b341eec9d841058d218876b1d120d70e14f30e7afc61e"}
+TERMINAL_PRIMITIVE_PARSE_PASS actualApple=false

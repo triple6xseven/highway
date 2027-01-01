@@ -1,0 +1,47 @@
+// Primitive transport calibration only. Actual GPU/Metal, test-only logical
+// latch identity (not a Stage source receipt and never a presentation grant).
+@main @MainActor enum PrimitiveMain {
+    static func main()async {
+        do{try await run()}
+        catch{
+            FileHandle.standardError.write(Data(("TERMINAL_PRIMITIVE_CONTROLLED_FAILURE "+String(describing:error)+"\n").utf8))
+            exit(EXIT_FAILURE)
+        }
+    }
+    static func run()async throws {
+        let a=CommandLine.arguments;try require(a.count==2,"output JSON path")
+        let device=try present(MTLCreateSystemDefaultDevice(),"actual Apple Metal device unavailable"),queue=try present(device.makeCommandQueue(),"one actual command queue")
+        let library=try device.makeLibrary(source:"""
+        #include <metal_stdlib>
+        using namespace metal;
+        struct V {float4 p [[position]];};
+        vertex V transportVert(uint i [[vertex_id]]) {
+            float2 xy[3]={float2(-0.9,-0.8),float2(0.9,-0.8),float2(0,0.9)};
+            return {float4(xy[i],0.2,1.0)};
+        }
+        fragment float4 transportFrag(V in [[stage_in]]) { return float4(0.30,0.76,0.18,1.0); }
+        """,options:nil)
+        let d=MTLRenderPipelineDescriptor();d.vertexFunction=library.makeFunction(name:"transportVert");d.fragmentFunction=library.makeFunction(name:"transportFrag")
+        d.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb;d.depthAttachmentPixelFormat = .depth32Float
+        let pipeline=try device.makeRenderPipelineState(descriptor:d),z=MTLDepthStencilDescriptor();z.depthCompareFunction = .lessEqual;z.isDepthWriteEnabled=true
+        let ds=try present(device.makeDepthStencilState(descriptor:z),"actual depth state")
+        let w=986,h=455,row=((w*4+255)/256)*256
+        func texture(_ format:MTLPixelFormat)throws->MTLTexture {
+            let t=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false);t.storageMode = .private;t.usage = .renderTarget
+            return try present(device.makeTexture(descriptor:t),"actual private attachment")
+        }
+        let color=try texture(.bgra8Unorm_srgb),depth=try texture(.depth32Float)
+        let out=try present(device.makeBuffer(length:row*h,options:.storageModeShared),"same-command diagnostic readback buffer")
+        let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store;pass.colorAttachments[0].clearColor=MTLClearColorMake(0.1,0.2,0.3,1)
+        pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare
+        let cmd=try present(queue.makeCommandBuffer(),"one actual primitive command"),e=try present(cmd.makeRenderCommandEncoder(descriptor:pass),"actual primitive encoder")
+        e.setRenderPipelineState(pipeline);e.setDepthStencilState(ds);e.setCullMode(.none);e.setViewport(.init(originX:0,originY:0,width:Double(w),height:Double(h),znear:0,zfar:1));e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
+        let blit=try present(cmd.makeBlitCommandEncoder(),"same-command color copy")
+        blit.copy(from:color,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),to:out,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h);blit.endEncoding()
+        let identity=CityStageCommandIdentity(id:UUID(),stageID:UUID(),ownerID:UUID(),frameEpoch:UUID(),tick:0,viewID:UUID(),presentationRequested:false,materialID:UUID())
+        let report=try await commitAndDiagnose(cmd,identity:identity,label:"primitive-transport-only",stageIdentityIsActual:false,output:URL(fileURLWithPath:a[1]))
+        let p=out.contents().assumingMemoryBound(to:UInt32.self),sample=p[0],middle=p[(h/2)*row/4+w/2]
+        try require(sample != 0&&middle != 0&&sample != middle,"actual nonblank primitive color after exact receipt")
+        emit("TERMINAL_PRIMITIVE_PASS",["device":device.name,"actualCommands":1,"actualColorReadback":true,"classification":report.classification,"stageIdentityIsActual":false,"physicalIPhone":false])
+    }
+}

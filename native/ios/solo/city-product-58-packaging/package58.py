@@ -6,8 +6,11 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 util=HERE.parent/'city-product-55-packaging'/'package54.py'
 assert sha(util.read_bytes())=='3e63db7f8217c4a79ffab1e58e4a1d6c4d87302a54bd65899d5d406762863470'
 spec=importlib.util.spec_from_file_location('verified_donor_util',util);base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
-GRAPH='8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654'
-SOURCE='df5ee9772b402cf54c10e2eb6e1881aa5371772f'
+GRAPH='342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617'
+METAL_GRAPH='8f7707f31b861dabbec95351a6421431d016039d8e9721cfc6aa5a9102385654'
+MAC_PROJECTION='eb1b1128e28cbf15938743d1ebcfccdd913a93c45f9e888fae60b371294598f4'
+LINK_SOURCE='9f09ccadfdc774a160aadd6b7d5b25aa2e4c2ea0'
+METAL_SOURCE='df5ee9772b402cf54c10e2eb6e1881aa5371772f'
 DONOR='c1fb88809365e5e47de96652d1ca8233ca2b5506f52acef434cb30e078186059'
 DONOR_SOURCE='67ef016d5b295c76ed1037f563b6b9aea5fc4283'
 DONOR_GRAPH='04ddd5b32ca79beaa309b0fb327e221bfef7207e3199ed1708734bdaafa87e1f'
@@ -40,16 +43,16 @@ def plan(g,donorpath):
  return d
 def proof(receipt,pins,exe):
  q=json.loads(pins.read_bytes())
- assert set(q)=={'sourceRevision','linkArtifactSHA256','metalArtifactSHA256','executableSHA256','metalLogSHA256'}
- assert q['sourceRevision']==SOURCE and all(re.fullmatch('[a-f0-9]{64}',v)for k,v in q.items()if k!='sourceRevision')
- assert q['executableSHA256']==sha(exe)
+ assert set(q)=={'linkSourceRevision','metalSourceRevision','linkArtifactSHA256','metalArtifactSHA256','executableSHA256','metalLogSHA256'}
+ assert q['linkSourceRevision']==LINK_SOURCE and q['metalSourceRevision']==METAL_SOURCE and all(re.fullmatch('[a-f0-9]{64}',v)for k,v in q.items()if not k.endswith('Revision'))
+ assert q['executableSHA256']==sha(exe) and sha((HERE/'MAC-PROJECTION.json').read_bytes())==MAC_PROJECTION
  e=json.loads(receipt.read_bytes())
- assert e==dict(q,approved=True,graphSHA256=GRAPH,waveArchiveSHA256=WAVE,appleSDK=True,actualOffscreenScope48=True,actualDefaultOrbitalRoutes=1,actualRouteTicks=2321,healthPoseOwners=7,displayPermitFabricated=False,physicalIPhone=False)
+ assert e==dict(q,approved=True,graphSHA256=GRAPH,metalGraphSHA256=METAL_GRAPH,macProjectionSHA256=MAC_PROJECTION,waveArchiveSHA256=WAVE,appleSDK=True,actualOffscreenScope48=True,actualDefaultOrbitalRoutes=1,actualRouteTicks=2321,healthPoseOwners=7,displayPermitFabricated=False,physicalIPhone=False)
  return e
 def assemble(g,donorpath,exe,out,receipt,pins):
  e=exe.read_bytes();base.executable(e);proven=proof(receipt,pins,e)
  infos,data,p,m,air=plan(g,donorpath);assert sha(e)!=m['executable_sha256']
- prior=dict(data);source=proven['sourceRevision']
+ prior=dict(data);source=proven['linkSourceRevision']
  p.update(CFBundleVersion=BUILD,CFBundleShortVersionString=VERSION,HighwayNativeSourceRevision=source,HighwaySourceRevision=source)
  m.update(build=BUILD,version=VERSION,source=source,source_graph_sha256=GRAPH,executable_sha256=sha(e),expanded_city_physical_scope=48,
    mode='Same-bundle Native Lab candidate: unchanged 48 City districts, background drawable lifetime, bounded Tidal refusal evidence and pose validation; no physical-device qualification',

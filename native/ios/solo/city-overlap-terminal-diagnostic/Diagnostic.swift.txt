@@ -1,0 +1,147 @@
+import Foundation
+import Metal
+import QuartzCore
+import Darwin
+
+private func failMessage(_ message:String)->NSError {NSError(domain:"HighwayActualTerminalDiagnostic",code:1,userInfo:[NSLocalizedDescriptionKey:message])}
+private func require(_ yes:Bool,_ what:String)throws {if !yes{throw failMessage(what)}}
+private func present<T>(_ t:T?,_ what:String)throws->T {guard let t else{throw failMessage(what)};return t}
+private func emit(_ tag:String,_ values:[String:Any]){
+    // Diagnostic stdout must survive a later controlled failure. Do not log
+    // from Metal callbacks themselves; record bounded immutable observations.
+    if let b=try? JSONSerialization.data(withJSONObject:values,options:[.sortedKeys]),let s=String(data:b,encoding:.utf8){
+        FileHandle.standardOutput.write(Data((tag+" "+s+"\n").utf8))
+    }
+}
+private func statusName(_ status:MTLCommandBufferStatus)->String {
+    switch status {case .notEnqueued:return "notEnqueued";case .enqueued:return "enqueued";case .committed:return "committed";case .scheduled:return "scheduled";case .completed:return "completed";case .error:return "error";@unknown default:return "unknown"}
+}
+private struct DriverObservation:Encodable,Sendable {
+    let source:String,at:Double,status:String,statusRaw:Int,onMainThread:Bool,sameCommand:Bool
+    let errorDomain:String?,errorCode:Int?,errorDescription:String?,gpuStart:Double?,gpuEnd:Double?,latchAccepted:Bool?
+    init(_ source:String,_ command:MTLCommandBuffer,expected:ObjectIdentifier,latchAccepted:Bool?=nil){
+        let t=CACurrentMediaTime(),s=command.status,same=ObjectIdentifier(command)==expected
+        let e=(s == .error ? command.error : nil).map{$0 as NSError}
+        // Observe actual completed command endpoints only. No timing/status
+        // inference from a semaphore or guessed callback.
+        let a=s == .completed ? command.gpuStartTime : nil,b=s == .completed ? command.gpuEndTime : nil
+        self.source=source;at=t;status=statusName(s);statusRaw=Int(s.rawValue);onMainThread=Thread.isMainThread;sameCommand=same
+        errorDomain=e?.domain;errorCode=e?.code;errorDescription=e?.localizedDescription
+        gpuStart=a.flatMap{$0.isFinite ? $0:nil};gpuEnd=b.flatMap{$0.isFinite ? $0:nil};self.latchAccepted=latchAccepted
+    }
+}
+private final class ActualTerminalTrace:@unchecked Sendable {
+    let expected:ObjectIdentifier,identity:CityStageCommandIdentity,latch:CityStageTerminalLatch
+    let signal=DispatchSemaphore(value:0)
+    private var events=[DriverObservation]()
+    private let lock=NSLock()
+    init(command:MTLCommandBuffer,identity:CityStageCommandIdentity){expected=ObjectIdentifier(command);self.identity=identity;latch=CityStageTerminalLatch(identity)}
+    private func append(_ e:DriverObservation){lock.lock();defer{lock.unlock()};if events.count<8{events.append(e)}}
+    func scheduled(_ c:MTLCommandBuffer){append(.init("scheduledHandler",c,expected:expected))}
+    func originalCompletion(_ c:MTLCommandBuffer){
+        // Record entry before touching latch; same old MainActor-created
+        // handler shape, actual callback, no task or runloop handoff here.
+        append(.init("originalHandlerEntry",c,expected:expected))
+        let s=c.status,same=ObjectIdentifier(c)==expected
+        var accepted=false
+        if same {
+            switch s {
+            case .completed:
+                accepted=latch.record(.init(identity:identity,status:.completed,gpuStartTime:c.gpuStartTime,gpuEndTime:c.gpuEndTime))
+            case .error:
+                accepted=latch.record(.init(identity:identity,status:.failed))
+            default:break  // not a real terminal event, no release
+            }
+        }
+        append(.init("originalHandlerAfterLatch",c,expected:expected,latchAccepted:accepted))
+        if accepted{signal.signal()} // original actual one-shot rule
+    }
+    func observer(_ c:MTLCommandBuffer){append(.init("nonisolatedObserverOnly",c,expected:expected))}
+    func snapshot()->[DriverObservation]{lock.lock();defer{lock.unlock()};return events}
+    var originalTerminal:CityStageCommandCompletion?{latch.terminal}
+}
+// Deliberately separate registration context, not a second terminal latch.
+// This diagnostic handler cannot signal, publish or release a pending slot.
+private func attachNonisolatedObserver(_ command:MTLCommandBuffer,trace:ActualTerminalTrace){
+    command.addCompletedHandler{c in trace.observer(c)}
+}
+private struct TerminalDiagnosticReport:Encodable {
+    let schema="highway-real-metal-terminal-first-command-diagnostic-v1"
+    let label,device:String
+    let stageIdentityIsActual:Bool
+    let issuedAt,blockedEnd,endedAt:Double
+    let originalSignalWhileMainBlocked,originalReceiptAtBlockedEnd:Bool
+    let originalReceiptMatched,originalReceiptCompleted,originalLatchAccepted,diagnosticObserverReached:Bool
+    let gpuMilliseconds:Double?
+    let classification,gateResult:String
+    let driverEvents,ownerObservations:[DriverObservation]
+    let actualDrawable=false,physicalIPhone=false,newCommandWhilePending=false,usedWaitUntilCompletedForDiagnostic=false
+}
+/// Exactly one real committed command. Bounded blocked control followed by
+/// cooperative MainActor yielding. Never guess completion from status and
+/// never use waitUntilCompleted/async completed() as terminal substitution.
+@MainActor private func diagnose(_ command:MTLCommandBuffer,identity:CityStageCommandIdentity,label:String,stageIdentityIsActual:Bool,output:URL)throws -> ActualTerminalTrace {
+    try require(command.status == .notEnqueued && !identity.presentationRequested,"only a fresh actual nonpresentation command")
+    let trace=ActualTerminalTrace(command:command,identity:identity)
+    command.label=label // test-only label; no shader/ownership change
+    command.addScheduledHandler{c in trace.scheduled(c)}
+    // Same closure creation context as failed probe. It does NOT dispatch
+    // to MainActor; the matched actual latch stays the only terminal gate.
+    command.addCompletedHandler{c in trace.originalCompletion(c)}
+    attachNonisolatedObserver(command,trace:trace)
+    emit("TERMINAL_DIAGNOSTIC_COMMIT_READY",["label":label,"stageIdentityIsActual":stageIdentityIsActual,"tick":identity.tick,"status":statusName(command.status),"device":command.device.name,"onMainThread":Thread.isMainThread])
+    return trace
+}
+@MainActor private func commitAndDiagnose(_ command:MTLCommandBuffer,identity:CityStageCommandIdentity,label:String,stageIdentityIsActual:Bool,output:URL)async throws->TerminalDiagnosticReport {
+    let trace=try diagnose(command,identity:identity,label:label,stageIdentityIsActual:stageIdentityIsActual,output:output)
+    let issued=CACurrentMediaTime();command.commit()
+    var samples=[DriverObservation("afterCommit",command,expected:trace.expected)]
+    emit("TERMINAL_DIAGNOSTIC_COMMITTED",["label":label,"status":samples.last!.status,"statusRaw":samples.last!.statusRaw,"issuedAt":issued])
+    // Short, explicit diagnostic control (old harness blocked 5 seconds).
+    // No other actor work, no waiting substitution, no second submission.
+    let signalled=trace.signal.wait(timeout:.now() + .milliseconds(250)) == .success
+    let blockedEnd=CACurrentMediaTime(),latchedAtBlock=trace.originalTerminal != nil
+    samples.append(.init("blocked250msEnd",command,expected:trace.expected))
+    emit("TERMINAL_DIAGNOSTIC_BLOCK_END",["label":label,"signalled":signalled,"hasActualReceipt":latchedAtBlock,"status":samples.last!.status,"driverEventCount":trace.snapshot().count,"elapsedMs":(blockedEnd-issued)*1000])
+    // Whether the blocked window succeeds or not, release MainActor and
+    // observe real callbacks. Status is diagnostic only. If no original
+    // receipt arrives, even terminal status or diagnostic observer alone
+    // cannot allow success or a second GPU command.
+    let offsets:[Double]=[0.01,0.05,0.25,1,2,5,10]
+    var nextOffset=0
+    let deadline=blockedEnd+10
+    while CACurrentMediaTime()<deadline {
+        let events=trace.snapshot(),observer=events.contains{$0.source=="nonisolatedObserverOnly" && $0.sameCommand}
+        if trace.originalTerminal != nil && observer{break}
+        try await Task.sleep(nanoseconds:2_000_000)
+        let now=CACurrentMediaTime(),elapsed=now-blockedEnd
+        while nextOffset<offsets.count && elapsed>=offsets[nextOffset] {
+            samples.append(.init("yielded_\(offsets[nextOffset])s",command,expected:trace.expected))
+            emit("TERMINAL_DIAGNOSTIC_YIELD_SAMPLE",["label":label,"seconds":elapsed,"stageLatch":trace.originalTerminal != nil,"driverEventCount":trace.snapshot().count,"status":samples.last!.status])
+            nextOffset+=1
+        }
+    }
+    let ended=CACurrentMediaTime(),receipt=trace.originalTerminal,events=trace.snapshot()
+    samples.append(.init("final",command,expected:trace.expected))
+    let observer=events.contains{$0.source=="nonisolatedObserverOnly"&&$0.sameCommand&&($0.status=="completed"||$0.status=="error")}
+    let accepted=events.contains{$0.source=="originalHandlerAfterLatch"&&$0.sameCommand&&$0.latchAccepted==true}
+    let matches=receipt?.identity==identity
+    let finalCompleted=samples.last!.status=="completed"
+    let passed=matches && receipt?.completed==true && accepted&&observer&&finalCompleted
+    let category:String
+    if signalled && matches {category="originalHandlerDeliveredDuringBlockedWindow"}
+    else if latchedAtBlock && matches{category="actualReceiptAlreadyLatchedAtBlockEnd_signalObservedLate"}
+    else if matches && ["completed","error"].contains(samples[1].status){category="terminalAtBlockEnd_originalReceiptAbsentAtSampling_laterAccepted"}
+    else if matches{category="matchingOriginalReceiptAfterYield_nonterminalAtBlockEnd"}
+    else if observer{category="diagnosticObserverSawActualTerminal_originalLatchMissing"}
+    else if ["completed","error"].contains(samples.last!.status){category="observedTerminalStatus_withoutActualOriginalReceipt"}
+    else{category="noObservedTerminalStatus_orExactReceiptByDeadline"}
+    let report=TerminalDiagnosticReport(label:label,device:command.device.name,stageIdentityIsActual:stageIdentityIsActual,issuedAt:issued,blockedEnd:blockedEnd,endedAt:ended,originalSignalWhileMainBlocked:signalled,originalReceiptAtBlockedEnd:latchedAtBlock,originalReceiptMatched:matches,originalReceiptCompleted:receipt?.completed==true,originalLatchAccepted:accepted,diagnosticObserverReached:observer,gpuMilliseconds:receipt?.gpuMilliseconds,classification:category,gateResult:passed ? "matchedRealTerminal" : "failedOrBlocked",driverEvents:events,ownerObservations:samples)
+    let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];try encoder.encode(report).write(to:output,options:.atomic)
+    emit("TERMINAL_DIAGNOSTIC_RESULT",["label":label,"classification":category,"gate":report.gateResult,"actualOriginalReceipt":matches,"actualObserver":observer,"actualCompleted":report.originalReceiptCompleted,"actualStatus":samples.last!.status,"blockedMs":(blockedEnd-issued)*1000,"totalMs":(ended-issued)*1000])
+    // Actual latch, success and actual same-command observer required. On
+    // failure keep this command as sole submitted object; caller exits the
+    // diagnostic process, never reuses depth or advances Stage to next draw.
+    try require(passed,"real terminal diagnostic failed/blocked; evidence written, no synthetic success")
+    return report
+}

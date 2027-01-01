@@ -11,7 +11,7 @@ info=plistlib.loads(now[b.PLIST]);manifest=json.loads(now[b.INNER])
 assert set(info)==set(op) and all(info[k]==v for k,v in op.items() if k not in ('CFBundleVersion','CFBundleShortVersionString','HighwaySourceRevision','HighwayNativeSourceRevision'))
 assert info['CFBundleVersion']==p.BUILD and info['CFBundleShortVersionString']==p.VERSION and info['MinimumOSVersion']=='16.0'
 proof=p.proof(receipt,pins,now[b.EXE])
-assert manifest['source']==info['HighwaySourceRevision']==info['HighwayNativeSourceRevision']==proof['sourceRevision']
+assert manifest['source']==info['HighwaySourceRevision']==info['HighwayNativeSourceRevision']==proof['linkSourceRevision']
 assert manifest['source_graph_sha256']==p.GRAPH and manifest['expanded_city_physical_scope']==48
 assert manifest['donor_ipa_sha256']==p.DONOR and manifest['build']==p.BUILD and manifest['version']==p.VERSION
 assert manifest['libraries']==om['libraries'] and manifest['metal_source_sha256']==om['metal_source_sha256']

@@ -1,0 +1,38 @@
+        // Exactly the first original offscreen source command from the failed
+        // 144-command route harness. Same selected48 actual Stage, resources,
+        // real shared scene encoder, same queue and one private color/depth
+        // target. No new physical tick, preplanning, second draw or drawable.
+        let gpu=try makeGPU(),gpuOwner=UUID()
+        let stage=try CityHeliosProductSession.qualifyScope48ForMetalTest(old.stageAssets,physical:physical,domain:domain)
+        let handlers=try nonnil(stage.handlers(),"actual physical qualification handlers")
+        try need(stage.confirmAttachment(true),"test actual physical binding (not UIKit)")
+        stage.setFocused(true);stage.certifyLayout(true);let run=try stage.resume(),owner=stage.scope48PhysicalOwnerForMetalTest
+        try need(handlers.currentLease()==run && !stage.presentationAvailable,"explicit actual physical-only lane")
+        try need(try stage.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual original source owner")
+        let zero=try nonnil(stage.advance(at:800,run:run),"actual original initial callback"),before=stage.readout.snapshot
+        try need(zero.committed==0&&before.ticks==0&&before.pose.body.x==0&&before.pose.body.z==127,"exact original Orbital initial state")
+        let f=try nonnil(stage.prepareAsterionSource(run:run,width:w,height:h),"actual original initial source packet"),cmd=try nonnil(queue.makeCommandBuffer(),"one actual City first scene command")
+        emit("TERMINAL_CITY_ENCODE_READY",["tick":f.tick,"width":w,"height":h,"device":device.name,"scope":48,"sourceID":f.sourceID.uuidString,"actualDrawer":false])
+        let result=try nonnil(stage.withAsterionScene(f){p,auth,r,current in
+            try need(current()&&p.source.camera.pose.physicalOwner==owner&&p.source.sourceReadout.snapshot==before,"same exact actual physical/source owner")
+            let n=try gpu.encode(p,authority:auth,run:r,command:cmd,color:color,depth:depth,discardDepthAfterPass:true,current:current)
+            try need(n.terrain>0&&n.facade>0&&n.player>0&&n.parked>0&&n.sky==1&&n.optics==1&&n.street>0,"actual complete original scene")
+            let i=try stage.terminalMailboxOffscreenIdentity(f,run:run,resourceOwner:gpuOwner)
+            return (n,i)
+        },"same current accepted source scene")
+        let (count,i)=result
+        try need(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate actual source refused")
+        try need(i.tick==f.tick&&i.viewID==f.camera.id&&i.materialID==f.sourceID&&i.ownerID==gpuOwner && !i.presentationRequested,"same actual nonpresentation identity")
+        emit("TERMINAL_CITY_ENCODED",["tick":i.tick,"owner":i.ownerID.uuidString,"stage":i.stageID.uuidString,"epoch":i.frameEpoch.uuidString,"command":i.id.uuidString,"view":f.camera.id.uuidString,"material":f.sourceID.uuidString,"terrain":count.terrain,"facade":count.facade,"street":count.street,"player":count.player,"parked":count.parked,"sky":count.sky,"optics":count.optics,"status":statusName(cmd.status)])
+        let report=try await commitAndDiagnose(cmd,identity:i,label:"actual-city-initial-source-48",stageIdentityIsActual:true,output:URL(fileURLWithPath:a[8]))
+        // Actual success only; diagnostic failure exits before any new draw,
+        // resource reuse or false retirement. Still never grants display.
+        try need(stage.readout.snapshot==before&&stage.readout.snapshot.ticks==0 && !stage.presentationAvailable,"terminal success cannot advance physics or display")
+        try need(stage.pause(run:run)&&handlers.currentLease()==nil,"actual stopped test source after terminal")
+        try stage.retire();try need(stage.readout.phase == .retired,"actual terminal-gated Stage retirement")
+        emit("TERMINAL_CITY_FIRST_COMMAND_PASS",["device":device.name,"actualSceneCommands":1,"actualStageIdentity":true,"actualDisplayed":false,"physicalIPhone":false,"classification":report.classification,"sameOriginalSource":true,"noFPS":true])
+        // Retain original actual renderer/queue/attachment until terminal
+        // has been received and the Stage has actually retired.
+        withExtendedLifetime(gpu){};withExtendedLifetime(readback){}
+    }
+}
