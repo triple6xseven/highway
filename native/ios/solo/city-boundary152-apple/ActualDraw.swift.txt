@@ -1,0 +1,15 @@
+                    let full=try CityAsterionCorePacket(p)
+                    try test(appearance.accepts(full.look) && full.look.prepared.descriptor.vehicleID==31 && full.look.catalogSHA256=="ffb7e2f0ce846666646cec5eecec50fa1e44b368950b50899912c059e202be81" && full.player.snapshot==session.readout.snapshot,"real appearance handoff")
+                    if index==0 || index==2122 || index==2523 {
+                        let bad=try target.makeCommand(),wrong=try target.wrongTarget()
+                        do{_=try gpu.encode(p,authority:authority,run:trafficRun,command:bad,color:wrong,depth:target.depth,current:current);throw Failure.check("wrong attachment accepted")}catch CityHeliosRenderFailureX43.stale{}
+                        try test(bad.status == .notEnqueued,"wrong target enqueued")
+                        let stale=try target.makeCommand()
+                        do{_=try gpu.encode(p,authority:authority,run:trafficRun,command:stale,color:target.color,depth:target.depth,current:{false});throw Failure.check("stale source accepted")}catch CityHeliosRenderFailureX43.stale{}
+                        try test(stale.status == .notEnqueued,"stale source enqueued")
+                    }
+                    let cmd=try target.makeCommand()
+                    let count=try gpu.encode(p,authority:authority,run:trafficRun,command:cmd,color:target.color,depth:target.depth,current:current)
+                    try test(current() && count.player>0 && count.sky==1 && count.optics==1 && count.terrain>0 && count.facade>0,"actual full scene encode")
+                    let pixels=try target.finish(cmd)
+                    try comparison.observe(pixels,index,new:extended,counts:count,cmd:cmd)

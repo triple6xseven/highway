@@ -1,0 +1,30 @@
+        // Actual, unchanged product48 startup gate. One real offscreen zero-tick
+        // draw and GPU terminal cannot arm driving, even though its colors/depth
+        // are valid. No presented callback is manufactured.
+        try autoreleasepool {
+            let gpu=try makeGPU(oldPalms),gpuOwner=UUID()
+            let session=try CityHeliosProductSession.openSelectedDrawablePreview(legacy.stageAssets,physical:old,domain:.extended48)
+            let handlers=try need(session.handlers(),"actual product input")
+            try test(session.confirmAttachment(true),"test attachment");session.setFocused(true);session.certifyLayout(true)
+            let run=try session.beginDrawablePreview();var proof=CityAsterionPresentationProof()
+            try test(proof.begin(run,tick:0,owner:gpuOwner),"product display ledger")
+            try test(proof.poll(run,time:1,uploadReady:true) == .draw,"real resource readiness")
+            try test(try session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacles,population:population(oldPalms)),"actual product source")
+            let first=try need(session.initialDrawableInterval(run:run),"actual zero interval")
+            try test(first.committed==0 && handlers.currentLease()==nil && session.readout.snapshot.ticks==0,"initial product input gate")
+            let f=try need(try session.prepareAsterionSource(run:run,width:986,height:455),"actual product frame")
+            let cmd=try target.makeCommand()
+            let commandID=try need(try session.withAsterionScene(f){p,auth,r,current in
+                let full=try CityAsterionCorePacket(p)
+                try test(appearance.accepts(full.look) && full.look.prepared.descriptor.vehicleID==31,"real stock appearance")
+                let count=try gpu.encode(p,authority:auth,run:r,command:cmd,color:target.color,depth:target.depth,current:current)
+                try test(count.player>0 && count.sky==1 && count.optics==1,"actual initial core")
+                return try session.drawableIdentity(f,resourceOwner:gpuOwner)
+            },"actual initial scene scope")
+            try test(proof.submit(commandID,run:run,view:f.camera.id,tick:0),"typed GPU submit")
+            _=try target.finish(cmd)
+            let event=CityStageCommandCompletion(identity:commandID,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime),complete=proof.complete(event)
+            try test(complete.matched && complete.permit==nil && !proof.canDrive && !session.presentationAvailable && handlers.currentLease()==nil && session.readout.snapshot.ticks==0,"actual GPU terminal cannot arm input")
+            try test(session.pause(run:run),"product pause");proof.stop();try session.retire()
+            print("CITY152_ACTUAL_OFFSCREEN_PRODUCT48_ZERO_GATE_PASS noDisplayGrant=true")
+        }

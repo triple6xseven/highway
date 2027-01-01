@@ -1,0 +1,109 @@
+name: Ashley City owner152 actual private offscreen Metal
+# Ashley qualification only. No product activation.
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-boundary152-apple/**'
+      - 'native/ios/solo/city-boundary152-ci/**'
+      - '.github/workflows/highway-ashley-city-owner152-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-owner152-apple-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - name: Initialise failure-safe evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/city152-evidence"
+          printf '%s\n' "private host proof; actual Metal not yet verified" > "$RUNNER_TEMP/city152-evidence/status.txt"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.27-build58-health-pose-unsigned
+          run-id: 53082162423
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor58
+      - name: Reconstruct exact private 49 source graph (no extra Swift/route replay)
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-boundary152-ci/prepare-ci.sh 2>&1 | tee "$RUNNER_TEMP/city152-evidence/reconstruction.log"
+          cp "$RUNNER_TEMP/city152-private/reconstruction.json" "$RUNNER_TEMP/city152-evidence/"
+          grep -F 'CITY152_CI_RECONSTRUCTION_PASS' "$RUNNER_TEMP/city152-evidence/reconstruction.log"
+      - name: Genuine CorePacket, Metal BGRA and depth, original boundary and Recover
+        timeout-minutes: 65
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          donor="$RUNNER_TEMP/donor58/Highway-Native-Lab-0.1.27-build58-health-pose-unsigned.ipa"
+          p="$RUNNER_TEMP/city152-private"
+          evidence="$RUNNER_TEMP/city152-evidence"
+          bash native/ios/solo/city-boundary152-apple/check.sh "$PWD" "$RUNNER_TEMP/owner" "$p/visual-graph" "$donor" "$p/physical/terrain-private-48-plus-152.json" "$RUNNER_TEMP/city152-apple-run" 2>&1 | tee "$evidence/apple-driver.log"
+          log="$RUNNER_TEMP/city152-apple-run/run/actual-apple.log"
+          grep -F 'CITY152_ACTUAL_OFFSCREEN_PRODUCT48_ZERO_GATE_PASS noDisplayGrant=true' "$log"
+          grep -F 'CITY152_ACTUAL_OFFSCREEN_PASS MetalDevice=' "$log"
+          grep -F 'CITY152_APPLE_GPU_RECEIPT_PASS commands=96 sharedBGRAdepthExact=36 new152=23 actualRecover=true physicalDevice=false product=false' "$evidence/apple-driver.log"
+          printf '%s\n' "actual private offscreen Metal passed; no drawable/device/product qualification" > "$evidence/status.txt"
+      - name: Preserve plan, actual commands, log and diagnostic pixels even after failure
+        if: always()
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/city152-evidence"
+          r="$RUNNER_TEMP/city152-apple-run/run"
+          mkdir -p "$evidence"
+          for name in ApplePlan.json actual-apple.log; do
+            if [[ -f "$r/$name" ]]; then cp "$r/$name" "$evidence/"; fi
+          done
+          if [[ -f "$r/actual/actual-commands.json" ]]; then cp "$r/actual/actual-commands.json" "$evidence/"; fi
+          # Actual first centre152, recovery and an A/B failure retain raw
+          # pixels. The old matched prefix is not shipped in successful runs.
+          if [[ -d "$r/actual" ]]; then
+            find "$r/actual" -maxdepth 1 -type f \( -name 'owner152-*' -o -name 'mismatch-*' \) -exec cp {} "$evidence/" \;
+            if [[ -d "$r/actual/old-actual-planes" ]]; then
+              for f in "$r"/actual/mismatch-new-*.bgra; do
+                [[ -f "$f" ]] || continue
+                tick="$(basename "$f" .bgra)"; tick="${tick#mismatch-new-}"
+                for ext in bgra depth; do
+                  if [[ -f "$r/actual/old-actual-planes/$tick.$ext" ]]; then cp "$r/actual/old-actual-planes/$tick.$ext" "$evidence/mismatch-old-$tick.$ext"; fi
+                done
+              done
+            fi
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-owner152-actual-private-offscreen
+          path: ${{ runner.temp }}/city152-evidence
+          if-no-files-found: warn

@@ -1,0 +1,26 @@
+        let target=try Apple152Target(),output=URL(fileURLWithPath:args[6],isDirectory:true)
+        let comparison=try Apple152Comparison(output),libs=URL(fileURLWithPath:args[5],isDirectory:true)
+        @MainActor func library(_ n:String)throws->MTLLibrary{try target.device.makeLibrary(URL:libs.appendingPathComponent(n+".metallib"))}
+        let skyRoot=root.appendingPathComponent("CityAdvancedSkyX33")
+        let skyGeometry=try CityAdvancedSkyGeometry.load(positions:Data(contentsOf:skyRoot.appendingPathComponent("SkyPositions.bin")),
+            indices:Data(contentsOf:skyRoot.appendingPathComponent("SkyIndices.bin")))
+        let palmPack=try CityAdvancedPalmMetal.loadPack(palmDescriptor:legacy.stageAssets.palmDescriptor,packageRoot:legacy.stageAssets.palmPackageRoot)
+        let lookRoot=root.appendingPathComponent("ZxcAppearanceStockV1"),folder=lookRoot.appendingPathComponent("vehicles/zxc-mobile")
+        let manifest=try Data(contentsOf:lookRoot.appendingPathComponent("catalog.json"))
+        try test(CityArchiveDigest.hex(manifest)=="ffb7e2f0ce846666646cec5eecec50fa1e44b368950b50899912c059e202be81","exact original stock appearance catalogue")
+        let store=try ZxcAccessoryKitStore(manifest:manifest,root:lookRoot,device:target.device,library:library("default"),
+            color:.bgra8Unorm_srgb,depth:.depth32Float,sampleCount:1,renderMode:.boundOpaqueOnly)
+        let factory=try NativeVehicleFinish.stock(vehicleID:31)
+        let stock=try NativeBodyAppearanceDescriptor(vehicleID:31,equipped:.stock)
+        let appearance=try ZxcAppearanceSelectionOwner(store:store,initial:stock,projectedPixels:512,finish:factory)
+        func makeGPU(_ palms:CityAdvancedPalmCatalogue)throws->CityAsterionSceneMetal{
+            let upload=try target.makeCommand()
+            let gpu=try CityAsterionSceneMetal(queue:target.queue,upload:upload,resources:composed,facades:facades,placements:placements,distant:skyline,
+                terrainLibrary:library("Terrain"),facadeLibrary:library("Buildings"),trafficLibrary:library("Traffic"),streetLibrary:library("Street"),skylineLibrary:library("Skyline"),
+                coreAssets:.init(sky:skyGeometry,palm:palmPack,palmCatalogue:palms,parked:parked,zxcBase:folder.appendingPathComponent("geometry.json"),zxcSidecar:folder.appendingPathComponent("materials.json")),
+                coreLibraries:.init(player:library("Player"),sky:library("Sky"),palm:library("Palm"),parked:library("Parked")),
+                decorationAssets:.init(data:decor,landmarkLibrary:library("Landmarks"),glowLibrary:library("BuildingGlow"),airLibrary:library("BiomeAir")))
+            upload.commit();upload.waitUntilCompleted()
+            try test(upload.status == .completed,"actual immutable Metal upload")
+            return gpu
+        }

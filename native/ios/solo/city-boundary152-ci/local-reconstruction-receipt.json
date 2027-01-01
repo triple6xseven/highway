@@ -1,0 +1,21 @@
+{
+  "actualAppleSDK": false,
+  "actualMetal": false,
+  "deltaSHA": "ccc46bf1b66585772f8901f965f00a3c8b2ce7e9cd42cf40f0d90c604ba71e02",
+  "donor58Run": 53082162423,
+  "donor58SHA": "ccfa3507dcd68d36fd5f387414fa1e519bd689a9e0cac51c38c1cfa91d6bb2d1",
+  "laneManifests": {
+    "apple": "2515d145dd3237ba9b7dd452643c9850d9f0f3ca1d9bb53fa669c21565eaf95a",
+    "native": "0db73702a0617dd1bc27e573ffa561537eb0c110b38bb259335aca71163171b2",
+    "source": "74fc58106532d6a11c35f6b8b91dd942387b18995e8a39dc15e3e8104f03317e",
+    "visual": "c7a343d7467e9fc05422b196ecb1bd21248723f5253705904c76b373c22ed349"
+  },
+  "nativeGraph": "6eec6cdfbe6976f6a10bd14b29de7b56dc60e1bc56513696020eb8656b0f69f1",
+  "oldArchiveSHA": "1fee7976ca794087dd37ac4913ae39984ca410973ba303aef78b29e769436949",
+  "originalGraph": "342e1eb4b6b62918d8803bb69ee2503bcabcdf2fc7ae2c7819566daf285e7617",
+  "originalTree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "owner": "c2400efa5cdf94075fe21b2c36635b503bda8bf2",
+  "privateArchiveSHA": "6ddca7e3190643742c1082875e61dd58796282ab7755d1655cf3e3f0cfef2063",
+  "productActivation": false,
+  "visualGraph": "ade563322a8a869ea1386687587bbe1edbcac7b8bb14f7dc86c241a833daaa61"
+}
