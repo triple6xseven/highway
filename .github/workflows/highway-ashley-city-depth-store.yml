@@ -1,0 +1,44 @@
+name: Ashley City Expanded depth store qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-depth-store/**'
+      - '.github/workflows/highway-ashley-city-depth-store.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-depth-store-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Reconstruct sealed Build51 City graph and compare same packet depth store policy
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          python3 -B "$b/solo/city-depth-store/verify-depth.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/scene-assets/apple-route.json"

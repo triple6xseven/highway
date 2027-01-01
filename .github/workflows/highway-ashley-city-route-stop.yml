@@ -1,0 +1,17 @@
+name: Ashley City route stop source witness
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-route-stop/**'
+      - '.github/workflows/highway-ashley-city-route-stop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash native/ios/solo/city-route-stop/check.sh

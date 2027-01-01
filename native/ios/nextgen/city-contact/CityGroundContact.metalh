@@ -1,0 +1,19 @@
+#ifndef HIGHWAY_NEXTGEN_CITY_GROUND_CONTACT
+#define HIGHWAY_NEXTGEN_CITY_GROUND_CONTACT
+#include <metal_stdlib>
+namespace city_contact {
+using namespace metal;
+struct Uniform {float4 origin,basis;};
+inline float visibility(float3 world,constant Uniform& u) {
+    if(u.origin.w<=0.f) return 1.f;
+    float2 d=world.xz-u.origin.xy;
+    if(dot(d,d)>=12.25f) return 1.f;
+    float height=world.y-(u.origin.z+dot(d,u.basis.zw));
+    float surface=1.f-smoothstep(.14f,.45f,abs(height));
+    float2 r=u.basis.xy;
+    float2 local=abs(float2(dot(d,r),dot(d,float2(-r.y,r.x))));
+    float2 e=max(local-float2(.83f,1.93f),0.f);
+    return 1.f-u.origin.w*surface*(1.f-smoothstep(0.f,.49f,dot(e,e)));
+}
+}
+#endif

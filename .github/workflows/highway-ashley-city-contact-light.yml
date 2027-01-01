@@ -1,0 +1,48 @@
+name: Ashley City contact grounding candidate
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/nextgen/city-contact/**'
+      - '.github/workflows/highway-ashley-city-contact-light.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highway-city-contact-light-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - name: Swift reference and real Metal contact helper
+        run: |
+          set -euo pipefail
+          lane=native/ios/nextgen/city-contact
+          swiftc -O "$lane/CityGroundContact.swift" "$lane/tests/main.swift" -o "$RUNNER_TEMP/contact-host"
+          "$RUNNER_TEMP/contact-host"
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal --version
+          fi
+          bash "$lane/tests/check-apple.sh"
+      - name: Exact Build51 original shader and owner pairing
+        run: |
+          set -euo pipefail
+          b=native/ios
+          lane="$b/nextgen/city-contact"
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          node "$RUNNER_TEMP/owner/native/ios/city-lab/frame/terrain/visual-context-draw/make-context-shader.mjs" "$RUNNER_TEMP/legacy-terrain.metal"
+          python3 -B "$lane/prepare-candidate.py" "$RUNNER_TEMP/legacy-terrain.metal" "$RUNNER_TEMP/build51/CityTerrainContextMetal.swift" "$RUNNER_TEMP/generated-contact"
+          xcrun --sdk iphoneos metal -mios-version-min=16.0 -c "$RUNNER_TEMP/generated-contact/CityTerrainContextCandidate.metal" -o "$RUNNER_TEMP/contact-terrain.air"
+          xcrun --sdk iphoneos metallib "$RUNNER_TEMP/contact-terrain.air" -o "$RUNNER_TEMP/contact-terrain.metallib"

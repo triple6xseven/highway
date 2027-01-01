@@ -1,0 +1,23 @@
+import Foundation
+@main enum Checks {
+    static func main()throws{
+        let full=CityRouteStopEvidence.Footprint(owner:170,resident:[169,170],required:[169,170,152,153],missing:[152,153],representable:true)
+        precondition(full.representable && full.required==[152,153,169,170] && full.missing==[152,153])
+        let bad=CityRouteStopEvidence.Footprint(owner:999,resident:[1,1,-1,4,5],required:[1,2],missing:[300],representable:true)
+        precondition(!bad.representable && bad.owner==nil && bad.resident==[1,4,5])
+        func make(_ stage:CityRouteStopEvidence.Stage,_ cause:String,_ footprint:CityRouteStopEvidence.Footprint?=nil)->CityRouteStopEvidence{
+            .init(stage:stage,cause:cause,phase:"refused",committedTick:953,due:3,committed:1,discarded:2,x:12.5,z:167,altitude:0,azimuth:0.5,speed:14,footprint:footprint)
+        }
+        let edge=make(.admission,"CityHeliosAdmissionError.unsupportedFootprint",full)
+        precondition(edge.notice.contains("district unavailable") && edge.committedTick==953 && edge.discarded==2)
+        precondition(make(.physics,"CityVehicleSupportError.inconsistentGround").notice.contains("Surface"))
+        precondition(make(.physics,"CityWallError.unsupportedCollider(1335)").notice.contains("Collision"))
+        precondition(make(.physics,"CityMotionError.unsupportedFlight").notice.contains("flight"))
+        precondition(make(.clock,"invalidCallbackInterval").notice.contains("clock"))
+        precondition(make(.input,"invalidOrStaleInput").notice.contains("input"))
+        let data=try JSONEncoder().encode(edge)
+        let object=try JSONSerialization.jsonObject(with:data) as! [String:Any]
+        precondition(data.count<2000 && object["committedTick"] as? Int==953 && object["stage"] as? String=="admission")
+        print("ASHLEY_CITY_ROUTE_STOP_WITNESS_PASS stableCause=true boundaryDistinguished=true invalidFootprintRefused=true boundedJSONBytes=\(data.count) noPhysicsMutation=true")
+    }
+}

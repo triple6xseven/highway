@@ -1,0 +1,95 @@
+            // Test-only replay of identical authenticated packet within the one
+            // live source lease. Each distinct command encodes every real layer.
+            // No presentation or gameplay receipt can be minted from this lane.
+            if t==0 || changed || windowChanged || t%960==0 || t==journey.rows.count {
+                try autoreleasepool {
+                    let f=try nonnil(routeStage.prepareAsterionSource(run:routeRun,width:w,height:h),"live route source")
+                    try need(try routeStage.withAsterionScene(f){p,auth,run,current in
+                        func render(discard:Bool)throws->Capture {
+                            let cmd=try nonnil(queue.makeCommandBuffer(),"new real render command")
+                            let begin=DispatchTime.now().uptimeNanoseconds
+                            let count=try routeGPU.encode(p,authority:auth,run:run,command:cmd,color:color,depth:depth,
+                                                          discardDepthAfterPass:discard,current:current)
+                            let cpu=Double(DispatchTime.now().uptimeNanoseconds-begin)/1e6
+                            try need(current()&&cmd.status == .notEnqueued&&count.sky==1&&count.player>0&&count.optics==1&&count.terrain>0&&count.facade>0,"complete actual source draw")
+                            let draws=[count.terrain,count.facade,count.street,count.traffic,count.skyline,count.streetGlow,count.omittedDynamicIndices,
+                                       count.player,count.sky,count.palms,count.parked,count.optics,count.rail,count.relic,count.building,count.air,count.dynamicIndices]
+                            cmd.commit();cmd.waitUntilCompleted()
+                            try need(cmd.status == .completed,"actual command terminal")
+                            let gpuMS=(cmd.gpuEndTime-cmd.gpuStartTime)*1000
+                            try need(gpuMS.isFinite&&gpuMS>0&&cpu.isFinite&&cpu>=0,"actual GPU/CPU timing")
+                            // Readback is a SEPARATE command, outside measured GPU
+                            // time. Never read or test discarded depth bytes.
+                            let copy=try nonnil(queue.makeCommandBuffer(),"readback command")
+                            let blit=try nonnil(copy.makeBlitCommandEncoder(),"readback encoder")
+                            func read(_ texture:MTLTexture,_ buffer:MTLBuffer) {
+                                blit.copy(from:texture,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),
+                                    to:buffer,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+                            }
+                            read(color,readback)
+                            if !discard {read(depth,depthReadback)}
+                            blit.endEncoding();copy.commit();copy.waitUntilCompleted()
+                            try need(copy.status == .completed,"actual readback terminal")
+                            func packed(_ buffer:MTLBuffer)->[UInt32] {
+                                let v=buffer.contents().assumingMemoryBound(to:UInt32.self)
+                                var result=[UInt32]();result.reserveCapacity(w*h)
+                                for y in 0..<h{result.append(contentsOf:UnsafeBufferPointer(start:v.advanced(by:y*row/4),count:w))}
+                                return result
+                            }
+                            let rgba=packed(readback),z=discard ? nil:packed(depthReadback)
+                            try need(rgba.count==w*h&&rgba.contains{($0&0x00ffffff) != 0},"nonblank actual color")
+                            if let z{
+                                try need(z.count==w*h&&z.contains{Float(bitPattern:$0)<1}&&z.allSatisfy{let n=Float(bitPattern:$0);return n.isFinite&&(0...1).contains(n)},"baseline actual stored depth")
+                            }
+                            return .init(rgba:rgba,depth:z,draws:draws,cpuMS:cpu,gpuMS:gpuMS)
+                        }
+                        // Warm-up once across the actual encoder. Subsequent
+                        // ABBA or BAAB pairs balance ordering of GPU measurements.
+                        if routeRenders==0 {_=try render(discard:false);_=try render(discard:true)}
+                        let order=routeRenders%2==0 ? [false,true,true,false]:[true,false,false,true]
+                        var baseline=[Capture](),candidate=[Capture]()
+                        for discard in order{
+                            let x=try render(discard:discard)
+                            if discard{candidate.append(x)}else{baseline.append(x)}
+                        }
+                        let a=baseline[0],aa=baseline[1],b=candidate[0],bb=candidate[1]
+                        try need(a.draws==aa.draws&&a.draws==b.draws&&a.draws==bb.draws,"same exact all-layer draw counts")
+                        func difference(_ x:[UInt32],_ y:[UInt32])->Int {
+                            zip(x,y).reduce(0){$0+($1.0==$1.1 ? 0:1)}
+                        }
+                        let aaColor=difference(a.rgba,aa.rgba),bbColor=difference(b.rgba,bb.rgba)
+                        let abColor=difference(a.rgba,b.rgba),otherColor=difference(a.rgba,bb.rgba)
+                        let aaDepth=difference(a.depth!,aa.depth!)
+                        let aaTotal=aaColor+aaDepth,abTotal=bbColor+abColor+otherColor
+                        aaMismatch+=aaTotal;abMismatch+=abTotal
+                        pixelComparisons+=UInt64(w*h)*4
+                        let ag=(a.gpuMS+aa.gpuMS)/2,bg=(b.gpuMS+bb.gpuMS)/2
+                        let ac=(a.cpuMS+aa.cpuMS)/2,bc=(b.cpuMS+bb.cpuMS)/2
+                        baselineGPU += [a.gpuMS,aa.gpuMS];candidateGPU += [b.gpuMS,bb.gpuMS]
+                        pairedDiff.append(ag-bg)
+                        print("ASHLEY_CITY_DEPTH_PAIR tick=\(t) owner=\(at) AADepth=\(aaDepth) AAColor=\(aaColor) BBColor=\(bbColor) ABColor=\(abColor) AB2Color=\(otherColor) storeGPUms=\(ag) discardGPUms=\(bg) storeEncodeMS=\(ac) discardEncodeMS=\(bc)")
+                        return true
+                    }==true,"one test-only actual packet")
+                    try need(try routeStage.withAsterionScene(f){_,_,_,_ in true}==nil,"outer source replay refused")
+                }
+                routeRenders+=1;renderedOwners.insert(at)
+                peakAllocated=max(peakAllocated,device.currentAllocatedSize)
+            }else{
+                try need(try routeStage.observeExpandedQualificationForMetalTest(run:routeRun,width:w,height:h),"unrendered actual callback observed")
+                routeSkipped+=1
+            }
+        }
+        try need(routeOwners==[189,188,170,169,168,167,149,148]&&renderedOwners==Set(routeOwners)&&routeRenders+routeSkipped==11263,"all eight physical owners covered")
+        try need(routeStage.pause(run:routeRun)&&routeHandlers.currentLease()==nil && !routeStage.presentationAvailable,"actual test owner pause, no invented display")
+        try routeStage.retire();try need(routeStage.readout.physicsHeightBytes==0,"actual retirement")
+        func quantile(_ v:[Double],_ q:Double)->Double{
+            let s=v.sorted();return s[min(s.count-1,Int(ceil(Double(s.count)*q))-1)]
+        }
+        try need(routeRenders>=20&&baselineGPU.count==2*routeRenders&&candidateGPU.count==baselineGPU.count&&pairedDiff.count==routeRenders,"complete paired timings")
+        print("ASHLEY_CITY_DEPTH_RESULT device=\(device.name) dimensions=\(w)x\(h) samples=\(routeRenders) owners=8 colorPixelsCompared=\(pixelComparisons) AAMismatches=\(aaMismatch) ABMismatches=\(abMismatch) storeMedianMS=\(quantile(baselineGPU,0.5)) storeP95MS=\(quantile(baselineGPU,0.95)) discardMedianMS=\(quantile(candidateGPU,0.5)) discardP95MS=\(quantile(candidateGPU,0.95)) medianPairedGainMS=\(quantile(pairedDiff,0.5)) peakMetalBytes=\(peakAllocated) actualDrawable=false physicalDevice=false")
+        // A/A nondeterminism is a failed qualification, even if average FPS
+        // seems better. Never waive a differing pixel or invent an FPS claim.
+        try need(aaMismatch==0&&abMismatch==0,"lossless exact-image qualification")
+        print("ASHLEY_CITY_DEPTH_PARITY_PASS actualAppleOffscreen=true actualPresented=false noIPA=true")
+    }
+}
