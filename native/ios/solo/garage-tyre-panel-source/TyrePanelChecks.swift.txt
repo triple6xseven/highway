@@ -1,0 +1,106 @@
+import Foundation
+
+@main struct TyrePanelChecks {
+    static var assertions=0
+    static func check(_ x:@autoclosure ()throws->Bool,_ message:String) {
+        assertions+=1
+        do{guard try x() else{fatalError(message)}}catch{fatalError("\(message): \(error)")}
+    }
+    static func available(_ p:GarageTyrePanelReadout,_ q:GarageTyreGripComparison,_ message:String)throws {
+        check(p.available && p.scope==q.scope,message)
+        check(p == (try GarageTuningReadout.tyrePanelText(q)),"exact projection "+message)
+        for (i,row) in q.rows.enumerated(){
+            let v=i<2 ? p.traction:p.cornering,voice=i<2 ? p.tractionVoice:p.corneringVoice
+            check(v.contains(row.fittedText) && v.contains(row.stockDeltaText),"all numeric rows "+message)
+            check(voice.contains(row.key.title) && voice.contains(row.fittedText) && voice.contains(row.stockDeltaText),"full accessible rows "+message)
+        }
+        check(p.note.contains("static load") && p.note.contains("not measured"),"source meaning")
+    }
+    static func unavailable(_ p:GarageTyrePanelReadout,_ message:String) {
+        check(p==GarageTyrePanelReadout.unavailable && !p.available && p.scope==nil,message)
+        check(!p.traction.contains("μ") && !p.cornering.contains("μ"),"no stale numeric rows "+message)
+    }
+    @MainActor static func main()throws{
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("tyre-panel-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer {try? FileManager.default.removeItem(at:root)}
+        let store=NativeGarageTuningFileStore(directory:root)
+        let folder=root.appendingPathComponent("Highway.MechanicalGarage.v1")
+        func file(_ id:Int)->URL{folder.appendingPathComponent("tune-\(id).hgt")}
+        let scalar=GarageTuningScalar.offset(.balance)
+        let spec=GarageTuningCatalog.scalars.first(where:{$0.key==scalar})!
+        // Every actual native vehicle's current and held view-data projection
+        // is admitted by the same real editor and catalog; no UIKit/physics.
+        for id in 0..<33 {
+            let session=NativeGarageTuningEditSession(store:store),a=try session.open(vehicleID:id)
+            let initial=GarageTuningReadout.tyrePanel(session:session,ticket:a)
+            try available(initial,session.tyreGripComparison(using:a),"factory \(id)")
+            check(initial.title=="Tyre grip · dry nominal" && initial.traction.contains("Stock") && initial.cornering.contains("Stock"),"factory comparison")
+            check(!FileManager.default.fileExists(atPath:file(id).path),"factory readout no file")
+            let b=try session.select(.drift,using:a),c=try session.previewCompound(.drift,using:b)
+            let current=GarageTuningReadout.tyrePanel(session:session,ticket:c)
+            try available(current,session.tyreGripComparison(using:c),"accepted drift \(id)")
+            let p=try spec.proposal(in:c.draft,vehicleID:id,value:-8)
+            let held=GarageTyreHeldIntent(capture:c,scalar:scalar,value:-8,preview:p)
+            let holding=GarageTuningReadout.tyrePanel(session:session,ticket:c,held:held)
+            try available(holding,session.provisionalTyreGripComparison(scalar,value:-8,using:c),"held \(id)")
+            check(holding.title=="Tyre grip · dry nominal · preview","held label")
+            check(GarageTuningReadout.tyrePanel(session:session,ticket:c)==current,"held projection did not change draft")
+            check(!FileManager.default.fileExists(atPath:file(id).path),"held no write")
+            // Corrupt every held model/calculation mismatch without a UI
+            // gesture or transaction. Exact owner still refuses projection.
+            var badCalc=p.calculated;badCalc.grip += 0.0001
+            let forged=GarageTyreHeldIntent(capture:c,scalar:scalar,value:-8,preview:.init(selection:p.selection,calculated:badCalc))
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:c,held:forged),"forged held calculation \(id)")
+            let wrongValue=GarageTyreHeldIntent(capture:c,scalar:scalar,value:8,preview:p)
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:c,held:wrongValue),"held value mismatch \(id)")
+            let outside=GarageTyreHeldIntent(capture:c,scalar:scalar,value:9,preview:p)
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:c,held:outside),"outside range \(id)")
+            let staleCapture=GarageTyreHeldIntent(capture:b,scalar:scalar,value:-8,preview:p)
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:c,held:staleCapture),"stale capture \(id)")
+            let d=try session.previewOffset(.balance,-8,using:c)
+            let applied=GarageTuningReadout.tyrePanel(session:session,ticket:d)
+            try available(applied,session.tyreGripComparison(using:d),"accepted slider \(id)")
+            check(applied.traction==holding.traction && applied.cornering==holding.cornering && applied.title != holding.title,"held/accepted same numbers, honest scope")
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:c,held:held),"old board token")
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:d,held:held),"late valueChanged after accepted")
+            // Reset + Undo returns same selection values but cannot revive an
+            // old A->B->A token. Readout must be from new generation.
+            let reset=try session.resetOrUndo(using:d)
+            let resetView=GarageTuningReadout.tyrePanel(session:session,ticket:reset)
+            check(resetView==initial,"reset factory UI values")
+            let undo=try session.resetOrUndo(using:reset)
+            check(undo.draft==d.draft && GarageTuningReadout.tyrePanel(session:session,ticket:undo)==applied,"undo matching values")
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:d),"ABA old board token remains stale")
+            let oldNoOp=try spec.proposal(in:d.draft,vehicleID:id,value:-8)
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:undo,held:.init(capture:d,scalar:scalar,value:-8,preview:oldNoOp)),"ABA stale otherwise-identical held")
+            let saved=try session.saveForFutureDrive(using:undo)
+            unavailable(GarageTuningReadout.tyrePanel(session:session,ticket:undo),"closed save panel")
+            let bytes=try Data(contentsOf:file(id))
+            let again=NativeGarageTuningEditSession(store:store),fresh=try again.open(vehicleID:id)
+            check(fresh.saved==saved && GarageTuningReadout.tyrePanel(session:again,ticket:fresh)==applied,"reopen persisted values")
+            let temporary=try again.previewCompound(.drag,using:fresh)
+            _=GarageTuningReadout.tyrePanel(session:again,ticket:temporary)
+            try again.cancel(using:temporary)
+            unavailable(GarageTuningReadout.tyrePanel(session:again,ticket:temporary),"closed cancel panel")
+            check(try Data(contentsOf:file(id))==bytes,"cancel/readout no write")
+        }
+        var live=true
+        let revoked=NativeGarageTuningEditSession(store:store,isCurrent:{live})
+        let a=try revoked.open(vehicleID:31)
+        let p=try spec.proposal(in:a.draft,vehicleID:a.vehicleID,value:8)
+        let held=GarageTyreHeldIntent(capture:a,scalar:scalar,value:8,preview:p)
+        check(GarageTuningReadout.tyrePanel(session:revoked,ticket:a,held:held).available,"live held")
+        live=false
+        unavailable(GarageTuningReadout.tyrePanel(session:revoked,ticket:a,held:held),"focus/route revocation clears held")
+        unavailable(GarageTuningReadout.tyrePanel(session:revoked,ticket:a),"revoked current")
+        try revoked.cancel(using:a)
+        let raw=NativeGarageTuningEditSession(store:store),start=try raw.open(vehicleID:31)
+        let oldProposal=try spec.proposal(in:start.draft,vehicleID:31,value:7)
+        let parked=try raw.select(.zxcRaw,using:start)
+        try available(GarageTuningReadout.tyrePanel(session:raw,ticket:parked),raw.tyreGripComparison(using:parked),"Raw actual dry nominal")
+        unavailable(GarageTuningReadout.tyrePanel(session:raw,ticket:parked,held:.init(capture:parked,scalar:scalar,value:7,preview:oldProposal)),"Raw parked held denied")
+        try raw.cancel(using:parked)
+        print("GARAGE_TYRE_PANEL_ADMISSION_PASS vehicles=33 assertions=\(assertions) actualUIKit=false actualInstall=false")
+    }
+}

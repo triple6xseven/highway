@@ -1,0 +1,113 @@
+
+#if HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION
+/// Source port of garage-tyres.js only. Static dry, each axle at its own
+/// nominal load, BEFORE weather, weight transfer, slip or driving assists.
+/// No physical owner, simulation, setup installation, renderer, write,
+/// or presentation permission is created by a coefficient or display row.
+enum GarageNominalTyreGripFailure:Error,Equatable {case invalidSetup,invalidDisplay,unknownScalar}
+enum GarageNominalTyreGripKey:String,CaseIterable {
+    case frontLong,rearLong,frontCorner,rearCorner
+    var title:String {
+        switch self{
+        case .frontLong:return "Front traction / braking"
+        case .rearLong:return "Rear traction / braking"
+        case .frontCorner:return "Front cornering"
+        case .rearCorner:return "Rear cornering"
+        }
+    }
+}
+struct GarageNominalTyreGrip:Equatable {
+    let frontLong,rearLong,frontCorner,rearCorner:Double
+    init(_ setup:TuningSetup)throws {
+        let straight=setup.compoundLong ?? 1, frontTyre=setup.compoundFront ?? 1, rearTyre=setup.compoundRear ?? 1
+        guard [setup.grip,setup.balance,straight,frontTyre,rearTyre].allSatisfy(\.isFinite),
+              setup.grip>0,abs(setup.balance)<1,straight>0,frontTyre>0,rearTyre>0
+        else{throw GarageNominalTyreGripFailure.invalidSetup}
+        // Same ordered Double operations and absent-compound defaults as JS.
+        let front=setup.grip*(1+setup.balance),rear=setup.grip*(1-setup.balance)
+        frontLong=front*straight;rearLong=rear*straight
+        frontCorner=front*frontTyre;rearCorner=rear*rearTyre
+        guard values.allSatisfy({$0.isFinite && $0>0 && $0<=16})else{throw GarageNominalTyreGripFailure.invalidSetup}
+    }
+    var values:[Double]{[frontLong,rearLong,frontCorner,rearCorner]}
+    func value(_ key:GarageNominalTyreGripKey)->Double{
+        switch key{case .frontLong:return frontLong;case .rearLong:return rearLong;case .frontCorner:return frontCorner;case .rearCorner:return rearCorner}
+    }
+}
+/// Web workshop uses Number((v-base).toFixed(2)) then displays Stock or a
+/// signed two-decimal magnitude. String(format:"%.2f") may round exact
+/// binary half ties differently. Compute rounded hundredths from the actual
+/// IEEE754 magnitude, NOT from pre-rounded decimal text or a rounded product.
+/// The strictly bounded coefficient/delta domain keeps mantissa*100 safe.
+enum GarageTyreGripDisplay {
+    static func hundredths(_ raw:Double)throws->Int {
+        guard raw.isFinite,abs(raw)<=16 else{throw GarageNominalTyreGripFailure.invalidDisplay}
+        let bits=abs(raw).bitPattern,exp=Int((bits>>52)&0x7ff),fraction=bits&0x000f_ffff_ffff_ffff
+        let mantissa=exp==0 ? fraction : fraction|(UInt64(1)<<52)
+        let shift=exp==0 ? -1074 : exp-1023-52
+        guard shift<0 else{throw GarageNominalTyreGripFailure.invalidDisplay}
+        let numerator=mantissa*100,k = -shift
+        let rounded:UInt64
+        if k>=64{rounded=0}
+        else{
+            let q=numerator>>k,mask=(UInt64(1)<<k)-1,half=UInt64(1)<<(k-1)
+            rounded=q+((numerator&mask)>=half ? 1:0)
+        }
+        let cents=Int(rounded)
+        return raw<0 ? -cents:cents
+    }
+    static func magnitude(_ cents:Int)->String{
+        let n=abs(cents),fraction=n%100
+        return "\(n/100)."+(fraction<10 ? "0":"")+"\(fraction)"
+    }
+}
+struct GarageTyreGripRow:Equatable {
+    let key:GarageNominalTyreGripKey
+    let fitted,stock,delta:Double
+    let fittedText,stockDeltaText:String
+    init(key:GarageNominalTyreGripKey,fitted:Double,stock:Double)throws{
+        self.key=key;self.fitted=fitted;self.stock=stock
+        delta=fitted-stock
+        let c=try GarageTyreGripDisplay.hundredths(fitted),d=try GarageTyreGripDisplay.hundredths(delta)
+        guard fitted>0,stock>0 else{throw GarageNominalTyreGripFailure.invalidSetup}
+        fittedText=GarageTyreGripDisplay.magnitude(c)+" μ"
+        stockDeltaText=d==0 ? "Stock":(d>0 ? "+":"−")+GarageTyreGripDisplay.magnitude(d)+" μ"
+    }
+}
+struct GarageTyreGripComparison:Equatable {
+    enum Scope:Equatable {case currentDraft,heldProvisional}
+    let vehicleID:Int
+    let selection:TuningSelection
+    let scope:Scope
+    let rows:[GarageTyreGripRow]
+    static let sourceMeaning="Tyre grip · dry · by axle. Nominal local axle load before weather, weight transfer and mode-specific assists."
+    fileprivate init(vehicleID:Int,selection:TuningSelection,calculated:TuningSetup,scope:Scope)throws{
+        try selection.validateVehicle(vehicleID)
+        self.vehicleID=vehicleID;self.selection=selection;self.scope=scope
+        let stock=try NativeTuning.setup(vehicleID:vehicleID)
+        guard stock.name==calculated.name else{throw GarageNominalTyreGripFailure.invalidSetup}
+        let a=try GarageNominalTyreGrip(calculated),b=try GarageNominalTyreGrip(stock)
+        rows=try GarageNominalTyreGripKey.allCases.map{try .init(key:$0,fitted:a.value($0),stock:b.value($0))}
+    }
+}
+
+extension NativeGarageTuningEditSession {
+    /// This read uses the genuine latest accepted token and already computed
+    /// setup. It adds no command, changes neither draft nor undo, and never
+    /// loads/saves a durable record. A director must still explicitly use
+    /// existing Save for future drives; no installed setup is claimed.
+    func tyreGripComparison(using token:View)throws->GarageTyreGripComparison {
+        let v=try accepted(token)
+        return try .init(vehicleID:v.vehicleID,selection:v.draft,calculated:v.calculated,scope:.currentDraft)
+    }
+    /// Like the original range input's paint(), read from a genuine current
+    /// draft and the same catalog control proposal, including its exact
+    /// limits. A held slider never becomes a durable edit or a second owner.
+    func provisionalTyreGripComparison(_ key:GarageTuningScalar,value:Int,using token:View)throws->GarageTyreGripComparison {
+        let v=try editable(token)
+        guard let spec=GarageTuningCatalog.scalars.first(where:{$0.key==key})else{throw GarageNominalTyreGripFailure.unknownScalar}
+        let p=try spec.proposal(in:v.draft,vehicleID:v.vehicleID,value:value)
+        return try .init(vehicleID:v.vehicleID,selection:p.selection,calculated:p.calculated,scope:.heldProvisional)
+    }
+}
+#endif

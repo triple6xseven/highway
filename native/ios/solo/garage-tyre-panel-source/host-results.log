@@ -1,0 +1,8 @@
+Swift version 6.1.2 (swift-6.1.2-RELEASE)
+Target: x86_64-unknown-linux-gnu
+GARAGE_DRY_TYRE_READOUT_EXACT_ORACLE_PASS configs=3605 axleValues=14420 stockValues=132 rounding=74 assertions=65006
+GARAGE_DRY_TYRE_READOUT_TRANSACTION_PASS vehicles=33 assertions=4170 actualPhysicsInstall=false UIActivated=false
+GARAGE_TYRE_PANEL_ADMISSION_PASS vehicles=33 assertions=2460 actualUIKit=false actualInstall=false
+GARAGE_DRY_TYRE_READOUT_EXACT_ORACLE_PASS configs=3605 axleValues=14420 stockValues=132 rounding=74 assertions=65006
+GARAGE_DRY_TYRE_READOUT_TRANSACTION_PASS vehicles=33 assertions=4170 actualPhysicsInstall=false UIActivated=false
+GARAGE_TYRE_PANEL_ADMISSION_PASS vehicles=33 assertions=2460 actualUIKit=false actualInstall=false

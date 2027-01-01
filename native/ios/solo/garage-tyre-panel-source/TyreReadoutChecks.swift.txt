@@ -1,0 +1,205 @@
+import Foundation
+
+private struct OracleRow:Decodable {
+    let id:Int,tag:String,selection:TuningSelection,fitted:[String],delta:[String],display:[[String]]
+}
+private struct Rounding:Decodable {let bits:String,cents:Int}
+private struct Oracle:Decodable {
+    let schema,source,tree:String
+    let keys:[String],stock:[[String]],rows:[OracleRow],rounding:[Rounding]
+}
+
+@main struct TyreReadoutChecks {
+    static var assertions=0
+    static func check(_ x:@autoclosure ()throws->Bool,_ message:String) {
+        assertions+=1
+        do{guard try x() else{fatalError(message)}}catch{fatalError("\(message): \(error)")}
+    }
+    static func refuses<E:Error & Equatable>(_ wanted:E,_ op:()throws->Void,_ message:String){
+        assertions+=1
+        do{try op();fatalError("accepted "+message)}catch let actual as E{precondition(actual==wanted,"\(message): \(actual)") }catch{fatalError("\(message): \(error)")}
+    }
+    static func bits(_ n:Double)->String{String(format:"%016llx",n.bitPattern)}
+    private static func rowProof(_ rows:[GarageTyreGripRow],_ q:OracleRow,_ stock:[String]) {
+        check(rows.count==4,"row count")
+        for (i,r) in rows.enumerated(){
+            check(bits(r.fitted)==q.fitted[i],"fitted bits id=\(q.id) \(q.tag) \(r.key) got=\(bits(r.fitted)) expected=\(q.fitted[i])")
+            check(bits(r.stock)==stock[i],"stock bits")
+            check(bits(r.delta)==q.delta[i],"delta bits")
+            check([r.fittedText,r.stockDeltaText]==q.display[i],"format id=\(q.id) \(q.tag) \(r.key) \([r.fittedText,r.stockDeltaText]) vs \(q.display[i])")
+        }
+    }
+    @MainActor static func main()throws{
+        let oracle=try JSONDecoder().decode(Oracle.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
+        check(oracle.schema=="highway-original-dry-tyre-grip-v1" && oracle.source=="c2400efa5cdf94075fe21b2c36635b503bda8bf2" && oracle.tree=="bdbde5d7dbbece7035d350a02891de8e59e17daf","source")
+        check(oracle.keys==GarageNominalTyreGripKey.allCases.map(\.rawValue) && oracle.stock.count==33 && oracle.rows.count==3605 && oracle.rounding.count==74,"oracle shape")
+        for r in oracle.rounding {
+            let v=Double(bitPattern:UInt64(r.bits,radix:16)!)
+            check(try GarageTyreGripDisplay.hundredths(v)==r.cents,"JS rounding \(r.bits)")
+        }
+        let stock=try (0..<33).map{try GarageNominalTyreGrip(NativeTuning.setup(vehicleID:$0))}
+        for id in 0..<33 {check(stock[id].values.map(bits)==oracle.stock[id],"actual factory tyre values")}
+        for q in oracle.rows {
+            let setup=try NativeTuning.setup(vehicleID:q.id,tuning:q.selection)
+            let fitted=try GarageNominalTyreGrip(setup)
+            let rows=try GarageNominalTyreGripKey.allCases.map{try GarageTyreGripRow(key:$0,fitted:fitted.value($0),stock:stock[q.id].value($0))}
+            rowProof(rows,q,oracle.stock[q.id])
+            check(try setup==NativeTuning.setup(vehicleID:q.id,tuning:q.selection),"readout changed exact mechanical result")
+        }
+        // Pure readout fails closed on malformed calculated input; no
+        // arbitrary value is promoted into a displayed coefficient or tune.
+        let valid=try NativeTuning.setup(vehicleID:31)
+        var malformed=valid;malformed.compoundLong = .nan
+        refuses(GarageNominalTyreGripFailure.invalidSetup,{_=try GarageNominalTyreGrip(malformed)},"nonfinite compound")
+        malformed=valid;malformed.balance=1
+        refuses(GarageNominalTyreGripFailure.invalidSetup,{_=try GarageNominalTyreGrip(malformed)},"invalid axle balance")
+        malformed=valid;malformed.grip=0
+        refuses(GarageNominalTyreGripFailure.invalidSetup,{_=try GarageNominalTyreGrip(malformed)},"nonpositive grip")
+        malformed=valid;malformed.compoundRear=0
+        refuses(GarageNominalTyreGripFailure.invalidSetup,{_=try GarageNominalTyreGrip(malformed)},"nonpositive multiplier")
+        refuses(GarageNominalTyreGripFailure.invalidDisplay,{_=try GarageTyreGripDisplay.hundredths(.infinity)},"nonfinite display")
+        refuses(GarageNominalTyreGripFailure.invalidDisplay,{_=try GarageTyreGripDisplay.hundredths(-17)},"out-of-domain display")
+        refuses(GarageNominalTyreGripFailure.invalidSetup,{_=try GarageTyreGripRow(key:.frontLong,fitted:1,stock:-1)},"invalid stock row")
+        let oracleAssertions=assertions
+        try transactions(oracle)
+        print("GARAGE_DRY_TYRE_READOUT_EXACT_ORACLE_PASS configs=\(oracle.rows.count) axleValues=\(oracle.rows.count*4) stockValues=132 rounding=74 assertions=\(oracleAssertions)")
+        print("GARAGE_DRY_TYRE_READOUT_TRANSACTION_PASS vehicles=33 assertions=\(assertions-oracleAssertions) actualPhysicsInstall=false UIActivated=false")
+    }
+    @MainActor private static func transactions(_ oracle:Oracle)throws{
+        func expected(_ id:Int,_ tag:String)->OracleRow{oracle.rows.first{$0.id==id && $0.tag==tag}!}
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("garage-tyre-\(UUID().uuidString)",isDirectory:true)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer {try? FileManager.default.removeItem(at:root)}
+        let store=NativeGarageTuningFileStore(directory:root)
+        let body=NativeGarageKitFileStore(directory:root),finish=NativeFinishFileStore(directory:root)
+        let tuneFolder=root.appendingPathComponent("Highway.MechanicalGarage.v1"),bodyFolder=root.appendingPathComponent("Highway.BodyGarage.v1"),finishFolder=root.appendingPathComponent("Highway.FinishGarage.v1")
+        func tunePath(_ id:Int)->URL{tuneFolder.appendingPathComponent("tune-\(id).hgt")}
+        func data(_ u:URL)throws->Data {try Data(contentsOf:u)}
+        // Non-stock cosmetic records on each actual car. Readout/tuning
+        // transactions must not alter any of these 66 real file records.
+        var bodyBytes=[Data](),finishBytes=[Data]()
+        for id in 0..<33 {
+            var b=NativeBodyKitState(equipped:NativeBodyKitCode.stock.signatureKit())
+            _=b.toggleStock() // preserve genuine spare with equipped Stock
+            _=try body.save(b,replacing:body.load(vehicleID:id))
+            let f=try NativeVehicleFinish.stock(vehicleID:id).custom(UInt32(id*65536+127)),fr=try finish.load(vehicleID:id)
+            _=try finish.save(f,replacing:fr)
+            bodyBytes.append(try data(bodyFolder.appendingPathComponent("body-\(id).kit")))
+            finishBytes.append(try data(finishFolder.appendingPathComponent("finish-\(id).finish")))
+        }
+        var previous=[Data]()
+        for id in 0..<33 {
+            let editor=NativeGarageTuningEditSession(store:store)
+            let v=try editor.open(vehicleID:id)
+            let stock=try editor.tyreGripComparison(using:v)
+            check(stock.vehicleID==id && stock.scope == .currentDraft && stock.selection==v.saved.selection,"actual fresh owner")
+            rowProof(stock.rows,expected(id,"factory"),oracle.stock[id])
+            check(!FileManager.default.fileExists(atPath:tunePath(id).path),"opening/reading no durable file")
+            let drift=try editor.select(.drift,using:v)
+            refuses(NativeGarageTuningError.staleEditor,{_=try editor.tyreGripComparison(using:v)},"stale prior preset token")
+            let compound=try editor.previewCompound(.drift,using:drift)
+            rowProof(try editor.tyreGripComparison(using:compound).rows,expected(id,"named:drift:drift"),oracle.stock[id])
+            let held=try editor.provisionalTyreGripComparison(.offset(.balance),value:-8,using:compound)
+            check(held.scope == .heldProvisional && held.selection.custom?.balance == -8 && held.selection.custom?.diff == 21,"provisional retains original drift offsets")
+            rowProof(held.rows,expected(id,"custom:-8:drift"),oracle.stock[id])
+            check(try editor.tyreGripComparison(using:compound).selection==compound.draft,"held slider no edit")
+            check(!FileManager.default.fileExists(atPath:tunePath(id).path),"provisional no write")
+            refuses(GarageTuningControlError.outOfRange,{_=try editor.provisionalTyreGripComparison(.offset(.balance),value:9,using:compound)},"invalid slider")
+            let fitted=try editor.previewOffset(.balance,-8,using:compound)
+            let fittedRead=try editor.tyreGripComparison(using:fitted)
+            check(fittedRead.rows==held.rows && fittedRead.selection==held.selection && fittedRead.scope == .currentDraft,"accepted slider corresponds actual held readout")
+            refuses(NativeGarageTuningError.staleEditor,{_=try editor.provisionalTyreGripComparison(.offset(.balance),value:0,using:compound)},"stale provisional token")
+            let saved=try editor.saveForFutureDrive(using:fitted)
+            check(saved.revision==1 && saved.selection==fitted.draft,"actual explicit save")
+            refuses(NativeGarageTuningError.staleEditor,{_=try editor.tyreGripComparison(using:fitted)},"closed owner stale")
+            let originalFile=try data(tunePath(id))
+            let reopen=NativeGarageTuningEditSession(store:NativeGarageTuningFileStore(directory:root))
+            let reopened=try reopen.open(vehicleID:id)
+            check(try reopen.tyreGripComparison(using:reopened).rows==fittedRead.rows,"reopen durable exact")
+            let handoff=try NativeGarageSetupHandoff.saved(vehicleID:id,store:store)
+            check(handoff.record==saved && handoff.calculated==fitted.calculated && handoff.status() == .savedForQualification,"saved is not installed")
+            let reset=try reopen.resetOrUndo(using:reopened)
+            check(reset.canUndoReset && reset.dirty,"reversible stock reset")
+            rowProof(try reopen.tyreGripComparison(using:reset).rows,expected(id,"factory"),oracle.stock[id])
+            let noOpHeld=try reopen.provisionalTyreGripComparison(.offset(.balance),value:0,using:reset)
+            check(noOpHeld.selection==reset.draft && noOpHeld.rows.allSatisfy{$0.stockDeltaText=="Stock"},"held no-op preserves reset")
+            check(try data(tunePath(id))==originalFile && reopen.tyreGripComparison(using:reset).selection==reset.draft,"reset read-only; no save")
+            let undo=try reopen.resetOrUndo(using:reset)
+            check(!undo.canUndoReset && undo.draft==saved.selection,"undo returns previous tune")
+            check(try reopen.tyreGripComparison(using:undo).rows==fittedRead.rows,"undo readout")
+            let unsaved=try reopen.previewCompound(.drag,using:undo)
+            _=try reopen.tyreGripComparison(using:unsaved)
+            try reopen.cancel(using:unsaved)
+            check(try data(tunePath(id))==originalFile,"Cancel does not write or restore stale")
+            let stockEditor=NativeGarageTuningEditSession(store:store),a=try stockEditor.open(vehicleID:id)
+            let b=try stockEditor.resetOrUndo(using:a)
+            let stockSave=try stockEditor.saveForFutureDrive(using:b)
+            check(try stockSave.revision==2 && stockSave.selection == TuningSelection(),"explicit Stock save")
+            let finalEditor=NativeGarageTuningEditSession(store:store),c=try finalEditor.open(vehicleID:id)
+            rowProof(try finalEditor.tyreGripComparison(using:c).rows,expected(id,"factory"),oracle.stock[id])
+            let finalBytes=try data(tunePath(id));try finalEditor.cancel(using:c)
+            check(try data(tunePath(id))==finalBytes,"clean Cancel no save")
+            // Each other car's previous record and appearance remain unchanged.
+            for j in 0..<id {check(try data(tunePath(j))==previous[j],"per-car tuning isolation")}
+            previous.append(finalBytes)
+        }
+        // Real concurrent CAS and stale generation A->B->A; original local
+        // draft can remain readable but cannot overwrite another owner.
+        let first=NativeGarageTuningEditSession(store:store),second=NativeGarageTuningEditSession(store:store)
+        let a=try first.open(vehicleID:0),b=try second.open(vehicleID:0)
+        let aEdited=try first.previewCompound(.drag,using:a)
+        _=try second.saveForFutureDrive(using:second.previewCompound(.grip,using:b))
+        let replacement=NativeGarageTuningEditSession(store:store),c=try replacement.open(vehicleID:0)
+        _=try replacement.saveForFutureDrive(using:replacement.resetOrUndo(using:c))
+        let otherBytes=try data(tunePath(0))
+        refuses(NativeGarageTuningError.conflict,{_=try first.saveForFutureDrive(using:aEdited)},"ABA stale durable record")
+        check(try first.tyreGripComparison(using:aEdited).selection==aEdited.draft,"conflict retains local draft")
+        try first.cancel(using:aEdited)
+        check(try data(tunePath(0))==otherBytes,"conflict Cancel cannot erase latest record")
+        var live=true
+        let revoked=NativeGarageTuningEditSession(store:store,isCurrent:{live})
+        let v=try revoked.open(vehicleID:1);live=false
+        refuses(NativeGarageTuningError.staleEditor,{_=try revoked.tyreGripComparison(using:v)},"scope revoked")
+        try revoked.cancel(using:v)
+        // RAW parks selected upgrades and disallows provisional peak edits.
+        let rawEditor=NativeGarageTuningEditSession(store:store)
+        var raw=try rawEditor.open(vehicleID:31)
+        raw=try rawEditor.previewCompound(.drag,using:raw)
+        raw=try rawEditor.previewPart(.engine,.three,using:raw)
+        raw=try rawEditor.previewPart(.weight,.three,using:raw)
+        raw=try rawEditor.previewDial(.frontResponse,15,using:raw)
+        raw=try rawEditor.select(.drift,using:raw)
+        raw=try rawEditor.previewOffset(.balance,8,using:raw)
+        let parked=try rawEditor.select(.zxcRaw,using:raw)
+        check(parked.partsParked && parked.draft.parts==raw.draft.parts && parked.draft.advanced==raw.draft.advanced,"Raw retains parked hardware")
+        rowProof(try rawEditor.tyreGripComparison(using:parked).rows,expected(31,"raw-with-parked-build"),oracle.stock[31])
+        refuses(NativeGarageTuningError.rawPartsParked,{_=try rawEditor.provisionalTyreGripComparison(.offset(.balance),value:0,using:parked)},"Raw no held edit")
+        let unpark=try rawEditor.select(.custom,using:parked)
+        rowProof(try rawEditor.tyreGripComparison(using:unpark).rows,expected(31,"returned-from-raw"),oracle.stock[31])
+        try rawEditor.cancel(using:unpark)
+        let taxi=NativeGarageTuningEditSession(store:store),taxiStart=try taxi.open(vehicleID:32)
+        refuses(NativeTuningError.wrongVehicleForPreset,{_=try taxi.select(.zxcRaw,using:taxiStart)},"wrong vehicle Raw")
+        var t=try taxi.select(.drift,using:taxiStart)
+        t=try taxi.previewPart(.engine,.three,using:t)
+        t=try taxi.previewCompound(.drift,using:t)
+        check(t.calculated.compoundRear==0.96,"original taxi specific rear override")
+        rowProof(try taxi.tyreGripComparison(using:t).rows,expected(32,"taxi-race-swap:drift"),oracle.stock[32])
+        try taxi.cancel(using:t)
+        // Real refused filesystem write leaves draft readable; Cancel does
+        // not create a replacement. Isolate in its own owned temp folder.
+        let deniedRoot=root.appendingPathComponent("blocked")
+        try FileManager.default.createDirectory(at:deniedRoot,withIntermediateDirectories:true)
+        let deniedStore=NativeGarageTuningFileStore(directory:deniedRoot),denied=NativeGarageTuningEditSession(store:deniedStore)
+        let d0=try denied.open(vehicleID:3),d1=try denied.previewCompound(.sport,using:d0)
+        let wrongFolder=deniedRoot.appendingPathComponent("Highway.MechanicalGarage.v1")
+        try Data([1]).write(to:wrongFolder)
+        refuses(NativeGarageTuningError.invalidRecord,{_=try denied.saveForFutureDrive(using:d1)},"real invalid path refusal")
+        rowProof(try denied.tyreGripComparison(using:d1).rows,expected(3,"named:street:sport"),oracle.stock[3])
+        try denied.cancel(using:d1)
+        check(try data(wrongFolder)==Data([1]),"refused write preserved contents")
+        for id in 0..<33 {
+            check(try data(bodyFolder.appendingPathComponent("body-\(id).kit"))==bodyBytes[id],"body/spare bytes preserved")
+            check(try data(finishFolder.appendingPathComponent("finish-\(id).finish"))==finishBytes[id],"paint/rim bytes preserved")
+        }
+    }
+}

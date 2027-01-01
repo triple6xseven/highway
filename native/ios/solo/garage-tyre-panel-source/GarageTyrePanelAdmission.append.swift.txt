@@ -1,0 +1,19 @@
+
+#if HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION && HIGHWAY_NATIVE_GARAGE_TYRE_PANEL_QUALIFICATION
+extension NativeGarageTuningEditSession {
+    /// A UI repaint can use the existing range gesture's exact preview only
+    /// after BOTH the current board token and captured slider owner pass the
+    /// original edit gate. The original catalog proposal must equal the
+    /// existing held calculation, including every field, not just its label.
+    /// No new draft generation, write, input or presentation grant.
+    func tyreGripComparison(using current:View,held intent:GarageTyreHeldIntent)throws->GarageTyreGripComparison {
+        let v=try accepted(current),origin=try editable(intent.capture)
+        guard v.editor==origin.editor,v.generation==origin.generation,v.vehicleID==origin.vehicleID
+        else{throw NativeGarageTuningError.staleEditor}
+        guard let spec=GarageTuningCatalog.scalars.first(where:{$0.key==intent.scalar})else{throw GarageNominalTyreGripFailure.unknownScalar}
+        let p=try spec.proposal(in:v.draft,vehicleID:v.vehicleID,value:intent.value)
+        guard p==intent.preview else{throw GarageTyrePanelFailure.mismatchedHeldPreview}
+        return try .init(vehicleID:v.vehicleID,selection:p.selection,calculated:p.calculated,scope:.heldProvisional)
+    }
+}
+#endif

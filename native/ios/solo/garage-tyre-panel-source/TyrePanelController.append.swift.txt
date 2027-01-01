@@ -1,0 +1,73 @@
+
+#if HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION && HIGHWAY_NATIVE_GARAGE_TYRE_PANEL_QUALIFICATION
+private extension NativeGarageTuningBoardController {
+    func installTyreGripReadout() {
+        let title=heading(""),traction=label("",.footnote),cornering=label("",.footnote),note=label("",.caption1)
+        title.accessibilityIdentifier="garage.tuning.tyres.title"
+        traction.accessibilityIdentifier="garage.tuning.tyres.traction"
+        cornering.accessibilityIdentifier="garage.tuning.tyres.cornering"
+        note.accessibilityIdentifier="garage.tuning.tyres.note"
+        for l in [title,traction,cornering,note] {
+            l.numberOfLines=0
+            l.lineBreakMode = .byWordWrapping
+            l.adjustsFontSizeToFitWidth=false
+            l.adjustsFontForContentSizeCategory=true
+            l.isAccessibilityElement=true
+        }
+        let block=stack(.vertical,gap:tyreGripScale.size(3),items:[title,traction,cornering,note])
+        block.alignment = .fill
+        block.accessibilityIdentifier="garage.tuning.tyres"
+        tyreGripViews=(block,title,traction,cornering,note)
+        body.addArrangedSubview(block)
+        updateTyreGripFonts()
+        paintTyreGrip(.unavailable)
+    }
+    func updateTyreGripFonts() {
+        guard let v=tyreGripViews else{return}
+        // Same validated in-app percentage used for other HUD chrome,
+        // additionally respect system Dynamic Type. No view scale transform,
+        // fixed height, new touch target, scroll/physics/render extent.
+        func font(_ n:CGFloat,_ weight:UIFont.Weight,_ style:UIFont.TextStyle)->UIFont {
+            UIFontMetrics(forTextStyle:style).scaledFont(
+                for:UIFont.systemFont(ofSize:tyreGripScale.size(n),weight:weight),
+                compatibleWith:traitCollection)
+        }
+        v.title.font=font(15,.semibold,.headline)
+        v.traction.font=font(14,.medium,.footnote)
+        v.cornering.font=font(14,.medium,.footnote)
+        v.note.font=font(12,.regular,.caption1)
+        v.block.spacing=tyreGripScale.size(3)
+        v.block.setNeedsLayout()
+    }
+    func repaintTyreGrip(using ticket:NativeGarageTuningEditSession.View) {
+        let intent:GarageTyreHeldIntent?
+        if let staged=held {
+            // Validate the actual existing contact, group, owning slider
+            // and epoch before forwarding the held *value* for admission.
+            guard let own=sliderContact,own.contact.epoch==epoch,own.index==staged.index,
+                  GarageTuningCatalog.scalars.indices.contains(staged.index),
+                  scalarRows.contains(where:{$0.index==own.index && ObjectIdentifier($0.slider)==own.identity && $0.slider.isDescendant(of:view)})
+            else{paintTyreGrip(.unavailable);return}
+            intent = .init(capture:own.contact.token,scalar:GarageTuningCatalog.scalars[staged.index].key,
+                           value:staged.value,preview:staged.preview)
+        }else{intent=nil}
+        paintTyreGrip(GarageTuningReadout.tyrePanel(session:session,ticket:ticket,held:intent))
+    }
+    func paintTyreGrip(_ result:GarageTyrePanelReadout) {
+        guard let v=tyreGripViews else{return}
+        v.title.text=result.title;v.title.accessibilityLabel=result.title
+        v.traction.text=result.traction;v.traction.accessibilityLabel=result.tractionVoice
+        v.cornering.text=result.cornering;v.cornering.accessibilityLabel=result.corneringVoice
+        v.note.text=result.note;v.note.accessibilityLabel=result.note
+    }
+}
+extension NativeGarageTuningBoardController {
+    /// For an existing caller with its actual applied UI-scale snapshot.
+    /// A closed editor cannot regain authority from presentation settings.
+    func configureTyreGripInterfaceScale(_ scale:NativeDrivingHUDScale) {
+        guard ticket != nil else{return}
+        tyreGripScale=scale
+        if isViewLoaded{updateTyreGripFonts()}
+    }
+}
+#endif

@@ -1,0 +1,101 @@
+#if HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION && HIGHWAY_NATIVE_GARAGE_TYRE_PANEL_QUALIFICATION
+import Foundation
+
+enum GarageTyrePanelFailure:Error,Equatable {case mismatchedHeldPreview,invalidRows}
+/// Captured by the existing board's admitted range gesture. It is not a
+/// generation, lease or permission; session accepts or refuses it.
+struct GarageTyreHeldIntent {
+    let capture:NativeGarageTuningEditSession.View
+    let scalar:GarageTuningScalar
+    let value:Int
+    let preview:GarageTuningPreview
+}
+/// Two compact multi-line rows inside the existing scroll. Value text and
+/// full accessibility labels share the same four original coefficients and
+/// same-car stock deltas. Unavailable has NO retained numeric text.
+struct GarageTyrePanelReadout:Equatable {
+    let available:Bool
+    let scope:GarageTyreGripComparison.Scope?
+    let title,traction,cornering,tractionVoice,corneringVoice,note:String
+    static let unavailable=Self(available:false,scope:nil,title:"Tyre grip · unavailable",
+        traction:"Traction / braking · unavailable",cornering:"Cornering · unavailable",
+        tractionVoice:"Nominal dry front and rear traction / braking unavailable",
+        corneringVoice:"Nominal dry front and rear cornering unavailable",
+        note:"The tuning draft is unavailable or changed. Reopen to compare.")
+}
+
+extension GarageTuningReadout {
+    /// Pure view-data projection of a readout produced by the actual tuning
+    /// session. Existing power/torque/mass summary remains separate.
+    static func tyrePanelText(_ comparison:GarageTyreGripComparison)throws->GarageTyrePanelReadout {
+        let rows=comparison.rows
+        guard rows.map(\.key)==GarageNominalTyreGripKey.allCases else{throw GarageTyrePanelFailure.invalidRows}
+        func pair(_ label:String,_ front:GarageTyreGripRow,_ rear:GarageTyreGripRow)->(String,String) {
+            func compact(_ axis:String,_ row:GarageTyreGripRow)->String{"\(axis) \(row.fittedText) (\(row.stockDeltaText))"}
+            func full(_ row:GarageTyreGripRow)->String{"\(row.key.title): \(row.fittedText), \(row.stockDeltaText) versus this car's stock setup"}
+            return (label+"\n"+compact("F",front)+"  ·  "+compact("R",rear),
+                    "Nominal dry tyre grip. "+full(front)+". "+full(rear)+".")
+        }
+        let traction=pair("Traction / braking",rows[0],rows[1]),cornering=pair("Cornering",rows[2],rows[3])
+        let title=comparison.scope == .heldProvisional ? "Tyre grip · dry nominal · preview":"Tyre grip · dry nominal"
+        return .init(available:true,scope:comparison.scope,title:title,traction:traction.0,cornering:cornering.0,
+            tractionVoice:traction.1,corneringVoice:cornering.1,
+            note:"At each axle's static load, before weather, load transfer or driving assists. Calculated, not measured.")
+    }
+
+    /// The actual board never projects unadmitted/old held data. Do not
+    /// substitute current numbers for a stale held gesture that other rows
+    /// might still show as provisional. Instead clear all four values.
+    @MainActor static func tyrePanel(session:NativeGarageTuningEditSession,ticket:NativeGarageTuningEditSession.View,
+                                  held:GarageTyreHeldIntent?=nil)->GarageTyrePanelReadout {
+        do{
+            let c:GarageTyreGripComparison
+            if let held {c=try session.tyreGripComparison(using:ticket,held:held)}
+            else{c=try session.tyreGripComparison(using:ticket)}
+            return try tyrePanelText(c)
+        }catch{return .unavailable}
+    }
+}
+#endif
+
+#if canImport(UIKit) && HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION && HIGHWAY_NATIVE_GARAGE_TYRE_PANEL_QUALIFICATION
+import UIKit
+
+/// Optional typed scale handoff for the existing Workshop caller. This does
+/// not mount a different editor or touch the appearance/physical owner. The
+/// caller must supply its real already applied user preference snapshot.
+extension ZxcNativeGarageHost {
+    @discardableResult func openTuning(in parent:UIViewController,interfaceScale:NativeDrivingHUDScale,
+         isCurrent:@escaping @MainActor ()->Bool = {true},
+         didFinish:@escaping (NativeGarageTuningBoardController.Outcome)->Void,
+         didRefuse:@escaping (Error)->Void)throws -> NativeGarageTuningBoardController {
+        let opened=try openTuning(in:parent,isCurrent:isCurrent,didFinish:didFinish,didRefuse:didRefuse)
+        // Same actor, same mounted child, before returning to the route.
+        opened.configureTyreGripInterfaceScale(interfaceScale)
+        return opened
+    }
+}
+extension NativeGarageZxcRoutes {
+    /// Existing lifetime adapter with one optional immutable scale injection.
+    /// Does not expose a Workshop menu route in the current production graph.
+    static func openers(parent:UIViewController,host:ZxcNativeGarageHost,interfaceScale:NativeDrivingHUDScale,
+                        inspectYaw:@escaping (Double)->Void,
+                        didClose:@escaping (NativeGarageRouteCoordinator.Route)->Void,
+                        didRefuse:@escaping (Error)->Void)
+        -> [NativeGarageRouteCoordinator.Route:NativeGarageRouteCoordinator.Open] {
+        var existing=openers(parent:parent,host:host,inspectYaw:inspectYaw,didClose:didClose,didRefuse:didRefuse)
+        let workshop:NativeGarageRouteCoordinator.Open = { [weak parent,weak host] _,isCurrent,done in
+            guard isCurrent() else{throw NativeGarageRouteCoordinator.Refusal.inactive}
+            guard let parent else{throw Failure.parentGone}
+            guard let host else{throw Failure.hostGone}
+            let controller=try host.openTuning(in:parent,interfaceScale:interfaceScale,isCurrent:isCurrent,didFinish:{_ in
+                if done(){didClose(.workshop)}
+            },didRefuse:didRefuse)
+            return .init(cancel:{try controller.cancelAndClose()},
+                         abandonDestroyedScene:{try host.abandonDestroyedScene()})
+        }
+        existing[.workshop]=workshop
+        return existing
+    }
+}
+#endif

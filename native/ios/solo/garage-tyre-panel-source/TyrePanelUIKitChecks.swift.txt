@@ -1,0 +1,152 @@
+#if canImport(UIKit) && HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION && HIGHWAY_NATIVE_GARAGE_TYRE_PANEL_QUALIFICATION
+import UIKit
+
+/// TEST ONLY, not an app entry. Call from an iOS test runner's real visible
+/// landscape UIViewController. Uses actual production board/session/store.
+/// Programmatic UIKit control events are NOT physical contacts or evidence
+/// of the real City route/renderer mounting this panel.
+@MainActor enum TyrePanelUIKitChecks {
+    enum Failure:Error {case check(String)}
+    static func run(parent:UIViewController,scale:NativeDrivingHUDScale,
+                    category:UIContentSizeCategory = .large)throws -> Int {
+        var count=0
+        func require(_ value:Bool,_ what:String)throws {
+            count+=1
+            guard value else{throw Failure.check(what)}
+        }
+        try require(parent.view.window != nil && parent.view.bounds.width>parent.view.bounds.height,
+                    "real visible landscape test parent required")
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("tyre-ui-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer{try? FileManager.default.removeItem(at:root)}
+        let record=root.appendingPathComponent("Highway.MechanicalGarage.v1/tune-31.hgt")
+        let store=NativeGarageTuningFileStore(directory:root)
+        var current=true
+        var outcomes:[NativeGarageTuningBoardController.Outcome]=[],refusals:[Error]=[]
+        func open()throws->NativeGarageTuningBoardController{
+            let session=NativeGarageTuningEditSession(store:store,isCurrent:{current})
+            let b=try NativeGarageTuningBoardController.open(in:parent,vehicleID:31,session:session,
+                didFinish:{outcomes.append($0)},didRefuse:{refusals.append($0)})
+            parent.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory:category),forChild:b)
+            b.configureTyreGripInterfaceScale(scale)
+            parent.view.layoutIfNeeded()
+            b.view.layoutIfNeeded()
+            return b
+        }
+        func find(_ id:String,_ root:UIView)->UIView?{
+            if root.accessibilityIdentifier==id{return root}
+            for child in root.subviews {if let found=find(id,child){return found}}
+            return nil
+        }
+        func control<T:UIView>(_ board:NativeGarageTuningBoardController,_ id:String,_ type:T.Type)throws->T{
+            guard let c=find("garage.tuning."+id,board.view) as? T else{throw Failure.check("missing actual control "+id)}
+            return c
+        }
+        func labelTexts(_ b:NativeGarageTuningBoardController)throws->[String]{
+            try ["title","traction","cornering","note"].map{try control(b,"tyres."+($0),UILabel.self).text ?? ""}
+        }
+        func tap(_ b:NativeGarageTuningBoardController,_ key:String)throws{
+            let c=try control(b,key,UIButton.self)
+            try require(c.isEnabled,"actual control enabled "+key)
+            c.sendActions(for:.touchDown)
+            c.sendActions(for:.primaryActionTriggered)
+            b.view.layoutIfNeeded()
+        }
+        func fitted(_ b:NativeGarageTuningBoardController)throws{
+            let scroll=try control(b,"rows",UIScrollView.self)
+            let styles:[(String,CGFloat,UIFont.Weight,UIFont.TextStyle)]=[
+                ("title",15,.semibold,.headline),("traction",14,.medium,.footnote),
+                ("cornering",14,.medium,.footnote),("note",12,.regular,.caption1)]
+            for (name,size,weight,style) in styles {
+                let l=try control(b,"tyres."+name,UILabel.self)
+                let expected=UIFontMetrics(forTextStyle:style).scaledFont(for:UIFont.systemFont(ofSize:scale.size(size),weight:weight),
+                                                                         compatibleWith:b.traitCollection)
+                try require(l.numberOfLines==0 && !l.adjustsFontSizeToFitWidth && l.adjustsFontForContentSizeCategory,
+                            "multiline non-shrinking DT "+name)
+                try require(abs(l.font.pointSize-expected.pointSize)<0.02,"actual typed user scale and Dynamic Type "+name)
+                try require(l.bounds.width>0 && l.bounds.height>0 && l.isDescendant(of:scroll),"actual scroll placement "+name)
+                let need=l.sizeThatFits(CGSize(width:l.bounds.width,height:CGFloat.greatestFiniteMagnitude))
+                try require(need.height<=l.bounds.height+1,"not vertically clipped "+name)
+                let inScroll=l.convert(l.bounds,to:scroll)
+                try require(inScroll.minX >= -1 && inScroll.maxX <= scroll.contentSize.width+1,
+                            "no horizontal clipping "+name)
+                try require(l.isAccessibilityElement && (l.accessibilityLabel?.isEmpty == false),"voice label "+name)
+            }
+            for key in ["cancel","save","reset","page.presets","page.parts","page.adjustments"] {
+                let c=try control(b,key,UIButton.self)
+                try require(c.bounds.width>=43.5 && c.bounds.height>=43.5,"old 44pt controls "+key)
+            }
+        }
+        func noWrite()throws{try require(!FileManager.default.fileExists(atPath:record.path),"no write before actual Save")}
+        let board=try open()
+        let factory=try labelTexts(board)
+        try require(factory[0]=="Tyre grip · dry nominal" && factory[1].contains("F 1.17 μ (Stock)") &&
+                    factory[1].contains("R 1.30 μ (Stock)") && factory[2].contains("Stock"),"source stock F/R readout")
+        try fitted(board);try noWrite()
+        try tap(board,"preset.drift");try tap(board,"page.parts");try tap(board,"compound.drift")
+        let draft=try labelTexts(board)
+        try require(draft[0]=="Tyre grip · dry nominal" &&
+                    draft[1]=="Traction / braking\nF 1.21 μ (+0.04 μ)  ·  R 1.21 μ (−0.09 μ)" &&
+                    draft[2]=="Cornering\nF 1.28 μ (+0.11 μ)  ·  R 1.03 μ (−0.27 μ)",
+                    "actual preset and compound update four source-exact draft values")
+        try noWrite()
+        try tap(board,"page.adjustments");try tap(board,"group.tires")
+        let slider=try control(board,"scalar.balance",UISlider.self)
+        try require(slider.bounds.height>=43.5,"existing 44pt slider")
+        slider.sendActions(for:.touchDown);slider.value = -8;slider.sendActions(for:.valueChanged)
+        let held=try labelTexts(board)
+        try require(held[0].contains("preview") && held != draft,"actual held preview label")
+        try noWrite()
+        slider.sendActions(for:.touchCancel)
+        let cancelled=try labelTexts(board)
+        try require(cancelled==draft,"actual touch cancellation restores admitted draft")
+        slider.sendActions(for:.valueChanged)
+        let late=try labelTexts(board)
+        try require(late==draft,"late valueChanged cannot stage")
+        slider.sendActions(for:.touchDown);slider.value = -8;slider.sendActions(for:.valueChanged)
+        let held2=try labelTexts(board)
+        slider.sendActions(for:.touchUpInside)
+        let accepted=try labelTexts(board)
+        try require(!accepted[0].contains("preview") && accepted.dropFirst()==held2.dropFirst(),
+                    "release commits only draft, exact four visible values")
+        try noWrite()
+        try tap(board,"reset")
+        let reset=try labelTexts(board)
+        try require(reset==factory,"existing reset returns exact stock")
+        try tap(board,"reset")
+        let undo=try labelTexts(board)
+        try require(undo==accepted,"existing undo restores held result")
+        // Revocation while a real board owns the slider. No stale numbers.
+        slider.sendActions(for:.touchDown);slider.value = 6;slider.sendActions(for:.valueChanged)
+        current=false
+        slider.sendActions(for:.valueChanged)
+        let stale=try labelTexts(board)
+        try require(stale.allSatisfy{!$0.contains("μ")} && stale[0].contains("unavailable"),"revoked owner clears numeric readout")
+        slider.sendActions(for:.touchUpInside)
+        try board.cancelAndClose()
+        try require(board.parent==nil && outcomes.count==1,"original cancel callback/detach")
+        if case .cancelled=outcomes[0]{}else{throw Failure.check("wrong cancellation outcome")}
+        try noWrite()
+        current=true
+        let reopened=try open()
+        let reopenedStock=try labelTexts(reopened)
+        try require(reopenedStock==factory,"actual reopen after cancellation remains factory")
+        try tap(reopened,"preset.drift");try tap(reopened,"page.parts");try tap(reopened,"compound.drift")
+        let expectedSaved=try labelTexts(reopened)
+        try tap(reopened,"save")
+        try require(reopened.parent==nil && outcomes.count==2 && FileManager.default.fileExists(atPath:record.path),
+                    "actual Save persists and closes only once")
+        if case .saved(let saved)=outcomes[1] {
+            try require(saved.vehicleID==31 && saved.revision==1,"actual per-car durable value")
+        }else{throw Failure.check("wrong save outcome")}
+        let bytes=try Data(contentsOf:record)
+        let again=try open()
+        let loaded=try labelTexts(again)
+        try require(loaded==expectedSaved,"actual saved setup reopens numerical rows")
+        try fitted(again);try again.cancelAndClose()
+        let unchanged=try Data(contentsOf:record)
+        try require(bytes==unchanged && refusals.isEmpty,"no extra durable write or refused control")
+        return count
+    }
+}
+#endif
