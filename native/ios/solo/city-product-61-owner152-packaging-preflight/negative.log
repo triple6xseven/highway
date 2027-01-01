@@ -1,0 +1,1 @@
+BUILD61_RESOURCE_PREFLIGHT_NEGATIVES_PASS controls=13 badFlagPairs=7 badResourceMaps=2 tamperedArchive=true tamperedDonor=true tamperedWire=true priorReadinessNotCurrent=true exactRestored=true noAssembly=true
