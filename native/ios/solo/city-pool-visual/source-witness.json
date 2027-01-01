@@ -1,0 +1,19 @@
+{
+  "base": {
+    "CityAdvancedChaseCamera.swift": "f001594f0b04311e20c930ac510e40e40ca07c180ce638bb3b28c70c8c8a4d86",
+    "CityPracticeStage.swift": "630e0743b7f03c939018fc71801211b8da51dc4a72a43c6ced4909d5114b3e71",
+    "CityStockTerrainContract.swift": "2deda00911021c4368c6b4180c277a9c32937d99898a077e276bec782ae06365",
+    "CityVehiclePose.swift": "6468683c4c0a90b5f9d2e491bdeeea8c5ce5f23f69e2a626aaef51dce807d355"
+  },
+  "physical": {
+    "CityGroundedWallResponse.swift": "72468241e0d170590c077c5ee2a01b036797bb6c1bedde0df4b38937c90790eb",
+    "CityStreetResponse.swift": "dc1db8ea9c3e63ed10373314e690bf9bc0ba7bd644fa57cf2e6f718115022c1b",
+    "CityTrafficResponse.swift": "6834652165ecd2d2acd49bc8107c2dea0be0e44c4bee47f5901af25defeaacc5",
+    "CityVehicleMotion.swift": "b434c09311ac5ece0758667863730ce42a0bd3bf75c2b6e8c43493467190acbb",
+    "CityVehicleSession.swift": "499f0fd4b726b7b4541258261dfe4160bada49309775f16b6f16edc73148a44e",
+    "CityVehicleSupport.swift": "7a125bc1971aa28cf75db6031cbc9d6a9b809f8ea01eb99e5f561323556721ca",
+    "TidalAirControls.swift": "ec2e8ed3c81bd5db4bb2743a327f0ce65f92346b629731980396dd472e55626b",
+    "TidalFlightTyres.swift": "987cc7265d266004606b9a2ee70f1b6a06afb08c3072ab5b4f945662c6f02b2c",
+    "TidalSignedMotion.swift": "e4ca7b75e79aaeef656613698aace5adf6b27597c723057338ca22113911db49"
+  }
+}

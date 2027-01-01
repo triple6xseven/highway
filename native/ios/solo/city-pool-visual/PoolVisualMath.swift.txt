@@ -1,0 +1,78 @@
+
+/// Only a real committed narrow pool-flight state, never a caller pose or
+/// a generic tumble/flight bypass. The normal grounded gate is unchanged.
+enum CityPoolVisualAdmission {
+    static func admitted(_ s:CitySessionSnapshot)->Bool{
+        let p=s.pose,b=p.body,q=s.tyres.suspension,d=s.poolFlight
+        let ordinary = !b.airborne && b.loose==0 && p.tumbleRoll==0 && p.tumblePitch==0 && p.bankRate==0 && p.endRate==0 &&
+            q.tumbleRoll==0 && q.tumblePitch==0 && q.bankRate==0 && q.endRate==0
+        if ordinary{return true}
+        guard d.launches>0,d.active==b.airborne,b.loose==0,
+              let id=try? CityTileGrid.owner(b.x,b.z),[170,171].contains(id),
+              s.ground.kind == .terrain,p.tumbleRoll==q.tumbleRoll,p.bankRate==q.bankRate,
+              p.tumblePitch==0,q.tumblePitch==0,p.endRate==0,q.endRate==0,
+              abs(p.tumbleRoll)<0.02,abs(p.bankRate)<0.1,d.elapsed<=0.5,
+              b.altitude>=s.ground.y,b.altitude-s.ground.y<=0.4 else{return false}
+        // No post-landing unqualified roll: only the actual landing tick.
+        return b.airborne || d.lastLanding==p.time
+    }
+    static func airLift(_ s:CitySessionSnapshot)throws->Double{
+        guard admitted(s) else{throw CityVehiclePoseError.unsupportedPose}
+        return s.pose.body.airborne ? max(0,s.pose.body.altitude-s.ground.y):0
+    }
+}
+
+extension CityPoolVisualSupport {
+    /// Original source tumble-presentation/contactLift, specialised only
+    /// for the qualified stock pure-roll corridor. Source yaw/pitch/bank
+    /// and spring/axle transforms are unchanged. Static body extremum and
+    /// source analytic wheel profile do not allocate/rebuild frame meshes.
+    static func root(_ s:CitySessionSnapshot,rack:ZxcNativeWheelRack)throws->CityVehicleModel{
+        guard CityPoolVisualAdmission.admitted(s)else{throw CityVehiclePoseError.unsupportedPose}
+        let p=s.pose,b=p.body,q=s.tyres.suspension,r=p.tumbleRoll
+        let pitch=p.airPitch,yaw = -b.azimuth,bank=p.bank,full=bank+r
+        if r==0{return CityVehicleModel.translation(SIMD3(b.x,b.altitude,b.z)).then(.y(yaw)).then(.x(pitch)).then(.z(bank))}
+        let cg=0.445,c=cos(yaw),sy=sin(yaw)
+        let across=cg*(sin(full)-sin(bank)),forward=cg*sin(pitch)*(cos(bank)-cos(full))
+        let dx=c*across+sy*forward,dz=c*forward-sy*across
+        let pivot=cg*(cos(pitch)*cos(bank)-cos(pitch)*cos(full)),gx=s.ground.gx,gz=s.ground.gz
+        let air=try CityPoolVisualAdmission.airLift(s)
+        let u = -gx*c+gz*sy,bz = -gx*sy-gz*c,cp=cos(pitch),sp=sin(pitch)
+        let v=cp+bz*sp,nz = -sp+bz*cp,cr=cos(full),sr=sin(full)
+        let nx=u*cr+v*sr,ny = -u*sr+v*cr
+        let cq=cos(q.pitch),sq=sin(q.pitch),ca=cos(q.roll),sa=sin(q.roll)
+        let vy=ny*cq+nz*sq,X=nx*ca+vy*sa,Y = -nx*sa+vy*ca,Z = -ny*sq+nz*cq
+        var bottom=Double.infinity
+        for pt in shell{bottom=min(bottom,X*pt.x+Y*pt.y+Z*pt.z)}
+        bottom+=ny*(0.347+b.strut)+Y*(-0.347)
+        let n2=nx*nx+ny*ny+nz*nz
+        // Original signed axial scaling and independent Ackermann yaw.
+        for j in 0..<4{
+            let front=j<2,left=j%2==0,x=(left ? -1.0:1.0)*(front ? 0.849:0.87),z=front ? -1.38:1.38
+            let scale=(left ? -1.0:1.0)*(front ? 0.922:1.068)
+            let axis=front ? (left ? rack.left.axes.right:rack.right.axes.right):SIMD3<Double>(1,0,0)
+            let ax=(nx*axis.x+ny*axis.y+nz*axis.z)*scale
+            let radial=sqrt(max(0,n2-(ax/scale)*(ax/scale)))
+            var edge=Double.infinity
+            for i in stride(from:0,to:outline.count,by:2){edge=min(edge,outline[i]*ax-outline[i+1]*radial)}
+            bottom=min(bottom,nx*x+ny*0.339+nz*z+edge)
+        }
+        let lift=max(pivot,gx*dx+gz*dz-air-bottom)
+        guard lift.isFinite,abs(lift)<0.25 else{throw CityVehiclePoseError.unsupportedPose}
+        return CityVehicleModel.translation(SIMD3(b.x+dx,b.altitude+lift,b.z+dz)).then(.y(yaw)).then(.x(pitch)).then(.z(full))
+    }
+}
+
+/// Shared stock Asterion source material derivation from ACTUAL accepted
+/// camera witness. This pure value helper confers no render authority.
+enum CityAsterionPoolMaterialWords {
+    static func make(_ camera:CityAdvancedChaseFrame,palette v:[Float],clock next:Double)throws->[SIMD4<Float>]{
+        let pose=camera.pose.pose,s=pose.snapshot,p=s.pose,b=p.body,eye=camera.view.eye,m=pose.sprung,t=camera.terrainInput
+        guard CityPoolVisualAdmission.admitted(s),v.count==16,t.tick==s.ticks,t.x==b.x,t.z==b.z,t.reach==305.76,
+            next.isFinite,next>=0,next<=1_000_000,v.allSatisfy({$0.isFinite && (0...1).contains($0)}) else{throw CityVehiclePoseError.invalidSample}
+        let y=0.680/2+0.690/2,z=2.230/2+2.228/2
+        let lamp=SIMD4(Float(m.position.x+y*m.up.x+z*m.back.x),Float(m.position.z+y*m.up.z+z*m.back.z),Float(m.right.x),Float(m.right.z))
+        return [SIMD4(Float(eye.x),Float(eye.y),Float(eye.z),0),SIMD4(v[0],v[1],v[2],0),SIMD4(v[3],v[4],v[5],0),SIMD4(v[6],v[7],v[8],0),.zero,SIMD4(v[9],v[10],v[11],0),lamp,
+            SIMD4(Float(0.520/2+0.760/2),10.6,0,0),.zero,SIMD4(Float(pose.braking),0,0,0),.zero,.zero,SIMD4(Float(next),Float(p.time*0.31),v[12],v[13]),SIMD4(305.76,660.04,v[14],0),SIMD4(0,Float(try CityPoolVisualAdmission.airLift(s)),0,38),.zero]
+    }
+}

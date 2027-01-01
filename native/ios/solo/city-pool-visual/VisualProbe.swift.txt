@@ -1,0 +1,57 @@
+import Foundation
+@main struct VisualProbe {
+    @MainActor static func main()throws{
+        let root=URL(fileURLWithPath:CommandLine.arguments[1]),r=root.appendingPathComponent("CityHeliosPhysicalAssetsX44"),assets=URL(fileURLWithPath:CommandLine.arguments[2]),out=URL(fileURLWithPath:CommandLine.arguments[3])
+        let archive=try CityTileArchive(data:Data(contentsOf:r.appendingPathComponent("terrain-asterion-38.json")),scope:.qualifiedAsterionDamageX45,heightRoot:root.appendingPathComponent("CityFullHeightStoreV1"))
+        let reg=try CityTrafficRegistry(data:Data(contentsOf:r.appendingPathComponent("traffic-registry.json"))),tr=try CityTrafficOnlyTerrain(data:Data(contentsOf:r.appendingPathComponent("traffic-only-elevation.bin")))
+        let v=assets.appendingPathComponent("CityComposedVisualAssetsV1")
+        let mesh=try CityTerrainVisualResource.load(contextRoot:v.appendingPathComponent("CityTerrainVisualContextV1"),cityAssetsRoot:v.appendingPathComponent("CityPracticeAssets"))
+        let world=try CityAdvancedChaseWorld.load(terrain:mesh,obstacleBytes:Data(contentsOf:assets.appendingPathComponent("CityAdvancedChaseObstacles.json")))
+        for (name,heading,slow,maxTicks) in [("NW",-Double.pi/4,false,620),("NE-slow",Double.pi/4,true,1250)]{
+            let s=try CityVehicleSession(archive:archive,start:.orbital,tiles:CityTileGrid.scopeIDs,capacity:4,referenceTrig:.node24LinuxX64,wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(reg),greenStartPolicy:.qualifiedLocalStock,checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:tr,damageOrbitalWitness:true,poolFlightEnabled:true)
+            try s.resume(lease:s.lease)
+            let adm=try CityHeliosSessionAdmission(session:s,archive:archive,run:1)
+            let pose=try CityAdvancedVehiclePoseBinding(session:s,lease:s.lease),run=try pose.begin(),camera=CityAdvancedChaseCamera(binding:pose,world:world,qualifiedShelters:true)
+            var tape=[[String:Any]](),frames=[[String:Any]](),clock=0.0,air=0,land=0,negative=0,prior:CityAdvancedChaseFrame?=nil
+            @MainActor func sample(_ dt:Double,reset:Bool)throws {
+                let b=s.snapshot
+                guard let f=try camera.sample(displaySeconds:dt,resetView:reset,width:986,height:455,reach:305.76,poseRun:run,pose:{a,x in try pose.sample(run:run,displaySeconds:a,resetView:x)})
+                    else{throw CityVehiclePoseError.staleSnapshot}
+                guard f.pose.pose.snapshot==b,s.snapshot==b else{throw CityVehiclePoseError.staleSnapshot}
+                if let p=prior {
+                    guard try camera.withAccepted(p,{_ in true})==nil else{throw CityVehiclePoseError.staleSnapshot}
+                    negative+=1
+                }
+                clock+=dt
+                let read=try camera.withAccepted(f){a->[String:Any] in
+                    let p=a.pose.pose
+                    // Actual source palette remains the same compiled source
+                    // owner as Asterion. Lift and lamp words are the actual
+                    // Stage helper called inside its accepted-camera read.
+                    let palette=try CityAsterionSourcePalette.sample(snapshot:b)
+                    let words=try CityAsterionPoolMaterialWords.make(a,palette:palette.words,clock:clock)
+                    return ["tick":b.ticks,"dt":dt,"root":p.chassis.columns,"body":p.sprung.columns,"fl":p.frontLeft.columns,"fr":p.frontRight.columns,"rl":p.rearLeft.columns,"rr":p.rearRight.columns,"frontSpin":p.frontSpin,"rearSpin":p.rearSpin,"direction":p.direction,"bearing":p.sceneBearing,"base":p.verticalBase,"eye":[a.view.eye.x,a.view.eye.y,a.view.eye.z],"target":[a.view.target.x,a.view.target.y,a.view.target.z],"clip":a.view.glClip.flatMap{[$0.x,$0.y,$0.z,$0.w]},"boom":a.boom,"fov":a.view.fov,"words":words.flatMap{[$0.x,$0.y,$0.z,$0.w]}]
+                }
+                guard let read,s.snapshot==b else{throw CityVehiclePoseError.staleSnapshot}
+                if b.pose.body.airborne{air+=1}
+                if b.poolFlight.lastLanding==b.pose.time{land+=1}
+                frames.append(read);prior=f
+            }
+            try sample(0,reset:true)
+            for i in 0..<maxTicks{
+                let b=s.snapshot,p=b.pose.body,angle=atan2(sin(heading-p.azimuth),cos(heading-p.azimuth)),speed=hypot(p.mx,p.mz)
+                let steer=max(-0.9,min(0.9,angle*1.35-b.pose.yawRate*0.1)),target=slow ? 9.0 : abs(angle)>0.25 ? 8.0:35
+                let gas=max(0,min(slow ? 0.65:1,(target-speed)*0.27)),brake=max(0,min(0.85,(speed-target)*0.35))
+                _=try adm.admit(request:1,liveRun:1,lease:s.lease)
+                let q=try s.step(.init(steer:steer,throttle:gas,brake:brake,handbrake:0,nitro:false),lease:s.lease)
+                tape.append(["steer":steer,"throttle":gas,"brake":brake,"handbrake":0.0,"nitro":false])
+                guard q.ticks==i+1 else{throw CityVehiclePoseError.staleSnapshot}
+                do{try sample(1.0/120.0,reset:false)}catch{print("VISUAL STOP \(name) tick=\(q.ticks) body=\(q.pose.body.airborne) roll=\(q.pose.tumbleRoll) bankRate=\(q.pose.bankRate) error=\(error)");throw error}
+            }
+            guard (air==32 || air==30),land==1,negative==maxTicks else{throw CityVehiclePoseError.invalidSample}
+            try JSONSerialization.data(withJSONObject:["frames":frames,"commands":tape],options:[.sortedKeys]).write(to:out.appendingPathComponent(name+".json"))
+            print("CITY_POOL_VISUAL_SOURCE_HOST_PASS route=\(name) frames=\(frames.count) air=\(air) land=\(land) stale=\(negative) physicalUnchanged=true gpuPresented=0")
+            try camera.retire();try pose.retire();try s.retire(lease:s.lease)
+        }
+    }
+}

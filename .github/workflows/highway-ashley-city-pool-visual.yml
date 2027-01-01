@@ -1,0 +1,49 @@
+name: Ashley City original pool visual and camera source qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-pool-visual/**'
+      - '.github/workflows/highway-ashley-city-pool-visual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-pool-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.20-build51-city-budget-unsigned
+          run-id: 53026996319
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor
+      - name: Exact original Three stock hull, physical source, camera and material
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/product-garage-entry/prepare.sh"
+          python3 -B "$b/solo/product-city-map/overlay.py" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/map-candidate"
+          python3 -B "$b/solo/city-damage-continuous/overlay.py" "$RUNNER_TEMP/map-candidate" "$RUNNER_TEMP/continuous-candidate"
+          python3 -B "$b/solo/city-playability/overlay.py" "$RUNNER_TEMP/continuous-candidate" "$RUNNER_TEMP/playability-candidate"
+          python3 -B "$b/solo/city-expanded-admission/overlay.py" "$RUNNER_TEMP/playability-candidate" "$RUNNER_TEMP/expanded-admission"
+          python3 -B "$b/solo/city-budget-product/overlay.py" "$RUNNER_TEMP/expanded-admission" "$RUNNER_TEMP/build51"
+          python3 -B "$b/nextgen/interface/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio"
+          python3 -B "$b/nextgen-sport/overlay.py" "$RUNNER_TEMP/build51" "$RUNNER_TEMP/folio" "$RUNNER_TEMP/sport-graph"
+          donor="$(find "$RUNNER_TEMP/donor" -name 'Highway-Native-Lab-0.1.20-build51-city-budget-unsigned.ipa' -type f)"
+          test "$(sha256sum "$donor" | cut -d' ' -f1)" = af282597a4229533b24eb423c32ce8d7fa5a1f64ae9bc15d2fb48a9938e0a730
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          test "$(git -C "$RUNNER_TEMP/owner" rev-parse "$pin:package-lock.json")" = ea006c1f6ec0842d75eb99599d9b1864d3e0a434
+          mkdir "$RUNNER_TEMP/three"
+          git -C "$RUNNER_TEMP/owner" archive "$pin" package.json package-lock.json | tar -xf - -C "$RUNNER_TEMP/three"
+          (cd "$RUNNER_TEMP/three" && npm ci --ignore-scripts --omit=dev)
+          bash "$b/solo/city-pool-visual/check.sh" "$RUNNER_TEMP/build51" "$donor" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/sport-graph" "$RUNNER_TEMP/three/node_modules" "$b/solo/city-pool-flight"
