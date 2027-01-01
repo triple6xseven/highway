@@ -1,0 +1,5 @@
+ORIGINAL_REAL_PALETTE north-spine rows 12583 nonzero 7126 first 5457 last 12582 maxdepth 1 sha 81b09274d4f951e02bb7207a80fd85f4f3af96b1397b061529731ed77121d9ce
+ORIGINAL_REAL_PALETTE east-glassline rows 22920 nonzero 5477 first 5457 last 10933 maxdepth 1 sha 06e2a27b97d8984ad151abf6d0b9e6a3e1c1a304edb3a615d08910402a6c1762
+ORIGINAL_REAL_PALETTE west-lateral rows 12784 nonzero 7327 first 5457 last 12783 maxdepth 1 sha 6a629ee1a9e597ea6e3101952f4a9aa0a83689ed86cc202b35fe4805ece08992
+ORIGINAL_REAL_PALETTE west-bridge rows 14768 nonzero 2148 first 12620 last 14767 maxdepth 1 sha da84e680c50b3a6d2912af184c32607bfcaa4f923aad1acfbfbf7485df467e5e
+ORIGINAL_SOURCE_PALETTE_PASS {"all":63055,"words":1008880,"counts":{"dry":40977,"depth":22078,"reefAlpha":97,"full":20878,"deep":21575,"shallow":2565,"exit":1},"max":1,"sourceRevision":"9c9b6057e748332cb172de3b7a96a4158debb9c6","air":"40acf9c6a2b9cd34ff415e9428f16111c21d87f966b2014b853d906e2565b78e","atlas":"8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2"}

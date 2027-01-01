@@ -1,0 +1,5 @@
+PURE_ARITHMETIC_ROUTE north-spine exact 201328 total 201328
+PURE_ARITHMETIC_ROUTE east-glassline exact 366720 total 366720
+PURE_ARITHMETIC_ROUTE west-lateral exact 204544 total 204544
+PURE_ARITHMETIC_ROUTE west-bridge exact 236288 total 236288
+PURE_ARITHMETIC_SOURCE_PASS values=1008880 exact=1008880 depth=22078 maxULP=0 maxAbsolute=0.0 differingWords=[:] noStage=true

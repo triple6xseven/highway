@@ -1,0 +1,222 @@
+--- a/CityPracticeStage.swift
++++ b/CityPracticeStage.swift
+@@ -2880,6 +2880,33 @@
+ /// Source-only receipt minted by the actual private Stage after one current
+ /// callback. It is not accepted by the existing compositor, a drawable or
+ /// a product Resume grant. Wet values are preserved rather than clamped.
++#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++/// Host qualification only. No raw owner list or material can mint this
++/// scope. The actual Stage has already authenticated both physical sources.
++struct CityObserved91ReefSourceScope {
++    fileprivate let archiveOwner:ObjectIdentifier
++    fileprivate init(archive:CityTileArchive)throws {
++        guard archive.scope == .qualifiedAsterionObserved91X49,archive.scope.extraEnabled,
++              archive.matchedCollisionReceipt != nil,archive.archiveHeightBytes==0,
++              archive.tileIDs==CityExpandedScopeSeal.observed91.ids,
++              archive.staticCount==350,archive.streetCount==3275
++        else{throw CityHeliosRenderFailureX43.scope}
++        archiveOwner=ObjectIdentifier(archive)
++    }
++    func owner(_ readout:CityStageReadout)throws->Int {
++        let s=readout.snapshot,b=s.pose.body,ids=readout.physicsTileIDs
++        guard readout.phase == .running,readout.physicsQualification == .qualifiedLocalRecovery,
++              b.x.isFinite,b.z.isFinite,(-1080..<1080).contains(b.x),(-1080..<1080).contains(b.z),
++              let id=try? CityTileGrid.owner(b.x,b.z),ids.contains(id),
++              (1...4).contains(ids.count),Set(ids).count==ids.count,
++              readout.physicsHeightBytes==ids.count*CityTileGrid.tileBytes,
++              ids.allSatisfy(CityExpandedScopeSeal.observed91.ids.contains),
++              s.trafficHistory != nil,s.recoveryWarp != nil else{throw CityHeliosRenderFailureX43.scope}
++        return id
++    }
++}
++#endif
++
+ struct CityAsterionSourceFrame {
+     fileprivate let owner:UUID,interval:CityHeliosRenderIntervalX43
+     let camera:CityAdvancedChaseFrame
+@@ -2893,6 +2920,13 @@
+     var tick:Int{interval.readout.snapshot.ticks}
+     var sourceReadout:CityStageReadout{interval.readout}
+     var productionAvailable:Bool{false}
++    #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++    fileprivate var observed91ReefScope:CityObserved91ReefSourceScope?=nil
++    var observed91ReefSourceQualified:Bool {
++        guard let scope=observed91ReefScope,population==nil else{return false}
++        return (try? scope.owner(sourceReadout))==palette.owner
++    }
++    #endif
+ }
+ extension CityPracticeStage {
+     @MainActor private final class AsterionFrameSource {
+@@ -2903,6 +2937,9 @@
+         var receipt:CityAsterionSourceFrame?,clock=0.0,started=false
+         var attempted:UUID?
+         private var air=CityBiomeAir()
++        #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++        fileprivate var observed91ReefScope:CityObserved91ReefSourceScope?
++        #endif
+         #if HIGHWAY_CITY_STAGE_HOST_ONLY
+         private(set) var materialFrames=0,observedFrames=0
+         #endif
+@@ -2919,7 +2956,14 @@
+             let s=i.readout.snapshot,dt=i.seconds,p=s.pose,b=p.body
+             guard i.readout.physicsTileIDs.contains(try CityTileGrid.owner(b.x,b.z)),
+                   started || dt==0 else{throw CityHeliosRenderFailureX43.scope}
+-            let palette=try CityAsterionSourcePalette.sample(snapshot:s)
++            let palette:CityAsterionSourcePalette.Value
++            #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++            if let source=observed91ReefScope {
++                palette=try CityAsterionSourcePalette.observed91(readout:i.readout,scope:source)
++            }else{palette=try CityAsterionSourcePalette.sample(snapshot:s)}
++            #else
++            palette=try CityAsterionSourcePalette.sample(snapshot:s)
++            #endif
+             guard palette.words.count==16,
+                   let f=try camera.sample(displaySeconds:dt,resetView:!started,width:width,height:height,reach:305.76,
+                     poseRun:poseRun,pose:{[pose,poseRun] a,reset in try pose.sample(run:poseRun,displaySeconds:a,resetView:reset)}),
+@@ -2958,7 +3002,11 @@
+                 let words:[SIMD4<Float>]=[SIMD4(Float(eye.x),Float(eye.y),Float(eye.z),0),SIMD4(v[0],v[1],v[2],0),SIMD4(v[3],v[4],v[5],0),SIMD4(v[6],v[7],v[8],0),.zero,SIMD4(v[9],v[10],v[11],0),lamp,
+                     SIMD4(Float(0.520/2+0.760/2),10.6,0,0),.zero,SIMD4(Float(actual.pose.pose.braking),0,0,0),.zero,.zero,SIMD4(Float(next),Float(tide),v[12],v[13]),SIMD4(305.76,660.04,v[14],0),SIMD4(0,0,0,38),.zero]
+                 let bins=try terrain.selection.select(actual.terrainInput)
+-                return .init(owner:id,interval:i,camera:actual,palette:palette,population:try population?.prepare(actual,snapshot:s,air:particles,hunt:hunt),biomeAir:particles,look:try population?.captureLook(),materialWords:words,terrain:bins)
++                var f=CityAsterionSourceFrame(owner:id,interval:i,camera:actual,palette:palette,population:try population?.prepare(actual,snapshot:s,air:particles,hunt:hunt),biomeAir:particles,look:try population?.captureLook(),materialWords:words,terrain:bins)
++                #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++                f.observed91ReefScope=observed91ReefScope
++                #endif
++                return f
+             })else{throw CityHeliosRenderFailureX43.stale}
+             commit(c);receipt=result
+             #if HIGHWAY_CITY_STAGE_HOST_ONLY
+@@ -3040,6 +3088,14 @@
+               source.receipt?.interval.id==receipt.interval.id,receipt.interval.stageID==stageID,
+               receipt.interval.epoch==epoch,receipt.sourceReadout==readout,
+               receipt.camera.pose.physicalOwner==ObjectIdentifier(session) else{return false}
++        #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++        if let reef=receipt.observed91ReefScope {
++            guard receipt.observed91ReefSourceQualified,let admitted=source.observed91ReefScope,
++                  reef.archiveOwner==admitted.archiveOwner,
++                  let archive=recoveryResources?.archive,reef.archiveOwner==ObjectIdentifier(archive)
++            else{return false}
++        }
++        #endif
+         if let frame=receipt.population{guard source.population?.current(frame)==true,source.population?.acceptsLook(receipt.look)==true else{return false}}
+         return (try? source.camera.withAccepted(receipt.camera,{_ in true}))==true
+     }
+@@ -3063,6 +3119,45 @@
+         return current() ? result:nil
+     }
+ }
++#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++extension CityPracticeStage {
++    fileprivate func openObserved91ReefSource(run:CityStageRun,terrain:CityTerrainVisualResource,obstacles:Data)throws->Bool {
++        guard live(run),let archive=recoveryResources?.archive else{return false}
++        let scope=try CityObserved91ReefSourceScope(archive:archive)
++        guard try openAsterionSource(run:run,terrain:terrain,obstacles:obstacles,population:nil),
++              let source=asterionFrameSource,source.population==nil else{return false}
++        source.observed91ReefScope=scope
++        return true
++    }
++    fileprivate func observed91ReefPaletteForHost(run:CityStageRun)throws->CityAsterionSourcePalette.Value? {
++        guard live(run),let source=asterionFrameSource,let scope=source.observed91ReefScope,
++              let i=heliosX43Interval,i.run==run,i.stageID==stageID,i.epoch==epoch,
++              i.readout==readout,let archive=recoveryResources?.archive,
++              scope.archiveOwner==ObjectIdentifier(archive) else{return nil}
++        return try CityAsterionSourcePalette.observed91(readout:i.readout,scope:scope)
++    }
++    fileprivate func withObserved91ReefSource<T>(_ f:CityAsterionSourceFrame,_ body:@MainActor (CityAsterionSourceFrame)throws->T)throws->T? {
++        guard f.observed91ReefSourceQualified,acceptsAsterionSource(f),
++              asterionFrameSource?.population==nil else{return nil}
++        let result=try body(f)
++        return acceptsAsterionSource(f) ? result:nil
++    }
++}
++extension CityHeliosProductSession {
++    func openObserved91ReefSource(run:CityStageRun,terrain:CityTerrainVisualResource,obstacles:Data)throws->Bool {
++        guard gate == .physicalQualificationOnly,activeRun==run,!presentationAvailable else{return false}
++        return try stage.openObserved91ReefSource(run:run,terrain:terrain,obstacles:obstacles)
++    }
++    func observed91ReefPaletteForHost(run:CityStageRun)throws->CityAsterionSourcePalette.Value? {
++        guard gate == .physicalQualificationOnly,activeRun==run,!presentationAvailable else{return nil}
++        return try stage.observed91ReefPaletteForHost(run:run)
++    }
++    func withObserved91ReefSource<T>(_ f:CityAsterionSourceFrame,_ body:@MainActor (CityAsterionSourceFrame)throws->T)throws->T? {
++        guard gate == .physicalQualificationOnly,activeRun != nil,!presentationAvailable else{return nil}
++        return try stage.withObserved91ReefSource(f,body)
++    }
++}
++#endif
+ extension CityHeliosProductSession {
+     func openAsterionSource(run:CityStageRun,terrain:CityTerrainVisualResource,obstacles:Data,population:CityAsterionPopulationAssets?=nil)throws->Bool{
+         guard activeRun==run else{return false}
+--- a/CityAsterionSourcePalette.swift
++++ b/CityAsterionSourcePalette.swift
+@@ -44,6 +44,15 @@
+     static func sample(x:Double,z:Double)throws->Value {
+         guard x.isFinite,z.isFinite,(-1080..<1080).contains(x),(-1080..<1080).contains(z),
+               let id=try? CityTileGrid.owner(x,z),CityTileGrid.asterionSceneIDs.contains(id) else{throw Failure.scope}
++        return try evaluate(x:x,z:z,owner:id)
++    }
++    #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++    static func observed91(readout:CityStageReadout,scope:CityObserved91ReefSourceScope)throws->Value {
++        let id=try scope.owner(readout),b=readout.snapshot.pose.body
++        return try evaluate(x:b.x,z:b.z,owner:id)
++    }
++    #endif
++    private static func evaluate(x:Double,z:Double,owner id:Int)throws->Value {
+         let wx=40*sin(z*tau*3)+23*sin((x*2+z*5)*tau)
+         let wz=51*sin(x*tau*2+1.4)+14*cos((z*4-x*5)*tau)
+         func influence(_ cx:Double,_ cz:Double,_ rx:Double=220,_ rz:Double=286)->Double{
+--- a/CityStockTerrainContract.swift
++++ b/CityStockTerrainContract.swift
+@@ -119,29 +119,45 @@
+     /// Full original wet-land shader is used unmodified in the candidate;
+     /// its separate strict cross-driver color gate remains FAILED.
+     static func asterionSceneCandidate(_ f:CityAsterionSourceFrame)throws->Self {
++        try asterionMaterial(f,observed91Source:false)
++    }
++    #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++    /// Source-only material receipt. Must be used inside the current actual
++    /// Stage's withObserved91ReefSource; never accepted by the compositor.
++    static func observed91ReefSourceCandidate(_ f:CityAsterionSourceFrame)throws->Self {
++        guard f.observed91ReefSourceQualified,!f.productionAvailable else{throw CityStockTerrainError.unsupported}
++        return try asterionMaterial(f,observed91Source:true)
++    }
++    #endif
++    private static func asterionMaterial(_ f:CityAsterionSourceFrame,observed91Source:Bool)throws->Self {
++        #if !(HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_OBSERVED91_REEF_SOURCE_QUALIFICATION && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE)
++        guard !observed91Source else{throw CityStockTerrainError.unsupported}
++        #endif
+         let w=f.materialWords,p=f.palette.words,c=f.camera,source=f.sourceReadout
+         let t=c.terrainInput,b=source.snapshot.pose.body
++        let sourceOwner=try CityTileGrid.owner(b.x,b.z)
+         guard w.count==16,p.count==16,source.snapshot==c.pose.pose.snapshot,
+               t.tick==source.snapshot.ticks,t.x==b.x,t.z==b.z,t.reach==305.76,
+               source.physicsTileIDs.contains(try CityTileGrid.owner(b.x,b.z)),
+-              CityTileGrid.asterionSceneIDs.contains(try CityTileGrid.owner(b.x,b.z)),
++              observed91Source || CityTileGrid.asterionSceneIDs.contains(sourceOwner),
++              f.palette.owner == sourceOwner,
+               w[0]==SIMD4(Float(c.view.eye.x),Float(c.view.eye.y),Float(c.view.eye.z),0),
+               w[1]==SIMD4(p[0],p[1],p[2],0),w[2]==SIMD4(p[3],p[4],p[5],0),
+               w[3]==SIMD4(p[6],p[7],p[8],0),w[4] == .zero,w[5]==SIMD4(p[9],p[10],p[11],0),
+               w[7]==SIMD4(0.64,10.6,0,0),w[8] == .zero,w[9]==SIMD4(Float(c.pose.pose.braking),0,0,0),
+               w[10] == .zero,w[11] == .zero,w[12].y==Float(source.snapshot.pose.time*0.31),
+-              w[12].z==p[12],w[12].w==p[13],p[13]==0,w[13]==SIMD4(305.76,660.04,p[14],0),
++              w[12].z==p[12],w[12].w==p[13],(observed91Source ? ((0...1).contains(p[13]) && p[12]>=p[13]):p[13]==0),w[13]==SIMD4(305.76,660.04,p[14],0),
+               w[14]==SIMD4(0,0,0,38),w[15] == .zero else{throw CityStockTerrainError.unsupported}
+-        return try .init(w.map{[$0.x,$0.y,$0.z,$0.w]},maximumSubmerged:1,requiresClear:true)
+-    }
+-    private init(_ values:[[Float]],maximumSubmerged:Float,requiresClear:Bool)throws {
++        return try .init(w.map{[$0.x,$0.y,$0.z,$0.w]},maximumSubmerged:1,requiresClear:true,maximumAbyss:observed91Source ? 1:0)
++    }
++    private init(_ values:[[Float]],maximumSubmerged:Float,requiresClear:Bool,maximumAbyss:Float=0)throws {
+         guard values.count==Self.vectorCount,values.allSatisfy({$0.count==4 && $0.allSatisfy{$0.isFinite}})else{throw CityStockTerrainError.uniform}
+         let w=values.map{SIMD4<Float>($0)}
+         guard w[0].x.magnitude<=10_000_000,w[0].z.magnitude<=10_000_000,w[0].y.magnitude<=100_000,
+               (1...5).allSatisfy({i in (0..<3).allSatisfy{(0...1).contains(w[i][$0])}}),
+               (0..<4).allSatisfy({(0...1).contains(w[10][$0])}),w[11] == .zero,
+               (0...1_000_000).contains(w[12].x),(0...1_000_000).contains(w[12].y),
+-              (0...maximumSubmerged).contains(w[12].z),w[12].w==0,
++              (0...maximumSubmerged).contains(w[12].z),(0...maximumAbyss).contains(w[12].w),w[12].z>=w[12].w,
+               !requiresClear || w[10] == .zero,
+               (1...2160).contains(w[13].x),(1...2160).contains(w[13].y),(0...1).contains(w[13].z),w[13].w==0,
+               (0...1).contains(w[14].x),(0...100).contains(w[14].y),(0...1).contains(w[14].z),(0...2160).contains(w[14].w),
