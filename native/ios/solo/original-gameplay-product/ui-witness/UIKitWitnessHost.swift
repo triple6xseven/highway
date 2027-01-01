@@ -51,18 +51,21 @@ extension CAMetalDrawable {
         if !s.interfaceOrientation.isLandscape {
             s.requestGeometryUpdate(.iOS(interfaceOrientations:.landscapeRight)){[weak self] error in self?.geometryError=String(describing:error)}
         }
-        awaitLandscape(attempt:0)
+        // sceneDidBecomeActive may run before UIApplication itself has
+        // completed the transition. The real driving binding correctly
+        // requires both; wait for genuine active state on a new run-loop.
+        DispatchQueue.main.async{[weak self] in self?.awaitLandscape(attempt:0)}
     }
     private func awaitLandscape(attempt:Int){
         guard !finished else{return}
         if let w=window,let s=w.windowScene,let parent=w.rootViewController {
             w.layoutIfNeeded();parent.view.layoutIfNeeded()
-            if s.activationState == .foregroundActive && s.interfaceOrientation.isLandscape && parent.view.window===w && parent.view.bounds.width>parent.view.bounds.height && !parent.view.safeAreaLayoutGuide.layoutFrame.isEmpty {
+            if UIApplication.shared.applicationState == .active && s.activationState == .foregroundActive && w.isKeyWindow && s.interfaceOrientation.isLandscape && parent.view.window===w && parent.view.bounds.width>parent.view.bounds.height && !parent.view.safeAreaLayoutGuide.layoutFrame.isEmpty {
                 run(parent:parent,scene:s)
                 return
             }
         }
-        if attempt>=80 {record(ok:false,error:"No actual landscape foreground scene: "+(geometryError ?? "timeout"));return}
+        if attempt>=120 {record(ok:false,error:"No actual active application and landscape foreground scene: "+(geometryError ?? "timeout")+", applicationState="+String(UIApplication.shared.applicationState.rawValue));return}
         DispatchQueue.main.asyncAfter(deadline:.now()+0.25){[weak self] in self?.awaitLandscape(attempt:attempt+1)}
     }
     private func run(parent:UIViewController,scene:UIWindowScene) {
@@ -71,7 +74,7 @@ extension CAMetalDrawable {
             suites["settingsHUDPause"]=try OriginalDriveUIKitChecks.run(parent:parent)
             suites["garage"]=try OriginalGarageUIKitChecks.run(parent:parent)
             suites["thumbStoreHitTest"]=try ThumbUIKitChecks.run(parent:parent)
-            guard parent.view.subviews.isEmpty,parent.children.isEmpty,let s=window?.windowScene,s===scene,s.activationState == .foregroundActive,s.interfaceOrientation.isLandscape
+            guard parent.view.subviews.isEmpty,parent.children.isEmpty,let s=window?.windowScene,s===scene,s.activationState == .foregroundActive,UIApplication.shared.applicationState == .active,s.interfaceOrientation.isLandscape
             else{throw NSError(domain:"UIKit witness did not return to exact container or lost focus",code:1)}
             record(ok:true,error:nil)
         }catch{record(ok:false,error:String(reflecting:error))}
@@ -85,7 +88,7 @@ extension CAMetalDrawable {
             "actualUIKitSimulator":true,"productAppStarted":false,"actualStage":false,"actualMetalDisplayedFrame":false,"physicalTouch":false,"physicalIPhone":false,
             "suites":suites,"width":Double(b.width),"height":Double(b.height),"safeArea":[Double(s.top),Double(s.left),Double(s.bottom),Double(s.right)],
             "safeLayout":[Double(fit.minX),Double(fit.minY),Double(fit.width),Double(fit.height)],
-            "foregroundActive":window?.windowScene?.activationState == .foregroundActive,
+            "foregroundActive":window?.windowScene?.activationState == .foregroundActive,"applicationActive":UIApplication.shared.applicationState == .active,
             "orientation":window?.windowScene?.interfaceOrientation.rawValue ?? 0
         ]
         if let error{result["error"]=error}

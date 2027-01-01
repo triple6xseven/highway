@@ -60,3 +60,8 @@ publication identity; actual source revision is the Apple SDK link receipt.
 Linux verified exact witness syntax parsing with both additional-route clauses
 and Python byte compilation. Actual Apple simulator compilation/execution
 still requires the existing workflow; neither is claimed here.
+
+The first real ARM64 simulator run completed menu/settings/garage, but the
+Thumb binding refused Resume. Await the actual application active state as
+well as the scene, on a fresh main-loop turn; require actual focused paused
+owner and unchanged certified layout before Resume. No input/Stage bypass.

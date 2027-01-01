@@ -194,7 +194,7 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert ui['orientation'] in (3,4) and ui['width']>ui['height']>=240
     assert ui['sourceCount']==graph['sourceCount'] and ui['productLinkReceiptSHA256']==gate['linkReceiptSHA256']
     assert ui['simulatorTarget']=='arm64-apple-ios16.0-simulator'
-    assert ui['fixtureVersionOnly'] is True and ui['releaseQualified'] is False
+    assert ui['fixtureVersionOnly'] is True and ui['releaseQualified'] is False and ui['applicationActive'] is True
     assert len(ui['witnessSourcesSHA256'])==5 and all(HEX64.fullmatch(h) for h in ui['witnessSourcesSHA256'].values())
     assert HEX64.fullmatch(ui['witnessExecutableSHA256'])
     safe,frame=ui['safeArea'],ui['safeLayout']
@@ -210,7 +210,34 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert wire['before']=='233c1080e15366962fe8ce32dabd2215a1202200957988844ac6fed6383aa182' and wire['after']=='ea5be4a860f25fb173e533a3ec10a7f5df235dbab357e02c51b645b0c79b3c45'
     official=load(proofdir/pins['officialApple']['file'])
     assert official['sourceGraph']==graph['productGraph'] and official['sourceRevision']==link['sourceRevision']
-    assert official['workflowRunConclusion']==official['workflowJobConclusion']=='success'
+    assert official['workflowJobConclusion']=='success'
+    # Actual end-to-end product + City/Downhill/Stripe jobs already passed
+    # on the exact linked revision. A separate actual UIKit-only rerun is
+    # admissible ONLY against that exact official prior link/foundation and
+    # the explicit failed first test receipt. No new player binary or graph.
+    if official['workflowRunConclusion']=='success':
+        assert 'uikitRequalification' not in official
+        assert ui['witnessRevision']==link['sourceRevision']
+        ui_run=official['workflowRunID']
+    else:
+        assert official['workflowRunConclusion']=='failure'
+        assert official['workflowRunID']==53213456495 and link['sourceRevision']=='eae4e6f86909d0315820cfe6a610c6231190a614'
+        assert gate['linkReceiptSHA256']=='919eaa8b6c7c8dbd4e899137fc49a2d077a54080b66d07754f55ff2d60f6e0b3'
+        prev=official['priorUIKitFailure']
+        assert prev['workflowJobID']==164796086570 and prev['conclusion']=='failure' and prev['artifactID']==18432687795
+        prevzip=proofdir/prev['artifactFile'];assert v.leaf(prev['artifactFile']) and prevzip.is_file() and not prevzip.is_symlink()
+        assert sha(prevzip.read_bytes())==prev['artifactSHA256']=='83ced317a0e3243140803a763718ca41ef034316b9572aab2fa0ded1ce4f534e'
+        with zipfile.ZipFile(prevzip) as z:
+            names=[n for n in z.namelist() if Path(n).name=='UIKIT-PROCESS-RECEIPT.json']
+            assert len(names)==1 and z.testzip() is None
+            before=z.read(names[0]);assert sha(before)==prev['receiptSHA256']=='b97f9aa2038fdc0207b1717eb677b52854849c75e6fd852ef33cc520d8943b34'
+            oldui=json.loads(before);assert oldui['ok'] is False and oldui['sourceRevision']==link['sourceRevision'] and oldui['graph']==graph['productGraph']
+            assert oldui['suites']=={'garage':98,'menu':108,'settingsHUDPause':36} and 'actual binding resume' in oldui['error']
+        requal=official['uikitRequalification']
+        assert requal['workflowRunConclusion']=='success' and requal['workflowJobConclusion']=='success'
+        assert requal['sourceRevision']==link['sourceRevision'] and requal['linkReceiptSHA256']==gate['linkReceiptSHA256']
+        assert HEX40.fullmatch(requal['witnessRevision']) and ui['witnessRevision']==requal['witnessRevision'] and ui['witnessRevision']!=link['sourceRevision']
+        ui_run=requal['workflowRunID'];assert type(ui_run) is int and ui_run>0 and ui_run!=official['workflowRunID']
     assert all(type(official[k]) is int and official[k]>0 for k in ('workflowRunID','workflowJobID','artifactID'))
     assert official['artifactName']=='highway-native-original-gameplay-apple-build'
     assert official['linkReceiptSHA256']==sha(linkpath.read_bytes()) and official['metalLibrarySHA256']==link['metalLibrarySHA256']
@@ -231,7 +258,7 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     assert set(qarts)==set(proof_roles)
     for k,roles in proof_roles.items():
         art=qarts[k]
-        assert art['workflowRunID']==official['workflowRunID'] and art['conclusion']=='success'
+        assert art['workflowRunID']==(ui_run if k=='uikit' else official['workflowRunID']) and art['conclusion']=='success'
         assert type(art['artifactID']) is int and art['artifactID']>0 and art['artifactName']==expected_names[k]
         assert v.leaf(art['file']) and HEX64.fullmatch(art['sha256'])
         zpath=proofdir/art['file'];assert zpath.is_file() and not zpath.is_symlink() and sha(zpath.read_bytes())==art['sha256']

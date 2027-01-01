@@ -122,13 +122,15 @@ try:
     assert result["ok"] is True,result
     assert result["schema"]=="highway-original-native-ui-simulator-witness-v1"
     assert result["graph"]==graph_id and result["sourceRevision"]==actual["sourceRevision"]
-    assert result["actualUIKitSimulator"] is True and result["foregroundActive"] is True and result["orientation"] in (3,4)
+    assert result["actualUIKitSimulator"] is True and result["foregroundActive"] is True and result["applicationActive"] is True and result["orientation"] in (3,4)
     assert all(result[k] is False for k in ("productAppStarted","actualStage","actualMetalDisplayedFrame","physicalTouch","physicalIPhone"))
     assert set(result["suites"])==set(suite_names) and all(type(result["suites"][k]) is int and result["suites"][k]>=min_count for k,min_count in suite_names.items())
     width,height=result["width"],result["height"];safe=result["safeArea"];frame=result["safeLayout"]
     assert width>height>=240 and len(safe)==len(frame)==4 and all(math.isfinite(x) and x>=0 for x in [width,height,*safe,*frame])
     assert frame[2]>500 and frame[3]>200 and frame[0]+frame[2]<=width+0.01 and frame[1]+frame[3]<=height+0.01
-    result.update({"simulatorDevice":device["name"],"simulatorRuntime":runtime,"simulatorTarget":target,"simulatorCompiler":compiler,
+    witness_revision=query(["git","-C",str(here),"rev-parse","HEAD"])
+    assert re.fullmatch(r"[a-f0-9]{40}",witness_revision)
+    result.update({"witnessRevision":witness_revision,"simulatorDevice":device["name"],"simulatorRuntime":runtime,"simulatorTarget":target,"simulatorCompiler":compiler,
                    "sourceCount":len(leaves),"witnessSourcesSHA256":witness_roster,"witnessExecutableSHA256":digest((app/"UIKitWitness").read_bytes()),
                    "productLinkReceiptSHA256":digest((link/"LINK-RECEIPT.json").read_bytes()),"fixtureVersionOnly":True,"releaseQualified":False})
     (out/"UIKIT-WITNESS-RECEIPT.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")

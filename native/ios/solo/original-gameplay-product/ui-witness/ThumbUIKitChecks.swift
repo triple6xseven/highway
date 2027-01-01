@@ -74,7 +74,11 @@ import UIKit
         let open=CGPoint(x:certified.midX,y:certified.minY+CGFloat(0.20)*certified.height)
         try require(layout.open(at:open) && controls.hitTest(open,with:nil)==nil,"not driving before explicit Resume")
         binding.foregrounded();binding.focusGained();try require(binding.frameLease==nil,"no inferred drive on focus")
-        try require(binding.resume(),"actual binding resume")
+        try require(UIApplication.shared.applicationState == .active,"actual host app active before binding Resume")
+        try require(binding.hasCertifiedLayout,"actual current binding layout before Resume")
+        let state=binding.snapshot
+        try require(state.foreground && state.focused && state.phase == .paused,"actual focused paused owner before Resume, phase=\(state.phase) foreground=\(state.foreground) focused=\(state.focused)")
+        try require(binding.resume(),"actual binding resume, app=\(UIApplication.shared.applicationState.rawValue) scene=\(stage.window?.windowScene?.activationState.rawValue ?? -1) layout=\(binding.hasCertifiedLayout) ownerPhase=\(binding.snapshot.phase) inputPhase=\(binding.snapshot.input.phase)")
         binding.refreshPresentation()
         try require(controls.hitTest(open,with:nil)===controls,"Anywhere actual open-view capture")
         for (c,box) in layout.frames {

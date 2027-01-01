@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false # preserve an already-running actual scene qualification
 jobs:
   product:
-    if: github.ref == 'refs/heads/Ashley'
+    if: github.ref == 'refs/heads/Ashley' && !startsWith(github.event.head_commit.message || '', 'Native Lab UI-only requalification:')
     runs-on: macos-26-intel
     timeout-minutes: 85
     steps:
@@ -219,6 +219,37 @@ jobs:
       - name: Original UIKit views on actual private landscape simulator
         run: |
           set -euo pipefail
+          d=native/ios/solo/original-gameplay-product
+          python3 -B "$d/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/foundation/product-link" "$RUNNER_TEMP/foundation/new-product-assets" "$RUNNER_TEMP/ui-witness"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-original-uikit-qualification
+          path: |
+            ${{ runner.temp }}/ui-witness/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/ui-witness/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
+  ui-requalification:
+    # The already linked product and all real Metal/gameplay jobs passed.
+    # Only the private ARM64 UIKit fixture failed. Reuse its exact official
+    # foundation rather than recompiling unchanged player executable.
+    if: github.ref == 'refs/heads/Ashley' && startsWith(github.event.head_commit.message || '', 'Native Lab UI-only requalification:')
+    runs-on: macos-26
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Requalify exact linked original UI on actual Apple Silicon
+        run: |
+          set -euo pipefail
+          echo "919eaa8b6c7c8dbd4e899137fc49a2d077a54080b66d07754f55ff2d60f6e0b3  $RUNNER_TEMP/foundation/product-link/LINK-RECEIPT.json" | shasum -a 256 -c -
           d=native/ios/solo/original-gameplay-product
           python3 -B "$d/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/foundation/product-link" "$RUNNER_TEMP/foundation/new-product-assets" "$RUNNER_TEMP/ui-witness"
       - uses: actions/upload-artifact@v6
