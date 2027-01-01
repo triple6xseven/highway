@@ -1,0 +1,1 @@
+SKY_PREDICTED_BGRA8_DISPLAY_DIAGNOSTIC rgbWords=10710 exact=10707 changed=3 maxCodeDelta=1 clampedLinearMax=0.00044041872 hdrChannels=486 worst=north-spine:12582 ray [0.38232473, 0.19, -0.90428305] channel 1 113 vs 114 rawStrictGateStillFailed=true actualMetal=false

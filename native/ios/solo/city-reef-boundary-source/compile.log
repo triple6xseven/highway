@@ -1,0 +1,2 @@
+NORTH115_STAGE_HOST_SOURCE_COUNT 197
+warning: Unable to locate libSwiftScan. Fallback to `swift-frontend` dependency scanner invocation.
