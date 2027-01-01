@@ -96,8 +96,12 @@ def checked_inputs(donor,assets,apple,gatefile,proofdir):
     down=load(proofdir/pins['downhill']['file'])
     assert down['actualAppleMac'] is True and down['actualMetal'] is True and down['frames']>=30 and down['actualCommands']>=60
     assert down['physicalIPhone'] is False and down['canyonPeriodicRender'] is True
-    assert {r['routeID'] for r in down['drives'] if not r['replay']}=={'canyon','saffron','foxfire'}
-    assert all(r['station']>=2399 and r['ticks']>0 for r in down['drives'] if not r['replay'])
+    # The source-native route IDs are canyon, ridge1 (Saffron), ridge2
+    # (Foxfire), not the human-facing localization strings.
+    drives={r['routeID']:r for r in down['drives'] if not r['replay']}
+    assert len(down['drives'])==4 and set(drives)=={'canyon','ridge1','ridge2'}
+    assert drives['canyon']['station']>=7201 and drives['canyon']['ticks']==38053
+    assert all(drives[r]['station']>=2500 and drives[r]['ticks']>1000 and drives[r]['takeoffs']>0 and drives[r]['landings']>0 for r in ('ridge1','ridge2'))
     downplan=load(proofdir/pins['downhillPlan']['file'])
     assert downplan['graph']==graph['productGraph'] and downplan['sourceCount']==graph['sourceCount']
     assert downplan['flags']==flags

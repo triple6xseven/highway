@@ -86,15 +86,20 @@ for runtime,devices in inventory["devices"].items():
         if d.get("isAvailable") is not True or not d["name"].startswith("iPhone ") or d["state"] not in ("Booted","Shutdown"):continue
         # Prefer actual large phone landscape, not iPad or fake XS Max dimensions.
         max_model=int("Max" in d["name"]);pro=int("Pro" in d["name"]);model=int(re.search(r"\d+",d["name"]).group()) if re.search(r"\d+",d["name"]) else 0
-        key=(tuple(int(v or "0") for v in m.groups()),max_model,pro,model,d["state"]=="Booted",d["name"],d["udid"])
+        key=(d["state"]=="Booted", tuple(int(v or "0") for v in m.groups()),max_model,pro,model,d["name"],d["udid"])
         options.append((key,runtime,d))
 assert options,"No actual available iOS iPhone simulator on existing runner"
 _,runtime,device=max(options,key=lambda e:e[0]);udid=device["udid"]
 assert re.fullmatch(r"[a-fA-F0-9-]{36}",udid)
 booted=False;installed=False;result_path=None
 try:
-    if device["state"]=="Shutdown":sim("boot",udid,timeout=90);booted=True
-    sim("bootstatus",udid,"-b",timeout=240)
+    print("ORIGINAL_UI_SIMULATOR_SELECTED",device["name"],runtime,device["state"],flush=True)
+    if device["state"]=="Shutdown":sim("boot",udid,timeout=120);booted=True
+    # The prior real Intel runner compiled the exact graph, but SpringBoard
+    # was still starting when its 240 s bootstatus deadline expired. Allow
+    # a real slow system boot; never skip boot status or fabricate a view.
+    sim("bootstatus",udid,"-b",timeout=960)
+    print("ORIGINAL_UI_SIMULATOR_BOOT_CONFIRMED",device["name"],runtime,flush=True)
     # Private unique test bundle only. Never uninstall/change a product app.
     sim("install",udid,str(app),timeout=120);installed=True
     data=Path(ask("get_app_container",udid,bundle_id,"data"))
@@ -102,7 +107,7 @@ try:
     result_path=data/"Documents"/"ui-witness-result.json"
     assert not result_path.exists(),"stale witness data, refusing to reuse"
     sim("launch","--terminate-running-process",udid,bundle_id,timeout=60)
-    deadline=time.monotonic()+120
+    deadline=time.monotonic()+300
     while not result_path.is_file() and time.monotonic()<deadline:time.sleep(1)
     assert result_path.is_file(),"No fresh receipt from actual UIKit process"
     payload=result_path.read_bytes()

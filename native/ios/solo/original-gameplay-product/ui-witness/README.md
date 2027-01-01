@@ -19,7 +19,9 @@ Upload **only** the two receipt JSONs from the output (process and verified
 aggregate). The private simulator executable is not an IPA, is never in the
 selected phone source graph, and is terminated/uninstalled/deleted. The process
 uses an available actual iOS large iPhone simulator at its measured real
-landscape bounds and safe area (not fabricated XS Max dimensions). The exact
+landscape bounds and safe area (not fabricated XS Max dimensions). Prefer an already booted available
+iPhone; on the slow hosted Intel runner wait up to 16 minutes for genuine
+bootstatus and up to five minutes for a fresh process receipt. The exact
 iPhoneOS source graph/flags and previous actual Apple SDK receipt are checked by
 SHA; the same full graph is compiled with the simulator target and its existing
 exclusion of the unified device @main. The private root mounts existing real

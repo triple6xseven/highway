@@ -234,7 +234,7 @@ private struct OriginalTape:Decodable {
             let initial=try need(session.advanceAggregateWet(seconds:0,run:run,raw:neutral),"actual baseline callback");try require(initial.committed==0,"baseline no invented tick")
             try sample(0,render:true,label:"0",semantic:spec.semantic.contains(0))
             for (i,command) in commands.enumerated(){
-                let before=session.readout.snapshot,tick=i+1,step=try need(session.advanceAggregateWet(seconds:TickClock.stepSeconds,run:run,raw:command),"actual tape step"),s=step.readout.snapshot,p=s.pose,b=p.body,id=try CityTileGrid.owner(b.x,b.z)
+                let priorReadout=session.readout,before=priorReadout.snapshot,tick=i+1,step=try need(session.advanceAggregateWet(seconds:TickClock.stepSeconds,run:run,raw:command),"actual tape step"),s=step.readout.snapshot,p=s.pose,b=p.body,id=try CityTileGrid.owner(b.x,b.z)
                 guard step.committed==1 else{throw GateFailure.message("actual broad refusal \(spec.name) tick \(tick) \(String(describing:session.routeStopEvidence))")}
                 if let sunrise {
                     let row=sunrise.rows[i],q=s.tyres.suspension,a=s.controls.assists,expected=checkpoints[i]
@@ -261,7 +261,17 @@ private struct OriginalTape:Decodable {
                     let tape=try need(ordinary,"actual ordinary route tape"),q=tape.rows[i].state
                     if spec.keepNamed != nil {
                         let witness=try need(session.matchedStageCollisionWitness,"actual matched current named Keep cache")
-                        try require(witness.heightIDs==witness.collisionIDs&&witness.heightIDs==step.readout.physicsTileIDs&&witness.heightStoreInternalIDs.isEmpty&&witness.collisionStoreInternalIDs.isEmpty&&step.readout.physicsTileIDs==tape.rows[i].sourceFootprint&&s.recoveryWarp==tape.initialWarp&&s.ground.kind == .terrain&&s.ground.rampID==nil,"actual named Keep source physical resident footprint")
+                        // The tape records the original committed centre's mandatory
+                        // 9 m support footprint, not native cache residency. The
+                        // actual Stage admits the previous committed centre at a
+                        // 17 m warm radius and retains compatible old neighbours.
+                        // Verify both distinct contracts, never widen residency.
+                        let prior=before.pose.body
+                        let expectedResident=try CityHeliosAdmission.wanted(x:prior.x,z:prior.z,current:priorReadout.physicsTileIDs,scope:CityHeliosAdmission.Scope(archive:archive))
+                        var mandatory=Set<Int>()
+                        for dx in [-9.0,9.0]{for dz in [-9.0,9.0]{mandatory.insert(try CityTileGrid.owner(q.x+dx,q.z+dz))}}
+                        let resident=step.readout.physicsTileIDs,sourceFootprint=tape.rows[i].sourceFootprint
+                        try require(mandatory.sorted()==sourceFootprint&&mandatory.isSubset(of:Set(resident))&&expectedResident==resident&&resident.count<=4&&witness.heightIDs==witness.collisionIDs&&witness.heightIDs==resident&&witness.heightStoreInternalIDs.isEmpty&&witness.collisionStoreInternalIDs.isEmpty&&s.recoveryWarp==tape.initialWarp&&s.ground.kind == .terrain&&s.ground.rampID==nil,"actual named Keep required footprint and exact native warm residency \(spec.name) tick \(tick) expected \(expectedResident) actual \(resident) mandatory \(mandatory.sorted()) source \(sourceFootprint) warp \(String(describing:s.recoveryWarp)) ground \(s.ground.kind) ramp \(String(describing:s.ground.rampID))")
                     }
                     try require(step.due==1&&step.discarded==0&&s.ticks==tick&&id==q.owner&&s.pose.reverse==q.reverse&&s.pose.gear==q.gear&&b.airborne==q.airborne&&s.wallHistory.gameHits==q.hits&&s.streetHistory.total==q.streetTotal&&s.streetHistory.active.map(\.id)==q.streetActive&&s.trafficHistory?.destroyed==q.trafficDestroyed&&s.closePasses==q.closePasses&&session.physicalOwnerForHost==owner&&step.readout.physicsTileIDs.count<=4,"exact original discrete source and actual bounded local Stage tick")
                     for (a,b) in zip([b.x,b.z,b.altitude,b.azimuth,b.mx,b.mz,p.yawRate,p.s],[q.x,q.z,q.y,q.a,q.mx,q.mz,q.yaw,q.s]){let e=abs(a-b);try require(e.isFinite&&e<=1e-5,"unchanged prior actual Apple physical residual bound \(spec.name) \(tick)");residual=max(residual,e)}
