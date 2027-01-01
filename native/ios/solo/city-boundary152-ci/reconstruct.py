@@ -17,7 +17,7 @@ b=repo/'native/ios/solo'
 lanes={'source':'74fc58106532d6a11c35f6b8b91dd942387b18995e8a39dc15e3e8104f03317e',
        'native':'0db73702a0617dd1bc27e573ffa561537eb0c110b38bb259335aca71163171b2',
        'visual':'c7a343d7467e9fc05422b196ecb1bd21248723f5253705904c76b373c22ed349',
-       'apple':'2515d145dd3237ba9b7dd452643c9850d9f0f3ca1d9bb53fa669c21565eaf95a'}
+       'apple':'fd4dc1761945d0e25e024acba7f61782b7d84d5926fea8f7c119f901b0d0c548'}
 for lane,h in lanes.items():
     folder=b/f'city-boundary152-{lane}';m=pinned(folder/'SHA256SUMS',h)
     for line in m.decode().splitlines():

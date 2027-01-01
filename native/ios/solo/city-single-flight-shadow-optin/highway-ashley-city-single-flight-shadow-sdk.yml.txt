@@ -74,7 +74,7 @@ jobs:
       - name: Actual Swift opt-in observer and fixed ring controls
         run: |
           set -euo pipefail
-          SWIFTC="$(xcrun --sdk macosx --find swiftc)" bash "$RUNNER_TEMP/shadow-tool/check-swift.sh" "$RUNNER_TEMP/selected60" | tee "$RUNNER_TEMP/shadow-host.log"
+          bash "$RUNNER_TEMP/shadow-tool/check-swift.sh" "$RUNNER_TEMP/selected60" 2>&1 | tee "$RUNNER_TEMP/shadow-host.log"
       - name: Real iPhoneOS SDK typecheck both flag states, no link
         run: |
           set -euo pipefail

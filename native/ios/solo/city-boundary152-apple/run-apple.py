@@ -82,7 +82,7 @@ def main():
  assert len(flags)==len(set(flags));defines=[x for f in flags for x in ('-D',f)]
  # Dry's already pinned City-only recipe builds 13 real Mac libraries from
  # c2400efa owner; original iOS donor's unrelated Tidal library is not used.
- dry=repo/'native/ios/solo/city-dry134-apple/run-apple.py';pinned(dry,'19146d4fd4dcf0cec51eb4a1632c244877691099ad3d8e48f55d217d9550518f')
+ dry=repo/'native/ios/solo/city-dry134-apple/run-apple.py';pinned(dry,'a83168ff67509d59751b819542927eac8716c739ec3ff7979431314cd7ddf11f')
  paths,shader_rows=load(dry).shader_sources(repo,owner,out)
  assert len(paths)==13 and sha(canonical(shader_rows))==SHADER
  rows={q.name:sha(q.read_bytes())for q in selected};assert len(rows)==len(selected)==219

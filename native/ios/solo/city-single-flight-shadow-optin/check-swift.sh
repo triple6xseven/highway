@@ -14,7 +14,18 @@ assert hashlib.sha256(b).hexdigest()=="e0aaf917e9a7a0702c32350f4476b504ba83ffcdf
 s=b.decode();a=s.index("/// Nearest-rank percentile");z=s.index("\nimport Foundation",a)
 Path("host-check/ExactTimingRing.swift").write_text("import Foundation\n"+s[a:z]+"\n")
 PY
-SWIFTC="${SWIFTC:-swiftc}"
+# A bare xcrun --find swiftc path does not carry SDKROOT on macOS.
+# Use the actual macOS SDK driver context AND explicit SDK path.
+if [ "$(uname -s)" = Darwin ]; then
+ MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
+ [ -d "$MACOS_SDK" ] && [[ "$MACOS_SDK" == *.sdk ]] || { echo "macOS SDK unavailable" >&2; exit 1; }
+ SWIFT_VERSION=(xcrun --sdk macosx swiftc)
+ SWIFT_COMPILE=(xcrun --sdk macosx swiftc -sdk "$MACOS_SDK")
+else
+ SWIFTC="${SWIFTC:-swiftc}"
+ SWIFT_VERSION=("$SWIFTC")
+ SWIFT_COMPILE=("$SWIFTC")
+fi
 # Text witnesses prevent accidental discovery by a product source scan.
 for NAME in CityLateFrameShadow ShadowChecks; do
  if [ -f "$HERE/$NAME.swift.txt" ]; then
@@ -23,8 +34,8 @@ for NAME in CityLateFrameShadow ShadowChecks; do
   cp "$HERE/$NAME.swift" "host-check/$NAME.swift"
  fi
 done
-"$SWIFTC" --version
+"${SWIFT_VERSION[@]}" --version
 for OPT in -Onone -O; do
- "$SWIFTC" -module-cache-path "$HERE/host-check/cache" -swift-version 5 -parse-as-library "$OPT" -D HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW_HOST host-check/ExactTimingRing.swift host-check/CityLateFrameShadow.swift host-check/ShadowChecks.swift -o host-check/shadow-checks
+ "${SWIFT_COMPILE[@]}" -module-cache-path "$HERE/host-check/cache" -swift-version 5 -parse-as-library "$OPT" -D HIGHWAY_CITY_SINGLE_FLIGHT_SHADOW_HOST host-check/ExactTimingRing.swift host-check/CityLateFrameShadow.swift host-check/ShadowChecks.swift -o host-check/shadow-checks
  ./host-check/shadow-checks
 done
