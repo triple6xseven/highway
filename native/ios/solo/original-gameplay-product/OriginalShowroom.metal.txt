@@ -187,12 +187,12 @@ fragment float4 originalShowroomPropF(PropOut i [[stage_in]],constant MenuU&u [[
         color+=float3(.91f,.42f,.71f)*pow(1.f-coord.x,3.f);
         color+=float3(.62f,.54f,.67f)*smoothstep(.59f,.72f,foam);
         color+=.31f*pow(coord.y,6.f);
-        float thread=sharp(rough,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f));
-        color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,thread);
+        float foamThread=sharp(rough,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f));
+        color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,foamThread);
         color*=float3(.68f,1,1);
         color+=float3(.21f,.36f,.53f)*smoothstep(.67f,.84f,abs(coord.x-.5f)*2.f);
         float froth=sharp(rough,coord*float2(.85f,.51f)+float2(0,clock*.25f));
-        color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*thread);
+        color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*foamThread);
         if(kind==2){if(foam+.2f<abs(coord.x-.5f)*.98f)discard_fragment();}
         else {
             float lip=sharp(rough,float2(coord.x*.31f+clock*.009f,0));

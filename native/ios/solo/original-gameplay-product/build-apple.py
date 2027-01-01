@@ -5,7 +5,7 @@ the positive gameplay prerequisites are satisfied, the same job links the
 exact graph. Packaging requires a separate complete product receipt.
 """
 from pathlib import Path
-import hashlib,json,subprocess,sys
+import hashlib,json,re,struct,subprocess,sys
 here=Path(__file__).resolve().parent
 graph,out=map(Path,sys.argv[1:])
 assert graph.is_dir() and not out.exists()
@@ -27,29 +27,45 @@ cmd=['xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',
 # substitutes. Reproducible source pin checks precede any Apple compilation.
 shader_plan=json.loads((here/'METAL-SOURCES.json').read_text())
 libraries={}
+failed=[]
 for spec in shader_plan:
-    name,source=spec['library'],here/spec['source']
-    payload=source.read_bytes()
-    assert digest(payload)==spec['sha256']
-    for include,pin in spec.get('includes',{}).items():
-        assert digest((here/include).read_bytes())==pin
-    source_list=[(source,payload)]
-    for extra,pin in spec.get('additionalSources',{}).items():
-        candidate=here/extra;raw=candidate.read_bytes()
-        assert digest(raw)==pin
-        source_list.append((candidate,raw))
-    air_files=[]
-    for i,(path,raw) in enumerate(source_list):
-        msl=out/(name+'-'+str(i)+'.metal')
-        msl.write_bytes(raw)
-        air=out/(name+'-'+str(i)+'.air')
-        subprocess.run(['xcrun','-sdk','iphoneos','metal','-I',str(path.parent),'-c',str(msl),'-o',str(air)],check=True)
-        air_files.append(str(air))
-    lib=out/(name+'.metallib')
-    subprocess.run(['xcrun','-sdk','iphoneos','metallib',*air_files,'-o',str(lib)],check=True)
-    libraries[name]=digest(lib.read_bytes())
-subprocess.run([*cmd,'-typecheck'],check=True)
+    try:
+        name,source=spec['library'],here/spec['source']
+        payload=source.read_bytes()
+        assert digest(payload)==spec['sha256']
+        for include,pin in spec.get('includes',{}).items():
+            assert digest((here/include).read_bytes())==pin
+        source_list=[(source,payload)]
+        for extra,pin in spec.get('additionalSources',{}).items():
+            candidate=here/extra;raw=candidate.read_bytes()
+            assert digest(raw)==pin
+            source_list.append((candidate,raw))
+        air_files=[]
+        for i,(path,raw) in enumerate(source_list):
+            msl=out/(name+'-'+str(i)+'.metal')
+            msl.write_bytes(raw)
+            air=out/(name+'-'+str(i)+'.air')
+            subprocess.run(['xcrun','-sdk','iphoneos','metal','-mios-version-min=16.0','-I',str(path.parent),'-c',str(msl),'-o',str(air)],check=True)
+            air_files.append(str(air))
+        lib=out/(name+'.metallib')
+        subprocess.run(['xcrun','-sdk','iphoneos','metallib',*air_files,'-o',str(lib)],check=True)
+        binary=lib.read_bytes()
+        assert len(binary)>=88 and binary[:4]==b'MTLB' and struct.unpack_from('<Q',binary,16)[0]==len(binary)
+        assert struct.unpack_from('<HH',binary,12)==(16,0),name
+        triples=re.findall(rb'air64(?:_[A-Za-z0-9]+)?-apple-ios([0-9]+)\.([0-9]+)(?:\.([0-9]+))?',binary)
+        assert triples and all(tuple(int(v or b'0') for v in x)==(16,0,0) for x in triples),name
+        libraries[name]=digest(binary)
+    except (subprocess.CalledProcessError,AssertionError) as error:
+        failed.append(spec["library"]);print("PRODUCT_METAL_FAILED",spec["library"],str(error),flush=True)
+sdk_result=subprocess.run([*cmd,'-typecheck'])
+if sdk_result.returncode:failed.append("iPhoneOS SDK")
+if failed:raise SystemExit("Product qualification blockers: "+", ".join(failed))
+source_revision=subprocess.check_output(['git','-C',str(here),'rev-parse','HEAD'],text=True).strip()
+assert re.fullmatch('[a-f0-9]{40}',source_revision)
 receipt={'schema':'highway-original-gameplay-product-apple-v1','graph':manifest['productGraph'],'sources':len(leaves),'flags':flags,
+         'sourceRevision':source_revision,'graphManifestSHA256':digest((here/'GRAPH.json').read_bytes()),
+         'resourcePinsSHA256':digest((here/'RESOURCE-PINS.json').read_bytes()),
+         'metalSourcesSHA256':digest((here/'METAL-SOURCES.json').read_bytes()),
          'compiler':compiler,'target':'arm64-apple-ios16.0','actualAppleTypecheck':True,'actualiPhoneOSLink':False,
          'metalLibrarySHA256':libraries,
          'positiveGameplayGateComplete':False,'actualGPU':False,'physicalIPhone':False,'noIPA':True,'releaseQualified':False}

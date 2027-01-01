@@ -59,7 +59,13 @@ notices for original UI fonts; preserve both in the eventual IPA.
 leaves for the eventual real product archive. The actual iPhoneOS SDK check
 of the previous source graph failed on a UIKit 26.5 property collision
 (`NativeSoloSettingsPanel.tab`); the current optionsTab source correction is
-included and requires the next real SDK check. This is not a new preview IPA.
+included. The next actual run stopped at the original showroom shader’s
+reserved Metal identifier (thread); its exact three-token rename preserves
+the math. New Metal libraries now explicitly target iOS 16, and the same
+product job reports all independent shader and SDK compiler errors instead
+of hiding later errors behind the first failed library. The broad scene
+resource archive now carries its actual matched collision receipt. This is
+not a new preview IPA.
 
 ## Positive product gate (still pending)
 
