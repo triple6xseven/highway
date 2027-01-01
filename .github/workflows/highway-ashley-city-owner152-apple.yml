@@ -1,5 +1,5 @@
 name: Ashley City owner152 actual private offscreen Metal
-# Ashley qualification only. No product activation.
+# Ashley qualification only. Preserve original native proof manifest exactly. No product activation.
 on:
   push:
     branches: [Ashley]
