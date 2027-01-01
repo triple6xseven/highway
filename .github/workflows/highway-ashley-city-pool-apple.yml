@@ -65,7 +65,7 @@ jobs:
           git -C "$RUNNER_TEMP/owner" archive "$pin" package.json package-lock.json | tar -xf - -C "$RUNNER_TEMP/three"
           (cd "$RUNNER_TEMP/three" && npm ci --ignore-scripts --omit=dev)
           lane="$b/solo/city-pool-apple"
-          python3 -B "$lane/verify-apple.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/height" "$RUNNER_TEMP/three/node_modules" "$b/solo/city-pool-flight" "$b/solo/city-pool-visual" --runtime-only | tee "$RUNNER_TEMP/pool-metal.log"
+          python3 -B "$lane/verify-apple.py" --runtime-only "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/build54" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/height" "$RUNNER_TEMP/three/node_modules" "$b/solo/city-pool-flight" "$b/solo/city-pool-visual" | tee "$RUNNER_TEMP/pool-metal.log"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
