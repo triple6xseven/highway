@@ -1,0 +1,65 @@
+name: Ashley City reef sky and parked exact offscreen Metal probes
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-reef-sky-palm-parked-source/prepare-apple-assets.py'
+      - '.github/workflows/highway-ashley-reef-sky-parked-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-reef-sky-parked-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-reef:
+    runs-on: macos-26-intel
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - name: Reconstruct exact source leaves without application or route rebuild
+        id: source
+        run: |
+          set -euo pipefail
+          owner="$RUNNER_TEMP/reef-owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$owner" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$owner" rev-parse HEAD)" = c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          d=native/ios/solo/city-reef-sky-palm-parked-source
+          donor="$(find "$RUNNER_TEMP/donor54" -name 'Highway-Native-Lab-0.1.23-build54-city-contact-unsigned.ipa' -type f)"
+          python3 -B "$d/prepare-apple-assets.py" "$d" "$donor" "$RUNNER_TEMP/reef-probes"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+      - name: Actual sky source Metal depth and coverage
+        id: sky
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/reef-owner/native/ios/city-lab/frame/advanced-sky-draw-x33/CityAdvancedSky.metal"
+          bash "$RUNNER_TEMP/reef-probes/run-sky-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-sky-output" | tee "$RUNNER_TEMP/sky.log"
+          grep -F 'SKY_REEF_METAL_OFFSCREEN_PASS' "$RUNNER_TEMP/sky.log"
+      - name: Actual parked source Metal old and reef
+        if: always() && steps.source.outcome == 'success'
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/reef-owner/native/ios/city-lab/world/vehicle-traffic-parked-x34"
+          d="$RUNNER_TEMP/reef-probes"
+          bash "$d/parked-reef/run-apple-probe.sh" "$src" "$RUNNER_TEMP/reef-parked-output" "$d/fixtures/Tide.bin" | tee "$RUNNER_TEMP/parked.log"
+          grep -F 'PARKED_REEF_METAL_OFFSCREEN_PASS' "$RUNNER_TEMP/parked.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reef-sky-parked-actual-metal-evidence
+          path: |
+            ${{ runner.temp }}/sky.log
+            ${{ runner.temp }}/parked.log
+          if-no-files-found: warn
