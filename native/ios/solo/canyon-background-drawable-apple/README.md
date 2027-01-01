@@ -1,0 +1,46 @@
+# Actual Apple qualification recipe — Downhill background MetalKit trim on frozen source48
+
+This is an isolated test recipe, not a result of Apple execution, game rendering, a new product or shipping activation. No repo edits, App/IPA build, CI launch, signing or physical iPhone test. The previous host policy test (291,500 assertions) remains independent and uses the same byte-identical actual Downhill sources, not repeated.
+
+## Exact source and flags
+
+- Base freeze: 344 Swift sources, /tmp/wave48-frozen-check-graph or byte-identical /tmp/hwy-city-wave48/graph, SHA 2fc1c1868c215a4375690bea7032a847db086ef2f3b4550b2ff9affab6f15698.
+- Confirmed Build56 Downhill source owner bytes unchanged on 48: NativeRenderer.swift b31025a5b107fa98d4723c50728c8ddbfd13d9b68fead0a6591b15536d37b843; CanyonModeStageController.swift a8d88e4aa2dcc8023c56f9e52ad778955abf8fa1b40b5d05138221b7e6d204ab.
+- Authenticated exact frozen trim overlay (not regenerated from altered base): /tmp/hwy-build56-background-drawable/overlay/NativeRenderer.swift a3de8a858a4c31d10b3ee4c56896bfa62e5914d9a2c3abfb58bdb235fa9846ac; CanyonModeStageController.swift 6634d865a1d5fcf7dd2a782f3b1765136f2d7a890359a1b5c4f0b1c2de1f2c65. Whole 344-source selected48+trim graph ca5be351cc00d1cdc63257218df72990213c5b11aa867a9c5c2c9d618b651650.
+- Authenticated official prior source owner manifest: c2400efa5cdf94075fe21b2c36635b503bda8bf2, native/ios/city-lab/app/helios-product-appearance-x44/ExpectedCombinedGraph.v1.json; raw SHA 8bae71138b08edbc71d622aff894661007008f455418498df7a9392b59dee5c1, canonical SHA 6ac9be53388984e113130708e1f1633350245c92c011eba43b79ec4feef9ef55 exactly matches original Ashley prepare-combined.py canonical manifest pin. Flags: ten exact manifest defaults plus existing preview/relic/38/Tidal/39/41-product and 48-scope-qualification. The existing frozen graph intentionally retains compiled product default 41; this test does not invent a 48-product activation flag. If parent later changes the graph/flags, this test fails pins and must be explicitly requalified.
+- Pinned exact production extraction of NativeRenderCompletion, NativeDrawableReleaseEpoch and NativeRenderDrainCounts SHA aa9c3f886bb23d721888f24af581e5750454e4ac8117ab4610c14f9fb533df36; original source release/request/cancel methods slice before instrumentation SHA 82d1f3eeae9c4af7413b3111c9904997f420a00037a4a0b103114a28288c426f. On Apple actual Metal and Logger APIs remain intact, no host terminal stub. Only the Mac harness adds a count at actual idle delivery and before/after evidence around the single actual releaseDrawables invocation; original checks, same-view/paused, current idle and actual callback flow unchanged.
+
+## Run on Apple runner
+
+Copy run.py and ApplePrimitive.swift.txt together, supply exact frozen graph file set, exact two frozen replacements in overlay directory, pinned owner manifest path (or exact owner), and fresh output outside inputs. On actual Apple macOS with real Apple SDK and graphical MetalKit access:
+```sh
+python3 -B run.py GRAPH48 FROZEN_TRIM_OVERLAY PINNED_OWNER FRESH_OUTPUT
+```
+
+Recipe prints Xcode and Swift version. First uses Apple's iPhoneOS SDK compiler, target arm64-apple-ios16.0, Swift5, exact 17 flags, module HighwayNative and all 344 actual input files with only the two exact overrides. It **typechecks**, not links, packages or executes UIKit. Actual iPhoneOS SDK typecheck result is independent from Mac primitive. The input flags, graph hashes and generated test source SHA are in PLAN.json.
+
+Second, uses Apple's macOS SDK and actual running Intel/ARM architecture, target macOS13 minimum, compiles the separate primitive harness against AppKit, MetalKit, Metal, QuartzCore. Actual device/default Metal, actual NSWindow-attached real MTKView, actual view.currentRenderPassDescriptor and currentDrawable. If CI graphical environment cannot furnish one, test fails closed with explicit unavailable/failure marker, not a fake offscreen color/depth attachment. SDK-only success remains distinct. No use of native app's content, UI or physical iPhone. The trivial real triangle uses exact NativeRenderer device-based 4x/2x/1x selection, depth32Float, .bgra8Unorm_srgb, autoResizeDrawable and framebufferOnly, real MetalKit depth/MSAA/resolve attachments; asserts identical quality/extent on actual next frame. It is not a game graphics/pixel equivalence run.
+
+Every one of 9 actual Metal command buffers uses a real MTLSharedEvent wait encoded before render pass. This is a **test-only deterministic pending command** gate, signaled immediately in normal and failure paths, never shipped or used to affect gameplay. Encode real triangle and actual drawable present request, commit real command, check actual production admission census nonzero, issue/cancel candidate background trim while previous real command is blocked, then CPU signals the actual event. Actual Metal driver completion handler calls the unchanged NativeRenderCompletion.complete(exact) and separately records numeric GPU endpoints/status. No synthetic terminal or proof from MTLCommandBuffer.status alone. No claim that present request or terminal equals actual displayed frame. Idle notification is exact original observer and same MainActor product guard.
+
+Two repeats of four real pending cases: (A) valid background condition trim after actual terminal, (B) foreground cancel before terminal, (C) actual foreign MTKView delegate before terminal, (D) fresh actual-background predicate false without explicit cancel. Case B proves canceled waiter absent; other negatives wait for actual idle callback entry (not an arbitrary claim based on sleep) then require no old release. Each next draw must naturally provide actual same extent, device, selected AA and formats after valid releases. Additional already-idle real trim and ninth actual pending command followed by permanent retirement: old view delegate detached, existing real drain returns all exact terminal counts, only then explicitly releaseDrawables and nil device (primitive mirror of actual Stage final effects, not UIKit stage). Expected 9 actual committed+completed primitive commands, 7 delivered idle callbacks, 3 actual background release calls, 1 separate retirement release. Bounded timeout only in test. No timer/thread/blocking wait added to product.
+
+APPLE-METALKIT-EVIDENCE.json records exact actual MTLTexture.allocatedSize, storage modes, actual drawable width/height/sample count, actual GPU endpoints, device.currentAllocatedSize before view/pending command/immediately before and after each actual trim/delayed after terminal/after retire; weak references to already created transient depth/MSAA texture objects do not prolong lifetime. Reclamation evidence asks whether old weak objects actually alive before release are then absent at later terminal sample. Reading MetalKit texture properties after release just to check nil is avoided because it may allocate again. Apple/driver/allocator reuse or other allocations can hide a byte drop. No assertion requiring memory reduction, no pressure/heat/FPS claims. Positive policy + actual command proof and actual observed allocation/weak-release facts are separately recorded, including false/no reduction/unavailable. OS background and actual UIKit controller remain unexecuted here; explicit test conditions exercise the real policy only on an actual Mac MTKView. Physical XS Max lifecycle/thermal/visual first frame and long soak remain separate.
+
+Primary Apple APIs: [releaseDrawables](https://developer.apple.com/documentation/metalkit/mtkview/releasedrawables%28%29?changes=_3&language=objc), [manual draw](https://developer.apple.com/documentation/metalkit/mtkview/draw%28%29), [shared event signal](https://developer.apple.com/documentation/metal/mtlsharedevent/signaledvalue?changes=_2_11%2C_2_11), [encode event wait](https://developer.apple.com/documentation/metal/mtlcommandbuffer/encodewaitforevent%28_%3Avalue%3A%29?changes=_6), [resource allocatedSize](https://developer.apple.com/documentation/metal/mtlresource/allocatedsize), [device currentAllocatedSize](https://developer.apple.com/documentation/metal/mtldevice/currentallocatedsize?changes=_5).
+
+## Actual local check-plan (no Apple toolchain)
+
+```sh
+SWIFTC=/tmp/hwy-swift-bin/swiftc python3 -B run.py --check-plan \
+  /tmp/wave48-frozen-check-graph /tmp/hwy-build56-background-drawable/overlay /tmp/hwy-swap/owner FRESH_OUTPUT
+```
+
+Final Linux lexical plan exit 0: exact pins + full 344-source parse + generated Mac primitive parse. No Apple SDK typecheck, MTKView, command buffer, allocation, UI or physical/iPhone result occurred locally. PLAN.json and generated primitive in /workspace/scratch/54db85c7c904/hwy-background-apple-plan-final. Frozen reproducible file hashes:
+- run.py 7216ea37501338e7a664a2ea91799089e6b6e100f2ede46eefab709d864b4109
+- ApplePrimitive.swift.txt 0e7b40856af06097474a0d652047e208a47628f049a5e5453974359f600f4380
+- plan.log c0247dba702c0d5a90ee1c94697ee1da89366e48ef8a2f57e3f098180f1c2ef1
+- PLAN.json c75cff9022fb49a4dcad20feddd98154af2e29beae1e5145de5bad3e3edad64f
+- rendered AppleDrawablePrimitive.swift 153c1e33c57acf93783d49d2c91bee7a3160bc817a579d90204416f4030b46fd
+
+No CI triggered and no product activation, package or release source written.

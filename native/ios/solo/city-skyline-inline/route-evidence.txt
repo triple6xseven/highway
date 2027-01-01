@@ -1,0 +1,6 @@
+SKYLINE_SOURCE_PROGRESS tick=0 samples=1
+SKYLINE_SOURCE_PROGRESS tick=2400 samples=45
+SKYLINE_SOURCE_PROGRESS tick=4800 samples=87
+SKYLINE_SOURCE_PROGRESS tick=7200 samples=129
+SKYLINE_SOURCE_PROGRESS tick=9600 samples=171
+SKYLINE_SOURCE_PASS ticks=11262 samples=201 instances=11632 exactFloatWords=93056 inlineDraws=201 queueRebuilds=13 residual=2.6489033189136535e-11 stale=405 appearance=3 reopen=2 actualGPU=false

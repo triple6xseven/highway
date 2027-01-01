@@ -1,0 +1,398 @@
+import AppKit
+import Metal
+import MetalKit
+import QuartzCore
+import Foundation
+import os
+
+// Actual source-only qualification on Apple's real MTKView and Metal
+// command queue. No UIKit controller, game asset, display permit, physical
+// iPhone or app lifecycle is simulated or claimed.
+private enum WitnessError:Error {case message(String)}
+private func need(_ ok:Bool,_ message:String)throws {if !ok{throw WitnessError.message(message)}}
+private func nonnil<T>(_ x:T?,_ message:String)throws->T {guard let x else{throw WitnessError.message(message)};return x}
+
+// EXACT NativeRenderCompletion/NativeDrawableReleaseEpoch appended here.
+@@ACTUAL_COUNTER@@
+
+private final class AttachmentEvidence {
+    weak var depth:AnyObject?
+    weak var msaa:AnyObject?
+    let depthSize,msaaSize,drawableSize,width,height,samples:Int
+    let depthStorage,msaaStorage:String
+    init(depth:MTLTexture,msaa:MTLTexture?,drawable:MTLTexture,samples:Int){
+        self.depth=depth as AnyObject
+        self.msaa=msaa.map{$0 as AnyObject}
+        depthSize=depth.allocatedSize
+        msaaSize=msaa?.allocatedSize ?? 0
+        drawableSize=drawable.allocatedSize
+        width=drawable.width;height=drawable.height;self.samples=samples
+        depthStorage=String(describing:depth.storageMode)
+        msaaStorage=msaa.map{String(describing:$0.storageMode)} ?? "none"
+    }
+    var facts:[String:Any]{
+        ["width":width,"height":height,"samples":samples,
+         "depthAllocatedBytes":depthSize,"msaaAllocatedBytes":msaaSize,
+         "drawableAllocatedBytesObserved":drawableSize,
+         "depthStorage":depthStorage,"msaaStorage":msaaStorage]
+    }
+    var weakFacts:[String:Bool] {
+        ["depthWeakAlive":depth != nil,"msaaWeakAlive":msaa != nil]
+    }
+}
+
+@MainActor private final class ForeignDelegate:NSObject,MTKViewDelegate {
+    func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+    func draw(in view:MTKView){}
+}
+
+private struct PrimitiveTerminal:Sendable {
+    let serial:Int,completed:Bool,detail:String
+    let gpuStart,gpuEnd:Double
+}
+
+@MainActor private final class ActualProbe:NSObject,MTKViewDelegate {
+    private weak var view:MTKView?
+    private let completion=NativeRenderCompletion(vehicleID:31,liveMode:false)
+    private var drawableRelease=NativeDrawableReleaseEpoch()
+    private var retiring=false
+    private let queue:MTLCommandQueue,device:MTLDevice
+    private let pipeline:MTLRenderPipelineState,depthState:MTLDepthStencilState
+    let samples:Int
+    private struct Request {let serial:Int,gate:MTLSharedEvent}
+    struct Flight {let serial:Int,gate:MTLSharedEvent,attachments:AttachmentEvidence}
+    private var request:Request?
+    private var submitted:Flight?
+    private var drawFault:String?
+    private var nextSerial=0
+    private var terminals:[Int:PrimitiveTerminal]=[:]
+    private(set) var releaseFacts:[[String:Any]]=[]
+    private(set) var actualReleaseCalls=0
+    private(set) var idleCallbacks=0
+    private var lastAttachments:AttachmentEvidence?
+    private(set) var retiredReleaseCalls=0
+    private(set) var drawCensus=0
+
+    init(view:MTKView,device:MTLDevice)throws {
+        self.view=view;self.device=device
+        queue=try nonnil(device.makeCommandQueue(),"actual Metal device command queue unavailable")
+        // The exact NativeRenderer selection rule. No fixed 1x quality
+        // substitution to make the experiment pass on an unsupported view.
+        samples=device.supportsTextureSampleCount(4) ? 4 : (device.supportsTextureSampleCount(2) ? 2 : 1)
+        let shader="""
+        #include <metal_stdlib>
+        using namespace metal;
+        vertex float4 primitiveV(uint id [[vertex_id]]) {
+          const float2 a[3] = {float2(-1,-1),float2(3,-1),float2(-1,3)};
+          return float4(a[id],0.25,1.0);
+        }
+        fragment float4 primitiveF() { return float4(0.35,0.12,0.8,1.0); }
+        """
+        let lib=try device.makeLibrary(source:shader,options:nil)
+        let pd=MTLRenderPipelineDescriptor()
+        pd.vertexFunction=try nonnil(lib.makeFunction(name:"primitiveV"),"actual vertex shader")
+        pd.fragmentFunction=try nonnil(lib.makeFunction(name:"primitiveF"),"actual fragment shader")
+        pd.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb
+        pd.depthAttachmentPixelFormat = .depth32Float
+        pd.rasterSampleCount=samples
+        pipeline=try device.makeRenderPipelineState(descriptor:pd)
+        let dd=MTLDepthStencilDescriptor();dd.depthCompareFunction = .less;dd.isDepthWriteEnabled=true
+        depthState=try nonnil(device.makeDepthStencilState(descriptor:dd),"actual depth state")
+        super.init()
+        view.isPaused=true;view.device=device
+        view.colorPixelFormat = .bgra8Unorm_srgb;view.depthStencilPixelFormat = .depth32Float
+        view.sampleCount=samples;view.autoResizeDrawable=true;view.framebufferOnly=true
+        view.preferredFramesPerSecond=60;view.enableSetNeedsDisplay=false
+        view.clearColor=MTLClearColor(red:0.035,green:0.014,blue:0.075,alpha:1);view.clearDepth=1
+        view.delegate=self
+    }
+    // EXACT production background release/cancel methods. Only appended
+    // instrumentation around the actual releaseDrawables invocation.
+@@ACTUAL_RELEASE_METHODS@@
+
+    func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+    func draw(in view:MTKView) {
+        guard let r=request,self.view===view,view.delegate===self,!retiring else{return}
+        request=nil
+        drawCensus+=1
+        guard completion.tryAcquire()else{drawFault="actual draw count refused";return}
+        var committed=false
+        defer{if !committed{completion.abandon()}}
+        do {
+            // Use the real MTKView path, including real CAMetalDrawable.
+            // A headless Mac/remote server without an actual drawable cannot
+            // qualify this test; no substitute offscreen texture.
+            let pass=try nonnil(view.currentRenderPassDescriptor,"MTKView render pass unavailable (headless drawable?)")
+            let drawable=try nonnil(view.currentDrawable,"MTKView real drawable unavailable")
+            let depth=try nonnil(pass.depthAttachment.texture,"MetalKit depth unavailable")
+            let ownedDepth=try nonnil(view.depthStencilTexture,"MetalKit depth owner unavailable")
+            let color=try nonnil(pass.colorAttachments[0].texture,"MetalKit color unavailable")
+            let ownedMSAA=view.multisampleColorTexture
+            let sampleColor:MTLTexture?
+            try need(view.device===device && view.colorPixelFormat == .bgra8Unorm_srgb && view.depthStencilPixelFormat == .depth32Float &&
+                      view.sampleCount==samples && view.autoResizeDrawable && view.framebufferOnly,"same configured MetalKit quality")
+            try need(depth===ownedDepth && depth.pixelFormat == .depth32Float && depth.sampleCount==samples &&
+                      depth.width==drawable.texture.width && depth.height==drawable.texture.height,"exact actual MetalKit depth")
+            try need(drawable.texture.device===device && drawable.texture.pixelFormat == .bgra8Unorm_srgb &&
+                      drawable.texture.sampleCount==1 && drawable.texture.width>0 && drawable.texture.height>0,"actual drawable")
+            if samples>1{
+                let msaa=try nonnil(ownedMSAA,"selected MetalKit MSAA unavailable")
+                try need(color===msaa && msaa.sampleCount==samples && msaa.pixelFormat == .bgra8Unorm_srgb &&
+                          msaa.width==depth.width && msaa.height==depth.height &&
+                          pass.colorAttachments[0].resolveTexture===drawable.texture,
+                         "exact MSAA resolve into actual drawable")
+                sampleColor=msaa
+            }else{
+                try need(color===drawable.texture && color.sampleCount==1 && ownedMSAA==nil && pass.colorAttachments[0].resolveTexture==nil,
+                         "exact MetalKit 1x device fallback")
+                sampleColor=nil
+            }
+            let attachments=AttachmentEvidence(depth:depth,msaa:sampleColor,drawable:drawable.texture,samples:samples)
+            try need(view.isPaused,"manual actual draw remains paused")
+            let command=try nonnil(queue.makeCommandBuffer(),"actual Metal frame command")
+            command.label="Qualification-only MetalKit attachment triangle"
+            // Test-only real shared-event wait before the render encoder.
+            // Deterministically keep actual admitted GPU work pending while
+            // the app's exact background observer is requested or canceled.
+            command.encodeWaitForEvent(r.gate,value:1)
+            pass.depthAttachment.loadAction = .clear
+            pass.depthAttachment.storeAction = .dontCare
+            let e=try nonnil(command.makeRenderCommandEncoder(descriptor:pass),"actual MetalKit encoder")
+            e.setRenderPipelineState(pipeline);e.setDepthStencilState(depthState)
+            e.setViewport(.init(originX:0,originY:0,width:Double(depth.width),height:Double(depth.height),znear:0,zfar:1))
+            e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+            e.endEncoding()
+            command.present(drawable)
+            let ticket=completion
+            let serial=r.serial
+            command.addCompletedHandler{[weak self] exact in
+                // Actual GPU terminal only; no fake status, no view draw,
+                // no completed=>displayed or physical device inference.
+                let success=exact.status == .completed
+                let t=PrimitiveTerminal(serial:serial,completed:success,detail:exact.error?.localizedDescription ?? "",
+                    gpuStart:success ? exact.gpuStartTime:0,gpuEnd:success ? exact.gpuEndTime:0)
+                _=ticket.complete(exact)
+                Task{@MainActor [weak self] in self?.terminals[serial]=t}
+            }
+            lastAttachments=attachments
+            submitted = .init(serial:serial,gate:r.gate,attachments:attachments)
+            committed=true
+            command.commit()
+        }catch{drawFault=String(describing:error)}
+    }
+    func submit()throws->Flight {
+        guard let view,view.delegate===self,view.isPaused,!retiring,request==nil,submitted==nil,completion.idleForDrawableRelease()
+        else{throw WitnessError.message("actual primitive not idle")}
+        let event=try nonnil(device.makeSharedEvent(),"actual shared event unsupported")
+        try need(event.signaledValue==0,"fresh real shared event clock")
+        var returned=false
+        defer{if !returned{event.signaledValue=1}}
+        nextSerial+=1;let i=nextSerial
+        request = .init(serial:i,gate:event);drawFault=nil
+        // Drain Cocoa's temporary local references before observing the
+        // released weak texture objects; hold only explicit metadata/token.
+        autoreleasepool{view.draw()}
+        try need(drawFault==nil,drawFault ?? "actual drawing refused")
+        let flight=try nonnil(submitted,"real MTKView delegate did not submit")
+        submitted=nil
+        try need(request==nil && flight.serial==i && !completion.idleForDrawableRelease(),
+                 "actual committed event-gated frame remains nonterminal")
+        returned=true;return flight
+    }
+    var actualIdle:Bool{completion.idleForDrawableRelease()}
+    func terminal(_ flight:Flight)->PrimitiveTerminal?{terminals[flight.serial]}
+    func beginTestRetire() {
+        // Only a test of the lower actual completion owner and already
+        // detached view; the real UIKit Stage controller isn't executable
+        // here. Mirror its existing beginRetirement ordering.
+        retiring=true;cancelBackgroundDrawableRelease();completion.stopAdmission()
+        if let view,view.delegate===self{view.isPaused=true;view.delegate=nil}
+    }
+    func finishTestRetire(after flight:Flight)async throws {
+        let counts=await completion.drain()
+        try need(counts.inFlightFrames==0 && counts.admissionClosed &&
+                 counts.admittedFrames==drawCensus && counts.admittedFrames==counts.completedGPUFrames &&
+                 counts.abandonedFrames==0 && counts.failedGPUFrames==0,"actual exact completed drain")
+        try need(terminal(flight)?.completed==true,"last actual driver terminal")
+        let exact=try nonnil(view,"actual old detached primitive view")
+        try need(exact.delegate==nil && exact.isPaused,"actual old primitive delegate detached")
+        // Exact final two effects of the new Stage mayRelease path, on
+        // this genuine detached old primitive only after actual drain.
+        exact.releaseDrawables();exact.device=nil;retiredReleaseCalls+=1
+        view=nil
+    }
+}
+
+@MainActor private final class BackgroundFlag {
+    var value=false
+}
+@main @MainActor enum AppleDrawablePrimitive {
+    static func eventually(_ label:String,_ condition: @MainActor ()->Bool)async throws {
+        let deadline=CACurrentMediaTime()+8
+        while !condition(){
+            if CACurrentMediaTime()>deadline{throw WitnessError.message("Timed out: \(label)")}
+            try await Task.sleep(nanoseconds:5_000_000)
+        }
+    }
+    static func main()async throws {
+        let args=CommandLine.arguments
+        try need(args.count==2,"result JSON path required")
+        let output=URL(fileURLWithPath:args[1])
+        try need(!FileManager.default.fileExists(atPath:output.path),"fresh evidence output")
+        let device=try nonnil(MTLCreateSystemDefaultDevice(),"actual Apple Metal device unavailable")
+        let app=NSApplication.shared
+        _=app.setActivationPolicy(.accessory)
+        app.finishLaunching()
+        let frame=NSRect(x:0,y:0,width:986,height:455)
+        let window=NSWindow(contentRect:frame,styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        window.isReleasedWhenClosed=false
+        let beforeView=device.currentAllocatedSize
+        let v=MTKView(frame:frame,device:device)
+        // Actual visible Mac attachment, no app-level lifecycle assertions.
+        // On a headless Mac which cannot provide a drawable this fails
+        // explicitly, never creating an unrelated fake offscreen target.
+        let probe=try ActualProbe(view:v,device:device)
+        window.contentView=v
+        window.makeKeyAndOrderFront(nil)
+        v.layoutSubtreeIfNeeded()
+        CATransaction.flush()
+        try await Task.sleep(nanoseconds:80_000_000)
+        try need(v.window===window && v.drawableSize.width>0 && v.drawableSize.height>0,"actual AppKit MTKView attachment")
+        let bg=BackgroundFlag(),foreign=ForeignDelegate()
+        let expectedExtent=v.drawableSize
+        var rows=[[String:Any]]()
+        var releaseCount=0,idleCount=0
+        // Two repeats of four real event-gated GPU cases, plus final pending
+        // retirement below. No process-background claim; explicit condition
+        // values exercise exact source policy on a real Apple renderer view.
+        for n in 0..<8{
+            let lane=n%4
+            bg.value=false;probe.cancelBackgroundDrawableRelease()
+            try need(v.delegate===probe && v.drawableSize==expectedExtent,"same exact foreground primitive")
+            let flight=try probe.submit()
+            let pendingBytes=device.currentAllocatedSize
+            // Every failure releases the shared event immediately (no
+            // intentionally hung GPU queue left in an unsuccessful run).
+            do {
+                defer{flight.gate.signaledValue=1}
+                bg.value=true
+                probe.requestBackgroundDrawableRelease(stillBackground:{bg.value})
+                probe.requestBackgroundDrawableRelease(stillBackground:{bg.value})
+                try need(probe.actualReleaseCalls==releaseCount && !probe.actualIdle,
+                         "no release while actual previous command still pending")
+                if lane==1{
+                    // Foreground revocation before real terminal.
+                    bg.value=false;probe.cancelBackgroundDrawableRelease()
+                }else if lane==2{
+                    // Real view delegate replaced while old GPU command
+                    // pending; old observer must never touch foreign view.
+                    v.delegate=foreign
+                }else if lane==3{
+                    // Fresh actual-background predicate false even if the
+                    // explicit foreground delegate notification is delayed.
+                    bg.value=false
+                }
+                flight.gate.signaledValue=1
+            }
+            try await eventually("real command terminal \(flight.serial)"){probe.terminal(flight) != nil}
+            let t=try nonnil(probe.terminal(flight),"real Metal command receipt")
+            try need(t.completed && probe.actualIdle,t.detail.isEmpty ? "actual completed command" : t.detail)
+            // Cancellation before the real gate signal removes the exact
+            // waiter; otherwise observe the actual delivered idle callback
+            // (including refusal) before moving to a later view/run.
+            if lane != 1{
+                idleCount+=1
+                try await eventually("real delivered idle callback"){probe.idleCallbacks==idleCount}
+            }else{
+                try need(probe.idleCallbacks==idleCount,"canceled idle waiter not delivered")
+            }
+            if lane==0{
+                releaseCount+=1
+                try await eventually("actual releaseDrawables after terminal"){probe.actualReleaseCalls==releaseCount}
+                try need(t.completed && v.device===device && v.sampleCount==probe.samples && v.drawableSize==expectedExtent &&
+                          v.colorPixelFormat == .bgra8Unorm_srgb && v.depthStencilPixelFormat == .depth32Float &&
+                          v.framebufferOnly && v.autoResizeDrawable,"same quality after actual trim")
+            }else{
+                try need(probe.actualReleaseCalls==releaseCount,"stale/foreign/foreground release must not run")
+            }
+            try await Task.sleep(nanoseconds:30_000_000)
+            let row:[String:Any]=["lane":lane,"serial":flight.serial,"terminalCompleted":true,
+                "gpuStartTime":t.gpuStart,"gpuEndTime":t.gpuEnd,"pendingDeviceAllocated":pendingBytes,
+                "afterTerminalDeviceAllocated":device.currentAllocatedSize,"attachments":flight.attachments.facts,
+                "weakAfterTerminal":flight.attachments.weakFacts,"releaseCalls":probe.actualReleaseCalls,
+                "idleCallbacks":probe.idleCallbacks]
+            rows.append(row)
+            if lane==2{v.delegate=probe}
+            // A subsequent real draw must recreate or reuse the same
+            // correctly specified actual MetalKit attachments naturally.
+            try need(v.delegate===probe && v.device===device && v.sampleCount==probe.samples,"same foreground quality and actual owner")
+        }
+        // Already-idle request path is distinct: one immediate exact
+        // observation, still async on MainActor, same real view.
+        bg.value=false;probe.cancelBackgroundDrawableRelease();bg.value=true
+        try need(probe.actualIdle,"actual previous frame drained")
+        probe.requestBackgroundDrawableRelease(stillBackground:{bg.value})
+        releaseCount+=1;idleCount+=1
+        try await eventually("already-idle actual trim"){probe.actualReleaseCalls==releaseCount && probe.idleCallbacks==idleCount}
+        try need(v.device===device && v.sampleCount==probe.samples && v.drawableSize==expectedExtent,"same quality after immediate trim")
+        // Permanent retirement during an actual pending GPU frame. No
+        // completion inferred from closing the window/detaching delegate.
+        bg.value=false;probe.cancelBackgroundDrawableRelease()
+        let last=try probe.submit()
+        do{
+            defer{last.gate.signaledValue=1}
+            bg.value=true
+            probe.requestBackgroundDrawableRelease(stillBackground:{bg.value})
+            try need(!probe.actualIdle && probe.actualReleaseCalls==releaseCount,"actual pending gate before retirement")
+            probe.beginTestRetire()
+            try need(v.delegate==nil && v.isPaused && v.device===device &&
+                     probe.actualReleaseCalls==releaseCount,"old delegate detached, existing resource still held")
+            last.gate.signaledValue=1
+        }
+        try await eventually("last actual real terminal"){probe.terminal(last) != nil}
+        try await probe.finishTestRetire(after:last)
+        try need(v.device==nil && probe.actualReleaseCalls==releaseCount && probe.retiredReleaseCalls==1 && probe.idleCallbacks==idleCount,
+                 "one exact retired primitive release, no old background release")
+        window.contentView=nil
+        window.orderOut(nil);window.close()
+        try await Task.sleep(nanoseconds:60_000_000)
+        let anyDeviceDrop=probe.releaseFacts.contains{ row in
+            guard let before=row["beforeDeviceAllocated"] as? Int,let after=row["afterDeviceAllocated"] as? Int else{return false}
+            return after<before
+        }
+        // Require an actually alive old transient before our own actual
+        // release, then observe weak deallocation later. Never count an
+        // object which had already disappeared for unrelated reasons.
+        let observedWeakDrop=rows.contains{ row in
+            guard row["lane"] as? Int==0,let serial=row["serial"] as? Int,
+                  let weak=row["weakAfterTerminal"] as? [String:Bool],
+                  let measurement=probe.releaseFacts.first(where:{$0["serial"] as? Int==serial}),
+                  let before=measurement["weakBeforeRelease"] as? [String:Bool] else{return false}
+            return before["depthWeakAlive"]==true && weak["depthWeakAlive"]==false &&
+                (probe.samples==1 || (before["msaaWeakAlive"]==true && weak["msaaWeakAlive"]==false))
+        }
+        let anyDeferredDrop=rows.contains{ row in
+            guard row["lane"] as? Int==0,let serial=row["serial"] as? Int,
+                  let after=row["afterTerminalDeviceAllocated"] as? Int,
+                  let measurement=probe.releaseFacts.first(where:{$0["serial"] as? Int==serial}),
+                  let before=measurement["beforeDeviceAllocated"] as? Int else{return false}
+            return after<before
+        }
+        let report:[String:Any]=["schema":"actual-mac-metalkit-drawable-primitive-v1",
+            "device":device.name,"physicalIPhone":false,"actualUIKitController":false,"displayVerified":false,
+            "actualDevice":true,"actualMTKView":true,"actualGPUCommands":9,"actualDrawCalls":probe.drawCensus,
+            "actualRealTerminalCommands":9,"heldByRealSharedEvent":9,"policyPass":true,
+            "appleDeviceAllocatedDecreasedAtAnyRelease":anyDeviceDrop,
+            "appleDeviceAllocatedDecreasedAtAnyDelayedSample":anyDeferredDrop,
+            "bothTransientWeakObjectsReleasedObserved":observedWeakDrop,
+            "beforeViewDeviceAllocated":beforeView,"afterRetireDeviceAllocated":device.currentAllocatedSize,
+            "backgroundReleaseCalls":probe.actualReleaseCalls,"retirementReleaseCalls":probe.retiredReleaseCalls,
+            "actualIdleCallbacks":probe.idleCallbacks,
+            "sampleCount":probe.samples,"extent":[Int(expectedExtent.width),Int(expectedExtent.height)],
+            "rows":rows,"releaseFacts":probe.releaseFacts,
+            "note":"Actual primitive attachment policy only. Memory readings include driver/cache and existing allocations; not same-device gameplay or thermal comparison."]
+        let bytes=try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys])
+        try bytes.write(to:output,options:.atomic)
+        print("APPLE_METALKIT_BACKGROUND_PRIMITIVE_PASS gpu=9 actualReleaseCalls=\(probe.actualReleaseCalls) retireReleaseCalls=1 samples=\(probe.samples) anyDeviceDrop=\(anyDeviceDrop) transientWeakRelease=\(observedWeakDrop) physicalIPhone=false actualUIKit=false displayVerified=false")
+    }
+}

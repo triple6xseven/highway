@@ -1,0 +1,58 @@
+{
+  "actualMetal" : false,
+  "graph" : "cd4517fc09c7e03d6f3e9ad4d3351af7ae9c759f97f448a06db8102b80e34b22",
+  "mode" : "linuxGlbicObservedMallocFamilyCalls",
+  "packMallocCallsA" : [
+    26144,
+    26144
+  ],
+  "packMallocCallsB" : [
+    0,
+    0
+  ],
+  "packRepsPerRound" : 2,
+  "packUSPerFrame" : {
+    "A" : [
+      9.868393034825871,
+      2.8211641791044775
+    ],
+    "B" : [
+      0.334907960199005,
+      1.328594527363184
+    ],
+    "medianA" : 6.344778606965175,
+    "medianB" : 0.8317512437810946,
+    "medianSpeedup" : 7.628216554413753,
+    "pairedMedianDelta" : -5.51302736318408
+  },
+  "physicalDevice" : false,
+  "queueRebuilds" : 13,
+  "rounds" : 2,
+  "selectMallocCallsA" : [
+    201,
+    201
+  ],
+  "selectMallocCallsB" : [
+    201,
+    201
+  ],
+  "selectRepsPerRound" : 1,
+  "selectUSPerFrame" : {
+    "A" : [
+      10.216830845771145,
+      85.58799502487562
+    ],
+    "B" : [
+      6.127189054726369,
+      4.690194029850747
+    ],
+    "medianA" : 47.90241293532338,
+    "medianB" : 5.408691542288558,
+    "medianSpeedup" : 8.85656217604427,
+    "pairedMedianDelta" : -42.49372139303483
+  },
+  "sourceInstances" : 11632,
+  "sourceQueries" : 201,
+  "sourceWitnessSHA" : "b8c03828dd4e7a878517bca7e8755ab816e70eb70b5748eb786414d684edff28",
+  "timingValid" : false
+}
