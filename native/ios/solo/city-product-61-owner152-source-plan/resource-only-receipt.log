@@ -1,0 +1,7 @@
+CITY152_RESOURCE_ONLY_NEGATIVE_FLAG_PASS expected=48 newArchiveRejected=true actualGame=false
+CITY152_RESOURCE_ONLY_FULL_FLAG_PASS exact49=true exactOld48Fallback=true no153=true missingNewRefused=true missingPrefixRefused=true foreignLeafRefused=true corruptedArchiveRefused=true exactVisual49Scope=true defaultVisual48Scope=true actualGame=false
+CITY152_RESOURCE_ONLY_NEGATIVE_FLAG_PASS expected=36 newArchiveRejected=true actualGame=false
+CITY152_RESOURCE_ONLY_NEGATIVE_FLAG_PASS expected=38 newArchiveRejected=true actualGame=false
+CITY152_RESOURCE_ONLY_NEGATIVE_FLAG_PASS expected=39 newArchiveRejected=true actualGame=false
+CITY152_RESOURCE_ONLY_NEGATIVE_FLAG_PASS expected=41 newArchiveRejected=true actualGame=false
+CITY152_RESOURCE_ONLY_MATRIX_PASS cases=6 productExecutable=false scene=false actualApple=false noIPA=true
