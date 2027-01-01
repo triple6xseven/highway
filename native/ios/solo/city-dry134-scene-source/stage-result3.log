@@ -1,0 +1,10 @@
+DRY134_SCENE_SAMPLE 0 189 facades 13 new [] pines 0 terrain 5 moving 2 parked 6 street 17 rail 0
+DRY134_SCENE_SAMPLE 4056 205 facades 12 new [] pines 28 terrain 4 moving 5 parked 0 street 25 rail 0
+DRY134_SCENE_SAMPLE 4163 223 facades 11 new [] pines 28 terrain 4 moving 6 parked 0 street 24 rail 0
+DRY134_SCENE_SAMPLE 4531 223 facades 10 new [] pines 34 terrain 4 moving 8 parked 0 street 29 rail 0
+DRY134_SCENE_SAMPLE 5010 223 facades 11 new [277] pines 29 terrain 4 moving 12 parked 0 street 33 rail 0
+DRY134_SCENE_SAMPLE 5491 223 facades 12 new [276, 277, 278] pines 36 terrain 4 moving 10 parked 0 street 17 rail 0
+DRY134_SCENE_SAMPLE 5598 241 facades 11 new [276, 277, 278] pines 37 terrain 4 moving 9 parked 0 street 16 rail 0
+DRY134_SCENE_SAMPLE 6200 241 facades 10 new [275, 276, 277, 278, 279] pines 32 terrain 5 moving 10 parked 0 street 25 rail 0
+DRY134_SCENE_SAMPLE 6889 241 facades 12 new [275, 276, 277, 278, 279, 294, 295, 296] pines 29 terrain 4 moving 11 parked 0 street 17 rail 0
+DRY134_SCENE_SOURCE_PASS ticks=6890 coreFrames=9 observe=6881 newOwners=[223, 241] newFacades=[275, 276, 277, 278, 279, 294, 295, 296] pineRows=253 wallRefusedTick=6890 maxResidual=0.0 noDrawable=true product48=true physicalPine=false apple=false
