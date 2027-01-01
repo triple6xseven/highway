@@ -16,8 +16,30 @@ The complete 324-district original detailed facade asset pipeline, original
 mixed forest and real dry pressure-wall source owners are incorporated; that
 does not by itself certify the entire map's physical admission or wet GPU.
 Toroidal data addressing preserves old scope membership and previously
-unqualified collision/flight errors. Additional gameplay scope, original
-Downhill route integration and original live showroom are still being joined.
+unqualified collision/flight errors. A matched height/collision archive for
+134 real districts passed an actual 30,630-tick original Basilica-East drive
+through 21 center owners and 22 matched owner-window transitions, with
+source physical pose parity. The old 48-owner product refused that route at
+tick 4,056. The original named map travel passed 12 exact arrival points,
+11 cross-window atomic commits, original first physics step at each target,
+and corrupted-target refusal without mutating the old state. Broad *render*
+admission remains deliberately off pending actual Apple validation.
+
+The existing menu now owns original live 3D showroom artwork; Saffron Ridge
+is a real second original Downhill route (not a Canyon fallback) with a 2.4 km
+native touch-drive source proof. With the existing pure-roll solver, the
+actual full-gas/Nitro route passed 2.5 km, six takeoff/landing pairs and
+the original route seam; the old strict per-force threshold remains failed
+(2.25 micro-newton maximum residual), separate from actual source pose/event
+consequence and geometry proof. The actual original garage now integrates
+all 33 authentic stock models for browsing on its existing drawable owner;
+non-ZXC stock previews do not become durable driving selections. Original
+Thumb controls, left/right hands,
+layout, size, response and gestures drive the actual leased native controls;
+the old Arrow cycles remain unchanged. The native source graph also includes
+the genuine wet City renderer, reef effects and original CityInk atlas.
+Strict active-whale cross-API rendering remains unqualified; no semantic
+flag or fabricated missing object clearance has been granted.
 A deadline-screened late single-flight source candidate retains the one-command
 owner and no quality downgrade; it is not qualified for release until actual
 aggregate Apple checks. No FPS or physical iPhone claim.
@@ -31,6 +53,13 @@ The SHA manifest pins every changed/new leaf and the deterministic compressed
 unified source overlay. Existing web, direct iOS port, Bundle ID and saved
 route/entrance IDs remain untouched. Asset provenance includes exact OFL
 notices for original UI fonts; preserve both in the eventual IPA.
+
+`METAL-SOURCES.json` pins the genuine new source shaders and include.
+`RESOURCE-PINS.json` records the exact independently prepared new resource
+leaves for the eventual real product archive. The actual iPhoneOS SDK check
+of the previous source graph failed on a UIKit 26.5 property collision
+(`NativeSoloSettingsPanel.tab`); the current optionsTab source correction is
+included and requires the next real SDK check. This is not a new preview IPA.
 
 ## Positive product gate (still pending)
 

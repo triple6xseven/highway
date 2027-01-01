@@ -73,6 +73,6 @@ jobs:
           name: highway-native-original-gameplay-apple-build
           path: |
             ${{ runner.temp }}/product-link/HighwayNative
-            ${{ runner.temp }}/product-link/ReefBoundary.metallib
+            ${{ runner.temp }}/product-link/*.metallib
             ${{ runner.temp }}/product-link/LINK-RECEIPT.json
           if-no-files-found: warn

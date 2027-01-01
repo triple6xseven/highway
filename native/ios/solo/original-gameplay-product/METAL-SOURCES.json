@@ -1,0 +1,63 @@
+[
+  {
+    "library": "ReefBoundary",
+    "source": "CityReefBoundary.metal.txt",
+    "sha256": "f03b27d85879faecadc6077baa0b26ab664aef3b5972dc63eb764fb16f1555a7"
+  },
+  {
+    "library": "OriginalShowroom",
+    "source": "OriginalShowroom.metal.txt",
+    "sha256": "8299af2e5d239dfd5ceb5a870b11a1f5ba62431ed6ab0f1121861275b499cb45"
+  },
+  {
+    "library": "SaffronScene",
+    "source": "SaffronScene.metal.txt",
+    "sha256": "a425e4992856c5fa58408bf9d8a56057e9ef822c15fefd69b8b40ac3aeb898cd"
+  },
+  {
+    "library": "BuildingsReef",
+    "source": "metal/BuildingsReef.metal",
+    "sha256": "4b1ddb3e303e3c43861768acad5cd4dc18648af252f51306bce6479a81bd5479"
+  },
+  {
+    "library": "CityParkedTrafficReef",
+    "source": "metal/CityParkedTrafficReef.metal",
+    "sha256": "de5c6dabf6e8d15b399e3fd1997673313b58d2af35e47e57d65c862b32fa1f39",
+    "includes": {
+      "metal/ParkedMaterialCoreCandidate.h": "8afc6db100c3f595c9eac427396a2d87cfefb41c7314b4a13bf760dba648a60a"
+    }
+  },
+  {
+    "library": "CityReefGardenManta",
+    "source": "metal/CityReefGardenManta.metal",
+    "sha256": "f49caf428d040a06edf2a8409aa5911e2ae5275ccccce7bee6ae6285f4a1c965"
+  },
+  {
+    "library": "CityReefParticulate",
+    "source": "metal/CityReefParticulate.metal",
+    "sha256": "4ae2b8564d34992f6edd0b61af889a5bff0ec31e9afa95cf5db211455f958202"
+  },
+  {
+    "library": "CityReefShoal",
+    "source": "metal/CityReefShoal.metal",
+    "sha256": "e6f58c24a9d7908464a7ff5b2ae6e7c7b586551d79b1f636fe2316a65be665d8"
+  },
+  {
+    "library": "CityReefWhale",
+    "source": "metal/CityReefWhale.metal",
+    "sha256": "0de6f97ff011cc1cd8a10fb8adc39ee4281771b629fab903ac868dc9b2e711c6"
+  },
+  {
+    "library": "CityReefWraith",
+    "source": "metal/CityReefWraith.metal",
+    "sha256": "7cbfff0652fbb3c948f9be7ee015aed6ea3eea937628afa24618454526593412"
+  },
+  {
+    "library": "OriginalFleetPreview",
+    "source": "metal/LegacyFleetStock.metal",
+    "sha256": "22520f879db40b9f6a50b54a8d3b37644c0face7d04a0053dbbab56d3641deda",
+    "additionalSources": {
+      "metal/FleetStockLamp.metal": "c0e0bc2f3e46bc69f1ce15631987a85fac5a56679705647450019ddd80c8049b"
+    }
+  }
+]

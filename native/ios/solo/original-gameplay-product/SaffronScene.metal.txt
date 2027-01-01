@@ -1,0 +1,142 @@
+#include <metal_stdlib>
+using namespace metal;
+// Exact admitted route1, ordinary dry/reduced-motion pass appearance. Original
+// body program remains CanyonScenery.metal with Saffron source fog uniforms.
+// This separate program does not alter source0/Canyon or any product shader.
+struct PackedPaint { packed_float3 xyz; packed_float3 rgb; };
+struct PackedHalo { packed_float3 xyz; float extent; packed_float3 tint; };
+struct PackedRoad { packed_float3 xyz; packed_float2 uv; float along; };
+struct SceneU {
+    float4x4 vp;
+    float4 centerDepth; // ridge center or sky eye; w depth pin
+    float4 eyeRange;    // world eye, original range335
+    float4 tintAngle;   // exact ridge tint and +.83 original rotation
+    float4 lowClock;    // route1 source sRGB low sky, committed presentation time
+    float4 highHeight;  // route1 source sRGB high sky and actual pixel height
+};
+struct RoadU {
+    float4x4 clipFromRoad;  // source road-local → native world/camera clip
+    float4 eyeRange;       // exact source local eye + original valley range
+    float4 horizonDistance;// source sRGB fog/horizon, original distanceM=s%960
+    float4 stationTail;   // lapPosition, finishIn, actual body lateral and relative yaw
+    float4 lampOrigin;    // true original ZXC source lamp owner
+    float4 lampSpreadBrake;// source lampSpread xyz, actual brake
+    float4 viewport;      // width,height; other lanes reserved at 0
+};
+struct PaintOut {float4 position [[position]];float3 color;};
+vertex PaintOut saffronRidgeVertex(uint i [[vertex_id]],constant SceneU&u [[buffer(1)]],const device PackedPaint*v [[buffer(0)]]) {
+    float3 q=float3(v[i].xyz);float c=cos(u.tintAngle.w),s=sin(u.tintAngle.w);
+    // Three rotation.y is x'=c*x+s*z, z'=c*z-s*x. Unlike Canyon (0),
+    // the actual Saffron source rotation survives the valley back-transform.
+    float3 world=float3(c*q.x+s*q.z,q.y,c*q.z-s*q.x)+u.centerDepth.xyz;
+    PaintOut o;o.position=u.vp*float4(world,1);o.position.z=o.position.w*u.centerDepth.w;
+    o.color=float3(v[i].rgb)*u.tintAngle.xyz;return o;
+}
+fragment float4 saffronRidgeFragment(PaintOut i [[stage_in]]) {return float4(i.color,1);}
+struct SkyOut {float4 position [[position]];float3 ray;};
+vertex SkyOut saffronSkyVertex(uint i [[vertex_id]],constant SceneU&u [[buffer(1)]],const device packed_float3*v [[buffer(0)]]) {
+    SkyOut o;o.ray=float3(v[i]);o.position=u.vp*float4(o.ray+u.centerDepth.xyz,1);o.position.z=o.position.w;return o;
+}
+static inline float3 srgbEOTF(float3 c) {
+    // Three r187 colorspace_pars_fragment sRGBTransferEOTF, vector-select.
+    return select(pow(max(c*.9478672986+float3(.0521327014),float3(0)),float3(2.4)),c*.0773993808,c<=float3(.04045));
+}
+static inline float hashStar(float2 p){float3 a=fract(float3(p.x,p.y,p.x)*float3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+constexpr sampler roughSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+fragment float4 saffronSkyFragment(SkyOut in [[stage_in]],constant SceneU&u [[buffer(1)]],texture2d<float> rough [[texture(0)]]) {
+    // Exact active original route==1 branch of passSky classic shader. All
+    // generic moon/veil/rough/star source operations before its route branch
+    // are intentionally present, even when the subsequent .82 mix attenuates them.
+    float3 r=normalize(in.ray);float y=max(0.,r.y),clock=u.lowClock.w;
+    float2 st=float2(atan2(r.x,-r.z)*.15915494,r.y);
+    float3 sky=mix(float3(.94,.28,.52),float3(.32,.23,.55),smoothstep(-.045,.16,r.y));
+    sky=mix(sky,float3(.039,.042,.17),smoothstep(.055,.32,y));sky=mix(sky,float3(.006,.009,.054),smoothstep(.24,.84,y));
+    float2 a=st*float2(7.,2.);float n=rough.sample(roughSampler,a+float2(.0016*clock,0)).g;
+    float b=rough.sample(roughSampler,float2(a.x,5.*a.y+.018*n)).b;
+    float veil=exp(-abs(r.y-.32-.12*sin(st.x*12.5663706+clock*.033)+.08*(b-.5))*15.);
+    sky+=mix(float3(.074,.36,.51),float3(.46,.114,.45),smoothstep(.12,.78,n))*veil*(n*.86+b*.43);
+    float2 stars=st*float2(638.,112.);float h=hashStar(floor(stars));float dotStar=1.-smoothstep(.027,.16,length(fract(stars)-.5));
+    sky+=float3(.8,.92,1.)*step(.928,h)*dotStar*(.55+.45*sin(clock*1.6+120.*h))*smoothstep(.06,.3,y);
+    float3 axis=normalize(float3(.071,.192,-1.));float d=distance(axis,r);float rim=exp(-abs(d-.113)*205.);
+    sky+=float3(.41,.44,.68)*exp(-9.*d)+float3(.29,.12,.32)*rim;
+    float2 q=(r.xy-axis.xy)*4.45+.5,q1=q*.33,q2=q*.64;
+    float2 mx1=dfdx(q1),my1=dfdy(q1),mx2=dfdx(q2),my2=dfdy(q2);
+    if(d<.112){float maria=rough.sample(roughSampler,q1,gradient2d(mx1,my1)).b*.7+rough.sample(roughSampler,q2,gradient2d(mx2,my2)).g*.3;
+        float3 moon=mix(float3(1.,.58,.65),float3(.91,.97,1.),q.y)*(.89+.22*maria);moon-=float3(.08,.14,.08)*smoothstep(.52,.75,maria);sky=mix(sky,moon,1.-smoothstep(.110,.112,d));}
+    sky+=float3(.56,.26,.38)*exp(-abs(d-.143)*530.)*.83;
+    float cloud=rough.sample(roughSampler,float2(st.x*4.+.002*clock,st.y*2.35)).b;
+    float silk=smoothstep(.57,.76,.62*cloud+.38*b)*(1.-smoothstep(.11,.34,y));sky=mix(sky,float3(.61,.36,.64)+.25*cloud,silk*.69);
+    float3 atmosphere=mix(u.lowClock.xyz,u.highHeight.xyz,smoothstep(-.05,.42,y));sky=mix(sky,atmosphere,.82)+.12*n;
+    float orb=distance(r,normalize(float3(.12,.21,sign(r.z))));float bars=smoothstep(.12,.2,fract(y*54.));
+    sky+=float3(1.,.51,.18)*(bars*(1.-smoothstep(.187,.19,orb))+.6*exp(-6.*orb));
+    sky+=float3(.72,.86,1.)*step(.956,h)*dotStar;
+    return float4(srgbEOTF(sky),1);
+}
+struct HaloOut {float4 position [[position]];float pointSize [[point_size]];float3 hue;};
+vertex HaloOut saffronHaloVertex(uint i [[vertex_id]],constant SceneU&u [[buffer(1)]],const device PackedHalo*v [[buffer(0)]]) {
+    HaloOut o;float3 p=float3(v[i].xyz)+u.centerDepth.xyz;float4 clip=u.vp*float4(p,1);float fade=1.-smoothstep(66.,.92*u.eyeRange.w,length(p-u.eyeRange.xyz));
+    o.hue=float3(v[i].tint)*fade;
+    if(fade<=0.){o.pointSize=1.;o.position=float4(0.,0.,2.,1.);return o;}
+    // u.tintAngle.x carries the actual vertical projection coefficient here,
+    // not a ridge material value. Point coordinate orientation is immaterial
+    // to the source radial glow.
+    o.pointSize=clamp(u.highHeight.w*v[i].extent*u.tintAngle.x*.5/max(.05,clip.w),1.,86.);o.position=clip;return o;
+}
+fragment float4 saffronHaloFragment(HaloOut i [[stage_in]],float2 coord [[point_coord]]) {
+    float d=distance(coord,float2(.5));float glow=exp(-d*10.)*(1.-smoothstep(.45,.5,d))+.17*(1.-smoothstep(0.,.47,d));return float4(i.hue,glow);
+}
+struct RoadOut {float4 position [[position]];float3 local;float2 uv;float along;};
+vertex RoadOut saffronRoadVertex(uint i [[vertex_id]],constant RoadU&u [[buffer(1)]],const device PackedRoad*v [[buffer(0)]]){
+    RoadOut o;o.local=float3(v[i].xyz);o.uv=float2(v[i].uv);o.along=v[i].along;o.position=u.clipFromRoad*float4(o.local,1);return o;
+}
+static inline float glmod(float x,float y){return x-y*floor(x/y);}
+static inline float stripe(float x,float width){float aa=.0005+fwidth(x)*.64;return 1.-smoothstep(width-aa,width+aa,abs(x));}
+static inline float repeatStripe(float s,float period,float width,float aa){return 1.-smoothstep(width-aa,width+aa,abs(glmod(s,period)-.5*period));}
+static inline float threshold(float2 q){return fract(52.982*fract(dot(q,float2(.06711056,.00583715))));}
+static inline bool dissolve(float d,float start,float end,float t){return d>start&&(d>=end||smoothstep(start,end,d)>t);}
+static inline float3 rearLight(float2 p,float fleck,float wet,float brake,float4 origin,float3 spread){
+    float2 delta=p-origin.xy;if(dot(delta,delta)>196.)return float3(0);
+    float back=dot(delta,float2(-origin.w,origin.z));float side=abs(dot(delta,origin.zw)+.07*fleck);float lamp=side-spread.x;
+    float bounce=exp(-lamp*lamp*spread.y);bounce=mix(bounce,max(bounce,1.-smoothstep(.63,1.08,side)),spread.z);
+    bounce*=exp(-abs(back)*.51)*smoothstep(-.56,.17,back);return float3(1.,.03,.095)*bounce*(.62+.38*wet+.4*fleck+brake*.48);
+}
+fragment float4 saffronRoadFragment(RoadOut in [[stage_in]],constant RoadU&u [[buffer(1)]],texture2d<float> rough [[texture(0)]]) {
+    // Exact ordinary passRoad=1, passPaint=0, clear, grounded, front view,
+    // flow=0/no PC override source branch from surface.js. It still computes
+    // the original wet-looking asphalt grain (weather storm=0), local tail
+    // lamp glow, rail ribs, warning paint, real finish checker and source fog.
+    float x=in.uv.x,h=in.uv.y,a=abs(x),d=in.along,s=d+u.horizonDistance.w;
+    float alongAA=.0005+.64*fwidth(d),eye=length(in.local-u.eyeRange.xyz),limit=u.eyeRange.w;
+    float2 glCoord=float2(in.position.x,u.viewport.y-in.position.y);float t=threshold(glCoord);
+    if(dissolve(abs(d),442.*.81,442.,t)||dissolve(eye,.82*limit,limit,t))discard_fragment();
+    float fogEnd=.97*limit,fog=smoothstep(52.,fogEnd,eye),fogMargin=2.*fwidth(eye)+.05;
+    if(fog>=1.&&eye>fogEnd+fogMargin)return float4(srgbEOTF(u.horizonDistance.xyz),1);
+    float3 neon=mix(float3(.96,.24,.25),float3(.39,.75,.99),float(x>0.)),col;
+    if(a>8.3999-3.2&&h>.0001){
+        float seam=repeatStripe(s,4.,.044,alongAA);
+        col=float3(.105,.077,.202)+.048*sin(h*31.);
+        col+=float3(.34,.18,.25)*smoothstep(.76,.80,h);col+=stripe(h-.325,.02)*float3(.5,.32,.6);
+        col+=neon*.15*exp(-abs(h-.64)*6.);col*=1.-seam*.82;col+=(.85*neon+.26)*stripe(h-.675,.04);
+        col+=stripe(h-.11,.048)*repeatStripe(s,6.,.36,alongAA)*float3(.85,.55,.49);
+    }else{
+        float2 uv=float2(x,s);float3 grain=rough.sample(roughSampler,uv*float2(.137,.1125)).rgb,grit=rough.sample(roughSampler,uv*float2(.32,.55)).rgb,puddles=rough.sample(roughSampler,uv*float2(.064,.0375)).rgb;
+        float grooves=sin((x+grain.b*.045)*3.30693),wet=smoothstep(.22,.75,puddles.b*.57+puddles.g*.38+grain.g*.22-.08*grooves*grooves);
+        float fleck=(grain.r-.5)*.8+(grit.r-.5)+(grain.g-.5);
+        float curb=clamp(smoothstep(4.44,4.52,a),0.,1.),tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
+        float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d)),light=0.;
+        if(reach>0.){float r=abs(x-u.stationTail.z-sin(u.stationTail.w)*d*.42)/(2.3+.04*max(0.,d));light=exp(-r*r)*reach;}
+        float blue=exp(-abs(x+.7)*.8)*.16,red=exp(-abs(x-3.65)*1.32)*.28,shine=.48+.65*wet+.33*fleck;
+        float lantern=pow(max(0.,cos(s*.392699)),6.);float3 rock=float3(.068,.056,.12)+float3(.075,.086,.117)*(grain.g+fleck*.55);
+        float3 ice=float3(.17,.34,.61)*(.23+blue+.15*wet),ember=float3(.88,.16,.28)*red;
+        col=rock+(ice+ember)*shine+float3(.159,.175,.157)*light;col*=1.-.19*tire;
+        col+=neon*exp(-abs(a-4.81)*1.21)*shine*(.36+.56*lantern);
+        col+=float3(.97,.37,.11)*stripe(a-.12,.045)*(.81+.19*grain.g);col+=float3(.65,.77,.94)*stripe(a-4.26,.072);
+        col=mix(col,float3(.21,.17,.27)+.14*fleck,.67*curb);col+=curb*repeatStripe(s,4.,.64,alongAA)*neon*.47;
+        col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*float3(1.,.86,.52);
+        if(abs(d+u.stationTail.x)<1.||abs(d+u.stationTail.x-2400.)<1.)col=mix(float3(.05),float3(.99),glmod(floor(2.*x)+floor(2.*s),2.));
+        col+=neon*stripe(a-7.99,.052)*.95;
+        float finish=u.stationTail.y;if(finish>-200.&&abs(d-finish)<1.6){float checker=glmod(floor(1.5*x)+floor((d-finish)*1.5),2.);col=mix(float3(.069,.026,.153),float3(1.),checker);col+=float3(.03,1.,.75)*step(1.33,abs(d-finish));}
+        col+=rearLight(in.local.xz,fleck,wet,u.lampSpreadBrake.w,u.lampOrigin,u.lampSpreadBrake.xyz);
+    }
+    return float4(srgbEOTF(mix(col,u.horizonDistance.xyz,fog)),1);
+}

@@ -1,0 +1,238 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Restricted original Highway dry, four-lane menu branch. Original sources:
+// horizon.js, surface.js, districts.js, coast.js, visibility.js, car-contact.js,
+// illumination.js. No fake screenshot or different scene palette. Source
+// shader EOTF paths return linear radiance to the single sRGB attachment.
+struct MenuU {
+    float4x4 clip;
+    float4 eye;       // xyz
+    float4 screen;    // drawable width,height,GL horizon,source sun=.575
+    float4 look;      // aspect,scale,clock,roadRange
+    float4 sun;       // xyz,scale
+    float4 ridges;    // original translated ridge x positions
+    float4 car;
+    float4 driver;
+    float4 right;
+};
+constexpr sampler roughSampler(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+constexpr sampler artSampler(coord::normalized,address::clamp_to_edge,filter::linear);
+inline float3 eotf(float3 c){return select(c/12.92f,pow(max((c+.055f)/1.055f,0.f),float3(2.4f)),c>.04045f);}
+inline float modp(float x,float y){return x-y*floor(x/y);}
+inline float2 screenGL(float4 pos,constant MenuU&u){return float2(pos.x/u.screen.x,1.f-pos.y/u.screen.y);}
+inline float threshold(float4 pos,constant MenuU&u){return fract(52.982f*fract(dot(float2(pos.x,u.screen.y-pos.y),float2(.06711056f,.00583715f))));}
+inline float n(texture2d<float> t,float2 p){return t.sample(roughSampler,p).b;}
+inline float sharp(texture2d<float> t,float2 p){return t.sample(roughSampler,p).g;}
+constant float3 horizonColor=float3(.968f,.429f,.63f);
+
+struct EnvOut { float4 position [[position]];float3 world; };
+vertex EnvOut originalShowroomEnvironmentV(const device packed_float3*vertices [[buffer(0)]],
+    constant MenuU&u [[buffer(1)]],constant uint&kind [[buffer(2)]],uint id [[vertex_id]]) {
+    float3 p=float3(vertices[id]);float planeDepth=0;
+    if(kind==0||kind==1){p.x+=kind==0?u.ridges.x:u.ridges.y;p.z=-290.f+float(kind)*47.f;planeDepth=kind==0?.9999875f:.999978f;}
+    else if(kind==2){p+=u.eye.xyz;planeDepth=1.f;}
+    else if(kind==3){p=p*u.sun.w+u.sun.xyz;planeDepth=.999995f;}
+    else {p.z-=204.f;float t=p.z;p.y=-3.6f+sin(t*.58904862f+u.look.z*1.54f+p.x*.18f)*.28f+sin(t*.19634954f+p.x*.45f-u.look.z*1.2f)*.31f;}
+    EnvOut out;out.world=p;out.position=u.clip*float4(p,1);
+    if(kind!=4)out.position.z=planeDepth*out.position.w;
+    return out;
+}
+fragment float4 originalShowroomEnvironmentF(EnvOut in [[stage_in]],constant MenuU&u [[buffer(1)]],
+    constant uint&kind [[buffer(2)]],texture2d<float> rough [[texture(0)]]) {
+    const float clock=u.look.z;float2 uv=screenGL(in.position,u);float3 col;
+    if(kind==0||kind==1){
+        float t=smoothstep(0.f,41.f,in.world.y);
+        col=mix(horizonColor,float3(.29f,.067f,.38f),.14f+t*.86f);
+        col+=.048f*sin(in.world.x*.17f+in.world.y*.3f);
+    }else if(kind==2){
+        float2 p=float2((uv.x-u.screen.w)*u.look.x,uv.y-u.screen.z)/u.look.y;
+        float3 ray=normalize(in.world-u.eye.xyz);float2 qn=ray.xy/(.4f+abs(ray.z));
+        float a=length(p-float2(0,.047f)),solar=exp(-6.9f*a),y=max(0.f,p.y);
+        float stars=rough.sample(roughSampler,1.08f*qn,bias(-1.f)).r;
+        col=mix(float3(.99f,.31f,.51f),float3(.69f,.055f,.47f),smoothstep(0.f,.148f,y));
+        col=mix(col,float3(.17f,.035f,.43f),smoothstep(.09f,.236f,y));
+        col=mix(col,float3(.023f,.018f,.17f),smoothstep(.17f,.34f,y));
+        col+=solar*solar*float3(1,.51f,.02f);
+        float2 q=float2(qn.x*.25f+clock*.00084f,qn.y*1.35f);
+        float c=n(rough,q)*.65f+sharp(rough,.68f*q)*.35f;
+        float wisps=smoothstep(.43f,.64f,c)*smoothstep(.05f,.13f,a);
+        col+=wisps*float3(.6f,.21f,.23f)*(.35f+1.6f*solar);
+        col-=smoothstep(.59f,.76f,c)*float3(.42f,.17f,.13f);
+        float2 stretch=qn*float2(.28f,3.8f)+float2(clock*.002f,0);
+        float folds=n(rough,stretch)+.5f*sharp(rough,stretch*1.14f)+.25f*sharp(rough,stretch*2.35f);
+        col+=float3(.53f,.18f,.135f)*smoothstep(.915f,1.18f,folds)*smoothstep(.03f,.135f,a);
+        col+=float3(.49f,.26f,.17f)*exp(-abs(folds-1.09f)*28.f)*smoothstep(.03f,.13f,a);
+        col+=smoothstep(.81f,.985f,stars)*smoothstep(.12f,.32f,y)*float3(.77f,.74f,1);
+        // Original dry start dusk=0, PC cloud canopy unavailable on phone.
+    }else if(kind==3){
+        float y=(uv.y-u.screen.z)/u.look.y,cycle=(y+.002f)*73.f,gap=clamp(.54f-y*6.8f,0.f,.66f);
+        if(y<.066f&&fract(cycle)<gap)discard_fragment();
+        col=mix(float3(1,.04f,.45f),float3(1,.55f,.03f),smoothstep(.005f,.084f,y));
+        col=mix(col,float3(1,.99f,.74f),smoothstep(.065f,.15f,y));
+    }else{
+        float2 p=in.world.xz;
+        float a=n(rough,p*float2(.004f,.015625f)+float2(0,clock*.004f));
+        float b=sharp(rough,p*float2(.004f,.015625f)-float2(.002f*clock,.001f*clock));
+        float c=sharp(rough,p*float2(.01f,.03125f));
+        float blend=a*.54f+b*.28f+c*.18f+.22f*(sharp(rough,p*float2(.021f,.0625f)-float2(.001f,.012f)*clock)-.5f);
+        float light=exp(-max(0.f,abs(uv.x-u.screen.w)-.034f)*13.f),d=distance(in.world,u.eye.xyz);
+        col=mix(float3(.045f,.037f,.19f),float3(.38f,.09f,.43f),smoothstep(.27f,.61f,blend));
+        col+=float3(.67f,.14f,.35f)*smoothstep(.52f,.595f,blend);
+        col+=float3(.95f,.33f,.15f)*light*smoothstep(.23f,.61f,blend);
+        col+=float3(.45f,.32f,.49f)*smoothstep(.63f,.75f,blend);
+        col=mix(col,horizonColor,smoothstep(40.f,370.f,d));
+    }
+    return float4(eotf(col),1);
+}
+
+struct RoadOut {float4 position [[position]]; float3 local;float2 crossSection;float along;};
+vertex RoadOut originalShowroomRoadV(const device float*vertices [[buffer(0)]],constant MenuU&u [[buffer(1)]],uint id [[vertex_id]]){
+    uint i=id*5;float3 p=float3(vertices[i],vertices[i+1],vertices[i+2]);RoadOut o;o.position=u.clip*float4(p,1);
+    o.local=p;o.crossSection=float2(vertices[i+3],vertices[i+4]);o.along=-p.z;return o;
+}
+inline float stripe(float x,float width){float aa=.0005f+.64f*fwidth(x);return 1.f-smoothstep(width-aa,width+aa,abs(x));}
+inline float repeatStripe(float s,float period,float width,float aa){return 1.f-smoothstep(width-aa,width+aa,abs(modp(s,period)-.5f*period));}
+fragment float4 originalShowroomRoadF(RoadOut in [[stage_in]],constant MenuU&u [[buffer(1)]],texture2d<float> rough [[texture(0)]]){
+    float x=in.crossSection.x,h=in.crossSection.y,a=abs(x),d=in.along,s=d,aa=.0005f+.64f*fwidth(d);
+    float2 scr=screenGL(in.position,u);float limit=u.look.w,dist=abs(d);
+    if(dist>limit*.81f&&(dist>=limit||smoothstep(limit*.81f,limit,dist)>threshold(in.position,u)))discard_fragment();
+    float fog=smoothstep(52.f,.97f*limit,dist);
+    float3 neon=mix(float3(1,.045f,.4f),float3(.035f,.87f,1),float(x>0.f)),col;
+    if(a>8.3999f&&h>.0001f){
+        float seam=repeatStripe(s,4.f,.044f,aa);
+        col=float3(.105f,.077f,.202f)+.048f*sin(h*31.f);
+        col+=float3(.34f,.18f,.25f)*smoothstep(.76f,.80f,h);
+        col+=stripe(h-.325f,.02f)*float3(.5f,.32f,.6f);
+        col+=neon*.15f*exp(-abs(h-.64f)*6.f);
+        col*=1.f-seam*.82f;
+        col+=(.85f*neon+.26f)*stripe(h-.675f,.04f);
+        col+=stripe(h-.11f,.048f)*repeatStripe(s,6.f,.36f,aa)*float3(.85f,.55f,.49f);
+    }else{
+        float2 uv=float2(x,s);
+        float3 grain=rough.sample(roughSampler,uv*float2(.137f,.1125f)).rgb;
+        float3 grit=rough.sample(roughSampler,uv*float2(.32f,.55f)).rgb;
+        float3 puddles=rough.sample(roughSampler,uv*float2(.064f,.0375f)).rgb;
+        float grooves=sin((x+grain.b*.045f)*3.30693f);
+        float wet=smoothstep(.22f,.75f,puddles.b*.57f+puddles.g*.38f+grain.g*.22f-.08f*grooves*grooves);
+        float fleck=(grain.r-.5f)*.8f+(grit.r-.5f)+(grain.g-.5f);
+        float lane=abs(a-3.8f*clamp(floor(a/3.8f+.5f),1.f,1.f));
+        float glare=exp(-abs(scr.x-u.screen.w)*u.look.x*5.f);
+        float2 reflected=float2(scr.x+(grit.g-.5f)*.12f+(grain.g-.5f)*.047f,2.f*u.screen.z-scr.y+.084f*fleck);
+        float2 sky=float2((reflected.x-u.screen.w)*u.look.x,reflected.y-u.screen.z)/u.look.y;
+        float sunMask=1.f-smoothstep(.085f,.13f,length(sky-float2(0,.047f)));
+        float3 reflection=mix(float3(.96f,.16f,.48f),float3(.076f,.03f,.35f),smoothstep(0.f,.29f,sky.y))+float3(.54f,.42f,.12f)*sunMask;
+        col=float3(.069f,.065f,.139f)+float3(.073f,.071f,.105f)*grain.g;
+        col+=float3(.06f,.046f,.09f)*(grooves*.27f+fleck+grit.g);
+        float gleam=.085f+.33f*wet+.285f*max(0.f,1.f-(u.screen.z-scr.y)*5.f);
+        col+=reflection*gleam*float3(.93f,.73f,1.f)*(.76f+fleck*.55f);
+        col+=glare*float3(.73f,.18f,.08f)*(.12f+wet*.28f+fleck*.18f);
+        col+=neon*exp(-abs(a-8.06f)*1.12f)*(.27f+.67f*wet+.35f*fleck);
+        float fine=rough.sample(roughSampler,uv*float2(.65f,.9375f)).r;
+        float shimmer=smoothstep(.72f,.93f,fine+.096f*grit.b);
+        col+=float3(.54f,.42f,.32f)*shimmer*wet;
+        float bands=rough.sample(roughSampler,float2(.37f*x+grain.g*.046f,s*.00625f)).g;
+        float glass=pow(smoothstep(.41f,.78f,bands),2.f)*wet;
+        col+=neon*glass*.17f*smoothstep(1.3f,7.8f,a);
+        float tire=1.f-smoothstep(.03f,.16f,abs(abs(modp(x,3.8f)-1.9f)-.89f));
+        col*=1.f-tire*.13f;
+        float dash=repeatStripe(s+5.f,10.f,1.89f,aa);
+        float marks=max(stripe(min(a,lane),.072f)*dash,stripe(a-7.66f,.08f));
+        col=mix(col,float3(.97f,.82f,.8f)+.22f*fleck+.16f*neon,marks*(.84f+.16f*wet));
+        col+=neon*stripe(a-7.99f,.052f)*.95f;
+        float2 delta=in.local.xz-float2(u.car.x,2.229f);
+        if(dot(delta,delta)<=196.f){
+            float back=delta.y,side=abs(delta.x+.07f*fleck),lamp=side-.64f;
+            float bounce=exp(-lamp*lamp*10.6f)*exp(-abs(back)*.51f)*smoothstep(-.56f,.17f,back);
+            col+=float3(1,.03f,.095f)*bounce*(.62f+.38f*wet+.4f*fleck);
+        }
+    }
+    return float4(eotf(mix(col,horizonColor,fog)),1);
+}
+
+struct PropV {float4 position,normal,color,uv;};
+struct PropI {float4x4 transform;float4 fade;};
+struct PropOut {float4 position [[position]];float3 local,normal;float4 color;float2 uv;float depth,fade;};
+vertex PropOut originalShowroomPropV(const device PropV*vertices [[buffer(0)]],constant MenuU&u [[buffer(1)]],
+    const device PropI*instances [[buffer(2)]],constant uint&kind [[buffer(3)]],uint id [[vertex_id]],uint iid [[instance_id]]){
+    PropV v=vertices[id];PropI instance=instances[iid];float4 p=v.position;PropOut out;
+    out.local=p.xyz;out.uv=v.uv.xy;
+    if(kind==2)p.x+=.027f*sin(u.look.z*1.1f+out.uv.y*6.28f);
+    if(kind==3)p.y+=.043f*sin(8.f*p.z+u.look.z*2.35f);
+    float4 world=instance.transform*p;
+    out.position=u.clip*world;out.depth=out.position.w;
+    out.normal=(instance.transform*float4(v.normal.xyz,0)).xyz;out.color=v.color;out.fade=instance.fade.x;return out;
+}
+fragment float4 originalShowroomPropF(PropOut i [[stage_in]],constant MenuU&u [[buffer(1)]],
+    constant uint&kind [[buffer(3)]],texture2d<float> rough [[texture(0)]]){
+    if(i.fade<1.f&&i.fade<=threshold(i.position,u))discard_fragment();
+    float3 color;
+    if(kind==0){
+        // Three MeshBasicMaterial vertex colors are linear, Fog uses
+        // linear T.Color(0xf478a3), not custom shader horizonColor.
+        float3 fogColor=eotf(float3(244.f,120.f,163.f)/255.f);
+        return float4(mix(i.color.rgb,fogColor,smoothstep(45.f,u.look.w*.98f,i.depth)),1);
+    }else if(kind==1){
+        float3 norm=normalize(i.normal);float lit=dot(norm,normalize(float3(.64f,.37f,.45f)))*.5f+.5f;
+        color=mix(float3(.077f,.035f,.23f),float3(.385f,.075f,.39f),lit);
+        color+=float3(.58f,.14f,.19f)*pow(lit,6.f);
+        float terrace=smoothstep(.115f,.24f,i.local.y);
+        color=mix(color,float3(.045f,.15f,.27f)+lit*float3(.07f,.26f,.23f),terrace);
+        color+=float3(.03f,.61f,.89f)*smoothstep(.213f,.231f,i.local.y);
+    }else{
+        float clock=u.look.z;float2 coord=i.uv,q=float2(coord.x*.67f,coord.y*.062f+clock*.18f);
+        float foam=sharp(rough,q),spray=n(rough,q*float2(.45f,1.4f));
+        float shine=smoothstep(.43f,.69f,foam*.5f+spray*.5f);
+        color=mix(float3(.13f,.21f,.56f),float3(.06f,.91f,.98f),.17f+.77f*shine);
+        color+=float3(.91f,.42f,.71f)*pow(1.f-coord.x,3.f);
+        color+=float3(.62f,.54f,.67f)*smoothstep(.59f,.72f,foam);
+        color+=.31f*pow(coord.y,6.f);
+        float thread=sharp(rough,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f));
+        color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,thread);
+        color*=float3(.68f,1,1);
+        color+=float3(.21f,.36f,.53f)*smoothstep(.67f,.84f,abs(coord.x-.5f)*2.f);
+        float froth=sharp(rough,coord*float2(.85f,.51f)+float2(0,clock*.25f));
+        color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*thread);
+        if(kind==2){if(foam+.2f<abs(coord.x-.5f)*.98f)discard_fragment();}
+        else {
+            float lip=sharp(rough,float2(coord.x*.31f+clock*.009f,0));
+            froth=sharp(rough,coord*float2(.76f,.19f)+float2(0,-.06f*clock));
+            float edge=.71f+.27f*lip+froth*.12f-coord.y;if(edge<0)discard_fragment();
+            color*=float3(.67f,.96f,1)*(.92f+.83f*froth);
+            color+=float3(.71f,.91f,1)*smoothstep(.59f,.83f,froth+.16f*(1.f-smoothstep(0.f,.32f,edge)));
+            color+=float3(.73f,.65f,.95f)*exp(-23.f*edge);
+            color+=float3(.63f,.5f,.5f)*smoothstep(.65f,.97f,coord.y);
+            color*=.62f+.54f*coord.y;
+        }
+    }
+    return float4(eotf(mix(color,horizonColor,smoothstep(33.f,u.look.w,i.depth))),1);
+}
+struct MoteOut{float4 position [[position]];float size [[point_size]];float glint;};
+vertex MoteOut originalShowroomMoteV(const device PropV*vertices [[buffer(0)]],constant MenuU&u [[buffer(1)]],uint id [[vertex_id]]){
+    float3 p=vertices[id].position.xyz;p.z=10.f-modp(p.z,96.f);
+    p.x+=sin(u.look.z*.79f+p.y);p.y+=cos(u.look.z*.38f+p.x);
+    MoteOut out;out.position=u.clip*float4(p,1);out.size=clamp(.065f*u.screen.y/max(1.f,out.position.w),1.f,6.f);
+    out.glint=.56f+.39f*sin(u.look.z*1.5f+vertices[id].position.y*91.f);return out;
+}
+fragment float4 originalShowroomMoteF(MoteOut in [[stage_in]],float2 uv [[point_coord]]){
+    return float4(1,.75f,.51f,in.glint*(1.f-smoothstep(.15f,.5f,length(uv-.5f))));
+}
+struct QuadOut{float4 position [[position]];float2 uv;float depth;};
+vertex QuadOut originalShowroomQuadV(constant MenuU&u [[buffer(1)]],constant uint&kind [[buffer(2)]],uint id [[vertex_id]]){
+    const float2 xy[6]={float2(0,0),float2(1,0),float2(0,1),float2(0,1),float2(1,0),float2(1,1)};
+    float2 p=xy[id],q=p-.5f;float3 world;
+    if(kind==0)world=u.car.xyz+float3(q.x*3.21f,.018f,-q.y*5.81f);
+    else if(kind==1)world=float3(u.driver.x-.055f,.008f,u.driver.z)+float3(q.x*1.4f,0,-q.y*.74f);
+    else world=u.driver.xyz+q.x*.947f*u.right.xyz+float3(0,q.y*1.894f,0);
+    QuadOut o;o.uv=p;o.position=u.clip*float4(world,1);o.depth=o.position.w;return o;
+}
+fragment float4 originalShowroomQuadF(QuadOut i [[stage_in]],constant uint&kind [[buffer(2)]],texture2d<float> art [[texture(1)]]){
+    if(kind==0){
+        float2 p=abs(i.uv-.5f)*float2(3.21f,5.81f),d=max(p-float2(.648f,1.63f),float2(0));
+        float alpha=(1.f-smoothstep(.1f,.94f,length(d)))*.93f;
+        // Original iOS contactProfile is null (desktop-only extra patches).
+        return float4(0,0,0,alpha*(1.f-smoothstep(42.f,116.f,i.depth)));
+    }
+    if(kind==1)return float4(float3(.006f,.002f,.024f),.91f*(1.f-smoothstep(0.f,.5f,distance(i.uv,float2(.5f)))));
+    float4 c=art.sample(artSampler,float2(i.uv.x,1.f-i.uv.y));if(c.a<.02f)discard_fragment();return c;
+}

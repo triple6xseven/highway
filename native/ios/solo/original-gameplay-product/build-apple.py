@@ -23,14 +23,35 @@ compiler=subprocess.check_output(['xcrun','--sdk','iphoneos','swiftc','--version
 cmd=['xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',sdk,
      '-module-name','HighwayNative','-swift-version','5','-parse-as-library','-module-cache-path',str(out/'sdk-cache'),
      *[a for flag in flags for a in ('-D',flag)],*map(str,leaves)]
-msl=out/'CityReefBoundary.metal'
-msl.write_bytes((here/'CityReefBoundary.metal.txt').read_bytes())
-subprocess.run(['xcrun','-sdk','iphoneos','metal','-c',str(msl),'-o',str(out/'ReefBoundary.air')],check=True)
-subprocess.run(['xcrun','-sdk','iphoneos','metallib',str(out/'ReefBoundary.air'),'-o',str(out/'ReefBoundary.metallib')],check=True)
+# Compile actual shader programs used by this exact combined product, not
+# substitutes. Reproducible source pin checks precede any Apple compilation.
+shader_plan=json.loads((here/'METAL-SOURCES.json').read_text())
+libraries={}
+for spec in shader_plan:
+    name,source=spec['library'],here/spec['source']
+    payload=source.read_bytes()
+    assert digest(payload)==spec['sha256']
+    for include,pin in spec.get('includes',{}).items():
+        assert digest((here/include).read_bytes())==pin
+    source_list=[(source,payload)]
+    for extra,pin in spec.get('additionalSources',{}).items():
+        candidate=here/extra;raw=candidate.read_bytes()
+        assert digest(raw)==pin
+        source_list.append((candidate,raw))
+    air_files=[]
+    for i,(path,raw) in enumerate(source_list):
+        msl=out/(name+'-'+str(i)+'.metal')
+        msl.write_bytes(raw)
+        air=out/(name+'-'+str(i)+'.air')
+        subprocess.run(['xcrun','-sdk','iphoneos','metal','-I',str(path.parent),'-c',str(msl),'-o',str(air)],check=True)
+        air_files.append(str(air))
+    lib=out/(name+'.metallib')
+    subprocess.run(['xcrun','-sdk','iphoneos','metallib',*air_files,'-o',str(lib)],check=True)
+    libraries[name]=digest(lib.read_bytes())
 subprocess.run([*cmd,'-typecheck'],check=True)
 receipt={'schema':'highway-original-gameplay-product-apple-v1','graph':manifest['productGraph'],'sources':len(leaves),'flags':flags,
          'compiler':compiler,'target':'arm64-apple-ios16.0','actualAppleTypecheck':True,'actualiPhoneOSLink':False,
-         'reefLibrarySHA256':digest((out/'ReefBoundary.metallib').read_bytes()),
+         'metalLibrarySHA256':libraries,
          'positiveGameplayGateComplete':False,'actualGPU':False,'physicalIPhone':False,'noIPA':True,'releaseQualified':False}
 (out/'LINK-RECEIPT.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
 print('ORIGINAL_GAMEPLAY_NATIVE_APPLE_PRODUCT_SDK_PASS',manifest['productGraph'],len(leaves),flush=True)
