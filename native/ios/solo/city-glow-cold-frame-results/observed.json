@@ -1,0 +1,110 @@
+{
+  "actualAppleRun": 53087335177,
+  "buildingGlow": {
+    "allPoints": 3943,
+    "minChebyshevPixelGap": 7.56713,
+    "minusOnePixelGuard": 6,
+    "nearestID": 3146
+  },
+  "establishedShaderCause": false,
+  "glowA1A2B1Exact": true,
+  "glowA1B2": [
+    [
+      60,
+      189,
+      "361c22ff",
+      "371d23ff"
+    ],
+    [
+      61,
+      189,
+      "361c22ff",
+      "371d23ff"
+    ]
+  ],
+  "identifiedGPUPrimitive": false,
+  "independentAppleRun": 53086820818,
+  "independentStockA1A2": [
+    [
+      58,
+      189,
+      "361c22ff",
+      "371d23ff"
+    ],
+    [
+      59,
+      189,
+      "361c22ff",
+      "371d23ff"
+    ]
+  ],
+  "nearestFacadeDepthCandidates": [
+    {
+      "mesh": 170,
+      "observedDepth": 0.9954026341438293,
+      "projectionErrorULP": 0.56581,
+      "rgba8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "triangle": 446,
+      "x": 58,
+      "y": 189
+    },
+    {
+      "mesh": 170,
+      "observedDepth": 0.9954080581665039,
+      "projectionErrorULP": 0.36502,
+      "rgba8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "triangle": 446,
+      "x": 59,
+      "y": 189
+    },
+    {
+      "mesh": 170,
+      "observedDepth": 0.9954134821891785,
+      "projectionErrorULP": 0.16422,
+      "rgba8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "triangle": 446,
+      "x": 60,
+      "y": 189
+    },
+    {
+      "mesh": 170,
+      "observedDepth": 0.995418906211853,
+      "projectionErrorULP": 0.03657,
+      "rgba8": [
+        52,
+        43,
+        82,
+        4
+      ],
+      "triangle": 446,
+      "x": 61,
+      "y": 189
+    }
+  ],
+  "qualifiesBuild59": false,
+  "relaxedTolerance": false,
+  "schema": "orbital-cold-frame-mismatch-localization-v1",
+  "sharedBaselineColorSHA": "7983604b3dd2158f9bb8fc16333b0ff5eca8e05f66a92b5fe965804d77a0853b",
+  "sharedDepthSHA": "307bb28f870d5fabb9c914731f3bde5ceb1f72237695ab6e98681f3a5e5cea63",
+  "streetGlow": {
+    "allPoints": 2497,
+    "minChebyshevPixelGap": 47.16833,
+    "minusOnePixelGuard": 46,
+    "nearestID": 6033
+  }
+}
