@@ -1,0 +1,79 @@
+name: Ashley City Build57 authenticated IPA artifact
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-57-publish/**'
+      - '.github/workflows/highway-ashley-city-product-57-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-57-publish-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.25-build56-city41-unsigned
+          run-id: 53070651980
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor56
+      - uses: actions/download-artifact@v5
+        with:
+          name: build57-ios16-linked-executable-only
+          run-id: 53073576250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/linked57
+      - uses: actions/download-artifact@v5
+        with:
+          name: wave48-actual-selected-product-metal
+          run-id: 53073576235
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/metal57
+      - name: Assemble exact already qualified Build57 IPA
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-57/prepare.sh"
+          donor="$(find "$RUNNER_TEMP/donor56" -name 'Highway-Native-Lab-0.1.25-build56-city41-unsigned.ipa' -type f)"
+          test -f "$donor"
+          packaging="$b/solo/city-product-57-packaging"
+          publish="$b/solo/city-product-57-publish"
+          python3 -B "$packaging/verify-evidence.py" "$RUNNER_TEMP/linked57" "$RUNNER_TEMP/metal57" "$publish/PINS.json" "$RUNNER_TEMP/QUALIFICATION-RECEIPT.json"
+          python3 -B "$packaging/package57.py" --assemble-qualified "$RUNNER_TEMP/selected48" "$donor" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/linked57/HighwayNative" "$RUNNER_TEMP/build57-distribution" "$RUNNER_TEMP/QUALIFICATION-RECEIPT.json" "$publish/PINS.json"
+          ipa="$RUNNER_TEMP/build57-distribution/Highway-Native-Lab-0.1.26-build57-city48-unsigned.ipa"
+          python3 -B "$packaging/verify-ipa57.py" "$donor" "$ipa" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/QUALIFICATION-RECEIPT.json" "$publish/PINS.json"
+          python3 -B "$publish/verify-delivery.py" "$ipa"
+          cp "$RUNNER_TEMP/QUALIFICATION-RECEIPT.json" "$RUNNER_TEMP/build57-distribution/"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.26-build57-city48-unsigned
+          path: ${{ runner.temp }}/build57-distribution
+          if-no-files-found: error
