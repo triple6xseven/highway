@@ -1,0 +1,14 @@
+{
+  "artifactID": 18418303338,
+  "artifactName": "native-ride-log-apple-linked-executable-only",
+  "executableSHA256": "d741ffd01477c515ff4e7fc59f2690f9ef1592f06fe47c5f7d741f1f37eef0cc",
+  "linkArtifactSHA256": "3c83985340b38f56b94efaee7747b0610f2f1ddb7e50ac26050bd47c08f43bf5",
+  "linkJobLogSHA256": "695e8743701fb0b8c7c18f889a0a3008f5aa3892c422f0116ea6eaaddaa7647e",
+  "linkReceiptSHA256": "cabd654dc2b04a8827ed478bb47e44e6e65e3bf5136203a10fabbb4a364e7c14",
+  "linkSourceRevision": "6c50df151bad29cd21156264eb3264c35ee672ef",
+  "sourceProjectionSHA256": "fa1c16c75659066e04dacd3895e336c9a2c74f12ac2e07874ae2e74adf85c5bc",
+  "workflowJobConclusion": "success",
+  "workflowJobID": 164681173095,
+  "workflowRunConclusion": "success",
+  "workflowRunID": 53179955038
+}

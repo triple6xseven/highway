@@ -1,0 +1,75 @@
+name: Ashley Build59 authenticated diagnostic IPA artifact
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-59-health-log-publish/**'
+      - '.github/workflows/highway-ashley-city-product-59-health-log-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-59-health-log-publish-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.27-build58-health-pose-unsigned
+          run-id: 53082162423
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor58
+      - name: Reproduce exact independently verified unsigned Build59 IPA, server disabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-58-health-pose/prepare.sh"
+          python3 -B "$b/solo/city-product-58-health-pose-r2/repair-diagnostics.py" "$RUNNER_TEMP/selected58" "$RUNNER_TEMP/selected58-r2"
+          python3 -B "$b/solo/city-copy-health-trail/overlay.py" "$RUNNER_TEMP/selected58-r2" "$RUNNER_TEMP/health59"
+          python3 -B "$b/solo/native-ride-log/overlay.py" "$RUNNER_TEMP/health59" "$RUNNER_TEMP/selected59"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18418303338/zip" -o "$RUNNER_TEMP/linked59.zip"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/164681173095/logs" -o "$RUNNER_TEMP/linked59-job.log"
+          donor="$(find "$RUNNER_TEMP/donor58" -name 'Highway-Native-Lab-0.1.27-build58-health-pose-unsigned.ipa' -type f)"
+          test -f "$donor"
+          packaging="$b/solo/city-product-59-health-log-packaging"
+          publish="$b/solo/city-product-59-health-log-publish"
+          python3 -B "$packaging/package59-log.py" --verify-evidence "$RUNNER_TEMP/linked59.zip" "$RUNNER_TEMP/linked59-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          diff -u "$publish/LINK-EVIDENCE.json" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          python3 -B "$packaging/package59-log.py" --assemble-qualified "$RUNNER_TEMP/selected59" "$donor" "$RUNNER_TEMP/linked59.zip" "$RUNNER_TEMP/linked59-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/LINK-EVIDENCE.json" "$RUNNER_TEMP/build59-distribution"
+          ipa="$RUNNER_TEMP/build59-distribution/Highway-Native-Lab-0.1.28-build59-health-log-unsigned.ipa"
+          python3 -B "$packaging/verify-ipa59-log.py" "$donor" "$ipa" "$RUNNER_TEMP/linked59.zip" "$RUNNER_TEMP/linked59-job.log" "$publish/OFFICIAL-PINS.json" "$RUNNER_TEMP/LINK-EVIDENCE.json"
+          python3 -B "$publish/verify-delivery.py" "$ipa"
+          cp "$RUNNER_TEMP/LINK-EVIDENCE.json" "$RUNNER_TEMP/build59-distribution/"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Highway-Native-Lab-0.1.28-build59-health-log-unsigned
+          path: ${{ runner.temp }}/build59-distribution
+          if-no-files-found: error
