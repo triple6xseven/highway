@@ -1,0 +1,134 @@
+@main struct Wave48Checks {
+    struct StreetWitness:Decodable{
+        struct Hit:Decodable{let id:Int,at:Double,sound:String,vx,vz:Double,seq:Int}
+        struct Probe:Decodable{let id:Int,input,output:CityStreetVehicleBody,actualIDs:[Int],total:Int,active:[Hit]}
+        let sourceRevision,sourceTree:String,blocked,missing:[Int],refuse,acceptedPalms:[Probe]
+    }
+    static let newOwners=[137,155,173,191,206,208,209]
+    static let staticIDs:Set<Int>=[339,340,341,342,384,385,386,433,434,435,436,484,485,486,487,530,531,533,534,743,747,748]
+    static func denied(_ what:String,_ block:()throws->Void)throws{
+        do{try block()}catch{return};throw Fail("accepted negative: "+what)
+    }
+    @MainActor static func main(){do{try checks()}catch{print("FAIL_WAVE48: \(error)");exit(1)}}
+    @MainActor static func checks()throws{
+        let args=CommandLine.arguments
+        try require(args.count==4,"resource root wall oracle street oracle")
+        let root=URL(fileURLWithPath:args[1],isDirectory:true),p=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),h=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        let prev=CityExpandedWorldDomain.extended41,next=CityExpandedWorldDomain.extended48
+        try require(CityExpandedWorldDomain.product==prev&&next.available&&CityTileGrid.asterionSceneIDs==next.tileIDs,"explicit candidate only; actual previous product41 remains selected")
+        let old=try CityHeliosPhysicalResourcesX44.load(root:p,domain:prev,heightRoot:h),fresh=try CityHeliosPhysicalResourcesX44.load(root:p,domain:next,heightRoot:h)
+        let a=try CityTileArchive(data:old.terrain,scope:old.scope,heightRoot:old.heightRoot),b=try CityTileArchive(data:fresh.terrain,scope:fresh.scope,heightRoot:fresh.heightRoot)
+        try require(a.tileIDs.count==41&&b.tileIDs.count==48&&Set(b.tileIDs).subtracting(Set(a.tileIDs))==Set(newOwners)&&a.staticCount==172&&b.staticCount==194&&a.streetCount==1519&&b.streetCount==1797&&a.archiveHeightBytes==0&&b.archiveHeightBytes==0&&a.seekReads==41&&b.seekReads==48&&a.spawn==b.spawn&&old.registry==fresh.registry,"authenticated scope and source traffic/spawn")
+        var stat=Set<Int>(),street=Set<Int>(),priorStat=0,priorStreet=0
+        for i in 0..<1369 {if let r=a.staticCollider(i){try require(b.staticCollider(i)==r,"prior static \(i)");priorStat+=1}else if b.staticCollider(i) != nil{stat.insert(i)}}
+        for i in 0..<11310 {if let r=a.streetCollider(i){try require(b.streetCollider(i)==r,"prior street \(i)");priorStreet+=1}else if b.streetCollider(i) != nil{street.insert(i)}}
+        try require(stat==staticIDs&&street.count==278&&priorStat==172&&priorStreet==1519,"all new and unchanged old records")
+        try denied("prior bytes as 48"){_=try CityTileArchive(data:old.terrain,scope:next.scope,heightRoot:h)}
+        try denied("48 as prior scope"){_=try CityTileArchive(data:fresh.terrain,scope:prev.scope,heightRoot:h)}
+        try denied("48 without height"){_=try CityTileArchive(data:fresh.terrain,scope:next.scope)}
+        var tampered=fresh.terrain;tampered[tampered.startIndex+10]^=1
+        try denied("48 same-size digest tamper"){_=try CityTileArchive(data:tampered,scope:next.scope,heightRoot:h)}
+        let fm=FileManager.default,tmp=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:tmp,withIntermediateDirectories:false);defer{try? fm.removeItem(at:tmp)}
+        let p2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true),h2=tmp.appendingPathComponent(CityHeliosPhysicalResourcesX44.heightDirectoryName,isDirectory:true)
+        try fm.copyItem(at:p,to:p2);try fm.copyItem(at:h,to:h2)
+        let leaf=p2.appendingPathComponent(CityExpandedScopeSeal.wave48.leaf),priorLeaf=p2.appendingPathComponent(CityExpandedScopeSeal.combined41.leaf)
+        try tampered.write(to:leaf,options:.atomic);try denied("actual loader digest tamper"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:next,heightRoot:h2)}
+        try fm.removeItem(at:leaf);try denied("actual loader missing 48"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:next,heightRoot:h2)}
+        _=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:prev,heightRoot:h2)
+        try fresh.terrain.write(to:leaf);try fm.removeItem(at:priorLeaf)
+        try denied("skip prior 41 sibling"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:next,heightRoot:h2)}
+        try old.terrain.write(to:priorLeaf);try fm.removeItem(at:leaf);try fm.createSymbolicLink(at:leaf,withDestinationURL:p.appendingPathComponent(CityExpandedScopeSeal.wave48.leaf))
+        try denied("symlink 48"){_=try CityHeliosPhysicalResourcesX44.load(root:p2,domain:next,heightRoot:h2)}
+        let atlas=try NativeCityMapAtlas.load(),cache=try CityTileCache(archive:b,capacity:4),lease=cache.begin()
+        let seams:[(Int,Int,[Int])]=[(136,137,[136,137,154,155]),(137,155,[136,137,154,155]),(154,155,[154,155,172,173]),(155,173,[154,155,172,173]),(172,173,[172,173,190,191]),(173,191,[172,173,190,191]),(188,206,[187,188,205,206]),(190,191,[172,173,190,191]),(190,208,[190,191,208,209]),(191,209,[190,191,208,209]),(205,206,[187,188,205,206]),(208,209,[190,191,208,209])]
+        for (lhs,rhs,halo) in seams{
+            let w=try cache.admit(halo,lease:lease);try require(w?.tileIDs==halo&&w?.residentHeightBytes==4*6724,"exact bounded halo window")
+            let (x,z)=CityTileGrid.origin(rhs),edge=NativeCityMapSnapshot.tileOrigin(lhs)
+            let m=try NativeCityMapSnapshot(x:x+60,z:z+60,azimuth:0,tick:0,sealed:next.tileIDs,resident:halo,atlas:atlas)
+            let start:NativeCityMapPoint,end:NativeCityMapPoint
+            if rhs-lhs==1{start = .init(edge.x+120,edge.z);end = .init(edge.x+120,edge.z+120)}else{start = .init(edge.x,edge.z+120);end = .init(edge.x+120,edge.z+120)}
+            try require(m.tile==rhs&&m.sealed==b.tileIDs && !m.scopeEdges.contains{$0.0==start&&$0.1==end},"actual map internal seam \(lhs)-\(rhs)")
+            try denied("old41 scope missing new halo \(rhs)"){_=try NativeCityMapSnapshot(x:x+60,z:z+60,azimuth:0,tick:0,sealed:prev.tileIDs,resident:halo,atlas:atlas)}
+        }
+        try require(cache.retire(lease),"warehouse halo owner retires")
+        // Construct actual ordinary Orbital physical session, not a synthetic start.
+        let traffic=try CityTrafficRegistry(data:fresh.registry)
+        let session=try CityVehicleSession(archive:b,start:.orbital,tiles:CityTileGrid.scopeIDs,capacity:4,referenceTrig:.node24LinuxX64,
+           wallPolicy:.qualifiedTowerFaces,streetPolicy:.qualifiedLocalProps,trafficPolicy:.qualifiedLocal(traffic),greenStartPolicy:.qualifiedLocalStock,
+           checkpointPolicy:.qualifiedLocalStock,recoverPolicy:.qualifiedLocalStock,trafficGround:fresh.npcGround,damageOrbitalWitness:true)
+        let spawn=session.snapshot.pose.body
+        try require(spawn.x==0&&spawn.z==127&&spawn.azimuth==0&&session.snapshot.ticks==0&&session.tileIDs==CityTileGrid.scopeIDs,"actual original constructor with expanded checkpoint envelope")
+        try session.retire(lease:session.lease)
+        print("ASHLEY_WAVE48_WAREHOUSE_PASS old41Exact=true owners=48 static=194 street=1797 seekReads=48 archiveHeightBytes=0 halos=12 peak=4 mapSeams=12 originalOrbital=true actualDefault41=true physicalDevice=false")
+        // The small host-only wall owner calls the actual product kernel;
+        // the oracle below is original source walls.js full-list replay.
+        let bytes=try Data(contentsOf:URL(fileURLWithPath:args[2]));try require(CityArchiveDigest.hex(bytes)=="795d03583fa799e1c3777a8f7c55dc4303aa7e167acd656b8bf2bf9e7fe0f9af","wall oracle exact pin")
+        let oracle=try JSONDecoder().decode(Oracle.self,from:bytes)
+        try require(oracle.sourceRevision==CityTileGrid.sourceRevision&&oracle.sourceTree==CityTileGrid.sourceTree&&oracle.direct.count==7568,"wall original source identity")
+        let owner=try CityGroundedWallResponseOwner(archive:b,referenceTrig:.node24LinuxX64),wl=owner.begin()
+        var resident:[Int]=[],e=E(),counts=[String:Int](),accepted=Set<Int>()
+        var family=[String:Int]()
+        for (i,row) in oracle.direct.enumerated(){
+            let label="wave48/"+String(i+1),q=row.input.body
+            let needed=try Set([(q.x,q.z),(q.x-1,q.z),(q.x+1,q.z),(q.x,q.z-1),(q.x,q.z+1)].map{try CityTileGrid.owner($0.0,$0.1)}).sorted()
+            try require(needed.count<=4&&needed.allSatisfy{b.tileIDs.contains($0)},label+" actual source gradient window")
+            if needed != resident{_=try owner.admit(needed,lease:wl);resident=needed}
+            do{
+                let result=try owner.candidate(row.input,previousY:row.previousY,lease:wl)
+                try require(row.reason==nil,label+" unsupported original branch accepted")
+                try e.answer(result,row,label)
+                counts[result.strike==nil ? "clear":row.projectOnly ? "projectionOnly":"strike",default:0]+=1
+                if let hit=result.strike {accepted.insert(hit.serial);family[b.staticCollider(hit.serial)!.kind,default:0]+=1}
+            }catch let error as CityWallError{
+                let why:String
+                switch error {
+                case .unsupportedRounded(let id):why="rounded";try require(row.ids.first==id,label+" rounded exact source ID")
+                case .unsupportedTip(let id):why="tip";try require(row.ids.first==id,label+" tip exact source ID")
+                case .unsupportedMultiple(let first,let second):why="multiple";try require(row.ids.count>1&&row.ids[0]==first&&row.ids[1]==second,label+" multiple exact source IDs")
+                case .unsupportedProjection:why="projection"
+                case .unsupportedCollider(let id):why="collider";try require(row.ids.first==id,label+" exact source collider")
+                default:throw Fail(label+" unexpected source wall error \(error)")
+                }
+                try require(row.reason==why,label+" unexpected actual refusal \(why), source \(String(describing:row.reason))")
+                counts[why,default:0]+=1
+            }
+        }
+        try require(counts==oracle.coverage&&accepted==staticIDs&&Set(family.keys)==["tower","house","keep","spire"],"complete face cohort and explicit unsupported branch coverage")
+        try require(owner.retire(wl)&&owner.residentHeightBytes==0,"wall owner retires")
+        print("ASHLEY_WAVE48_WALL_PASS probes=7568 counts=\(counts.sorted{$0.key<$1.key}) acceptedIDs=\(accepted.sorted()) families=\(family.sorted{$0.key<$1.key}) exact=\(e.exact)/\(e.comparisons) maxGeometry=\(e.geometry) maxBody=\(e.body) maxReadout=\(e.readout) maxHistory=\(e.history)")
+        // Exact per-kind street refusal after source footprint hit; stock
+        // palm heavy collision and original visual catalogue still work.
+        let sbytes=try Data(contentsOf:URL(fileURLWithPath:args[3]));try require(CityArchiveDigest.hex(sbytes)=="aa5d78d5bda731576124aeeb389070c4fa17141641be7c4fefa3ea780fb84956","street source lock")
+        let s=try JSONDecoder().decode(StreetWitness.self,from:sbytes);try require(s.sourceRevision==CityTileGrid.sourceRevision&&s.sourceTree==CityTileGrid.sourceTree&&s.blocked.count==39&&s.missing.isEmpty&&s.refuse.map(\.id)==s.blocked,"all actual original first contacts")
+        let palmData=try Data(contentsOf:root.appendingPathComponent("PalmCityPlacements.json"))
+        let priorPalms=try CityAdvancedPalmCatalogue.load(data:palmData,archive:a),palms=try CityAdvancedPalmCatalogue.load(data:palmData,archive:b)
+        let palmIDs=Set(6538...6542)
+        try require(priorPalms.physicalIDs.count==21&&palms.physicalIDs.count==26&&palms.physicalIDs.subtracting(priorPalms.physicalIDs)==palmIDs&&CityExpandedScopeSeal.wave48.additionalPalmIDs==palmIDs,"actual original physical/visual palm IDs")
+        let streetOwner=try CityStreetResponseOwner(archive:b,referenceTrig:.node24LinuxX64)
+        for r in s.refuse{
+            let lease=streetOwner.begin(),tile=try CityTileGrid.owner(r.input.support.x,r.input.support.z)
+            _=try streetOwner.admit([tile],lease:lease)
+            let before=try streetOwner.snapshot(lease:lease);var stopped=r.input;stopped.support.v=0;stopped.support.mz=0
+            let prepared=try streetOwner.prepare(stopped,time:1,lease:lease);try require(prepared.receipt.effects.isEmpty,"stationary no contact")
+            do{_=try streetOwner.prepare(r.input,time:1,lease:lease);throw Fail("unqualified source street shape accepted \(r.id)")}
+            catch CityStreetResponseError.unsupportedSite(let id){try require(id==r.id,"exact original first refused ID")}
+            try require(try streetOwner.snapshot(lease:lease)==before,"failed actual preparation atomic")
+            _=try streetOwner.commit(prepared,lease:lease);try require(streetOwner.retire(lease),"street owner retire")
+        }
+        func words(_ v:CityStreetVehicleBody)->[Double]{let q=v.support;return [q.x,q.z,q.altitude,q.mx,q.mz,q.v,q.vx,q.azimuth,q.loose,q.kerbLift,q.heaveRate,q.deflection,q.strut,q.strutRate,q.pitchRate,q.rollRate,q.roadKick,q.roadSide,v.yawRate,v.airY]}
+        var pe=E()
+        try require(Set(s.acceptedPalms.map(\.id))==palmIDs,"five actual original palm witness IDs")
+        for r in s.acceptedPalms{
+            let lease=streetOwner.begin(),tile=try CityTileGrid.owner(r.input.support.x,r.input.support.z);_=try streetOwner.admit([tile],lease:lease)
+            let result=try streetOwner.tick(r.input,time:1,lease:lease)
+            try pe.numbers(words(result.body),words(r.output),"original palm response \(r.id)",stage:\.body)
+            try require(result.body.support.roadPulse==r.output.support.roadPulse&&result.body.support.roadSound==r.output.support.roadSound&&result.body.support.airborne==r.output.support.airborne&&result.history.total==r.total&&result.history.revision==r.total&&result.history.active.map(\.id)==r.actualIDs&&result.effects.contains{$0.id==r.id&&$0.heavy},"actual heavy original palm response identity")
+            for (hit,q) in zip(result.history.active,r.active){try require(hit.id==q.id&&hit.seq==q.seq&&hit.sound==q.sound,"actual original palm hit");try pe.numbers([hit.at,hit.vx,hit.vz],[q.at,q.vx,q.vz],"palm event",stage:\.history)}
+            let visual=try palms.palmEvents(result.history,time:1)
+            try require(visual.contains{$0.id==r.id}&&streetOwner.retire(lease),"actual palm hit feeds original visual catalogue")
+        }
+        print("ASHLEY_WAVE48_STREET_PALM_PASS exactUnsupported=39 failedPreparationAtomic=true actualHeavyPalms=5 physicalPalmIDs=26 numerical=\(pe.comparisons) maxBody=\(pe.body) maxHistory=\(pe.history)")
+        print("ASHLEY_WAVE48_ALL_SOURCE_HOST_PASS sceneOwner=false noProductActivation=true physicalDevice=false")
+    }
+}

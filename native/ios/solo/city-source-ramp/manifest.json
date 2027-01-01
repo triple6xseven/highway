@@ -1,0 +1,255 @@
+{
+  "revision": "9c9b6057e748332cb172de3b7a96a4158debb9c6",
+  "tree": "b6ee798ba74c022ec92094864d083bbe56fb7cd1",
+  "jsFiles": 511,
+  "jsGraphSHA": "6be504d380d73ec5c25950cf9c59c549f1749318a680477b922c6b363f38608e",
+  "files": {
+    "src/city/atlas.js": {
+      "gitBlob": "1b0bb1011f8626b2b3f56802ab8363fbde595287",
+      "sha256": "8f1f2ca732f8d10d860c593c5cedc489fb054803e8ea195053c135ca5981ead2"
+    },
+    "src/city/blocks.js": {
+      "gitBlob": "714ad55272185796b24d0927110e4add27afb232",
+      "sha256": "555e8bb98b107ae8b3a3dbd708f800567c400983940f7ac34290f0794b37300c"
+    },
+    "src/city/drive.js": {
+      "gitBlob": "2a60b1ae349728cb92dff3a371fb189497637d8a",
+      "sha256": "b08b25d4bff48f1cce9f7540828c484496f151a34b62f0e989ab242807dc43b7"
+    },
+    "src/city/grid.js": {
+      "gitBlob": "5b03a66a8ce1e40811dfe663e45f214036076c4b",
+      "sha256": "7a09c6a3b356edd5f78479f5f57216dbbaa451d8e4ad659297410563ee13b576"
+    },
+    "src/city/helios-pools.js": {
+      "gitBlob": "e2544620328dd6db94a67fe2b7799643db7f4dd2",
+      "sha256": "b0927817586e655326576d80b51a1e5a0d3c94c9c559a7f7f178814186869b15"
+    },
+    "src/city/site-solids.js": {
+      "gitBlob": "6de045aef6c214188bcff18aad5cf161899c5428",
+      "sha256": "ce61996949807e8a1a3f6dda73674f5a2afc3aeedb09184602e1867120fc40ac"
+    },
+    "src/city/parking.js": {
+      "gitBlob": "315a589f0394638882cc10c1db29b970b95b87c6",
+      "sha256": "dee9dccb262b63a6cc21da11c7ef7a3de97ab1dc78c1401c8f82d13a51ba930f"
+    },
+    "src/city/ridge-surface.js": {
+      "gitBlob": "817161e49aa8f545182dc3e1b89ac7338e4036f1",
+      "sha256": "8a530a026d6d4edac3c8f734c006fe0a3381864306c675e95e9193c8d977b204"
+    }
+  },
+  "flagsHash": "39dc0050b0a954e5bcc581ea483f8345ae8960d907da26a0b8af12669b48b5e3",
+  "sealBytes": 729,
+  "generatedSHA256": "3211f3c9713d2f1cd6ec6fb281730f7a48bb641fdf5775616463ced25ce67868",
+  "cfg": [
+    {
+      "index": 0,
+      "name": "Skyglass",
+      "x": 480,
+      "z": 54,
+      "w": 15,
+      "d": 34,
+      "h": 5.35,
+      "base": 0,
+      "dir": 1
+    },
+    {
+      "index": 1,
+      "name": "Roofline",
+      "x": 600,
+      "z": 54,
+      "w": 15,
+      "d": 39,
+      "h": 5.08,
+      "base": 0,
+      "dir": 1
+    },
+    {
+      "index": 2,
+      "name": "Lift",
+      "x": 600,
+      "z": -28,
+      "w": 29,
+      "d": 17,
+      "h": 2.26,
+      "base": 8,
+      "dir": 1
+    },
+    {
+      "index": 3,
+      "name": "Lift",
+      "x": 600,
+      "z": -141,
+      "w": 28,
+      "d": 19,
+      "h": 2.55,
+      "base": 8,
+      "dir": 1
+    },
+    {
+      "index": 4,
+      "name": "Sunrise",
+      "x": 6,
+      "z": -58,
+      "w": 8,
+      "d": 33,
+      "h": 5.7,
+      "base": 0,
+      "dir": -1
+    },
+    {
+      "index": 5,
+      "name": "Long jump",
+      "x": 0,
+      "z": 434,
+      "w": 20,
+      "d": 38,
+      "h": 6.7,
+      "base": 0,
+      "dir": 1
+    },
+    {
+      "index": 6,
+      "name": "Moonshot",
+      "x": -480,
+      "z": 293,
+      "w": 15,
+      "d": 23,
+      "h": 4,
+      "base": 0,
+      "dir": 1
+    }
+  ],
+  "rampOwnerIDs": [
+    139,
+    140,
+    153,
+    157,
+    158,
+    174,
+    175,
+    176,
+    202,
+    203,
+    224,
+    225
+  ],
+  "owners": [
+    {
+      "id": 139,
+      "ramps": [
+        3
+      ]
+    },
+    {
+      "id": 140,
+      "ramps": [
+        3
+      ]
+    },
+    {
+      "id": 153,
+      "ramps": [
+        4
+      ]
+    },
+    {
+      "id": 157,
+      "ramps": [
+        2
+      ]
+    },
+    {
+      "id": 158,
+      "ramps": [
+        2
+      ]
+    },
+    {
+      "id": 174,
+      "ramps": [
+        0
+      ]
+    },
+    {
+      "id": 175,
+      "ramps": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 176,
+      "ramps": [
+        1
+      ]
+    },
+    {
+      "id": 202,
+      "ramps": [
+        6
+      ]
+    },
+    {
+      "id": 203,
+      "ramps": [
+        6
+      ]
+    },
+    {
+      "id": 224,
+      "ramps": [
+        5
+      ]
+    },
+    {
+      "id": 225,
+      "ramps": [
+        5
+      ]
+    }
+  ],
+  "oldOwners": [
+    115,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    154,
+    162,
+    163,
+    164,
+    165,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    180,
+    182,
+    183,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    205
+  ],
+  "oldArchiveSHA256": "3fcb90ebae7b30608e46f9af285dd9fd289a6ba16ec5f4d1a541f7042578df69"
+}

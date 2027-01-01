@@ -1,0 +1,68 @@
+import Foundation
+let fixture=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]),options:.mappedIfSafe),recSize=80
+guard fixture.count%recSize==0 else{fatalError("malformed fixture")}
+try CitySourceRampFloor.qualify()
+var total=0,composed=0,synthetic=0,old=0,retained=0,lower=0,selected=Array(repeating:0,count:7),nearOwners=Set<Int>(), categories=[Int:Int]()
+let oldIDs=Set([115,126,127,128,129,130,131,132,133,134,135,136,144,145,146,147,148,149,150,151,154,162,163,164,165,167,168,169,170,171,172,180,182,183,185,186,187,188,189,190,205])
+try fixture.withUnsafeBytes {(buf:UnsafeRawBufferPointer) in
+    func d(_ off:Int)->Double{Double(bitPattern:UInt64(littleEndian:buf.loadUnaligned(fromByteOffset:off,as:UInt64.self)))}
+    for off in Swift.stride(from:0,to:buf.count,by:recSize){
+        let x=d(off),z=d(off+8),altitude=d(off+16)
+        let id=Int(UInt16(littleEndian:buf.loadUnaligned(fromByteOffset:off+72,as:UInt16.self)))
+        let sid=Int(Int16(littleEndian:buf.loadUnaligned(fromByteOffset:off+74,as:Int16.self)))
+        let rid=Int(Int16(littleEndian:buf.loadUnaligned(fromByteOffset:off+76,as:Int16.self)))
+        let cat=Int(buf[off+78]),p=CitySourceRampFloor.Prior(y:d(off+24),gx:d(off+32),gz:d(off+40),structureSerial:sid<0 ? nil:sid)
+        let ids=try CitySourceRampFloor.expectedRampIDs(ownerID:id)
+        guard try CityTileGrid.owner(x,z)==id else{fatalError("source chunk mismatch")}
+        let v=try CitySourceRampFloor.apply(x:x,z:z,altitude:altitude,prior:p,admittedOwnerID:id,floorRampIDs:ids)
+        guard v.y.bitPattern==d(off+48).bitPattern,v.gx.bitPattern==d(off+56).bitPattern,v.gz.bitPattern==d(off+64).bitPattern,
+              v.structureSerial==p.structureSerial,v.rampID==(rid<0 ? nil:rid)
+        else{fatalError("source mismatch \(x) \(z) \(altitude) \(p) \(v) expected \([d(off+48),d(off+56),d(off+64)]) / \(rid)")}
+        let hit=try CitySourceRampFloor.select(x:x,z:z,altitude:altitude,priorY:p.y,admittedOwnerID:id,floorRampIDs:ids)
+        guard hit?.rampID==v.rampID,hit.map({$0.y==v.y && $0.gz==v.gz}) ?? true else{fatalError("lazy selection differs")}
+        if let i=v.rampID {
+            selected[i]+=1;nearOwners.insert(id)
+            if v.structureSerial != nil{retained+=1}
+            if v.y<p.y{lower+=1}
+        }
+        if oldIDs.contains(id){
+            guard v.rampID==nil,v.y.bitPattern==p.y.bitPattern,v.gx.bitPattern==p.gx.bitPattern,v.gz.bitPattern==p.gz.bitPattern else{fatalError("old unchanged phase changed")}
+            old+=1
+        }
+        if cat==1 {synthetic+=1}else{composed+=1}
+        categories[cat,default:0]+=1
+        total+=1
+    }
+}
+var refusals=0
+func reject(_ error:CityTileError,_ fn:()throws->Void){
+    do{try fn();fatalError("unexpected acceptance")}
+    catch let e as CityTileError{guard e==error else{fatalError("wrong refusal \(e)")};refusals+=1}
+    catch{fatalError("wrong error")}
+}
+for id in [-1,324,Int.max,Int.min]{reject(.invalidIdentity){_ = try CitySourceRampFloor.expectedRampIDs(ownerID:id)}}
+for d in [Double.nan,.infinity,-.infinity,10_000_001,-10_000_001]{
+    reject(.invalidCoordinate){_ = try CitySourceRampFloor.select(x:d,z:0,altitude:0,priorY:0,admittedOwnerID:171,floorRampIDs:[])}
+}
+for a in [Double.nan,.infinity,-100.01,500.01]{
+    reject(.invalidGeometry){_ = try CitySourceRampFloor.select(x:480,z:54,altitude:a,priorY:0,admittedOwnerID:175,floorRampIDs:[0,1])}
+    reject(.invalidGeometry){_ = try CitySourceRampFloor.select(x:480,z:54,altitude:0,priorY:a,admittedOwnerID:175,floorRampIDs:[0,1])}
+}
+for ids in [[],[0],[1],[1,0],[0,0],[0,1,2],[-1],[7],[0,Int.max]]{
+    reject(.invalidMembership){_ = try CitySourceRampFloor.select(x:480,z:54,altitude:10,priorY:0,admittedOwnerID:175,floorRampIDs:ids)}
+}
+for wrong in [-1,0,174,176,324,Int.max]{
+    reject(.invalidMembership){_ = try CitySourceRampFloor.select(x:480,z:54,altitude:10,priorY:0,admittedOwnerID:wrong,floorRampIDs:[0,1])}
+}
+for prior in [CitySourceRampFloor.Prior(y:0,gx:.nan,gz:0,structureSerial:nil),
+              .init(y:0,gx:0,gz:.infinity,structureSerial:nil),.init(y:0,gx:0,gz:0,structureSerial:-1),
+              .init(y:0,gx:0,gz:0,structureSerial:1369),.init(y:0,gx:0.1,gz:0,structureSerial:0)]{
+    reject(.invalidGeometry){_ = try CitySourceRampFloor.apply(x:480,z:54,altitude:10,prior:prior,admittedOwnerID:175,floorRampIDs:[0,1])}
+}
+let noRamp=try CitySourceRampFloor.apply(x:0,z:0,altitude:0,prior:.init(y:0,gx:-0.0,gz:0,structureSerial:nil),admittedOwnerID:171,floorRampIDs:[])
+guard noRamp.gx.bitPattern==(-0.0).bitPattern else{fatalError("signed zero changed")}
+let list=try (0..<324).filter{try !CitySourceRampFloor.expectedRampIDs(ownerID:$0).isEmpty}
+guard total==48364,composed==19258,synthetic==29106,old==5542,retained==6571,lower==5843,
+      selected==[2252,2110,2387,2060,2444,2066,2102],list.count==12 else{fatalError("source coverage")}
+print("ramp source: \(total) exact y/gx/gz + structure/ramp witnesses; \(total) lazy selection equivalents; \(composed) actual source composed, \(synthetic) altitude/prior synthetic, \(old) previous-scope unchanged; \(retained) structure retained, \(lower) selected slightly below prior; \(refusals) rejected invalid requests")
+print("selected per ramp: \(selected), source owner index \(list), actual hits in owners \(nearOwners.sorted()), categories \(categories.sorted{$0.key<$1.key})")

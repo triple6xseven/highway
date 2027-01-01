@@ -1,0 +1,35 @@
+{
+  "fixtures": 48364,
+  "composed": 19258,
+  "synthetic": 29106,
+  "oldN": 5542,
+  "oldFinalized": 114,
+  "retained": 6571,
+  "lower": 5843,
+  "realRetained": 843,
+  "realLower": 129,
+  "selected": [
+    2252,
+    2110,
+    2387,
+    2060,
+    2444,
+    2066,
+    2102
+  ],
+  "rejected": 32943,
+  "categories": {
+    "0": 6930,
+    "1": 29106,
+    "2": 756,
+    "3": 5832,
+    "4": 5125,
+    "5": 315,
+    "6": 300
+  },
+  "finalChanges": 193,
+  "finalizedWhileRamp": 0,
+  "sealSHA256": "39dc0050b0a954e5bcc581ea483f8345ae8960d907da26a0b8af12669b48b5e3",
+  "goldenSHA256": "eefae2f644b623a876cae189e23f4e93168b25571c1355b56865d30f96516879",
+  "bytes": 3869120
+}

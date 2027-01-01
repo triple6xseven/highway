@@ -1,0 +1,11 @@
+import Foundation
+for phase in 0..<2 {
+    do{
+        if phase==0{try CitySourceRampFloor.qualify()}
+        else{_ = try CitySourceRampFloor.select(x:480,z:54,altitude:9,priorY:0,admittedOwnerID:175,floorRampIDs:[0,1])}
+        fatalError("damaged seal accepted")
+    }catch let e as CityTileError{
+        guard e == .unsupportedSource else{fatalError("wrong failure \(e)")}
+    }
+}
+print("corrupt ramp height: cold qualification and real numeric query both refused")
