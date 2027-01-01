@@ -1,0 +1,46 @@
+# Original Garage Workshop dry tyre-grip comparison (private Native Lab proof)
+
+## Existing parity and actual gaps
+
+Compared exact combined Build60 source graph edb9f1d89f61c62b90c3c83f4bb7693ec429cd10995aa89b4426bedfffb0fb34 (345 Swift leaves) to original web source owner c2400efa5cdf94075fe21b2c36635b503bda8bf2, src tree bdbde5d7dbbece7035d350a02891de8e59e17daf. Pinned original source bytes are in generate-tyre-oracle.mjs; profiles/upgrade-parts/collection hashes also match the existing 2bb35b1 native tuning oracle lock. Do not duplicate existing core tuning or cosmetic coverage.
+
+- Existing original reversible Stock body toggle fits all five body slots, retains an independent per-car spare and does not change mechanical tune. Native BodyKitSelection / NativeGarageKitFileStore / NativeGarageEditSession.previewStock and the actual NativeGarageBodyBoardController already expose this. Street/Touring/Rush preserve wing; Signature fits all 5; same-slot quick swapping preserves inspection angle via existing BodyBoard model.
+- Existing native TuningSelection and NativeGarageTuningEditSession preserve selected hardware/custom slot/advanced dials across named quick presets; Raw on ZXC parks hardware, reset is reversible in the local draft, explicit Save persists for future qualifying drives. NativeGarageSetupShelf also already has named snapshots/preview/save/delete; do not make a second store.
+- Existing native finish data retains per-car factory and custom paint/rims, reset preserves separate body selection and tuning. Stripe is source-supported but actual NativeFinishEditSession / NativeFinishFileStore / preparedColors refuse unsupported rendering; no fake stripe UI or state claim. Non-ZXC rendered garage/vehicle installation remains limited by actual ZXC preview owner even though data covers 33. Native mechanical records already carry savedForQualification status, not proof of actual installed tuned physics; do not silently enable them.
+- Actual missing original Workshop readout: garage-tyres.js implements nominal static dry axle coefficients, and garage-workshop.js paints four figures with exact two-decimal factory comparison, including the provisional held-slider value. The exact native GarageTuningReadout only paints HP, torque and mass and there is no nominal tyre grip calculation in selected345 source. This candidate transfers **that** original substantive tuning feedback; it does not change simulation or tuning math.
+
+## Exact isolated source candidate
+
+Append one compile-flagged read-only qualification extension and helper types to the existing NativeGarageTuningEditSession.swift owner: before SHA ff833a2bee707b2946bc5e119b3a7cab94b4d612ad345d8f8222f6b7d9c04316 → after f9d6f8a1ba6ef93a58f4fbbb2ee04279fae42a80e581794da594321983689c50. Appended witness SHA 375a00b4ba6ff55921d5307b1b2c89eb7b106bd5620589f1244444a93441fbaf, flag HIGHWAY_NATIVE_GARAGE_TYRE_READOUT_QUALIFICATION. Private source graph 0d4860c2a97666d8f7afa35fb16a678384ec488d00774156fe887ee80387cec0, still345, all other344 exact; removing the sole appended conditional block reconstructs the exact original graph. TuningSelection, TuningSetup, registry, actual Stage/physics, native Body/Finish stores/owners and all UIKit/renderer owners unchanged; no app activation or new source file in product.
+
+The existing session exposes a read-only tyreGripComparison(using: exact current View token) based on its genuine accepted draft and already-calculated setup. The provisionalTyreGripComparison uses editable current token, the existing catalog's same typed scalar proposal and bounds, including Raw refusal. It adds no draft generation, changes no undo, reads/writes no durable store, grants no installation or presentation. Returned comparison carries original vehicle ID, selection, context currentDraft/heldProvisional and the four typed rows. Future UI can use these methods in existing repaint/held slider flow only; no new renderer, camera owner, per-frame task, duplicate draft, implicit Apply or storage. Build60 UI untouched.
+
+Formula exactly original:
+front = grip * (1 + balance); rear = grip * (1 - balance);
+frontLong = front * (compoundLong ?? 1);
+rearLong = rear * (compoundLong ?? 1);
+frontCorner = front * (compoundFront ?? 1);
+rearCorner = rear * (compoundRear ?? 1).
+These are coefficient μ at each axle's own nominal static dry load, before actual slip, weather, weight transfer, boost/clutch, mode-specific assists and limiting falloff. Deliberately do not multiply rearDriveGrip, proFrontFalloff, tyre response, steering rack, pedal pressure, mass or launch bite into the source readout. They are NOT measured road grip, stopping distance, acceleration or actual handling. Factory comparison always same original vehicle via NativeTuning.setup(vehicleID), not legacy/previous save or global stock value.
+
+Web formatting is v.toFixed(2) + μ and Number((v-stock).toFixed(2)), Stock if rounded zero, else source +/− sign and magnitude to two decimals. Swift display helper rounds the *exact binary magnitude* to hundredths by bounded UInt64 mantissa/exponent arithmetic instead of assuming C printf rounding at exact tie or double-rounding v*100. This is purely display rounding; raw fitted/stock/delta Double values remain intact. Guard malformed setup, nonfinite/out-of-domain display and invalid scalar inputs. Existing source rows range 0.761358–1.8098640000000001, safely inside explicit bounded display domain.
+
+## Actual independent source and native host evidence
+
+Actual original JS imports nominalTyreGrip and getSetup directly from exact pinned owner, 3,605 configs (all 33 original IDs × every legal balance integer -8..8 × all five compounds, all named presets×compound and per-car hardware/dials/legacy version/preserved custom + ZXC Raw parked/return + taxi Stage3 all compounds). 14,420 fitted axle coefficient words, corresponding stock and difference words and exact formatted current/Stock delta text; independent 132 factory words; 74 JS toFixed exact/adjacent half and signed small boundary controls. Gzip fixture deterministic 209,376 B SHA 9a81211292849a04d2721958043023f50e9f885e135b060e671234550296e14f; decompressed fixture SHA 41c33341f83b981f0bd845203d3fbc25f100086c4335edf3658b19a91f8f265f (1,651,625 B). JS generation is source-based, no synthetic road simulation or interpolation.
+
+Examples directly from oracle:
+- ZXC factory front/rear long and cornering 1.17/1.30 μ (Stock).
+- ZXC Drift preset + Drift compound front/rear longitudinal 1.21/+0.04, 1.21/−0.09 μ; front/rear cornering 1.28/+0.11, 1.03/−0.27 μ; Raw with stored drag/parts returns the 1.17/1.30 nominal stock row, parked state preserved.
+- RAMANCHIK factory front/rear 1.06/1.09 μ. Original Stage3 swapped taxi Drift compound front/rear cornering 1.19/+0.13, 1.29/+0.20 μ, including original specific rear compound override 0.96, not arbitrary 0.83 for all cars.
+
+Actual Swift 6.1.2 debug and optimized tests use the exact 12 selected source owners, no mocked tuning or durable store. All source words and formatted values compared bit/string exact, all native actual calculated mechanical setup values identical before/after this display calculation. Actual per-car real file transaction checks: fresh open/read no file, named/compound preview and held slider no write, accepted slider identical readout and stale token rejection, out-of-range refused, explicit Save/reopen exact selection/record/readout, reversible stock reset/undo and no-op provisional preserves undo, Cancel no write, per-car durable isolation, explicit stock save/reopen, real ABA CAS conflict retains draft then Cancel cannot overwrite newer durable state, stale scope/Raw/wrong-car rejection, actual taxi override, real filesystem refusal retains draft and leaves invalid file intact. Native GarageSetupHandoff remains savedForQualification, not installed. All 66 actual cosmetic body/spare and finish file bytes remain bit-identical across all 33 car tune transactions. No physical gameplay/renderer tests or invented presentation receipts. Debug and optimized results recorded in host-results.log; each passed 65,006 oracle/readout controls (including 7 malformed pure input guards) and 4,170 transaction assertions, 14,420 exact fitted axle values, complete original oracle checks. Host all345 lexical parse both flag off/on and source mutation/append drift negatives passed. Actual Apple SDK and UI not run, no IPA, no push.
+
+## Reproduce
+
+From exact combined selected source folder run:
+- node generate-tyre-oracle.mjs <exact source owner c2400efa...> <owned oracle.json>; verify SHA against oracle.log (or decompress included fixture).
+- python3 compose.py <exact combined345> <new isolated selected345> <new graph.json>; compare Graph.json.
+- SWIFTC=<Swift6.1.2 executable> ./check-host.sh <absolute candidate graph dir> <absolute oracle.json>.
+- SWIFTC=<Swift6.1.2 executable> python3 verify-source.py <base> <candidate> <exact prior combined LINK-PLAN.json> <Graph.json>.
+Proof only; resource/UI owner integration and real Apple SDK qualification later upon authorization. Do not overwrite or patch another workspace checkout. All Swift source witnesses are .swift.txt to prevent accidental source discovery.
