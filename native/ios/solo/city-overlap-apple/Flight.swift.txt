@@ -1,0 +1,32 @@
+// Actual offscreen one-flight transport, private qualification only. No
+// drawable, fake command, completion based on elapsed time, or second slot.
+@MainActor private final class OneRealFlight {
+    struct Ticket {let identity:CityStageCommandIdentity,latch:CityStageTerminalLatch,signal:DispatchSemaphore,commit:Double,command:MTLCommandBuffer}
+    struct Terminal {let event:CityStageCommandCompletion,commit,start,end,consume:Double}
+    private var pending:CityStageCommandIdentity?
+    var idle:Bool {pending==nil}
+    func submit(_ command:MTLCommandBuffer,_ id:CityStageCommandIdentity)throws->Ticket {
+        try need(pending==nil && !id.presentationRequested && id.viewID != nil && id.materialID != nil&&command.status == .notEnqueued,"one genuine nonpresentation flight")
+        let latch=CityStageTerminalLatch(id),signal=DispatchSemaphore(value:0),commit=CACurrentMediaTime()
+        pending=id
+        command.addCompletedHandler{c in
+            let event=CityStageCommandCompletion(identity:id,status:c.status == .completed ? .completed:.failed,gpuStartTime:c.gpuStartTime,gpuEndTime:c.gpuEndTime)
+            if latch.record(event){signal.signal()}
+        }
+        command.commit()
+        return .init(identity:id,latch:latch,signal:signal,commit:commit,command:command)
+    }
+    func drain(_ ticket:Ticket)throws->Terminal {
+        try need(pending==ticket.identity,"same sole receipt")
+        // Test-only wait on exact observed driver terminal. Product must
+        // use its actual async handler, never wait on a callback or render.
+        try need(ticket.signal.wait(timeout:.now()+5) == .success,"actual handler terminal missing")
+        let consumed=CACurrentMediaTime(),event=try nonnil(ticket.latch.terminal,"exact actual terminal")
+        try need(event.identity==ticket.identity,"actual owner/epoch/command receipt matched")
+        pending=nil
+        guard event.completed&&ticket.command.status == .completed else{throw Fail.message("actual Metal command failed; draft may not be selected")}
+        let a=ticket.command.gpuStartTime,b=ticket.command.gpuEndTime
+        try need(a.isFinite&&b.isFinite&&a>=ticket.commit&&b>a&&consumed>=b&&event.gpuMilliseconds != nil,"actual comparable GPU and CPU clock endpoints")
+        return .init(event:event,commit:ticket.commit,start:a,end:b,consume:consumed)
+    }
+}

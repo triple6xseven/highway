@@ -1,0 +1,64 @@
+name: Ashley City actual one-flight CPU GPU overlap
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-overlap-apple/**'
+      - '.github/workflows/highway-ashley-city-overlap-apple.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-overlap-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Exact selected48 source and actual Metal overlap comparison
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-57/prepare.sh"
+          node "$b/solo/city-wave48-routes/generate-routes.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          d="$b/solo/city-overlap-apple"
+          python3 -B "$d/overlay.py" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/overlap-overlay"
+          python3 -B "$d/run.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/south206.json" "$RUNNER_TEMP/overlap-overlay" "$RUNNER_TEMP/overlap-test" | tee "$RUNNER_TEMP/overlap-test.log"
+          grep -F 'APPLE_ONE_FLIGHT_OVERLAP_EVIDENCE_SHA' "$RUNNER_TEMP/overlap-test.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-one-flight-overlap-apple-evidence
+          path: |
+            ${{ runner.temp }}/overlap-test/PLAN.json
+            ${{ runner.temp }}/overlap-test/ACTUAL-OVERLAP-SAMPLES.json
+            ${{ runner.temp }}/overlap-test.log
+          if-no-files-found: warn

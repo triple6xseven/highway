@@ -1,0 +1,160 @@
+        let selector=try CityX44StreetSelector(pack:placements,mesh:resource.street)
+        @MainActor func colorEvidence()throws->String {
+            let copy=try nonnil(queue.makeCommandBuffer(),"post-terminal diagnostic readback"),blit=try nonnil(copy.makeBlitCommandEncoder(),"readback blit")
+            blit.copy(from:color,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:w,height:h,depth:1),to:readback,destinationOffset:0,destinationBytesPerRow:row,destinationBytesPerImage:row*h)
+            blit.endEncoding();copy.commit();copy.waitUntilCompleted()
+            try need(copy.status == .completed,"post-terminal independent color readback completed")
+            let rgba=words(readback),nonblack=rgba.reduce(0){$0+(($1&0x00ffffff) != 0 ? 1:0)}
+            try need(rgba.count==w*h&&nonblack>w*h/2,"nonblank actual color")
+            return rgba.withUnsafeBytes{CityArchiveDigest.hex(Data($0))}
+        }
+        struct RouteState:Decodable{let x,z,y,a,mx,mz,yaw,s:Double,ground:String,owner:Int}
+        struct RouteRow:Decodable{let command:PassAssistCommand,state:RouteState}
+        struct Route:Decodable{let label,sourceRevision,sourceTree:String,sourceNoTravel:Bool,owners:[Int],rows:[RouteRow]}
+        let bytes=try Data(contentsOf:URL(fileURLWithPath:a[7]));try need(CityArchiveDigest.hex(bytes)=="c93c842239266192224a382aa7ee224960aeeb6e08d7d72a3f81e0c2e828c0c1","original exact source route")
+        let witness=try JSONDecoder().decode(Route.self,from:bytes)
+        try need(witness.label=="south206"&&witness.sourceNoTravel&&witness.sourceRevision==CityTileGrid.sourceRevision&&witness.sourceTree==CityTileGrid.sourceTree&&witness.rows.count==2321&&witness.owners==[189,188,206],"same original route")
+        let pairStarts=[0,32,128,256,512,768,993,1232,1500,1800,2010,2145,2204,2233,2263,2320]
+        let pairs=Set(pairStarts),drops:Set<Int>=[80,108,900,1900]
+        let selected=Set(pairStarts+pairStarts.map{$0+1}+Array(drops))
+        let nFrames=selected.count
+        struct Timing:Encodable {let arm:Int,candidate:Bool,condition:String,tick:Int;let priorGPUms,priorCommitToCallbackMs,priorEndToNextCommitMs,prepareMs,selectionMs,sceneLeaseMs,encodeMs,auditMs,overlapMs,rawCallbackToNextCommitMs:Double}
+        var timings=[Timing](),references=[Int:Evidence](),physics=[CitySessionSnapshot](),hashes=[[Int:String]]()
+        var wordChecks=0,physicsChecks=0,actualCommands=0,expired=0,lookRejected=0
+        @MainActor func route(_ candidate:Bool,arm:Int)throws {
+            let stage=try CityHeliosProductSession.qualifyScope48ForMetalTest(old.stageAssets,physical:physical,domain:domain),owner=stage.scope48PhysicalOwnerForMetalTest,gpuOwner=UUID()
+            let handlers=try nonnil(stage.handlers(),"actual test controls");try need(stage.confirmAttachment(true),"test attachment not UIKit");stage.setFocused(true);stage.certifyLayout(true)
+            let run=try stage.resume(),gpu=try makeGPU(),flight=OneRealFlight()
+            try need(handlers.currentLease()==run && !stage.presentationAvailable,"actual physical-only explicit qualification, no product drive grant")
+            try need(try stage.openAsterionSource(run:run,terrain:resource.terrain,obstacles:obstacle,population:.init(facades:facades,skyline:horizon,palms:palms,parked:parked,appearance:appearance,decoration:decoration)),"actual source")
+            var sort=try CityAsterionParkedSort(archive:parked),touches=NativeArrowTouchDispatch<Int,CityStageRun>(handlers:handlers),steer=0.0,owners=[189],local=[Int:String](),maxResidual=0.0,observed=0,frames=0,phantom=0
+            let point=NativeInputPoint(x:100,y:100)
+            try need(touches.begin(900,control:.gas,point:point)&&touches.begin(901,control:.brake,point:point),"actual pedal pair")
+            touches.move(900,point:.init(x:100,y:40),over:.gas);touches.move(901,point:.init(x:100,y:40),over:.brake)
+            @MainActor func advance(_ tick:Int)throws{
+                if tick>0 {
+                    let r=witness.rows[tick-1].command
+                    try need([0.0,0.4].contains(r.throttle)&&[0.0,0.4].contains(r.brake)&&[-1.0,0.0,1.0].contains(r.steer)&&r.handbrake==0 && !r.nitro,"original digital command")
+                    touches.move(900,point:.init(x:100,y:r.throttle==0 ? 40:64),over:.gas);touches.move(901,point:.init(x:100,y:r.brake==0 ? 40:64),over:.brake)
+                    if steer != r.steer{if steer != 0{touches.end(902,terminal:.ended,point:point)};if r.steer != 0{try need(touches.begin(902,control:r.steer<0 ? .left:.right,point:point),"actual steering touch")};steer=r.steer}
+                }
+                let step=try nonnil(stage.advance(at:800+Double(tick)*TickClock.stepSeconds,run:run),"actual physics callback")
+                try need(step.committed==(tick==0 ? 0:1)&&step.discarded==0&&step.readout.phase == .running,"exact physics callback count")
+                let s=step.readout.snapshot,b=s.pose.body,id=try CityTileGrid.owner(b.x,b.z)
+                if owners.last != id{owners.append(id)}
+                if tick>0{let r=witness.rows[tick-1].state;let residual=[abs(b.x-r.x),abs(b.z-r.z),abs(b.altitude-r.y),abs(b.azimuth-r.a),abs(b.mx-r.mx),abs(b.mz-r.mz),abs(s.pose.yawRate-r.yaw),abs(s.pose.s-r.s)].max()!
+                    maxResidual=max(maxResidual,residual);try need(id==r.owner&&residual<=1e-5,"exact original route pose")}
+                if arm==0{physics.append(s)}else{try need(physics[tick]==s,"same exact native physical Equatable state");physicsChecks+=1}
+                try need(step.readout.physicsTileIDs.count<=4 && !stage.presentationAvailable,"same bounded actual physical footprint; no display")
+            }
+            @MainActor func observe()throws{try need(try stage.observeScope48ForMetalTest(run:run,width:w,height:h),"actual skipped interval");observed+=1}
+            @MainActor func ordinary()throws->CityAsterionSourceFrame{try nonnil(stage.prepareAsterionSource(run:run,width:w,height:h),"actual ordinary packet")}
+            @MainActor func plan()throws->CityAsterionPreplanTicket{
+                switch try stage.preplanAsterionApple(run:run,width:w,height:h){case .planned(let t):return t;default:throw Fail.message("actual complete current draft unavailable")}
+            }
+            @MainActor func issue(_ f:CityAsterionSourceFrame)throws->(OneRealFlight.Ticket,Double,Double,Double){
+                try need(flight.idle,"old actual terminal must drain before any new command buffer")
+                let cmd=try nonnil(queue.makeCommandBuffer(),"one new actual command after terminal")
+                var encodeMs=0.0,auditMs=0.0,leaseMs=0.0
+                let leaseStart=CACurrentMediaTime()
+                let i=try nonnil(stage.withAsterionScene(f){p,auth,r,current in
+                    leaseMs=(CACurrentMediaTime()-leaseStart)*1000
+                    try need(current()&&p.source.camera.pose.physicalOwner==owner&&p.source.sourceReadout.snapshot==stage.readout.snapshot,"exact actual source and owner")
+                    let a=CACurrentMediaTime(),ev=try fingerprint(p,selector:selector,mesh:resource.street,parkSort:&sort)
+                    if arm==0{references[f.tick]=ev}else{let ref=try nonnil(references[f.tick],"same selected tick");try need(ref.snapshot==ev.snapshot&&ref.words==ev.words,"bit-exact source numeric packet \(f.tick)");wordChecks+=ref.words.count}
+                    auditMs=(CACurrentMediaTime()-a)*1000
+                    let b=CACurrentMediaTime(),n=try gpu.encode(p,authority:auth,run:r,command:cmd,color:color,depth:depth,discardDepthAfterPass:true,current:current)
+                    encodeMs=(CACurrentMediaTime()-b)*1000
+                    try need(n.terrain>0&&n.facade>0&&n.player>0&&n.sky==1&&n.optics==1,"unmodified production shared encoder")
+                    return try stage.terminalMailboxOffscreenIdentity(f,run:run,resourceOwner:gpuOwner)
+                },"actual accepted scene")
+                try need(i.tick==f.tick&&i.viewID==f.camera.id&&i.materialID==f.sourceID&&i.ownerID==gpuOwner && !i.presentationRequested,"exact nonpresentation owner identity")
+                try need(try stage.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source refused")
+                let actual=try flight.submit(cmd,i);frames+=1;actualCommands+=1
+                return (actual,encodeMs,auditMs,leaseMs)
+            }
+            var t=0
+            while t<=witness.rows.count {
+                try advance(t)
+                if pairs.contains(t){
+                    let pairIndex=pairStarts.firstIndex(of:t)!,first=try issue(ordinary()).0
+                    // Deliberately approximate two test callback offsets:
+                    // immediate capacity and 8ms after prior commit. No
+                    // prediction/status wait in production, no FPS claim.
+                    let paced=pairIndex%2==1
+                    if paced {
+                        let remain=0.008-(CACurrentMediaTime()-first.commit)
+                        if remain>0{Thread.sleep(forTimeInterval:remain)}
+                    }
+                    let callback=CACurrentMediaTime();t+=1;try advance(t)
+                    let prepareStart:Double,prepareEnd:Double,terminal:OneRealFlight.Terminal,prepared:CityAsterionSourceFrame,selection:Double
+                    if candidate {
+                        prepareStart=CACurrentMediaTime();let draft=try plan();prepareEnd=CACurrentMediaTime()
+                        // No Metal command, target, drawable or second active
+                        // scope created by draft. Only actual terminal allows
+                        // selection before the next real callback.
+                        terminal=try flight.drain(first)
+                        let q=CACurrentMediaTime();prepared=try nonnil(stage.selectAsterionApple(draft,width:w,height:h),"same exact current interval after actual terminal");selection=(CACurrentMediaTime()-q)*1000
+                        try need(stage.selectAsterionApple(draft,width:w,height:h)==nil,"one-shot draft selection")
+                    }else{
+                        terminal=try flight.drain(first)
+                        prepareStart=CACurrentMediaTime();prepared=try ordinary();prepareEnd=CACurrentMediaTime();selection=0
+                    }
+                    try need(prepared.tick==t&&flight.idle,"only same current prepared packet after exact terminal")
+                    let (second,encode,audit,lease)=try issue(prepared)
+                    let overlap=max(0,min(terminal.end,prepareEnd)-max(terminal.start,prepareStart))*1000
+                    if !candidate{try need(overlap==0,"ordinary serial CPU started after actual terminal")}
+                    timings.append(.init(arm:arm,candidate:candidate,condition:paced ? "8msAfterCommit":"immediateAfterCommit",tick:t,
+                        priorGPUms:(terminal.end-terminal.start)*1000,priorCommitToCallbackMs:(callback-terminal.commit)*1000,
+                        priorEndToNextCommitMs:(second.commit-terminal.end)*1000,prepareMs:(prepareEnd-prepareStart)*1000,selectionMs:selection,sceneLeaseMs:lease,encodeMs:encode,auditMs:audit,overlapMs:overlap,rawCallbackToNextCommitMs:(second.commit-callback)*1000))
+                    _=try flight.drain(second);local[t]=try colorEvidence();t+=1;continue
+                }
+                if drops.contains(t){
+                    let start=t,first=try issue(ordinary()).0;t+=1;try advance(t)
+                    let draft=candidate ? try plan() : nil
+                    if !candidate{try observe()}
+                    _=try flight.drain(first)
+                    if start==900 {
+                        // An actual same-stock A→A appearance generation,
+                        // only after previous terminal (no new GPU resource
+                        // upload competing with pending). A stale draft must
+                        // fail even though material values are unchanged.
+                        let previous=try nonnil(appearance.capture(),"actual original look"),req=try appearance.request(stock,store:store,finish:factory)
+                        let accepted=try nonnil(appearance.prepare(req,projectedPixels:512),"actual same-stock prepared revision")
+                        _=try nonnil(appearance.commit(accepted),"actual same-stock generation advanced")
+                        try need(!appearance.accepts(previous),"real old appearance stale")
+                        if let draft{try need(stage.selectAsterionApple(draft,width:w,height:h)==nil,"stale look draft refused");lookRejected+=1}
+                    }
+                    // Same-tick additional real callback, not a forged new
+                    // snapshot. It invalidates actual current source interval.
+                    let before=stage.readout.snapshot,zero=try nonnil(stage.advance(at:800+Double(t)*TickClock.stepSeconds,run:run),"actual zero-tick next callback")
+                    try need(zero.committed==0&&zero.readout.snapshot==before,"same tick but new interval")
+                    if let draft{try need(stage.selectAsterionApple(draft,width:w,height:h)==nil && !stage.dropAsterionApple(draft),"stale plan after subsequent actual callback");expired+=1;observed+=1}
+                    try observe();phantom+=1
+                    local[start]=try colorEvidence();t+=1;continue
+                }
+                try observe();t+=1
+            }
+            try need(flight.idle&&owners==witness.owners&&frames==nFrames&&phantom==drops.count&&observed==witness.rows.count+1+phantom-frames,"same original route, callback and selected schedule")
+            let pre=stage.readout.snapshot,recovered=try stage.recover(run:run),body=recovered.snapshot.pose.body
+            try need(recovered.phase == .paused(.recovered)&&recovered.snapshot.ticks==pre.ticks&&recovered.snapshot.pose.s==pre.pose.s&&recovered.snapshot.pose.time==pre.pose.time&&recovered.snapshot.recoveryWarp==pre.recoveryWarp.map{$0+1}&&abs(body.x-(-115.07159877393258))<1e-5&&abs(body.z-252.31461638350427)<1e-5&&stage.activeRun==nil&&handlers.currentLease()==nil,"original actual Recover")
+            try need(stage.advance(at:2000,run:run)==nil&&stage.readout.snapshot==recovered.snapshot,"old run denied")
+            try stage.retire();try need(stage.readout.phase == .retired && !stage.presentationAvailable,"terminal-gated actual physical retirement")
+            hashes.append(local)
+            print("ONE_FLIGHT_OVERLAP_ROUTE arm=\(arm) candidate=\(candidate) ticks=\(witness.rows.count) actualDraws=\(frames) observations=\(observed) sameTickCuts=\(phantom) maxOriginalResidual=\(maxResidual) owners=\(owners) noDisplay=true")
+        }
+        for (index,candidate) in [false,true,true,false].enumerated(){try autoreleasepool{try route(candidate,arm:index)}}
+        try need(references.count==nFrames&&hashes.count==4&&physicsChecks==6966&&timings.count==64&&actualCommands==nFrames*4&&expired==8&&lookRejected==2,"complete original exact paired evidence")
+        let readTicks=Set(pairStarts.map{$0+1}).union(drops).sorted()
+        let aa=readTicks.filter{hashes[0][$0] != hashes[3][$0]},bb=readTicks.filter{hashes[1][$0] != hashes[2][$0]},ab=readTicks.filter{hashes[0][$0] != hashes[1][$0]}
+        print("ONE_FLIGHT_COLOR_HASH_CONTROL A_A_changedTicks=\(aa) B_B_changedTicks=\(bb) A_B_changedTicks=\(ab) exactRasterEquality=\(aa.isEmpty&&bb.isEmpty&&ab.isEmpty) noRelaxedTolerance=true")
+        func q(_ a:[Double],_ f:Double)->Double{let s=a.sorted();return s[Int(ceil(Double(s.count)*f))-1]}
+        for candidate in [false,true] {for c in ["immediateAfterCommit","8msAfterCommit"]{
+            let a=timings.filter{$0.candidate==candidate&&$0.condition==c};try need(a.count==16,"paired timing census")
+            print("ONE_FLIGHT_TIMING candidate=\(candidate) condition=\(c) n=\(a.count) cpuPrepareP50=\(q(a.map(\.prepareMs),0.5)) cpuPrepareP95=\(q(a.map(\.prepareMs),0.95)) cpuEquivalentPacketWorkP95=\(q(a.map{$0.prepareMs+$0.selectionMs+$0.sceneLeaseMs},0.95)) sceneLeaseP95=\(q(a.map(\.sceneLeaseMs),0.95)) selectionP95=\(q(a.map(\.selectionMs),0.95)) encoderP95=\(q(a.map(\.encodeMs),0.95)) independentAuditP95=\(q(a.map(\.auditMs),0.95)) priorGPU_P95=\(q(a.map(\.priorGPUms),0.95)) actualIntersectP50=\(q(a.map(\.overlapMs),0.5)) actualIntersectP95=\(q(a.map(\.overlapMs),0.95)) positiveOverlapCount=\(a.filter{$0.overlapMs>0}.count) priorGPUEndToNextCommitP50=\(q(a.map(\.priorEndToNextCommitMs),0.5)) priorGPUEndToNextCommitP95=\(q(a.map(\.priorEndToNextCommitMs),0.95)) rawCallbackToNextCommitP95=\(q(a.map(\.rawCallbackToNextCommitMs),0.95))")
+        }}
+        let overlap=timings.filter{$0.candidate&&$0.overlapMs>0}.count
+        let enc=JSONEncoder();enc.outputFormatting=[.prettyPrinted,.sortedKeys];try enc.encode(timings).write(to:URL(fileURLWithPath:a[8]))
+        print("APPLE_BUILD57_ONE_FLIGHT_PREPLAN_OFFSCREEN_PASS device=\(device.name) actualCommands=\(actualCommands) exactPhysicsComparisons=\(physicsChecks) exactSourceWords=\(wordChecks) expired=\(expired) lookRejected=\(lookRejected) positiveOverlapSamples=\(overlap) measuredUsefulOverlap=\(overlap>0) oneFlight=true actualDrawable=false physicalDevice=false FPS=false noActivation=true")
+    }
+}

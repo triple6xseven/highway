@@ -1,0 +1,69 @@
+// Numeric source packet witness: copied from authenticated earlier CPU preplan qualification; no authority or state mutation except independent local reference parked sort.
+private struct Evidence {let snapshot:CitySessionSnapshot;let words:[UInt64]}
+@MainActor private func fingerprint(_ p:CityAsterionScenePacket,selector:CityX44StreetSelector,mesh:CityStreetMeshPack,parkSort:inout CityAsterionParkedSort)throws->Evidence{
+        let f=p.source,c=f.camera,v=c.view,po=c.pose.pose
+        var w=[UInt64]();w.reserveCapacity(8192)
+        func i(_ a:Int){w.append(UInt64(bitPattern:Int64(a)))}
+        func bool(_ a:Bool){i(a ? 1:0)}
+        func ints(_ a:[Int]){i(a.count);for t in a{i(t)}}
+        func d(_ a:Double){w.append(a.bitPattern)}
+        func ds(_ a:[Double]){i(a.count);a.forEach(d)}
+        func f32(_ a:Float){w.append(UInt64(a.bitPattern))}
+        func fs(_ a:[Float]){i(a.count);a.forEach(f32)}
+        func d3(_ a:SIMD3<Double>){ds([a.x,a.y,a.z])}
+        func d4(_ a:[SIMD4<Double>]){i(a.count);for q in a{ds([q.x,q.y,q.z,q.w])}}
+        func f4(_ a:[SIMD4<Float>]){i(a.count);for q in a{fs([q.x,q.y,q.z,q.w])}}
+        func ray(_ a:CityChaseRayReceipt){
+            ds([a.ray.x,a.ray.z,a.ray.sn,a.ray.cs,a.ray.y,a.ray.rise,a.ray.length,a.allowed]);i(a.midpointTile);ints(a.nearby);ints(a.limits)
+        }
+        // Every source-derived numeric field used by the CPU packet; no
+        // ephemeral UUID or ObjectIdentifier from independent actual runs.
+        w.append(c.presentationIndex);bool(c.resetView);bool(c.pose.didReset);bool(c.pose.didResetForWarp)
+        ds([c.displaySeconds,c.boom,c.squeezed,c.terrainHeight,v.fov,v.near,v.far,v.aspect,po.frontSpin,po.rearSpin,po.braking,po.direction,po.sceneBearing,po.verticalBase])
+        d3(v.eye);d3(v.target);d4(v.view);d4(v.glProjection);d4(v.glClip)
+        for q in v.planes{ds(q)}
+        ray(c.first);bool(c.second != nil);if let r=c.second{ray(r)}
+        for m in [po.chassis,po.sprung,po.frontLeft,po.frontRight,po.rearLeft,po.rearRight]{ds(m.columns)}
+        i(f.palette.owner);fs(f.palette.words);ds(f.palette.masks)
+        f4(f.materialWords);f4(p.material.vectors);f4(p.clip);f4(p.street.words);f4(p.skyline.uniforms)
+        i(p.input.width);i(p.input.height);d(p.input.reach)
+        if let air=f.biomeAir {bool(true);i(air.count);fs(air.words);f4(try CityBiomeAirDrawPacket(sample:air,view:v).words)}else{bool(false)}
+        for b in f.terrain{i(b.index);i(b.rows.count);for r in b.rows{i(r.patch);i(r.owner);w.append(UInt64(r.worldXWord));w.append(UInt64(r.worldZWord));bool(r.districtFinish)}}
+        for b in p.terrain.batches{i(b.bin);i(b.origins.count);for o in b.origins{f32(o.x);f32(o.y)};ints([b.vertexOffset,b.indexOffset,b.indexCount,b.vertexCount])}
+        let pop=try nonnil(f.population,"actual population")
+        func facades(_ a:[CityHeliosFacadeHostPlan.Row]){
+            i(a.count);for r in a{i(r.mesh.id);i(r.start);i(r.count);bool(r.inner);ds([r.offsetX,r.offsetZ,r.clipZ]);i(r.runs.count);for z in r.runs{ints([z.lowerBound,z.upperBound])}}
+        }
+        facades(pop.facades.rows);facades(p.facadeRows)
+        i(pop.skyline.count);for b in pop.skyline{i(b.serial);f4([b.scale,b.center])}
+        ints(pop.palms.batch.siteIDs);for m in pop.palms.batch.models{fs(m.elements)}
+        ints([pop.palms.visitedTiles,pop.palms.visitedSites,pop.palms.visibleBeforeBudget]);ints(pop.palms.physicalIDs);ints(pop.palms.contextIDs)
+        let tr=pop.traffic
+        ints(tr.sedanIDs);ints(tr.truckIDs);f4(tr.sedan);f4(tr.truck);i(tr.rows.count)
+        for r in tr.rows{
+            ints([r.id,r.paint]);bool(r.truck);bool(r.braking)
+            switch r.disposition{case .hidden:i(0);case .culled:i(1);case .capped:i(2);case .pose:i(3)}
+            bool(r.words != nil);if let a=r.words{i(a.count);w.append(contentsOf:a.map(UInt64.init))}
+            bool(r.centerY != nil);if let a=r.centerY{d(a)}
+            bool(r.axles != nil);if let a=r.axles{ds(a)}
+        }
+        let parked=try nonnil(pop.parked,"actual parked")
+        ints(parked.selection.hiddenIDs)
+        for b in parked.selection.batches{ints(b.ids);f4(b.columns)}
+        // Same original value-type parked sort invoked only at ACTUAL
+        // accepted attempt, deliberately not on any speculative interval.
+        let keys=try parkSort.keys(selection:parked.selection,clip:v.glClip)
+        for k in keys{i(k.color);d(k.z)}
+        let decor=try nonnil(pop.decoration,"actual decoration")
+        i(decor.rail.count);for r in decor.rail{ints([r.line,r.direction,r.train,r.carriage]);fs(r.matrix);fs([r.color.x,r.color.y,r.color.z])}
+        bool(decor.railKey != nil);if let k=decor.railKey{d(k);i(try CityLandmarkRailSort.insertion(z:k,parked:keys))}
+        i(decor.relic.count);for r in decor.relic{i(r.id);f4([r.c0,r.c1,r.c2,r.c3])}
+        ints(decor.glow.ids.map(Int.init));d3(decor.glow.eye);d(decor.glow.reach)
+        for r in decor.order{switch r{case .optics:i(0);case .street:i(1);case .building:i(2);case .air:i(3)}}
+        f4(decor.matrices)
+        let street=try selector.selectReduced(eye:p.source.camera.view.eye,planes:p.input.planes,snapshot:f.sourceReadout.snapshot,reach:p.input.reach)
+        _=try CityStreetSharedPacket(plan:street,uniforms:p.street,mesh:mesh)
+        i(street.batches.count);for b in street.batches{ints(b.ids);f4(b.words)}
+        ints(street.glowIDs);f4(street.glowWords)
+        return .init(snapshot:f.sourceReadout.snapshot,words:w)
+    }
