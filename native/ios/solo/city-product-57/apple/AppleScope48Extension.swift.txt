@@ -1,0 +1,21 @@
+#if HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+// Read-only identity of the genuine session in this disposable source file.
+// Does not grant frame, input, display, or new geography authority.
+extension CityPracticeStage {
+    var scope48PhysicalOwnerForMetalTest:ObjectIdentifier{ObjectIdentifier(session)}
+}
+extension CityHeliosProductSession {
+    static func qualifyScope48ForMetalTest(_ a:CityStageAssets,physical:CityHeliosProductAssets,domain:CityExpandedWorldDomain)throws->CityHeliosProductSession{
+        guard CityExpandedWorldDomain.product == .extended48 else{throw Failure.invalidStage}
+        guard domain == .extended48,domain.available,
+              physical.scope==domain.scope,physical.heightRoot != nil else{throw Failure.invalidStage}
+        let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:.orbital,damageOrbitalWitness:true)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:189,orbitalWitness:true)
+    }
+    var scope48PhysicalOwnerForMetalTest:ObjectIdentifier{stage.scope48PhysicalOwnerForMetalTest}
+    func observeScope48ForMetalTest(run captured:CityStageRun,width:Int,height:Int)throws->Bool{
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{return false}
+        return try stage.observeDrawableInterval(run:captured,width:width,height:height)
+    }
+}
+#endif

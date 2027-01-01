@@ -1,0 +1,62 @@
+name: Ashley City actual selected scope48 product Metal
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/city-product-57/**'
+      - '.github/workflows/highway-ashley-city-product-57-metal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-product-57-metal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-metal:
+    runs-on: macos-26-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.23-build54-city-contact-unsigned
+          run-id: 53059959958
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor54
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-expanded-admission-source-assets
+          run-id: 52888624109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scene-assets
+      - name: Actual selected 48-owner product factory and five original routes
+        run: |
+          set -euo pipefail
+          b=native/ios
+          bash "$b/solo/city-product-57/prepare.sh"
+          selected="$b/solo/city-product-57"
+          node "$b/solo/city-wave48-routes/generate-routes.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes"
+          node "$selected/generate-urn.mjs" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/south-urn.json"
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          python3 -B "$selected/apple/apple-scope48.py" "$PWD" "$RUNNER_TEMP/owner" "$RUNNER_TEMP/selected48" "$RUNNER_TEMP/scene-assets/registry.json" "$RUNNER_TEMP/scene-assets/asterion-facades" "$RUNNER_TEMP/scene-assets/damage38.json" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/north.json" "$RUNNER_TEMP/combined41.json" "$RUNNER_TEMP/wave48.json" "$RUNNER_TEMP/tapes/east-clean.json" "$RUNNER_TEMP/tapes/south206.json" "$RUNNER_TEMP/tapes/south208209.json" "$RUNNER_TEMP/tapes/east-traffic.json" "$RUNNER_TEMP/tapes/south-urn.json" | tee "$RUNNER_TEMP/scope48-apple.log"
+          grep -F 'ASHLEY_CITY_SCOPE48_ACTUAL_INITIAL_GPU_PASS' "$RUNNER_TEMP/scope48-apple.log"
+          grep -F 'ASHLEY_CITY_SCOPE48_ALL_ROUTE_GPU_PASS routes=5 lightQualification=true ticks=20769' "$RUNNER_TEMP/scope48-apple.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: wave48-actual-selected-product-metal
+          path: ${{ runner.temp }}/scope48-apple.log
+          if-no-files-found: warn
