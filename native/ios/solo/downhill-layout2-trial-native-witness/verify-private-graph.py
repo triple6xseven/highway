@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+import pathlib,json,hashlib,sys
+p=pathlib.Path(sys.argv[1]);g=json.loads(pathlib.Path(__file__).with_name('PRIVATE-GRAPH.json').read_text());m={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in p.glob('*.swift')};h=hashlib.sha256((json.dumps(m,sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest();assert len(m)==g['candidateLeaves']==476 and h==g['candidateGraph']=='f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d';assert all(m[k]==v['next'] for k,v in g['changedParentLeaves'].items());assert all(m[k]==v for k,v in g['newLeaf'].items());assert not g['forceArithmeticChange'] and not g['layout2FlightAdmission'] and not g['productActivation'];print('LAYOUT2_PRIVATE_EXACT_GRAPH_PASS leaves=476 graph='+h)

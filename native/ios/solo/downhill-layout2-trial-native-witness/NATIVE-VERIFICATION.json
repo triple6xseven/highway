@@ -1,0 +1,773 @@
+{
+  "actualSourceScope": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    16
+  ],
+  "candidateGraph": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "counts": {
+    "flightPrefixMaxAbs": 1.0800249583553523e-11,
+    "flightPrefixNumeric": 192360,
+    "flightPrefixTicks": 2531,
+    "ghostComparisonTicks": 78359,
+    "ghostFreezeTicks": 1027,
+    "ghostMaxAbs": 1.3642420526593924e-12,
+    "ghostStrictNumeric": 861949,
+    "groundedTrialTicks": 311231,
+    "nativeDiskScopeFiles": 21,
+    "nativeImportedOriginalFilmTransactions": 16,
+    "nativeTrialMaxAbs": 1.6252670320682228e-08,
+    "nativeTrialStrictNumeric": 26215148,
+    "negativeRejoinMaxAbs": 4.4656189857050776e-10,
+    "negativeRejoinNumeric": 692208,
+    "negativeRejoinTicks": 9108,
+    "practiceCounterChecksBeforeTerminal": 1397316,
+    "practiceExactTerminalReceipts": 21,
+    "practicePBPhysicalTicks": 232907,
+    "preservedEmberMaxAbs": 9.067662176676095e-09,
+    "preservedEmberStrictNumeric": 4094738,
+    "preservedEmberTicks": 48621,
+    "preservedEmberTrials": 4
+  },
+  "flightRefusal": {
+    "committed": "2531",
+    "max": "1.0800249583553523e-11",
+    "noGhost": "true",
+    "noScore": "true",
+    "numeric": "192360",
+    "route": "16",
+    "tick": "2532"
+  },
+  "ghosts": {
+    "8": {
+      "corrected": "10841",
+      "max": "2.2737367544323206e-13",
+      "numeric": "118217",
+      "raw": "10601",
+      "rawFreeze": "146",
+      "route": "8",
+      "ticks": "10747"
+    },
+    "9": {
+      "corrected": "12525",
+      "max": "1.2505552149377763e-12",
+      "numeric": "137379",
+      "raw": "12285",
+      "rawFreeze": "204",
+      "route": "9",
+      "ticks": "12489"
+    },
+    "10": {
+      "corrected": "11365",
+      "max": "4.547473508864641e-13",
+      "numeric": "125048",
+      "raw": "11125",
+      "rawFreeze": "243",
+      "route": "10",
+      "ticks": "11368"
+    },
+    "11": {
+      "corrected": "10869",
+      "max": "1.3642420526593924e-12",
+      "numeric": "118239",
+      "raw": "10629",
+      "rawFreeze": "120",
+      "route": "11",
+      "ticks": "10749"
+    },
+    "12": {
+      "corrected": "10834",
+      "max": "4.547473508864641e-13",
+      "numeric": "117920",
+      "raw": "10594",
+      "rawFreeze": "126",
+      "route": "12",
+      "ticks": "10720"
+    },
+    "13": {
+      "corrected": "11535",
+      "max": "4.547473508864641e-13",
+      "numeric": "125455",
+      "raw": "11295",
+      "rawFreeze": "110",
+      "route": "13",
+      "ticks": "11405"
+    },
+    "16": {
+      "corrected": "11043",
+      "max": "9.094947017729282e-13",
+      "numeric": "119691",
+      "raw": "10803",
+      "rawFreeze": "78",
+      "route": "16",
+      "ticks": "10881"
+    }
+  },
+  "logPins": {
+    "host-r2.log": "374587b779a53d71a0193d3952473f97b27178c8c833408a662afe22cd253afb",
+    "old-ember-control/result.log": "374c872a04ce29e2f5797ce728385f102e07da2a128e36502afe9f8faed3d55f",
+    "others.log": "02c43ef304817c46b13b1101129280f49c047ffc69a5050cf507b2532c3b7330",
+    "scope-r2/default-result.txt": "33769b61215d7d8d524b5d07cb12840025b038174caa568c62b925ee632855f8",
+    "scope-r2/private-result.txt": "3366008e8db0bc8392764f3699aa3778747420b890a63a051698f5a701c6ae1a"
+  },
+  "nativeFilmRecordingClaim": false,
+  "nativeProductActivation": false,
+  "oldEmberOnly": [
+    "LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-clean ticks=11981 hits=0 score=0 best=0 corrected=11981 numeric=1042347 max=6.033587851561606e-09",
+    "LAYOUT2_ACTUAL_TRIAL_PASS route6-slide-drift ticks=12299 hits=0 score=5008 best=551 corrected=12299 numeric=934724 max=1.711669028736651e-09",
+    "LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-drift ticks=12300 hits=0 score=5036 best=551 corrected=12300 numeric=1070100 max=8.032657206058502e-09",
+    "LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-clean-pulse100 ticks=12041 hits=1 score=0 best=0 corrected=12281 numeric=1047567 max=9.067662176676095e-09"
+  ],
+  "parentGraph": "58b980119d06001bf634d8d5b4e61321b366ef6bc85f46552d633756866e633b",
+  "practicePB": [
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 8,
+      "kind": "clean",
+      "route": "8",
+      "sourceCounterChecks": "63540",
+      "ticks": "10591",
+      "time": "88231"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "3608",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 8,
+      "kind": "drift",
+      "route": "8",
+      "sourceCounterChecks": "64500",
+      "ticks": "10751",
+      "time": "89560"
+    },
+    {
+      "changed": "[]",
+      "drift": "86",
+      "filmImported": "false",
+      "hits": "1",
+      "index": 8,
+      "kind": "rail",
+      "route": "8",
+      "sourceCounterChecks": "63600",
+      "ticks": "10601",
+      "time": "88315"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 9,
+      "kind": "clean",
+      "route": "9",
+      "sourceCounterChecks": "73722",
+      "ticks": "12288",
+      "time": "102368"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "4326",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 9,
+      "kind": "drift",
+      "route": "9",
+      "sourceCounterChecks": "74952",
+      "ticks": "12493",
+      "time": "104082"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "166",
+      "filmImported": "true",
+      "hits": "1",
+      "index": 9,
+      "kind": "rail",
+      "route": "9",
+      "sourceCounterChecks": "73704",
+      "ticks": "12285",
+      "time": "102346"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 10,
+      "kind": "clean",
+      "route": "10",
+      "sourceCounterChecks": "66798",
+      "ticks": "11134",
+      "time": "92757"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "4876",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 10,
+      "kind": "drift",
+      "route": "10",
+      "sourceCounterChecks": "68220",
+      "ticks": "11371",
+      "time": "94731"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "111",
+      "filmImported": "true",
+      "hits": "1",
+      "index": 10,
+      "kind": "rail",
+      "route": "10",
+      "sourceCounterChecks": "66744",
+      "ticks": "11125",
+      "time": "92683"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 11,
+      "kind": "clean",
+      "route": "11",
+      "sourceCounterChecks": "63528",
+      "ticks": "10589",
+      "time": "88212"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "3755",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 11,
+      "kind": "drift",
+      "route": "11",
+      "sourceCounterChecks": "64506",
+      "ticks": "10752",
+      "time": "89573"
+    },
+    {
+      "changed": "[]",
+      "drift": "92",
+      "filmImported": "false",
+      "hits": "1",
+      "index": 11,
+      "kind": "rail",
+      "route": "11",
+      "sourceCounterChecks": "63750",
+      "ticks": "10626",
+      "time": "88520"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 12,
+      "kind": "clean",
+      "route": "12",
+      "sourceCounterChecks": "63468",
+      "ticks": "10579",
+      "time": "88126"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "3944",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 12,
+      "kind": "drift",
+      "route": "12",
+      "sourceCounterChecks": "64344",
+      "ticks": "10725",
+      "time": "89346"
+    },
+    {
+      "changed": "[]",
+      "drift": "90",
+      "filmImported": "false",
+      "hits": "1",
+      "index": 12,
+      "kind": "rail",
+      "route": "12",
+      "sourceCounterChecks": "63558",
+      "ticks": "10594",
+      "time": "88253"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 13,
+      "kind": "clean",
+      "route": "13",
+      "sourceCounterChecks": "67692",
+      "ticks": "11283",
+      "time": "94005"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "2837",
+      "filmImported": "true",
+      "hits": "7",
+      "index": 13,
+      "kind": "drift",
+      "route": "13",
+      "sourceCounterChecks": "68472",
+      "ticks": "11413",
+      "time": "95088"
+    },
+    {
+      "changed": "[]",
+      "drift": "26",
+      "filmImported": "false",
+      "hits": "1",
+      "index": 13,
+      "kind": "rail",
+      "route": "13",
+      "sourceCounterChecks": "67764",
+      "ticks": "11295",
+      "time": "94103"
+    },
+    {
+      "changed": "[\"time\"]",
+      "drift": "0",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 16,
+      "kind": "clean",
+      "route": "16",
+      "sourceCounterChecks": "64296",
+      "ticks": "10717",
+      "time": "89282"
+    },
+    {
+      "changed": "[\"drift\"]",
+      "drift": "4091",
+      "filmImported": "true",
+      "hits": "0",
+      "index": 16,
+      "kind": "drift",
+      "route": "16",
+      "sourceCounterChecks": "65298",
+      "ticks": "10884",
+      "time": "90669"
+    },
+    {
+      "changed": "[]",
+      "drift": "351",
+      "filmImported": "false",
+      "hits": "1",
+      "index": 16,
+      "kind": "rail",
+      "route": "16",
+      "sourceCounterChecks": "64860",
+      "ticks": "10811",
+      "time": "90066"
+    }
+  ],
+  "rejoins": {
+    "8": {
+      "at": "1135",
+      "max": "4.4656189857050776e-10",
+      "numeric": "86564",
+      "route": "8",
+      "ticks": "1139"
+    },
+    "9": {
+      "at": "1166",
+      "max": "1.000444171950221e-10",
+      "numeric": "88920",
+      "route": "9",
+      "ticks": "1170"
+    },
+    "10": {
+      "at": "1091",
+      "max": "8.913048077374697e-11",
+      "numeric": "83220",
+      "route": "10",
+      "ticks": "1095"
+    },
+    "11": {
+      "at": "1131",
+      "max": "4.4497028284240514e-10",
+      "numeric": "86260",
+      "route": "11",
+      "ticks": "1135"
+    },
+    "12": {
+      "at": "1153",
+      "max": "1.77351466845721e-11",
+      "numeric": "87932",
+      "route": "12",
+      "ticks": "1157"
+    },
+    "13": {
+      "at": "2216",
+      "max": "2.9103830456733704e-11",
+      "numeric": "168720",
+      "route": "13",
+      "ticks": "2220"
+    },
+    "16": {
+      "at": "1188",
+      "max": "4.3996806198265404e-10",
+      "numeric": "90592",
+      "route": "16",
+      "ticks": "1192"
+    }
+  },
+  "schema": 1,
+  "scopeDefault": [
+    "LAYOUT1_EXISTING_SCOPE_ACCEPTANCE_PASS route=6 practice=true PB=true attack=true slide=true",
+    "LAYOUT2_MIXED_SCOPE_REFUSAL_PASS routes=7 refusals=35 flightBackingPureRollRefusals=21 topologyRefusals=3 layout1Accepted=true noTrialExecuted=true productActivation=false"
+  ],
+  "scopePrivate": [
+    "LAYOUT2_PRIVATE_EXPLICIT_SCOPE_PASS acceptedConstructors=21 wrongMode=21 wrongStockVehicle=21 specialAuthorityRefusals=63 topologyDirectionLayoutRefusals=17 forgedAliasRefused=true priorLayout1Accepted=true productActivation=false"
+  ],
+  "sourceVerificationSHA256": "285bcfc64873daa19304b21819abe14934cc5067a2efe58aed28d986253fcb8e",
+  "testDiskRecords": {
+    "highway.descent2.layout2/all/standard/10": "72f45eb3bfc309172715364c020d1a5d16aa7dc60eefaf7b3ab208853580d953",
+    "highway.descent2.layout2/all/standard/11": "e58be313b3d5d3058f5f566c28600760371d2e1f2cd6380c31ab6d64d4af6131",
+    "highway.descent2.layout2/all/standard/12": "b24804e8272f88b2e689dc5b215de6038e6954b06fd14c25e5a2acd84ff5358c",
+    "highway.descent2.layout2/all/standard/13": "b4bd5de63030fc0896334c9d0bc2332642e4870d234cfa09ec7244d118f41990",
+    "highway.descent2.layout2/all/standard/16": "2c7d4a282922cda21568fd6485bdcb39b9349d247a5f49a3db991b002455a6fd",
+    "highway.descent2.layout2/all/standard/8": "6bf6b866978088c6effe0ae9d8c1a637afaa79fbea5a2037176a3cdfb3fa543c",
+    "highway.descent2.layout2/all/standard/9": "6a6f3a021a598ef93ea64d7205ddb0c6569903cbc421e457d5a6df864b0d4ae1",
+    "touge_v4_pass10_layout2_1_attack": "7c39655938666dd508291e00018408b6fc5fc9a9b6e302228e704c653fedf7c7",
+    "touge_v4_pass10_layout2_1_slide": "f654e9e802dc2e7c0280833f70ac277aba27abb487a1cbb2617aff0f1aac8d37",
+    "touge_v4_pass11_layout2_1_attack": "4b7b9b66f78f15448fbb35b5e6fb4d1eaeef9a50948aabca4489f7b53e8084b9",
+    "touge_v4_pass11_layout2_1_slide": "5f5c830ae424765f7da4c6bf88dc7a13f2dfb5256eb475da6229e3a16f891955",
+    "touge_v4_pass12_layout2_1_attack": "34bdfb2190c34b0856278f763320a202d325fdc11fb8881f20cee3d95741e11a",
+    "touge_v4_pass12_layout2_1_slide": "1a75acb46e7e71be94225d30673f49f37de0e8a408d8a77c89a5102e8387cf78",
+    "touge_v4_pass13_layout2_1_attack": "8196de9d3f10cd3b1b1f93941e81c9883deadfc954aaa75f1ab8085d8fa4c85e",
+    "touge_v4_pass13_layout2_1_slide": "0681358f45cca9cd9f1e520d595a7143ff9198fb3bbaed992c2816350ffb0846",
+    "touge_v4_pass16_layout2_1_attack": "334f7abffc494babc7d35f5a9db0d86e3ff5e61d0c7b5be6c497cef13160dedd",
+    "touge_v4_pass16_layout2_1_slide": "df6f1a3077aa0be1c354fdbfae5f3609ca8e1d68760fcf1b31e512e7a21386be",
+    "touge_v4_pass8_layout2_1_attack": "d58baf05ed35cb807b8188338391c110f6af0a2d904064b8465b17c8420227cd",
+    "touge_v4_pass8_layout2_1_slide": "8a27859eb0f6d9b90adfad97414e91063b9d47ac52585e611d9991535f8394c7",
+    "touge_v4_pass9_layout2_1_attack": "df565fae26cafc7b2304168e0d189556ffdde7b0ae8e704bf8972230d11c01d1",
+    "touge_v4_pass9_layout2_1_slide": "94713011a62b5a92fa7d45bde9b489ea0d574c18fdd523bfa73d9edaa8578f9c"
+  },
+  "trials": [
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "10591",
+      "hits": "0",
+      "index": 8,
+      "max": "7.275957614183426e-12",
+      "numeric": "921417",
+      "score": "0",
+      "ticks": "10591"
+    },
+    {
+      "best": "328",
+      "case": "slide-drift",
+      "corrected": "10747",
+      "hits": "0",
+      "index": 8,
+      "max": "1.000444171950221e-10",
+      "numeric": "816772",
+      "score": "3830",
+      "ticks": "10747"
+    },
+    {
+      "best": "328",
+      "case": "attack-drift",
+      "corrected": "10747",
+      "hits": "0",
+      "index": 8,
+      "max": "1.000444171950221e-10",
+      "numeric": "934989",
+      "score": "3830",
+      "ticks": "10747"
+    },
+    {
+      "best": "92",
+      "case": "attack-rail",
+      "corrected": "10841",
+      "hits": "1",
+      "index": 8,
+      "max": "5.2864379540551454e-11",
+      "numeric": "922287",
+      "score": "92",
+      "ticks": "10601"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "12288",
+      "hits": "0",
+      "index": 9,
+      "max": "2.5283952709287405e-10",
+      "numeric": "1069056",
+      "score": "0",
+      "ticks": "12288"
+    },
+    {
+      "best": "543",
+      "case": "slide-drift",
+      "corrected": "12489",
+      "hits": "1",
+      "index": 9,
+      "max": "3.956301952712238e-11",
+      "numeric": "949164",
+      "score": "5335",
+      "ticks": "12489"
+    },
+    {
+      "best": "543",
+      "case": "attack-drift",
+      "corrected": "12729",
+      "hits": "1",
+      "index": 9,
+      "max": "3.956301952712238e-11",
+      "numeric": "1086543",
+      "score": "5335",
+      "ticks": "12489"
+    },
+    {
+      "best": "197",
+      "case": "attack-rail",
+      "corrected": "12525",
+      "hits": "1",
+      "index": 9,
+      "max": "2.6079760573338717e-10",
+      "numeric": "1068795",
+      "score": "197",
+      "ticks": "12285"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "11134",
+      "hits": "0",
+      "index": 10,
+      "max": "2.3646862246096134e-11",
+      "numeric": "968658",
+      "score": "0",
+      "ticks": "11134"
+    },
+    {
+      "best": "402",
+      "case": "slide-drift",
+      "corrected": "11368",
+      "hits": "0",
+      "index": 10,
+      "max": "3.319655661471188e-10",
+      "numeric": "863968",
+      "score": "5817",
+      "ticks": "11368"
+    },
+    {
+      "best": "402",
+      "case": "attack-drift",
+      "corrected": "11368",
+      "hits": "0",
+      "index": 10,
+      "max": "3.319655661471188e-10",
+      "numeric": "989016",
+      "score": "5817",
+      "ticks": "11368"
+    },
+    {
+      "best": "219",
+      "case": "attack-rail",
+      "corrected": "11365",
+      "hits": "1",
+      "index": 10,
+      "max": "7.23048287909478e-11",
+      "numeric": "967875",
+      "score": "219",
+      "ticks": "11125"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "10589",
+      "hits": "0",
+      "index": 11,
+      "max": "6.59383658785373e-12",
+      "numeric": "921243",
+      "score": "0",
+      "ticks": "10589"
+    },
+    {
+      "best": "349",
+      "case": "slide-drift",
+      "corrected": "10749",
+      "hits": "0",
+      "index": 11,
+      "max": "1.1641532182693481e-10",
+      "numeric": "816924",
+      "score": "4172",
+      "ticks": "10749"
+    },
+    {
+      "best": "349",
+      "case": "attack-drift",
+      "corrected": "10749",
+      "hits": "0",
+      "index": 11,
+      "max": "1.1641532182693481e-10",
+      "numeric": "935163",
+      "score": "4172",
+      "ticks": "10749"
+    },
+    {
+      "best": "98",
+      "case": "attack-rail",
+      "corrected": "10869",
+      "hits": "1",
+      "index": 11,
+      "max": "3.3651303965598345e-11",
+      "numeric": "924723",
+      "score": "98",
+      "ticks": "10629"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "10579",
+      "hits": "0",
+      "index": 12,
+      "max": "6.821210263296962e-12",
+      "numeric": "920373",
+      "score": "0",
+      "ticks": "10579"
+    },
+    {
+      "best": "385",
+      "case": "slide-drift",
+      "corrected": "10720",
+      "hits": "0",
+      "index": 12,
+      "max": "1.546140993013978e-10",
+      "numeric": "814720",
+      "score": "4306",
+      "ticks": "10720"
+    },
+    {
+      "best": "385",
+      "case": "attack-drift",
+      "corrected": "10720",
+      "hits": "0",
+      "index": 12,
+      "max": "1.546140993013978e-10",
+      "numeric": "932640",
+      "score": "4306",
+      "ticks": "10720"
+    },
+    {
+      "best": "94",
+      "case": "attack-rail",
+      "corrected": "10834",
+      "hits": "1",
+      "index": 12,
+      "max": "1.318767317570746e-11",
+      "numeric": "921678",
+      "score": "94",
+      "ticks": "10594"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "11283",
+      "hits": "0",
+      "index": 13,
+      "max": "2.000888343900442e-11",
+      "numeric": "981621",
+      "score": "0",
+      "ticks": "11283"
+    },
+    {
+      "best": "283",
+      "case": "slide-drift",
+      "corrected": "11405",
+      "hits": "6",
+      "index": 13,
+      "max": "6.957634468562901e-11",
+      "numeric": "866780",
+      "score": "2882",
+      "ticks": "11405"
+    },
+    {
+      "best": "283",
+      "case": "attack-drift",
+      "corrected": "12845",
+      "hits": "6",
+      "index": 13,
+      "max": "6.957634468562901e-11",
+      "numeric": "992235",
+      "score": "2882",
+      "ticks": "11405"
+    },
+    {
+      "best": "25",
+      "case": "attack-rail",
+      "corrected": "11535",
+      "hits": "1",
+      "index": 13,
+      "max": "7.344169716816396e-10",
+      "numeric": "982665",
+      "score": "25",
+      "ticks": "11295"
+    },
+    {
+      "best": "0",
+      "case": "attack-clean",
+      "corrected": "10717",
+      "hits": "0",
+      "index": 16,
+      "max": "1.3415046851150692e-11",
+      "numeric": "932379",
+      "score": "0",
+      "ticks": "10717"
+    },
+    {
+      "best": "520",
+      "case": "slide-drift",
+      "corrected": "10881",
+      "hits": "0",
+      "index": 16,
+      "max": "9.458744898438454e-11",
+      "numeric": "826956",
+      "score": "4614",
+      "ticks": "10881"
+    },
+    {
+      "best": "520",
+      "case": "attack-drift",
+      "corrected": "10881",
+      "hits": "0",
+      "index": 16,
+      "max": "9.458744898438454e-11",
+      "numeric": "946647",
+      "score": "4614",
+      "ticks": "10881"
+    },
+    {
+      "best": "382",
+      "case": "attack-rail",
+      "corrected": "11043",
+      "hits": "1",
+      "index": 16,
+      "max": "1.6252670320682228e-08",
+      "numeric": "939861",
+      "score": "421",
+      "ticks": "10803"
+    }
+  ]
+}

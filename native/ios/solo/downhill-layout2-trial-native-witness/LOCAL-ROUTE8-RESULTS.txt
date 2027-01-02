@@ -1,0 +1,9 @@
+LAYOUT2_ACTUAL_TRIAL_PASS route8-attack-clean ticks=10591 hits=0 score=0 best=0 corrected=10591 numeric=921417 max=7.275957614183426e-12
+LAYOUT2_ACTUAL_TRIAL_PASS route8-slide-drift ticks=10747 hits=0 score=3830 best=328 corrected=10747 numeric=816772 max=1.000444171950221e-10
+LAYOUT2_ACTUAL_TRIAL_PASS route8-attack-drift ticks=10747 hits=0 score=3830 best=328 corrected=10747 numeric=934989 max=1.000444171950221e-10
+LAYOUT2_ACTUAL_TRIAL_PASS route8-attack-rail ticks=10601 hits=1 score=92 best=92 corrected=10841 numeric=922287 max=5.2864379540551454e-11
+LAYOUT2_TRIAL_ACTUAL_REJOIN_REFUSAL route=8 at=1135 ticks=1139 numeric=86564 max=4.4656189857050776e-10
+LAYOUT2_ACTUAL_GHOST_PAIR_PASS route=8 ticks=10747 rawFreeze=146 raw=10601 corrected=10841 numeric=118217 max=2.2737367544323206e-13
+LAYOUT2_ACTUAL_PRACTICE_PB_PASS route=8 clean ticks=10591 time=88231 drift=0 hits=0 changed=["time"] filmImported=true sourceCounterChecks=63540
+LAYOUT2_ACTUAL_PRACTICE_PB_PASS route=8 drift ticks=10751 time=89560 drift=3608 hits=0 changed=["drift"] filmImported=true sourceCounterChecks=64500
+LAYOUT2_ACTUAL_PRACTICE_PB_PASS route=8 rail ticks=10601 time=88315 drift=86 hits=1 changed=[] filmImported=false sourceCounterChecks=63600

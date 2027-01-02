@@ -1,0 +1,64 @@
+{
+  "baseCommit": "24254956d1d0dc2f9f4e6afecf49803a60a3fd9d",
+  "baseTree": "2a890cce3c3328f36fc197d361124193d6e1c8e1",
+  "workflowRunId": 53291650858,
+  "conclusion": "success",
+  "jobs": {
+    "exact-parent": 165037233047,
+    "source": 165037298334,
+    "independent-source-verifier": 165037630782
+  },
+  "artifacts": {
+    "highway-native-layout2-trial-pb-ghost-source-verification": {
+      "id": 18463580921,
+      "digest": "sha256:1a373e22639dca2d1098bae051462e4afcb4b54e15102a98116395474b25caa9"
+    },
+    "highway-native-layout2-trial-pb-ghost-frozen-original-fixtures": {
+      "id": 18462293736,
+      "digest": "sha256:f6ea5d723669bb30ff46e40b7732a6f5a950fcb23af5ae114f73eff29aa8170f"
+    }
+  },
+  "parentSourceVerificationSHA256": "285bcfc64873daa19304b21819abe14934cc5067a2efe58aed28d986253fcb8e",
+  "parentSourceVerificationGitBlob": "e9e07ac00e7f4f0c9e53c44422b94294a1613ee7",
+  "nativeBaseCommit": "fdada35122f3b4be21d0e5cd1ca83afda18c8c6f",
+  "nativeBaseRunId": 53290250644,
+  "nativeBaseJobs": {
+    "exact-parent": 165032815372,
+    "source": 165032896583,
+    "physics": 165033040803,
+    "apple-sdk": 165034359921
+  },
+  "nativeBaseArtifacts": {
+    "highway-native-bassline-iphoneos-subset-qualification": {
+      "id": 18462946516,
+      "digest": "sha256:8c9639d874f4ccd5405315bf0f492f79321063188c76138618049b13fa4ea20d"
+    },
+    "highway-native-bassline-source-physics-qualification": {
+      "id": 18462936755,
+      "digest": "sha256:5f3ffca8936e0728d61a1943cb1f65c65b913aaa92e8f253feab63304b0cc733"
+    },
+    "highway-native-bassline-exact-selected-swift": {
+      "id": 18462732161,
+      "digest": "sha256:e68214ae3f5f9b5880b813d0b35aa806d78f3c52fdcc7098abb95d1b847dde19"
+    },
+    "highway-native-bassline-frozen-original-fixtures": {
+      "id": 18462607602,
+      "digest": "sha256:d5a3772db577094755cda6c43d2fe354c37c1f3498d7f4ce586c3f68fbcd0828"
+    }
+  },
+  "nativeGraph": "58b980119d06001bf634d8d5b4e61321b366ef6bc85f46552d633756866e633b",
+  "nativeGraphManifestSHA256": "c1ba29f16bacbb3d75bbfa94ad4c9499f017903253b41728a105628db8f1fe2c",
+  "nativeGraphManifestGitBlob": "83d1d749bfa750aeb0ed3c3fe9e1f8f4bbac9dc8",
+  "nativeLeaves": 475,
+  "oldDualSourceRunId": 53281755426,
+  "oldDualSourceArtifact": {
+    "highway-native-ember-aurora-frozen-original-fixtures": {
+      "id": 18459432190,
+      "digest": "sha256:997308f12a52854ecbec4abad02806bc95c4a9840b733e45b4a994162666aa47"
+    }
+  },
+  "oldEmberManifestSHA256": "e4e5de61ce777938872324e9186e88a0bb755393bf86c5897adda5b807007484",
+  "sourceOnlyParent": true,
+  "productActivation": false,
+  "nativeFilmRecorder": false
+}

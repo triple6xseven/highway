@@ -1,0 +1,27 @@
+{
+  "candidateGraph": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "candidateLeaves": 476,
+  "changedParentLeaves": {
+    "GroundedEmberRide.swift": {
+      "next": "d2c1a2fb6636916de2f3889c187c02390e93f797c92fe3e6aebbb2447e3ae076",
+      "prior": "5a1461e423426ffe4032b7182fe613127d6bcdc1a6b2e6fe6fa2fa1ab2f32635"
+    },
+    "NativeDownhillTrialRun.swift": {
+      "next": "d5ffcc72f46709656822eb6457030057ee6b40606f26a54d5da0249bcafffd9c",
+      "prior": "3fb16bb8563f32f5e185f35de8383edced868ddfb5fa6c665435da6d7be314c5"
+    },
+    "NativePracticePBOwner.swift": {
+      "next": "3d7d22cd218a5ba835bf8f7b5790c529acc9adf7c4666f41cb8a28ac38523b68",
+      "prior": "4813d827cc73200902c763916777895fe11788a7fe2a0bdf7eb51a57622e8f09"
+    }
+  },
+  "forceArithmeticChange": false,
+  "layout2FlightAdmission": false,
+  "newLeaf": {
+    "NativeLayout2TrialWitnessAdmission.swift": "60dce7e4b8d4e2cc3e0ac168d33496279b49cb5399d3d6fb2fac67aeff0f5052"
+  },
+  "parentGraph": "58b980119d06001bf634d8d5b4e61321b366ef6bc85f46552d633756866e633b",
+  "parentLeaves": 475,
+  "privateOnlyFlag": "HIGHWAY_PRIVATE_LAYOUT2_TRIAL_QUALIFICATION",
+  "productActivation": false
+}
