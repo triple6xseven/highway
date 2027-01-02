@@ -15,7 +15,21 @@ import simd
     static let width=448,height=207
     static func require(_ b:Bool,_ s:String)throws{if !b{throw Failure.invalid(s)}}
     static func sha(_ d:Data)->String {SHA256.hash(data:d).map{String(format:"%02x",$0)}.joined()}
-    static func words(_ d:Data)->[UInt32]{let a=[UInt8](d);return stride(from:0,to:a.count,by:4).map {i in UInt32(a[i])|UInt32(a[i+1])<<8|UInt32(a[i+2])<<16|UInt32(a[i+3])<<24}}
+    static func words(_ d:Data)->[UInt32] {
+        let a=[UInt8](d)
+        precondition(a.count.isMultiple(of:4),"Metal readback must contain complete 32-bit words")
+        var result=[UInt32]();result.reserveCapacity(a.count/4)
+        for i in stride(from:0,to:a.count,by:4) {
+            let b0=UInt32(a[i])
+            let b1=UInt32(a[i+1]) << 8
+            let b2=UInt32(a[i+2]) << 16
+            let b3=UInt32(a[i+3]) << 24
+            let low:UInt32=b0 | b1
+            let high:UInt32=b2 | b3
+            result.append(low | high)
+        }
+        return result
+    }
     static func pixelDifference(_ a:Data,_ b:Data)->Int{if a.count != b.count{return Int.max};let x=words(a),y=words(b);return zip(x,y).filter{$0 != $1}.count}
     static func draw(device:MTLDevice,queue:MTLCommandQueue,scene:ComplexMountainRuntimeSceneRenderer,packet:ComplexMountainVisualPacket,camera:NativeRendererMath.Camera,layers:ComplexMountainRuntimeSceneRenderer.Layers,witness:ComplexMountainRuntimeSceneRenderer.WitnessControl = .source)throws->Result{
         let w=width,h=height,row=(w*4+255)/256*256,n=row*h
