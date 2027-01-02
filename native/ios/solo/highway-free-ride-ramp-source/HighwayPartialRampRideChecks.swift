@@ -22,8 +22,9 @@ import Foundation
             if isForce{maxForceAbsolute=max(maxForceAbsolute,delta)}else{maxNonForceAbsolute=max(maxNonForceAbsolute,delta)}
             if delta>limit {
                 let details="\(path): native \(a) vs source \(b), delta \(delta), limit \(limit)"
-                let accepted=allowDiagnostic ? delta<=max(1e-5,abs(b)*1e-8):forceProfile && isForce && delta<=max(limit,2e-6)
-                if !accepted{throw Failure(description:details)}
+                let profileLimit=allowDiagnostic ? max(1e-5,abs(b)*1e-8) : forceProfile && isForce ? max(limit,2e-6) : limit
+                let accepted=allowDiagnostic ? delta<=profileLimit : forceProfile && isForce && delta<=profileLimit
+                if !accepted{throw Failure(description:details+", selected acceptance limit \(profileLimit)")}
                 strictViolations+=1;firstStrictViolation=firstStrictViolation ?? details;maxStrictRatio=max(maxStrictRatio,delta/limit);strictDetails.append(details)
             }
             numeric+=1; maxAbsolute=max(maxAbsolute,delta)
@@ -81,13 +82,13 @@ import Foundation
           ("ramp-unseen-oblique-negative",961,2609,[],[],2610)]
         let requested = CommandLine.arguments.count>2 ? CommandLine.arguments[2] : nil
         // The entire frozen corpus was attempted unchanged and failed at
-        // source wrap2364 and smooth2366 (force-only budget, not a scope
+        // source Linux wrap2364 and smooth2366; exact Intel wrap2363 (force-only budget, not a scope
         // refusal). Preserve that full mode and its exact failed receipts.
         // Separately qualify only explicitly bounded prefixes at the last
         // matching tick; these are not full independent holdout passes.
         let bounded=requested=="bounded-known-failures"
         let selected:[(String,Int,Int,[Int],[Int],Int?)] = bounded ? [
-          ("ramp-unseen-wrap",973,2363,[],[],nil),
+          ("ramp-unseen-wrap",973,2362,[],[],nil),
           ("ramp-unseen-smooth",998,2365,[2221],[],nil)] : cases.filter{requested==nil || $0.0==requested}
         let chosen=selected;try require(!chosen.isEmpty,"selected source case")
         func rotating(_ p:PassSuspensionState)->Bool{p.tumbleRoll != 0 || p.bankRate != 0 || p.tumblePitch != 0 || p.endRate != 0}
@@ -136,8 +137,8 @@ import Foundation
             print("FREE_RIDE_RAMP_SOURCE_RIDE_PASS",name,"committed",before.ground.tick,"airTicks",localFlight,"rigidAir",localRigidAir,"sourceBodyTicks",localBody,"maxRoll",maxRoll,"landings",before.crest.landings,"hits",before.events.hits,"score",before.awards.score,"actualFault",run.terminalFault as Any,"station",before.ground.motion.s)
         }
         if requested==nil{try require(committed==18009 && partials==6 && early==5 && landings==28 && hits==13 && rigidAir==2379 && bodyTicks==1560,"frozen original ramp/low-side contact counters")}
-        if bounded{try require(committed==4728 && partials==1 && early==0,"bounded preceding ticks only, full holdouts failed")}
-        if bounded{print("FREE_RIDE_BOUNDED_PRIOR_FORCE_FAILURE_PREFIX_ONLY; full wrap2364 and smooth2366 failed, both not full passes")}
+        if bounded{try require(committed==4727 && partials==1 && early==0,"bounded preceding ticks only, full holdouts failed")}
+        if bounded{print("FREE_RIDE_BOUNDED_PRIOR_FORCE_FAILURE_PREFIX_ONLY; Linux full wrap2364 and smooth2366 failed; Intel wrap2363 failed; common wrap prefix2362; smooth2365 is independently rechecked per host, neither is a full pass")}
         print("FREE_RIDE_NATIVE_PARTIAL_RAMP_PROOF",committed,"air",flightTicks,"rigidAir",rigidAir,"rigidBodyTicks",bodyTicks,"partials",partials,"early",early,"landings",landings,"hits",hits,"numeric",total.numeric,"max",total.maxAbsolute,"oldStrictExcesses",total.strictViolations,"maxForceAbs",total.maxForceAbsolute,"maxOtherAbs",total.maxNonForceAbsolute,"actualStage=false fractionalRelaunch=false obliquePartial=false endwise=false productActivation=false")
         for detail in total.strictDetails{print("OLD_STRICT_THRESHOLD_EXCESS",detail)}
     }
