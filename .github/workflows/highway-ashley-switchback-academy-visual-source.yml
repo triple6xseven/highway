@@ -1,0 +1,69 @@
+name: Native Switchback Academy shared visual source qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-visual-source.yml'
+      - 'native/ios/solo/academy-switchback-source/VISUAL-*.json'
+      - 'native/ios/solo/academy-switchback-source/SwitchbackVisualChecks.swift'
+      - 'native/ios/solo/academy-switchback-source/*visual*'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-visual-source
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Original rolling ribbon, district/coast scenery and exact asset inventory
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          bash native/ios/solo/academy-switchback-source/prepare-visual-source.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-visual-source"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-switchback-frozen-original-visual
+          path: |
+            ${{ runner.temp }}/academy-visual-source/generated/
+            ${{ runner.temp }}/academy-visual-source/old-highway-scene-fixtures.json
+            ${{ runner.temp }}/academy-visual-source/visual-resource-receipt.json
+          if-no-files-found: error
+  native-shared-visual:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-frozen-original-visual
+          path: ${{ runner.temp }}/academy-visual-source
+      - name: Actual shared native route/planner leaves, feature and no-feature controls
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/academy-switchback-source/check-visual.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-visual-source" "$RUNNER_TEMP/academy-visual-host"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-switchback-shared-visual-host-proof
+          path: |
+            ${{ runner.temp }}/academy-visual-host/host-results.txt
+            ${{ runner.temp }}/academy-visual-host/compiler.txt
+            ${{ runner.temp }}/academy-visual-host/overlay/visual-materialization.json
+            ${{ runner.temp }}/academy-visual-host/overlay/SoloHighwayRoute.swift
+            ${{ runner.temp }}/academy-visual-host/overlay/SoloHighwaySceneryPlan.swift
+            ${{ runner.temp }}/academy-visual-host/overlay/SoloHighwayLifePlan.swift
+          if-no-files-found: warn

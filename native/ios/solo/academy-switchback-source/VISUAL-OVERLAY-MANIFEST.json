@@ -1,0 +1,41 @@
+{
+  "baseRevision": "fad16f9739d3257212572e9958f34f3bdebff95d",
+  "checksSHA256": "c13b6a336b0481ec4df153fbc4f2ab49aba4af00dfcabdf88511e8cacb7eb0f0",
+  "feature": "HIGHWAY_NATIVE_SWITCHBACK_SOURCE",
+  "hostSupportAcademySHA256": "22a87fb461200f3ff38f3e9655b968bc373ef2adb42c63ad095e092e322c075a",
+  "integratedRenderer": false,
+  "outputLeaves": {
+    "SoloHighwayLifePlan.swift": "b24e2d1132ffd6fd90dc2108dda38d60835e17bb3cfb377d0fcfa5404210eecb",
+    "SoloHighwayRoute.swift": "98bc59210b1a39e11c31e751e568848a41144a40916fdf2e003af72fb7186c52",
+    "SoloHighwaySceneryPlan.swift": "fb7944dcfd09dad5db4f7d354d75a6fb486270a42632c0871f0f4a7617ad8832"
+  },
+  "patchSHA256": "01c81260cde77e6bf2f7080a6a042983c770b703c491edfed0cf268cc020fc3a",
+  "pinnedBaseFiles": {
+    "native/ios/solo/academy-switchback-source/materialize.py": "fcbd613ef7a950582d6c6935243c699b5a6dfac3f7cfda65250268100021a587",
+    "native/ios/solo/events/Academy.swift": "5878a186e432c160e9dc0afeeb1b9d219efb8d239a5734aee64afc687436d671",
+    "native/ios/solo/events/SoloDrift.swift": "357d9605fdb6bbd1349727f1237e36c984d5eb43902a10430a4e9d0c06d21a85",
+    "native/ios/solo/highway/SoloHighwayLifePlan.swift": "b1904b5757f50b3376c310eb5a407711641b3349cf1bfdd14d134cff28fc992d",
+    "native/ios/solo/highway/SoloHighwayRoute.swift": "9311a7beb8d976b9088306a57c974294000cc69e85e6a4ea1922348a4da6ec6e",
+    "native/ios/solo/highway/SoloHighwaySceneryAssets.swift": "281b3aa0dfda2d769a2fbe823e0a8952d103e8fe0f7a1735a50e3b13313de15e",
+    "native/ios/solo/highway/SoloHighwaySceneryChecks.swift": "cfbfc31304ef79f1b2458087c184ccaf9d4d3d1c4a2f9b2742add3808a02cf08",
+    "native/ios/solo/highway/SoloHighwaySceneryPlan.swift": "c61426176892ca1978976897758d5aa9f1baba1084385ba15dda0f74d580856e",
+    "native/ios/solo/highway/SoloHighwayTraffic.swift": "ed8faed71ffce08214a1cf5136e3b6e9294b6015e56fd3207824e8fe973df08a",
+    "native/ios/solo/highway/original-scenery.mjs": "5d4d2b0b3ae54ec79e1f3536e5dcee1b8882603afedfe4be4d0095386b92cdb6",
+    "native/ios/solo/highway/scenery-oracle.mjs": "e413e72b5eec9179c828e1f009e26b16c06a0e9b70414ba10b700f81a1bc968f"
+  },
+  "previousPhysicsProof": {
+    "head": "fad16f9739d3257212572e9958f34f3bdebff95d",
+    "hostArtifact": 18459546883,
+    "hostArtifactDigest": "sha256:8a781ba3b724668b68d474b382e139170e46870a2bd446f78cb9fb1bcbb50514",
+    "physicsJob": 165008108802,
+    "run": 53282424766,
+    "sourceArtifact": 18459083071,
+    "sourceArtifactDigest": "sha256:7f39a4af3b771e0138c127ac332bba3432fa9b99852858ec3d23795af8319d34",
+    "sourceJob": 165007967140
+  },
+  "productActivation": false,
+  "schema": "switchback-visual-overlay-v1",
+  "sourceManifest": "5c13a2cdff78fa3872315b73e0faaca942d9811aa0010d81df82964ef43dc4e3",
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf"
+}
