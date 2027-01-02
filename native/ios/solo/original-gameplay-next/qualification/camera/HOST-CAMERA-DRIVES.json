@@ -1,0 +1,66 @@
+[
+  {
+    "observations" : 1334,
+    "scenario" : "canyon-normal\/chase-normal",
+    "selectedLabels" : [
+      "grid",
+      "tick-440",
+      "tick-1840",
+      "tick-4000"
+    ],
+    "sourceFallbacks" : 0,
+    "sourcePackets" : 0,
+    "station" : 484.84794577290705,
+    "ticks" : 4000
+  },
+  {
+    "observations" : 2334,
+    "scenario" : "ridge1-normal\/chase-normal",
+    "selectedLabels" : [
+      "grid",
+      "tick-440",
+      "tick-1840",
+      "tick-6000"
+    ],
+    "sourceFallbacks" : 0,
+    "sourcePackets" : 2334,
+    "station" : 742.2257742727196,
+    "ticks" : 6000
+  },
+  {
+    "observations" : 2334,
+    "scenario" : "ridge2-normal\/chase-normal",
+    "selectedLabels" : [
+      "grid",
+      "tick-440",
+      "tick-1840",
+      "tick-6000"
+    ],
+    "sourceFallbacks" : 0,
+    "sourcePackets" : 2334,
+    "station" : 737.3167854228401,
+    "ticks" : 6000
+  },
+  {
+    "observations" : 380,
+    "scenario" : "ridge1-edge\/chase-normal",
+    "selectedLabels" : [
+      "tele-chase-reduced-refused",
+      "tele-chase-normal-refused",
+      "tele-chase-normal-recovered",
+      "tele-chase-reduced-recovered",
+      "drift-pivot-reduced-refused",
+      "wide-sling-reduced-refused",
+      "wide-sling-normal-refused",
+      "drift-pivot-normal-refused",
+      "drift-pivot-reduced-recovered",
+      "wide-sling-reduced-recovered",
+      "drift-pivot-normal-recovered",
+      "wide-sling-normal-recovered"
+    ],
+    "sourceFallbacks" : 371,
+    "sourcePackets" : 380,
+    "station" : 58.549116074493,
+    "ticks" : 754
+  }
+]

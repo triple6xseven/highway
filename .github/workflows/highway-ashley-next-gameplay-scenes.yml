@@ -1,0 +1,52 @@
+name: Native Lab next consolidated gameplay actual scene qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/original-gameplay-next/qualification/camera/**'
+      - '.github/workflows/highway-ashley-next-gameplay-scenes.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-next-gameplay-scenes-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  camera:
+    if: >-
+      github.ref == 'refs/heads/Ashley' && !startsWith(github.event.head_commit.message || '', 'Native Lab next gameplay: City-only')
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Real original Downhill alternate camera Apple SIMD and stock Metal ABBA
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$q/camera/run.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/actual-camera"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-downhill-camera-actual-qualification
+          path: |
+            ${{ runner.temp }}/actual-camera/PLAN.json
+            ${{ runner.temp }}/actual-camera/RUN-RECEIPT.json
+            ${{ runner.temp }}/actual-camera/RAW-CAMERA-EVIDENCE.zip
+            ${{ runner.temp }}/actual-camera/*-actual-metal.log
+            ${{ runner.temp }}/actual-camera/*-apple-swift-compile.log
+            ${{ runner.temp }}/actual-camera/MAC-METAL-PINS.json
+          if-no-files-found: warn

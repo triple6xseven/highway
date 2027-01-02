@@ -1,0 +1,19 @@
+{
+  "AppleDownhillCamera.swift": "99c6c34877b676961ef704d185ef3b30c64c2e95ec92659d1c045a6559f1b226",
+  "CANDIDATE-FLAGS.json": "9e541bc9ff00b15e054576d42ae3088afd5c7ddc31a95a41fa7f418b904a82e1",
+  "CameraAcceptanceDrive.swift": "2eca7a7667ebbed17ab22cba25364abe2a97f6d486940f2142d25b19049b94d7",
+  "HOST-CAMERA-DRIVES.json": "2a40e93dd87dc624a5a578496710d9508a8aab1fb2e9be36a3c21662ac551c4c",
+  "HOST-CAMERA-FRAMES.json": "5fde72ae5920ddb7893cd7b8050532091917ffc5cace76a1f560358bdefb4f49",
+  "HOST-CAMERA-PINS.json": "ff3fcf2663889f4a6982f927520f49e4cc3319fe905bcb77bcd0eea412f2c971",
+  "HostCameraPackets.swift": "c2f31b9ad1b2b661795801e1d4a1254ac8e54db5b85b98faa8f24e18a4bc8377",
+  "RESOURCE-pins.json": "833daef4edae3cc421e1351f03d994c285f869ab5e4d9d0ce89a39f50653292c",
+  "ROSTER-pins.json": "cdcab289c4a237a46ada066afcf80ba3de7c34c4c89be1d886bdc5247041c01f",
+  "RealCameraEntry.swift": "f16a482929fbd5fd787802c1faf6cba3ddc08fcce9b09943ad377b446c884e3d",
+  "default-metal/CanyonScenery.metal": "d876131cedb4ac8f4e6c7225fe8f75115f1bbef38c62a90b26f1e00062ca48d4",
+  "default-metal/NativeShaders.metal": "52de3744dcdf199fb519d5d65a841b478beb748961662de5fcf04519fb787ccf",
+  "default-metal/ZxcMaterialShaders.metal": "067de9093b9f774a296d8b3549dd804fe7b3bfc6dcb8e19a1a3c143b85aeb659",
+  "draw-extract.json": "267201bc2f57bbecde6a804ba2c3e5e71bb383c170e356843e4949837e516762",
+  "extract-renderer.py": "74029b060daa2bf22d4ca2a73d9c58b096723b765a4d8ea350e09f78d446f4c5",
+  "host-packets.py": "39a30871f8ce8c196f2ebd7c5a69b58a52d59a7e49bb757379225c749ee4b5ad",
+  "run.py": "fba9ba26a462d2a79bc2c93d848cfd6fc8a852491102fb2334f175fec5d25fe4"
+}

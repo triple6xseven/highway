@@ -1,0 +1,7241 @@
+[
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0,
+          "tank" : 1,
+          "wheelAngle" : 0
+        },
+        "drivetrain" : {
+          "axleTorque" : 0,
+          "gear" : 1,
+          "overrun" : 0,
+          "rpm" : 900,
+          "shift" : 0,
+          "torque" : 0,
+          "turbo" : 0
+        },
+        "force" : {
+          "ax" : 0,
+          "ay" : 0,
+          "front" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          },
+          "rear" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 0,
+          "heading" : 0,
+          "lateral" : 0,
+          "longitudinal" : 0,
+          "rearWheel" : 0,
+          "recovering" : false,
+          "s" : 0,
+          "slip" : 0,
+          "v" : 0,
+          "vx" : 0,
+          "x" : 0,
+          "yaw" : 0,
+          "yawRate" : 0
+        },
+        "scrub" : {
+          "frontFlex" : 0,
+          "frontSlide" : 0,
+          "rearFlex" : 0,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 0,
+          "gradeForce" : 0,
+          "heaveRate" : 0,
+          "landing" : 0,
+          "pitch" : 0,
+          "pitchRate" : 0,
+          "preLanding" : 0,
+          "rearLoad" : 0,
+          "roll" : 0,
+          "rollRate" : 0,
+          "support" : 0,
+          "touchSpeed" : 0,
+          "transfer" : 0,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 0,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : false,
+        "ticks" : 0,
+        "time" : 0
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+
+    ],
+    "drawTime" : 1,
+    "label" : "grid",
+    "offset" : [
+      0,
+      0,
+      0
+    ],
+    "phase" : "paused",
+    "pose" : [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -0.027317111749939685,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "renderWorld" : [
+      0,
+      0,
+      0
+    ],
+    "routeID" : "canyon",
+    "routeKey" : "canyon-normal",
+    "tick" : 0
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.04558154173261255,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.005332124700284727,
+          "tank" : 1,
+          "wheelAngle" : 0.004560093475197331
+        },
+        "drivetrain" : {
+          "axleTorque" : 382.4603656875718,
+          "gear" : 1,
+          "overrun" : 466.6540133904856,
+          "rpm" : 4449.773707361739,
+          "shift" : 0,
+          "torque" : 40.77590414479342,
+          "turbo" : 0.04558154173261255
+        },
+        "force" : {
+          "ax" : 0.45502660496087904,
+          "ay" : 0.3725069917526271,
+          "front" : {
+            "fx" : -1.4168517781859704,
+            "fy" : 221.40106856806244,
+            "limit" : 6261.711684060136,
+            "longSlip" : -2.2627227979789315e-05,
+            "slip" : -0.0022752058092484102
+          },
+          "rear" : {
+            "fx" : 614.4372267884015,
+            "fy" : 279.62959824639114,
+            "limit" : 8456.590730434069,
+            "longSlip" : 0.007265779394728534,
+            "slip" : -0.0024208188862616846
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.19102476606669,
+          "heading" : -0.022710736125388348,
+          "lateral" : -0.004725821664672614,
+          "longitudinal" : 15.191834282337354,
+          "rearWheel" : 15.304591595127734,
+          "recovering" : false,
+          "s" : 47.3954566741563,
+          "slip" : 0.00031107642595404675,
+          "v" : 15.187917382161837,
+          "vx" : -0.34498809837041083,
+          "x" : 0.4720720148281078,
+          "yaw" : -0.0223996596994343,
+          "yawRate" : 0.02631659705022135
+        },
+        "scrub" : {
+          "frontFlex" : -0.0024131291693526118,
+          "frontSlide" : 0,
+          "rearFlex" : -0.0024614542347426,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0028765861744181093,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5262.4914130186025,
+          "gradeForce" : -274.07287556133383,
+          "heaveRate" : 0.04229752614118343,
+          "landing" : 0,
+          "pitch" : 0.0019450194604798076,
+          "pitchRate" : 0.001295364252127363,
+          "preLanding" : 0,
+          "rearLoad" : 6277.470240777676,
+          "roll" : 0.0024936425228304134,
+          "rollRate" : -0.0030224466084264974,
+          "support" : 0.8746072518215067,
+          "touchSpeed" : 0,
+          "transfer" : 137.60688664931425,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 440,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "railGap" : 4.619550563961109,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 440,
+        "time" : 3.6666666666666563
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+
+    ],
+    "drawTime" : 4.666666666666666,
+    "label" : "tick-440",
+    "offset" : [
+      0,
+      0,
+      0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      3.6666666666666563,
+      47.3954566741563,
+      0.4720720148281078,
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563,
+      -0.0223996596994343,
+      15.191835017383216,
+      0,
+      0.020093905711396985,
+      0.0024936425228304134,
+      0.0019450194604798076,
+      -0.7584446544262609,
+      0,
+      0,
+      0,
+      15.187917382161837,
+      -0.34498809837041083,
+      -0.0223996596994343,
+      0.00031107642595404675
+    ],
+    "renderWorld" : [
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563
+    ],
+    "routeID" : "canyon",
+    "routeKey" : "canyon-normal",
+    "tick" : 440
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.04606667131417673,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -7.06943726477103e-05,
+          "tank" : 1,
+          "wheelAngle" : -6.045862870138393e-05
+        },
+        "drivetrain" : {
+          "axleTorque" : 386.48808658191984,
+          "gear" : 1,
+          "overrun" : 465.40963336266236,
+          "rpm" : 4442.281078234736,
+          "shift" : 0,
+          "torque" : 41.20531847329427,
+          "turbo" : 0.04606667131417673
+        },
+        "force" : {
+          "ax" : 0.4294761088242907,
+          "ay" : -2.7495827820323537,
+          "front" : {
+            "fx" : 0.6306818458189866,
+            "fy" : -2939.0808570420954,
+            "limit" : 7141.199881143759,
+            "longSlip" : 8.831594918477815e-06,
+            "slip" : 0.029603584137087614
+          },
+          "rear" : {
+            "fx" : 577.1923773221557,
+            "fy" : -759.1079520327921,
+            "limit" : 9522.592782022153,
+            "longSlip" : 0.006061294340044044,
+            "slip" : 0.005927922366633214
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.181837990718382,
+          "heading" : -0.0005467414397275927,
+          "lateral" : 0.2634250129924449,
+          "longitudinal" : 15.181570839182013,
+          "rearWheel" : 15.276114342896367,
+          "recovering" : false,
+          "s" : 220.89664494796347,
+          "slip" : -0.01734988976455245,
+          "v" : 15.183853824549827,
+          "vx" : -0.008301642927840566,
+          "x" : -5.101310509750427,
+          "yaw" : -0.01789663120428004,
+          "yawRate" : 0.13608398536512992
+        },
+        "scrub" : {
+          "frontFlex" : 0.029550245635236897,
+          "frontSlide" : 3.6659618072285853e-14,
+          "rearFlex" : 0.005946140261618325,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0005744054773409309,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 6097.42695421647,
+          "gradeForce" : 1156.7515027409283,
+          "heaveRate" : -0.00024830476191843576,
+          "landing" : 0,
+          "pitch" : 0.0008937064168101383,
+          "pitchRate" : -0.00035014849559672316,
+          "preLanding" : 0,
+          "rearLoad" : 7176.365450228919,
+          "roll" : -0.015941181974026004,
+          "rollRate" : -0.0036824674601808913,
+          "support" : 1.006013316541833,
+          "touchSpeed" : 0,
+          "transfer" : -1024.193476686672,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 1840,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.62,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.24850317597382138,
+        "impactSpeed" : 2.277069945592181,
+        "railGap" : 0,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 1840,
+        "time" : 15.333333333333103
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+
+    ],
+    "drawTime" : 16.333333333333336,
+    "label" : "tick-1840",
+    "offset" : [
+      0,
+      0,
+      0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      15.333333333333103,
+      220.89664494796347,
+      -5.101310509750427,
+      76.7945846543921,
+      -10.639272855660655,
+      -192.39021967089778,
+      1.095275529377414,
+      15.183856093975987,
+      1.113172160581694,
+      -0.08795696125831826,
+      -0.015941181974026004,
+      0.0008937064168101383,
+      -10.639272855660655,
+      0,
+      0,
+      0,
+      15.183853824549827,
+      -0.008301642927840566,
+      -0.01789663120428004,
+      -0.01734988976455245
+    ],
+    "renderWorld" : [
+      76.7945846543921,
+      -10.639272855660655,
+      -192.39021967089778
+    ],
+    "routeID" : "canyon",
+    "routeKey" : "canyon-normal",
+    "tick" : 1840
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.023868226749741563,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.03859011654928682,
+          "tank" : 1,
+          "wheelAngle" : 0.03300270503315697
+        },
+        "drivetrain" : {
+          "axleTorque" : 200.3855934636477,
+          "gear" : 1,
+          "overrun" : 482.60063314180417,
+          "rpm" : 4488.523699052365,
+          "shift" : 0,
+          "torque" : 21.3640535964607,
+          "turbo" : 0.023868226749741563
+        },
+        "force" : {
+          "ax" : -0.015254647028027158,
+          "ay" : 2.525155422009044,
+          "front" : {
+            "fx" : -11.277789217545156,
+            "fy" : 1718.0861754353139,
+            "limit" : 7087.151857766875,
+            "longSlip" : -0.00015913006301940423,
+            "slip" : -0.017276269348030053
+          },
+          "rear" : {
+            "fx" : 47.445346581350314,
+            "fy" : 1679.5555635310316,
+            "limit" : 9126.081451183127,
+            "longSlip" : 0.0005198873890742868,
+            "slip" : -0.014341772835203945
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.440645725619966,
+          "heading" : -0.16523855598865406,
+          "lateral" : -0.011882896834301881,
+          "longitudinal" : 15.446765258827932,
+          "rearWheel" : 15.452006564446409,
+          "recovering" : false,
+          "s" : 484.84794577290705,
+          "slip" : 0.000769280447467241,
+          "v" : 15.236371600434262,
+          "vx" : -2.5408027507169826,
+          "x" : 3.7678302438227136,
+          "yaw" : -0.16446927554118682,
+          "yawRate" : 0.172831560683558
+        },
+        "scrub" : {
+          "frontFlex" : -0.01682263800045987,
+          "frontSlide" : 7.826631834255862e-23,
+          "rearFlex" : -0.013693736827841195,
+          "rearSlide" : 4.403300077406758e-24
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0008111003504714798,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 6041.966342566523,
+          "gradeForce" : 801.9143164644706,
+          "heaveRate" : 0.000316209536017252,
+          "landing" : 0,
+          "pitch" : -0.00030190618885835035,
+          "pitchRate" : 0.0017656349130892523,
+          "preLanding" : 0,
+          "rearLoad" : 6943.10270715797,
+          "roll" : 0.010474014255953682,
+          "rollRate" : 0.013234814606068837,
+          "support" : 0.984131134660747,
+          "touchSpeed" : 0,
+          "transfer" : 858.0926463877942,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 4000,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 2,
+        "impact" : 0,
+        "impactPeak" : 0.711451214676785,
+        "impactSpeed" : 8.533124522659257,
+        "railGap" : 1.029023428311306,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 4000,
+        "time" : 33.333333333332085
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+
+    ],
+    "drawTime" : 34.333333333333336,
+    "label" : "tick-4000",
+    "offset" : [
+      0,
+      0,
+      0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      33.333333333332085,
+      484.84794577290705,
+      3.7678302438227136,
+      40.843746325742806,
+      -28.349096595750865,
+      -292.2630645278784,
+      -1.3194006129572995,
+      15.446769829468254,
+      -1.1549313374161128,
+      -0.06097136000547601,
+      0.010474014255953682,
+      -0.00030190618885835035,
+      -28.349096595750865,
+      0,
+      0,
+      0,
+      15.236371600434262,
+      -2.5408027507169826,
+      -0.16446927554118682,
+      0.000769280447467241
+    ],
+    "renderWorld" : [
+      40.843746325742806,
+      -28.349096595750865,
+      -292.2630645278784
+    ],
+    "routeID" : "canyon",
+    "routeKey" : "canyon-normal",
+    "tick" : 4000
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0,
+          "tank" : 1,
+          "wheelAngle" : 0
+        },
+        "drivetrain" : {
+          "axleTorque" : 0,
+          "gear" : 1,
+          "overrun" : 0,
+          "rpm" : 900,
+          "shift" : 0,
+          "torque" : 0,
+          "turbo" : 0
+        },
+        "force" : {
+          "ax" : 0,
+          "ay" : 0,
+          "front" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          },
+          "rear" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 0,
+          "heading" : 0,
+          "lateral" : 0,
+          "longitudinal" : 0,
+          "rearWheel" : 0,
+          "recovering" : false,
+          "s" : 0,
+          "slip" : 0,
+          "v" : 0,
+          "vx" : 0,
+          "x" : 0,
+          "yaw" : 0,
+          "yawRate" : 0
+        },
+        "scrub" : {
+          "frontFlex" : 0,
+          "frontSlide" : 0,
+          "rearFlex" : 0,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 0,
+          "gradeForce" : 0,
+          "heaveRate" : 0,
+          "landing" : 0,
+          "pitch" : 0,
+          "pitchRate" : 0,
+          "preLanding" : 0,
+          "rearLoad" : 0,
+          "roll" : 0,
+          "rollRate" : 0,
+          "support" : 0,
+          "touchSpeed" : 0,
+          "transfer" : 0,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 0,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : false,
+        "ticks" : 0,
+        "time" : 0
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "eye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "fov" : 42,
+        "heading" : 0,
+        "id" : "tele-chase-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "localEye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "eye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "fov" : 64,
+        "heading" : 0,
+        "id" : "drift-pivot-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "localEye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "eye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "fov" : 72,
+        "heading" : 0,
+        "id" : "wide-sling-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "localEye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "eye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "fov" : 42,
+        "heading" : 0,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "localEye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "eye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "fov" : 64,
+        "heading" : 0,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "localEye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "eye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "fov" : 72,
+        "heading" : 0,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "localEye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 1,
+    "label" : "grid",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "paused",
+    "pose" : [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -0.027317111749939685,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "renderWorld" : [
+      0,
+      0,
+      0
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-normal",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 0,
+      "deflection" : 0,
+      "direction" : 1,
+      "grade" : -0.027317111749939685,
+      "heading" : 0,
+      "hits" : 0,
+      "lateral" : 0,
+      "layout" : 1,
+      "pitch" : 0,
+      "relativeYaw" : 0,
+      "rigidRoll" : 0,
+      "roll" : 0,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 0,
+      "time" : 0,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 0,
+        "y" : 0,
+        "z" : 0
+      },
+      "worldYaw" : 0
+    },
+    "tick" : 0
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.04558154173261255,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.005332124700284727,
+          "tank" : 1,
+          "wheelAngle" : 0.004560093475197331
+        },
+        "drivetrain" : {
+          "axleTorque" : 382.4603656875718,
+          "gear" : 1,
+          "overrun" : 466.6540133904856,
+          "rpm" : 4449.773707361739,
+          "shift" : 0,
+          "torque" : 40.77590414479342,
+          "turbo" : 0.04558154173261255
+        },
+        "force" : {
+          "ax" : 0.45502660496087904,
+          "ay" : 0.3725069917526271,
+          "front" : {
+            "fx" : -1.4168517781859704,
+            "fy" : 221.40106856806244,
+            "limit" : 6261.711684060136,
+            "longSlip" : -2.2627227979789315e-05,
+            "slip" : -0.0022752058092484102
+          },
+          "rear" : {
+            "fx" : 614.4372267884015,
+            "fy" : 279.62959824639114,
+            "limit" : 8456.590730434069,
+            "longSlip" : 0.007265779394728534,
+            "slip" : -0.0024208188862616846
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.19102476606669,
+          "heading" : -0.022710736125388348,
+          "lateral" : -0.004725821664672614,
+          "longitudinal" : 15.191834282337354,
+          "rearWheel" : 15.304591595127734,
+          "recovering" : false,
+          "s" : 47.3954566741563,
+          "slip" : 0.00031107642595404675,
+          "v" : 15.187917382161837,
+          "vx" : -0.34498809837041083,
+          "x" : 0.4720720148281078,
+          "yaw" : -0.0223996596994343,
+          "yawRate" : 0.02631659705022135
+        },
+        "scrub" : {
+          "frontFlex" : -0.0024131291693526118,
+          "frontSlide" : 0,
+          "rearFlex" : -0.0024614542347426,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0028765861744181093,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5262.4914130186025,
+          "gradeForce" : -274.07287556133383,
+          "heaveRate" : 0.04229752614118343,
+          "landing" : 0,
+          "pitch" : 0.0019450194604798076,
+          "pitchRate" : 0.001295364252127363,
+          "preLanding" : 0,
+          "rearLoad" : 6277.470240777676,
+          "roll" : 0.0024936425228304134,
+          "rollRate" : -0.0030224466084264974,
+          "support" : 0.8746072518215067,
+          "touchSpeed" : 0,
+          "transfer" : 137.60688664931425,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 440,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "railGap" : 4.619550563961109,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 440,
+        "time" : 3.6666666666666563
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          0.3803721023269225,
+          0.07788995152359379,
+          -51.19435008224862
+        ],
+        "eye" : [
+          0.6554718398304784,
+          2.93888613367403,
+          -39.79766985797166
+        ],
+        "fov" : 42,
+        "heading" : -0.02413389863149062,
+        "id" : "tele-chase-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.3803721023269225,
+          0.8363346059498546,
+          -3.798893408092319
+        ],
+        "localEye" : [
+          0.6554718398304784,
+          3.697330788100291,
+          7.597786816184638
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.3760325765447998,
+          0.15190779847269997,
+          -51.39430359088021
+        ],
+        "eye" : [
+          0.7479723945638012,
+          1.1861606882157887,
+          -42.15035107489135
+        ],
+        "fov" : 64,
+        "heading" : -0.02413389863149062,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.3760325765447998,
+          0.9103524528989608,
+          -3.9988469167239105
+        ],
+        "localEye" : [
+          0.7479723945638012,
+          1.9446053426420495,
+          5.245105599264951
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.2790195674571913,
+          0.5183700464260361,
+          -55.39312700698223
+        ],
+        "eye" : [
+          0.18408824314495642,
+          0.6315580128731988,
+          -41.9212928017663
+        ],
+        "fov" : 73.40275668184138,
+        "heading" : -0.02413389863149062,
+        "id" : "wide-sling-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.2790195674571913,
+          1.276814700852297,
+          -7.997670332825935
+        ],
+        "localEye" : [
+          0.18408824314495642,
+          1.3900026672994596,
+          5.47416387239
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.38696042576913725,
+          0.07789303225557553,
+          -51.194503398981865
+        ],
+        "eye" : [
+          0.6422951929460488,
+          2.9388799722100662,
+          -39.79736322450517
+        ],
+        "fov" : 42,
+        "heading" : -0.0223996596994343,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.38696042576913725,
+          0.8363376866818364,
+          -3.7990467248255655
+        ],
+        "localEye" : [
+          0.6422951929460488,
+          3.6973246266363273,
+          7.598093449651131
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.3824808684502441,
+          0.15191080523883005,
+          -51.39445322660426
+        ],
+        "eye" : [
+          0.7396227651658525,
+          1.186156313615103,
+          -42.15013336705752
+        ],
+        "fov" : 64,
+        "heading" : -0.0223996596994343,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.3824808684502441,
+          0.9103554596650909,
+          -3.998996552447964
+        ],
+        "localEye" : [
+          0.7396227651658525,
+          1.9446009680413638,
+          5.245323307098782
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.2928897220723804,
+          0.4622662649039213,
+          -55.393449779052226
+        ],
+        "eye" : [
+          0.1675259777825711,
+          0.6379086664699058,
+          -42.23734154250987
+        ],
+        "fov" : 72,
+        "heading" : -0.0223996596994343,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.2928897220723804,
+          1.2207109193301822,
+          -7.997993104895928
+        ],
+        "localEye" : [
+          0.1675259777825711,
+          1.3963533208961667,
+          5.158115131646429
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 4.666666666666666,
+    "label" : "tick-440",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      3.6666666666666563,
+      47.3954566741563,
+      0.4720720148281078,
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563,
+      -0.0223996596994343,
+      15.191835017383216,
+      0,
+      0.020093905711396985,
+      0.0024936425228304134,
+      0.0019450194604798076,
+      -0.7584446544262609,
+      0,
+      0,
+      0,
+      15.187917382161837,
+      -0.34498809837041083,
+      -0.0223996596994343,
+      0.00031107642595404675
+    ],
+    "renderWorld" : [
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-normal",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 440,
+      "deflection" : 0.0028765861744181093,
+      "direction" : 1,
+      "grade" : 0.020093905711396985,
+      "heading" : 0,
+      "hits" : 0,
+      "lateral" : 0.4720720148281078,
+      "layout" : 1,
+      "pitch" : 0.0019450194604798076,
+      "relativeYaw" : -0.0223996596994343,
+      "rigidRoll" : 0,
+      "roll" : 0.0024936425228304134,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 47.3954566741563,
+      "time" : 3.6666666666666563,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 0.4720720148281078,
+        "y" : -0.7584446544262609,
+        "z" : -47.3954566741563
+      },
+      "worldYaw" : -0.0223996596994343
+    },
+    "tick" : 440
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.10154362309134438,
+          "brake" : 2.622081096916329e-56,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.07457055882171383,
+          "tank" : 1,
+          "wheelAngle" : -0.06377358704805947
+        },
+        "drivetrain" : {
+          "axleTorque" : 852.2309238210431,
+          "gear" : 1,
+          "overrun" : 441.40454169152764,
+          "rpm" : 4466.46073365618,
+          "shift" : 0,
+          "torque" : 90.86035986103442,
+          "turbo" : 0.10154362309134438
+        },
+        "force" : {
+          "ax" : 1.3128007649992923,
+          "ay" : -1.4217564957059066,
+          "front" : {
+            "fx" : -62.15467658612669,
+            "fy" : -1848.4464317577224,
+            "limit" : 6900.917791664891,
+            "longSlip" : -0.0009006726128689488,
+            "slip" : 0.029593593776059655
+          },
+          "rear" : {
+            "fx" : 1945.5475245136106,
+            "fy" : -71.53480242255544,
+            "limit" : 10140.680666259135,
+            "longSlip" : 0.019185571349140132,
+            "slip" : 0.002490252111961987
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.09007899578579,
+          "heading" : 0.008284964495445014,
+          "lateral" : -0.20007498630561818,
+          "longitudinal" : 15.119175297526969,
+          "rearWheel" : 15.399842097867287,
+          "recovering" : false,
+          "s" : 223.1290861067287,
+          "slip" : 0.013232422054958604,
+          "v" : 15.119980117800486,
+          "vx" : 0.12527136469633826,
+          "x" : 5.092290206092538,
+          "yaw" : 0.021517386550403618,
+          "yawRate" : -0.21171352905621954
+        },
+        "scrub" : {
+          "frontFlex" : 0.01865922191403131,
+          "frontSlide" : 0.04995303978780928,
+          "rearFlex" : 0.00054215457129596,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0005965452741409675,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5875.762657236706,
+          "gradeForce" : 1144.0338214216908,
+          "heaveRate" : -0.0002478660253784449,
+          "landing" : 0,
+          "pitch" : 0.004392574659632028,
+          "pitchRate" : 0.010308269910356804,
+          "preLanding" : 0,
+          "rearLoad" : 7404.705982476852,
+          "roll" : 0.02876852860960005,
+          "rollRate" : -0.1377533930008521,
+          "support" : 1.0065193046859517,
+          "touchSpeed" : 0,
+          "transfer" : 115.79752562701624,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 1840,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.5700000000000002,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.13710884243146548,
+        "impactSpeed" : 0.7717411139387229,
+        "railGap" : 0.0012290091429001393,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 1840,
+        "time" : 15.333333333333103
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          -42.47473520580857,
+          -10.40498248128077,
+          -220.0394799267387
+        ],
+        "eye" : [
+          -35.61889738113621,
+          -6.32368583642623,
+          -210.93137981080937
+        ],
+        "fov" : 42,
+        "heading" : 0.02324427054763371,
+        "id" : "tele-chase-normal",
+        "lean" : 0.0197396709483823,
+        "localAim" : [
+          5.180610480488696,
+          0.4295677850484863,
+          -3.7989734836045628
+        ],
+        "localEye" : [
+          4.915649657300223,
+          4.510864429903028,
+          7.5979469672091255
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : -0.012629452322815492
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -42.56899069538457,
+          -10.352307806400928,
+          -220.21885868065957
+        ],
+        "eye" : [
+          -36.94303817740806,
+          -8.326457411437978,
+          -212.85624662403384
+        ],
+        "fov" : 64,
+        "heading" : 0.02324427054763371,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.0197396709483823,
+        "localAim" : [
+          5.217820574598538,
+          0.4822424599283287,
+          -3.9981624480823887
+        ],
+        "localEye" : [
+          5.069538656314059,
+          2.508092854891279,
+          5.266685662038265
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : -0.012629452322815492
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -45.00057019384575,
+          -10.41472354391124,
+          -223.3950957589232
+        ],
+        "eye" : [
+          -37.24020616655663,
+          -8.860443164935035,
+          -212.38693389356976
+        ],
+        "fov" : 73.38683726842484,
+        "heading" : 0.02324427054763371,
+        "id" : "wide-sling-normal",
+        "lean" : 0.0197396709483823,
+        "localAim" : [
+          5.278227625873922,
+          0.41982672241801755,
+          -7.997838912851711
+        ],
+        "localEye" : [
+          4.545453997651906,
+          1.9741071013942229,
+          5.450801178237301
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : -0.012629452322815492
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -42.47997467315067,
+          -10.404995254569531,
+          -220.03552898957167
+        ],
+        "eye" : [
+          -35.608418446452006,
+          -6.3236602898487115,
+          -210.93928168514338
+        ],
+        "fov" : 42,
+        "heading" : 0.021517386550403618,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.174049965543445,
+          0.4295550117597271,
+          -3.799120337885407
+        ],
+        "localEye" : [
+          4.928770687190723,
+          4.510889976480546,
+          7.598240675770814
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -42.60052829116293,
+          -10.35238709605586,
+          -220.1951122756143
+        ],
+        "eye" : [
+          -36.90523599356408,
+          -8.327733713756427,
+          -212.90480050965317
+        ],
+        "fov" : 64,
+        "heading" : 0.021517386550403618,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.178353110777703,
+          0.4821631702733969,
+          -3.999074039879376
+        ],
+        "localEye" : [
+          5.129297920188734,
+          2.5068165525728316,
+          5.252012036267375
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -45.011600651408074,
+          -10.470223925782463,
+          -223.38677799646632
+        ],
+        "eye" : [
+          -37.42032516779162,
+          -8.88749634601492,
+          -212.6410143413395
+        ],
+        "fov" : 72,
+        "heading" : 0.021517386550403618,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.264416015462869,
+          0.3643263405467939,
+          -7.998148079758752
+        ],
+        "localEye" : [
+          4.561581442123053,
+          1.947053920314338,
+          5.139771221352754
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23113954473747406,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 16.333333333333336,
+    "label" : "tick-1840",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      15.333333333333103,
+      223.1290861067287,
+      5.092290206092538,
+      -40.18945593091778,
+      -10.834550266329257,
+      -217.00344655476226,
+      -0.6469657296458239,
+      15.12049905517324,
+      -0.6684831161962275,
+      -0.08697934228221862,
+      0.02876852860960005,
+      0.004392574659632028,
+      -10.834550266329257,
+      0,
+      0,
+      0,
+      15.119980117800486,
+      0.12527136469633826,
+      0.021517386550403618,
+      0.013232422054958604
+    ],
+    "renderWorld" : [
+      -40.18945593091778,
+      -10.834550266329257,
+      -217.00344655476226
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-normal",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 2.622081096916329e-56,
+      "committedTick" : 1840,
+      "deflection" : -0.0005965452741409675,
+      "direction" : 1,
+      "grade" : -0.08697934228221862,
+      "heading" : -0.6684831161962275,
+      "hits" : 1,
+      "lateral" : 5.092290206092538,
+      "layout" : 1,
+      "pitch" : 0.004392574659632028,
+      "relativeYaw" : 0.021517386550403618,
+      "rigidRoll" : 0,
+      "roll" : 0.02876852860960005,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 223.1290861067287,
+      "time" : 15.333333333333103,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -40.18945593091778,
+        "y" : -10.834550266329257,
+        "z" : -217.00344655476226
+      },
+      "worldYaw" : -0.6469657296458239
+    },
+    "tick" : 1840
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.010953097890011945,
+          "brake" : 1.7750535837731164e-118,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -7.727126848221615e-05,
+          "tank" : 1,
+          "wheelAngle" : -6.608326455815247e-05
+        },
+        "drivetrain" : {
+          "axleTorque" : 91.87774194552355,
+          "gear" : 1,
+          "overrun" : 480.8942714415993,
+          "rpm" : 4430.465529298947,
+          "shift" : 0,
+          "torque" : 9.79551957462471,
+          "turbo" : 0.010953097890011945
+        },
+        "force" : {
+          "ax" : -0.1623957711213867,
+          "ay" : 0.013236364609039344,
+          "front" : {
+            "fx" : 0.2698874424579296,
+            "fy" : 7.125909485454448,
+            "limit" : 7296.54816072622,
+            "longSlip" : 3.6988372654299772e-06,
+            "slip" : -6.875083835208509e-05
+          },
+          "rear" : {
+            "fx" : -218.69267050349515,
+            "fy" : 10.677018764306132,
+            "limit" : 9249.595503153603,
+            "longSlip" : -0.0023643484780381053,
+            "slip" : -0.00010563568177238837
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.272308730712817,
+          "heading" : 1.5897445308601094e-05,
+          "lateral" : -0.0017237184888321052,
+          "longitudinal" : 15.272213232246802,
+          "rearWheel" : 15.235224548475676,
+          "recovering" : false,
+          "s" : 742.2257742727196,
+          "slip" : 0.0001128663184110837,
+          "v" : 15.272213327591817,
+          "vx" : 0.0002427891761371329,
+          "x" : 5.139714220924836,
+          "yaw" : 0.0001287637637196848,
+          "yawRate" : -0.00017268285775293445
+        },
+        "scrub" : {
+          "frontFlex" : -6.662896431907609e-05,
+          "frontSlide" : 2.9311222756787423e-10,
+          "rearFlex" : -8.414602750249359e-05,
+          "rearSlide" : 2.145070622155739e-56
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0005794412664662222,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 6228.544897033643,
+          "gradeForce" : 503.10183512933554,
+          "heaveRate" : -0.00029527732332346694,
+          "landing" : 0,
+          "pitch" : -0.0007433455281224787,
+          "pitchRate" : 0.0001979227989032745,
+          "preLanding" : 0,
+          "rearLoad" : 7088.548639618671,
+          "roll" : 8.715330369908573e-05,
+          "rollRate" : -0.00015491020799211682,
+          "support" : 1.009295085179929,
+          "touchSpeed" : 0,
+          "transfer" : 4.506367268411512,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 6000,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.5950000000000001,
+        "hits" : 3,
+        "impact" : 0,
+        "impactPeak" : 0.24496849895884182,
+        "impactSpeed" : 2.229304039984349,
+        "railGap" : 6.369169712527878e-06,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 6000,
+        "time" : 49.999999999997804
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          80.57678040849379,
+          -44.954699025460265,
+          -621.731806339736
+        ],
+        "eye" : [
+          78.87150376914586,
+          -41.430316966797044,
+          -610.4600703783459
+        ],
+        "fov" : 42,
+        "heading" : 0.00014921483051511872,
+        "id" : "tele-chase-normal",
+        "lean" : 0.00012162130268609607,
+        "localAim" : [
+          5.14028123727869,
+          0.6152059804455926,
+          -3.799999957696375
+        ],
+        "localEye" : [
+          5.13858018821713,
+          4.139588039108815,
+          7.59999991539275
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : -0.0004065163804846466
+      },
+      {
+        "active" : true,
+        "aim" : [
+          80.60689595982431,
+          -44.89231976219059,
+          -621.9295260753178
+        ],
+        "eye" : [
+          79.3710212100331,
+          -43.31985607832634,
+          -612.7611423232239
+        ],
+        "fov" : 64,
+        "heading" : 0.00014921483051511872,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.00012162130268609607,
+        "localAim" : [
+          5.14051175539188,
+          0.6775852437152737,
+          -3.9999999255261605
+        ],
+        "localEye" : [
+          5.288620692561101,
+          2.2500489275795177,
+          5.250119574543122
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : -0.0004065163804846466
+      },
+      {
+        "active" : true,
+        "aim" : [
+          81.20504022299039,
+          -44.75833962840988,
+          -625.8845511676165
+        ],
+        "eye" : [
+          78.77526242198047,
+          -43.861586092978705,
+          -612.6316787031976
+        ],
+        "fov" : 73.40987230868409,
+        "heading" : 0.00014921483051511872,
+        "id" : "wide-sling-normal",
+        "lean" : 0.00012162130268609607,
+        "localAim" : [
+          5.140907939564528,
+          0.8115653774959792,
+          -7.999999910939738
+        ],
+        "localEye" : [
+          4.718898435108417,
+          1.7083189129271523,
+          5.467158538361316
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : -0.0004065163804846466
+      },
+      {
+        "active" : true,
+        "aim" : [
+          80.5767035686999,
+          -44.95469902587184,
+          -621.731817963859
+        ],
+        "eye" : [
+          78.87165744873361,
+          -41.430316965973894,
+          -610.4600471300997
+        ],
+        "fov" : 42,
+        "heading" : 0.0001287637637196848,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.140203523225619,
+          0.6152059800340186,
+          -3.7999999684977968
+        ],
+        "localEye" : [
+          5.138735616323271,
+          4.139588039931963,
+          7.5999999369955935
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          80.60661665852388,
+          -44.89231976376479,
+          -621.9295683293635
+        ],
+        "eye" : [
+          79.37144902829368,
+          -43.31985990025984,
+          -612.7611791074102
+        ],
+        "fov" : 64,
+        "heading" : 0.0001287637637196848,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.1402292759782915,
+          0.6775852421410722,
+          -3.9999999668397863
+        ],
+        "localEye" : [
+          5.289038209923668,
+          2.250045105646017,
+          5.250019271041724
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          81.20487845500327,
+          -44.81473452162371,
+          -625.8845756394545
+        ],
+        "eye" : [
+          78.8228170315177,
+          -43.873673065839775,
+          -612.9453065961608
+        ],
+        "fov" : 72,
+        "heading" : 0.0001287637637196848,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          5.1407443310317475,
+          0.7551704842821444,
+          -7.999999933679573
+        ],
+        "localEye" : [
+          4.719051091025334,
+          1.6962319400660821,
+          5.149945876525613
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23497871811401358,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 51,
+    "label" : "tick-6000",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      49.999999999997804,
+      742.2257742727196,
+      5.139714220924836,
+      80.00835486204447,
+      -45.56990500590586,
+      -617.9745610192725,
+      0.15012876376371967,
+      15.272213329521682,
+      0.15,
+      -0.038103689780613584,
+      8.715330369908573e-05,
+      -0.0007433455281224787,
+      -45.56990500590586,
+      0,
+      0,
+      0,
+      15.272213327591817,
+      0.0002427891761371329,
+      0.0001287637637196848,
+      0.0001128663184110837
+    ],
+    "renderWorld" : [
+      80.00835486204447,
+      -45.56990500590586,
+      -617.9745610192725
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-normal",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 1.7750535837731164e-118,
+      "committedTick" : 6000,
+      "deflection" : -0.0005794412664662222,
+      "direction" : 1,
+      "grade" : -0.038103689780613584,
+      "heading" : 0.15,
+      "hits" : 3,
+      "lateral" : 5.139714220924836,
+      "layout" : 1,
+      "pitch" : -0.0007433455281224787,
+      "relativeYaw" : 0.0001287637637196848,
+      "rigidRoll" : 0,
+      "roll" : 8.715330369908573e-05,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 742.2257742727196,
+      "time" : 49.999999999997804,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 80.00835486204447,
+        "y" : -45.56990500590586,
+        "z" : -617.9745610192725
+      },
+      "worldYaw" : 0.15012876376371967
+    },
+    "tick" : 6000
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0,
+          "tank" : 1,
+          "wheelAngle" : 0
+        },
+        "drivetrain" : {
+          "axleTorque" : 0,
+          "gear" : 1,
+          "overrun" : 0,
+          "rpm" : 900,
+          "shift" : 0,
+          "torque" : 0,
+          "turbo" : 0
+        },
+        "force" : {
+          "ax" : 0,
+          "ay" : 0,
+          "front" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          },
+          "rear" : {
+            "fx" : 0,
+            "fy" : 0,
+            "limit" : 0,
+            "longSlip" : 0,
+            "slip" : 0
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 0,
+          "heading" : 0,
+          "lateral" : 0,
+          "longitudinal" : 0,
+          "rearWheel" : 0,
+          "recovering" : false,
+          "s" : 0,
+          "slip" : 0,
+          "v" : 0,
+          "vx" : 0,
+          "x" : 0,
+          "yaw" : 0,
+          "yawRate" : 0
+        },
+        "scrub" : {
+          "frontFlex" : 0,
+          "frontSlide" : 0,
+          "rearFlex" : 0,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 0,
+          "gradeForce" : 0,
+          "heaveRate" : 0,
+          "landing" : 0,
+          "pitch" : 0,
+          "pitchRate" : 0,
+          "preLanding" : 0,
+          "rearLoad" : 0,
+          "roll" : 0,
+          "rollRate" : 0,
+          "support" : 0,
+          "touchSpeed" : 0,
+          "transfer" : 0,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 0,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : false,
+        "ticks" : 0,
+        "time" : 0
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "eye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "fov" : 42,
+        "heading" : 0,
+        "id" : "tele-chase-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "localEye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "eye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "fov" : 64,
+        "heading" : 0,
+        "id" : "drift-pivot-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "localEye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "eye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "fov" : 72,
+        "heading" : 0,
+        "id" : "wide-sling-normal",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "localEye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "reduced" : false,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "eye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "fov" : 42,
+        "heading" : 0,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.6561949753502292,
+          -3.8
+        ],
+        "localEye" : [
+          0,
+          4.057610049299542,
+          7.6
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "eye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "fov" : 64,
+        "heading" : 0,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.7207315530002412,
+          -4
+        ],
+        "localEye" : [
+          0.15,
+          2.1934148366871833,
+          5.25
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "eye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "fov" : 72,
+        "heading" : 0,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0,
+          0.8414631060004826,
+          -8
+        ],
+        "localEye" : [
+          -0.42,
+          1.6406831255121894,
+          5.15
+        ],
+        "reduced" : true,
+        "reset" : true,
+        "rush" : 0,
+        "sourceDt" : 0,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 1,
+    "foxfire" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 0,
+      "deflection" : 0,
+      "direction" : 1,
+      "grade" : -0.027317111749939685,
+      "heading" : 0,
+      "hits" : 0,
+      "lateral" : 0,
+      "layout" : 1,
+      "pitch" : 0,
+      "relativeYaw" : 0,
+      "rigidRoll" : 0,
+      "roll" : 0,
+      "routeID" : "ridge2",
+      "routeIndex" : 2,
+      "station" : 0,
+      "time" : 0,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 0,
+        "y" : 0,
+        "z" : 0
+      },
+      "worldYaw" : 0
+    },
+    "label" : "grid",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "paused",
+    "pose" : [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -0.027317111749939685,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "renderWorld" : [
+      0,
+      0,
+      0
+    ],
+    "routeID" : "ridge2",
+    "routeKey" : "ridge2-normal",
+    "tick" : 0
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.04558154173261255,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.005332124700284727,
+          "tank" : 1,
+          "wheelAngle" : 0.004560093475197331
+        },
+        "drivetrain" : {
+          "axleTorque" : 382.4603656875718,
+          "gear" : 1,
+          "overrun" : 466.6540133904856,
+          "rpm" : 4449.773707361739,
+          "shift" : 0,
+          "torque" : 40.77590414479342,
+          "turbo" : 0.04558154173261255
+        },
+        "force" : {
+          "ax" : 0.45502660496087904,
+          "ay" : 0.3725069917526271,
+          "front" : {
+            "fx" : -1.4168517781859704,
+            "fy" : 221.40106856806244,
+            "limit" : 6261.711684060136,
+            "longSlip" : -2.2627227979789315e-05,
+            "slip" : -0.0022752058092484102
+          },
+          "rear" : {
+            "fx" : 614.4372267884015,
+            "fy" : 279.62959824639114,
+            "limit" : 8456.590730434069,
+            "longSlip" : 0.007265779394728534,
+            "slip" : -0.0024208188862616846
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.19102476606669,
+          "heading" : -0.022710736125388348,
+          "lateral" : -0.004725821664672614,
+          "longitudinal" : 15.191834282337354,
+          "rearWheel" : 15.304591595127734,
+          "recovering" : false,
+          "s" : 47.3954566741563,
+          "slip" : 0.00031107642595404675,
+          "v" : 15.187917382161837,
+          "vx" : -0.34498809837041083,
+          "x" : 0.4720720148281078,
+          "yaw" : -0.0223996596994343,
+          "yawRate" : 0.02631659705022135
+        },
+        "scrub" : {
+          "frontFlex" : -0.0024131291693526118,
+          "frontSlide" : 0,
+          "rearFlex" : -0.0024614542347426,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0028765861744181093,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5262.4914130186025,
+          "gradeForce" : -274.07287556133383,
+          "heaveRate" : 0.04229752614118343,
+          "landing" : 0,
+          "pitch" : 0.0019450194604798076,
+          "pitchRate" : 0.001295364252127363,
+          "preLanding" : 0,
+          "rearLoad" : 6277.470240777676,
+          "roll" : 0.0024936425228304134,
+          "rollRate" : -0.0030224466084264974,
+          "support" : 0.8746072518215067,
+          "touchSpeed" : 0,
+          "transfer" : 137.60688664931425,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 440,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 0,
+        "impact" : 0,
+        "impactPeak" : 0,
+        "impactSpeed" : 0,
+        "railGap" : 4.619550563961109,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 440,
+        "time" : 3.6666666666666563
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          0.3803721023269225,
+          0.07788995152359379,
+          -51.19435008224862
+        ],
+        "eye" : [
+          0.6554718398304784,
+          2.93888613367403,
+          -39.79766985797166
+        ],
+        "fov" : 42,
+        "heading" : -0.02413389863149062,
+        "id" : "tele-chase-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.3803721023269225,
+          0.8363346059498546,
+          -3.798893408092319
+        ],
+        "localEye" : [
+          0.6554718398304784,
+          3.697330788100291,
+          7.597786816184638
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.3760325765447998,
+          0.15190779847269997,
+          -51.39430359088021
+        ],
+        "eye" : [
+          0.7479723945638012,
+          1.1861606882157887,
+          -42.15035107489135
+        ],
+        "fov" : 64,
+        "heading" : -0.02413389863149062,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.3760325765447998,
+          0.9103524528989608,
+          -3.9988469167239105
+        ],
+        "localEye" : [
+          0.7479723945638012,
+          1.9446053426420495,
+          5.245105599264951
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.2790195674571913,
+          0.5183700464260361,
+          -55.39312700698223
+        ],
+        "eye" : [
+          0.18408824314495642,
+          0.6315580128731988,
+          -41.9212928017663
+        ],
+        "fov" : 73.40275668184138,
+        "heading" : -0.02413389863149062,
+        "id" : "wide-sling-normal",
+        "lean" : 0.00029510739359959526,
+        "localAim" : [
+          0.2790195674571913,
+          1.276814700852297,
+          -7.997670332825935
+        ],
+        "localEye" : [
+          0.18408824314495642,
+          1.3900026672994596,
+          5.47416387239
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0.022233797114688387
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.38696042576913725,
+          0.07789303225557553,
+          -51.194503398981865
+        ],
+        "eye" : [
+          0.6422951929460488,
+          2.9388799722100662,
+          -39.79736322450517
+        ],
+        "fov" : 42,
+        "heading" : -0.0223996596994343,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.38696042576913725,
+          0.8363376866818364,
+          -3.7990467248255655
+        ],
+        "localEye" : [
+          0.6422951929460488,
+          3.6973246266363273,
+          7.598093449651131
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.3824808684502441,
+          0.15191080523883005,
+          -51.39445322660426
+        ],
+        "eye" : [
+          0.7396227651658525,
+          1.186156313615103,
+          -42.15013336705752
+        ],
+        "fov" : 64,
+        "heading" : -0.0223996596994343,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.3824808684502441,
+          0.9103554596650909,
+          -3.998996552447964
+        ],
+        "localEye" : [
+          0.7396227651658525,
+          1.9446009680413638,
+          5.245323307098782
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.2928897220723804,
+          0.4622662649039213,
+          -55.393449779052226
+        ],
+        "eye" : [
+          0.1675259777825711,
+          0.6379086664699058,
+          -42.23734154250987
+        ],
+        "fov" : 72,
+        "heading" : -0.0223996596994343,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.2928897220723804,
+          1.2207109193301822,
+          -7.997993104895928
+        ],
+        "localEye" : [
+          0.1675259777825711,
+          1.3963533208961667,
+          5.158115131646429
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.233792780306898,
+        "sourceDt" : 0.033333333333333215,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 4.666666666666666,
+    "foxfire" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 440,
+      "deflection" : 0.0028765861744181093,
+      "direction" : 1,
+      "grade" : 0.020093905711396985,
+      "heading" : 0,
+      "hits" : 0,
+      "lateral" : 0.4720720148281078,
+      "layout" : 1,
+      "pitch" : 0.0019450194604798076,
+      "relativeYaw" : -0.0223996596994343,
+      "rigidRoll" : 0,
+      "roll" : 0.0024936425228304134,
+      "routeID" : "ridge2",
+      "routeIndex" : 2,
+      "station" : 47.3954566741563,
+      "time" : 3.6666666666666563,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 0.4720720148281078,
+        "y" : -0.7584446544262609,
+        "z" : -47.3954566741563
+      },
+      "worldYaw" : -0.0223996596994343
+    },
+    "label" : "tick-440",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      3.6666666666666563,
+      47.3954566741563,
+      0.4720720148281078,
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563,
+      -0.0223996596994343,
+      15.191835017383216,
+      0,
+      0.020093905711396985,
+      0.0024936425228304134,
+      0.0019450194604798076,
+      -0.7584446544262609,
+      0,
+      0,
+      0,
+      15.187917382161837,
+      -0.34498809837041083,
+      -0.0223996596994343,
+      0.00031107642595404675
+    ],
+    "renderWorld" : [
+      0.4720720148281078,
+      -0.7584446544262609,
+      -47.3954566741563
+    ],
+    "routeID" : "ridge2",
+    "routeKey" : "ridge2-normal",
+    "tick" : 440
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.33881048875019454,
+          "brake" : 1.213200788132395e-18,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.10304435016075071,
+          "tank" : 1,
+          "wheelAngle" : -0.08812469610826935
+        },
+        "drivetrain" : {
+          "axleTorque" : 2835.333408714246,
+          "gear" : 1,
+          "overrun" : 435.7483474243868,
+          "rpm" : 5656.864306920521,
+          "shift" : 0,
+          "torque" : 302.2882726277208,
+          "turbo" : 0.33881048875019454
+        },
+        "force" : {
+          "ax" : 5.11963974316665,
+          "ay" : -1.348605059039147,
+          "front" : {
+            "fx" : -195.04639671269993,
+            "fy" : -4456.989610275201,
+            "limit" : 5962.742929739778,
+            "longSlip" : -0.0032710851199014616,
+            "slip" : 0.06338986818425565
+          },
+          "rear" : {
+            "fx" : 7472.467658223625,
+            "fy" : 2608.654431267959,
+            "limit" : 12631.352488203409,
+            "longSlip" : 0.05915809621497196,
+            "slip" : -0.011943311300164653
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 18.455990456960386,
+          "heading" : 0.6735949346015991,
+          "lateral" : -0.324857154192598,
+          "longitudinal" : 18.59727759711988,
+          "rearWheel" : 19.66741105741908,
+          "recovering" : false,
+          "s" : 223.95091441598595,
+          "slip" : 0.01746621876404031,
+          "v" : 14.537555787390986,
+          "vx" : 11.602746999028376,
+          "x" : 3.7530935873043507,
+          "yaw" : 0.6910611533656394,
+          "yawRate" : -0.11956115598155027
+        },
+        "scrub" : {
+          "frontFlex" : 0.062413084053102065,
+          "frontSlide" : 1.1779343981014684e-13,
+          "rearFlex" : -0.01833381647800041,
+          "rearSlide" : 0
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0005627810429918848,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 4989.361430163869,
+          "gradeForce" : 1139.1414553869124,
+          "heaveRate" : -0.00016966188151260685,
+          "landing" : 0,
+          "pitch" : 0.02044972600731859,
+          "pitchRate" : 0.027024751205702205,
+          "preLanding" : 0,
+          "rearLoad" : 8283.17932353376,
+          "roll" : 0.01721742598928986,
+          "rollRate" : -0.11779524610340888,
+          "support" : 1.0059184546303657,
+          "touchSpeed" : 0,
+          "transfer" : -166.86232552724218,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 1840,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.22339090509620463,
+        "impactSpeed" : 1.9377149337324953,
+        "railGap" : 0.21033244935316553,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 1840,
+        "time" : 15.333333333333103
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          68.21189690428169,
+          -10.404217516735677,
+          -207.71410705171974
+        ],
+        "eye" : [
+          59.40950676705012,
+          -6.5392037994927,
+          -200.46994196028456
+        ],
+        "fov" : 42,
+        "heading" : 0.6681462301177616,
+        "id" : "tele-chase-normal",
+        "lean" : 0.01206151838667312,
+        "localAim" : [
+          6.107314791626333,
+          0.5016620942523409,
+          -2.9828916375089385
+        ],
+        "localEye" : [
+          -0.9553488213396131,
+          4.366675811495318,
+          5.965783275017877
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0.44101214039421793
+      },
+      {
+        "active" : true,
+        "aim" : [
+          68.37897127425387,
+          -10.346746423195526,
+          -207.82583092926217
+        ],
+        "eye" : [
+          61.292357431627444,
+          -8.491911359302968,
+          -201.86505274323827
+        ],
+        "fov" : 64,
+        "heading" : 0.6681462301177616,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.01206151838667312,
+        "localAim" : [
+          6.246843284971329,
+          0.559133187792491,
+          -3.127556316887127
+        ],
+        "localEye" : [
+          0.5881755928615675,
+          2.4139682516850502,
+          4.202549568279622
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0.44101214039421793
+      },
+      {
+        "active" : true,
+        "aim" : [
+          71.45488274431438,
+          -10.33592470086528,
+          -210.38300998014324
+        ],
+        "eye" : [
+          60.800584458367325,
+          -9.057716275688982,
+          -202.15871014928345
+        ],
+        "fov" : 73.34560463452416,
+        "heading" : 0.6681462301177616,
+        "id" : "wide-sling-normal",
+        "lean" : 0.01206151838667312,
+        "localAim" : [
+          8.709348754297997,
+          0.5699549101227367,
+          -6.2797718684398705
+        ],
+        "localEye" : [
+          0.04524617763622718,
+          1.848163335299037,
+          4.0200585289452
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0.44101214039421793
+      },
+      {
+        "active" : true,
+        "aim" : [
+          68.26645491134414,
+          -10.399477957566106,
+          -207.646243621069
+        ],
+        "eye" : [
+          59.3003907529252,
+          -6.548682917831844,
+          -200.605668821586
+        ],
+        "fov" : 42,
+        "heading" : 0.6910611533656394,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          6.175043476457744,
+          0.5064016534219129,
+          -2.928166445820638
+        ],
+        "localEye" : [
+          -1.0908061910024358,
+          4.357196693156174,
+          5.856332891641276
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          68.42375428254448,
+          -10.342825238964952,
+          -207.7697624772003
+        ],
+        "eye" : [
+          61.24129750662757,
+          -8.497233605115728,
+          -201.9390408527283
+        ],
+        "fov" : 64,
+        "heading" : 0.6910611533656394,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          6.302514523255291,
+          0.5630543720230661,
+          -3.082280469284882
+        ],
+        "localEye" : [
+          0.522564126466925,
+          2.4086460058722907,
+          4.141096401034567
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          71.56974170655113,
+          -10.379770866941886,
+          -210.2401395998259
+        ],
+        "eye" : [
+          60.967918452253585,
+          -9.0853707485949,
+          -202.44910348871488
+        ],
+        "fov" : 72,
+        "heading" : 0.6910611533656394,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          8.851935459206231,
+          0.5261087440461323,
+          -6.164560938569764
+        ],
+        "localEye" : [
+          0.1470746829926024,
+          1.8205088623931196,
+          3.700746905929437
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22426743908735966,
+        "sourceDt" : 0.03333333333333499,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 16.333333333333336,
+    "foxfire" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 1.213200788132395e-18,
+      "committedTick" : 1840,
+      "deflection" : -0.0005627810429918848,
+      "direction" : 1,
+      "grade" : -0.08660653390795023,
+      "heading" : 0.21405493538670683,
+      "hits" : 1,
+      "lateral" : 3.7530935873043507,
+      "layout" : 1,
+      "pitch" : 0.02044972600731859,
+      "relativeYaw" : 0.6910611533656394,
+      "rigidRoll" : 0,
+      "roll" : 0.01721742598928986,
+      "routeID" : "ridge2",
+      "routeIndex" : 2,
+      "station" : 223.95091441598595,
+      "time" : 15.333333333333103,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 65.27776685853783,
+        "y" : -10.905879610988018,
+        "z" : -205.29938535457467
+      },
+      "worldYaw" : 0.9051160887523463
+    },
+    "label" : "tick-1840",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      15.333333333333103,
+      223.95091441598595,
+      3.7530935873043507,
+      65.27776685853783,
+      -10.905879610988018,
+      -205.29938535457467,
+      0.9051160887523463,
+      18.600114682306856,
+      0.21405493538670683,
+      -0.08660653390795023,
+      0.01721742598928986,
+      0.02044972600731859,
+      -10.905879610988018,
+      0,
+      0,
+      0,
+      14.537555787390986,
+      11.602746999028376,
+      0.6910611533656394,
+      0.01746621876404031
+    ],
+    "renderWorld" : [
+      65.27776685853783,
+      -10.905879610988018,
+      -205.29938535457467
+    ],
+    "routeID" : "ridge2",
+    "routeKey" : "ridge2-normal",
+    "tick" : 1840
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.010279425181987715,
+          "brake" : 1.3521064347173807e-128,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.0001830679524462565,
+          "tank" : 1,
+          "wheelAngle" : 0.00015656178772850758
+        },
+        "drivetrain" : {
+          "axleTorque" : 86.22638413018804,
+          "gear" : 1,
+          "overrun" : 481.1784385860922,
+          "rpm" : 4430.154442764271,
+          "shift" : 0,
+          "torque" : 9.193001653187869,
+          "turbo" : 0.010279425181987715
+        },
+        "force" : {
+          "ax" : -0.17491354886560134,
+          "ay" : -0.031156362613076912,
+          "front" : {
+            "fx" : 0.05075574156286767,
+            "fy" : -16.025438191096924,
+            "limit" : 7288.833620920539,
+            "longSlip" : 6.963492954494715e-07,
+            "slip" : 0.00014056647689843682
+          },
+          "rear" : {
+            "fx" : -235.3119879364167,
+            "fy" : -25.87987766630564,
+            "limit" : 9228.703349566471,
+            "longSlip" : -0.0025497838539524495,
+            "slip" : 0.00021504536280224026
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.274066990756907,
+          "heading" : -5.6637635698593585e-05,
+          "lateral" : 0.0036183157709465856,
+          "longitudinal" : 15.274071367575802,
+          "rearWheel" : 15.234120957710216,
+          "recovering" : false,
+          "s" : 737.3167854228401,
+          "slip" : -0.0002368926801627531,
+          "v" : 15.274071771653814,
+          "vx" : -0.0008650873135621159,
+          "x" : -5.1393444563002415,
+          "yaw" : -0.0002935303158613467,
+          "yawRate" : 0.0004922062542364122
+        },
+        "scrub" : {
+          "frontFlex" : 0.00015000045218228067,
+          "frontSlide" : 5.599508761115778e-14,
+          "rearFlex" : 0.00020433866567519428,
+          "rearSlide" : 6.804085137839281e-14
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.00048300750274920054,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 6221.216679389348,
+          "gradeForce" : 528.2545980343482,
+          "heaveRate" : -0.0003031064972211035,
+          "landing" : 0,
+          "pitch" : -0.000790869045143602,
+          "pitchRate" : 0.00010907332996196693,
+          "preLanding" : 0,
+          "rearLoad" : 7073.98553891132,
+          "roll" : -0.00019729474946136098,
+          "rollRate" : 0.000337510090782277,
+          "support" : 1.0076359543823856,
+          "touchSpeed" : 0,
+          "transfer" : -10.724464864207793,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 6000,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.5866666666666668,
+        "hits" : 6,
+        "impact" : 0,
+        "impactPeak" : 0.5371365074038416,
+        "impactSpeed" : 6.177520370322183,
+        "railGap" : 1.8621695506482183e-05,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 6000,
+        "time" : 49.999999999997804
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          121.19432369689667,
+          -44.7700966884083,
+          -618.956046163553
+        ],
+        "eye" : [
+          112.70796585400882,
+          -41.22383603329021,
+          -611.3440995950033
+        ],
+        "fov" : 42,
+        "heading" : -0.00033818026450398896,
+        "id" : "tele-chase-normal",
+        "lean" : -0.00029101839179370125,
+        "localAim" : [
+          -5.140629541280862,
+          0.6079131149606363,
+          -3.799999782704808
+        ],
+        "localEye" : [
+          -5.136774286339001,
+          4.154173770078727,
+          7.599999565409616
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0.0009325959457397848
+      },
+      {
+        "active" : true,
+        "aim" : [
+          121.34288654439115,
+          -44.7081012548059,
+          -619.0899465403916
+        ],
+        "eye" : [
+          114.55782602673199,
+          -43.11788248720174,
+          -612.8008584447103
+        ],
+        "fov" : 64,
+        "heading" : -0.00033818026450398896,
+        "id" : "drift-pivot-normal",
+        "lean" : -0.00029101839179370125,
+        "localAim" : [
+          -5.1411773576514745,
+          0.6699085485630414,
+          -3.9999996088807057
+        ],
+        "localEye" : [
+          -4.986826842932901,
+          2.2601273161672,
+          5.250181536488431
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0.0009325959457397848
+      },
+      {
+        "active" : true,
+        "aim" : [
+          124.32087658638167,
+          -44.581795254556695,
+          -621.7604475309134
+        ],
+        "eye" : [
+          114.01519244662667,
+          -43.659189683614365,
+          -613.080832743529
+        ],
+        "fov" : 73.40993661711471,
+        "heading" : -0.00033818026450398896,
+        "id" : "wide-sling-normal",
+        "lean" : -0.00029101839179370125,
+        "localAim" : [
+          -5.142049898364705,
+          0.7962145488122437,
+          -7.999999542536439
+        ],
+        "localEye" : [
+          -5.5574955210903765,
+          1.7188201197545767,
+          5.467377461926553
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0.0009325959457397848
+      },
+      {
+        "active" : true,
+        "aim" : [
+          121.19443698508466,
+          -44.770096690553174,
+          -618.9559198558766
+        ],
+        "eye" : [
+          112.70773927763284,
+          -41.22383602900047,
+          -611.3443522103562
+        ],
+        "fov" : 42,
+        "heading" : -0.0002935303158613467,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -5.140459871484497,
+          0.6079131128157667,
+          -3.799999836295913
+        ],
+        "localEye" : [
+          -5.13711362593173,
+          4.154173774368467,
+          7.599999672591826
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          121.34332641854873,
+          -44.70810126356287,
+          -619.0894561303594
+        ],
+        "eye" : [
+          114.55734232669774,
+          -43.11789152405309,
+          -612.8017363604312
+        ],
+        "fov" : 64,
+        "heading" : -0.0002935303158613467,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -5.1405185775468265,
+          0.6699085398060701,
+          -3.9999998276799085
+        ],
+        "localEye" : [
+          -4.987803428626102,
+          2.2601182793158494,
+          5.249955744283133
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          124.32111508783007,
+          -44.6381927237568,
+          -621.7601816200156
+        ],
+        "eye" : [
+          114.25120866115375,
+          -43.67188711424094,
+          -613.2928393830452
+        ],
+        "fov" : 72,
+        "heading" : -0.0002935303158613467,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -5.1416926987934115,
+          0.7398170796121404,
+          -7.999999655359817
+        ],
+        "localEye" : [
+          -5.557832757101654,
+          1.7061226891279986,
+          5.150123060868774
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.23498943618578536,
+        "sourceDt" : 0.01666666666666572,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 51,
+    "foxfire" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 1.3521064347173807e-128,
+      "committedTick" : 6000,
+      "deflection" : -0.00048300750274920054,
+      "direction" : 1,
+      "grade" : -0.04002286677266848,
+      "heading" : 0.84,
+      "hits" : 6,
+      "lateral" : -5.1393444563002415,
+      "layout" : 1,
+      "pitch" : -0.000790869045143602,
+      "relativeYaw" : -0.0002935303158613467,
+      "rigidRoll" : 0,
+      "roll" : -0.00019729474946136098,
+      "routeID" : "ridge2",
+      "routeIndex" : 2,
+      "station" : 737.3167854228401,
+      "time" : 49.999999999997804,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 118.36553774926739,
+        "y" : -45.37800980336894,
+        "z" : -616.4187306407031
+      },
+      "worldYaw" : 0.8397064696841386
+    },
+    "label" : "tick-6000",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      49.999999999997804,
+      737.3167854228401,
+      -5.1393444563002415,
+      118.36553774926739,
+      -45.37800980336894,
+      -616.4187306407031,
+      0.8397064696841386,
+      15.274071796152064,
+      0.84,
+      -0.04002286677266848,
+      -0.00019729474946136098,
+      -0.000790869045143602,
+      -45.37800980336894,
+      0,
+      0,
+      0,
+      15.274071771653814,
+      -0.0008650873135621159,
+      -0.0002935303158613467,
+      -0.0002368926801627531
+    ],
+    "renderWorld" : [
+      118.36553774926739,
+      -45.37800980336894,
+      -616.4187306407031
+    ],
+    "routeID" : "ridge2",
+    "routeKey" : "ridge2-normal",
+    "tick" : 6000
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.1978806220320939,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.2540243678848522,
+          "tank" : 1,
+          "wheelAngle" : -0.21724451839451275
+        },
+        "drivetrain" : {
+          "axleTorque" : 1662.302297813733,
+          "gear" : 1,
+          "overrun" : 401.1533791237066,
+          "rpm" : 4529.085181121788,
+          "shift" : 0,
+          "torque" : 177.2258911938943,
+          "turbo" : 0.1978806220320939
+        },
+        "force" : {
+          "ax" : 1.3096906179716927,
+          "ay" : -10.90138051375432,
+          "front" : {
+            "fx" : -13.108194919052828,
+            "fy" : -7031.721843958068,
+            "limit" : 6592.364694624793,
+            "longSlip" : -0.0001988390437462391,
+            "slip" : 0.16210384414182036
+          },
+          "rear" : {
+            "fx" : 3289.949400385355,
+            "fy" : -7798.740403394655,
+            "limit" : 9636.012372692632,
+            "longSlip" : 0.03414222889240676,
+            "slip" : 0.11554813540203243
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 14.918635895959948,
+          "heading" : -0.227706880870039,
+          "lateral" : 0.6338984038972817,
+          "longitudinal" : 15.117268899281246,
+          "rearWheel" : 15.64021580177935,
+          "recovering" : false,
+          "s" : 32.0342424484995,
+          "slip" : -0.04190752126017508,
+          "v" : 14.739982586843775,
+          "vx" : -3.4156345675703945,
+          "x" : 4.434791905106697,
+          "yaw" : -0.2696144021302141,
+          "yawRate" : -0.950343447370412
+        },
+        "scrub" : {
+          "frontFlex" : 0.16135681565332255,
+          "frontSlide" : 0.4362927681197372,
+          "rearFlex" : 0.10551730838180946,
+          "rearSlide" : 0.0947882218507694
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.00034778315856077177,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5960.821018134133,
+          "gradeForce" : 295.78009529377283,
+          "heaveRate" : -1.310880712475428e-05,
+          "landing" : 0,
+          "pitch" : 0.004207514287174654,
+          "pitchRate" : -0.013434981089286238,
+          "preLanding" : 0,
+          "rearLoad" : 7306.064838819148,
+          "roll" : -0.045124186947445945,
+          "rollRate" : -0.08865692817605429,
+          "support" : 1.0054898731628281,
+          "touchSpeed" : 0,
+          "transfer" : -3843.190946102038,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 332,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.14499999999999966,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.8140743881403996,
+        "impactSpeed" : 9.919924164059454,
+        "railGap" : 0.15972104484983518,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 332,
+        "time" : 2.7666666666666595
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          3.654801916324808,
+          -0.1423005213142664,
+          -35.7533304573264
+        ],
+        "eye" : [
+          5.9947718826704754,
+          3.1975208712548215,
+          -24.5960664308457
+        ],
+        "fov" : 42,
+        "heading" : -0.20672989110998619,
+        "id" : "tele-chase-normal",
+        "lean" : -0.019169644173191912,
+        "localAim" : [
+          3.654801916324808,
+          0.6767262024769708,
+          -3.719088008826899
+        ],
+        "localEye" : [
+          5.9947718826704754,
+          4.016547595046059,
+          7.438176017653798
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22474252062697678,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.798124677021531
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.5827933827747884,
+          -0.07653798257814914,
+          -35.942579559002304
+        ],
+        "eye" : [
+          5.710205329053466,
+          1.3454446122426917,
+          -26.921842319509985
+        ],
+        "fov" : 64,
+        "heading" : -0.20672989110998619,
+        "id" : "drift-pivot-normal",
+        "lean" : -0.019169644173191912,
+        "localAim" : [
+          3.5827933827747884,
+          0.742488741213088,
+          -3.9083371105028037
+        ],
+        "localEye" : [
+          5.710205329053466,
+          2.164471336033929,
+          5.112400128989513
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22474252062697678,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.798124677021531
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.7927077181974567,
+          0.11959822321601787,
+          -39.863901414450865
+        ],
+        "eye" : [
+          5.14310304071512,
+          0.8024103020902351,
+          -26.610747901388365
+        ],
+        "fov" : 73.34845512376187,
+        "heading" : -0.20672989110998619,
+        "id" : "wide-sling-normal",
+        "lean" : -0.019169644173191912,
+        "localAim" : [
+          2.7927077181974567,
+          0.9386249470072551,
+          -7.829658965951366
+        ],
+        "localEye" : [
+          5.14310304071512,
+          1.6214370258814723,
+          5.423494547111134
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22474252062697678,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.798124677021531
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.369352749651245,
+          -0.0753547925272462,
+          -35.8897371516501
+        ],
+        "eye" : [
+          5.9777618480101244,
+          1.3433842603651645,
+          -27.013859618943908
+        ],
+        "fov" : 64,
+        "heading" : -0.2696144021302141,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          3.369352749651245,
+          0.743671931263991,
+          -3.8554947031506055
+        ],
+        "localEye" : [
+          5.9777618480101244,
+          2.1624109841564016,
+          5.02038282955559
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22474252062697678,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.303913594195794,
+          0.06831713873674505,
+          -39.74523185480071
+        ],
+        "eye" : [
+          5.4017178739247775,
+          0.794625561673282,
+          -26.95842190687027
+        ],
+        "fov" : 72,
+        "heading" : -0.2696144021302141,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          2.303913594195794,
+          0.8873438625279823,
+          -7.710989406301211
+        ],
+        "localEye" : [
+          5.4017178739247775,
+          1.6136522854645192,
+          5.075820541629228
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22474252062697678,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 3.7666666666666666,
+    "label" : "tele-chase-reduced-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      2.7666666666666595,
+      32.0342424484995,
+      4.434791905106697,
+      4.434791905106697,
+      -0.8190267237912372,
+      -32.0342424484995,
+      -0.2696144021302141,
+      15.130553398988402,
+      0,
+      -0.02239091877508325,
+      -0.045124186947445945,
+      0.004207514287174654,
+      -0.8190267237912372,
+      0,
+      0,
+      0,
+      14.739982586843775,
+      -3.4156345675703945,
+      -0.2696144021302141,
+      -0.04190752126017508
+    ],
+    "renderWorld" : [
+      4.434791905106697,
+      -0.8190267237912372,
+      -32.0342424484995
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 332,
+      "deflection" : -0.00034778315856077177,
+      "direction" : 1,
+      "grade" : -0.02239091877508325,
+      "heading" : 0,
+      "hits" : 1,
+      "lateral" : 4.434791905106697,
+      "layout" : 1,
+      "pitch" : 0.004207514287174654,
+      "relativeYaw" : -0.2696144021302141,
+      "rigidRoll" : 0,
+      "roll" : -0.045124186947445945,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 32.0342424484995,
+      "time" : 2.7666666666666595,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 4.434791905106697,
+        "y" : -0.8190267237912372,
+        "z" : -32.0342424484995
+      },
+      "worldYaw" : -0.2696144021302141
+    },
+    "tick" : 332
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.30038051882284506,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.20637517473695682,
+          "tank" : 1,
+          "wheelAngle" : -0.17649438838338743
+        },
+        "drivetrain" : {
+          "axleTorque" : 2530.3693274174625,
+          "gear" : 1,
+          "overrun" : 368.43367587759394,
+          "rpm" : 4717.166106399742,
+          "shift" : 0,
+          "torque" : 269.7746130117573,
+          "turbo" : 0.30038051882284506
+        },
+        "force" : {
+          "ax" : 2.960455900400278,
+          "ay" : -10.435859894341323,
+          "front" : {
+            "fx" : -56.272021383642,
+            "fy" : -6655.834083415441,
+            "limit" : 6230.829619944409,
+            "longSlip" : -0.0009031224542478035,
+            "slip" : 0.16287168814747238
+          },
+          "rear" : {
+            "fx" : 5205.839099840981,
+            "fy" : -7493.674378262375,
+            "limit" : 10089.542267350824,
+            "longSlip" : 0.07234325142330432,
+            "slip" : 0.1531760709611493
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.086240338268668,
+          "heading" : -0.34562255116399837,
+          "lateral" : 1.2642650693752948,
+          "longitudinal" : 15.32762271455646,
+          "rearWheel" : 16.448410371965398,
+          "recovering" : false,
+          "s" : 34.46827576789193,
+          "slip" : -0.08229649406222717,
+          "v" : 14.470193120548371,
+          "vx" : -5.21036421946338,
+          "x" : 3.715456454178052,
+          "yaw" : -0.42791904522622554,
+          "yawRate" : -0.9498241627206163
+        },
+        "scrub" : {
+          "frontFlex" : 0.163836624292934,
+          "frontSlide" : 0.37964284736217735,
+          "rearFlex" : 0.1439564015899682,
+          "rearSlide" : 0.2129337432431572
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0003436164978467187,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5558.438264543172,
+          "gradeForce" : 287.4205757927695,
+          "heaveRate" : 4.482479970821797e-05,
+          "landing" : 0,
+          "pitch" : 0.006800523309798076,
+          "pitchRate" : 0.03577053473674809,
+          "preLanding" : 0,
+          "rearLoad" : 7706.790543424202,
+          "roll" : -0.0524341321674261,
+          "rollRate" : -0.007729602221151279,
+          "support" : 1.0053642863451961,
+          "touchSpeed" : 0,
+          "transfer" : -3666.2479296655833,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 352,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.8140743881403996,
+        "impactSpeed" : 9.919924164059454,
+        "railGap" : 0.605192308062577,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 352,
+        "time" : 2.9333333333333256
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.213105824639961,
+          -0.12343803494281402,
+          -38.176538033851244
+        ],
+        "eye" : [
+          5.862985463628486,
+          1.282713254669763,
+          -29.62061390469897
+        ],
+        "fov" : 64,
+        "heading" : -0.36220003959595737,
+        "id" : "drift-pivot-normal",
+        "lean" : -0.055103033006631975,
+        "localAim" : [
+          2.213105824639961,
+          0.749319316930598,
+          -3.7082622659593105
+        ],
+        "localEye" : [
+          5.862985463628486,
+          2.155470606543175,
+          4.847661863192962
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22451425735642125,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.8838551915911493
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.8807973409786118,
+          0.07836286061220532,
+          -41.949232104614886
+        ],
+        "eye" : [
+          5.254914159452123,
+          0.7414259071066402,
+          -29.220161168815498
+        ],
+        "fov" : 73.34708554413852,
+        "heading" : -0.36220003959595737,
+        "id" : "wide-sling-normal",
+        "lean" : -0.055103033006631975,
+        "localAim" : [
+          0.8807973409786118,
+          0.9511202124856173,
+          -7.480956336722957
+        ],
+        "localEye" : [
+          5.254914159452123,
+          1.6141832589800522,
+          5.248114599076434
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.22451425735642125,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.8838551915911493
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.0555429158751366,
+          -0.1219381682206978,
+          -38.10760084891433
+        ],
+        "eye" : [
+          6.030567663738969,
+          1.2798131665237704,
+          -29.753908356736392
+        ],
+        "fov" : 64,
+        "heading" : -0.42791904522622554,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          2.0555429158751366,
+          0.7508191836527142,
+          -3.6393250810223994
+        ],
+        "localEye" : [
+          6.030567663738969,
+          2.1525705183971824,
+          4.71436741115554
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22451425735642125,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.3956293775722206,
+          0.028881015432016488,
+          -41.74692592993673
+        ],
+        "eye" : [
+          5.470466001235705,
+          0.7329799977378826,
+          -29.608353804553786
+        ],
+        "fov" : 72,
+        "heading" : -0.42791904522622554,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.3956293775722206,
+          0.9016383673054285,
+          -7.278650162044799
+        ],
+        "localEye" : [
+          5.470466001235705,
+          1.6057373496112946,
+          4.859921963338146
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.22451425735642125,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 3.933333333333333,
+    "label" : "tele-chase-normal-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      2.9333333333333256,
+      34.46827576789193,
+      3.715456454178052,
+      3.715456454178052,
+      -0.872757351873412,
+      -34.46827576789193,
+      -0.42791904522622554,
+      15.379674386846741,
+      0,
+      -0.021757005649256658,
+      -0.0524341321674261,
+      0.006800523309798076,
+      -0.872757351873412,
+      0,
+      0,
+      0,
+      14.470193120548371,
+      -5.21036421946338,
+      -0.42791904522622554,
+      -0.08229649406222717
+    ],
+    "renderWorld" : [
+      3.715456454178052,
+      -0.872757351873412,
+      -34.46827576789193
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 352,
+      "deflection" : -0.0003436164978467187,
+      "direction" : 1,
+      "grade" : -0.021757005649256658,
+      "heading" : 0,
+      "hits" : 1,
+      "lateral" : 3.715456454178052,
+      "layout" : 1,
+      "pitch" : 0.006800523309798076,
+      "relativeYaw" : -0.42791904522622554,
+      "rigidRoll" : 0,
+      "roll" : -0.0524341321674261,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 34.46827576789193,
+      "time" : 2.9333333333333256,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 3.715456454178052,
+        "y" : -0.872757351873412,
+        "z" : -34.46827576789193
+      },
+      "worldYaw" : -0.42791904522622554
+    },
+    "tick" : 352
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.5611257979432059,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.09382790435825769,
+          "tank" : 1,
+          "wheelAngle" : -0.08024268720359876
+        },
+        "drivetrain" : {
+          "axleTorque" : 4339.171714228502,
+          "gear" : 1,
+          "overrun" : 260.542117490205,
+          "rpm" : 5192.9166020012335,
+          "shift" : 0,
+          "torque" : 462.61956992352975,
+          "turbo" : 0.5611257979432059
+        },
+        "force" : {
+          "ax" : 4.966985652567908,
+          "ay" : -10.977317457954863,
+          "front" : {
+            "fx" : -77.01194544932639,
+            "fy" : -7162.561587968836,
+            "limit" : 6779.670302780831,
+            "longSlip" : -0.0011359246395467872,
+            "slip" : 0.14984393614042898
+          },
+          "rear" : {
+            "fx" : 7331.486448516609,
+            "fy" : -7631.150507403823,
+            "limit" : 11173.86646024725,
+            "longSlip" : 0.12353199403163337,
+            "slip" : 0.23096386362358778
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 15.85634458076331,
+          "heading" : -0.5694409466661783,
+          "lateral" : 2.6484255365019918,
+          "longitudinal" : 16.038348369354686,
+          "rearWheel" : 18.04511689230302,
+          "recovering" : false,
+          "s" : 38.948361990592716,
+          "slip" : -0.163653964036788,
+          "v" : 13.690461926197424,
+          "vx" : -8.764361270880881,
+          "x" : 1.5117151847409938,
+          "yaw" : -0.7330949107029663,
+          "yawRate" : -0.9944266067915959
+        },
+        "scrub" : {
+          "frontFlex" : 0.14891886214968714,
+          "frontSlide" : 0.2923473931413085,
+          "rearFlex" : 0.22128030841207247,
+          "rearSlide" : 0.5339390520417515
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.008563841323517297,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 6021.88244013348,
+          "gradeForce" : 0.4586890927692947,
+          "heaveRate" : -0.026271749876282623,
+          "landing" : 0,
+          "pitch" : 0.019128092247487617,
+          "pitchRate" : 0.027011038484208747,
+          "preLanding" : 0,
+          "rearLoad" : 9328.258150577538,
+          "roll" : -0.052834744864120056,
+          "rollRate" : -0.007543742709755049,
+          "support" : 1.163378586505009,
+          "touchSpeed" : 0,
+          "transfer" : -3779.940568327579,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 390,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.8140743881403996,
+        "impactSpeed" : 9.919924164059454,
+        "railGap" : 2.407383845785989,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 390,
+        "time" : 3.249999999999991
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          -0.8345104486711525,
+          -0.1724175897659216,
+          -41.93754670839116
+        ],
+        "eye" : [
+          6.204166451565286,
+          2.9096331719624513,
+          -32.96999255499583
+        ],
+        "fov" : 42,
+        "heading" : -0.6654685797807891,
+        "id" : "tele-chase-normal",
+        "lean" : -0.13392375888255176,
+        "localAim" : [
+          -0.8345104486711525,
+          0.7626497460905424,
+          -2.9891847177984454
+        ],
+        "localEye" : [
+          6.204166451565286,
+          3.8447005078189154,
+          5.978369435596891
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.2186428113074309,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.9516014660616992
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -1.1318204051962784,
+          -0.10239907203402598,
+          -41.95843660474326
+        ],
+        "eye" : [
+          5.2059935647590905,
+          1.111466131114248,
+          -35.03775803050904
+        ],
+        "fov" : 64,
+        "heading" : -0.6654685797807891,
+        "id" : "drift-pivot-normal",
+        "lean" : -0.13392375888255176,
+        "localAim" : [
+          -1.1318204051962784,
+          0.832668263822438,
+          -3.010074614150548
+        ],
+        "localEye" : [
+          5.2059935647590905,
+          2.046533466970712,
+          3.9106039600836735
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.2186428113074309,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.9516014660616992
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -3.4277072013898406,
+          0.1829853516795138,
+          -45.24138244911576
+        ],
+        "eye" : [
+          4.543329573689881,
+          0.5609058674353683,
+          -34.405723273359136
+        ],
+        "fov" : 73.31185686784458,
+        "heading" : -0.6654685797807891,
+        "id" : "wide-sling-normal",
+        "lean" : -0.13392375888255176,
+        "localAim" : [
+          -3.4277072013898406,
+          1.1180526875359778,
+          -6.293020458523043
+        ],
+        "localEye" : [
+          4.543329573689881,
+          1.4959732032918323,
+          4.542638717233577
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.2186428113074309,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.9516014660616992
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -1.1649755583060877,
+          -0.102432443895771,
+          -41.92078973001483
+        ],
+        "eye" : [
+          5.136337825218617,
+          1.1115633461033538,
+          -35.14742648546546
+        ],
+        "fov" : 64,
+        "heading" : -0.7330949107029663,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -1.1649755583060877,
+          0.832634891960693,
+          -2.972427739422115
+        ],
+        "localEye" : [
+          5.136337825218617,
+          2.046630681959818,
+          3.80093550512726
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.2186428113074309,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -3.841666301353169,
+          0.1302024480649221,
+          -44.89321746943695
+        ],
+        "eye" : [
+          4.645849603774789,
+          0.5612911033011069,
+          -34.840308748066796
+        ],
+        "fov" : 72,
+        "heading" : -0.7330949107029663,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -3.841666301353169,
+          1.065269783921386,
+          -5.94485547884423
+        ],
+        "localEye" : [
+          4.645849603774789,
+          1.4963584391575708,
+          4.108053242525917
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.2186428113074309,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 4.25,
+    "label" : "tele-chase-normal-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      3.249999999999991,
+      38.948361990592716,
+      1.5117151847409938,
+      1.5117151847409938,
+      -0.935067335856464,
+      -38.948361990592716,
+      -0.7330949107029662,
+      16.25554601479686,
+      0,
+      0.0008864444123392601,
+      -0.052834744864120056,
+      0.019128092247487617,
+      -0.935067335856464,
+      0,
+      0,
+      0,
+      13.690461926197424,
+      -8.764361270880881,
+      -0.7330949107029663,
+      -0.163653964036788
+    ],
+    "renderWorld" : [
+      1.5117151847409938,
+      -0.935067335856464,
+      -38.948361990592716
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 390,
+      "deflection" : -0.008563841323517297,
+      "direction" : 1,
+      "grade" : 0.0008864444123392601,
+      "heading" : 0,
+      "hits" : 1,
+      "lateral" : 1.5117151847409938,
+      "layout" : 1,
+      "pitch" : 0.019128092247487617,
+      "relativeYaw" : -0.7330949107029663,
+      "rigidRoll" : 0,
+      "roll" : -0.052834744864120056,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 38.948361990592716,
+      "time" : 3.249999999999991,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 1.5117151847409938,
+        "y" : -0.935067335856464,
+        "z" : -38.948361990592716
+      },
+      "worldYaw" : -0.7330949107029662
+    },
+    "tick" : 390
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.7765778910247141,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.049143216500103656,
+          "tank" : 1,
+          "wheelAngle" : -0.04202783571441344
+        },
+        "drivetrain" : {
+          "axleTorque" : 5600.982551473333,
+          "gear" : 1,
+          "overrun" : 138.86312950088725,
+          "rpm" : 5390.6823119085775,
+          "shift" : 0,
+          "torque" : 597.1471768714009,
+          "turbo" : 0.7765778910247141
+        },
+        "force" : {
+          "ax" : 5.255951032139757,
+          "ay" : -10.207214432592759,
+          "front" : {
+            "fx" : -57.515013616400275,
+            "fy" : -6870.466639224133,
+            "limit" : 6466.30207003791,
+            "longSlip" : -0.0008894575754959304,
+            "slip" : 0.15717036523061395
+          },
+          "rear" : {
+            "fx" : 7415.384209206051,
+            "fy" : -6866.720186016334,
+            "limit" : 10472.483194591925,
+            "longSlip" : 0.14369321469357427,
+            "slip" : 0.2825074916411222
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 16.171832565173098,
+          "heading" : -0.6733644430387963,
+          "lateral" : 3.5468734465908707,
+          "longitudinal" : 16.292459357336874,
+          "rearWheel" : 18.67452744409746,
+          "recovering" : false,
+          "s" : 40.95472752639767,
+          "slip" : -0.21435572562271477,
+          "v" : 13.03458517754565,
+          "vx" : -10.398275453454414,
+          "x" : 0.0726744519577394,
+          "yaw" : -0.887720168661511,
+          "yawRate" : -1.0742882162890321
+        },
+        "scrub" : {
+          "frontFlex" : 0.15566509143333881,
+          "frontSlide" : 0.29162076295726197,
+          "rearFlex" : 0.26868527412678195,
+          "rearSlide" : 0.7232935854000048
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : -0.0092038636312764,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5705.167636222491,
+          "gradeForce" : -200.67277754416526,
+          "heaveRate" : 0.01207537028564397,
+          "landing" : 0,
+          "pitch" : 0.021901611297089174,
+          "pitchRate" : 0.012424984868095089,
+          "preLanding" : 0,
+          "rearLoad" : 9084.447071048588,
+          "roll" : -0.052394602671682264,
+          "rollRate" : 0.013525336375796431,
+          "support" : 1.1208966426998532,
+          "touchSpeed" : 0,
+          "transfer" : -3537.772060651896,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 408,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 1,
+        "impact" : 0,
+        "impactPeak" : 0.8140743881403996,
+        "impactSpeed" : 9.919924164059454,
+        "railGap" : 3.7161343003791667,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 408,
+        "time" : 3.3999999999999906
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          -2.696238806323772,
+          -0.11622266200308706,
+          -43.55724925889346
+        ],
+        "eye" : [
+          5.610500968520762,
+          2.849420966777982,
+          -35.7496840614061
+        ],
+        "fov" : 42,
+        "heading" : -0.8163653694846926,
+        "id" : "tele-chase-normal",
+        "lean" : -0.17679401745433332,
+        "localAim" : [
+          -2.696238806323772,
+          0.8014521237396437,
+          -2.602521732495785
+        ],
+        "localEye" : [
+          5.610500968520762,
+          3.7670957525207127,
+          5.20504346499157
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : -0.9960194046423025
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -3.0417558067044395,
+          -0.04742652480512688,
+          -43.481666180812084
+        ],
+        "eye" : [
+          4.412694425671947,
+          1.0804860947868804,
+          -37.70007075989513
+        ],
+        "fov" : 64,
+        "heading" : -0.8163653694846926,
+        "id" : "drift-pivot-normal",
+        "lean" : -0.17679401745433332,
+        "localAim" : [
+          -3.0417558067044395,
+          0.8702482609376039,
+          -2.5269386544144163
+        ],
+        "localEye" : [
+          4.412694425671947,
+          1.9981608805296112,
+          3.254656766502542
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : -0.9960194046423025
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -5.7566166181086,
+          0.2806173772780276,
+          -46.433720647441426
+        ],
+        "eye" : [
+          3.7467687323174146,
+          0.5181413393754675,
+          -36.925020139031
+        ],
+        "fov" : 73.2756133523798,
+        "heading" : -0.8163653694846926,
+        "id" : "wide-sling-normal",
+        "lean" : -0.17679401745433332,
+        "localAim" : [
+          -5.7566166181086,
+          1.1982921630207584,
+          -5.478993121043758
+        ],
+        "localEye" : [
+          3.7467687323174146,
+          1.4358161251181982,
+          4.029707387366668
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : -0.9960194046423025
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -2.8747376970006355,
+          -0.11947238900991375,
+          -43.35321905737554
+        ],
+        "eye" : [
+          5.96749874987449,
+          2.855920420791635,
+          -36.157744464441926
+        ],
+        "fov" : 42,
+        "heading" : -0.887720168661511,
+        "id" : "tele-chase-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -2.8747376970006355,
+          0.798202396732817,
+          -2.3984915309778714
+        ],
+        "localEye" : [
+          5.96749874987449,
+          3.773595206534366,
+          4.796983061955743
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -3.029864652208971,
+          -0.047461736550291844,
+          -43.479455453742794
+        ],
+        "eye" : [
+          4.239434323451989,
+          1.0813986961390922,
+          -37.75736733816344
+        ],
+        "fov" : 64,
+        "heading" : -0.887720168661511,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -3.029864652208971,
+          0.8702130491924389,
+          -2.5247279273451277
+        ],
+        "localEye" : [
+          4.239434323451989,
+          1.999073481881823,
+          3.197360188234229
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -6.132403756375681,
+          0.2227513126421472,
+          -46.00418338108793
+        ],
+        "eye" : [
+          3.802097116201141,
+          0.5253622083706864,
+          -37.37837371400331
+        ],
+        "fov" : 72,
+        "heading" : -0.887720168661511,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          -6.132403756375681,
+          1.140426098384878,
+          -5.0494558546902555
+        ],
+        "localEye" : [
+          3.802097116201141,
+          1.4430369941134171,
+          3.5763538123943572
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.21260222539663506,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 4.4,
+    "label" : "tele-chase-reduced-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      3.3999999999999906,
+      40.95472752639767,
+      0.0726744519577394,
+      0.0726744519577394,
+      -0.9176747857427308,
+      -40.95472752639767,
+      -0.887720168661511,
+      16.674067984646257,
+      0,
+      0.015927676307967535,
+      -0.052394602671682264,
+      0.021901611297089174,
+      -0.9176747857427308,
+      0,
+      0,
+      0,
+      13.03458517754565,
+      -10.398275453454414,
+      -0.887720168661511,
+      -0.21435572562271477
+    ],
+    "renderWorld" : [
+      0.0726744519577394,
+      -0.9176747857427308,
+      -40.95472752639767
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 408,
+      "deflection" : -0.0092038636312764,
+      "direction" : 1,
+      "grade" : 0.015927676307967535,
+      "heading" : 0,
+      "hits" : 1,
+      "lateral" : 0.0726744519577394,
+      "layout" : 1,
+      "pitch" : 0.021901611297089174,
+      "relativeYaw" : -0.887720168661511,
+      "rigidRoll" : 0,
+      "roll" : -0.052394602671682264,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 40.95472752639767,
+      "time" : 3.3999999999999906,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : 0.0726744519577394,
+        "y" : -0.9176747857427308,
+        "z" : -40.95472752639767
+      },
+      "worldYaw" : -0.887720168661511
+    },
+    "tick" : 408
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9704610082521133,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.2725013163297109,
+          "tank" : 1,
+          "wheelAngle" : 0.2330462141126302
+        },
+        "drivetrain" : {
+          "axleTorque" : 2264.3980762781052,
+          "gear" : 1,
+          "overrun" : 8.048432155947038,
+          "rpm" : 2913.5731042791735,
+          "shift" : 0,
+          "torque" : 241.41816299834971,
+          "turbo" : 0.9704610082521133
+        },
+        "force" : {
+          "ax" : 4.053559519915239,
+          "ay" : 2.0932133462015594,
+          "front" : {
+            "fx" : -1316.880569021834,
+            "fy" : 5905.116254331011,
+            "limit" : 5727.317860521896,
+            "longSlip" : -0.022992971598433918,
+            "slip" : -0.6179155396709411
+          },
+          "rear" : {
+            "fx" : 8097.061490747816,
+            "fy" : -2625.990083424969,
+            "limit" : 8627.055701577447,
+            "longSlip" : 0.8708342030003208,
+            "slip" : 0.22771886355281637
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : -7.932325178024069,
+          "heading" : -0.07217424503065,
+          "lateral" : -2.837754952929759,
+          "longitudinal" : -6.023904318412274,
+          "rearWheel" : 0,
+          "recovering" : true,
+          "s" : 50.57825965609305,
+          "slip" : 2.701345624354183,
+          "v" : 6.641513629830355,
+          "vx" : -0.48018029430731074,
+          "x" : -3.854768644532618,
+          "yaw" : 2.629171379323533,
+          "yawRate" : -3.3845836132347835
+        },
+        "scrub" : {
+          "frontFlex" : -0.39069594496262566,
+          "frontSlide" : 0.634914005008563,
+          "rearFlex" : 0.38582137260917443,
+          "rearSlide" : 0.6192697188910935
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0028141967296191075,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 4996.184896150683,
+          "gradeForce" : 47.57187529377047,
+          "heaveRate" : -0.004320742800665651,
+          "landing" : 0,
+          "pitch" : 0.03464615352427588,
+          "pitchRate" : -0.11472562486335344,
+          "preLanding" : 0,
+          "rearLoad" : 7655.945571219066,
+          "roll" : -0.010311885780856707,
+          "rollRate" : 0.11498978797274449,
+          "support" : 0.9588979053594313,
+          "touchSpeed" : 0,
+          "transfer" : 564.2102254246723,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 522,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 2,
+        "impact" : 0,
+        "impactPeak" : 1,
+        "impactSpeed" : 13.074022065331171,
+        "railGap" : 0.3369003500864789,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 522,
+        "time" : 4.350000000000006
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : true,
+        "aim" : [
+          -2.8367028094846996,
+          0.04514229678237258,
+          -46.91717485025911
+        ],
+        "eye" : [
+          -5.890900314628454,
+          3.0899774570096934,
+          -57.90042926776094
+        ],
+        "fov" : 42,
+        "heading" : -3.412817867660511,
+        "id" : "tele-chase-normal",
+        "lean" : 0.21778547841460202,
+        "localAim" : [
+          -2.8367028094846996,
+          0.7750549465908932,
+          3.661084805833946
+        ],
+        "localEye" : [
+          -5.890900314628454,
+          3.819890106818214,
+          -7.322169611667892
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.1305757212667625,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -1.5820573519198473
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -3.1293299562784176,
+          0.11633055241752821,
+          -46.62821303793713
+        ],
+        "eye" : [
+          -4.917450223123737,
+          1.2981509143662449,
+          -55.912795478524856
+        ],
+        "fov" : 64,
+        "heading" : -3.412817867660511,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.21778547841460202,
+        "localAim" : [
+          -3.1293299562784176,
+          0.8462432022260489,
+          3.9500466181559246
+        ],
+        "localEye" : [
+          -4.917450223123737,
+          2.0280635641747655,
+          -5.334535822431806
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.1305757212667625,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -1.5820573519198473
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -1.7114721496948953,
+          0.3931201476973829,
+          -42.87071269644264
+        ],
+        "eye" : [
+          -4.877096342164961,
+          0.7485228434440159,
+          -55.82234919980482
+        ],
+        "fov" : 72.78345432760058,
+        "heading" : -3.412817867660511,
+        "id" : "wide-sling-normal",
+        "lean" : 0.21778547841460202,
+        "localAim" : [
+          -1.7114721496948953,
+          1.1230327975059036,
+          7.707546959650413
+        ],
+        "localEye" : [
+          -4.877096342164961,
+          1.4784354932525365,
+          -5.2440895437117625
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.1305757212667625,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -1.5820573519198473
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          0.06754309666596958,
+          0.35875926365175403,
+          -43.6057801398194
+        ],
+        "eye" : [
+          -6.013701653324842,
+          0.7507830254148542,
+          -55.27271471110714
+        ],
+        "fov" : 72,
+        "heading" : 2.629171379323533,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          0.06754309666596958,
+          1.0886719134602747,
+          6.972479516273655
+        ],
+        "localEye" : [
+          -6.013701653324842,
+          1.4806956752233749,
+          -4.6944550550140915
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.1305757212667625,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 5.35,
+    "label" : "drift-pivot-reduced-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      4.350000000000006,
+      50.57825965609305,
+      -3.854768644532618,
+      -3.854768644532618,
+      -0.7299126498085207,
+      -50.57825965609305,
+      2.629171379323533,
+      6.658849480973679,
+      0,
+      -0.004112154563287673,
+      -0.010311885780856707,
+      0.03464615352427588,
+      -0.7299126498085207,
+      0,
+      0,
+      0,
+      6.641513629830355,
+      -0.48018029430731074,
+      2.629171379323533,
+      2.701345624354183
+    ],
+    "renderWorld" : [
+      -3.854768644532618,
+      -0.7299126498085207,
+      -50.57825965609305
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 522,
+      "deflection" : 0.0028141967296191075,
+      "direction" : 1,
+      "grade" : -0.004112154563287673,
+      "heading" : 0,
+      "hits" : 2,
+      "lateral" : -3.854768644532618,
+      "layout" : 1,
+      "pitch" : 0.03464615352427588,
+      "relativeYaw" : 2.629171379323533,
+      "rigidRoll" : 0,
+      "roll" : -0.010311885780856707,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 50.57825965609305,
+      "time" : 4.350000000000006,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -3.854768644532618,
+        "y" : -0.7299126498085207,
+        "z" : -50.57825965609305
+      },
+      "worldYaw" : 2.629171379323533
+    },
+    "tick" : 522
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9731471547888274,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : 0.050188428958622376,
+          "tank" : 1,
+          "wheelAngle" : 0.04292171325483024
+        },
+        "drivetrain" : {
+          "axleTorque" : 2272.1545467271467,
+          "gear" : 1,
+          "overrun" : 7.339402342581734,
+          "rpm" : 2919.6142411691862,
+          "shift" : 0,
+          "torque" : 242.2451169101974,
+          "turbo" : 0.9731471547888274
+        },
+        "force" : {
+          "ax" : 5.860268690753428,
+          "ay" : 1.4949967052027184,
+          "front" : {
+            "fx" : -1860.3049561818784,
+            "fy" : 5437.86851701917,
+            "limit" : 5540.923800478122,
+            "longSlip" : -0.03357391336118634,
+            "slip" : -0.8399640937717611
+          },
+          "rear" : {
+            "fx" : 9973.983987632322,
+            "fy" : -3342.2667356857937,
+            "limit" : 11028.829509173307,
+            "longSlip" : 0.8523244343210622,
+            "slip" : 0.12041462483509259
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : -6.213694317883066,
+          "heading" : -0.06770147868113027,
+          "lateral" : -3.408783847677577,
+          "longitudinal" : -5.5064220587356,
+          "rearWheel" : 0,
+          "recovering" : true,
+          "s" : 50.79673126742804,
+          "slip" : 2.5872790677137707,
+          "v" : 6.46131185590198,
+          "vx" : -0.43810992901104545,
+          "x" : -3.870254393979847,
+          "yaw" : 2.5195775890326404,
+          "yawRate" : -3.1888914820328935
+        },
+        "scrub" : {
+          "frontFlex" : -0.6034819210434841,
+          "frontSlide" : 0.6289516842155534,
+          "rearFlex" : 0.28834512818036234,
+          "rearSlide" : 0.5515620719459233
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0026790688864786107,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 4818.57021625646,
+          "gradeForce" : 74.19438658662392,
+          "heaveRate" : -0.003895872926306638,
+          "landing" : 0,
+          "pitch" : 0.03110338453969379,
+          "pitchRate" : -0.0968095369931038,
+          "preLanding" : 0,
+          "rearLoad" : 7854.396380277351,
+          "roll" : -0.006346705126312911,
+          "rollRate" : 0.1177199414852843,
+          "support" : 0.960477063957483,
+          "touchSpeed" : 0,
+          "transfer" : 607.1771416989652,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 526,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 2,
+        "impact" : 0,
+        "impactPeak" : 1,
+        "impactSpeed" : 13.074022065331171,
+        "railGap" : 0.1739076480708448,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 526,
+        "time" : 4.383333333333341
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666667496
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -2.9626485249585377,
+          0.12316445916995877,
+          -46.845304974534606
+        ],
+        "eye" : [
+          -5.179530763164205,
+          1.2853882413155304,
+          -56.281195183724456
+        ],
+        "fov" : 64,
+        "heading" : -3.5312471306639157,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.40087973123740117,
+        "localAim" : [
+          -2.9626485249585377,
+          0.8541946929513423,
+          3.951426292893432
+        ],
+        "localEye" : [
+          -5.179530763164205,
+          2.016418475096914,
+          -5.484463916296419
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.12695096250240992,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : -1.584811876304007
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -0.8313038727767803,
+          0.4047503801887188,
+          -43.39640831976693
+        ],
+        "eye" : [
+          -5.503165198057902,
+          0.7378522957690642,
+          -55.878771000272565
+        ],
+        "fov" : 72.76170577501446,
+        "heading" : -3.5312471306639157,
+        "id" : "wide-sling-normal",
+        "lean" : 0.40087973123740117,
+        "localAim" : [
+          -0.8313038727767803,
+          1.1357806139701023,
+          7.40032294766111
+        ],
+        "localEye" : [
+          -5.503165198057902,
+          1.4688825295504477,
+          -5.08203973284453
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.12695096250240992,
+        "sourceDt" : 0.016666666666667496,
+        "turn" : -1.584811876304007
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666667496
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666667496
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666667496
+      }
+    ],
+    "drawTime" : 5.383333333333334,
+    "label" : "wide-sling-reduced-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      4.383333333333341,
+      50.79673126742804,
+      -3.870254393979847,
+      -3.870254393979847,
+      -0.7310302337813835,
+      -50.79673126742804,
+      2.5195775890326404,
+      6.476147868070767,
+      0,
+      -0.006123027777300588,
+      -0.006346705126312911,
+      0.03110338453969379,
+      -0.7310302337813835,
+      0,
+      0,
+      0,
+      6.46131185590198,
+      -0.43810992901104545,
+      2.5195775890326404,
+      2.5872790677137707
+    ],
+    "renderWorld" : [
+      -3.870254393979847,
+      -0.7310302337813835,
+      -50.79673126742804
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 526,
+      "deflection" : 0.0026790688864786107,
+      "direction" : 1,
+      "grade" : -0.006123027777300588,
+      "heading" : 0,
+      "hits" : 2,
+      "lateral" : -3.870254393979847,
+      "layout" : 1,
+      "pitch" : 0.03110338453969379,
+      "relativeYaw" : 2.5195775890326404,
+      "rigidRoll" : 0,
+      "roll" : -0.006346705126312911,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 50.79673126742804,
+      "time" : 4.383333333333341,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -3.870254393979847,
+        "y" : -0.7310302337813835,
+        "z" : -50.79673126742804
+      },
+      "worldYaw" : 2.5195775890326404
+    },
+    "tick" : 526
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9812449012551485,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.39070414656774977,
+          "tank" : 1,
+          "wheelAngle" : -0.33413461418128504
+        },
+        "drivetrain" : {
+          "axleTorque" : 2294.3046980529366,
+          "gear" : 1,
+          "overrun" : 5.160623017681186,
+          "rpm" : 2932.665065495314,
+          "shift" : 0,
+          "torque" : 244.60664905387287,
+          "turbo" : 0.9812449012551485
+        },
+        "force" : {
+          "ax" : 2.999055202434124,
+          "ay" : 6.412697517283025,
+          "front" : {
+            "fx" : -4308.699777031872,
+            "fy" : 3087.987646519497,
+            "limit" : 5172.634865537785,
+            "longSlip" : -0.3095229034427557,
+            "slip" : -1.2000513404699955
+          },
+          "rear" : {
+            "fx" : 7091.423084583919,
+            "fy" : 4294.827605532051,
+            "limit" : 8466.448297978284,
+            "longSlip" : 0.5970712774724618,
+            "slip" : -0.53893733774147
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : -0.6955178617939843,
+          "heading" : 0.3308280077403619,
+          "lateral" : -5.370921579625605,
+          "longitudinal" : -2.4543812398645333,
+          "rearWheel" : 0,
+          "recovering" : true,
+          "s" : 51.20579889253885,
+          "slip" : 1.9994361735891264,
+          "v" : 5.58493476657052,
+          "vx" : 1.9181474234893618,
+          "x" : -3.846510579115727,
+          "yaw" : 2.3302641813294884,
+          "yawRate" : -2.2194477116964455
+        },
+        "scrub" : {
+          "frontFlex" : -1.0103179937865965,
+          "frontSlide" : 0.5083575904416833,
+          "rearFlex" : -0.13306997851933644,
+          "rearSlide" : 0.41003465646636994
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.002429673397087055,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 5085.377550030675,
+          "gradeForce" : 125.43894687938584,
+          "heaveRate" : -0.004236326958160954,
+          "landing" : 0,
+          "pitch" : 0.027104133553530068,
+          "pitchRate" : -0.07284306792024568,
+          "preLanding" : 0,
+          "rearLoad" : 7689.128518657469,
+          "roll" : -0.0009751810139795184,
+          "rollRate" : 0.012804175233512231,
+          "support" : 0.9681726838699712,
+          "touchSpeed" : 0,
+          "transfer" : 1004.3692367326346,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 534,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.6116666666666667,
+        "hits" : 3,
+        "impact" : 0.2833677999112234,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 0.00011789793153837991,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 534,
+        "time" : 4.450000000000011
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          -2.4353337945828217,
+          0.13441044669030888,
+          -47.313032045599144
+        ],
+        "eye" : [
+          -5.914125856484079,
+          1.2600599475271297,
+          -56.79735844734245
+        ],
+        "fov" : 64,
+        "heading" : -3.750767710155242,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.6485283592985865,
+        "localAim" : [
+          -2.4353337945828217,
+          0.8687254170277317,
+          3.892766846939705
+        ],
+        "localEye" : [
+          -5.914125856484079,
+          1.9943749178645525,
+          -5.591559554803596
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.11904581390778185,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -1.5891172338229536
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      }
+    ],
+    "drawTime" : 5.45,
+    "label" : "wide-sling-normal-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      4.450000000000011,
+      51.20579889253885,
+      -3.846510579115727,
+      -3.846510579115727,
+      -0.7343149703374228,
+      -51.20579889253885,
+      2.3302641813294884,
+      5.905149099310447,
+      0,
+      -0.009948044296096407,
+      -0.0009751810139795184,
+      0.027104133553530068,
+      -0.7343149703374228,
+      0,
+      0,
+      0,
+      5.58493476657052,
+      1.9181474234893618,
+      2.3302641813294884,
+      1.9994361735891264
+    ],
+    "renderWorld" : [
+      -3.846510579115727,
+      -0.7343149703374228,
+      -51.20579889253885
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 534,
+      "deflection" : 0.002429673397087055,
+      "direction" : 1,
+      "grade" : -0.009948044296096407,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -3.846510579115727,
+      "layout" : 1,
+      "pitch" : 0.027104133553530068,
+      "relativeYaw" : 2.3302641813294884,
+      "rigidRoll" : 0,
+      "roll" : -0.0009751810139795184,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 51.20579889253885,
+      "time" : 4.450000000000011,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -3.846510579115727,
+        "y" : -0.7343149703374228,
+        "z" : -51.20579889253885
+      },
+      "worldYaw" : 2.3302641813294884
+    },
+    "tick" : 534
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9900123700012827,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.6896396370403728,
+          "tank" : 1,
+          "wheelAngle" : -0.5897876336120442
+        },
+        "drivetrain" : {
+          "axleTorque" : 2318.8444725199697,
+          "gear" : 1,
+          "overrun" : 2.770858989354507,
+          "rpm" : 2948.778944839905,
+          "shift" : 0,
+          "torque" : 247.22295019557077,
+          "turbo" : 0.9900123700012827
+        },
+        "force" : {
+          "ax" : 6.596538686135445,
+          "ay" : 7.666797956572952,
+          "front" : {
+            "fx" : -1331.3402951593418,
+            "fy" : 5109.456454671979,
+            "limit" : 5506.2033252839465,
+            "longSlip" : -0.024178916333255567,
+            "slip" : -1.0350977621795412
+          },
+          "rear" : {
+            "fx" : 7136.965896812282,
+            "fy" : 5325.113538313549,
+            "limit" : 9155.517364016512,
+            "longSlip" : 0.4526509503371561,
+            "slip" : -0.5723433854551564
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 3.0900725037374834,
+          "heading" : 0.34998011012885466,
+          "lateral" : -5.205526877782743,
+          "longitudinal" : -1.609685583779284,
+          "rearWheel" : 0,
+          "recovering" : true,
+          "s" : 51.473924468770505,
+          "slip" : 1.8706959354998085,
+          "v" : 5.118420195904007,
+          "vx" : 1.868253851088605,
+          "x" : -3.7525603654824624,
+          "yaw" : 2.220676045628663,
+          "yawRate" : -2.1736385354345242
+        },
+        "scrub" : {
+          "frontFlex" : -1.0716895529083774,
+          "frontSlide" : 0.41370142820596595,
+          "rearFlex" : -0.3754306620990505,
+          "rearSlide" : 0.32833523537278486
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.002174819620858735,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 4770.852344078035,
+          "gradeForce" : 159.35449744491916,
+          "heaveRate" : -0.005590000210734532,
+          "landing" : 0,
+          "pitch" : 0.02422257767784565,
+          "pitchRate" : -0.03608539962556591,
+          "preLanding" : 0,
+          "rearLoad" : 8068.858664676561,
+          "roll" : 0.004223765904414318,
+          "rollRate" : 0.15076882372211106,
+          "support" : 0.9731145298784408,
+          "touchSpeed" : 0,
+          "transfer" : 2243.2129634895146,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 540,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0.5616666666666669,
+        "hits" : 3,
+        "impact" : 0.23665882190387894,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 0.015198261656260925,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 540,
+        "time" : 4.500000000000013
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      }
+    ],
+    "drawTime" : 5.5,
+    "label" : "drift-pivot-normal-refused",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      4.500000000000013,
+      51.473924468770505,
+      -3.7525603654824624,
+      -3.7525603654824624,
+      -0.7373221959595334,
+      -51.473924468770505,
+      2.220676045628663,
+      5.448724415305422,
+      0,
+      -0.012486723487626139,
+      0.004223765904414318,
+      0.02422257767784565,
+      -0.7373221959595334,
+      0,
+      0,
+      0,
+      5.118420195904007,
+      1.868253851088605,
+      2.220676045628663,
+      1.8706959354998085
+    ],
+    "renderWorld" : [
+      -3.7525603654824624,
+      -0.7373221959595334,
+      -51.473924468770505
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 540,
+      "deflection" : 0.002174819620858735,
+      "direction" : 1,
+      "grade" : -0.012486723487626139,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -3.7525603654824624,
+      "layout" : 1,
+      "pitch" : 0.02422257767784565,
+      "relativeYaw" : 2.220676045628663,
+      "rigidRoll" : 0,
+      "roll" : 0.004223765904414318,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 51.473924468770505,
+      "time" : 4.500000000000013,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -3.7525603654824624,
+        "y" : -0.7373221959595334,
+        "z" : -51.473924468770505
+      },
+      "worldYaw" : 2.220676045628663
+    },
+    "tick" : 540
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9999999955246445,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.036792009544207305,
+          "tank" : 1,
+          "wheelAngle" : -0.03146494354360819
+        },
+        "drivetrain" : {
+          "axleTorque" : 7679.0511627686965,
+          "gear" : 1,
+          "overrun" : 1.2602740100919621e-06,
+          "rpm" : 2978.399969412427,
+          "shift" : 0,
+          "torque" : 818.6998764515268,
+          "turbo" : 0.9999999955246445
+        },
+        "force" : {
+          "ax" : 14.61173946691504,
+          "ay" : 0.8658835998228739,
+          "front" : {
+            "fx" : -447.4505406014891,
+            "fy" : 2798.35268975375,
+            "limit" : 3396.4629139851663,
+            "longSlip" : -0.013174015201493262,
+            "slip" : -0.04698836406619795
+          },
+          "rear" : {
+            "fx" : 20011.98316307187,
+            "fy" : -1646.4308009658885,
+            "limit" : 20212.323020303458,
+            "longSlip" : 0.10669788763925385,
+            "slip" : 0.0036757364958204465
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 8.770092969698748,
+          "heading" : 1.0938025626480932,
+          "lateral" : -0.2950438705409755,
+          "longitudinal" : 8.999609536946087,
+          "rearWheel" : 9.894086714241274,
+          "recovering" : true,
+          "s" : 53.740684347493875,
+          "slip" : 0.03277233678836433,
+          "v" : 4.13403575936067,
+          "vx" : 7.999360664663271,
+          "x" : -1.004094500938011,
+          "yaw" : 1.1265748994364575,
+          "yawRate" : -0.25644455692468515
+        },
+        "scrub" : {
+          "frontFlex" : -0.07319804292055371,
+          "frontSlide" : 0.21604747680054268,
+          "rearFlex" : 0.009621350306349391,
+          "rearSlide" : 0.01430632592988922
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0006861326036018663,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 2783.1855760389003,
+          "gradeForce" : 441.8311415420353,
+          "heaveRate" : 0.0019484720644605488,
+          "landing" : 0,
+          "pitch" : 0.061479499196870055,
+          "pitchRate" : 0.029206711979630807,
+          "preLanding" : 0,
+          "rearLoad" : 10203.466073502283,
+          "roll" : -0.00011924076589373762,
+          "rollRate" : 0.01990181268379182,
+          "support" : 0.9842510790174037,
+          "touchSpeed" : 0,
+          "transfer" : 242.0914860935809,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 620,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 3,
+        "impact" : 0,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 2.689734187409448,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 620,
+        "time" : 5.166666666666713
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.6076876371462356,
+          -0.018149928691397532,
+          -55.459704355235374
+        ],
+        "eye" : [
+          -5.6800953068832785,
+          1.3408426379017162,
+          -51.349028757155
+        ],
+        "fov" : 64,
+        "heading" : 1.1265748994364575,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          2.6076876371462356,
+          0.7718754904881127,
+          -1.7190200077415005
+        ],
+        "localEye" : [
+          -5.6800953068832785,
+          2.1308680570812264,
+          2.3916555903388788
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.057405816743006946,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      }
+    ],
+    "drawTime" : 6.166666666666667,
+    "label" : "drift-pivot-reduced-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      5.166666666666713,
+      53.740684347493875,
+      -1.004094500938011,
+      -1.004094500938011,
+      -0.7900254191795102,
+      -53.740684347493875,
+      1.1265748994364575,
+      9.004444608249571,
+      0,
+      -0.03381258464132304,
+      -0.00011924076589373762,
+      0.061479499196870055,
+      -0.7900254191795102,
+      0,
+      0,
+      0,
+      4.13403575936067,
+      7.999360664663271,
+      1.1265748994364575,
+      0.03277233678836433
+    ],
+    "renderWorld" : [
+      -1.004094500938011,
+      -0.7900254191795102,
+      -53.740684347493875
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 620,
+      "deflection" : 0.0006861326036018663,
+      "direction" : 1,
+      "grade" : -0.03381258464132304,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -1.004094500938011,
+      "layout" : 1,
+      "pitch" : 0.061479499196870055,
+      "relativeYaw" : 1.1265748994364575,
+      "rigidRoll" : 0,
+      "roll" : -0.00011924076589373762,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 53.740684347493875,
+      "time" : 5.166666666666713,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -1.004094500938011,
+        "y" : -0.7900254191795102,
+        "z" : -53.740684347493875
+      },
+      "worldYaw" : 1.1265748994364575
+    },
+    "tick" : 620
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9999999968983968,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.03166441577870693,
+          "tank" : 1,
+          "wheelAngle" : -0.02707976724188512
+        },
+        "drivetrain" : {
+          "axleTorque" : 7795.1369151798,
+          "gear" : 1,
+          "overrun" : 8.734210924206597e-07,
+          "rpm" : 2978.399978794029,
+          "shift" : 0,
+          "torque" : 831.0763262422959,
+          "turbo" : 0.9999999968983968
+        },
+        "force" : {
+          "ax" : 14.685899771051988,
+          "ay" : 0.8591282580381101,
+          "front" : {
+            "fx" : -454.4048421183843,
+            "fy" : 2509.002062370274,
+            "limit" : 3379.9528216253684,
+            "longSlip" : -0.013444117894517384,
+            "slip" : -0.03688488870862088
+          },
+          "rear" : {
+            "fx" : 20138.838545478957,
+            "fy" : -1364.858342101523,
+            "limit" : 20276.526607228803,
+            "longSlip" : 0.1015633100639342,
+            "slip" : 0.0020884097619895976
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 9.003864422399493,
+          "heading" : 1.095662798970146,
+          "lateral" : -0.2499947557270481,
+          "longitudinal" : 9.24480763674608,
+          "rearWheel" : 10.113126304566924,
+          "recovering" : true,
+          "s" : 53.81038822235887,
+          "slip" : 0.0270350510281383,
+          "v" : 4.230649693067087,
+          "vx" : 8.22378068730441,
+          "x" : -0.8689022539568818,
+          "yaw" : 1.1226978499982843,
+          "yawRate" : -0.2096313913667963
+        },
+        "scrub" : {
+          "frontFlex" : -0.06175788997164375,
+          "frontSlide" : 0.19976962950894359,
+          "rearFlex" : 0.007886037774546578,
+          "rearSlide" : 0.013228432347241295
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0007192478461960224,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 2766.1241438099123,
+          "gradeForce" : 449.9724807514572,
+          "heaveRate" : 0.001999667598740104,
+          "landing" : 0,
+          "pitch" : 0.06193630872862598,
+          "pitchRate" : 0.026838297345639316,
+          "preLanding" : 0,
+          "rearLoad" : 10211.786770768254,
+          "roll" : 0.0002443296504021754,
+          "rollRate" : 0.02232738231255809,
+          "support" : 0.9835886235938722,
+          "touchSpeed" : 0,
+          "transfer" : 265.1900169662159,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 622,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 3,
+        "impact" : 0,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 2.8254089920393772,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 622,
+        "time" : 5.183333333333381
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "drift-pivot-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "wide-sling-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          2.7361880300290498,
+          -0.022082314162973682,
+          -55.54339833320942
+        ],
+        "eye" : [
+          -5.535595372531522,
+          1.3405791521053723,
+          -51.40062156621805
+        ],
+        "fov" : 64,
+        "heading" : 1.1226978499982843,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          2.7361880300290498,
+          0.7703217268568014,
+          -1.7330101108505498
+        ],
+        "localEye" : [
+          -5.535595372531522,
+          2.1329831931251473,
+          2.4097666561408193
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.05787720176511618,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          6.341278314014982,
+          0.1482394126938279,
+          -57.27640844405997
+        ],
+        "eye" : [
+          -5.692422056228077,
+          0.7713964487029353,
+          -51.95767218445731
+        ],
+        "fov" : 72,
+        "heading" : 1.1226978499982843,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          6.341278314014982,
+          0.940643453713603,
+          -3.4660202217010996
+        ],
+        "localEye" : [
+          -5.692422056228077,
+          1.5638004897227105,
+          1.8527160379015601
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.05787720176511618,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 6.183333333333334,
+    "label" : "wide-sling-reduced-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      5.183333333333381,
+      53.81038822235887,
+      -0.8689022539568818,
+      -0.8689022539568818,
+      -0.7924040410197751,
+      -53.81038822235887,
+      1.1226978499982843,
+      9.248187153076522,
+      0,
+      -0.03443619443969016,
+      0.0002443296504021754,
+      0.06193630872862598,
+      -0.7924040410197751,
+      0,
+      0,
+      0,
+      4.230649693067087,
+      8.22378068730441,
+      1.1226978499982843,
+      0.0270350510281383
+    ],
+    "renderWorld" : [
+      -0.8689022539568818,
+      -0.7924040410197751,
+      -53.81038822235887
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 622,
+      "deflection" : 0.0007192478461960224,
+      "direction" : 1,
+      "grade" : -0.03443619443969016,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -0.8689022539568818,
+      "layout" : 1,
+      "pitch" : 0.06193630872862598,
+      "relativeYaw" : 1.1226978499982843,
+      "rigidRoll" : 0,
+      "roll" : 0.0002443296504021754,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 53.81038822235887,
+      "time" : 5.183333333333381,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -0.8689022539568818,
+        "y" : -0.7924040410197751,
+        "z" : -53.81038822235887
+      },
+      "worldYaw" : 1.1226978499982843
+    },
+    "tick" : 622
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9999999985102835,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.02737686815479757,
+          "tank" : 1,
+          "wheelAngle" : -0.02341300792109451
+        },
+        "drivetrain" : {
+          "axleTorque" : 7850.747676475715,
+          "gear" : 1,
+          "overrun" : 4.240553615332269e-07,
+          "rpm" : 3000.0583682071283,
+          "shift" : 0,
+          "torque" : 837.005251891741,
+          "turbo" : 0.9999999985102835
+        },
+        "force" : {
+          "ax" : 14.602575996549874,
+          "ay" : 1.3742238789096055,
+          "front" : {
+            "fx" : -462.2978430957053,
+            "fy" : 1831.840109281512,
+            "limit" : 3373.5567431496424,
+            "longSlip" : -0.013703573951570482,
+            "slip" : -0.018553745349987504
+          },
+          "rear" : {
+            "fx" : 20059.750886880476,
+            "fy" : 6.170269629925108,
+            "limit" : 20323.045211853543,
+            "longSlip" : 0.09870445436582749,
+            "slip" : -0.00027374284335379267
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 9.47910494274593,
+          "heading" : 1.099144839325019,
+          "lateral" : -0.17362244529586945,
+          "longitudinal" : 9.7339241319864,
+          "rearWheel" : 10.620624237079198,
+          "recovering" : true,
+          "s" : 53.954667669527,
+          "slip" : 0.017834948539815265,
+          "v" : 4.423390578157367,
+          "vx" : 8.672545160092644,
+          "x" : -0.587307973604527,
+          "yaw" : 1.1169797878648342,
+          "yawRate" : -0.14114496409064647
+        },
+        "scrub" : {
+          "frontFlex" : -0.04068180916431184,
+          "frontSlide" : 0.17080083729434956,
+          "rearFlex" : -3.5381510529310246e-05,
+          "rearSlide" : 0.011310164245458129
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0007880142419258584,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 2755.385351144321,
+          "gradeForce" : 466.6868304051462,
+          "heaveRate" : 0.002100767668324358,
+          "landing" : 0,
+          "pitch" : 0.06272224350741488,
+          "pitchRate" : 0.021343745130834705,
+          "preLanding" : 0,
+          "rearLoad" : 10204.448294049793,
+          "roll" : 0.0010375612594944218,
+          "rollRate" : 0.025627769037937273,
+          "support" : 0.9822185574384771,
+          "touchSpeed" : 0,
+          "transfer" : 278.566087353495,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 626,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 3,
+        "impact" : 0,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 3.107779318332243,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 626,
+        "time" : 5.216666666666716
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.1250271213447416,
+          -0.02105904015477944,
+          -55.455233888406624
+        ],
+        "eye" : [
+          -5.495164209053244,
+          1.3276838129733408,
+          -51.85059621444609
+        ],
+        "fov" : 64,
+        "heading" : -5.1419934675937675,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.11031440906126336,
+        "localAim" : [
+          3.1250271213447416,
+          0.7764059376281285,
+          -1.5005662188796258
+        ],
+        "localEye" : [
+          -5.495164209053244,
+          2.1251487907562487,
+          2.104071455080903
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.7705114980478908
+      },
+      {
+        "active" : true,
+        "aim" : [
+          6.6857364768769685,
+          0.15768737257668453,
+          -57.286757767546604
+        ],
+        "eye" : [
+          -5.51668203997006,
+          0.766694175498464,
+          -52.15829221700157
+        ],
+        "fov" : 72.35402308634039,
+        "heading" : -5.1419934675937675,
+        "id" : "wide-sling-normal",
+        "lean" : 0.11031440906126336,
+        "localAim" : [
+          6.6857364768769685,
+          0.9551523503595925,
+          -3.332090098019608
+        ],
+        "localEye" : [
+          -5.51668203997006,
+          1.564159153281372,
+          1.7963754525254267
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.7705114980478908
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.007813968611723,
+          -0.030096217482615817,
+          -55.70826346690884
+        ],
+        "eye" : [
+          -5.240145680361536,
+          1.3395536364581668,
+          -51.51825611263022
+        ],
+        "fov" : 64,
+        "heading" : 1.1169797878648342,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          3.007813968611723,
+          0.7673687603002921,
+          -1.7535957973818421
+        ],
+        "localEye" : [
+          -5.240145680361536,
+          2.1370186142410748,
+          2.4364115568967772
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          6.6029359108279735,
+          0.13727254281767642,
+          -57.46185926429068
+        ],
+        "eye" : [
+          -5.400155032933043,
+          0.7696904293518829,
+          -52.07440088433058
+        ],
+        "fov" : 72,
+        "heading" : 1.1169797878648342,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          6.6029359108279735,
+          0.9347375206005843,
+          -3.5071915947636843
+        ],
+        "localEye" : [
+          -5.400155032933043,
+          1.5671554071347908,
+          1.8802667851964154
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 6.216666666666667,
+    "label" : "drift-pivot-normal-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      5.216666666666716,
+      53.954667669527,
+      -0.587307973604527,
+      -0.587307973604527,
+      -0.7974649777829079,
+      -53.954667669527,
+      1.1169797878648342,
+      9.73547244671658,
+      0,
+      -0.03571589290600361,
+      0.0010375612594944218,
+      0.06272224350741488,
+      -0.7974649777829079,
+      0,
+      0,
+      0,
+      4.423390578157367,
+      8.672545160092644,
+      1.1169797878648342,
+      0.017834948539815265
+    ],
+    "renderWorld" : [
+      -0.587307973604527,
+      -0.7974649777829079,
+      -53.954667669527
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 626,
+      "deflection" : 0.0007880142419258584,
+      "direction" : 1,
+      "grade" : -0.03571589290600361,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -0.587307973604527,
+      "layout" : 1,
+      "pitch" : 0.06272224350741488,
+      "relativeYaw" : 1.1169797878648342,
+      "rigidRoll" : 0,
+      "roll" : 0.0010375612594944218,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 53.954667669527,
+      "time" : 5.216666666666716,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -0.587307973604527,
+        "y" : -0.7974649777829079,
+        "z" : -53.954667669527
+      },
+      "worldYaw" : 1.1169797878648342
+    },
+    "tick" : 626
+  },
+  {
+    "actualRide" : {
+      "crest" : {
+        "airV" : 0,
+        "airY" : 0,
+        "airborne" : false,
+        "landings" : 0
+      },
+      "ground" : {
+        "assists" : {
+          "boost" : 0.9999999985102835,
+          "brake" : 0,
+          "empty" : false,
+          "handbrake" : 0,
+          "nitro" : 0,
+          "steer" : -0.02737686815479757,
+          "tank" : 1,
+          "wheelAngle" : -0.02341300792109451
+        },
+        "drivetrain" : {
+          "axleTorque" : 7850.747676475715,
+          "gear" : 1,
+          "overrun" : 4.240553615332269e-07,
+          "rpm" : 3000.0583682071283,
+          "shift" : 0,
+          "torque" : 837.005251891741,
+          "turbo" : 0.9999999985102835
+        },
+        "force" : {
+          "ax" : 14.602575996549874,
+          "ay" : 1.3742238789096055,
+          "front" : {
+            "fx" : -462.2978430957053,
+            "fy" : 1831.840109281512,
+            "limit" : 3373.5567431496424,
+            "longSlip" : -0.013703573951570482,
+            "slip" : -0.018553745349987504
+          },
+          "rear" : {
+            "fx" : 20059.750886880476,
+            "fy" : 6.170269629925108,
+            "limit" : 20323.045211853543,
+            "longSlip" : 0.09870445436582749,
+            "slip" : -0.00027374284335379267
+          }
+        },
+        "handling" : "sport",
+        "motion" : {
+          "frontWheel" : 9.47910494274593,
+          "heading" : 1.099144839325019,
+          "lateral" : -0.17362244529586945,
+          "longitudinal" : 9.7339241319864,
+          "rearWheel" : 10.620624237079198,
+          "recovering" : true,
+          "s" : 53.954667669527,
+          "slip" : 0.017834948539815265,
+          "v" : 4.423390578157367,
+          "vx" : 8.672545160092644,
+          "x" : -0.587307973604527,
+          "yaw" : 1.1169797878648342,
+          "yawRate" : -0.14114496409064647
+        },
+        "scrub" : {
+          "frontFlex" : -0.04068180916431184,
+          "frontSlide" : 0.17080083729434956,
+          "rearFlex" : -3.5381510529310246e-05,
+          "rearSlide" : 0.011310164245458129
+        },
+        "suspension" : {
+          "airPitch" : 0,
+          "airTime" : 0,
+          "bankRate" : 0,
+          "deflection" : 0.0007880142419258584,
+          "endRate" : 0,
+          "flightAngle" : 0,
+          "flightRate" : 0,
+          "frontLoad" : 2755.385351144321,
+          "gradeForce" : 466.6868304051462,
+          "heaveRate" : 0.002100767668324358,
+          "landing" : 0,
+          "pitch" : 0.06272224350741488,
+          "pitchRate" : 0.021343745130834705,
+          "preLanding" : 0,
+          "rearLoad" : 10204.448294049793,
+          "roll" : 0.0010375612594944218,
+          "rollRate" : 0.025627769037937273,
+          "support" : 0.9822185574384771,
+          "touchSpeed" : 0,
+          "transfer" : 278.566087353495,
+          "tumblePitch" : 0,
+          "tumbleRoll" : 0,
+          "wheelImpulse" : 0
+        },
+        "tick" : 626,
+        "vehicleID" : 31
+      },
+      "history" : {
+        "cooldown" : 0,
+        "hits" : 3,
+        "impact" : 0,
+        "impactPeak" : 0.2989374592470049,
+        "impactSpeed" : 2.9586143141487145,
+        "railGap" : 3.107779318332243,
+        "reverseHold" : 0,
+        "reverseSpeed" : 0,
+        "started" : true,
+        "ticks" : 626,
+        "time" : 5.216666666666716
+      }
+    },
+    "airborne" : false,
+    "cameras" : [
+      {
+        "active" : false,
+        "id" : "tele-chase-normal",
+        "reduced" : false,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.1250271213447416,
+          -0.02105904015477944,
+          -55.455233888406624
+        ],
+        "eye" : [
+          -5.495164209053244,
+          1.3276838129733408,
+          -51.85059621444609
+        ],
+        "fov" : 64,
+        "heading" : -5.1419934675937675,
+        "id" : "drift-pivot-normal",
+        "lean" : 0.11031440906126336,
+        "localAim" : [
+          3.1250271213447416,
+          0.7764059376281285,
+          -1.5005662188796258
+        ],
+        "localEye" : [
+          -5.495164209053244,
+          2.1251487907562487,
+          2.104071455080903
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.7705114980478908
+      },
+      {
+        "active" : true,
+        "aim" : [
+          6.6857364768769685,
+          0.15768737257668453,
+          -57.286757767546604
+        ],
+        "eye" : [
+          -5.51668203997006,
+          0.766694175498464,
+          -52.15829221700157
+        ],
+        "fov" : 72.35402308634039,
+        "heading" : -5.1419934675937675,
+        "id" : "wide-sling-normal",
+        "lean" : 0.11031440906126336,
+        "localAim" : [
+          6.6857364768769685,
+          0.9551523503595925,
+          -3.332090098019608
+        ],
+        "localEye" : [
+          -5.51668203997006,
+          1.564159153281372,
+          1.7963754525254267
+        ],
+        "reduced" : false,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : -0.7705114980478908
+      },
+      {
+        "active" : false,
+        "id" : "tele-chase-reduced",
+        "reduced" : true,
+        "reset" : false,
+        "sourceDt" : 0.016666666666666607
+      },
+      {
+        "active" : true,
+        "aim" : [
+          3.007813968611723,
+          -0.030096217482615817,
+          -55.70826346690884
+        ],
+        "eye" : [
+          -5.240145680361536,
+          1.3395536364581668,
+          -51.51825611263022
+        ],
+        "fov" : 64,
+        "heading" : 1.1169797878648342,
+        "id" : "drift-pivot-reduced",
+        "lean" : 0,
+        "localAim" : [
+          3.007813968611723,
+          0.7673687603002921,
+          -1.7535957973818421
+        ],
+        "localEye" : [
+          -5.240145680361536,
+          2.1370186142410748,
+          2.4364115568967772
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      },
+      {
+        "active" : true,
+        "aim" : [
+          6.6029359108279735,
+          0.13727254281767642,
+          -57.46185926429068
+        ],
+        "eye" : [
+          -5.400155032933043,
+          0.7696904293518829,
+          -52.07440088433058
+        ],
+        "fov" : 72,
+        "heading" : 1.1169797878648342,
+        "id" : "wide-sling-reduced",
+        "lean" : 0,
+        "localAim" : [
+          6.6029359108279735,
+          0.9347375206005843,
+          -3.5071915947636843
+        ],
+        "localEye" : [
+          -5.400155032933043,
+          1.5671554071347908,
+          1.8802667851964154
+        ],
+        "reduced" : true,
+        "reset" : false,
+        "rush" : 0.059003847723398686,
+        "sourceDt" : 0.016666666666666607,
+        "turn" : 0
+      }
+    ],
+    "drawTime" : 6.216666666666667,
+    "label" : "wide-sling-normal-recovered",
+    "offset" : [
+      0,
+      -0,
+      -0
+    ],
+    "phase" : "driving",
+    "pose" : [
+      5.216666666666716,
+      53.954667669527,
+      -0.587307973604527,
+      -0.587307973604527,
+      -0.7974649777829079,
+      -53.954667669527,
+      1.1169797878648342,
+      9.73547244671658,
+      0,
+      -0.03571589290600361,
+      0.0010375612594944218,
+      0.06272224350741488,
+      -0.7974649777829079,
+      0,
+      0,
+      0,
+      4.423390578157367,
+      8.672545160092644,
+      1.1169797878648342,
+      0.017834948539815265
+    ],
+    "renderWorld" : [
+      -0.587307973604527,
+      -0.7974649777829079,
+      -53.954667669527
+    ],
+    "routeID" : "ridge1",
+    "routeKey" : "ridge1-edge",
+    "saffron" : {
+      "airPitch" : 0,
+      "airY" : 0,
+      "airborne" : false,
+      "backing" : false,
+      "brake" : 0,
+      "committedTick" : 626,
+      "deflection" : 0.0007880142419258584,
+      "direction" : 1,
+      "grade" : -0.03571589290600361,
+      "heading" : 0,
+      "hits" : 3,
+      "lateral" : -0.587307973604527,
+      "layout" : 1,
+      "pitch" : 0.06272224350741488,
+      "relativeYaw" : 1.1169797878648342,
+      "rigidRoll" : 0,
+      "roll" : 0.0010375612594944218,
+      "routeID" : "ridge1",
+      "routeIndex" : 1,
+      "station" : 53.954667669527,
+      "time" : 5.216666666666716,
+      "vehicleID" : 31,
+      "world" : {
+        "x" : -0.587307973604527,
+        "y" : -0.7974649777829079,
+        "z" : -53.954667669527
+      },
+      "worldYaw" : 1.1169797878648342
+    },
+    "tick" : 626
+  }
+]

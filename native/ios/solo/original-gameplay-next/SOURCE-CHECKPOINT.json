@@ -1,0 +1,48 @@
+{
+  "actualAppleSDK": true,
+  "actualGPU": false,
+  "actualSDK": {
+    "artifactID": 18434553175,
+    "jobID": 164818881645,
+    "sourceRevision": "c001fac96db8d3a638250d1405602f47e0751461",
+    "workflowRunID": 53223307101,
+    "zipSHA256": "91a84fdec57aacd2d7e8c675599d3bb67d25895702f171816e5c62ce121eb9ca"
+  },
+  "actualUIKit": false,
+  "actualiPhoneOSLink": false,
+  "candidateFlags": 60,
+  "graph": "5076d3b8cf1c9e78ee935704730ea43f4e27ddc64b1b9a316b588876428ea1df",
+  "integratedActualHost": {
+    "cameraCommittedTicks": 16754,
+    "floatingBitChecks": 12725979,
+    "guidePairedTicks": 10500,
+    "negativeCases": 233,
+    "newNorthCenterOwners": [
+      8,
+      9,
+      26,
+      27,
+      44,
+      45,
+      99,
+      117
+    ],
+    "newNorthTotalTicks": 14100,
+    "plateLifecycleChecksEachDebugOptimized": 1793,
+    "storageTrueUserThumbTicks": 16650
+  },
+  "limitations": "candidate product still selects observed136, North144 explicit source-only scope; actual Apple scene, link, simulator, device and future product admission pending; no full324/playable claim; no unsigned IPA publication.",
+  "physicalIPhone": false,
+  "productActivation": false,
+  "releaseQualified": false,
+  "schema": "highway-next-consolidated-source-checkpoint-v1",
+  "sourceCount": 432,
+  "sourceEvidenceSHA256": {
+    "actualSDK": "00b4638335686b6b41d0251c857c298616707ee479975ee49ed2e6a9f80feb74",
+    "camera": "0f76e485c51b3054768b2fc14e99d1b4f74c1842e6c567eec03b21842bdc8af6",
+    "guide": "df83083fd6c9a51f42d642e71357dc4aee665a8316a88ce3e93ea692d3b4ab00",
+    "northWest": "6dfb15ef110eecc216680998b0b433ac6d1c8b9a6cac2d33524d8308a6557a6b",
+    "plate": "695aab181dd37417dd0179858bf5707c2809158a3f99ca3235b4964cb506ffd3",
+    "storage": "b73944a3dbcbf5d38c950590c38b8d8c4e9efa2fefe21110e890165f55147b74"
+  }
+}
