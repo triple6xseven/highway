@@ -1,0 +1,41 @@
+name: Native Lab next consolidated gameplay SDK qualification
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - 'native/ios/solo/original-gameplay-next/sdk-check.py'
+      - '.github/workflows/highway-ashley-next-gameplay-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-next-gameplay-sdk-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-sdk:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Actual Apple SDK typecheck exact next candidate source only, no app output
+        run: |
+          set -euo pipefail
+          python3 -B native/ios/solo/original-gameplay-next/sdk-check.py "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/next-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-gameplay-sdk-receipt
+          path: |
+            ${{ runner.temp }}/next-sdk/SDK-RECEIPT.json
+            ${{ runner.temp }}/next-sdk/SDK-TYPECHECK.log
+          if-no-files-found: warn
