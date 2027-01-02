@@ -360,25 +360,25 @@ jobs:
         with:
           name: highway-native-build67-link-uikit-evidence
           run-id: 53270168212
-          github-token: ${ github.token }
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/prior67
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-attack-ghost-actual-apple-evidence
           run-id: 53271416793
-          github-token: ${ github.token }
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/ghost-gpu
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-attack-ghost-sdk-receipt
           run-id: 53271416793
-          github-token: ${ github.token }
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/ghost-sdk
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-attack-ghost-host-proof
           run-id: 53271416793
-          github-token: ${ github.token }
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/ghost-tapes
       - uses: actions/download-artifact@v5
         with:
