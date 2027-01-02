@@ -1,0 +1,91 @@
+name: Native Highway Free Ride original source mip correction (no Stage)
+on:
+  push:
+    branches: [ashley/native-highway-free-ride-visual-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-free-ride-visual-source-mip-correction.yml'
+      - 'native/ios/solo/highway-free-ride-visual-mip-source/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-free-ride-visual-source-mip-correction
+  cancel-in-progress: true
+jobs:
+  original-source-mip:
+    if: github.ref == 'refs/heads/ashley/native-highway-free-ride-visual-source-20270102'
+    runs-on: macos-26-intel
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Require exact literal shader diagnostic red and original source mip-only child
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=578bff4f1a385fe93bc887277c221af4ef23ab09;tree=5e6e1b064bc75dab31828c070125a025b51d1bc2;run=53301969229;lane=native/ios/solo/highway-free-ride-visual-mip-source
+          [[ $(git rev-parse HEAD^) == "$head" && $(git rev-parse "$head^{tree}") == "$tree" ]]
+          printf '%s\n' .github/workflows/highway-ashley-free-ride-visual-source-mip-correction.yml "$lane/OriginalHighwayAsphaltMipChain.swift" "$lane/SOURCE-ASPHALT-MIPS.json" "$lane/prepare-mip-correction.py" | sort > "$RUNNER_TEMP/mip-correction-diff.txt"
+          git diff --name-only "$head" HEAD | sort | cmp - "$RUNNER_TEMP/mip-correction-diff.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'578bff4f1a385fe93bc887277c221af4ef23ab09\tcompleted\tfailure'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({id,name,status,conclusion})' > "$RUNNER_TEMP/prior-literal-jobs.json"
+          python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert j==[{"conclusion":"failure","id":165069606497,"name":"literal-metal-diagnostic","status":"completed"}]' "$RUNNER_TEMP/prior-literal-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18467990150" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-literal-metal-diagnostic\tsha256:9381dccb0acdbbe73c372ae05413b2fe717bf51de76d689de6a4befc47ebacca\tfalse\t53301969229\t578bff4f1a385fe93bc887277c221af4ef23ab09'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18467325508" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-visual-apple-diagnostic-readbacks\tsha256:79751f6b1ab18805196a783a7d5e2f04f4a2836a58a05bfb2a70dcbdecf7623c\tfalse\t53300097207\t8f15326a6919a78e7a2aedfc479f3c939fc10608'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18465434280" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-visual-frozen-original-source-egl\tsha256:eae0e0e028bcb92123913a26d75eefe6c5561cb1af01c9c3acb0ec160405e768\tfalse\t53298336843\t36266d374c80254392794a4d21fa13c3cc674c49'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-visual-frozen-original-source-egl
+          run-id: 53298336843
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/visual-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-visual-apple-diagnostic-readbacks
+          run-id: 53300097207
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-diagnostic
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-literal-metal-diagnostic
+          run-id: 53301969229
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-literal
+      - name: Independently regenerate authentic source mip bytes, then reproduce all unchanged legacy auto-mip counterexamples on same actual Apple device
+        run: |
+          set -euo pipefail
+          src=native/ios/solo/highway-free-ride-visual-source;diag=native/ios/solo/highway-free-ride-visual-diagnostic;lit=native/ios/solo/highway-free-ride-visual-translation-diagnostic;lane=native/ios/solo/highway-free-ride-visual-mip-source
+          o="$RUNNER_TEMP/visual-source";p="$RUNNER_TEMP/previous-diagnostic";q="$RUNNER_TEMP/previous-literal";n="$p/visual-native/native-inputs"
+          python3 -B "$src/verify-source-bundle.py" "$o"
+          # Reuse exact native-input authentication and all frozen original/raw
+          # prior receipts; no physics, camera, original-source regeneration.
+          python3 -B "$lit/prepare-translated-diagnostic.py" "$lit/TRANSLATED-SOURCE.json" "$o" "$p" "$RUNNER_TEMP/authenticated-prior-identity"
+          python3 -B "$diag/prepare-diagnostic.py" "$src" "$RUNNER_TEMP/legacy-auto-mip-lane"
+          python3 -B "$lane/prepare-mip-correction.py" "$lane" "$RUNNER_TEMP/legacy-auto-mip-lane" "$o" "$p" "$q" "$RUNNER_TEMP/corrected-source-mip-lane"
+          status=0; bash "$RUNNER_TEMP/legacy-auto-mip-lane/check-visual-apple.sh" "$n" "$o" "$RUNNER_TEMP/repeated-legacy-auto-mip" || status=$?
+          [[ "$status" == 1 ]];for kind in road horizon;do prior="$p/visual-apple/$kind-readback";now="$RUNNER_TEMP/repeated-legacy-auto-mip/$kind-readback";for f in "$prior/"*.rgba8 "$prior/"APPLE-*-RECEIPT.json;do cmp "$f" "$now/$(basename "$f")";done;done
+          echo FREE_RIDE_EXACT_LEGACY_AUTO_MIP_RED_ALL_30_SAME_DEVICE_READBACKS_REPRODUCED
+      - name: Actual Apple original source mip upload and exact all-level GPU readback, original shaders and all unchanged source bounds
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/visual-source";p="$RUNNER_TEMP/previous-diagnostic";n="$p/visual-native/native-inputs"
+          bash "$RUNNER_TEMP/corrected-source-mip-lane/check-visual-apple.sh" "$n" "$o" "$RUNNER_TEMP/corrected-source-mip"
+          grep -qF 'FREE_RIDE_ACTUAL_ORIGINAL_SOURCE_ASPHALT_MIP_CHAIN_METAL_VERIFIED 10' "$RUNNER_TEMP/corrected-source-mip/road-results.txt"
+          grep -qF 'FREE_RIDE_ACTUAL_ORIGINAL_SOURCE_ASPHALT_MIP_CHAIN_METAL_VERIFIED 10' "$RUNNER_TEMP/corrected-source-mip/horizon-results.txt"
+          python3 -c 'import json,pathlib,sys;p=pathlib.Path(sys.argv[1]);j=[json.load(open(p/"road-readback/APPLE-ROAD-RECEIPT.json")),json.load(open(p/"horizon-readback/APPLE-HORIZON-RECEIPT.json"))];assert all(x["device"]=="Apple Paravirtual device" and x["originalSourceMipChainExplicit"] and x["allPredeclaredBoundsPass"] and len(x["frames"])==15 and not x["rejected"] for x in j)' "$RUNNER_TEMP/corrected-source-mip"
+          echo FREE_RIDE_ACTUAL_ORIGINAL_SOURCE_MIP_CORRECTED_30_UNCHANGED_CROSS_GPU_BOUNDS_PASS noStage=true productActivation=false
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-free-ride-original-source-mip-correction
+          path: |
+            ${{ runner.temp }}/mip-correction-diff.txt
+            ${{ runner.temp }}/prior-literal-jobs.json
+            ${{ runner.temp }}/repeated-legacy-auto-mip/*results.txt
+            ${{ runner.temp }}/repeated-legacy-auto-mip/*-readback
+            ${{ runner.temp }}/corrected-source-mip/*results.txt
+            ${{ runner.temp }}/corrected-source-mip/*-readback
+          if-no-files-found: warn
