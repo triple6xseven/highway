@@ -91,7 +91,7 @@ edit(n,'        case .invalidPose:return "invalid pose"','''        case .invali
 n='CanyonModeStageController'
 edit(n,'        var localPB:NativePracticePBOwner?,pbEpoch=UUID(),pendingPB:NativeSoloPassReceipt?,pbStatus:String?','''        var localPB:NativePracticePBOwner?,pbEpoch=UUID(),pendingPB:NativeSoloPassReceipt?,pbStatus:String?
         #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
-        var trialEpoch=UUID(),trialStatus:String?,trialSave:Task<Void,Never>?
+        var trialEpoch=UUID(),trialStatus:String?,trialSave:Task<Void,Never>?,trialChecking=false
         #endif''')
 edit(n,'    private var practiceRoute:NativeDownhillPracticeRoute = .canyon\n    func configureInitialSoloPractice(route:NativeDownhillPracticeRoute = .canyon)->Bool {','''    private var practiceRoute:NativeDownhillPracticeRoute = .canyon
     private var practiceObjective:NativeSoloObjective = .practice
@@ -99,13 +99,21 @@ edit(n,'    private var practiceRoute:NativeDownhillPracticeRoute = .canyon\n   
 edit(n,'        practiceRoute=route\n        return true','        practiceRoute=route;practiceObjective=objective\n        return true')
 edit(n,'        current.pbEpoch=UUID();current.pendingPB=nil;current.pbStatus=nil\n        current.localPB=try? .init(route:binding.practiceRoute,initial:binding.snapshot.ride)','''        current.pbEpoch=UUID();current.pendingPB=nil;current.pbStatus=nil
         #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
-        current.trialSave?.cancel();current.trialSave=nil;current.trialEpoch=UUID();current.trialStatus=nil
+        current.trialSave?.cancel();current.trialSave=nil;current.trialEpoch=UUID();current.trialStatus=nil;current.trialChecking=false
         if practiceObjective != .practice {current.localPB=nil;return}
         #endif
         current.localPB=try? .init(route:binding.practiceRoute,initial:binding.snapshot.ride)''')
 edit(n,'        current.localPB?.invalidate();current.pbEpoch=UUID();current.pendingPB=nil','''        current.localPB?.invalidate();current.pbEpoch=UUID();current.pendingPB=nil
         #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
-        current.trialSave?.cancel();current.trialSave=nil;current.trialEpoch=UUID();current.binding?.invalidateTrial()
+        current.trialSave?.cancel();current.trialSave=nil;current.trialEpoch=UUID()
+        if current.trialChecking {
+            current.trialChecking=false
+            if let result=current.binding?.trial?.result {
+                let value=result.objective == .attack ? "\\(result.clock) · \\(result.hits) hits" : "\\(result.score) pts"
+                current.trialStatus=value+" · record not saved (interrupted)"
+            }
+        }
+        current.binding?.invalidateTrial()
         #endif''')
 edit(n,'    private func closeLocalRecords(){localRecordBoard?.close();localRecordBoard=nil}','''    #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
     private func finishTrial(_ current:ResourceSlot,binding:ZxcSportTouchBinding){
@@ -115,7 +123,7 @@ edit(n,'    private func closeLocalRecords(){localRecordBoard?.close();localReco
         guard result.valid,let store=localRecordStore else{return}
         if result.objective == .slide && result.score==0{return}
         let epoch=current.trialEpoch
-        current.trialStatus=resultText+" · checking local record"
+        current.trialStatus=resultText+" · checking local record";current.trialChecking=true
         current.trialSave=Task { @MainActor [weak self,weak current,weak binding] in
             guard let self,let current,let binding else{return}
             func live()->Bool { !Task.isCancelled && !self.closing && self.slot===current && current.binding===binding && current.trialEpoch==epoch && binding.trial?.result==result && binding.snapshot.phase == .terminal && self.actualLifecycle.practiceFocused }
@@ -134,8 +142,8 @@ edit(n,'    private func closeLocalRecords(){localRecordBoard?.close();localReco
                     let receipt=try NativeSoloSlideReceipt(scope:result.scope,actualScore:result.score,actualTicks:result.ticks,finished:true,invalid:false,qualifiedStockSportFixedAssists:true)
                     saved=try store.saveSlide(receipt,isCurrent:live)
                 }
-                guard live()else{return};current.trialStatus=resultText+(saved ? " · new local best":" · local best unchanged")
-            }catch{guard live()else{return};current.trialStatus=resultText+" · record not saved"}
+                guard live()else{return};current.trialChecking=false;current.trialStatus=resultText+(saved ? " · new local best":" · local best unchanged")
+            }catch{guard live()else{return};current.trialChecking=false;current.trialStatus=resultText+" · record not saved"}
             #if HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS
             self.refreshOriginalChrome()
             #endif
@@ -195,3 +203,19 @@ edit(n,'            requestFrozenFrame(current)\n        }\n    }\n    private f
     }
     private func logPracticeClockEvent''')
 edit(n,'            if let status=current.trialStatus{localStatus=status}\n            else if trial.objective == .attack','            if let status=current.trialStatus{localStatus=status}\n            else if !run && trial.result==nil {localStatus=p.message}\n            else if trial.objective == .attack')
+
+# While physically verifying a completed tape, avoid an accidental immediate
+# Retry that discards a valid unsaved record. Exit/background remain possible.
+n='CanyonModeStageController'
+edit(n,'        originalPause?.update(canResume:playPause.isEnabled,canRestart:restart.isEnabled,resumeTitle:',
+'''        var retryReady=restart.isEnabled
+        #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
+        if slot?.trialChecking==true{retryReady=false}
+        #endif
+        originalPause?.update(canResume:playPause.isEnabled,canRestart:retryReady,resumeTitle:''')
+edit(n,'            guard let self,self.restart.isEnabled else{return}\n            self.closeOriginalPause();self.view.setNeedsLayout();self.view.layoutIfNeeded();self.restartMode()',
+'''            guard let self,self.restart.isEnabled else{return}
+            #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
+            guard self.slot?.trialChecking != true else{return}
+            #endif
+            self.closeOriginalPause();self.view.setNeedsLayout();self.view.layoutIfNeeded();self.restartMode()''')

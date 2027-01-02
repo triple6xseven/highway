@@ -11,7 +11,7 @@ permissions:
   actions: read
 concurrency:
   group: highway-native-mountain-trials-build67
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verified:
     if: github.ref == 'refs/heads/ashley/native-mountain-trials-build67-20270102'

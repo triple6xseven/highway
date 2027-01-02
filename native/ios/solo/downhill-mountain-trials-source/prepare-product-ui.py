@@ -31,7 +31,7 @@ s=exact(s,'        try tap("back")\n        try tap("original.city")','''       
         menu.refreshOwner(resetToHome:true);panel.layoutIfNeeded()
         try tap("original.city")''');f.write_text(s)
 f=w/'UIKitWitnessHost.swift';s=f.read_text();s=exact(s,'            suites["practicePBViolet"]=try VioletPBUIKitChecks.run(parent:parent)','            suites["practicePBViolet"]=try VioletPBUIKitChecks.run(parent:parent)\n            suites["trialResult"]=try TrialResultUIKitChecks.run(parent:parent)');f.write_text(s)
-f=w/'run-ui-witness.py';s=f.read_text();s=exact(s,'suite_names["practicePBViolet"]=25000;witness_files.append(here/"VioletPBUIKitChecks.swift")','suite_names["practicePBViolet"]=25000;witness_files.append(here/"VioletPBUIKitChecks.swift")\nsuite_names["trialResult"]=7;witness_files.append(here/"TrialResultUIKitChecks.swift")')
+f=w/'run-ui-witness.py';s=f.read_text();s=exact(s,'suite_names["practicePBViolet"]=25000;witness_files.append(here/"VioletPBUIKitChecks.swift")','suite_names["practicePBViolet"]=25000;witness_files.append(here/"VioletPBUIKitChecks.swift")\nsuite_names["trialResult"]=10;witness_files.append(here/"TrialResultUIKitChecks.swift")')
 if link:
  actual=json.loads(link.read_bytes());assert actual['sourceGraph']==p['candidate'] and actual['actualAppleLink'] and actual['sourceCount']==452 and actual['flags']==new
  m=re.search(r'^source_revision="([a-f0-9]{40})"$',s,re.M);assert m;s=exact(s,m.group(0),'source_revision="'+actual['sourceRevision']+'"')
