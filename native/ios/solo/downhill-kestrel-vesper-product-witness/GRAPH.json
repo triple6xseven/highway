@@ -1,0 +1,34 @@
+{
+  "baseGraph": "7069256a40d5e62d3e766484488c34d18ed01b269aeffa8b117ab7b8d67254b3",
+  "baseLeaves": 478,
+  "candidateGraph": "9e3c437b93f4ac1e5cf18e8f64fde5fb49182b1cb6d7dee7080ce6a7a316a890",
+  "candidateLeaves": 480,
+  "changed": {
+    "CanyonModeStageController.swift": "31b61a3c2a81fc9b84bf24461c551d83e4b7bba474aa1bc5a837dad0a6896741",
+    "GroundedFullSceneProjection.swift": "769ef29974f29cf7cef684e854708dbc56cbf8f372258014be073786312b0efb",
+    "KestrelRouteData.generated.swift": "b084088d337847ea0f1c7ef41b4e0585968dac959ba91dbc000e91e12a8c8dd9",
+    "Layout2RuntimePackets.swift": "52d86f6702c2e8f17d6e0e6be30045ba67c8a53433bff828bd4845ec9409c5ab",
+    "Layout2RuntimeSceneRenderer.swift": "82ade2b9696cb6a8d3da5852b418dd767f7ee268d9b5f1ed360b53e3fc2d4a99",
+    "NativeDownhillPreparation.swift": "503d0ddecc2819a99fe84c5ba36248e06b1b24cec03b7319f144e3cbebc36c70",
+    "NativeOriginalDrivingCamera.swift": "9a8bbcd29e1dd9663f741bc51944b9866c8e0e08c92238dc2a5bc3a4eadd4963",
+    "NativeRenderer.swift": "a7a50d0e0aa38b12f66905d73ad459a6ac42444d28092a91e9c5514d652a97bd",
+    "NativeSoloEditionMenuPublication.swift": "2897b360aa7998cde43d8d99db8637a93cd7cd72ed18aebcb381e09b167ce96d",
+    "NativeSoloLaunchGate.swift": "9e881fe1ce93d328eed8934fe8a2677a4f5dc19d29f4a74142208f06367040cf",
+    "OriginalNativeMenuModel.swift": "1728e2a4dd91129a143ca9f1f9472be8099aec25be70fc5dc3019beb912ad055",
+    "UnifiedNativeModeApplication.swift": "df83fdddcde21931b707e1174e99403a2925dade6772d83a28953a0dac3ea100",
+    "VesperRouteData.generated.swift": "bc33bb7f6f9615bf8bbfd33d88894663741390fa6a825a57edd87f2889968efc"
+  },
+  "mechanicalWitness": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "newFlags": [
+    "HIGHWAY_NATIVE_KESTREL_ROUTE",
+    "HIGHWAY_NATIVE_KESTREL_PERIODIC_RENDER",
+    "HIGHWAY_NATIVE_VESPER_ROUTE",
+    "HIGHWAY_NATIVE_VESPER_PERIODIC_RENDER"
+  ],
+  "privateScope": [
+    8,
+    9,
+    10
+  ],
+  "productActivation": false
+}

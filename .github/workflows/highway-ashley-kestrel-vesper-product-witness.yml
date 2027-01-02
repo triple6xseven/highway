@@ -1,0 +1,264 @@
+name: Kestrel and Vesper native eleven-route private product witness
+on:
+  push:
+    branches: [ashley/native-kestrel-vesper-product-witness-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-kestrel-vesper-product-witness.yml'
+      - 'native/ios/solo/downhill-kestrel-vesper-product-witness/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-kestrel-vesper-product-witness
+  cancel-in-progress: false
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-kestrel-vesper-product-witness-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require actual complete predecessor SDK/GPU and all frozen exact parent source artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-kestrel-vesper-product-witness
+          base=eeecf78a7820811ab73bb8e337aa41315cd07e93
+          git merge-base --is-ancestor "$base" HEAD
+          test "$(git rev-parse "$base^{tree}")" = fd445d37b2e8c63bde2856c472dbd29cb5849123
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/pair-product-paths.txt"
+          for r in 53295164022 53292595272 53287619292 53291650858 53285509581 53286236953 53286735289;do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r" > "$RUNNER_TEMP/pair-product-$r-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" > "$RUNNER_TEMP/pair-product-$r-jobs.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=100" > "$RUNNER_TEMP/pair-product-$r-artifacts.json"
+          done
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2]);changed=(r/'pair-product-paths.txt').read_text().splitlines();assert changed and all(s=='.github/workflows/highway-ashley-kestrel-vesper-product-witness.yml' or s.startswith('native/ios/solo/downhill-kestrel-vesper-product-witness/')for s in changed),changed
+          for k in ['saltglassProduct','nativeWitness','eightProduct','source97','saltglassSource','oldPractice88','pairSource89']:
+            a=p[k];run=a['run'];x=json.loads((r/f'pair-product-{run}-run.json').read_text());assert x['id']==run and x['status']=='completed' and x['conclusion']=='success' and ('commit' not in a or x['head_sha']==a['commit'])
+            j={v['name']:v for v in json.loads((r/f'pair-product-{run}-jobs.json').read_text())['jobs']};assert all(j[n]['id']==i and j[n]['status']=='completed' and j[n]['conclusion']=='success' for n,i in a.get('jobs',{}).items())
+            artifacts={v['name']:v for v in json.loads((r/f'pair-product-{run}-artifacts.json').read_text())['artifacts']};assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in a['artifacts'].items())
+          q=p['saltglassProduct'];b=pathlib.Path('native/ios/solo/downhill-saltglass-product-witness/GRAPH.json').read_bytes();assert hashlib.sha256(b).hexdigest()==q['graphReceiptSHA256'] and json.loads(b)['candidateGraph']==q['graph'];assert 'highway-native-saltglass-product-witness-actual-apple-sdk-and-metal' in q['artifacts'] and not p['productActivation']
+          print('PAIR_EXACT_SALTGLASS_PARENT_SDK_GPU_AND_FROZEN_ORIGINAL_SOURCE_PASS')
+          PYCODE
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-product-witness-actual-apple-sdk-and-metal
+          run-id: 53295164022
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/exact-saltglass-parent-apple
+      - name: Independently re-verify all 56 actual parent Apple color/depth readbacks, full SDK and shader receipt
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-kestrel-vesper-product-witness
+          parent=native/ios/solo/downhill-saltglass-product-witness
+          python3 -B "$lane/verify-parent-apple.py" "$RUNNER_TEMP/exact-saltglass-parent-apple" "$lane" "$parent"
+  native-host:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 29f8a56ecc8bcce459e2ad86c60d1c679d1f1592
+          path: eight-product
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            native/ios/solo
+            src
+            package.json
+            package-lock.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-product-witness-exact-selected-swift
+          run-id: 53295164022
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-product-witness-apple-inputs
+          run-id: 53295164022
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-apple-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          run-id: 53286735289
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pair-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-witness-exact-selected-swift
+          run-id: 53292595272
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/layout2-witness-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-pb-ghost-frozen-original-fixtures
+          run-id: 53291650858
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/layout2-source-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eight-route-original-practice-pb
+          run-id: 53286236953
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/eight-practice-original
+      - name: Reconstruct exact private 11-route graph, generated sources, actual original native touch/ghost/scene packet host
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane="$GITHUB_WORKSPACE/native/ios/solo/downhill-kestrel-vesper-product-witness"
+          parent="$GITHUB_WORKSPACE/native/ios/solo/downhill-saltglass-product-witness"
+          src="$RUNNER_TEMP/layout2-source-fixtures";salt="$RUNNER_TEMP/saltglass-fixtures";pair="$RUNNER_TEMP/pair-fixtures";o="$RUNNER_TEMP/pair-product";mkdir "$o"
+          (cd "$salt" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-saltglass-source/SOURCE-PINS.txt")
+          (cd "$pair" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-kestrel-vesper-source/SOURCE-PINS.txt")
+          (cd "$src" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-layout2-trial-source/SOURCE-PINS.txt")
+          python3 -B "$lane/compose-layout2-pair-product.py" "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/layout2-witness-selected" "$pair" "$o/selected" | tee "$o/graph.json"
+          cmp "$o/graph.json" "$lane/GRAPH.json"
+          python3 -B "$lane/make-pair-host.py" "$parent/SaltglassProductChecks.swift" "$lane"
+          python3 -B "$lane/make-pair-shaders.py" "$parent/SaltglassScene.metal" "$pair" "$o"
+          for r in Kestrel Vesper;do cmp "$o/${r}Scene.metal" "$lane/${r}Scene.metal";done
+          python3 -B "$lane/make-pair-gpu-witness.py" "$parent/SaltglassGPUWitness.swift" "$o"
+          for r in Kestrel Vesper;do cmp "$o/${r}GPUWitness.swift" "$lane/${r}GPUWitness.swift";done
+          bash "$lane/check-pair-host.sh" "$o/selected" "$salt" "$pair" "$src" "$o/pair-host" | tee "$o/pair-host.log"
+          grep -Fx 'PAIR_ELEVEN_ROUTE_PRIVATE_MENU_PASS prior=39 both=47 perResource=8 crossPacketRefusals=6 otherClosed=true noUIKit=true' "$o/pair-host.log"
+          for r in SALTGLASS KESTREL VESPER;do grep -Fx "${r}_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0" "$o/pair-host.log";done
+          grep -E '^SALTGLASS_ACTUAL_PERIODIC_RIDE_PASS ticks=11027 seam=10591 ' "$o/pair-host.log"
+          grep -E '^KESTREL_ACTUAL_PERIODIC_RIDE_PASS ticks=12329 seam=11894 ' "$o/pair-host.log"
+          grep -E '^VESPER_ACTUAL_PERIODIC_RIDE_PASS ticks=11571 seam=11136 ' "$o/pair-host.log"
+          grep -Fx 'SALTGLASS_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10747 score=3830 hits=0 corrected=10747 rawGhostFreeze=146 noUIKitGPU=true' "$o/pair-host.log"
+          grep -Fx 'KESTREL_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=12489 score=5335 hits=1 corrected=12729 rawGhostFreeze=204 noUIKitGPU=true' "$o/pair-host.log"
+          grep -Fx 'VESPER_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=11368 score=5817 hits=0 corrected=11368 rawGhostFreeze=243 noUIKitGPU=true' "$o/pair-host.log"
+          python3 -B "$lane/prepare-pair-gpu-inputs.py" "$RUNNER_TEMP/saltglass-apple-inputs" "$pair" "$src" "$GITHUB_WORKSPACE/native/ios/solo/downhill-layout2-trial-source/SOURCE-VERIFICATION.json" "$lane" "$o/apple-inputs"
+          cmp "$o/apple-inputs/PINS.json" "$lane/GPU-INPUT-PINS.json"
+      - name: Re-run all previous eight routes and separate ninth Saltglass controls on exact new graph
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          prior="$GITHUB_WORKSPACE/eight-product";lane="$GITHUB_WORKSPACE/native/ios/solo/downhill-kestrel-vesper-product-witness"
+          o="$RUNNER_TEMP/pair-product";stage="$o/selected";tests="$o/old-lane";solo="$prior/native/ios/solo";d="$RUNNER_TEMP/dual-fixtures";q="$RUNNER_TEMP/orchard-product-fixtures";old="$RUNNER_TEMP/trials-original";orchard="$RUNNER_TEMP/orchard-fixtures/trials";logs="$o/old-host";pb="$o/old-pb-host"
+          (cd "$prior" && git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274 && node --max-old-space-size=4096 native/ios/solo/downhill-mountain-trials-source/generate-original.mjs "$PWD" "$old" && python3 native/ios/solo/downhill-mountain-trials-source/verify-fixtures.py "$old" && node native/ios/solo/downhill-attack-ghost-product/generate-grouped.mjs "$PWD" "$old" "$RUNNER_TEMP/old-grouped.bin")
+          python3 - "$RUNNER_TEMP/violet-stage-proof/pb.json" "$q/orchard-pb/practice-pb.json" "$RUNNER_TEMP/combined-pb.json" <<'PYCODE'
+          import json,sys,pathlib,hashlib
+          old,new=map(lambda x:json.load(open(x)),sys.argv[1:3]);assert old['sourceRevision']==new['sourceRevision'] and old['sourceTree']==new['sourceTree'] and len(old['cases'])==7 and len(new['cases'])==3;old['cases']+=new['cases'];raw=json.dumps(old,separators=(',',':')).encode();assert hashlib.sha256(raw).hexdigest()=='4fa37d8d8c4aeb4beef87d53a30d429e45bee8b39269622d0f5657af540deb7c';pathlib.Path(sys.argv[3]).write_bytes(raw)
+          PYCODE
+          echo 'b216d93db0bcf3226f2d3e4b6ed31a0776683dc753e03c424ceedc0c95216e16  '"$RUNNER_TEMP/eight-practice-original/practice-pb.json" | sha256sum -c
+          python3 -B "$lane/prepare-old-host.py" "$prior" "$tests" "$lane"
+          bash "$tests/check-host.sh" "$stage" "$solo/downhill-ember-aurora-source" "$solo" "$logs"
+          "$logs/check" grid | tee "$logs/grid.log"
+          "$logs/check" "$d/ember/flight-negative.json" "$d/aurora/flight-negative.json" flight | tee "$logs/flight.log"
+          "$logs/check" "$orchard" "$d/ember/trials-alternate" "$d/aurora/trials" "$logs/records-store" records | tee "$logs/records.log"
+          "$logs/check" "$d/ember/trials-alternate" "$logs/ember-store" ember | tee "$logs/ember.log"
+          "$logs/check" "$d/aurora/trials" "$logs/aurora-store" aurora | tee "$logs/aurora.log"
+          "$logs/check" "$orchard" "$logs/orchard-store" orchard | tee "$logs/orchard.log"
+          "$logs/check" "$old" "$logs/old-store" old | tee "$logs/old.log"
+          "$logs/check" "$old" "$RUNNER_TEMP/old-grouped.bin" old-ghost | tee "$logs/old-ghost.log"
+          "$logs/check" "$orchard" "$q/orchard-grouped" "$logs/orchard-paired-store" "$old" orchard-paired | tee "$logs/orchard-paired.log"
+          "$logs/check" orchard-grid | tee "$logs/orchard-grid.log"
+          bash "$tests/check-pb.sh" "$stage" "$solo/downhill-ember-aurora-source" "$solo" "$pb"
+          "$pb/check" "$RUNNER_TEMP/combined-pb.json" "$RUNNER_TEMP/eight-practice-original/practice-pb.json" "$pb/store" eight-pb | tee "$logs/practice-pb.log"
+          "$pb/check" "$RUNNER_TEMP/combined-pb.json" "$pb/old-store" "$q/orchard-pb/practice-pb-negatives.json" old-pb | tee "$logs/old-pb.log"
+          python3 "$tests/verify-host.py" "$stage" "$logs" "$logs/practice-pb.log" "$RUNNER_TEMP/eight-practice-original/practice-pb.json" "$old/MANIFEST.json" "$orchard/MANIFEST.json" "$d/ember/trials-alternate/MANIFEST.json" "$d/aurora/trials/MANIFEST.json" "$logs/CORE-HOST-RECEIPT.json"
+          python3 "$tests/verify-retained.py" "$logs/CORE-HOST-RECEIPT.json" "$logs/old-ghost.log" "$logs/orchard-paired.log" "$logs/orchard-grid.log" "$logs/old-pb.log" "$logs/HOST-RECEIPT.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-kestrel-vesper-product-witness-exact-selected-swift
+          path: ${{ runner.temp }}/pair-product/selected/*.swift
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-kestrel-vesper-product-witness-apple-inputs
+          path: ${{ runner.temp }}/pair-product/apple-inputs/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-kestrel-vesper-product-witness-host
+          path: |
+            ${{ runner.temp }}/pair-product/graph.json
+            ${{ runner.temp }}/pair-product/pair-host.log
+            ${{ runner.temp }}/pair-product/old-host/*.log
+            ${{ runner.temp }}/pair-product/old-host/*RECEIPT.json
+          if-no-files-found: warn
+          retention-days: 30
+  apple:
+    needs: native-host
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-product-witness-exact-selected-swift
+          path: ${{ runner.temp }}/pair-product-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-product-witness-apple-inputs
+          path: ${{ runner.temp }}/pair-product-apple-inputs
+      - name: Actual eleven-route Apple SDK, two original distinct device shaders and real per-route Mac Metal color/depth
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-kestrel-vesper-product-witness
+          parent=native/ios/solo/downhill-saltglass-product-witness
+          cmp "$RUNNER_TEMP/pair-product-apple-inputs/PINS.json" "$lane/GPU-INPUT-PINS.json"
+          python3 -B "$lane/make-pair-host.py" "$parent/SaltglassProductChecks.swift" "$lane"
+          python3 -B "$lane/check-pair-apple.py" "$RUNNER_TEMP/pair-product-selected" "$RUNNER_TEMP/pair-sdk" "$lane"
+          python3 -B "$lane/check-pair-gpu.py" "$RUNNER_TEMP/pair-product-selected" "$RUNNER_TEMP/pair-product-apple-inputs" "$lane" "$parent" "$RUNNER_TEMP/pair-metal"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-kestrel-vesper-product-witness-actual-apple-sdk-and-metal
+          path: |
+            ${{ runner.temp }}/pair-sdk/SDK-RECEIPT.json
+            ${{ runner.temp }}/pair-metal/RUN-RECEIPT.json
+            ${{ runner.temp }}/pair-metal/evidence/
+          if-no-files-found: warn
+          retention-days: 30

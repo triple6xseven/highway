@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+import pathlib,hashlib,json,sys,subprocess
+root,lane,parent=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest();p=json.loads((lane/'PRIOR-QUALIFICATION.json').read_bytes())['saltglassProduct'];proof=lane/'PARENT-ACTUAL-APPLE-PROOF.json';assert H(proof.read_bytes())==p['rawAppleProofReceiptSHA256'];m=json.loads(proof.read_bytes());assert m['files']==p['rawAppleReceiptFiles'] and m['sourceGraph']==p['graph'] and m['commit']==p['commit'] and m['run']==p['run'] and m['appleJob']==p['jobs']['apple']
+for n,h in m['files'].items():assert H((root/n).read_bytes())==h
+sdk=json.loads((root/'saltglass-sdk/SDK-RECEIPT.json').read_bytes());run=json.loads((root/'saltglass-metal/RUN-RECEIPT.json').read_bytes());d=root/'saltglass-metal/evidence';g=json.loads((d/'GPU-RECEIPT.json').read_bytes());assert sdk['sourceGraph']==run['sourceGraph']==m['sourceGraph'] and sdk['sourceCount']==run['sourceCount']==m['sourceCount']==478 and sdk['actualAppleSDKTypecheck'] and sdk['actualDeviceMetalCompile'] and sdk['target']=='arm64-apple-ios16.0' and sdk['deviceShader']==m['deviceShader'] and not sdk['actualLink'] and not sdk['IPA'] and not sdk['productActivation']
+assert g['actualDigitalTicks']==m['digitalTicks']==10747 and g['actualMetal'] and g['resourceRefusals']==m['resourceRefusals']==3 and g['commands']==m['gpuCommands']==53 and g['ghostVisible'] and g['seamBefore'] and g['seamAfter'] and len(g['rows'])==m['rawPairs']==14 and len(list(d.glob('*.bgra')))+len(list(d.glob('*.depth32')))==m['rawSurfaceFiles']==56 and not g['actualStage'] and not g['actualPresentation'] and not g['physicalIPhone'] and not g['productActivation']
+assert [{k:x[k]for k in ('kind','tick','pixelDiff','depthDiff')}for x in g['rows']]==m['positiveAndNegativeRows']
+assert H((d/'GPU-RECEIPT.json').read_bytes())==run['actualGPUProofSHA256'] and H((d/'INDEPENDENT-GPU-READBACK.json').read_bytes())==run['readbackSHA256']
+# Repeat independent comparison of actual raw downloaded render bytes. Its
+# generated evidence must be byte-identical to the producer's immutable one.
+subprocess.run([sys.executable,str(parent/'verify-gpu-readback.py'),str(d)],check=True);assert H((d/'INDEPENDENT-GPU-READBACK.json').read_bytes())==m['files']['saltglass-metal/evidence/INDEPENDENT-GPU-READBACK.json']
+print('PAIR_EXACT_SALTGLASS_PARENT_RAW_APPLE_DUAL_VERIFICATION_PASS',m['artifactID'],m['rawPairs'],m['sourceGraph'])
