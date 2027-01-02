@@ -1,0 +1,4 @@
+VIOLET_EXISTING_MENU_OWNER_PASS exact route, old offers, missing sources, reverse, stale request
+VIOLET_PRIOR_FOUR_TYPED_OWNERS_PASS 480 original adapter steps
+VIOLET_EXISTING_INPUT_FRAME_PACKET_PASS tick=30 station=0.3272985965812857 old lease and wrong route refused
+VIOLET_TYPED_STAGE_FULL_DRIVE_PASS ticks=12847 station=2500.1258589450645 noFlightAuthority=true noScoring=true
