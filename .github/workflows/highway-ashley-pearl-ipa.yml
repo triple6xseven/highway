@@ -1,0 +1,149 @@
+name: Native Pearl private encrypted unsigned build63
+on:
+  push:
+    branches: [ashley/native-pearl-viaduct-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-pearl-ipa.yml'
+      - 'native/ios/solo/downhill-pearl-ipa/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-pearl-private-ipa
+  cancel-in-progress: false
+jobs:
+  verified:
+    if: github.ref == 'refs/heads/ashley/native-pearl-viaduct-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Require actual independent link, stock Metal and UIKit runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for spec in '53243711715:30f361612c354fb650ebfa0aa60ae6239dd32dc6' '53244827606:5573e5eaf66faf9d5966d5486307ed2e20ebd4b7' '53244675526:1761f44ebf11ff11f24f632f4981dd939faa87d3'; do
+            id=${spec%:*}; expected=${spec#*:}
+            ok=false
+            for i in $(seq 1 80); do
+              data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$id")
+              [[ $(jq -r .head_sha <<<"$data") == "$expected" ]]
+              if [[ $(jq -r .status <<<"$data") == completed ]]; then
+                [[ $(jq -r .conclusion <<<"$data") == success ]] || { echo "Required run $id did not pass"; exit 1; }
+                ok=true; break
+              fi
+              sleep 20
+            done
+            [[ "$ok" == true ]]
+          done
+  package:
+    needs: verified
+    if: github.ref == 'refs/heads/ashley/native-pearl-viaduct-20270102'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          run-id: 53185469018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor60
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-stock-bundle-evidence
+          run-id: 53244827606
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stock-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-actual-uikit-evidence
+          run-id: 53244675526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/uikit-proof
+      - name: Materialize exact 442-leaf candidate, retain prior graph and original fixture
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          v=native/ios/solo/visible-runtime-candidate
+          p="$RUNNER_TEMP/next-qualification"
+          final="$RUNNER_TEMP/north144-final"
+          visible="$RUNNER_TEMP/visible-qualification"
+          lane=native/ios/solo/downhill-pearl-source
+          o="$RUNNER_TEMP/pearl-fixtures"
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          echo '14469825e4efc3b8bb0e63b715803006f560afb837d284ca263edd8b9dcf3f9e  '"$o/drive.json" | shasum -a 256 -c
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$v/prepare-visible.py" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/visible-selected" "$visible" "$RUNNER_TEMP/final-link"
+          python3 -B "$lane/materialize-native.py" "$RUNNER_TEMP/visible-selected" "$o/source" "$o/native" | tee "$o/native-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-metal/prepare-metal.py "$RUNNER_TEMP/visible-selected" "$o/scene" "$o/render" | tee "$o/metal-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-stage/prepare-stage.py "$RUNNER_TEMP/visible-selected" "$o/native" "$o/render" "$o/stage" | tee "$o/stage-graph.txt"
+      - name: Actual same-graph new unsigned iPhoneOS link and authentic assets
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/original-gameplay-next/assets/restore-next-assets.py "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B native/ios/solo/downhill-pearl-stage/check-apple.py "$o/stage" "$RUNNER_TEMP/visible-qualification" "$o/scene" native/ios/solo/downhill-pearl-metal/PearlScene.metal "$o/stage-link"
+      - name: Package exact checked private IPA, encrypt before shared artifact upload
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/pearl-fixtures"
+          lane=native/ios/solo/downhill-pearl-ipa
+          donor="$RUNNER_TEMP/donor60/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          proof="$RUNNER_TEMP/stock-proof/stock-bundle/evidence/RECEIPT.json"
+          ui="$RUNNER_TEMP/uikit-proof/ui-result/UIKIT-WITNESS-RECEIPT.json"
+          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$o/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/stage-link" "$proof" "$ui" "$RUNNER_TEMP/private-package"
+          # The repository is public; do not upload any plaintext IPA, app,
+          # executable, signing key or decrypted package. Only authenticated
+          # CMS ciphertext for the private recipient is a workflow artifact.
+          ssl="$(brew --prefix openssl@3)/bin/openssl"; [[ -x "$ssl" ]]
+          mkdir "$RUNNER_TEMP/encrypted-package"
+          tar -cf "$RUNNER_TEMP/private-package.tar" -C "$RUNNER_TEMP/private-package" Highway-Native-Lab-0.1.32-build63-pearl-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt
+          "$ssl" cms -encrypt -aes-256-gcm -binary -outform DER -in "$RUNNER_TEMP/private-package.tar" -out "$RUNNER_TEMP/encrypted-package/Highway-Native-Lab-build63.cms" "$lane/recipient-public.pem"
+          (cd "$RUNNER_TEMP/encrypted-package" && shasum -a 256 Highway-Native-Lab-build63.cms > CIPHERTEXT-SHA256.txt)
+          rm -rf "$RUNNER_TEMP/private-package" "$RUNNER_TEMP/private-package.tar" "$o/stage-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build63-private-encrypted-package
+          path: ${{ runner.temp }}/encrypted-package/*
+          if-no-files-found: error
+          retention-days: 7
