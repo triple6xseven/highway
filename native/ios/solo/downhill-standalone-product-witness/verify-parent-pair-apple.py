@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+import pathlib,hashlib,json,sys,subprocess
+root,lane,parent=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest();p=json.loads((lane/'PRIOR-QUALIFICATION.json').read_bytes())['pairProduct110'];proof=lane/'PARENT-ACTUAL-APPLE-PROOF.json';assert H(proof.read_bytes())==p['rawAppleProofReceiptSHA256'];m=json.loads(proof.read_bytes());assert m['files']==p['rawAppleReceiptFiles'] and m['sourceGraph']==p['graph'] and m['commit']==p['commit'] and m['run']==p['run'] and m['appleJob']==p['jobs']['apple']
+for n,h in m['files'].items():assert H((root/n).read_bytes())==h,n
+sdk=json.loads((root/'pair-sdk/SDK-RECEIPT.json').read_bytes());run=json.loads((root/'pair-metal/RUN-RECEIPT.json').read_bytes());assert sdk['sourceGraph']==run['sourceGraph']==m['sourceGraph'] and sdk['sourceCount']==run['sourceCount']==m['sourceCount']==480 and sdk['actualAppleSDKTypecheck'] and sdk['actualDeviceMetalCompile'] and sdk['target']=='arm64-apple-ios16.0' and sdk['deviceShaders']==m['deviceShaders'] and set(sdk['deviceShaders'])=={'Kestrel','Vesper'} and not sdk['actualLink'] and not sdk['IPA'] and not sdk['productActivation']
+for name,route,ticks,before,after in [('Kestrel',9,12489,12284,12285),('Vesper',10,11368,11124,11125)]:
+ d=root/'pair-metal/evidence'/name.lower();g=json.loads((d/'GPU-RECEIPT.json').read_bytes());q=m['routeProofs'][name];assert g['actualDigitalTicks']==q['digitalTicks']==ticks and g['route']==route and g['actualMetal'] and g['resourceRefusals']==q['resourceRefusals']==3 and g['commands']==q['gpuCommands'] and g['ghostVisible'] and g['seamBefore'] and g['seamAfter'] and len(g['rows'])==q['rawPairs'] and len(list(d.glob('*.bgra')))+len(list(d.glob('*.depth32')))==q['rawSurfaceFiles']==len(g['rows'])*4 and not g['actualStage'] and not g['actualPresentation'] and not g['physicalIPhone'] and not g['productActivation']
+ assert [{k:x[k]for k in ('kind','tick','pixelDiff','depthDiff')}for x in g['rows']]==q['positiveAndNegativeRows']
+ assert H((d/'GPU-RECEIPT.json').read_bytes())==run['routeProofs'][name]['actualGPUProofSHA256'] and H((d/'INDEPENDENT-GPU-READBACK.json').read_bytes())==run['routeProofs'][name]['readbackSHA256']
+ # Re-run the exact independently implemented raw color/depth comparison on
+ # actual bytes downloaded from predecessor. Byte-exact receipt required.
+ subprocess.run([sys.executable,str(parent/'verify-pair-gpu-readback.py'),str(d),str(route)],check=True);assert H((d/'INDEPENDENT-GPU-READBACK.json').read_bytes())==m['files'][f'pair-metal/evidence/{name.lower()}/INDEPENDENT-GPU-READBACK.json']
+print('STANDALONE_EXACT_PAIR_PARENT_RAW_APPLE_DUAL_VERIFICATION_PASS',m['artifactID'],sum(x['rawPairs']for x in m['routeProofs'].values()),m['sourceGraph'])
