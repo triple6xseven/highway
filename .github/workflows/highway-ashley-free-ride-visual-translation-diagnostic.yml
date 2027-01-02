@@ -1,0 +1,91 @@
+name: Native Highway Free Ride literal original Metal diagnostic (not qualification)
+on:
+  push:
+    branches: [ashley/native-highway-free-ride-visual-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-free-ride-visual-translation-diagnostic.yml'
+      - 'native/ios/solo/highway-free-ride-visual-translation-diagnostic/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-free-ride-visual-translation-diagnostic
+  cancel-in-progress: true
+jobs:
+  literal-metal-diagnostic:
+    if: github.ref == 'refs/heads/ashley/native-highway-free-ride-visual-source-20270102'
+    runs-on: macos-26-intel
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Require exact failed diagnostic parent, original source, actual stored native inputs, and narrow diagnostic-only diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=8f15326a6919a78e7a2aedfc479f3c939fc10608;tree=a362166b24df7c3c5f8d0a0110bf1f7aaac01447;run=53300097207;lane=native/ios/solo/highway-free-ride-visual-translation-diagnostic
+          [[ $(git rev-parse HEAD^) == "$head" && $(git rev-parse "$head^{tree}") == "$tree" ]]
+          printf '%s\n' .github/workflows/highway-ashley-free-ride-visual-translation-diagnostic.yml "$lane/LiteralMetalDiagnostic.swift" "$lane/TRANSLATED-SOURCE.json" "$lane/prepare-translated-diagnostic.py" | sort > "$RUNNER_TEMP/translation-diff.txt"
+          git diff --name-only "$head" HEAD | sort | cmp - "$RUNNER_TEMP/translation-diff.txt"
+          [[ $(shasum -a 256 "$lane/TRANSLATED-SOURCE.json" | awk '{print $1}') == aa31df4adecd1db79b74d14c3522de224f5eb80324b30b800f26079a6f706af6 ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'8f15326a6919a78e7a2aedfc479f3c939fc10608\tcompleted\tfailure'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({id,name,status,conclusion})' > "$RUNNER_TEMP/prior-diagnostic-jobs.json"
+          python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert j==[{"conclusion":"failure","id":165063788352,"name":"diagnostic-apple","status":"completed"}]' "$RUNNER_TEMP/prior-diagnostic-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18467325508" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-visual-apple-diagnostic-readbacks\tsha256:79751f6b1ab18805196a783a7d5e2f04f4a2836a58a05bfb2a70dcbdecf7623c\tfalse\t53300097207\t8f15326a6919a78e7a2aedfc479f3c939fc10608'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18465434280" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-visual-frozen-original-source-egl\tsha256:eae0e0e028bcb92123913a26d75eefe6c5561cb1af01c9c3acb0ec160405e768\tfalse\t53298336843\t36266d374c80254392794a4d21fa13c3cc674c49'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-visual-frozen-original-source-egl
+          run-id: 53298336843
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/visual-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-visual-apple-diagnostic-readbacks
+          run-id: 53300097207
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-diagnostic
+      - name: Reproduce unchanged manual shader on this actual Apple device, using only exact stored native inputs
+        run: |
+          set -euo pipefail
+          source=native/ios/solo/highway-free-ride-visual-source;diagnostic=native/ios/solo/highway-free-ride-visual-diagnostic;lane=native/ios/solo/highway-free-ride-visual-translation-diagnostic
+          o="$RUNNER_TEMP/visual-source";p="$RUNNER_TEMP/previous-diagnostic";n="$p/visual-native/native-inputs"
+          python3 -B "$source/verify-source-bundle.py" "$o"
+          python3 -B "$lane/prepare-translated-diagnostic.py" "$lane/TRANSLATED-SOURCE.json" "$o" "$p" "$RUNNER_TEMP/literal-source"
+          python3 -B "$diagnostic/prepare-diagnostic.py" "$source" "$RUNNER_TEMP/manual-lane"
+          status=0; bash "$RUNNER_TEMP/manual-lane/check-visual-apple.sh" "$n" "$o" "$RUNNER_TEMP/repeated-manual" || status=$?
+          [[ "$status" == 1 ]]
+          # Same actual device proves a genuine repeat of old red; no reuse of
+          # a generated frame pretending to be the existing hand-port.
+          for kind in road horizon;do
+            prior="$p/visual-apple/$kind-readback";now="$RUNNER_TEMP/repeated-manual/$kind-readback"
+            for f in "$prior/"*.rgba8 "$prior/"APPLE-*-RECEIPT.json;do cmp "$f" "$now/$(basename "$f")";done
+          done
+          echo FREE_RIDE_SAME_DEVICE_UNCHANGED_HAND_PORT_ALL_30_RAW_READBACKS_REPRODUCED_OLD_RED
+      - name: Compile static literal original Metal source and compare on the same actual device with all old fixed bounds
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/highway-free-ride-visual-translation-diagnostic
+          o="$RUNNER_TEMP/visual-source";p="$RUNNER_TEMP/previous-diagnostic";n="$p/visual-native/native-inputs";l="$RUNNER_TEMP/literal-source";mkdir "$RUNNER_TEMP/literal-compiled"
+          files=();for f in "$l/"*.metal;do air="$RUNNER_TEMP/literal-compiled/$(basename "$f" .metal).air";xcrun --sdk macosx metal -fno-fast-math -c "$f" -o "$air";files+=("$air");done
+          [[ ${#files[@]} == 12 ]]
+          xcrun --sdk macosx metallib "${files[@]}" -o "$RUNNER_TEMP/literal-compiled/literal.metallib"
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -O "$lane/LiteralMetalDiagnostic.swift" -o "$RUNNER_TEMP/literal-compiled/check"
+          echo FREE_RIDE_ACTUAL_APPLE_LITERAL_ORIGINAL_MSL_12_STAGES_COMPILED_NOT_PRODUCT
+          "$RUNNER_TEMP/literal-compiled/check" "$n" "$o" "$RUNNER_TEMP/repeated-manual" "$l/PROGRAMS.json" "$RUNNER_TEMP/literal-compiled/literal.metallib" "$RUNNER_TEMP/literal-readbacks" | tee "$RUNNER_TEMP/literal-results.txt"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-free-ride-literal-metal-diagnostic
+          path: |
+            ${{ runner.temp }}/translation-diff.txt
+            ${{ runner.temp }}/prior-diagnostic-jobs.json
+            ${{ runner.temp }}/literal-source/PROGRAMS.json
+            ${{ runner.temp }}/repeated-manual/*results.txt
+            ${{ runner.temp }}/repeated-manual/*-readback
+            ${{ runner.temp }}/literal-results.txt
+            ${{ runner.temp }}/literal-readbacks
+          if-no-files-found: warn

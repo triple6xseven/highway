@@ -1,0 +1,1028 @@
+{
+  "exactPriorInputPin": {
+    "nativeInputs": {
+      "NATIVE-GPU-ROAD-INPUTS.json": "a502a23e7f28d93c5ddaa0cd7d1c889ceba6ba3637f76e4622694d03173c7051",
+      "indices.u16": "85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5",
+      "stations.f32": "f20f65543683a79597cea3eef9a6eb748f3a9b9367e2cb4df347a8d446df8d2b",
+      "t0-district0.road.bin": "70b54c5ee584d18d4f051c983f520feb68f13a765838bcebb4ebeba46a79b4e3",
+      "t0-district1.road.bin": "70b54c5ee584d18d4f051c983f520feb68f13a765838bcebb4ebeba46a79b4e3",
+      "t0-district2.road.bin": "70b54c5ee584d18d4f051c983f520feb68f13a765838bcebb4ebeba46a79b4e3",
+      "t1694-district0.road.bin": "371e83d7f7325de7a511a1331f4071a7afe2559dc8842ee61cca4e5c705d85f1",
+      "t1694-district1.road.bin": "371e83d7f7325de7a511a1331f4071a7afe2559dc8842ee61cca4e5c705d85f1",
+      "t1694-district2.road.bin": "371e83d7f7325de7a511a1331f4071a7afe2559dc8842ee61cca4e5c705d85f1",
+      "t1925-district0.road.bin": "7e23f593227da5d4df40f7c1360e66c8f1bb2ba15d9ee14c1ad91bd6e7286a21",
+      "t2151-district0.road.bin": "d7f397f13a1919c5d5bd10e0fe2a34056b12964a06d0b924243f0e44ef92b8d9",
+      "t2152-district0.road.bin": "c756f977f01afb536c4be31d7c29debc1914a3fd9a24f1bb6a6d4bfd5b2a0d7c",
+      "t240-district0.road.bin": "a417e579b5763c3e26279c43b39b4ccb4b74963ce90fa59064755d04f4addcdf",
+      "t2492-district0.road.bin": "e8d04c9c13ba34a18433ca6a0e1ffe6cd04761fc3af3bc1ef7edc6410cf09d57",
+      "t2609-district0.road.bin": "7da75594168f23f620111af62435982deb7bf98a9432fda1d2c1482773e3930d",
+      "t2900-district0.road.bin": "76f66db52161da3a03041873ad8dd78af7f812f47141bab085e8ac112f7c9e41",
+      "t628-district0.road.bin": "5edb9f21f4f5216599a9b120d7c87615788a41a7885a04f22f55f734b32ddad2",
+      "t746-district0.road.bin": "d4616f2023e8dab062ad5bc13e0566d569ae8a16af971207b51aa564751e525b"
+    },
+    "priorManualHorizonReceiptSHA256": "a0b5f4220af79a3fbf472e032a7e1f798636afacc4407d9d4d9c3a2bd27716ee",
+    "priorManualRoadReceiptSHA256": "453cf5daef1ef9b07ba5cbe5197a14e3ad1f965c42f2a526fe8844b6e4b0365c",
+    "priorOriginalHorizonReceiptSHA256": "2f2c5f5b26a24911fa531d116490b2440b7ef7379be2de967da1ce52b0875d0e",
+    "priorOriginalRoadReceiptSHA256": "8ae54c42436c701e7a58fc4a7f24cb6eb7c50042f9e4c6b0abc70e00035de1cd",
+    "priorOriginalSourceSealSHA256": "2db81013570cc12a72d89adfb1f78170c451a24f8f7b1374f706a6d188c6f58f"
+  },
+  "fullReceiptSHA256": "d42f686534e77b02ebd4a11c6562a50f2d10cda73abc7a8d9c90fabac4b91c63",
+  "generatorSHA256": "60684e8c740c8d554f275c86a626e8a8a2d21ef4a392f383af5c7542cdc13a6a",
+  "programs": [
+    {
+      "id": "road",
+      "sourceFragmentSHA256": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+      "sourceVertexSHA256": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_roadF_Uniforms& _128",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_128"
+            },
+            {
+              "declaration": "texture2d<float> rough",
+              "index": 0,
+              "kind": "texture",
+              "name": "rough"
+            },
+            {
+              "declaration": "sampler roughSmplr",
+              "index": 0,
+              "kind": "sampler",
+              "name": "roughSmplr"
+            }
+          ],
+          "deadOnlySPVSHA256": "d630e44503511098cf0ead50df2c94f731e2f32a7ea3c200c0473e3cbf5a5a8f",
+          "entry": "hwOriginal_roadF",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\n// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()\ntemplate<typename Tx, typename Ty>\ninline Tx mod(Tx x, Ty y)\n{\n    return x - y * floor(x / y);\n}\n\nstruct hwOriginal_roadF_Uniforms\n{\n    char _m0_pad[304];\n    float3 cameraPosition;\n    float direction;\n    float hwRenderHeight;\n    float submerged;\n    float nitro;\n    char _m5_pad[4];\n    float magic;\n    float dream;\n    float finishIn;\n    float detail;\n    float lift;\n    float wide;\n    float fullMirror;\n    float4 storm;\n    float horizon;\n    float sun;\n    float scale;\n    float aspect;\n    float clock;\n    float distanceM;\n    float flow;\n    float2 resolution;\n    float3 tail;\n    float4 lampOrigin;\n    float3 lampSpread;\n    packed_float3 horizonColor;\n    float roadRange;\n    float valleyRange;\n    float circuit;\n    float lapPosition;\n    float passRoad;\n    float plaza;\n    float eclipseStation;\n    float eclipseDirection;\n    float passPaint;\n    float musicPulse;\n};\n\nstruct hwOriginal_roadF_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstruct hwOriginal_roadF_in\n{\n    float along [[user(locn0)]];\n    float2 crossSection [[user(locn1)]];\n    float3 local [[user(locn2)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 hwOriginalFragmentCoordinate(thread float4& gl_FragCoord, constant hwOriginal_roadF_Uniforms& _128)\n{\n    return float4(gl_FragCoord.x, _128.hwRenderHeight - gl_FragCoord.y, gl_FragCoord.z, gl_FragCoord.w);\n}\n\nstatic inline __attribute__((always_inline))\nfloat coverageThreshold(thread float4& gl_FragCoord, constant hwOriginal_roadF_Uniforms& _128)\n{\n    return fract(52.981998443603515625 * fract(dot(hwOriginalFragmentCoordinate(gl_FragCoord, _128).xy, float2(0.067110560834407806396484375, 0.005837149918079376220703125))));\n}\n\nstatic inline __attribute__((always_inline))\nbool dissolve(thread const float& distanceM, thread const float& start, thread const float& end, thread float4& gl_FragCoord, constant hwOriginal_roadF_Uniforms& _128)\n{\n    bool _331 = distanceM > start;\n    bool _347;\n    if (_331)\n    {\n        bool _336 = distanceM >= end;\n        bool _346;\n        if (!_336)\n        {\n            _346 = smoothstep(start, end, distanceM) > coverageThreshold(gl_FragCoord, _128);\n        }\n        else\n        {\n            _346 = _336;\n        }\n        _347 = _346;\n    }\n    else\n    {\n        _347 = _331;\n    }\n    return _347;\n}\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nstatic inline __attribute__((always_inline))\nfloat repeatStripe(thread const float& s, thread const float& period, thread const float& width, thread const float& aa)\n{\n    return 1.0 - smoothstep(width - aa, width + aa, abs(mod(s, period) - (0.5 * period)));\n}\n\nstatic inline __attribute__((always_inline))\nfloat stripe(thread const float& x, thread const float& width)\n{\n    float aa = 0.0005000000237487256526947021484375 + (fwidth(x) * 0.63999998569488525390625);\n    return 1.0 - smoothstep(width - aa, width + aa, abs(x));\n}\n\nstatic inline __attribute__((always_inline))\nfloat3 blackSunAsphalt(thread const float& x, thread const float& s, thread const float& grain, thread const float& mineral, thread const float& fleck, thread const float& wet, thread const float& light, thread const float& tire, thread const float& curb, thread const float& aa, thread const float3& beacon)\n{\n    float a = abs(x);\n    float slow = sin((s * 0.03926990926265716552734375) + (x * 0.37000000476837158203125));\n    float ribbon = ((x + (1.12000000476837158203125 * slow)) + (0.519999980926513671875 * sin(s * 0.0785398185253143310546875))) - 0.4799999892711639404296875;\n    float sheen = 1.0 - smoothstep(0.1500000059604644775390625, 3.7999999523162841796875, abs(ribbon));\n    float layer = 0.5 + (0.5 * slow);\n    float3 indigo = mix(float3(0.085000000894069671630859375, 0.108000002801418304443359375, 0.2899999916553497314453125), float3(0.38999998569488525390625, 0.15199999511241912841796875, 0.569999992847442626953125), float3(layer));\n    float3 teal = float3(0.1019999980926513671875, 0.2529999911785125732421875, 0.4099999964237213134765625);\n    float polish = (0.319999992847442626953125 + (0.37999999523162841796875 * wet)) + (0.25 * grain);\n    float3 glass = float3(0.07400000095367431640625, 0.0419999994337558746337890625, 0.1480000019073486328125) + (float3(0.0540000014007091522216796875, 0.0390000008046627044677734375, 0.09600000083446502685546875) * grain);\n    glass += ((indigo * (0.23000000417232513427734375 + (0.7200000286102294921875 * sheen))) * polish);\n    glass += ((teal * (0.10999999940395355224609375 + (0.2800000011920928955078125 * wet))) * smoothstep(0.2199999988079071044921875, 4.599999904632568359375, x + 0.37999999523162841796875));\n    float crystals = smoothstep(0.569999992847442626953125, 0.839999973773956298828125, (mineral * 0.7799999713897705078125) + (0.23000000417232513427734375 * grain));\n    glass += (((mix(float3(0.4600000083446502685546875, 0.189999997615814208984375, 0.5299999713897705078125), float3(0.25, 0.4799999892711639404296875, 0.7200000286102294921875), float3(layer)) * crystals) * (0.070000000298023223876953125 + (0.100000001490116119384765625 * sheen))) * (0.4000000059604644775390625 + (wet * 0.60000002384185791015625)));\n    glass += (float3(0.2339999973773956298828125, 0.185000002384185791015625, 0.2939999997615814208984375) * light);\n    glass *= (1.0 - (0.194999992847442626953125 * tire));\n    glass = mix(glass, float3(0.1319999992847442626953125, 0.07299999892711639404296875, 0.21400000154972076416015625) + float3(0.07500000298023223876953125 * fleck), float3(curb * 0.87999999523162841796875));\n    float param = a - 4.179999828338623046875;\n    float param_1 = 0.046999998390674591064453125;\n    glass += ((float3(0.7200000286102294921875, 0.790000021457672119140625, 0.910000026226043701171875) * stripe(param, param_1)) * 0.660000026226043701171875);\n    float param_2 = x;\n    float param_3 = 0.0529999993741512298583984375;\n    float param_4 = s;\n    float param_5 = 12.0;\n    float param_6 = 1.9500000476837158203125;\n    float param_7 = aa;\n    glass += (((float3(0.87999999523162841796875, 0.810000002384185791015625, 0.939999997615814208984375) * stripe(param_2, param_3)) * repeatStripe(param_4, param_5, param_6, param_7)) * 0.730000019073486328125);\n    float param_8 = a - 4.679999828338623046875;\n    float param_9 = 0.082999996840953826904296875;\n    glass += ((beacon * 0.4799999892711639404296875) * stripe(param_8, param_9));\n    glass += (((beacon * 0.20999999344348907470703125) * exp((-abs(a - 4.659999847412109375)) * 2.099999904632568359375)) * (0.5099999904632568359375 + (0.4699999988079071044921875 * wet)));\n    float param_10 = a - 4.88000011444091796875;\n    float param_11 = 0.079000003635883331298828125;\n    float param_12 = s;\n    float param_13 = 16.0;\n    float param_14 = 0.310000002384185791015625;\n    float param_15 = aa;\n    glass += ((float3(0.87000000476837158203125, 0.63999998569488525390625, 0.4099999964237213134765625) * stripe(param_10, param_11)) * repeatStripe(param_12, param_13, param_14, param_15));\n    return glass;\n}\n\nstatic inline __attribute__((always_inline))\nfloat3 orbitalDeck(thread const float& x, thread const float& s, thread const float& grain, thread const float& mineral, thread const float& fleck, thread const float& wet, thread const float& light, thread const float& tire, thread const float& curb, thread const float& aa, thread const float3& beacon)\n{\n    float a = abs(x);\n    float param = s;\n    float param_1 = 8.0;\n    float param_2 = 0.054999999701976776123046875;\n    float param_3 = aa;\n    float joint = repeatStripe(param, param_1, param_2, param_3);\n    float param_4 = s;\n    float param_5 = 8.0;\n    float param_6 = 0.1599999964237213134765625;\n    float param_7 = aa;\n    float seamPitch = repeatStripe(param_4, param_5, param_6, param_7);\n    float inductionStrip = smoothstep(3.9200000762939453125, 4.03999996185302734375, a) * (1.0 - smoothstep(4.440000057220458984375, 4.5100002288818359375, a));\n    float param_8 = s;\n    float param_9 = 8.0;\n    float param_10 = 0.439999997615814208984375;\n    float param_11 = aa;\n    float param_12 = a - 4.280000209808349609375;\n    float param_13 = 0.071000002324581146240234375;\n    float contact = repeatStripe(param_8, param_9, param_10, param_11) * stripe(param_12, param_13);\n    float param_14 = s;\n    float param_15 = 8.0;\n    float param_16 = 0.689999997615814208984375;\n    float param_17 = aa;\n    float param_18 = a - 4.280000209808349609375;\n    float param_19 = 0.125;\n    float socket = repeatStripe(param_14, param_15, param_16, param_17) * stripe(param_18, param_19);\n    float param_20 = s;\n    float param_21 = 8.0;\n    float param_22 = 0.082999996840953826904296875;\n    float param_23 = aa;\n    float param_24 = a - 3.849999904632568359375;\n    float param_25 = 0.071000002324581146240234375;\n    float rivet = repeatStripe(param_20, param_21, param_22, param_23) * stripe(param_24, param_25);\n    float center = 1.0 - smoothstep(0.1500000059604644775390625, 4.349999904632568359375, a);\n    float param_26 = s;\n    float param_27 = 16.0;\n    float param_28 = 0.5299999713897705078125;\n    float param_29 = aa;\n    float inlay = repeatStripe(param_26, param_27, param_28, param_29);\n    float shine = 0.2599999904632568359375 + (wet * 0.38999998569488525390625);\n    float3 seam = float3(0.078000001609325408935546875, 0.08699999749660491943359375, 0.1480000019073486328125);\n    float3 panel = mix(float3(0.08200000226497650146484375, 0.114000000059604644775390625, 0.203999996185302734375), float3(0.16099999845027923583984375, 0.22100000083446502685546875, 0.3350000083446502685546875), float3((0.4600000083446502685546875 * grain) + (0.540000021457672119140625 * center)));\n    panel += (((float3(0.0610000006854534149169921875, 0.082999996840953826904296875, 0.1500000059604644775390625) * mineral) + (float3(0.162000000476837158203125, 0.1809999942779541015625, 0.2579999864101409912109375) * (shine * center))) + (float3(0.17000000178813934326171875, 0.180000007152557373046875, 0.22200000286102294921875) * light));\n    panel *= (1.0 - (0.119999997317790985107421875 * tire));\n    panel = mix(panel, seam, float3(joint * 0.790000021457672119140625));\n    panel += ((float3(0.0489999987185001373291015625, 0.064000003039836883544921875, 0.087999999523162841796875) * fast::clamp(seamPitch - joint, 0.0, 1.0)) * (0.439999997615814208984375 + (0.560000002384185791015625 * center)));\n    panel = mix(panel, float3(0.107000000774860382080078125, 0.123000003397464752197265625, 0.17900000512599945068359375) + float3(0.0350000001490116119384765625 * grain), float3(inductionStrip * 0.920000016689300537109375));\n    panel = mix(panel, float3(0.048000000417232513427734375, 0.056000001728534698486328125, 0.083999998867511749267578125), float3(socket * 0.819999992847442626953125));\n    panel += (((float3(0.790000021457672119140625, 0.430000007152557373046875, 0.12999999523162841796875) * contact) * 0.519999980926513671875) + ((float3(0.589999973773956298828125, 0.660000026226043701171875, 0.7599999904632568359375) * rivet) * 0.4000000059604644775390625));\n    panel = mix(panel, float3(0.25499999523162841796875, 0.3260000050067901611328125, 0.40299999713897705078125) + float3(0.0500000007450580596923828125 * fleck), float3(curb * 0.86000001430511474609375));\n    panel -= float3((curb * seamPitch) * 0.14000000059604644775390625);\n    float param_30 = x;\n    float param_31 = 0.0540000014007091522216796875;\n    float param_32 = s;\n    float param_33 = 16.0;\n    float param_34 = 2.5499999523162841796875;\n    float param_35 = aa;\n    panel += (((float3(0.7200000286102294921875, 0.790000021457672119140625, 0.87000000476837158203125) * stripe(param_30, param_31)) * repeatStripe(param_32, param_33, param_34, param_35)) * 0.730000019073486328125);\n    float param_36 = a - 3.980000019073486328125;\n    float param_37 = 0.0390000008046627044677734375;\n    panel += ((float3(0.4900000095367431640625, 0.689999997615814208984375, 0.87000000476837158203125) * stripe(param_36, param_37)) * 0.519999980926513671875);\n    float param_38 = a - 4.55000019073486328125;\n    float param_39 = 0.064000003039836883544921875;\n    panel += (beacon * ((0.4799999892711639404296875 * stripe(param_38, param_39)) + (0.12999999523162841796875 * exp((-abs(a - 4.570000171661376953125)) * 2.099999904632568359375))));\n    float param_40 = a - 4.909999847412109375;\n    float param_41 = 0.09399999678134918212890625;\n    panel += (((float3(0.959999978542327880859375, 0.61000001430511474609375, 0.2619999945163726806640625) * stripe(param_40, param_41)) * inlay) * 0.87000000476837158203125);\n    float param_42 = a - 2.96000003814697265625;\n    float param_43 = 0.0529999993741512298583984375;\n    float param_44 = s;\n    float param_45 = 8.0;\n    float param_46 = 0.119999997317790985107421875;\n    float param_47 = aa;\n    panel += (((float3(0.300000011920928955078125, 0.699999988079071044921875, 0.7599999904632568359375) * stripe(param_42, param_43)) * repeatStripe(param_44, param_45, param_46, param_47)) * 0.3499999940395355224609375);\n    return panel;\n}\n\nstatic inline __attribute__((always_inline))\nfloat3 sky(thread const float2& screen, constant hwOriginal_roadF_Uniforms& _128)\n{\n    float2 p = float2((screen.x - _128.sun) * _128.aspect, screen.y - _128.horizon) / float2(_128.scale);\n    float sunMask = 1.0 - smoothstep(0.085000000894069671630859375, 0.12999999523162841796875, length(p - float2(0.0, 0.046999998390674591064453125)));\n    float3 fill = mix(float3(0.959999978542327880859375, 0.1599999964237213134765625, 0.4799999892711639404296875), float3(0.075999997556209564208984375, 0.02999999932944774627685546875, 0.3499999940395355224609375), float3(smoothstep(0.0, 0.2899999916553497314453125, p.y)));\n    fill += (float3(0.540000021457672119140625, 0.4199999868869781494140625, 0.119999997317790985107421875) * sunMask);\n    return mix(fill, float3(0.0240000002086162567138671875, 0.189999997615814208984375, 0.63999998569488525390625) + (float3(0.100000001490116119384765625, 0.769999980926513671875, 0.939999997615814208984375) * sunMask), float3(_128.submerged));\n}\n\nstatic inline __attribute__((always_inline))\nfloat3 rearLight(thread const float2& surfacePoint, thread const float& fleck, thread const float& wet, thread const float& brake, thread const float& lift, constant hwOriginal_roadF_Uniforms& _128)\n{\n    float2 delta = surfacePoint - _128.lampOrigin.xy;\n    if (dot(delta, delta) > 196.0)\n    {\n        return float3(0.0);\n    }\n    float back = dot(delta, float2(-_128.lampOrigin.w, _128.lampOrigin.z));\n    float side = abs(dot(delta, _128.lampOrigin.zw) + (0.070000000298023223876953125 * fleck));\n    float lamp = side - _128.lampSpread.x;\n    float bounce = exp(((-lamp) * lamp) * _128.lampSpread.y);\n    bounce = mix(bounce, fast::max(bounce, 1.0 - smoothstep(0.62999999523162841796875, 1.08000004291534423828125, side)), _128.lampSpread.z);\n    bounce *= (exp((-lift) - (abs(back) * 0.5099999904632568359375)) * smoothstep(-0.560000002384185791015625, 0.17000000178813934326171875, back));\n    return (float3(1.0, 0.02999999932944774627685546875, 0.0949999988079071044921875) * bounce) * (((0.62000000476837158203125 + (0.37999999523162841796875 * wet)) + (0.4000000059604644775390625 * fleck)) + (brake * 0.4799999892711639404296875));\n}\n\nfragment hwOriginal_roadF_out hwOriginal_roadF(hwOriginal_roadF_in in [[stage_in]], constant hwOriginal_roadF_Uniforms& _128 [[buffer(0)]], texture2d<float> rough [[texture(0)]], sampler roughSmplr [[sampler(0)]], float4 gl_FragCoord [[position]])\n{\n    hwOriginal_roadF_out out = {};\n    float x = in.crossSection.x * ((_128.passPaint == 5.0) ? 0.52631580829620361328125 : 1.0);\n    float h = in.crossSection.y;\n    float a = abs(x);\n    float d = in.along;\n    float s = d + _128.distanceM;\n    float alongAA = 0.0005000000237487256526947021484375 + (0.63999998569488525390625 * fwidth(d));\n    float2 scr = hwOriginalFragmentCoordinate(gl_FragCoord, _128).xy / _128.resolution;\n    float _999;\n    if (_128.flow > 0.0)\n    {\n        _999 = sin((0.327249228954315185546875 * s) - (_128.clock * 4.5));\n    }\n    else\n    {\n        _999 = 0.0;\n    }\n    float beat = _999;\n    float deep = _128.submerged;\n    float eye = length(in.local - _128.cameraPosition);\n    float limit = mix(_128.roadRange, _128.valleyRange, _128.passRoad);\n    float dist = mix(abs(d), eye, _128.passRoad);\n    float end = mix(_128.roadRange, 442.0, _128.passRoad);\n    float param = abs(d);\n    float param_1 = end * 0.810000002384185791015625;\n    float param_2 = end;\n    bool _1060 = dissolve(param, param_1, param_2, gl_FragCoord, _128);\n    bool _1078;\n    if (!_1060)\n    {\n        bool _1066 = _128.passRoad > 0.5;\n        bool _1077;\n        if (_1066)\n        {\n            float param_3 = eye;\n            float param_4 = 0.819999992847442626953125 * limit;\n            float param_5 = limit;\n            _1077 = dissolve(param_3, param_4, param_5, gl_FragCoord, _128);\n        }\n        else\n        {\n            _1077 = _1066;\n        }\n        _1078 = _1077;\n    }\n    else\n    {\n        _1078 = _1060;\n    }\n    if (_1078)\n    {\n        discard_fragment();\n    }\n    float fogEnd = (0.9700000286102294921875 - (0.4699999988079071044921875 * _128.storm.z)) * limit;\n    float fog = smoothstep(52.0 - (34.0 * _128.storm.z), fogEnd, dist);\n    float fogMargin = (2.0 * fwidth(dist)) + 0.0500000007450580596923828125;\n    bool _1108 = fog >= 1.0;\n    bool _1116;\n    if (_1108)\n    {\n        _1116 = dist > (fogEnd + fogMargin);\n    }\n    else\n    {\n        _1116 = _1108;\n    }\n    if (_1116)\n    {\n        float4 param_6 = float4(_128.horizonColor[0], _128.horizonColor[1], _128.horizonColor[2], 1.0);\n        out.fragColor = sRGBTransferEOTF(param_6);\n        return out;\n    }\n    float3 neon;\n    if (_128.passPaint == 1.0)\n    {\n        neon = mix(float3(1.0, 0.2599999904632568359375, 0.4600000083446502685546875), float3(0.310000002384185791015625, 0.910000026226043701171875, 1.0), float3(float(x > 0.0)));\n    }\n    else\n    {\n        if (_128.passPaint == 2.0)\n        {\n            neon = float3(0.810000002384185791015625, 0.589999973773956298828125, 0.3499999940395355224609375);\n        }\n        else\n        {\n            if (_128.passPaint == 3.0)\n            {\n                neon = mix(float3(0.670000016689300537109375, 0.37000000476837158203125, 1.0), float3(0.20000000298023223876953125, 0.800000011920928955078125, 1.0), float3(step(0.0, x)));\n            }\n            else\n            {\n                if (_128.passPaint == 4.0)\n                {\n                    neon = float3(0.300000011920928955078125, 0.730000019073486328125, 0.959999978542327880859375);\n                }\n                else\n                {\n                    if (_128.passPaint == 5.0)\n                    {\n                        float3 _1184;\n                        if (x < (-5.0))\n                        {\n                            _1184 = float3(0.769999980926513671875, 0.519999980926513671875, 0.23999999463558197021484375);\n                        }\n                        else\n                        {\n                            _1184 = select(float3(0.910000026226043701171875, 0.25, 0.579999983310699462890625), float3(0.2800000011920928955078125, 0.64999997615814208984375, 0.949999988079071044921875), bool3(x > 5.0));\n                        }\n                        neon = _1184;\n                    }\n                    else\n                    {\n                        if (_128.passPaint == 6.0)\n                        {\n                            neon = mix(float3(0.1599999964237213134765625, 0.87999999523162841796875, 0.939999997615814208984375), float3(0.910000026226043701171875, 0.2700000107288360595703125, 0.87000000476837158203125), float3(step(0.0, x)));\n                        }\n                        else\n                        {\n                            if (_128.passRoad > 0.5)\n                            {\n                                neon = mix(float3(0.959999978542327880859375, 0.23999999463558197021484375, 0.25), float3(0.38999998569488525390625, 0.75, 0.9900000095367431640625), float3(float(x > 0.0)));\n                            }\n                            else\n                            {\n                                neon = mix(float3(1.0, 0.04500000178813934326171875, 0.4000000059604644775390625), float3(0.0350000001490116119384765625, 0.87000000476837158203125, 1.0), float3(float(x > 0.0)));\n                                neon = mix(neon, mix(float3(0.939999997615814208984375, 0.579999983310699462890625, 0.20999999344348907470703125), float3(0.10999999940395355224609375, 0.9900000095367431640625, 0.839999973773956298828125), float3(float(x > 0.0))), float3(_128.magic));\n                                if (_128.nitro > 0.0)\n                                {\n                                    float lights = 1.0 - smoothstep(0.0, 0.319999992847442626953125, abs(sin(0.981747686862945556640625 * s)));\n                                    neon += (float3(0.300000011920928955078125, 0.75, 1.0) * (_128.nitro * (0.20000000298023223876953125 + (0.64999997615814208984375 * lights))));\n                                }\n                                if (_128.flow > 0.0)\n                                {\n                                    neon = mix(neon, float3(0.180000007152557373046875, 1.0, 0.839999973773956298828125), float3(_128.flow * (0.62999999523162841796875 + (0.319999992847442626953125 * beat))));\n                                }\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    }\n    bool _1292 = _128.passPaint == 5.0;\n    bool _1310;\n    if (!_1292)\n    {\n        _1310 = a > ((8.3999004364013671875 + (7.599999904632568359375 * _128.wide)) - (3.2000000476837158203125 * _128.passRoad));\n    }\n    else\n    {\n        _1310 = _1292;\n    }\n    float3 col;\n    if (_1310 && (h > 9.9999997473787516355514526367188e-05))\n    {\n        float param_7 = s;\n        float param_8 = 4.0;\n        float param_9 = 0.0439999997615814208984375;\n        float param_10 = alongAA;\n        float seam = repeatStripe(param_7, param_8, param_9, param_10);\n        if (_128.passPaint == 6.0)\n        {\n            col = (float3(0.0570000000298023223876953125, 0.071000002324581146240234375, 0.11200000345706939697265625) * (1.0 - (0.4799999892711639404296875 * seam))) + (float3(0.039999999105930328369140625, 0.039999999105930328369140625, 0.0599999986588954925537109375) * h);\n            float param_11 = h - 0.63999998569488525390625;\n            float param_12 = 0.0309999994933605194091796875;\n            col += ((neon * ((0.439999997615814208984375 * stripe(param_11, param_12)) + (0.100000001490116119384765625 * exp((-abs(h - 0.63999998569488525390625)) * 11.0)))) * (0.87999999523162841796875 + (0.2199999988079071044921875 * _128.musicPulse)));\n            float param_13 = h - 0.1599999964237213134765625;\n            float param_14 = 0.032999999821186065673828125;\n            float param_15 = s;\n            float param_16 = 10.0;\n            float param_17 = 0.37999999523162841796875;\n            float param_18 = alongAA;\n            col += ((float3(0.62000000476837158203125, 0.670000016689300537109375, 0.730000019073486328125) * stripe(param_13, param_14)) * repeatStripe(param_15, param_16, param_17, param_18));\n        }\n        else\n        {\n            if (_128.passPaint == 5.0)\n            {\n                col = (float3(0.0670000016689300537109375, 0.041000001132488250732421875, 0.086000002920627593994140625) * (1.0 - (0.519999980926513671875 * seam))) + (float3(0.039999999105930328369140625, 0.0350000001490116119384765625, 0.0570000000298023223876953125) * h);\n                float param_19 = h - 0.63999998569488525390625;\n                float param_20 = 0.0350000001490116119384765625;\n                col += (neon * ((0.550000011920928955078125 * stripe(param_19, param_20)) + (0.07999999821186065673828125 * exp((-abs(h - 0.63999998569488525390625)) * 11.0))));\n                float param_21 = h - 0.17000000178813934326171875;\n                float param_22 = 0.039999999105930328369140625;\n                float param_23 = s;\n                float param_24 = 10.0;\n                float param_25 = 0.37999999523162841796875;\n                float param_26 = alongAA;\n                col += ((float3(0.7200000286102294921875, 0.579999983310699462890625, 0.4699999988079071044921875) * stripe(param_21, param_22)) * repeatStripe(param_23, param_24, param_25, param_26));\n            }\n            else\n            {\n                if (_128.passPaint == 1.0)\n                {\n                    col = float3(0.1599999964237213134765625, 0.083999998867511749267578125, 0.17299999296665191650390625) * (1.0 - (0.3300000131130218505859375 * seam));\n                    float param_27 = h - 0.63999998569488525390625;\n                    float param_28 = 0.02899999916553497314453125;\n                    col += (neon * ((0.75 * stripe(param_27, param_28)) + (0.12999999523162841796875 * exp((-abs(h - 0.63999998569488525390625)) * 8.0))));\n                    float param_29 = h - 0.10999999940395355224609375;\n                    float param_30 = 0.048000000417232513427734375;\n                    float param_31 = s;\n                    float param_32 = 8.0;\n                    float param_33 = 0.310000002384185791015625;\n                    float param_34 = alongAA;\n                    col += ((float3(0.939999997615814208984375, 0.680000007152557373046875, 0.769999980926513671875) * stripe(param_29, param_30)) * repeatStripe(param_31, param_32, param_33, param_34));\n                }\n                else\n                {\n                    if (_128.passPaint == 2.0)\n                    {\n                        col = (float3(0.134000003337860107421875, 0.16099999845027923583984375, 0.16300000250339508056640625) + float3(0.037000000476837158203125 * sin(h * 40.0))) * (1.0 - (0.5 * seam));\n                        float param_35 = h - 0.23999999463558197021484375;\n                        float param_36 = 0.0350000001490116119384765625;\n                        float param_37 = s;\n                        float param_38 = 12.0;\n                        float param_39 = 0.4099999964237213134765625;\n                        float param_40 = alongAA;\n                        col += ((float3(0.7799999713897705078125, 0.64999997615814208984375, 0.4600000083446502685546875) * stripe(param_35, param_36)) * repeatStripe(param_37, param_38, param_39, param_40));\n                        float param_41 = h - 0.709999978542327880859375;\n                        float param_42 = 0.032999999821186065673828125;\n                        col += (float3(0.105999998748302459716796875, 0.111000001430511474609375, 0.09399999678134918212890625) * stripe(param_41, param_42));\n                    }\n                    else\n                    {\n                        if (_128.passPaint == 3.0)\n                        {\n                            col = (float3(0.079000003635883331298828125, 0.04500000178813934326171875, 0.14699999988079071044921875) * (1.0 - (0.4699999988079071044921875 * seam))) + (float3(0.03599999845027923583984375, 0.0240000002086162567138671875, 0.064999997615814208984375) * h);\n                            float param_43 = h - 0.680000007152557373046875;\n                            float param_44 = 0.02500000037252902984619140625;\n                            col += (neon * ((0.680000007152557373046875 * stripe(param_43, param_44)) + (0.12999999523162841796875 * exp((-abs(h - 0.660000026226043701171875)) * 9.0))));\n                            float param_45 = h - 0.23000000417232513427734375;\n                            float param_46 = 0.03599999845027923583984375;\n                            float param_47 = s;\n                            float param_48 = 12.0;\n                            float param_49 = 0.4000000059604644775390625;\n                            float param_50 = alongAA;\n                            col += ((float3(0.910000026226043701171875, 0.670000016689300537109375, 0.4000000059604644775390625) * stripe(param_45, param_46)) * repeatStripe(param_47, param_48, param_49, param_50));\n                        }\n                        else\n                        {\n                            if (_128.passPaint == 4.0)\n                            {\n                                col = (float3(0.1270000040531158447265625, 0.19599999487400054931640625, 0.277000010013580322265625) * (1.0 - (0.579999983310699462890625 * seam))) + (float3(0.054999999701976776123046875, 0.078000001609325408935546875, 0.11200000345706939697265625) * h);\n                                float param_51 = h - 0.680000007152557373046875;\n                                float param_52 = 0.032999999821186065673828125;\n                                col += (neon * ((0.680000007152557373046875 * stripe(param_51, param_52)) + (0.12999999523162841796875 * exp((-abs(h - 0.670000016689300537109375)) * 8.0))));\n                                float param_53 = h - 0.189999997615814208984375;\n                                float param_54 = 0.041000001132488250732421875;\n                                float param_55 = s;\n                                float param_56 = 8.0;\n                                float param_57 = 0.36000001430511474609375;\n                                float param_58 = alongAA;\n                                col += ((float3(0.939999997615814208984375, 0.63999998569488525390625, 0.310000002384185791015625) * stripe(param_53, param_54)) * repeatStripe(param_55, param_56, param_57, param_58));\n                            }\n                            else\n                            {\n                                col = float3(0.104999996721744537353515625, 0.076999999582767486572265625, 0.20200000703334808349609375) + float3(0.048000000417232513427734375 * sin(h * 31.0));\n                                col += (float3(0.3400000035762786865234375, 0.180000007152557373046875, 0.25) * smoothstep(0.7599999904632568359375, 0.800000011920928955078125, h));\n                                float param_59 = h - 0.324999988079071044921875;\n                                float param_60 = 0.0199999995529651641845703125;\n                                col += (float3(0.5, 0.319999992847442626953125, 0.60000002384185791015625) * stripe(param_59, param_60));\n                                col += ((neon * (0.1500000059604644775390625 + (0.1599999964237213134765625 * _128.flow))) * exp((-abs(h - 0.63999998569488525390625)) * 6.0));\n                                col *= (1.0 - (seam * 0.819999992847442626953125));\n                                float param_61 = h - 0.675000011920928955078125;\n                                float param_62 = 0.039999999105930328369140625;\n                                col += (((neon * 0.85000002384185791015625) + float3(0.2599999904632568359375)) * stripe(param_61, param_62));\n                                float param_63 = h - 0.10999999940395355224609375;\n                                float param_64 = 0.048000000417232513427734375;\n                                float param_65 = s;\n                                float param_66 = 6.0;\n                                float param_67 = 0.36000001430511474609375;\n                                float param_68 = alongAA;\n                                col += (float3(0.85000002384185791015625, 0.550000011920928955078125, 0.4900000095367431640625) * (stripe(param_63, param_64) * repeatStripe(param_65, param_66, param_67, param_68)));\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    }\n    else\n    {\n        float2 uv = float2(x, s);\n        float3 grain = rough.sample(roughSmplr, (uv * float2(0.1369999945163726806640625, 0.11249999701976776123046875))).xyz;\n        float3 grit = rough.sample(roughSmplr, (uv * float2(0.319999992847442626953125, 0.550000011920928955078125))).xyz;\n        float3 puddles = rough.sample(roughSmplr, (uv * float2(0.064000003039836883544921875, 0.037500001490116119384765625))).xyz;\n        float grooves = sin((x + (grain.z * 0.04500000178813934326171875)) * 3.306930065155029296875);\n        float wet = smoothstep(0.2199999988079071044921875, 0.75, (((puddles.z * 0.569999992847442626953125) + (puddles.y * 0.37999999523162841796875)) + (grain.y * 0.2199999988079071044921875)) - ((0.07999999821186065673828125 * grooves) * grooves));\n        float fleck = (((grain.x - 0.5) * 0.800000011920928955078125) + (grit.x - 0.5)) + (grain.y - 0.5);\n        wet = mix(wet, 1.0, _128.storm.y * 0.790000021457672119140625);\n        float lane = abs(a - (3.7999999523162841796875 * fast::clamp(floor((a / 3.7999999523162841796875) + 0.5), 1.0, 1.0 + (2.0 * _128.wide))));\n        if (_128.passRoad > 0.5)\n        {\n            float curb = fast::clamp(smoothstep(4.440000057220458984375, 4.519999980926513671875, a), 0.0, 1.0);\n            float tire = 1.0 - smoothstep(0.100000001490116119384765625, 0.7200000286102294921875, abs(abs(a - 2.2799999713897705078125) - 0.87999999523162841796875));\n            float reach = smoothstep(0.20000000298023223876953125, 3.7999999523162841796875, d) * (1.0 - smoothstep(8.0, 39.0, d));\n            float light = 0.0;\n            if (reach > 0.0)\n            {\n                light = exp(-powr(abs((x - _128.tail.x) - ((sin(_128.tail.y) * d) * 0.4199999868869781494140625)) / (2.2999999523162841796875 + (0.039999999105930328369140625 * fast::max(0.0, d))), 2.0)) * reach;\n            }\n            if (_128.passPaint == 6.0)\n            {\n                float param_69 = s;\n                float param_70 = 18.0;\n                float param_71 = 2.7000000476837158203125;\n                float param_72 = alongAA;\n                float paint = repeatStripe(param_69, param_70, param_71, param_72);\n                float param_73 = s;\n                float param_74 = 12.0;\n                float param_75 = 0.054999999701976776123046875;\n                float param_76 = alongAA;\n                float seam_1 = repeatStripe(param_73, param_74, param_75, param_76);\n                float3 mineral = float3(0.06800000369548797607421875, 0.086000002920627593994140625, 0.12899999320507049560546875) + (float3(0.071000002324581146240234375, 0.076999999582767486572265625, 0.1019999980926513671875) * (grain.y + (0.3300000131130218505859375 * fleck)));\n                col = ((mineral * (1.0 - (0.12999999523162841796875 * tire))) * (1.0 - (0.189999997615814208984375 * seam_1))) + (float3(0.0810000002384185791015625, 0.1089999973773956298828125, 0.16599999368190765380859375) * wet);\n                col += (float3(0.23999999463558197021484375, 0.2700000107288360595703125, 0.3400000035762786865234375) * light);\n                float param_77 = a - 1.66999995708465576171875;\n                float param_78 = 0.0309999994933605194091796875;\n                float param_79 = a - 3.3399999141693115234375;\n                float param_80 = 0.0309999994933605194091796875;\n                col += (((float3(0.7599999904632568359375, 0.800000011920928955078125, 0.85000002384185791015625) * (stripe(param_77, param_78) + stripe(param_79, param_80))) * paint) * 0.7599999904632568359375);\n                float param_81 = a - 0.048000000417232513427734375;\n                float param_82 = 0.02500000037252902984619140625;\n                float param_83 = a - 0.14000000059604644775390625;\n                float param_84 = 0.02500000037252902984619140625;\n                col += ((float3(0.819999992847442626953125, 0.670000016689300537109375, 0.829999983310699462890625) * (stripe(param_81, param_82) + stripe(param_83, param_84))) * 0.64999997615814208984375);\n                col = mix(col, float3(0.12999999523162841796875, 0.1500000059604644775390625, 0.23000000417232513427734375) + float3(0.0900000035762786865234375 * fleck), float3(curb * 0.87999999523162841796875));\n                float param_85 = a - 4.69999980926513671875;\n                float param_86 = 0.05200000107288360595703125;\n                col += (neon * ((0.3499999940395355224609375 * stripe(param_85, param_86)) + (0.100000001490116119384765625 * exp((-abs(a - 4.69999980926513671875)) * 3.2999999523162841796875))));\n                float param_87 = a - 4.349999904632568359375;\n                float param_88 = 0.0430000014603137969970703125;\n                float param_89 = s;\n                float param_90 = 9.0;\n                float param_91 = 1.14999997615814208984375;\n                float param_92 = alongAA;\n                col += (((neon * (0.20000000298023223876953125 + (0.2199999988079071044921875 * _128.musicPulse))) * stripe(param_87, param_88)) * repeatStripe(param_89, param_90, param_91, param_92));\n                float param_93 = a - 4.03999996185302734375;\n                float param_94 = 0.0320000015199184417724609375;\n                float param_95 = s;\n                float param_96 = 6.0;\n                float param_97 = 0.319999992847442626953125;\n                float param_98 = alongAA;\n                col += (((float3(0.64999997615814208984375, 0.75, 0.800000011920928955078125) * stripe(param_93, param_94)) * repeatStripe(param_95, param_96, param_97, param_98)) * 0.519999980926513671875);\n            }\n            else\n            {\n                if (_128.passPaint == 5.0)\n                {\n                    float _2060;\n                    if (x < (-5.0))\n                    {\n                        _2060 = -10.0;\n                    }\n                    else\n                    {\n                        _2060 = (x > 5.0) ? 10.0 : 0.0;\n                    }\n                    float center = _2060;\n                    float lane_1 = abs(x - center);\n                    float param_99 = s;\n                    float param_100 = 18.0;\n                    float param_101 = 2.7999999523162841796875;\n                    float param_102 = alongAA;\n                    float dash = repeatStripe(param_99, param_100, param_101, param_102);\n                    float param_103 = s;\n                    float param_104 = 8.0;\n                    float param_105 = 0.064999997615814208984375;\n                    float param_106 = alongAA;\n                    float seam_2 = repeatStripe(param_103, param_104, param_105, param_106);\n                    if (x < (-5.0))\n                    {\n                        float param_107 = s;\n                        float param_108 = 2.7000000476837158203125;\n                        float param_109 = 0.04500000178813934326171875;\n                        float param_110 = alongAA;\n                        float joint = repeatStripe(param_107, param_108, param_109, param_110);\n                        float param_111 = x + (floor(s / 2.7000000476837158203125) * 0.3400000035762786865234375);\n                        float param_112 = 0.829999983310699462890625;\n                        float param_113 = 0.0350000001490116119384765625;\n                        float param_114 = 0.63999998569488525390625 * fwidth(x);\n                        float across = repeatStripe(param_111, param_112, param_113, param_114);\n                        col = float3(0.10300000011920928955078125, 0.08200000226497650146484375, 0.114000000059604644775390625) + (float3(0.093000002205371856689453125, 0.07400000095367431640625, 0.092000000178813934326171875) * (grain.y + (0.23000000417232513427734375 * fleck)));\n                        col *= (1.0 - (0.189999997615814208984375 * fast::max(joint, across)));\n                        col += ((float3(0.1599999964237213134765625, 0.119999997317790985107421875, 0.17000000178813934326171875) * wet) + (float3(0.319999992847442626953125, 0.23000000417232513427734375, 0.2199999988079071044921875) * light));\n                        float param_115 = lane_1 - 4.150000095367431640625;\n                        float param_116 = 0.048000000417232513427734375;\n                        col += ((float3(0.86000001430511474609375, 0.61000001430511474609375, 0.3400000035762786865234375) * stripe(param_115, param_116)) * 0.430000007152557373046875);\n                        float param_117 = x - center;\n                        float param_118 = 0.04500000178813934326171875;\n                        col += (((float3(0.730000019073486328125, 0.64999997615814208984375, 0.560000002384185791015625) * stripe(param_117, param_118)) * dash) * 0.75);\n                    }\n                    else\n                    {\n                        if (x > 5.0)\n                        {\n                            float param_119 = s;\n                            float param_120 = 8.0;\n                            float param_121 = 0.039999999105930328369140625;\n                            float param_122 = alongAA;\n                            float facets = repeatStripe(param_119, param_120, param_121, param_122);\n                            col = float3(0.04500000178813934326171875, 0.0540000014007091522216796875, 0.107000000774860382080078125) + (float3(0.064999997615814208984375, 0.0670000016689300537109375, 0.11699999868869781494140625) * (grain.y + (0.4000000059604644775390625 * fleck)));\n                            col *= (1.0 - (0.2199999988079071044921875 * seam_2));\n                            col += ((float3(0.101000003516674041748046875, 0.1040000021457672119140625, 0.1780000030994415283203125) * wet) + (float3(0.25, 0.2199999988079071044921875, 0.3499999940395355224609375) * light));\n                            float param_123 = lane_1 - 4.150000095367431640625;\n                            float param_124 = 0.0719999969005584716796875;\n                            col += ((float3(0.430000007152557373046875, 0.63999998569488525390625, 0.980000019073486328125) * stripe(param_123, param_124)) * (0.4600000083446502685546875 + (0.25 * wet)));\n                            float param_125 = x - center;\n                            float param_126 = 0.0350000001490116119384765625;\n                            col += (((float3(0.689999997615814208984375, 0.769999980926513671875, 0.980000019073486328125) * stripe(param_125, param_126)) * dash) * 0.540000021457672119140625);\n                            float param_127 = lane_1 - 3.6800000667572021484375;\n                            float param_128 = 0.0379999987781047821044921875;\n                            col += (((float3(0.60000002384185791015625, 0.4199999868869781494140625, 0.89999997615814208984375) * stripe(param_127, param_128)) * facets) * 0.660000026226043701171875);\n                        }\n                        else\n                        {\n                            col = float3(0.070000000298023223876953125, 0.07299999892711639404296875, 0.13099999725818634033203125) + (float3(0.07400000095367431640625, 0.0810000002384185791015625, 0.12800000607967376708984375) * (grain.y + (0.36000001430511474609375 * fleck)));\n                            col *= (1.0 - (0.17000000178813934326171875 * seam_2));\n                            col += ((float3(0.12999999523162841796875, 0.10999999940395355224609375, 0.20999999344348907470703125) * wet) + (float3(0.2700000107288360595703125, 0.20000000298023223876953125, 0.310000002384185791015625) * light));\n                            float param_129 = x - center;\n                            float param_130 = 0.0379999987781047821044921875;\n                            col += (((float3(0.7799999713897705078125, 0.800000011920928955078125, 0.88999998569488525390625) * stripe(param_129, param_130)) * dash) * 0.7200000286102294921875);\n                            float3 tint = select(float3(0.9700000286102294921875, 0.310000002384185791015625, 0.7200000286102294921875), float3(0.2199999988079071044921875, 0.89999997615814208984375, 0.959999978542327880859375), bool3(x < center));\n                            float param_131 = lane_1 - 4.11999988555908203125;\n                            float param_132 = 0.0610000006854534149169921875;\n                            col += (tint * ((0.4799999892711639404296875 * stripe(param_131, param_132)) + (0.0900000035762786865234375 * exp((-abs(lane_1 - 4.11999988555908203125)) * 2.7999999523162841796875))));\n                            float param_133 = lane_1 - 3.650000095367431640625;\n                            float param_134 = 0.041000001132488250732421875;\n                            float param_135 = s;\n                            float param_136 = 10.0;\n                            float param_137 = 0.64999997615814208984375;\n                            float param_138 = alongAA;\n                            col += (((tint * stripe(param_133, param_134)) * repeatStripe(param_135, param_136, param_137, param_138)) * 0.4900000095367431640625);\n                        }\n                    }\n                    float param_139 = lane_1 - 4.650000095367431640625;\n                    float param_140 = 0.070000000298023223876953125;\n                    float param_141 = s;\n                    float param_142 = 14.0;\n                    float param_143 = 0.439999997615814208984375;\n                    float param_144 = alongAA;\n                    col += (((neon * 0.20000000298023223876953125) * stripe(param_139, param_140)) * repeatStripe(param_141, param_142, param_143, param_144));\n                    float physical = mod(_128.eclipseStation + (d * _128.eclipseDirection), 2400.0);\n                    bool _2379 = (physical >= 120.0) && (physical < 254.0);\n                    bool _2390;\n                    if (!_2379)\n                    {\n                        _2390 = (physical >= 966.0) && (physical < 1100.0);\n                    }\n                    else\n                    {\n                        _2390 = _2379;\n                    }\n                    bool _2401;\n                    if (!_2390)\n                    {\n                        _2401 = (physical >= 1280.0) && (physical < 1414.0);\n                    }\n                    else\n                    {\n                        _2401 = _2390;\n                    }\n                    bool _2412;\n                    if (!_2401)\n                    {\n                        _2412 = (physical >= 2106.0) && (physical < 2240.0);\n                    }\n                    else\n                    {\n                        _2412 = _2401;\n                    }\n                    bool warning = _2412;\n                    bool _2428;\n                    if (warning)\n                    {\n                        bool _2417 = center == 0.0;\n                        bool _2427;\n                        if (!_2417)\n                        {\n                            _2427 = ((x - center) * center) < 0.0;\n                        }\n                        else\n                        {\n                            _2427 = _2417;\n                        }\n                        _2428 = _2427;\n                    }\n                    else\n                    {\n                        _2428 = warning;\n                    }\n                    if (_2428)\n                    {\n                        float param_145 = lane_1 - 4.610000133514404296875;\n                        float param_146 = 0.14000000059604644775390625;\n                        float guide = stripe(param_145, param_146);\n                        float param_147 = lane_1 - 4.19999980926513671875;\n                        float param_148 = 0.119999997317790985107421875;\n                        float param_149 = physical;\n                        float param_150 = 8.0;\n                        float param_151 = 1.7000000476837158203125;\n                        float param_152 = alongAA;\n                        float hatch = stripe(param_147, param_148) * repeatStripe(param_149, param_150, param_151, param_152);\n                        col = mix(col, float3(0.9900000095367431640625, 0.7799999713897705078125, 0.2599999904632568359375), float3(fast::max(guide, hatch) * 0.920000016689300537109375));\n                    }\n                }\n                else\n                {\n                    if (_128.passPaint == 1.0)\n                    {\n                        float contrast = (0.63999998569488525390625 + (0.319999992847442626953125 * wet)) + (0.1599999964237213134765625 * grain.y);\n                        float3 pink = float3(0.579999983310699462890625, 0.14000000059604644775390625, 0.300000011920928955078125) * exp((-abs(x + 0.7200000286102294921875)) * 0.660000026226043701171875);\n                        float3 blueInk = float3(0.1599999964237213134765625, 0.310000002384185791015625, 0.519999980926513671875) * exp((-abs(x - 3.0)) * 0.86000001430511474609375);\n                        col = float3(0.11900000274181365966796875, 0.0810000002384185791015625, 0.171000003814697265625) + (float3(0.0949999988079071044921875, 0.064000003039836883544921875, 0.107000000774860382080078125) * (grain.y + (fleck * 0.5)));\n                        col += ((((pink * 0.319999992847442626953125) + (blueInk * 0.4699999988079071044921875)) * contrast) + (float3(0.17000000178813934326171875, 0.13500000536441802978515625, 0.180000007152557373046875) * light));\n                        col = mix(col, float3(0.20999999344348907470703125, 0.1319999992847442626953125, 0.231000006198883056640625) + float3(0.119999997317790985107421875 * fleck), float3(curb * 0.87999999523162841796875));\n                        float param_153 = a - 4.7399997711181640625;\n                        float param_154 = 0.082999996840953826904296875;\n                        col += ((neon * stripe(param_153, param_154)) * (0.5299999713897705078125 + (0.2599999904632568359375 * wet)));\n                        col += (((neon * 0.310000002384185791015625) * exp((-abs(a - 4.7600002288818359375)) * 2.650000095367431640625)) * contrast);\n                        float param_155 = a - 2.190000057220458984375;\n                        float param_156 = 0.041000001132488250732421875;\n                        float param_157 = s;\n                        float param_158 = 16.0;\n                        float param_159 = 2.2000000476837158203125;\n                        float param_160 = alongAA;\n                        col += (((float3(0.86000001430511474609375, 0.790000021457672119140625, 0.87000000476837158203125) * stripe(param_155, param_156)) * repeatStripe(param_157, param_158, param_159, param_160)) * 0.87999999523162841796875);\n                        float param_161 = a - 0.100000001490116119384765625;\n                        float param_162 = 0.03599999845027923583984375;\n                        col += (float3(0.980000019073486328125, 0.64999997615814208984375, 0.62000000476837158203125) * stripe(param_161, param_162));\n                        float param_163 = s;\n                        float param_164 = 8.0;\n                        float param_165 = 1.39999997615814208984375;\n                        float param_166 = alongAA;\n                        col += (((neon * curb) * 0.2199999988079071044921875) * repeatStripe(param_163, param_164, param_165, param_166));\n                        float param_167 = s;\n                        float param_168 = 6.0;\n                        float param_169 = 0.054999999701976776123046875;\n                        float param_170 = alongAA;\n                        float joint_1 = repeatStripe(param_167, param_168, param_169, param_170);\n                        col -= (float3(0.125, 0.075999997556209564208984375, 0.134000003337860107421875) * (curb * joint_1));\n                        float param_171 = a - 4.389999866485595703125;\n                        float param_172 = 0.0529999993741512298583984375;\n                        float param_173 = s;\n                        float param_174 = 12.0;\n                        float param_175 = 0.20000000298023223876953125;\n                        float param_176 = alongAA;\n                        col += ((float3(0.930000007152557373046875, 0.64999997615814208984375, 0.819999992847442626953125) * stripe(param_171, param_172)) * repeatStripe(param_173, param_174, param_175, param_176));\n                    }\n                    else\n                    {\n                        if (_128.passPaint == 2.0)\n                        {\n                            col = float3(0.11900000274181365966796875, 0.15600000321865081787109375, 0.16799999773502349853515625) + (float3(0.085000000894069671630859375, 0.0900000035762786865234375, 0.079000003635883331298828125) * (grain.y + (fleck * 0.449999988079071044921875)));\n                            col *= (1.0 - (0.1500000059604644775390625 * tire));\n                            col += ((float3(0.06800000369548797607421875, 0.1019999980926513671875, 0.1270000040531158447265625) * (0.319999992847442626953125 + (0.449999988079071044921875 * wet))) + (float3(0.2899999916553497314453125, 0.25, 0.1599999964237213134765625) * light));\n                            float param_177 = a - 4.159999847412109375;\n                            float param_178 = 0.04500000178813934326171875;\n                            col += ((float3(0.64999997615814208984375, 0.569999992847442626953125, 0.4000000059604644775390625) * stripe(param_177, param_178)) * 0.680000007152557373046875);\n                            float param_179 = x;\n                            float param_180 = 0.04500000178813934326171875;\n                            float param_181 = s;\n                            float param_182 = 15.0;\n                            float param_183 = 1.7200000286102294921875;\n                            float param_184 = alongAA;\n                            col += (((float3(0.810000002384185791015625, 0.709999978542327880859375, 0.5) * stripe(param_179, param_180)) * repeatStripe(param_181, param_182, param_183, param_184)) * 0.829999983310699462890625);\n                            col = mix(col, float3(0.23499999940395355224609375, 0.23499999940395355224609375, 0.21600000560283660888671875) + float3(0.119999997317790985107421875 * fleck), float3(0.790000021457672119140625 * curb));\n                            float param_185 = a - 4.78999996185302734375;\n                            float param_186 = 0.079000003635883331298828125;\n                            float param_187 = s;\n                            float param_188 = 12.0;\n                            float param_189 = 0.20000000298023223876953125;\n                            float param_190 = alongAA;\n                            col += ((float3(0.63999998569488525390625, 0.4199999868869781494140625, 0.20000000298023223876953125) * stripe(param_185, param_186)) * repeatStripe(param_187, param_188, param_189, param_190));\n                        }\n                        else\n                        {\n                            if (_128.passPaint == 3.0)\n                            {\n                                float param_191 = x;\n                                float param_192 = s;\n                                float param_193 = grain.y;\n                                float param_194 = grit.x;\n                                float param_195 = fleck;\n                                float param_196 = wet;\n                                float param_197 = light;\n                                float param_198 = tire;\n                                float param_199 = curb;\n                                float param_200 = alongAA;\n                                float3 param_201 = neon;\n                                col = blackSunAsphalt(param_191, param_192, param_193, param_194, param_195, param_196, param_197, param_198, param_199, param_200, param_201);\n                            }\n                            else\n                            {\n                                if (_128.passPaint == 4.0)\n                                {\n                                    float param_202 = x;\n                                    float param_203 = s;\n                                    float param_204 = grain.y;\n                                    float param_205 = grit.x;\n                                    float param_206 = fleck;\n                                    float param_207 = wet;\n                                    float param_208 = light;\n                                    float param_209 = tire;\n                                    float param_210 = curb;\n                                    float param_211 = alongAA;\n                                    float3 param_212 = neon;\n                                    col = orbitalDeck(param_202, param_203, param_204, param_205, param_206, param_207, param_208, param_209, param_210, param_211, param_212);\n                                }\n                                else\n                                {\n                                    float blue = exp((-abs(x + 0.699999988079071044921875)) * 0.800000011920928955078125) * 0.1599999964237213134765625;\n                                    float red = exp((-abs(x - 3.650000095367431640625)) * 1.32000005245208740234375) * 0.2800000011920928955078125;\n                                    float shine = (0.4799999892711639404296875 + (0.64999997615814208984375 * wet)) + (0.3300000131130218505859375 * fleck);\n                                    float lantern = powr(fast::max(0.0, cos(s * 0.3926990032196044921875)), 6.0);\n                                    float3 rock = float3(0.06800000369548797607421875, 0.056000001728534698486328125, 0.119999997317790985107421875) + (float3(0.07500000298023223876953125, 0.086000002920627593994140625, 0.11699999868869781494140625) * (grain.y + (fleck * 0.550000011920928955078125)));\n                                    float3 ice = float3(0.17000000178813934326171875, 0.3400000035762786865234375, 0.61000001430511474609375) * ((0.23000000417232513427734375 + blue) + (0.1500000059604644775390625 * wet));\n                                    float3 ember = float3(0.87999999523162841796875, 0.1599999964237213134765625, 0.2800000011920928955078125) * red;\n                                    col = (rock + ((ice + ember) * shine)) + (float3(0.15899999439716339111328125, 0.17499999701976776123046875, 0.157000005245208740234375) * light);\n                                    col *= (1.0 - (0.189999997615814208984375 * tire));\n                                    col += (((neon * exp((-abs(a - 4.809999942779541015625)) * 1.21000003814697265625)) * shine) * (0.36000001430511474609375 + (0.560000002384185791015625 * lantern)));\n                                    float param_213 = a - 0.119999997317790985107421875;\n                                    float param_214 = 0.04500000178813934326171875;\n                                    col += ((float3(0.9700000286102294921875, 0.37000000476837158203125, 0.10999999940395355224609375) * stripe(param_213, param_214)) * (0.810000002384185791015625 + (0.189999997615814208984375 * grain.y)));\n                                    float param_215 = a - 4.2600002288818359375;\n                                    float param_216 = 0.0719999969005584716796875;\n                                    col += (float3(0.64999997615814208984375, 0.769999980926513671875, 0.939999997615814208984375) * stripe(param_215, param_216));\n                                    col = mix(col, float3(0.20999999344348907470703125, 0.17000000178813934326171875, 0.2700000107288360595703125) + float3(0.14000000059604644775390625 * fleck), float3(0.670000016689300537109375 * curb));\n                                    float param_217 = s;\n                                    float param_218 = 4.0;\n                                    float param_219 = 0.63999998569488525390625;\n                                    float param_220 = alongAA;\n                                    col += ((neon * (curb * repeatStripe(param_217, param_218, param_219, param_220))) * 0.4699999988079071044921875);\n                                    float param_221 = a - 0.300000011920928955078125;\n                                    float param_222 = 0.039999999105930328369140625;\n                                    float param_223 = s;\n                                    float param_224 = 9.0;\n                                    float param_225 = 0.180000007152557373046875;\n                                    float param_226 = alongAA;\n                                    col += (float3(1.0, 0.86000001430511474609375, 0.519999980926513671875) * (stripe(param_221, param_222) * repeatStripe(param_223, param_224, param_225, param_226)));\n                                }\n                            }\n                        }\n                    }\n                }\n            }\n            bool _2955 = abs(d + _128.lapPosition) < 1.0;\n            bool _2966;\n            if (!_2955)\n            {\n                _2966 = abs((d + _128.lapPosition) - 2400.0) < 1.0;\n            }\n            else\n            {\n                _2966 = _2955;\n            }\n            if (_2966)\n            {\n                col = mix(float3(0.0500000007450580596923828125), float3(0.9900000095367431640625), float3(mod(floor(2.0 * x) + floor(2.0 * s), 2.0)));\n            }\n        }\n        else\n        {\n            float glare = exp(((-abs(scr.x - _128.sun)) * _128.aspect) * 5.0);\n            float2 reflected = float2((scr.x + ((grit.y - 0.5) * 0.119999997317790985107421875)) + ((grain.y - 0.5) * 0.046999998390674591064453125), ((2.0 * _128.horizon) - scr.y) + (0.083999998867511749267578125 * fleck));\n            float3 _3023;\n            if (_128.fullMirror > 0.5)\n            {\n                float2 param_227 = reflected;\n                _3023 = sky(param_227, _128);\n            }\n            else\n            {\n                _3023 = float3(_128.horizonColor) * (0.560000002384185791015625 + (0.20999999344348907470703125 * glare));\n            }\n            float3 reflection = _3023;\n            col = float3(0.068999998271465301513671875, 0.064999997615814208984375, 0.138999998569488525390625) + (float3(0.07299999892711639404296875, 0.071000002324581146240234375, 0.104999996721744537353515625) * grain.y);\n            col += (float3(0.0599999986588954925537109375, 0.0460000000894069671630859375, 0.0900000035762786865234375) * (((grooves * 0.2700000107288360595703125) + fleck) + grit.y));\n            float gleam = (0.085000000894069671630859375 + (0.3300000131130218505859375 * wet)) + (0.2849999964237213134765625 * fast::max(0.0, 1.0 - ((_128.horizon - scr.y) * 5.0)));\n            col += (((reflection * gleam) * float3(0.930000007152557373046875, 0.730000019073486328125, 1.0)) * (0.7599999904632568359375 + (fleck * 0.550000011920928955078125)));\n            col += ((float3(0.730000019073486328125, 0.180000007152557373046875, 0.07999999821186065673828125) * glare) * ((0.119999997317790985107421875 + (wet * 0.2800000011920928955078125)) + (fleck * 0.180000007152557373046875)));\n            col = mix(col, (col * float3(0.37999999523162841796875, 0.819999992847442626953125, 1.14999997615814208984375)) + (float3(0.0, 0.07500000298023223876953125, 0.1599999964237213134765625) * wet), float3(deep));\n            if (deep > 0.0)\n            {\n                col += (((float3(0.07999999821186065673828125, 0.4699999988079071044921875, 0.689999997615814208984375) * deep) * powr(1.0 - abs((grit.z + grain.z) - 1.0), 17.0)) * 0.4600000083446502685546875);\n            }\n            if (_128.magic > 0.001000000047497451305389404296875)\n            {\n                float2 water = float2(x * 0.064999997615814208984375, s * 0.037500001490116119384765625) + ((puddles.yz - float2(0.5)) * 0.0430000014603137969970703125);\n                float ripple = rough.sample(roughSmplr, (water + (float2(0.02300000004470348358154296875, -0.01200000010430812835693359375) * _128.dream))).y;\n                float crossWave = rough.sample(roughSmplr, ((water.yx * 1.5) + (float2(0.0040000001899898052215576171875, 0.01899999938905239105224609375) * _128.dream))).z;\n                float crest = abs((ripple + (0.829999983310699462890625 * crossWave)) - 0.920000016689300537109375);\n                float focus = exp((-crest) * 27.0);\n                float glint = exp(((-abs((scr.x - _128.sun) + (0.0309999994933605194091796875 * fleck))) * _128.aspect) * 8.0);\n                float3 moonlight = mix(float3(0.017999999225139617919921875, 0.0320000015199184417724609375, 0.09700000286102294921875), float3(0.01400000043213367462158203125, 0.2199999988079071044921875, 0.25), float3(wet));\n                moonlight += ((float3(0.0240000002086162567138671875, 0.680000007152557373046875, 0.61000001430511474609375) * focus) * ((0.36000001430511474609375 + (0.560000002384185791015625 * wet)) + (0.25 * _128.nitro)));\n                moonlight += (float3(0.37999999523162841796875, 0.0949999988079071044921875, 0.63999998569488525390625) * smoothstep(0.189999997615814208984375, 0.4199999868869781494140625, crest));\n                moonlight += ((float3(0.4600000083446502685546875, 0.790000021457672119140625, 0.920000016689300537109375) * glint) * ((0.1599999964237213134765625 + (0.560000002384185791015625 * wet)) + (0.4000000059604644775390625 * fleck)));\n                moonlight += ((neon * exp((-abs((a - 6.820000171661376953125) - (7.599999904632568359375 * _128.wide))) * 1.480000019073486328125)) * (0.20000000298023223876953125 + (0.2599999904632568359375 * wet)));\n                col = mix(col, moonlight, float3(_128.magic));\n            }\n            col += ((neon * exp((-abs((a - 8.06000041961669921875) - (7.599999904632568359375 * _128.wide))) * 1.12000000476837158203125)) * ((0.2700000107288360595703125 + (0.670000016689300537109375 * wet)) + (0.3499999940395355224609375 * fleck)));\n            if (_128.detail > 0.5)\n            {\n                float fine = rough.sample(roughSmplr, (uv * float2(0.64999997615814208984375, 0.9375))).x;\n                float shimmer = smoothstep(0.7200000286102294921875, 0.930000007152557373046875, fine + (0.09600000083446502685546875 * grit.z));\n                col += ((float3(0.540000021457672119140625, 0.4199999868869781494140625, 0.319999992847442626953125) * shimmer) * wet);\n                float bands = rough.sample(roughSmplr, float2((0.37000000476837158203125 * x) + (grain.y * 0.0460000000894069671630859375), s * 0.0062500000931322574615478515625)).y;\n                float glass = powr(smoothstep(0.4099999964237213134765625, 0.7799999713897705078125, bands), 2.0) * wet;\n                col += (((neon * glass) * (0.17000000178813934326171875 + (0.3400000035762786865234375 * deep))) * smoothstep(1.2999999523162841796875, 7.80000019073486328125, a));\n                float tire_1 = 1.0 - smoothstep(0.02999999932944774627685546875, 0.1599999964237213134765625, abs(abs(mod(x, 3.7999999523162841796875) - 1.89999997615814208984375) - 0.88999998569488525390625));\n                col *= (1.0 - (tire_1 * 0.12999999523162841796875));\n            }\n            float param_228 = s + 5.0;\n            float param_229 = 10.0;\n            float param_230 = 1.88999998569488525390625;\n            float param_231 = alongAA;\n            float dash_1 = repeatStripe(param_228, param_229, param_230, param_231);\n            float param_232 = fast::min(a, lane);\n            float param_233 = 0.0719999969005584716796875;\n            float param_234 = (a - 7.659999847412109375) - (7.599999904632568359375 * _128.wide);\n            float param_235 = 0.07999999821186065673828125;\n            float marks = fast::max(stripe(param_232, param_233) * dash_1, stripe(param_234, param_235));\n            col = mix(col, (float3(0.9700000286102294921875, 0.819999992847442626953125, 0.800000011920928955078125) + float3(0.2199999988079071044921875 * fleck)) + (neon * 0.1599999964237213134765625), float3((marks * (0.839999973773956298828125 + (0.1599999964237213134765625 * wet))) * (1.0 - _128.circuit)));\n            if ((_128.plaza > 0.5) && (s < 28.0))\n            {\n                float rear = 1.0 - smoothstep(3.2000000476837158203125, 3.7999999523162841796875, abs(s));\n                float tile = abs(mod(x, 3.7999999523162841796875) - 1.89999997615814208984375);\n                float param_236 = tile - 1.53999996185302734375;\n                float param_237 = 0.0379999987781047821044921875;\n                float outer = stripe(param_236, param_237) * rear;\n                float param_238 = abs(s) - 3.21000003814697265625;\n                float param_239 = 0.054999999701976776123046875;\n                float bracket = ((1.0 - smoothstep(1.480000019073486328125, 1.58000004291534423828125, tile)) * stripe(param_238, param_239)) * smoothstep(0.4199999868869781494140625, 0.5099999904632568359375, tile);\n                float3 hue = mix(float3(0.9900000095367431640625, 0.1599999964237213134765625, 0.519999980926513671875), float3(0.1599999964237213134765625, 0.910000026226043701171875, 0.930000007152557373046875), float3(step(0.0, x)));\n                float3 deck = (float3(0.068999998271465301513671875, 0.0610000006854534149169921875, 0.14000000059604644775390625) + float3(0.064999997615814208984375 * fleck)) + float3(grit.y * 0.07999999821186065673828125);\n                float param_240 = mod(s, 2.0) - 1.0;\n                float param_241 = 0.0170000009238719940185546875;\n                float param_242 = mod(x, 1.89999997615814208984375) - 0.949999988079071044921875;\n                float param_243 = 0.01600000075995922088623046875;\n                float grid = fast::max(stripe(param_240, param_241), stripe(param_242, param_243));\n                deck *= (1.0 - (0.519999980926513671875 * grid));\n                deck += ((hue * ((0.14000000059604644775390625 + (0.2599999904632568359375 * wet)) + (0.07999999821186065673828125 * fleck))) * exp((-abs(tile - 1.53999996185302734375)) * 2.099999904632568359375));\n                deck += ((float3(0.75, 0.310000002384185791015625, 0.4799999892711639404296875) * (0.300000011920928955078125 + (0.23000000417232513427734375 * fleck))) * exp((-abs(abs(s) - 6.0)) * 1.35000002384185791015625));\n                deck += ((hue * (0.63999998569488525390625 + (0.2700000107288360595703125 * grain.x))) * (bracket + outer));\n                float param_244 = abs(s) - 10.0;\n                float param_245 = 0.08200000226497650146484375;\n                deck += ((hue * stripe(param_244, param_245)) * 0.64999997615814208984375);\n                float param_246 = mod(s + (tile * 0.64999997615814208984375), 3.0) - 1.5;\n                float param_247 = 0.115000002086162567138671875;\n                float arrows = stripe(param_246, param_247);\n                deck += (((hue * (arrows * (0.20999999344348907470703125 + (0.5299999713897705078125 * fast::max(0.0, sin((s * 0.699999988079071044921875) - (_128.clock * 2.7000000476837158203125))))))) * smoothstep(5.0, 6.0, s)) * (1.0 - smoothstep(0.959999978542327880859375, 1.0099999904632568359375, tile)));\n                col = mix(deck, col, float3(smoothstep(12.0, 28.0, abs(s))));\n            }\n            if (_128.circuit > 0.5)\n            {\n                float edge = smoothstep(7.110000133514404296875, 7.159999847412109375, a);\n                float param_248 = mod(s, 4.0) - 2.0;\n                float param_249 = 1.0;\n                float3 curb_1 = mix(float3(0.9900000095367431640625, 0.0599999986588954925537109375, 0.3300000131130218505859375), float3(0.980000019073486328125, 0.949999988079071044921875, 1.0), float3(stripe(param_248, param_249)));\n                col = mix(col, curb_1 * (0.75 + (fleck * 0.119999997317790985107421875)), float3(edge * 0.949999988079071044921875));\n                float param_250 = a - 6.929999828338623046875;\n                float param_251 = 0.07400000095367431640625;\n                col += (float3(0.89999997615814208984375, 0.910000026226043701171875, 0.85000002384185791015625) * stripe(param_250, param_251));\n                float param_252 = abs(a - 4.400000095367431640625);\n                float param_253 = 0.1500000059604644775390625;\n                col *= (1.0 - (0.2249999940395355224609375 * stripe(param_252, param_253)));\n                float flag = mod(floor(2.0 * x) + floor(2.0 * s), 2.0);\n                bool _3667 = abs(d + _128.lapPosition) < 1.0;\n                bool _3679;\n                if (!_3667)\n                {\n                    _3679 = abs((d + _128.lapPosition) - 1680.0) < 1.0;\n                }\n                else\n                {\n                    _3679 = _3667;\n                }\n                if (_3679)\n                {\n                    col = mix(float3(0.0500000007450580596923828125), float3(0.9900000095367431640625), float3(flag));\n                }\n            }\n        }\n        float param_254 = (a - 7.9899997711181640625) - (7.599999904632568359375 * _128.wide);\n        float param_255 = 0.05200000107288360595703125;\n        col += ((neon * stripe(param_254, param_255)) * 0.949999988079071044921875);\n        bool _3704 = _128.finishIn > (-200.0);\n        bool _3714;\n        if (_3704)\n        {\n            _3714 = abs(d - _128.finishIn) < 1.60000002384185791015625;\n        }\n        else\n        {\n            _3714 = _3704;\n        }\n        if (_3714)\n        {\n            float checker = mod(floor(1.5 * x) + floor((d - _128.finishIn) * 1.5), 2.0);\n            col = mix(float3(0.068999998271465301513671875, 0.026000000536441802978515625, 0.15299999713897705078125), float3(1.0), float3(checker));\n            col += (float3(0.02999999932944774627685546875, 1.0, 0.75) * step(1.33000004291534423828125, abs(d - _128.finishIn)));\n        }\n        if (_128.flow > 0.0)\n        {\n            col += ((((neon * _128.flow) * exp((-abs(lane - 1.10000002384185791015625)) * 5.0)) * fast::max(beat, 0.0)) * 0.2899999916553497314453125);\n        }\n        if (_128.storm.y > 0.001000000047497451305389404296875)\n        {\n            float spark = powr(fast::max(0.0, grain.z - 0.1599999964237213134765625), 3.0);\n            float3 reflections = neon * exp((-abs((a - 4.320000171661376953125) - (7.599999904632568359375 * _128.wide))) * 0.5299999713897705078125);\n            col = mix(col, ((col * 0.7599999904632568359375) + (reflections * (0.1599999964237213134765625 + (0.20000000298023223876953125 * wet)))) + (float3(0.189999997615814208984375, 0.4699999988079071044921875, 0.7400000095367431640625) * spark), float3(_128.storm.y));\n        }\n        float2 param_256 = in.local.xz;\n        float param_257 = fleck;\n        float param_258 = wet;\n        float param_259 = _128.tail.z;\n        float param_260 = _128.lift;\n        col += rearLight(param_256, param_257, param_258, param_259, param_260, _128);\n        if (((_128.direction < 0.0) && (d > 1.7999999523162841796875)) && (d < 8.0))\n        {\n            float offset = abs(((x - _128.tail.x) - (sin(_128.tail.y) * d)) + (0.0900000035762786865234375 * fleck)) - 0.61000001430511474609375;\n            float beam = exp(((((-offset) * offset) * 11.0) - ((d - 1.7999999523162841796875) * 0.7200000286102294921875)) - _128.lift);\n            col += ((float3(0.769999980926513671875, 0.939999997615814208984375, 1.0) * beam) * ((0.2700000107288360595703125 + (0.540000021457672119140625 * wet)) + (0.25 * fleck)));\n        }\n    }\n    float4 param_261 = float4(mix(col, float3(_128.horizonColor), float3(fog)), 1.0);\n    out.fragColor = sRGBTransferEOTF(param_261);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "bbd6adb9a217b6fee517990a9560e14e5421115d58ee027892afe237ee87de6a",
+          "path": "road-frag.metal",
+          "sha256": "de342b45043a6227b10b93e77dfe6a30e1bd5600518837d71833c0bdaefd651f",
+          "sourceAdapterSHA256": "b1848db5915bb0b50235d4127278a86405bd7bd2b9e67c530fc5539f27b2f376",
+          "spvSHA256": "94ad96d903f209acf4f93f5af70462428f59f1535aebeadabfe2c02f5a6a5563",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "cameraPosition",
+                  "offset": 304,
+                  "type": "vec3"
+                },
+                {
+                  "name": "direction",
+                  "offset": 320,
+                  "type": "float"
+                },
+                {
+                  "name": "hwRenderHeight",
+                  "offset": 324,
+                  "type": "float"
+                },
+                {
+                  "name": "submerged",
+                  "offset": 328,
+                  "type": "float"
+                },
+                {
+                  "name": "nitro",
+                  "offset": 332,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 340,
+                  "type": "float"
+                },
+                {
+                  "name": "dream",
+                  "offset": 344,
+                  "type": "float"
+                },
+                {
+                  "name": "finishIn",
+                  "offset": 348,
+                  "type": "float"
+                },
+                {
+                  "name": "detail",
+                  "offset": 352,
+                  "type": "float"
+                },
+                {
+                  "name": "lift",
+                  "offset": 356,
+                  "type": "float"
+                },
+                {
+                  "name": "wide",
+                  "offset": 360,
+                  "type": "float"
+                },
+                {
+                  "name": "fullMirror",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "storm",
+                  "offset": 368,
+                  "type": "vec4"
+                },
+                {
+                  "name": "horizon",
+                  "offset": 384,
+                  "type": "float"
+                },
+                {
+                  "name": "sun",
+                  "offset": 388,
+                  "type": "float"
+                },
+                {
+                  "name": "scale",
+                  "offset": 392,
+                  "type": "float"
+                },
+                {
+                  "name": "aspect",
+                  "offset": 396,
+                  "type": "float"
+                },
+                {
+                  "name": "clock",
+                  "offset": 400,
+                  "type": "float"
+                },
+                {
+                  "name": "distanceM",
+                  "offset": 404,
+                  "type": "float"
+                },
+                {
+                  "name": "flow",
+                  "offset": 408,
+                  "type": "float"
+                },
+                {
+                  "name": "resolution",
+                  "offset": 416,
+                  "type": "vec2"
+                },
+                {
+                  "name": "tail",
+                  "offset": 432,
+                  "type": "vec3"
+                },
+                {
+                  "name": "lampOrigin",
+                  "offset": 448,
+                  "type": "vec4"
+                },
+                {
+                  "name": "lampSpread",
+                  "offset": 464,
+                  "type": "vec3"
+                },
+                {
+                  "name": "horizonColor",
+                  "offset": 480,
+                  "type": "vec3"
+                },
+                {
+                  "name": "roadRange",
+                  "offset": 492,
+                  "type": "float"
+                },
+                {
+                  "name": "valleyRange",
+                  "offset": 496,
+                  "type": "float"
+                },
+                {
+                  "name": "circuit",
+                  "offset": 500,
+                  "type": "float"
+                },
+                {
+                  "name": "lapPosition",
+                  "offset": 504,
+                  "type": "float"
+                },
+                {
+                  "name": "passRoad",
+                  "offset": 508,
+                  "type": "float"
+                },
+                {
+                  "name": "plaza",
+                  "offset": 512,
+                  "type": "float"
+                },
+                {
+                  "name": "eclipseStation",
+                  "offset": 516,
+                  "type": "float"
+                },
+                {
+                  "name": "eclipseDirection",
+                  "offset": 520,
+                  "type": "float"
+                },
+                {
+                  "name": "passPaint",
+                  "offset": 524,
+                  "type": "float"
+                },
+                {
+                  "name": "musicPulse",
+                  "offset": 528,
+                  "type": "float"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 532
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            },
+            {
+              "location": 4,
+              "name": "uv",
+              "semantic": "uv",
+              "type": "float2"
+            },
+            {
+              "location": 6,
+              "name": "station",
+              "semantic": "station",
+              "type": "float"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_roadV_Uniforms& _20",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_20"
+            }
+          ],
+          "deadOnlySPVSHA256": "7d2ca7359ae0761ec58ebe03ffabd8af13cea325978eec4771ff806cfb0160fb",
+          "entry": "hwOriginal_roadV",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_roadV_Uniforms\n{\n    char _m0_pad[64];\n    float4x4 modelViewMatrix;\n    float4x4 projectionMatrix;\n    char _m2_pad[128];\n    float direction;\n};\n\nstruct hwOriginal_roadV_out\n{\n    float along [[user(locn0)]];\n    float2 crossSection [[user(locn1)]];\n    float3 local [[user(locn2)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_roadV_in\n{\n    float3 position [[attribute(0)]];\n    float2 uv [[attribute(4)]];\n    float station [[attribute(6)]];\n};\n\nvertex hwOriginal_roadV_out hwOriginal_roadV(hwOriginal_roadV_in in [[stage_in]], constant hwOriginal_roadV_Uniforms& _20 [[buffer(0)]])\n{\n    hwOriginal_roadV_out out = {};\n    out.along = in.station * _20.direction;\n    out.crossSection = in.uv;\n    out.local = in.position;\n    out.gl_Position = (_20.projectionMatrix * _20.modelViewMatrix) * float4(in.position, 1.0);\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "2824463233b433ca49f9d070c84cd81a4cce47252f94fadfde23ec2f6a8c700e",
+          "path": "road-vert.metal",
+          "sha256": "2bb29dd53854eb1d528261eac0660f955941a01ec467bca6ea45a574759f9491",
+          "sourceAdapterSHA256": "411025dddb6853670f37efeac6dc46311b29d73688b43f10878c44f10ad1b9b7",
+          "spvSHA256": "c1c6e274547755079319251933fba5bda924718cc4f9427702f5b80c11b93e86",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "modelViewMatrix",
+                  "offset": 64,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "name": "direction",
+                  "offset": 320,
+                  "type": "float"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 324
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ridge0",
+      "sourceFragmentSHA256": "9ba3337f5fa3cb44425a65542838df59cb6bfbc05d335cb682c96737bfe92b12",
+      "sourceVertexSHA256": "3653d921a96c2c7b8f96971f6ec9f61f868e04eaad98108c9f4ab24213e0784c",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_ridge0F_Uniforms& _80",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_80"
+            }
+          ],
+          "deadOnlySPVSHA256": "2f48c0169bf65066f9ae810e6c923b0f7a87b22bac01854c6749b7ce93a25930",
+          "entry": "hwOriginal_ridge0F",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_ridge0F_Uniforms\n{\n    char _m0_pad[364];\n    float submerged;\n    float magic;\n    float3 horizonColor;\n};\n\nstruct hwOriginal_ridge0F_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstruct hwOriginal_ridge0F_in\n{\n    float3 vWorld [[user(locn0)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nfragment hwOriginal_ridge0F_out hwOriginal_ridge0F(hwOriginal_ridge0F_in in [[stage_in]], constant hwOriginal_ridge0F_Uniforms& _80 [[buffer(0)]])\n{\n    hwOriginal_ridge0F_out out = {};\n    float t = smoothstep(0.0, 41.0, in.vWorld.y);\n    float3 high = mix(float3(0.2899999916553497314453125, 0.0670000016689300537109375, 0.37999999523162841796875), mix(float3(0.054999999701976776123046875, 0.078000001609325408935546875, 0.2700000107288360595703125), float3(0.01400000043213367462158203125, 0.092000000178813934326171875, 0.1459999978542327880859375), float3(_80.magic)), float3(_80.submerged));\n    float3 col = mix(_80.horizonColor, high, float3(0.14000000059604644775390625 + (t * 0.86000001430511474609375)));\n    col += float3(0.048000000417232513427734375 * sin((in.vWorld.x * 0.17000000178813934326171875) + (in.vWorld.y * 0.300000011920928955078125)));\n    float4 param = float4(col, 1.0);\n    out.fragColor = sRGBTransferEOTF(param);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "10b32723bc42b0beb1302a975c06409927327b634bb758ae0a9b5935157a551e",
+          "path": "ridge0-frag.metal",
+          "sha256": "5a30e796e1f7ebd24a4fb2df3bc4f28480ce0bea8c47b2479005e295d5549cec",
+          "sourceAdapterSHA256": "7218a495385f05c5f418e6e3cd2d9384984704b06cc4435982985d7439b472f1",
+          "spvSHA256": "9b8d0d2bde6c5d731d63387dbea9a621172a32c0e4d3526f93ff5e4247544eff",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "submerged",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 368,
+                  "type": "float"
+                },
+                {
+                  "name": "horizonColor",
+                  "offset": 384,
+                  "type": "vec3"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 396
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_ridge0V_Uniforms& _17",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_17"
+            }
+          ],
+          "deadOnlySPVSHA256": "b80e9eb43e8843ccaac21b49e41b366502a173a488164cecc504e38f82317018",
+          "entry": "hwOriginal_ridge0V",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_ridge0V_Uniforms\n{\n    float4x4 modelMatrix;\n    char _m1_pad[64];\n    float4x4 projectionMatrix;\n    float4x4 viewMatrix;\n};\n\nstruct hwOriginal_ridge0V_out\n{\n    float3 vWorld [[user(locn0)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_ridge0V_in\n{\n    float3 position [[attribute(0)]];\n};\n\nvertex hwOriginal_ridge0V_out hwOriginal_ridge0V(hwOriginal_ridge0V_in in [[stage_in]], constant hwOriginal_ridge0V_Uniforms& _17 [[buffer(0)]])\n{\n    hwOriginal_ridge0V_out out = {};\n    float4 world = _17.modelMatrix * float4(in.position, 1.0);\n    out.vWorld = world.xyz;\n    out.gl_Position = (_17.projectionMatrix * _17.viewMatrix) * world;\n    out.gl_Position.z = 0.999975025653839111328125 * out.gl_Position.w;\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "7b60f16ef1d4c37df92b75b1b845c036a34f5b950d14e68967d39a31f9f11e4f",
+          "path": "ridge0-vert.metal",
+          "sha256": "f9eba153d93e78ed926b565fe8864f0a2d01174f4a286d18f59de4f64576f13c",
+          "sourceAdapterSHA256": "d4cf5f172adc28651c7a80c73523f12081fef13cd6cee70038002245a1573204",
+          "spvSHA256": "24cad024e2c828bcf183ba5187262f2404481db1fc45799345bbf3b17299da36",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "modelMatrix",
+                  "offset": 0,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "viewMatrix",
+                  "offset": 192,
+                  "type": "mat4"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 256
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ridge1",
+      "sourceFragmentSHA256": "9ba3337f5fa3cb44425a65542838df59cb6bfbc05d335cb682c96737bfe92b12",
+      "sourceVertexSHA256": "1fdf08dbec78869a0384b5676f7e12e4fe29460a9e039c0f852dcb67e4531416",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_ridge1F_Uniforms& _80",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_80"
+            }
+          ],
+          "deadOnlySPVSHA256": "2f48c0169bf65066f9ae810e6c923b0f7a87b22bac01854c6749b7ce93a25930",
+          "entry": "hwOriginal_ridge1F",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_ridge1F_Uniforms\n{\n    char _m0_pad[364];\n    float submerged;\n    float magic;\n    float3 horizonColor;\n};\n\nstruct hwOriginal_ridge1F_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstruct hwOriginal_ridge1F_in\n{\n    float3 vWorld [[user(locn0)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nfragment hwOriginal_ridge1F_out hwOriginal_ridge1F(hwOriginal_ridge1F_in in [[stage_in]], constant hwOriginal_ridge1F_Uniforms& _80 [[buffer(0)]])\n{\n    hwOriginal_ridge1F_out out = {};\n    float t = smoothstep(0.0, 41.0, in.vWorld.y);\n    float3 high = mix(float3(0.2899999916553497314453125, 0.0670000016689300537109375, 0.37999999523162841796875), mix(float3(0.054999999701976776123046875, 0.078000001609325408935546875, 0.2700000107288360595703125), float3(0.01400000043213367462158203125, 0.092000000178813934326171875, 0.1459999978542327880859375), float3(_80.magic)), float3(_80.submerged));\n    float3 col = mix(_80.horizonColor, high, float3(0.14000000059604644775390625 + (t * 0.86000001430511474609375)));\n    col += float3(0.048000000417232513427734375 * sin((in.vWorld.x * 0.17000000178813934326171875) + (in.vWorld.y * 0.300000011920928955078125)));\n    float4 param = float4(col, 1.0);\n    out.fragColor = sRGBTransferEOTF(param);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "10b32723bc42b0beb1302a975c06409927327b634bb758ae0a9b5935157a551e",
+          "path": "ridge1-frag.metal",
+          "sha256": "a4fb060d8b2c8b56873c0eb534d80d520f7ffd9a6e2e6a18ac9a1523b0f1fde2",
+          "sourceAdapterSHA256": "7218a495385f05c5f418e6e3cd2d9384984704b06cc4435982985d7439b472f1",
+          "spvSHA256": "9b8d0d2bde6c5d731d63387dbea9a621172a32c0e4d3526f93ff5e4247544eff",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "submerged",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 368,
+                  "type": "float"
+                },
+                {
+                  "name": "horizonColor",
+                  "offset": 384,
+                  "type": "vec3"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 396
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_ridge1V_Uniforms& _17",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_17"
+            }
+          ],
+          "deadOnlySPVSHA256": "0b39632a5e2c843935e3fe460e46d0d6619010cae095fcd1c0dab44dd6e33674",
+          "entry": "hwOriginal_ridge1V",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_ridge1V_Uniforms\n{\n    float4x4 modelMatrix;\n    char _m1_pad[64];\n    float4x4 projectionMatrix;\n    float4x4 viewMatrix;\n};\n\nstruct hwOriginal_ridge1V_out\n{\n    float3 vWorld [[user(locn0)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_ridge1V_in\n{\n    float3 position [[attribute(0)]];\n};\n\nvertex hwOriginal_ridge1V_out hwOriginal_ridge1V(hwOriginal_ridge1V_in in [[stage_in]], constant hwOriginal_ridge1V_Uniforms& _17 [[buffer(0)]])\n{\n    hwOriginal_ridge1V_out out = {};\n    float4 world = _17.modelMatrix * float4(in.position, 1.0);\n    out.vWorld = world.xyz;\n    out.gl_Position = (_17.projectionMatrix * _17.viewMatrix) * world;\n    out.gl_Position.z = 0.99995601177215576171875 * out.gl_Position.w;\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "ce54543a80c0bec29ed3d1d4d038d853449fa00d820f40b08f513d4d539cd379",
+          "path": "ridge1-vert.metal",
+          "sha256": "1226d83118c5ec008312c9d4ef2999bf7c4d3d66552315aaebd5f0aca4411080",
+          "sourceAdapterSHA256": "591ac47b06e0357961677421041049e4b1ffe661ca0ad7b37e33c5288ad854e6",
+          "spvSHA256": "870589a41f1e7a2ebe85038c5322e1e2f8caf8862f4880aa247b1910716f04fa",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "modelMatrix",
+                  "offset": 0,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "viewMatrix",
+                  "offset": 192,
+                  "type": "mat4"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 256
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sky",
+      "sourceFragmentSHA256": "578a68dffbcb7bdb3366b0baec53da54302834757912546f474752a660412c6f",
+      "sourceVertexSHA256": "fe2358b340cf61fad5453721f5fa438c62c4d8308f2e13825623f9498cb067f5",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_skyF_Uniforms& _90",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_90"
+            },
+            {
+              "declaration": "texture2d<float> rough",
+              "index": 0,
+              "kind": "texture",
+              "name": "rough"
+            },
+            {
+              "declaration": "sampler roughSmplr",
+              "index": 0,
+              "kind": "sampler",
+              "name": "roughSmplr"
+            }
+          ],
+          "deadOnlySPVSHA256": "a9b360814baa509631ba77c1e05e8be909bd62e174c3c679c98115c00aeefdb7",
+          "entry": "hwOriginal_skyF",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_skyF_Uniforms\n{\n    char _m0_pad[304];\n    float3 cameraPosition;\n    float hwRenderHeight;\n    char _m2_pad[4];\n    float detail;\n    float horizon;\n    float sun;\n    float scale;\n    float aspect;\n    float clock;\n    char _m8_pad[12];\n    float dusk;\n    float submerged;\n    float magic;\n    float dream;\n    float2 resolution;\n    char _m13_pad[20];\n    float pcAerialFx;\n    float3 pcVisualSun;\n    float4 storm;\n    float pcCloudTravel;\n};\n\nstruct hwOriginal_skyF_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstruct hwOriginal_skyF_in\n{\n    float3 vWorld [[user(locn0)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 hwOriginalFragmentCoordinate(thread float4& gl_FragCoord, constant hwOriginal_skyF_Uniforms& _90)\n{\n    return float4(gl_FragCoord.x, _90.hwRenderHeight - gl_FragCoord.y, gl_FragCoord.z, gl_FragCoord.w);\n}\n\nstatic inline __attribute__((always_inline))\nfloat _noise(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).z;\n}\n\nstatic inline __attribute__((always_inline))\nfloat sharp(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).y;\n}\n\nstatic inline __attribute__((always_inline))\nfloat pcCloudField(thread const float2& world, thread const float& time)\n{\n    float2 p = (world * 0.00290888198651373386383056640625) + (float2(0.0040000001899898052215576171875, -0.0030000000260770320892333984375) * time);\n    float warp = (0.7400000095367431640625 * sin((2.0 * p.x) - (2.0 * p.y))) + (0.36000001430511474609375 * cos((3.0 * p.y) + p.x));\n    return ((0.5 + (0.23999999463558197021484375 * sin(((3.0 * p.x) + (2.0 * p.y)) + warp))) + (0.1599999964237213134765625 * cos((p.x - (4.0 * p.y)) - (0.560000002384185791015625 * warp)))) + (0.100000001490116119384765625 * sin(((5.0 * p.x) + (3.0 * p.y)) + (1.230000019073486328125 * warp)));\n}\n\nstatic inline __attribute__((always_inline))\nfloat3 pcCloudCanopy(thread const float3& base, thread const float3& ray, thread const float3& sun, thread const float& time, thread const float& travel, thread const float& night, thread const float& weather, constant hwOriginal_skyF_Uniforms& _90, texture2d<float> rough, sampler roughSmplr)\n{\n    bool _207 = _90.pcAerialFx < 0.5;\n    bool _215;\n    if (!_207)\n    {\n        _215 = ray.y < 0.04500000178813934326171875;\n    }\n    else\n    {\n        _215 = _207;\n    }\n    bool _224;\n    if (!_215)\n    {\n        _224 = _90.cameraPosition.y > 400.0;\n    }\n    else\n    {\n        _224 = _215;\n    }\n    if (_224)\n    {\n        return base;\n    }\n    float2 h0 = (_90.cameraPosition.xz + ((ray.xz * (420.0 - _90.cameraPosition.y)) / float2(ray.y))) - float2(0.0, travel);\n    float2 h1 = (_90.cameraPosition.xz + ((ray.xz * (680.0 - _90.cameraPosition.y)) / float2(ray.y))) - float2(0.0, travel);\n    float2 param = h0;\n    float param_1 = time;\n    float field0 = pcCloudField(param, param_1);\n    float2 param_2 = h1 + float2(177.0, -83.0);\n    float param_3 = time * 0.7400000095367431640625;\n    float field1 = pcCloudField(param_2, param_3);\n    float threshold = mix(0.5, 0.37000000476837158203125, weather);\n    if ((field0 <= (threshold - 0.2800000011920928955078125)) && (field1 <= 0.435000002384185791015625))\n    {\n        return base;\n    }\n    bool _305 = field0 > (threshold - 0.2800000011920928955078125);\n    bool _313;\n    if (_305)\n    {\n        _313 = field0 < (threshold + 0.37999999523162841796875);\n    }\n    else\n    {\n        _313 = _305;\n    }\n    if (_313)\n    {\n        field0 += ((rough.sample(roughSmplr, (h0 * 0.00319999991916120052337646484375), level(2.0)).y - 0.5) * 0.319999992847442626953125);\n    }\n    if ((field1 > 0.435000002384185791015625) && (field1 < 0.894999980926513671875))\n    {\n        field1 += ((rough.sample(roughSmplr, (h1 * 0.00209999992512166500091552734375), level(2.0)).z - 0.5) * 0.2700000107288360595703125);\n    }\n    float lower = smoothstep(threshold, threshold + 0.2199999988079071044921875, field0);\n    float upper = smoothstep(0.569999992847442626953125, 0.7599999904632568359375, field1);\n    float edge = smoothstep(threshold - 0.119999997317790985107421875, threshold + 0.07999999821186065673828125, field0) * (1.0 - lower);\n    float fade = smoothstep(0.04500000178813934326171875, 0.1500000059604644775390625, ray.y);\n    float toward = fast::max(0.0, dot(ray, sun));\n    float glow = powr(toward, 5.0) * (1.0 - night);\n    float solarClear = 1.0 - (0.7799999713897705078125 * smoothstep(0.96899998188018798828125, 0.999700009822845458984375, toward));\n    float3 neutral = mix(float3(0.119999997317790985107421875, 0.119999997317790985107421875, 0.189999997615814208984375), float3(0.38999998569488525390625, 0.2700000107288360595703125, 0.25), float3(1.0 - night));\n    float3 lowerTint = mix(base * 0.540000021457672119140625, neutral, float3(0.560000002384185791015625)) + ((float3(0.38999998569488525390625, 0.25, 0.12999999523162841796875) * glow) * 0.4199999868869781494140625);\n    float3 upperTint = mix(base, float3(0.660000026226043701171875, 0.5299999713897705078125, 0.4900000095367431640625), float3(0.2199999988079071044921875 * (1.0 - night))) * 0.939999997615814208984375;\n    float3 outColor = mix(base, upperTint, float3(((upper * 0.430000007152557373046875) * fade) * solarClear));\n    outColor = mix(outColor, lowerTint, float3(((lower * 0.7200000286102294921875) * fade) * solarClear));\n    outColor += (((((float3(0.62000000476837158203125, 0.38999998569488525390625, 0.189999997615814208984375) * edge) * glow) * 0.36000001430511474609375) * fade) * solarClear);\n    return outColor;\n}\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nfragment hwOriginal_skyF_out hwOriginal_skyF(hwOriginal_skyF_in in [[stage_in]], constant hwOriginal_skyF_Uniforms& _90 [[buffer(0)]], texture2d<float> rough [[texture(0)]], sampler roughSmplr [[sampler(0)]], float4 gl_FragCoord [[position]])\n{\n    hwOriginal_skyF_out out = {};\n    float2 uv = hwOriginalFragmentCoordinate(gl_FragCoord, _90).xy / _90.resolution;\n    float2 p = float2((uv.x - _90.sun) * _90.aspect, uv.y - _90.horizon) / float2(_90.scale);\n    float3 ray = fast::normalize(in.vWorld - _90.cameraPosition);\n    float2 n = ray.xy / float2(0.4000000059604644775390625 + abs(ray.z));\n    float stars = 0.0;\n    bool _523 = _90.submerged < 1.0;\n    bool _532;\n    if (!_523)\n    {\n        _532 = _90.magic > 0.001000000047497451305389404296875;\n    }\n    else\n    {\n        _532 = _523;\n    }\n    if (_532)\n    {\n        stars = rough.sample(roughSmplr, (n * 1.08000004291534423828125), bias(-1.0)).x;\n    }\n    float3 col = float3(0.0);\n    if (_90.submerged < 1.0)\n    {\n        float a = length(p - float2(0.0, 0.046999998390674591064453125));\n        float solar = exp((-6.900000095367431640625) * a);\n        float y = fast::max(0.0, p.y);\n        col = mix(float3(0.9900000095367431640625, 0.310000002384185791015625, 0.5099999904632568359375), float3(0.689999997615814208984375, 0.054999999701976776123046875, 0.4699999988079071044921875), float3(smoothstep(0.0, 0.1480000019073486328125, y)));\n        col = mix(col, float3(0.17000000178813934326171875, 0.0350000001490116119384765625, 0.430000007152557373046875), float3(smoothstep(0.0900000035762786865234375, 0.236000001430511474609375, y)));\n        col = mix(col, float3(0.02300000004470348358154296875, 0.017999999225139617919921875, 0.17000000178813934326171875), float3(smoothstep(0.17000000178813934326171875, 0.3400000035762786865234375, y)));\n        col += (float3(1.0, 0.5099999904632568359375, 0.0199999995529651641845703125) * (solar * solar));\n        float2 q = float2((n.x * 0.25) + (_90.clock * 0.000839999993331730365753173828125), n.y * 1.35000002384185791015625);\n        float2 param = q;\n        float2 param_1 = q * 0.680000007152557373046875;\n        float c = (_noise(param, rough, roughSmplr) * 0.64999997615814208984375) + (sharp(param_1, rough, roughSmplr) * 0.3499999940395355224609375);\n        float wisps = smoothstep(0.430000007152557373046875, 0.63999998569488525390625, c) * smoothstep(0.0500000007450580596923828125, 0.12999999523162841796875, a);\n        col += ((float3(0.60000002384185791015625, 0.20999999344348907470703125, 0.23000000417232513427734375) * wisps) * (0.3499999940395355224609375 + (1.60000002384185791015625 * solar)));\n        col -= (float3(0.4199999868869781494140625, 0.17000000178813934326171875, 0.12999999523162841796875) * smoothstep(0.589999973773956298828125, 0.7599999904632568359375, c));\n        if (_90.detail > 0.5)\n        {\n            float2 stretch = (n * float2(0.2800000011920928955078125, 3.7999999523162841796875)) + float2(_90.clock * 0.00200000009499490261077880859375, 0.0);\n            float2 param_2 = stretch;\n            float2 param_3 = stretch * 1.13999998569488525390625;\n            float2 param_4 = stretch * 2.349999904632568359375;\n            float folds = (_noise(param_2, rough, roughSmplr) + (0.5 * sharp(param_3, rough, roughSmplr))) + (0.25 * sharp(param_4, rough, roughSmplr));\n            col += ((float3(0.5299999713897705078125, 0.180000007152557373046875, 0.13500000536441802978515625) * smoothstep(0.915000021457672119140625, 1.17999994754791259765625, folds)) * smoothstep(0.02999999932944774627685546875, 0.13500000536441802978515625, a));\n            col += ((float3(0.4900000095367431640625, 0.2599999904632568359375, 0.17000000178813934326171875) * exp((-abs(folds - 1.09000003337860107421875)) * 28.0)) * smoothstep(0.02999999932944774627685546875, 0.12999999523162841796875, a));\n        }\n        col += (float3(0.769999980926513671875, 0.7400000095367431640625, 1.0) * (smoothstep(0.810000002384185791015625, 0.98500001430511474609375, stars) * smoothstep(0.119999997317790985107421875, 0.319999992847442626953125, y)));\n        col = mix(col, (col * float3(0.810000002384185791015625, 0.689999997615814208984375, 1.13999998569488525390625)) + float3(0.039999999105930328369140625, 0.014999999664723873138427734375, 0.10999999940395355224609375), float3(_90.dusk * 0.560000002384185791015625));\n        if (_90.magic < 0.100000001490116119384765625)\n        {\n            float3 param_5 = col;\n            float3 param_6 = ray;\n            float3 param_7 = _90.pcVisualSun;\n            float param_8 = _90.clock;\n            float param_9 = _90.pcCloudTravel;\n            float param_10 = _90.dusk;\n            float param_11 = fast::max(_90.storm.z, 0.550000011920928955078125 * _90.storm.x);\n            col = pcCloudCanopy(param_5, param_6, param_7, param_8, param_9, param_10, param_11, _90, rough, roughSmplr);\n        }\n        if (_90.submerged == 0.0)\n        {\n            float4 param_12 = float4(col, 1.0);\n            out.fragColor = sRGBTransferEOTF(param_12);\n            return out;\n        }\n    }\n    float2 drift = n * float2(0.730000019073486328125, 0.0810000002384185791015625);\n    float2 param_13 = drift + float2(_90.clock * 0.001000000047497451305389404296875);\n    float rays = powr(smoothstep(0.3400000035762786865234375, 0.800000011920928955078125, _noise(param_13, rough, roughSmplr)), 2.0);\n    float3 deep = float3(0.0);\n    if (_90.magic < 1.0)\n    {\n        float depth = smoothstep(-0.01200000010430812835693359375, 0.20999999344348907470703125, p.y);\n        deep = mix(float3(0.12999999523162841796875, 0.064999997615814208984375, 0.37000000476837158203125), float3(0.01400000043213367462158203125, 0.2199999988079071044921875, 0.4600000083446502685546875), float3(depth));\n        deep += (float3(0.00999999977648258209228515625, 0.579999983310699462890625, 0.579999983310699462890625) * smoothstep(0.1500000059604644775390625, 0.430000007152557373046875, p.y));\n        deep += (((float3(0.1500000059604644775390625, 0.680000007152557373046875, 0.769999980926513671875) * (depth + 0.180000007152557373046875)) * rays) * 0.519999980926513671875);\n        deep += (float3(0.1599999964237213134765625, 0.7599999904632568359375, 0.959999978542327880859375) * exp((-length((p - float2(0.0, 0.2800000011920928955078125)) * float2(1.7000000476837158203125, 2.099999904632568359375))) * 4.19999980926513671875));\n        deep += ((float3(0.550000011920928955078125, 0.0199999995529651641845703125, 0.540000021457672119140625) * exp((-abs(p.y)) * 17.0)) * 0.4199999868869781494140625);\n        float2 ocean = ray.xz / float2(fast::max(0.02999999932944774627685546875, ray.y) + 0.070000000298023223876953125);\n        float2 param_14 = (ocean * 0.12999999523162841796875) + float2(_90.clock * 0.0030000000260770320892333984375);\n        float2 param_15 = (ocean * 0.08900000154972076416015625) - float2(_90.clock * 0.0040000001899898052215576171875);\n        float surface = _noise(param_14, rough, roughSmplr) + sharp(param_15, rough, roughSmplr);\n        deep += ((float3(0.17000000178813934326171875, 0.550000011920928955078125, 0.7200000286102294921875) * smoothstep(0.17000000178813934326171875, 0.7200000286102294921875, ray.y)) * powr(1.0 - fast::min(1.0, abs(surface - 1.0)), 6.0));\n        float2 param_16 = float2(ray.x * 0.9700000286102294921875, ray.z * 0.1920000016689300537109375) + float2(0.006000000052154064178466796875 * _90.clock, 0.0);\n        float shaft = _noise(param_16, rough, roughSmplr);\n        deep += ((float3(0.0280000008642673492431640625, 0.119999997317790985107421875, 0.189999997615814208984375) * smoothstep(0.37000000476837158203125, 0.7200000286102294921875, shaft)) * depth);\n    }\n    if (_90.magic > 0.001000000047497451305389404296875)\n    {\n        float2 l = p - float2(0.0, 0.086000002920627593994140625);\n        float r = length(l);\n        float phi = precise::atan2(l.y, l.x);\n        float turn = (3.099999904632568359375 * sqrt(r)) + (_90.dream * 0.03599999845027923583984375);\n        float2x2 spin = float2x2(float2(cos(turn), sin(turn)), float2(-sin(turn), cos(turn)));\n        float2 v = spin * l;\n        float2 param_17 = (v * 1.40999996662139892578125) + float2(_90.dream * 0.0040000001899898052215576171875);\n        float2 param_18 = (v * 1.83000004291534423828125) - float2(_90.dream * 0.0030000000260770320892333984375);\n        float2 bend = float2(_noise(param_17, rough, roughSmplr), _noise(param_18, rough, roughSmplr)) - float2(0.5);\n        float2 param_19 = (v * 1.25) + (bend * 0.38999998569488525390625);\n        float2 param_20 = (v * 2.150000095367431640625) - (bend * 0.1599999964237213134765625);\n        float w = _noise(param_19, rough, roughSmplr) + (0.560000002384185791015625 * sharp(param_20, rough, roughSmplr));\n        float2 param_21 = (v * 4.69999980926513671875) + (bend * 0.2899999916553497314453125);\n        w += (0.20999999344348907470703125 * sharp(param_21, rough, roughSmplr));\n        float3 voidSky = mix(float3(0.006000000052154064178466796875, 0.017999999225139617919921875, 0.07999999821186065673828125), float3(0.0240000002086162567138671875, 0.23000000417232513427734375, 0.37999999523162841796875), float3(smoothstep(0.4799999892711639404296875, 1.08000004291534423828125, w)));\n        voidSky += (float3(0.0199999995529651641845703125, 0.61000001430511474609375, 0.569999992847442626953125) * smoothstep(0.829999983310699462890625, 1.190000057220458984375, w));\n        voidSky += ((float3(0.5299999713897705078125, 0.20999999344348907470703125, 0.920000016689300537109375) * powr(1.0 - smoothstep(0.0, 0.20999999344348907470703125, abs(w - 0.689999997615814208984375)), 4.0)) * 0.430000007152557373046875);\n        voidSky += (float3(0.2700000107288360595703125, 0.689999997615814208984375, 0.790000021457672119140625) * smoothstep(0.75, 0.962999999523162841796875, stars));\n        voidSky += (float3(0.02500000037252902984619140625, 0.23999999463558197021484375, 0.25) * rays);\n        voidSky *= (0.550000011920928955078125 + (0.449999988079071044921875 * smoothstep(-0.0500000007450580596923828125, 0.07999999821186065673828125, p.y)));\n        voidSky += (float3(0.0599999986588954925537109375, 0.680000007152557373046875, 0.939999997615814208984375) * exp((-r) * 14.0));\n        voidSky += (float3(0.63999998569488525390625, 0.939999997615814208984375, 0.980000019073486328125) * exp((-abs(r - 0.046999998390674591064453125)) * 61.0));\n        float ring = abs((r - 0.071000002324581146240234375) - (0.0007999999797903001308441162109375 * sin((12.0 * phi) + (_90.dream * 0.300000011920928955078125))));\n        float jewel = powr(0.5 + (0.5 * cos((phi * 12.0) + (_90.dream * 0.4199999868869781494140625))), 84.0);\n        float ticks = powr(0.5 + (0.5 * cos((phi * 84.0) + (_90.dream * 0.180000007152557373046875))), 3.0);\n        float3 gold = float3(1.0, 0.7400000095367431640625, 0.3400000035762786865234375);\n        voidSky += (gold * (exp((-ring) * 740.0) + (exp((-abs(r - 0.07500000298023223876953125)) * 360.0) * ((0.439999997615814208984375 * ticks) + (1.60000002384185791015625 * jewel)))));\n        voidSky += ((float3(0.4799999892711639404296875, 0.1599999964237213134765625, 0.790000021457672119140625) * exp((-abs(r - 0.101000003516674041748046875)) * 90.0)) * powr(0.5 + (0.5 * sin((phi * 6.0) - (_90.dream * 0.23999999463558197021484375))), 3.0));\n        voidSky += (float3(0.550000011920928955078125, 0.37999999523162841796875, 0.1599999964237213134765625) * exp((-abs(p.y)) * 38.0));\n        deep = mix(deep, voidSky, float3(_90.magic));\n    }\n    float4 param_22 = float4(mix(col, deep, float3(_90.submerged)), 1.0);\n    out.fragColor = sRGBTransferEOTF(param_22);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "37f5cb98557442edd6df04c62046d1163dbb56b622f398067f4a6ce5a6e68cb5",
+          "path": "sky-frag.metal",
+          "sha256": "3e8b35d71a0f4a2992439def90b3f312e6f6e06e9046de02337755e5e03d7a85",
+          "sourceAdapterSHA256": "c7f6ff01244d7386206beb15f1c77b016e38ca14fbec8bf41f4f85d78c4b6422",
+          "spvSHA256": "a4378ed5d3badb500d0ffa5bd3abba5d03af78bbd6ae03b5ec5340e374c851fc",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "cameraPosition",
+                  "offset": 304,
+                  "type": "vec3"
+                },
+                {
+                  "name": "hwRenderHeight",
+                  "offset": 320,
+                  "type": "float"
+                },
+                {
+                  "name": "detail",
+                  "offset": 328,
+                  "type": "float"
+                },
+                {
+                  "name": "horizon",
+                  "offset": 332,
+                  "type": "float"
+                },
+                {
+                  "name": "sun",
+                  "offset": 336,
+                  "type": "float"
+                },
+                {
+                  "name": "scale",
+                  "offset": 340,
+                  "type": "float"
+                },
+                {
+                  "name": "aspect",
+                  "offset": 344,
+                  "type": "float"
+                },
+                {
+                  "name": "clock",
+                  "offset": 348,
+                  "type": "float"
+                },
+                {
+                  "name": "dusk",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "submerged",
+                  "offset": 368,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 372,
+                  "type": "float"
+                },
+                {
+                  "name": "dream",
+                  "offset": 376,
+                  "type": "float"
+                },
+                {
+                  "name": "resolution",
+                  "offset": 384,
+                  "type": "vec2"
+                },
+                {
+                  "name": "pcAerialFx",
+                  "offset": 412,
+                  "type": "float"
+                },
+                {
+                  "name": "pcVisualSun",
+                  "offset": 416,
+                  "type": "vec3"
+                },
+                {
+                  "name": "storm",
+                  "offset": 432,
+                  "type": "vec4"
+                },
+                {
+                  "name": "pcCloudTravel",
+                  "offset": 448,
+                  "type": "float"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 452
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_skyV_Uniforms& _17",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_17"
+            }
+          ],
+          "deadOnlySPVSHA256": "02c8c6bcb412258661dfd23ae6862ce5c362ec4997bea9b6282c82336cf3639c",
+          "entry": "hwOriginal_skyV",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_skyV_Uniforms\n{\n    float4x4 modelMatrix;\n    char _m1_pad[64];\n    float4x4 projectionMatrix;\n    float4x4 viewMatrix;\n};\n\nstruct hwOriginal_skyV_out\n{\n    float3 vWorld [[user(locn0)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_skyV_in\n{\n    float3 position [[attribute(0)]];\n};\n\nvertex hwOriginal_skyV_out hwOriginal_skyV(hwOriginal_skyV_in in [[stage_in]], constant hwOriginal_skyV_Uniforms& _17 [[buffer(0)]])\n{\n    hwOriginal_skyV_out out = {};\n    float4 world = _17.modelMatrix * float4(in.position, 1.0);\n    out.vWorld = world.xyz;\n    out.gl_Position = (_17.projectionMatrix * _17.viewMatrix) * world;\n    out.gl_Position.z = 1.0 * out.gl_Position.w;\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "4f963b8a1c5db72d8de13b55bc28114ad47f0b16cb0ff0a1a3aae49f5480dd9c",
+          "path": "sky-vert.metal",
+          "sha256": "d5606389592d0804ae694dca6cc7cd3a9a824f102ea77661c678b3043e212200",
+          "sourceAdapterSHA256": "030c924b7f1b18365788be218ec784569ac69c92f3e1540d168376cad219164c",
+          "spvSHA256": "d85d447852bebc65184db74acd8540851af7c074ad883c31046493791bb0eebd",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "modelMatrix",
+                  "offset": 0,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "viewMatrix",
+                  "offset": 192,
+                  "type": "mat4"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 256
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sun",
+      "sourceFragmentSHA256": "d0663e7ad380948d483a381d7bd7c560dbfb2f23182c262bbcaf9a882b179115",
+      "sourceVertexSHA256": "3080dc82294eff74b8e95acd4784974e47956047fdcbb4a7b28606016549d27c",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_sunF_Uniforms& _74",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_74"
+            },
+            {
+              "declaration": "texture2d<float> rough",
+              "index": 0,
+              "kind": "texture",
+              "name": "rough"
+            },
+            {
+              "declaration": "sampler roughSmplr",
+              "index": 0,
+              "kind": "sampler",
+              "name": "roughSmplr"
+            }
+          ],
+          "deadOnlySPVSHA256": "49add5ecd546d13617a56e58da6a9e410aa4f40615edb4d409e95f3065b3f7a9",
+          "entry": "hwOriginal_sunF",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_sunF_Uniforms\n{\n    char _m0_pad[320];\n    float hwRenderHeight;\n    char _m1_pad[8];\n    float horizon;\n    float sun;\n    float scale;\n    float aspect;\n    char _m5_pad[16];\n    float dusk;\n    float submerged;\n    float magic;\n    char _m8_pad[8];\n    float2 resolution;\n};\n\nstruct hwOriginal_sunF_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 hwOriginalFragmentCoordinate(thread float4& gl_FragCoord, constant hwOriginal_sunF_Uniforms& _74)\n{\n    return float4(gl_FragCoord.x, _74.hwRenderHeight - gl_FragCoord.y, gl_FragCoord.z, gl_FragCoord.w);\n}\n\nstatic inline __attribute__((always_inline))\nfloat _noise(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).z;\n}\n\nstatic inline __attribute__((always_inline))\nfloat sharp(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).y;\n}\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nfragment hwOriginal_sunF_out hwOriginal_sunF(constant hwOriginal_sunF_Uniforms& _74 [[buffer(0)]], texture2d<float> rough [[texture(0)]], sampler roughSmplr [[sampler(0)]], float4 gl_FragCoord [[position]])\n{\n    hwOriginal_sunF_out out = {};\n    float2 uv = hwOriginalFragmentCoordinate(gl_FragCoord, _74).xy / _74.resolution;\n    float y = (uv.y - _74.horizon) / _74.scale;\n    if (_74.magic > 0.5)\n    {\n        float2 q = float2(((uv.x - _74.sun) * _74.aspect) / _74.scale, y - 0.086000002920627593994140625) / float2(0.046999998390674591064453125);\n        float2 uvMoon = (q * 0.12999999523162841796875) + float2(0.23999999463558197021484375, 0.189999997615814208984375);\n        float2 param = uvMoon;\n        float2 param_1 = q * 0.4900000095367431640625;\n        float shell = _noise(param, rough, roughSmplr) + (0.589999973773956298828125 * sharp(param_1, rough, roughSmplr));\n        float rim = smoothstep(0.3499999940395355224609375, 1.0499999523162841796875, length(q));\n        float shadow = smoothstep(0.4699999988079071044921875, 1.019999980926513671875, length(q - float2(-0.4199999868869781494140625, 0.38999998569488525390625)));\n        float3 pearl = mix(float3(0.0280000008642673492431640625, 0.087999999523162841796875, 0.20999999344348907470703125), float3(0.709999978542327880859375, 0.9900000095367431640625, 1.0), float3(shadow * 0.930000007152557373046875));\n        pearl += (float3(0.2800000011920928955078125, 0.20000000298023223876953125, 0.17000000178813934326171875) * (shell - 0.709999978542327880859375));\n        pearl += ((float3(0.4799999892711639404296875, 0.800000011920928955078125, 0.819999992847442626953125) * rim) * rim);\n        pearl = mix(float3(0.0379999987781047821044921875, 0.20000000298023223876953125, 0.319999992847442626953125), pearl, float3(smoothstep(0.5, 0.930000007152557373046875, _74.magic)));\n        float4 param_2 = float4(pearl, 1.0);\n        out.fragColor = sRGBTransferEOTF(param_2);\n        return out;\n    }\n    float cycle = (y + 0.00200000009499490261077880859375) * 73.0;\n    float gap = fast::clamp(0.540000021457672119140625 - (y * 6.80000019073486328125), 0.0, 0.660000026226043701171875);\n    bool _259 = y < 0.06599999964237213134765625;\n    bool _266;\n    if (_259)\n    {\n        _266 = fract(cycle) < gap;\n    }\n    else\n    {\n        _266 = _259;\n    }\n    if (_266)\n    {\n        discard_fragment();\n    }\n    float3 disc = mix(float3(1.0, 0.039999999105930328369140625, 0.449999988079071044921875), float3(1.0, 0.550000011920928955078125, 0.02999999932944774627685546875), float3(smoothstep(0.004999999888241291046142578125, 0.083999998867511749267578125, y)));\n    disc = mix(disc, float3(1.0, 0.9900000095367431640625, 0.7400000095367431640625), float3(smoothstep(0.064999997615814208984375, 0.1500000059604644775390625, y)));\n    disc = mix(disc, float3(0.88999998569488525390625, 0.2199999988079071044921875, 0.930000007152557373046875) + (float3(0.0500000007450580596923828125, 0.64999997615814208984375, 0.100000001490116119384765625) * smoothstep(0.02500000037252902984619140625, 0.1599999964237213134765625, y)), float3(_74.dusk * 0.310000002384185791015625));\n    disc = mix(disc, float3(0.2199999988079071044921875, 0.85000002384185791015625, 1.0), float3(_74.submerged * 0.920000016689300537109375));\n    float4 param_3 = float4(disc, 1.0);\n    out.fragColor = sRGBTransferEOTF(param_3);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "d5063b17dc92c43e655ba5525c5e60125077e1d6ca6dad9ff08b11f3e8bd84ee",
+          "path": "sun-frag.metal",
+          "sha256": "24afd07c30e14198951ae3525ab34d272683da6b63482a679d9b883fe8ac2df1",
+          "sourceAdapterSHA256": "8cc9e6bb8196cc610530868caeedcbf31ff3cd9f7195e9e149eae0c7020ce161",
+          "spvSHA256": "9fc1c06704dd9ee39dea0f7ff2d88c205a4edd677d9897ad64f918651709fe49",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "hwRenderHeight",
+                  "offset": 320,
+                  "type": "float"
+                },
+                {
+                  "name": "horizon",
+                  "offset": 332,
+                  "type": "float"
+                },
+                {
+                  "name": "sun",
+                  "offset": 336,
+                  "type": "float"
+                },
+                {
+                  "name": "scale",
+                  "offset": 340,
+                  "type": "float"
+                },
+                {
+                  "name": "aspect",
+                  "offset": 344,
+                  "type": "float"
+                },
+                {
+                  "name": "dusk",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "submerged",
+                  "offset": 368,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 372,
+                  "type": "float"
+                },
+                {
+                  "name": "resolution",
+                  "offset": 384,
+                  "type": "vec2"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 392
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_sunV_Uniforms& _17",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_17"
+            }
+          ],
+          "deadOnlySPVSHA256": "a9a57402b3275fac31097fecf2ffdbe508187df685f656a47c20ce9598af5404",
+          "entry": "hwOriginal_sunV",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_sunV_Uniforms\n{\n    float4x4 modelMatrix;\n    char _m1_pad[64];\n    float4x4 projectionMatrix;\n    float4x4 viewMatrix;\n};\n\nstruct hwOriginal_sunV_out\n{\n    float3 vWorld [[user(locn0)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_sunV_in\n{\n    float3 position [[attribute(0)]];\n};\n\nvertex hwOriginal_sunV_out hwOriginal_sunV(hwOriginal_sunV_in in [[stage_in]], constant hwOriginal_sunV_Uniforms& _17 [[buffer(0)]])\n{\n    hwOriginal_sunV_out out = {};\n    float4 world = _17.modelMatrix * float4(in.position, 1.0);\n    out.vWorld = world.xyz;\n    out.gl_Position = (_17.projectionMatrix * _17.viewMatrix) * world;\n    out.gl_Position.z = 0.999989986419677734375 * out.gl_Position.w;\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "ba47c4939e60d46a7ed779156874881b7d39d8fd24a704cc3ee9a9c6ba2b2029",
+          "path": "sun-vert.metal",
+          "sha256": "38b56d43199e10c2f4cc9233c5bd5ab9dc1f5ba32dc55665ccf69cd2e70fd80a",
+          "sourceAdapterSHA256": "788a965cb094485c438b06500eb233b1ebf448457fcd81c4cbbb4f2ca40f5d20",
+          "spvSHA256": "8882b149c834dfe3dde29b39d40a54f41e4f636bedb349bc15ea6845a9fa7774",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "modelMatrix",
+                  "offset": 0,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "viewMatrix",
+                  "offset": 192,
+                  "type": "mat4"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 256
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sea",
+      "sourceFragmentSHA256": "7dd8a437e631c3778f2b7ff861351750a32da9b7d98fbf72cb9d4905eef2d548",
+      "sourceVertexSHA256": "00f95eb2458f51aab9e8220a370c845210174986d81b9639ceef57390e2071dd",
+      "stages": {
+        "F": {
+          "attributes": [],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_seaF_Uniforms& _74",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_74"
+            },
+            {
+              "declaration": "texture2d<float> rough",
+              "index": 0,
+              "kind": "texture",
+              "name": "rough"
+            },
+            {
+              "declaration": "sampler roughSmplr",
+              "index": 0,
+              "kind": "sampler",
+              "name": "roughSmplr"
+            }
+          ],
+          "deadOnlySPVSHA256": "8e6fcc71755b6b27ace5a380fa70035ca0fb5ea7402115b054c17ce22d294a40",
+          "entry": "hwOriginal_seaF",
+          "metalSource": "#pragma clang diagnostic ignored \"-Wmissing-prototypes\"\n\n#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_seaF_Uniforms\n{\n    char _m0_pad[304];\n    float3 cameraPosition;\n    char _m1_pad[4];\n    float detail;\n    char _m2_pad[4];\n    float sun;\n    char _m3_pad[8];\n    float clock;\n    char _m4_pad[4];\n    float run;\n    char _m5_pad[8];\n    float submerged;\n    float magic;\n    float2 resolution;\n    float3 horizonColor;\n    float hwRenderHeight;\n};\n\nstruct hwOriginal_seaF_out\n{\n    float4 fragColor [[color(0)]];\n};\n\nstruct hwOriginal_seaF_in\n{\n    float3 vWorld [[user(locn0)]];\n};\n\nstatic inline __attribute__((always_inline))\nfloat4 hwOriginalFragmentCoordinate(thread float4& gl_FragCoord, constant hwOriginal_seaF_Uniforms& _74)\n{\n    return float4(gl_FragCoord.x, _74.hwRenderHeight - gl_FragCoord.y, gl_FragCoord.z, gl_FragCoord.w);\n}\n\nstatic inline __attribute__((always_inline))\nfloat _noise(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).z;\n}\n\nstatic inline __attribute__((always_inline))\nfloat sharp(thread const float2& p, texture2d<float> rough, sampler roughSmplr)\n{\n    return rough.sample(roughSmplr, p).y;\n}\n\nstatic inline __attribute__((always_inline))\nfloat4 sRGBTransferEOTF(thread const float4& value)\n{\n    return float4(mix(powr((value.xyz * 0.94786727428436279296875) + float3(0.0521326996386051177978515625), float3(2.400000095367431640625)), value.xyz * 0.077399380505084991455078125, float3(value.xyz <= float3(0.040449999272823333740234375))), value.w);\n}\n\nfragment hwOriginal_seaF_out hwOriginal_seaF(hwOriginal_seaF_in in [[stage_in]], constant hwOriginal_seaF_Uniforms& _74 [[buffer(0)]], texture2d<float> rough [[texture(0)]], sampler roughSmplr [[sampler(0)]], float4 gl_FragCoord [[position]])\n{\n    hwOriginal_seaF_out out = {};\n    float2 uv = hwOriginalFragmentCoordinate(gl_FragCoord, _74).xy / _74.resolution;\n    float2 p = float2(in.vWorld.x, in.vWorld.z - _74.run);\n    float2 param = (p * float2(0.0040000001899898052215576171875, 0.015625)) + float2(0.0, _74.clock * 0.0040000001899898052215576171875);\n    float a = _noise(param, rough, roughSmplr);\n    float2 param_1 = (p * float2(0.0040000001899898052215576171875, 0.015625)) - float2(0.00200000009499490261077880859375 * _74.clock, 0.001000000047497451305389404296875 * _74.clock);\n    float b = sharp(param_1, rough, roughSmplr);\n    float2 param_2 = p * float2(0.00999999977648258209228515625, 0.03125);\n    float c = sharp(param_2, rough, roughSmplr);\n    float blend = ((a * 0.540000021457672119140625) + (b * 0.2800000011920928955078125)) + (c * 0.180000007152557373046875);\n    if (_74.detail > 0.5)\n    {\n        float2 param_3 = (p * float2(0.02099999971687793731689453125, 0.0625)) - (float2(0.001000000047497451305389404296875, 0.01200000010430812835693359375) * _74.clock);\n        blend += (0.2199999988079071044921875 * (sharp(param_3, rough, roughSmplr) - 0.5));\n    }\n    float light = exp((-fast::max(0.0, abs(uv.x - _74.sun) - 0.034000001847743988037109375)) * 13.0);\n    float d = distance(in.vWorld, _74.cameraPosition);\n    float3 col = mix(float3(0.04500000178813934326171875, 0.037000000476837158203125, 0.189999997615814208984375), float3(0.37999999523162841796875, 0.0900000035762786865234375, 0.430000007152557373046875), float3(smoothstep(0.2700000107288360595703125, 0.61000001430511474609375, blend)));\n    col += (float3(0.670000016689300537109375, 0.14000000059604644775390625, 0.3499999940395355224609375) * smoothstep(0.519999980926513671875, 0.5950000286102294921875, blend));\n    col += ((float3(0.949999988079071044921875, 0.3300000131130218505859375, 0.1500000059604644775390625) * light) * smoothstep(0.23000000417232513427734375, 0.61000001430511474609375, blend));\n    col += (float3(0.449999988079071044921875, 0.319999992847442626953125, 0.4900000095367431640625) * smoothstep(0.62999999523162841796875, 0.75, blend));\n    float3 deep = float3(0.008000000379979610443115234375, 0.02500000037252902984619140625, 0.17000000178813934326171875) + (float3(0.0350000001490116119384765625, 0.4600000083446502685546875, 0.63999998569488525390625) * powr(blend, 3.0));\n    if (_74.magic > 0.0)\n    {\n        float lace = abs(((a + b) + (0.1599999964237213134765625 * c)) - 1.07099997997283935546875);\n        float foam = exp((-19.0) * lace);\n        float3 seaDark = float3(0.01200000010430812835693359375, 0.0529999993741512298583984375, 0.1019999980926513671875) + (float3(0.0, 0.3499999940395355224609375, 0.37000000476837158203125) * blend);\n        seaDark += ((float3(0.1599999964237213134765625, 0.87999999523162841796875, 0.839999973773956298828125) * foam) * (0.319999992847442626953125 + (0.680000007152557373046875 * smoothstep(0.3499999940395355224609375, 0.680000007152557373046875, c))));\n        seaDark += ((float3(0.5299999713897705078125, 0.939999997615814208984375, 1.0) * light) * (0.1500000059604644775390625 + (0.930000007152557373046875 * foam)));\n        deep = mix(deep, seaDark, float3(_74.magic));\n    }\n    col = mix(col, deep, float3(_74.submerged));\n    float4 param_4 = float4(mix(col, _74.horizonColor, float3(smoothstep(40.0, 370.0, d))), 1.0);\n    out.fragColor = sRGBTransferEOTF(param_4);\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "78606ef870e869ac87da6bc1a6ba9a5f59f2e293dfb484d26fb36ccc0768a929",
+          "path": "sea-frag.metal",
+          "sha256": "4284937eed9c807aefc51b0b36fee9b502cc75ffcf3317aa2dc26163566c96e0",
+          "sourceAdapterSHA256": "faad0355ded4cecd92711d943cb435cd0d850b9f05273f2f3bed7b38404a745a",
+          "spvSHA256": "7d6cf08e41207ad817dc9c741a5b7b4e25cff8c8e7153864a1a137226b2e064f",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "name": "cameraPosition",
+                  "offset": 304,
+                  "type": "vec3"
+                },
+                {
+                  "name": "detail",
+                  "offset": 324,
+                  "type": "float"
+                },
+                {
+                  "name": "sun",
+                  "offset": 332,
+                  "type": "float"
+                },
+                {
+                  "name": "clock",
+                  "offset": 344,
+                  "type": "float"
+                },
+                {
+                  "name": "run",
+                  "offset": 352,
+                  "type": "float"
+                },
+                {
+                  "name": "submerged",
+                  "offset": 364,
+                  "type": "float"
+                },
+                {
+                  "name": "magic",
+                  "offset": 368,
+                  "type": "float"
+                },
+                {
+                  "name": "resolution",
+                  "offset": 376,
+                  "type": "vec2"
+                },
+                {
+                  "name": "horizonColor",
+                  "offset": 384,
+                  "type": "vec3"
+                },
+                {
+                  "name": "hwRenderHeight",
+                  "offset": 400,
+                  "type": "float"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 404
+            }
+          ]
+        },
+        "V": {
+          "attributes": [
+            {
+              "location": 0,
+              "name": "position",
+              "semantic": "position",
+              "type": "float3"
+            }
+          ],
+          "bindings": [
+            {
+              "declaration": "constant hwOriginal_seaV_Uniforms& _21",
+              "index": 0,
+              "kind": "buffer",
+              "name": "_21"
+            }
+          ],
+          "deadOnlySPVSHA256": "08070b76e91d486053c856b095eb96dc6ba804adc96173005651256c601a16aa",
+          "entry": "hwOriginal_seaV",
+          "metalSource": "#include <metal_stdlib>\n#include <simd/simd.h>\n\nusing namespace metal;\n\nstruct hwOriginal_seaV_Uniforms\n{\n    char _m0_pad[128];\n    float4x4 projectionMatrix;\n    float4x4 viewMatrix;\n    char _m2_pad[64];\n    float wide;\n    char _m3_pad[20];\n    float clock;\n    char _m4_pad[4];\n    float run;\n    char _m5_pad[40];\n    float direction;\n};\n\nstruct hwOriginal_seaV_out\n{\n    float3 vWorld [[user(locn0)]];\n    float4 gl_Position [[position]];\n};\n\nstruct hwOriginal_seaV_in\n{\n    float3 position [[attribute(0)]];\n};\n\nvertex hwOriginal_seaV_out hwOriginal_seaV(hwOriginal_seaV_in in [[stage_in]], constant hwOriginal_seaV_Uniforms& _21 [[buffer(0)]])\n{\n    hwOriginal_seaV_out out = {};\n    float3 p = in.position;\n    p.z -= (204.0 * _21.direction);\n    float t = p.z - _21.run;\n    p.y = (((-3.599999904632568359375) - (55.0 * _21.wide)) + (sin(((t * 0.5890486240386962890625) + (_21.clock * 1.53999996185302734375)) + (p.x * 0.180000007152557373046875)) * 0.2800000011920928955078125)) + (sin(((t * 0.19634954631328582763671875) + (p.x * 0.449999988079071044921875)) - (_21.clock * 1.2000000476837158203125)) * 0.310000002384185791015625);\n    out.vWorld = p;\n    out.gl_Position = (_21.projectionMatrix * _21.viewMatrix) * float4(p, 1.0);\n    out.gl_Position.z = (out.gl_Position.z + out.gl_Position.w) * 0.5;       // Adjust clip-space for Metal\n    return out;\n}\n\n",
+          "nativeUniformBlockSourceSHA256": "58f156568964724d54beb913869987bd95ed145524abd878ec60d2e1ee80cbbb",
+          "path": "sea-vert.metal",
+          "sha256": "f81c420422838732417a2723ec904c1e0cdaf55364d0ce5abd3cac834aa11f2d",
+          "sourceAdapterSHA256": "ff1f06861a9ad3f136a29708470de0814b4928df63ce62bd7629924cf41a14db",
+          "spvSHA256": "17456a740b2899218e7f92960ff1043d6a3692f073a03a63b4076aa726d236c4",
+          "uniformBlocks": [
+            {
+              "binding": 0,
+              "members": [
+                {
+                  "matrix_stride": 16,
+                  "name": "projectionMatrix",
+                  "offset": 128,
+                  "type": "mat4"
+                },
+                {
+                  "matrix_stride": 16,
+                  "name": "viewMatrix",
+                  "offset": 192,
+                  "type": "mat4"
+                },
+                {
+                  "name": "wide",
+                  "offset": 320,
+                  "type": "float"
+                },
+                {
+                  "name": "clock",
+                  "offset": 344,
+                  "type": "float"
+                },
+                {
+                  "name": "run",
+                  "offset": 352,
+                  "type": "float"
+                },
+                {
+                  "name": "direction",
+                  "offset": 396,
+                  "type": "float"
+                }
+              ],
+              "name": "HWOriginalUniforms",
+              "size": 400
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "schema": 1,
+  "scope": "diagnostic-only literal original GLSL -> OpenGL SPIR-V validated -> static MSL2.1, original GLSL highp Three prefix, explicit std140/vertex ABI, fragment bottom-left/clip-z API adapters, no production or tolerance changes",
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceThree": "187",
+  "toolPackages": {
+    "glslang-tools": "c3025c4af63244296bc9d466746763c809d3f3f126408fc2c7b07070886a7759",
+    "spirv-cross": "809e2af5e3d92f787d1c0ee178c89f4aa8425a24c0068711128aefb6445db2d5",
+    "spirv-tools": "2cc272ef1340cf0b47de6c5fcccaf91574d7a8f4061abb718d6c639463e85aab"
+  }
+}
