@@ -1,0 +1,8 @@
+BASSLINE_PRIVATE_QUIET_SCOPE_PASS oldOffers=59 basslineOffers=0 zeroVisualInputs=true actualAudio=false noUIKit=true
+BASSLINE_ACTUAL_QUIET_SOURCE_RESOURCES_PASS body=108424/104340 tagged=72720/158 halo=64 far=819/990 typedTagKinds=45 folded=144 sceneSpans=123 aux=12/53 auxVertices=50098/41328 noRidge=true corruptRefusals=4 actualAudio=false
+BASSLINE_ACTUAL_ORIGINAL_CITY_ATELIER_QUIET_PLACEMENT_PASS cityViews=6 sites=72 visible=26 numeric=632 max=1.1102230246251565e-16 atelierViews=5 kinds=15 instances=22 exactFloatWords=132 noAudio=true noGPU=true
+BASSLINE_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+BASSLINE_ACTUAL_PERIODIC_RIDE_PASS ticks=11159 seam=10717 final=2500.2126539626856 maxWorld=2.2737367544323206e-13 roadChecks=14
+BASSLINE_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10881 score=4614 hits=0 corrected=10881 rawGhostFreeze=78 noUIKitGPU=true
+BASSLINE_ACTUAL_SOURCE_FLIGHT_REFUSAL attempted=2532 committed=2531 unchangedQuietPacket=true noFlightAuthority=true
+85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5  native-rolling-indices.bin
