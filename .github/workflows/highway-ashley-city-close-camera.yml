@@ -1,0 +1,143 @@
+name: Native City Close camera source and actual Stage qualification
+on:
+  push:
+    branches: [ashley/native-city-close-camera-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-city-close-camera.yml'
+      - 'native/ios/solo/city-camera-close-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-city-close-camera
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-city-close-camera-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Actual original camera extraction and three independent City trajectories
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-close-source
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          mkdir -p "$RUNNER_TEMP/three"
+          npm pack three@0.187.0 --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          echo 'ff540832ded0cfe919764d24a3d88f3e2a05f23303f876423e4f893841e90728  '"$RUNNER_TEMP/three-0.187.0.tgz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/three-0.187.0.tgz" --strip-components=1 -C "$RUNNER_TEMP/three"
+          node --max-old-space-size=4096 "$lane/generate-close-camera.mjs" "$PWD" "$RUNNER_TEMP/three" "$RUNNER_TEMP/close-camera.json"
+          echo '09a101cd5245a748a5ffbd2ce2dc03b9ecc6dc3b50e192d9c6dc4abb9a17b781  '"$RUNNER_TEMP/close-camera.json" | sha256sum -c
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-city-close-original-camera
+          path: ${{ runner.temp }}/close-camera.json
+          if-no-files-found: error
+  stage:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-original-camera
+          path: ${{ runner.temp }}/camera-oracle
+      - name: Exact selected graph, actual native source mode and same-owner pause/resume
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-close-source
+          git fetch --depth 1 --no-tags origin c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-source"
+          python3 -B "$lane/materialize-product.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-source" "$RUNNER_TEMP/close-integrated" > "$RUNNER_TEMP/close-graph.json"
+          cmp "$RUNNER_TEMP/close-graph.json" "$lane/GRAPH.json"
+          echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | sha256sum -c
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          CLOSE_CAMERA_ORACLE="$RUNNER_TEMP/camera-oracle/close-camera.json" stdbuf -oL python3 -B "$lane/check-product-v2.py" "$PWD" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-integrated" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/close-host" | tee "$RUNNER_TEMP/close-host.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-close-stage-proof
+          path: |
+            ${{ runner.temp }}/close-graph.json
+            ${{ runner.temp }}/close-host.log
+          if-no-files-found: warn

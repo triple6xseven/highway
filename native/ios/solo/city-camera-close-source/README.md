@@ -1,0 +1,11 @@
+# Original City Close chase — private source and Stage qualification
+
+This independent source candidate is based on the exact selected R5 graph of #82, SHA256 `0c8ff2d1d95acb78b86325871607f1e0360c3ee937f948df34adefd641604207` (460 leaves), with the original web source held unchanged at `2bb35b1ea71b80acae63d5effbf8e616adc08274`. It materializes seven private Swift leaves; no common production files, other owner branches, bundled product routes, or existing release are changed.
+
+The default shared landscape Chase retains its admitted 7.53 m boom and 68° vertical lens. Close uses the original source mount: 5.1576 m / 53° in landscape and 6.3252 m / 64° in portrait; original terrain clearance, two-ray squeeze and eased extension remain. The original source witness follows actual City.step trajectories and the extracted source viewing branch with exact Three r187. Near real obstacles both mounts may be identical; no forced false separation.
+
+The actual Asterion Stage accepts exactly one immutable requested camera mount per run. A paused choice only changes the next run; input stays revoked until the existing first-presented permit. Actual sky and skyline consumers validate the typed projection. A stale pause action cannot select after content replacement, focus loss or removal. A matched in-flight GPU terminal also refreshes paused controls, instead of leaving them disabled after the command drains.
+
+Previous host-only check: two smoke orientations passed; 6,926 Close samples matched 595,927 numeric comparisons (max absolute 3.54e-10); the other 44 correctly refused because the independent harness supplied no dynamic shelter ledger. This new check supplies the authenticated original intact ledger and tests actual Stage ownership, source/scene gates and Close/Chase reset. The original witness contains 6,970 recorded Close samples on actual trajectories. CI will independently reproduce source + host fitting. No claim of Apple device link, simulator UI, physical iPhone presentation, or activated IPA. The separate UIKit component fixture should be invoked by the actual private simulator witness; City device controller remains excluded from simulator target.
+
+No web/PWA/Capacitor changes, no second renderer, no new physics owner, no release/sign/install/merge.
