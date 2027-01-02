@@ -107,3 +107,5 @@ Reproduce plan pins/lexical check without Apple execution:
 ```bash
 SWIFTC=swiftc python3 run.py --check-plan EXACT_GRAPH EXACT_RECIPE COMPLETE_ASSETS NEW_PLAN_OUT
 ```
+
+First actual Apple compile run 53224672309 failed before any rendering on the witness-only `pixels` expression: Apple Swift could not typecheck the four shifted-UInt32 expression in reasonable time. Raw failure artifact 18435477424 SHA ba9ee72917251ef3e7902ec296acd64173e3c30b523b8733a32336dd1fb812fc retained. The corrected witness splits the same little-endian bit operations into typed statements; exact graph, flags, cameras, pixel bytes, equality conditions, shader and resource inputs unchanged. Requalification only for this actual Mac witness, not a second product link.

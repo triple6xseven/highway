@@ -56,7 +56,14 @@ import simd
         return count
     }
     static func pixels(_ d:Data)->[UInt32]{
-        let b=[UInt8](d);return stride(from:0,to:b.count,by:4).map{UInt32(b[$0]) | UInt32(b[$0+1])<<8 | UInt32(b[$0+2])<<16 | UInt32(b[$0+3])<<24}
+        let b=[UInt8](d)
+        var result=[UInt32]();result.reserveCapacity(b.count/4)
+        for i in stride(from:0,to:b.count,by:4) {
+            let lo=UInt32(b[i]);let hi=UInt32(b[i+1]) << 8
+            let more=UInt32(b[i+2]) << 16;let top=UInt32(b[i+3]) << 24
+            result.append(lo | hi | more | top)
+        }
+        return result
     }
     func coverage(_ i:Image)throws->(Int,Int) {
         let c=Set(Self.pixels(i.color)),depth=Self.pixels(i.depth).map{Float(bitPattern:$0)},n=Self.width*Self.height
