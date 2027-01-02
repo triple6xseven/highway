@@ -1,0 +1,23 @@
+{
+  "actualSourceTwin": true,
+  "driveOracleSHA256": "14469825e4efc3b8bb0e63b715803006f560afb837d284ca263edd8b9dcf3f9e",
+  "firstSeam": {
+    "station": 2400.014411657267,
+    "tick": 10740
+  },
+  "hits": 0,
+  "landings": 0,
+  "productActivation": false,
+  "rolled": 0,
+  "route": {
+    "direction": 1,
+    "id": "ridge3",
+    "index": 3,
+    "layout": 1
+  },
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "station": 2500.0752039481563,
+  "takeoffs": 0,
+  "ticks": 11176
+}

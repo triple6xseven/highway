@@ -1,0 +1,92 @@
+name: Native Pearl actual UIKit route menu qualification
+on:
+  push:
+    branches: [ashley/native-pearl-viaduct-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-pearl-ui.yml'
+      - 'native/ios/solo/downhill-pearl-ui/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-pearl-ui
+  cancel-in-progress: false
+jobs:
+  ui:
+    if: github.ref == 'refs/heads/ashley/native-pearl-viaduct-20270102'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - name: Materialize exact 442-leaf candidate, retain prior graph and original fixture
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          v=native/ios/solo/visible-runtime-candidate
+          p="$RUNNER_TEMP/next-qualification"
+          final="$RUNNER_TEMP/north144-final"
+          visible="$RUNNER_TEMP/visible-qualification"
+          lane=native/ios/solo/downhill-pearl-source
+          o="$RUNNER_TEMP/pearl-fixtures"
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          echo '14469825e4efc3b8bb0e63b715803006f560afb837d284ca263edd8b9dcf3f9e  '"$o/drive.json" | shasum -a 256 -c
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$v/prepare-visible.py" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/visible-selected" "$visible" "$RUNNER_TEMP/final-link"
+          python3 -B "$lane/materialize-native.py" "$RUNNER_TEMP/visible-selected" "$o/source" "$o/native" | tee "$o/native-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-metal/prepare-metal.py "$RUNNER_TEMP/visible-selected" "$o/scene" "$o/render" | tee "$o/metal-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-stage/prepare-stage.py "$RUNNER_TEMP/visible-selected" "$o/native" "$o/render" "$o/stage" | tee "$o/stage-graph.txt"
+      - name: Real route resource package and actual UIKit menu witness
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/original-gameplay-next/assets/restore-next-assets.py "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B native/ios/solo/downhill-pearl-ui/prepare-ui.py "$o/stage" "$RUNNER_TEMP/visible-qualification" "$o/scene" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/final-link" "$o/ui-plan"
+          python3 -B "$o/ui-plan/ui-witness/run-ui-witness.py" "$o/stage" "$o/ui-plan/link" "$o/ui-plan/assets" "$o/ui-result"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-pearl-actual-uikit-evidence
+          path: |
+            ${{ runner.temp }}/pearl-fixtures/stage-graph.txt
+            ${{ runner.temp }}/pearl-fixtures/ui-result/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/pearl-fixtures/ui-result/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
