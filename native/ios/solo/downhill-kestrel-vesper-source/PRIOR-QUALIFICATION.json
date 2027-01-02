@@ -1,0 +1,31 @@
+{
+  "artifacts": {
+    "highway-native-saltglass-exact-selected-swift": {
+      "digest": "sha256:53c9c8d74a88a1079aa2c83254408b68f64dfea0e17ca0edc635b4d6478fd414",
+      "id": 18460278668
+    },
+    "highway-native-saltglass-frozen-original-fixtures": {
+      "digest": "sha256:784bd1927401f2acc4fa5b498a0073475cdde4e158966a66e09eac0f4299a1a9",
+      "id": 18460482152
+    },
+    "highway-native-saltglass-iphoneos-subset-qualification": {
+      "digest": "sha256:f2fbc2465e51c78da0bbfa3fa3a0c0696b4aef2842c99555ce8fbfb747ee21bb",
+      "id": 18459629682
+    },
+    "highway-native-saltglass-source-physics-qualification": {
+      "digest": "sha256:5ea4678f25b179bad2b664485b9308a995b102185f5b1ae603a522357e13c9b8",
+      "id": 18460737205
+    }
+  },
+  "baseCommit": "ba20989cb275328a9ca866711929ec2723f3429b",
+  "conclusion": "success",
+  "jobs": {
+    "apple-sdk": 165019084402,
+    "exact-parent": 165017848997,
+    "physics": 165018059565,
+    "source": 165017926731
+  },
+  "parentGraph": "7e612926631837f1860708512f05634aa1f86b2f8a0e58741cc87b8c53e0f90f",
+  "parentGraphManifestSHA256": "50314b94a852599302e6c3ba54d79cbf0eed4e9eb51805b74846bc133f5f195d",
+  "workflowRunId": 53285509581
+}

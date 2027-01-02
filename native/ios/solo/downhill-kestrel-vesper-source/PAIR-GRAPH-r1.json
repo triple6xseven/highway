@@ -1,0 +1,28 @@
+{
+  "arithmeticChange": false,
+  "candidate": "4fa7da982edecab1bbcde31ff8cd3a7e32327d154235ec07b3c8b0fcd795947e",
+  "candidateLeaves": 471,
+  "changedParentLeaves": {
+    "EmberPassRoute.swift": "bde050bc7711e515bcd036b252be5c4bdf88e247882e2fe3d27144e45d4c3edd",
+    "EmberRailContact.swift": "3fbd47461b283e5459145fede61874d2243747fd8055d7e21cef365d4e8c617c",
+    "GroundedEmberRide.swift": "4e04fae03a195905e3b0d590a70887a037864e1d82ef68f471646318e5057a2f",
+    "GroundedPassSession.swift": "dbde61b3d7898063c0d3a74baff607755a787c100439d377f2aee5d7b0a7214e",
+    "NativeDownhillPracticeRoute.swift": "915c34483e8e8f616c55d3fce1f1e73e6b45eed5f809d8cf071314ad2fc1c0a0"
+  },
+  "parent": "7e612926631837f1860708512f05634aa1f86b2f8a0e58741cc87b8c53e0f90f",
+  "parentLeaves": 469,
+  "privateLeaves": {
+    "EmberPassRoute.swift": "64eb46259faaf289d47fecacb6af4e1d183843a0be2048d8fdafe88e22be3562",
+    "EmberRailContact.swift": "c3a4da23c91868dd664ec8c5b06cbc6f32f89dc7a4fb4d70abc4ad6146455df2",
+    "GroundedEmberRide.swift": "7fdf6f516f2ad291080e71abddcd15abb41ed2d604a768322214efa1984ea6a4",
+    "GroundedPassSession.swift": "450d781c48e6969aac95005ca8cdaa04e2801c55f42e66a98b7468dbf1475076",
+    "KestrelRouteData.generated.swift": "b084088d337847ea0f1c7ef41b4e0585968dac959ba91dbc000e91e12a8c8dd9",
+    "NativeDownhillPracticeRoute.swift": "0086cb64a859ab27a44c8e56e17369c1e93053705f6910e6918e1fc228de72e3",
+    "VesperRouteData.generated.swift": "bc33bb7f6f9615bf8bbfd33d88894663741390fa6a825a57edd87f2889968efc"
+  },
+  "productActivation": false,
+  "sourceReceipts": {
+    "Kestrel": "4010e5791b4847e9af67538d58d4574b2778b1b84af89c0862d68d21eb16a2cd",
+    "Vesper": "484182f263f367f2f67139956c94241735153510948624678b3f45fd6ce66e49"
+  }
+}

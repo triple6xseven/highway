@@ -1,0 +1,11 @@
+KESTREL_NATIVE_GEOMETRY_PASS table=4801 probes=10465 renderWords=10809 numeric=240695 max=1.4210854715202004e-14 drop=-171.6
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-clean.json ticks=12329 seam=11894 hits=0 touches=0 firstHit=nil numeric=924746 max=3.1946001399774104e-11 maxLiftRatio=0.19163832970743802 minVertical=-0.002669462687777456 maxDepartureSpeed=27.687411935575174
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-tight-rail.json ticks=12326 seam=11891 hits=1 touches=38 firstHit=Optional(10006) numeric=924521 max=2.0327206584624946e-10 maxLiftRatio=0.19163832970743802 minVertical=-0.002669462687777456 maxDepartureSpeed=27.687411935575174
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-high-speed-no-flight.json ticks=7693 seam=7438 hits=12 touches=2110 firstHit=Optional(604) numeric=577046 max=1.51449057739228e-08 maxLiftRatio=0.5501303746107832 minVertical=-0.002668768342159869 maxDepartureSpeed=47.197035918287995
+KESTREL_SOURCE_PHYSICS_PASS ticks=32348 numeric=2426313 max=1.51449057739228e-08 unifiedEqual=32348 noFlight=true productActivation=false
+VESPER_NATIVE_GEOMETRY_PASS table=4801 probes=10456 renderWords=10809 numeric=240488 max=2.842170943040401e-14 drop=-120.0
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-clean.json ticks=11571 seam=11136 hits=0 touches=0 firstHit=nil numeric=867896 max=1.546140993013978e-11 maxLiftRatio=0.24988780265477167 minVertical=-0.00350481864079358 maxDepartureSpeed=27.641283205322114
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-tight-rail.json ticks=11560 seam=11126 hits=1 touches=64 firstHit=Optional(9151) numeric=867071 max=9.094947017729282e-11 maxLiftRatio=0.24988780265477167 minVertical=-0.00350481864079358 maxDepartureSpeed=27.641283201622937
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-high-speed-conservative.json ticks=8428 seam=8119 hits=9 touches=735 firstHit=Optional(1455) numeric=632171 max=2.885371941374615e-09 maxLiftRatio=0.48976141012449437 minVertical=-0.003504797884874799 maxDepartureSpeed=39.10359140953526
+VESPER_SOURCE_PHYSICS_PASS ticks=31559 numeric=2367138 max=2.885371941374615e-09 unifiedEqual=31559 noFlight=true productActivation=false
+PAIR_NATIVE_SOURCE_PHYSICS_PASS ticks=63907 numeric=4793451 max=1.51449057739228e-08 productActivation=false

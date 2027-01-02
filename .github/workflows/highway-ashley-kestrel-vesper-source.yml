@@ -1,0 +1,199 @@
+name: Native Kestrel Shelf and Vesper Relay original layout2 source qualification
+on:
+  push:
+    branches: [ashley/native-kestrel-vesper-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-kestrel-vesper-source.yml'
+      - 'native/ios/solo/downhill-kestrel-vesper-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-kestrel-vesper-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-kestrel-vesper-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful Saltglass parent and pair lane only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-kestrel-vesper-source
+          base=ba20989cb275328a9ca866711929ec2723f3429b
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/pair-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53285509581" > "$RUNNER_TEMP/pair-prior-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53285509581/jobs?per_page=100" > "$RUNNER_TEMP/pair-prior-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53285509581/artifacts?per_page=100" > "$RUNNER_TEMP/pair-prior-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'pair-paths.txt').read_text().splitlines()
+          assert changed and all(s=='.github/workflows/highway-ashley-kestrel-vesper-source.yml' or s.startswith('native/ios/solo/downhill-kestrel-vesper-source/') for s in changed),changed
+          run=json.loads((r/'pair-prior-run.json').read_text());assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'pair-prior-jobs.json').read_text())['jobs']}
+          assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'pair-prior-artifacts.json').read_text())['artifacts']}
+          assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in p['artifacts'].items())
+          prior=pathlib.Path('native/ios/solo/downhill-saltglass-source/NATIVE-GRAPH.json')
+          assert hashlib.sha256(prior.read_bytes()).hexdigest()==p['parentGraphManifestSHA256'] and json.loads(prior.read_text())['candidate']==p['parentGraph']
+          print('PAIR_EXACT_SALTGLASS_PARENT_PASS #86 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze exact original authored pair, genuine input tapes and source geometry
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-kestrel-vesper-source
+          o="$RUNNER_TEMP/pair-original";mkdir "$o"
+          modules="$RUNNER_TEMP/pair-modules";mkdir -p "$modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$modules/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$modules/original-lock.json"
+          python3 - "$modules/three.tgz" "$modules/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$modules/three.tgz" --strip-components=1 -C "$modules/three"
+          archive="$RUNNER_TEMP/pair-original-visual-source";mkdir "$archive"
+          git archive 2bb35b1ea71b80acae63d5effbf8e616adc08274 src package.json public/road.wasm | tar -xf - -C "$archive"
+          ln -s "$modules" "$archive/node_modules"
+          for pair in kestrel:9 vesper:10; do
+            n=${pair%:*};i=${pair#*:};title=${n^}
+            node "$lane/generate.mjs" "$GITHUB_WORKSPACE" "$o/$n-geometry" "$i"
+            cmp "$o/$n-geometry/source-receipt.json" "$lane/$title-SOURCE-RECEIPT.json"
+            for scenario in clean tight-rail high-speed-no-flight; do
+              node --max-old-space-size=4096 "$lane/drive-oracle.mjs" "$o/$n-geometry" "$o/$n-$scenario.json" "$GITHUB_WORKSPACE" "$scenario" "$i"
+            done
+            node "$lane/export-scene.mjs" "$GITHUB_WORKSPACE" "$modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o/$n-scene" "$archive" "$i"
+            cmp "$o/$n-scene/scene-receipt.json" "$lane/$title-SCENE-RECEIPT.json"
+          done
+          node --max-old-space-size=4096 "$lane/drive-oracle.mjs" "$o/vesper-geometry" "$o/vesper-high-speed-conservative.json" "$GITHUB_WORKSPACE" high-speed-conservative 10
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt")
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/pair-original/kestrel-geometry/*
+            ${{ runner.temp }}/pair-original/vesper-geometry/*
+            ${{ runner.temp }}/pair-original/kestrel-scene/*
+            ${{ runner.temp }}/pair-original/vesper-scene/*
+            ${{ runner.temp }}/pair-original/*.json
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-exact-selected-swift
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          path: ${{ runner.temp }}/pair-fixtures
+      - name: Exact selected graph; strict primary six, retained aggressive diagnostic, old controls
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-kestrel-vesper-source
+          salt=native/ios/solo/downhill-saltglass-source
+          dual=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/pair-fixtures"
+          swiftc --version | tee "$o/swift-version.txt"
+          (cd "$RUNNER_TEMP/saltglass-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$salt/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$dual/DRIVE-PINS.txt")
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt")
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/saltglass-selected" "$o" "$RUNNER_TEMP/pair-overlay" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/PAIR-GRAPH-r1.json"
+          python3 -B "$lane/compose-pair.py" "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/pair-overlay" "$RUNNER_TEMP/pair-selected" | tee "$o/selected-graph.txt"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/pair-selected" "$o" "$RUNNER_TEMP/saltglass-fixtures" "$RUNNER_TEMP/dual-fixtures/ember" "$o/pair-check"
+          grep -E '^PAIR_NATIVE_SOURCE_PHYSICS_PASS ticks=63907 numeric=4793451 max=[0-9.e+-]+ productActivation=false$' "$o/pair-check/host-results.txt"
+          grep -E '^SALTGLASS_SOURCE_PHYSICS_PASS ticks=29988 numeric=2249313 max=[0-9.e+-]+ unifiedEqual=29988 noFlight=true productActivation=false$' "$o/pair-check/host-results.txt"
+          grep -Fx 'LEGACY_LAYOUT1_COMPATIBILITY_PASS exact #83 Ember corpus' "$o/pair-check/host-results.txt"
+          grep -E '^AGGRESSIVE_DIAGNOSTIC_ONLY strict=(true|false) .*excludedFromPrimary=true productActivation=false$' "$o/pair-check/aggressive-diagnostic.txt"
+          bash "$lane/check-all-host-types.sh" "$RUNNER_TEMP/pair-selected" "$o/all-types"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-kestrel-vesper-exact-selected-swift
+          path: ${{ runner.temp }}/pair-selected/*.swift
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-kestrel-vesper-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/pair-fixtures/*graph.txt
+            ${{ runner.temp }}/pair-fixtures/swift-version.txt
+            ${{ runner.temp }}/pair-fixtures/pair-check/host-results.txt
+            ${{ runner.temp }}/pair-fixtures/pair-check/aggressive-diagnostic.txt
+            ${{ runner.temp }}/pair-fixtures/all-types/result.txt
+          if-no-files-found: warn
+  apple-sdk:
+    needs: physics
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-exact-selected-swift
+          path: ${{ runner.temp }}/pair-selected
+      - name: Actual iPhoneOS SDK subset compile, not Metal or product link
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-kestrel-vesper-source/check-apple-sdk.sh "$RUNNER_TEMP/pair-selected" "$RUNNER_TEMP/pair-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-kestrel-vesper-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/pair-sdk/PrivateKestrelVesperQualification.swiftmodule
+            ${{ runner.temp }}/pair-sdk/swift-version.txt
+            ${{ runner.temp }}/pair-sdk/result.txt
+          if-no-files-found: warn
