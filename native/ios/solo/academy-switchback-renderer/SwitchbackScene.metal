@@ -370,13 +370,13 @@ fragment float4 switchbackPropF(PropOut in [[stage_in]],constant SBU &u [[buffer
   color+=float3(.91f,.42f,.71f)*pow(1.f-coord.x,3.f);
   color+=float3(.62f,.54f,.67f)*smoothstep(.59f,.72f,foam);
   color+=.31f*pow(coord.y,6.f);
-  float thread=rough.sample(roughSampler,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f)).g;
-  color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,thread);
+  float waterThread=rough.sample(roughSampler,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f)).g;
+  color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,waterThread);
   color*=float3(.68f,1.f,1.f);
   color+=float3(.21f,.36f,.53f)*smoothstep(.67f,.84f,abs(coord.x-.5f)*2.f);
   if(detail>.5f){
     float froth=rough.sample(roughSampler,coord*float2(.85f,.51f)+float2(.0f,clock*.25f)).g;
-    color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*thread);
+    color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*waterThread);
   }
 
     if(foam+.2f<abs(coord.x-.5f)*.98f)discard_fragment();
@@ -395,13 +395,13 @@ fragment float4 switchbackPropF(PropOut in [[stage_in]],constant SBU &u [[buffer
   color+=float3(.91f,.42f,.71f)*pow(1.f-coord.x,3.f);
   color+=float3(.62f,.54f,.67f)*smoothstep(.59f,.72f,foam);
   color+=.31f*pow(coord.y,6.f);
-  float thread=rough.sample(roughSampler,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f)).g;
-  color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,thread);
+  float waterThread=rough.sample(roughSampler,q*float2(2.2f,.65f)+float2(.1f*spray,clock*.13f)).g;
+  color+=float3(.21f,.56f,.57f)*smoothstep(.48f,.71f,waterThread);
   color*=float3(.68f,1.f,1.f);
   color+=float3(.21f,.36f,.53f)*smoothstep(.67f,.84f,abs(coord.x-.5f)*2.f);
   if(detail>.5f){
     float froth=rough.sample(roughSampler,coord*float2(.85f,.51f)+float2(.0f,clock*.25f)).g;
-    color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*thread);
+    color+=float3(.51f,.68f,.69f)*smoothstep(.55f,.79f,.58f*froth+.42f*waterThread);
   }
 
     float lip=rough.sample(roughSampler,float2(coord.x*.31f+clock*.009f,.0f)).g;
@@ -424,7 +424,7 @@ fragment float4 switchbackPropF(PropOut in [[stage_in]],constant SBU &u [[buffer
     float3 glow=mix(float3(.07f,.93f,.99f),float3(1.f,.04f,.59f),step(.0f,center.x));
     float edge=abs(coord.x-.5f)*2.f;
     float2 facade=coord*float2(5.f,20.f);
-    float level=fract(facade.y);
+    float facadeLevel=fract(facade.y);
     float port=fract(facade.x);
     float window=bars(facade.y,.51f,.49f)*bars(facade.x,.38f,.62f);
     float off=rough.sample(roughSampler,floor(facade)*.045f,level(0.f)).g;
@@ -433,7 +433,7 @@ fragment float4 switchbackPropF(PropOut in [[stage_in]],constant SBU &u [[buffer
     color+=glow*window*mix(step(.47f,off),.6f,fade)*.59f;
     if(detail>.5f){
       color+=glow*mix(exp(-abs(port-.41f)*21.f),.095f,fade)*.28f;
-      color+=glow*mix(pow(max(0.f,1.f-abs(level-.805f)*3.25f),3.f)*off,.074f,fade)*.51f;
+      color+=glow*mix(pow(max(0.f,1.f-abs(facadeLevel-.805f)*3.25f),3.f)*off,.074f,fade)*.51f;
       float2 grid=float2(16.f,62.f)*coord;
       float w=rough.sample(roughSampler,floor(grid)*.0195f,level(0.f)).r;
       float lamp=mix(step(.66f,w),.34f,smoothstep(.24f,.9f,length(fwidth(grid))));

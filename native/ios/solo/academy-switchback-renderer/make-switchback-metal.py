@@ -128,7 +128,13 @@ fragment float4 switchbackPropF(PropOut in [[stage_in]],constant SBU &u [[buffer
     else if(kind==2){float2 p=in.uv;
 '''+conv(body(read('coast.chevron.frag.glsl')))+'\n}'
 for i,name in enumerate(['district.cliff','district.falls','district.wave','district.tower','district.billboard','district.bubble'],3):
- head+='else if(kind=='+str(i)+'){'+conv(body(read(name+'.frag.glsl')))+'\n}'
+ fragment=body(read(name+'.frag.glsl'))
+ # GLSL local identifiers cannot shadow Metal's address-space keyword or
+ # generated explicit texture LOD helper. Rename only these source locals
+ # BEFORE conversion, preserving all authored expressions and LOD calls.
+ if name in ('district.falls','district.wave'):fragment=re.sub(r'\bthread\b','waterThread',fragment)
+ if name=='district.tower':fragment=re.sub(r'\blevel\b','facadeLevel',fragment)
+ head+='else if(kind=='+str(i)+'){'+conv(fragment)+'\n}'
 # Abbey original source selected non-Drowned Court branch.
 abbey=body(read('abbey.nave.frag.glsl'));abbey=re.sub(r'#ifdef DROWNED_COURT[\s\S]*?#endif','',abbey);abbey=abbey.replace('#ifndef DROWNED_COURT','').replace('#endif','')
 head+='else if(kind==9){float3 pane=in.local,world=in.world;float strength=u.atmos.y,range=u.quality.z;'+conv(abbey)+'\n}'
