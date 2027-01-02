@@ -1,0 +1,555 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge7",
+    "index": 7,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      -249.84766294040526,
+      -139.20000000000002,
+      -1840.071976788432
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "priorCanyonBytesEqual": true,
+  "originalDriveSHA": "cd9a295fbcde9fb40b16a44cd5e628623842c4647630da74a82ed7456d36d62e",
+  "sceneryManifestSHA": "539ecae3037ae5669cf2890638a836055c279e930a3a99b696c25d91ddd3395c",
+  "sceneryBinarySHA": "9ba01e9fed6cd0165b92062644f916cbe2d5c7ba03ad5139762d17b3e52afe34",
+  "ribbonPlanSHA": "dc004e1b787efcda6538220a0914f713df1dc3e717100f46671a148fb31d5b7b",
+  "ribbonRowsSHA": "d412eb8e0ffbba569dd689932291300cf72798a6bf8f61bd1a494cc857c6ca5e",
+  "appearanceSHA": "796711fbd5ec1a4a45f0133f0e6a5190d42dc09335889c6c7546c38a04e07f40",
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 111443,
+    "bodyIndices": 355830,
+    "bodyTriangles": 118610,
+    "haloPoints": 2715,
+    "windowBytes": 52992,
+    "packedBodyVertexBytes": 2674632,
+    "bodyIndexBytes": 711660,
+    "packedHaloBytes": 76020,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 3633216
+  },
+  "words": 1089663,
+  "bodyWindows": 1863,
+  "haloWindows": 345,
+  "authoredSky": {
+    "route7AuroraRibbon": {
+      "sourceBranch": "else if(route==7.){\n            float ribbon=abs(y-.26+.12*sin(27.*st.x+clock*.1)+.12*(n-.5));\n            sky+=mix(vec3(.04,1.,.53),vec3(.6,.24,1.),b)*exp(-5.*ribbon)*(.33+.67*n);\n          }",
+      "sourceBranchSHA": "523967088173235a0d3d4719d045e1afb36b7867400578f2dc41dd7397a36e5f",
+      "azimuthFrequency": 27,
+      "clockFrequency": 0.1,
+      "noiseAmplitude": 0.12,
+      "height": 0.26,
+      "ribbonFalloff": 5,
+      "coldGreen": [
+        0.04,
+        1,
+        0.53
+      ],
+      "violet": [
+        0.6,
+        0.24,
+        1
+      ],
+      "activeSourceRoute": 7
+    },
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      5402000,
+      6684117,
+      1053760,
+      "Arctic lights"
+    ],
+    "ridgeTints": [
+      [
+        0.30275066992371474,
+        0.7363150515403732,
+        0.6716897121818571
+      ],
+      [
+        0.30275066992371474,
+        0.7363150515403732,
+        0.6716897121818571
+      ],
+      [
+        0.30275066992371474,
+        0.7363150515403732,
+        0.6716897121818571
+      ]
+    ],
+    "ridgeRotation": [
+      5.81,
+      5.81,
+      5.81
+    ],
+    "routeRotationOffset": 5.81,
+    "skyLow": [
+      0.39608456357572697,
+      0.9921569877674979,
+      0.8352965356023098
+    ],
+    "skyHigh": [
+      0.06274922910425476,
+      0.07843578695633846,
+      0.25098645195783614
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528
+  },
+  "landmarkDetails": {
+    "portals": [
+      {
+        "s": 28,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4144
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4194
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5
+      },
+      {
+        "s": 128,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 926
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 976
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.500000293842068
+      },
+      {
+        "s": 174,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 5384
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 5434
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000043805037775
+      },
+      {
+        "s": 256,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1549
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1599
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000005713864724
+      },
+      {
+        "s": 384,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1917
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1967
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999993401791614
+      },
+      {
+        "s": 512,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 2429
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 2479
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999875879819804
+      },
+      {
+        "s": 866,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6377
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6427
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.500004390818275
+      },
+      {
+        "s": 896,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 3461
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 3511
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.499985610087659
+      },
+      {
+        "s": 1152,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 3969
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4019
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000057138710292
+      },
+      {
+        "s": 1280,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4406
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4456
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000084410772603
+      },
+      {
+        "s": 1392,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 5096
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 5146
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000067967382875
+      },
+      {
+        "s": 1408,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 3868
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 3918
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999833507802636
+      },
+      {
+        "s": 1664,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4073
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4123
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000304831904956
+      },
+      {
+        "s": 1792,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6613
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6663
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999929628318147
+      },
+      {
+        "s": 1920,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 789
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 839
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.5000109257917482
+      },
+      {
+        "s": 2028,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6809
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 6859
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.50000884614708
+      },
+      {
+        "s": 2048,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1157
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1207
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.500022513669826
+      },
+      {
+        "s": 2304,
+        "kind": "periodic",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1452
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 1502
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999544025092537
+      },
+      {
+        "s": 2336,
+        "kind": "fixed",
+        "inner": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4196
+        },
+        "outer": {
+          "vertices": 50,
+          "triangles": 48,
+          "firstVertex": 4246
+        },
+        "exactFaceOrder": true,
+        "positiveCrownRay": 1.4999772839690508
+      }
+    ],
+    "fixedPortals": [
+      28,
+      174,
+      866,
+      1392,
+      2028,
+      2336
+    ],
+    "periodicPortals": [
+      128,
+      256,
+      384,
+      512,
+      896,
+      1152,
+      1280,
+      1408,
+      1664,
+      1792,
+      1920,
+      2048,
+      2304
+    ],
+    "ringVertices": 1900,
+    "ringTriangles": 1824,
+    "expectedRoadside": 425,
+    "cedarTips": {
+      "light": 1105,
+      "blue": 1020,
+      "total": 2125
+    },
+    "iceConeTips": {
+      "light": 425,
+      "blue": 850,
+      "total": 1275
+    },
+    "sourceRingPaint": [
+      9760767,
+      4273235
+    ],
+    "originalOnly": true
+  },
+  "rays": {
+    "clear": 3005,
+    "intersections": [],
+    "portals": [
+      [
+        28,
+        null
+      ],
+      [
+        174,
+        null
+      ],
+      [
+        866,
+        null
+      ],
+      [
+        1392,
+        null
+      ],
+      [
+        2028,
+        null
+      ],
+      [
+        2336,
+        null
+      ]
+    ],
+    "tunnels": [
+      [
+        1000,
+        5.809998521299839
+      ],
+      [
+        1040,
+        5.809998921142103
+      ],
+      [
+        1080,
+        5.809997927823318
+      ],
+      [
+        1520,
+        5.809999283380449
+      ],
+      [
+        1560,
+        5.8100005845513465
+      ],
+      [
+        1600,
+        5.8100031693641085
+      ]
+    ]
+  },
+  "actualGPU": false,
+  "productActivation": false
+}
