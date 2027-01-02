@@ -1,0 +1,212 @@
+name: Native Switchback Academy private actual application Stage SDK and simulator qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-private-stage-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-private-stage.yml'
+      - 'native/ios/solo/academy-switchback-private-stage/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-private-stage
+  cancel-in-progress: false
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-private-stage-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exact successful prior Academy and eight-route source, host and Apple evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B native/ios/solo/academy-switchback-private-stage/verify-prior.py
+  graph:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-host-proof
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior69-host
+      - name: Reconstruct exact prior eight-route selected graph and private Academy overlays
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-private-stage
+          bash native/ios/solo/downhill-ember-aurora-product/prepare-runner.sh
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/eight-route-selected" "$RUNNER_TEMP/academy-selected"
+          mkdir "$RUNNER_TEMP/academy-stock-base"
+          python3 -B - "$lane/RESOURCE-PINS.json" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/academy-stock-base" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          p,base,out=map(Path,sys.argv[1:]);m=json.loads(p.read_bytes())
+          for name,digest in m['stockBaseWitnessLeaves'].items():
+              b=(base/name).read_bytes();assert hashlib.sha256(b).hexdigest()==digest,name;(out/name).write_bytes(b)
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-private-actual-stage-selected
+          path: ${{ runner.temp }}/academy-selected/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-private-actual-stage-stock-base
+          path: ${{ runner.temp }}/academy-stock-base/
+          if-no-files-found: error
+  host:
+    needs: graph
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-actual-stage-selected
+          path: ${{ runner.temp }}/academy-selected
+      - name: Existing actual Stage host owner with all eight Academy lessons and old input controls
+        run: bash native/ios/solo/academy-switchback-private-stage/check-host.sh "$RUNNER_TEMP/academy-selected" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-host"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-academy-eight-route-actual-stage-host
+          path: |
+            ${{ runner.temp }}/academy-host/compiler.txt
+            ${{ runner.temp }}/academy-host/actual-host-results.txt
+          if-no-files-found: warn
+  apple:
+    # One real Intel Apple job: full iPhoneOS SDK check, device/simulator source
+    # MSL compilation and then actual private iOS simulator Stage lifecycle.
+    # Neither a physical display receipt nor product/package activation.
+    needs: [graph, host]
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-actual-stage-selected
+          path: ${{ runner.temp }}/academy-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-actual-stage-stock-base
+          path: ${{ runner.temp }}/academy-stock-base
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-encoder-frozen-source-assets
+          run-id: 53288179225
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-encoder-source
+      - name: Actual full iPhoneOS SDK typecheck
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-private-stage
+          python3 -B "$lane/check-sdk-private.py" "$RUNNER_TEMP/academy-selected" "$lane/GRAPH.json" "$lane/PRIVATE-FLAGS.json" "$RUNNER_TEMP/academy-sdk"
+      - name: Actual corrected source device and simulator shader compilation
+        run: bash native/ios/solo/academy-switchback-private-stage/check-apple-library.sh "$RUNNER_TEMP/academy-encoder-source/SwitchbackScene.generated.metal" "$RUNNER_TEMP/academy-shaders"
+      - name: Actual one Stage UIKit simulator acquired drawable, present command, GPU completion, lifecycle and retirement
+        run: python3 -B native/ios/solo/academy-switchback-private-stage/run-actual-ui.py "$RUNNER_TEMP/academy-selected" "$RUNNER_TEMP/academy-sdk" "$RUNNER_TEMP/academy-stock-base" "$RUNNER_TEMP/academy-encoder-source/assets" "$RUNNER_TEMP/academy-shaders" "$RUNNER_TEMP/academy-ui"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-academy-private-actual-stage-apple-evidence
+          path: |
+            ${{ runner.temp }}/academy-sdk/SDK-RECEIPT.json
+            ${{ runner.temp }}/academy-shaders/SHADERS.txt
+            ${{ runner.temp }}/academy-ui/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/academy-ui/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
