@@ -1,0 +1,46 @@
+{
+  "baseCommit": "fdada35122f3b4be21d0e5cd1ca83afda18c8c6f",
+  "conclusion": "success",
+  "workflowRunId": 53290250644,
+  "jobs": {
+    "exact-parent": 165032815372,
+    "source": 165032896583,
+    "physics": 165033040803,
+    "apple-sdk": 165034359921
+  },
+  "artifacts": {
+    "highway-native-bassline-iphoneos-subset-qualification": {
+      "id": 18462946516,
+      "digest": "sha256:8c9639d874f4ccd5405315bf0f492f79321063188c76138618049b13fa4ea20d"
+    },
+    "highway-native-bassline-source-physics-qualification": {
+      "id": 18462936755,
+      "digest": "sha256:5f3ffca8936e0728d61a1943cb1f65c65b913aaa92e8f253feab63304b0cc733"
+    },
+    "highway-native-bassline-exact-selected-swift": {
+      "id": 18462732161,
+      "digest": "sha256:e68214ae3f5f9b5880b813d0b35aa806d78f3c52fdcc7098abb95d1b847dde19"
+    },
+    "highway-native-bassline-frozen-original-fixtures": {
+      "id": 18462607602,
+      "digest": "sha256:d5a3772db577094755cda6c43d2fe354c37c1f3498d7f4ce586c3f68fbcd0828"
+    }
+  },
+  "parentGraph": "58b980119d06001bf634d8d5b4e61321b366ef6bc85f46552d633756866e633b",
+  "parentLeaves": 475,
+  "parentGraphManifestSHA256": "c1ba29f16bacbb3d75bbfa94ad4c9499f017903253b41728a105628db8f1fe2c",
+  "parentGraphManifestGitBlob": "83d1d749bfa750aeb0ed3c3fe9e1f8f4bbac9dc8",
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "qualifiedParentGroundedScope": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    16
+  ],
+  "productActivation": false,
+  "nativeTrialAdmission": false
+}
