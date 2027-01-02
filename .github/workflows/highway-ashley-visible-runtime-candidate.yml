@@ -1,0 +1,134 @@
+name: Native Lab visible runtime candidate actual Apple views
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-visible-runtime-candidate.yml'
+      - 'native/ios/solo/visible-runtime-candidate/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-visible-runtime-candidate
+  cancel-in-progress: false
+jobs:
+  link:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - name: Actual iPhoneOS candidate link and exact reused prior Metal evidence
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          v=native/ios/solo/visible-runtime-candidate
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          final="$GITHUB_WORKSPACE/.north144-final"
+          visible="$GITHUB_WORKSPACE/.visible-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$v/prepare-visible.py" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/visible-selected" "$visible" "$RUNNER_TEMP/final-link"
+          python3 -B "$v/build-visible-apple.py" "$visible" "$RUNNER_TEMP/visible-selected" "$RUNNER_TEMP/final-link/LINK-RECEIPT.json" "$RUNNER_TEMP/visible-link"
+          rm "$RUNNER_TEMP/visible-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-visible-runtime-candidate-link
+          path: |
+            ${{ runner.temp }}/visible-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/visible-link/Player.metallib
+            ${{ runner.temp }}/visible-link/OriginalFleetPreview.metallib
+            ${{ runner.temp }}/visible-link/SaffronScene.metallib
+            ${{ runner.temp }}/visible-link/FoxfireScene.metallib
+          if-no-files-found: warn
+  ui:
+    needs: link
+    runs-on: macos-26
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-visible-runtime-candidate-link
+          path: ${{ runner.temp }}/visible-link
+      - name: Actual Home world map, original menus, shared ride presentation and bounded candidate views
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          v=native/ios/solo/visible-runtime-candidate
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          final="$GITHUB_WORKSPACE/.north144-final"
+          visible="$GITHUB_WORKSPACE/.visible-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$v/prepare-visible.py" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/visible-selected" "$visible" "$RUNNER_TEMP/final-link"
+          python3 -B "$visible/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/visible-selected" "$RUNNER_TEMP/visible-link" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-uikit"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-visible-runtime-candidate-uikit
+          path: |
+            ${{ runner.temp }}/visible-uikit/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/visible-uikit/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn

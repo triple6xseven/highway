@@ -1,0 +1,897 @@
+--- a/CanyonModeStageController.swift
++++ b/CanyonModeStageController.swift
+@@ -124,6 +124,9 @@
+         citySource:Bundle.main.object(forInfoDictionaryKey:"HighwaySourceRevision") as? String)
+     var driveAudio:NativeDriveAudioOwner?
+     private var drivingHUDScale=NativeDrivingHUDScale.factory
++    #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++    private var appliedRidePreferences=NativeSoloAppliedPreferences.factory
++    #endif
+     private var presentationRate=NativePresentationRate.automatic
+     private var originalDrivingCamera:NativeOriginalDrivingCamera = .chase
+     private var originalCameraReducedMotion=false
+@@ -137,6 +140,9 @@
+     func configureDrivingHUDScale(_ preferences:NativeSoloAppliedPreferences) {
+         guard !isViewLoaded,!closing,slot==nil else{return}
+         drivingHUDScale=NativeDrivingHUDScale(preferences);presentationRate=preferences.presentationRate
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        appliedRidePreferences=preferences
++        #endif
+         #if HIGHWAY_NATIVE_ORIGINAL_DOWNHILL_CAMERA && HIGHWAY_NATIVE_SAFFRON_ROUTE && HIGHWAY_NATIVE_FOXFIRE_ROUTE
+         originalDrivingCamera=preferences.downhillCamera.qualified(for:practiceRoute);originalCameraReducedMotion=preferences.cameraReducedMotion
+         #endif
+@@ -1200,8 +1206,12 @@
+         let p=coordinator.presentation,run=p.status == .practiceRunning || p.status == .recordedPlaying
+         let speed=lastKmh >= 0 ? Double(lastKmh)/3.6:nil
+         let time=lastDecisecond>=0 ? String(format:"%d:%02d.%d",lastDecisecond/600,lastDecisecond/10%60,lastDecisecond%10):nil
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        originalChrome.apply(.init(title:route.text ?? p.title,detail:time,speed:speed,reverse:lastBacking,running:run,status:run ? "":p.message,canMap:false,canRecover:false))
++        #else
+         originalChrome.setBanner(title:route.text ?? p.title,detail:time)
+         originalChrome.update(speed:speed,reverse:lastBacking,running:run,status:run ? "":p.message,canMap:false,canRecover:false)
++        #endif
+         if let current=slot,let state=current.binding?.snapshot{current.controls?.presentNitro(tank:state.ride.ground.assists.tank)}
+         originalPause?.update(canResume:playPause.isEnabled,canRestart:restart.isEnabled,resumeTitle:p.playPauseTitle ?? "Resume",
+             status:p.message,recording:practiceDiagnostics != nil)
+@@ -1219,6 +1229,11 @@
+         default:break
+         }
+         originalChrome?.setAccessibilityHidden(true);slot?.controls?.accessibilityElementsHidden=true
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        let applied:NativeRideAppliedPresentation? = .init(preferences:appliedRidePreferences,camera:.downhill(visibleOriginalCamera ?? .chase),gasLock:true)
++        #else
++        let applied:NativeRideAppliedPresentation?=nil
++        #endif
+         originalPause=NativeOriginalStagePause(in:view,settings:nil,interfaceScale:drivingHUDScale.percent,liveThumb:drivingHUDScale.thumbPreferences,liveCamera:visibleOriginalCamera,exitTitle:"Exit run",resume:{[weak self] in
+             guard let self,!self.closing,self.playPause.isEnabled else{return}
+             self.closeOriginalPause();self.view.setNeedsLayout();self.view.layoutIfNeeded();self.togglePlayback()
+@@ -1229,7 +1244,7 @@
+             guard let self,!self.closing else{return}
+             if self.practiceDiagnostics != nil{self.finishDiagnostics()}else{self.beginDiagnostics()}
+             self.refreshOriginalChrome()
+-        },copy:{[weak self] in self?.copyUnifiedPracticeLog();self?.refreshOriginalChrome()})
++        },copy:{[weak self] in self?.copyUnifiedPracticeLog();self?.refreshOriginalChrome()},appliedRide:applied)
+         refreshOriginalChrome()
+     }
+     private func closeOriginalPause(){
+--- a/CityAdvancedChaseCamera.swift
++++ b/CityAdvancedChaseCamera.swift
+@@ -67,7 +67,12 @@
+         try validate(dt:dt,width:width,height:height,reach:reach,mode:.stockReducedNoOptics)
+         guard [bearing,base,grade].allSatisfy(\.isFinite),abs(grade)<=Double.pi/2,priorBoom.map({$0.isFinite && (0...7.53).contains($0)}) ?? true
+         else{throw CityChaseError.invalidView}
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        let framing=NativeRideChaseProfile.cityCommon
++        let aspect=Double(width)/Double(height),portrait=aspect<1,want=portrait ? 7.53:framing.boom,eyeHeight=portrait ? 2.78:framing.eyeHeight
++        #else
+         let aspect=Double(width)/Double(height),portrait=aspect<1,want=portrait ? 7.53:6.14,eyeHeight=portrait ? 2.78:2.32
++        #endif
+         let sn=sin(bearing),cs=cos(bearing)
+         let first=try world.boom(.init(x:x,z:z,sn:sn,cs:cs,y:base+1.12,rise:eyeHeight-grade*want-1.12,length:want),shelters:shelters)
+         let length:Double
+@@ -81,8 +86,14 @@
+             second=hit;final=min(length,hit.allowed)
+         }else{second=nil;final=length}
+         let ex=x-final*sn,ez=z+final*cs,ground=try world.baseHeight(x:ex,z:ez)
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        guard let sharedAhead=framing.targetAhead(squeezed:squeezed)else{throw CityChaseError.invalidView}
++        let eye=SIMD3(ex,max(ground+0.71,base+rise),ez),ahead=portrait ? 5-3.85*squeezed:sharedAhead
++        var target=SIMD3(x+ahead*sn,base+(portrait ? 0.91:framing.aimHeight)+ahead*grade,z-ahead*cs)
++        #else
+         let eye=SIMD3(ex,max(ground+0.71,base+rise),ez),ahead=5-3.85*squeezed
+         var target=SIMD3(x+ahead*sn,base+0.91+ahead*grade,z-ahead*cs)
++        #endif
+         // The actual castle approach gaze from source view.js. Legacy
+         // four-tile camera explicitly refused this whole branch.
+         let court=abs(CityTileGrid.wrap(x-480))
+@@ -91,7 +102,11 @@
+             let facing=smooth(0.38,0.97,cs)
+             target.y+=1.74*arrival*facing*(1-smooth(14,65,court))
+         }
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        let view=try CityAdvancedChaseProjection.make(eye:eye,target:target,fov:portrait ? 64:framing.verticalFOV,aspect:aspect)
++        #else
+         let view=try CityAdvancedChaseProjection.make(eye:eye,target:target,fov:portrait ? 64:53,aspect:aspect)
++        #endif
+         let input=CityTerrainVisualInput(x:x,z:z,eye:[eye.x,eye.y,eye.z],planes:view.planes,reach:reach,width:width,height:height,tick:tick)
+         try CityTerrainVisualContext.validate(input)
+         return .init(view:view,first:first,second:second,boom:final,squeezed:squeezed,terrainHeight:ground,terrainInput:input)
+--- a/CityAsterionProductController.swift
++++ b/CityAsterionProductController.swift
+@@ -293,14 +293,24 @@
+         initialRequested=false
+         if session?.activeRun != nil {pause("Paused")}
+         guard session?.activeRun==nil else{return}
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        let current:NativeSoloSettings?=nil
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        let applied:NativeRideAppliedPresentation? = .init(preferences:preferences,camera:.sharedChase,gasLock:true)
++        #else
++        let applied:NativeRideAppliedPresentation? = .init(preferences:preferences,camera:.citySourceChase,gasLock:true)
++        #endif
++        #else
+         var current=NativeSoloSettings();current.interfaceScale=preferences.interfaceScale;current.effects=preferences.vehicleEffects
+         switch preferences.presentationRate {case .automatic:current.graphics.target = .auto;case .fps30:current.graphics.target = .f30;case .fps60:current.graphics.target = .f60}
++        let applied:NativeRideAppliedPresentation?=nil
++        #endif
+         originalChrome?.setAccessibilityHidden(true);controls.accessibilityElementsHidden=true
+         originalPause=NativeOriginalStagePause(in:view,settings:current,liveThumb:preferences.thumbPreferences,resume:{[weak self] in
+             guard let self,self.actualFocus,self.play.isEnabled else{return}
+             self.closeOriginalPause();self.view.setNeedsLayout();self.view.layoutIfNeeded();self.toggle()
+         },exit:{[weak self] in self?.closeOriginalPause();self?.returnModes()},restart:{[weak self] in self?.restart()},
+-        record:{[weak self] in self?.toggleRecording()},copy:{[weak self] in self?.copyReport()},send:{[weak self] in self?.sendReport()})
++        record:{[weak self] in self?.toggleRecording()},copy:{[weak self] in self?.copyReport()},send:{[weak self] in self?.sendReport()},appliedRide:applied)
+         refresh()
+     }
+     private func closeOriginalPause(){
+@@ -616,6 +626,9 @@
+         }
+     }
+     @objc private func openMap(){
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        guard originalPause==nil else{return}
++        #endif
+         guard actualFocus,!uploadPending,mapOverlay==nil,mapAdmission.ticket==nil,let session,let resources else{return}
+         initialRequested=false
+         // Explicit map action stops the live clock, revokes driving input
+@@ -760,21 +773,37 @@
+         record.setTitle(diagnostics.recording ? "Stop":"Record",for:.normal)
+         controls.present(acceptsInput:state?.accepting==true,gasLocked:state?.gasLocked==true,gasLockArming:state?.gasLockArming==true,gasLockProgress:state?.gasLockProgress ?? 0)
+         #if HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        var bannerTitle="City",bannerDetail:String?="Map ›"
++        #endif
+         if let s {
+             controls.presentNitro(tank:s.controls.assists.tank)
+             if let motion=guideMotion(s),let guide=streetGuide.current(stage:gpuID,motion:motion),let world=NativeCityStreetGuideWorld.shared {
+                 let hint=guide.banner(motion,world:world)
++                #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++                bannerTitle=hint.title;bannerDetail=hint.detail
++                #else
+                 originalChrome?.setBanner(title:hint.title,detail:hint.detail)
++                #endif
+             }else if let atlas=NativeCityMapAtlas.shared {
+                 let b=s.pose.body
+                 if b.x.isFinite,b.z.isFinite,abs(b.x)<=1e7,abs(b.z)<=1e7 {
++                    #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++                    bannerTitle=atlas.pocket(b.x,b.z) ?? atlas.district(b.x,b.z);bannerDetail="Map ›"
++                    #else
+                     originalChrome?.setBanner(title:atlas.pocket(b.x,b.z) ?? atlas.district(b.x,b.z),detail:"Map ›")
++                    #endif
+                 }
+             }
+         }
+         if let f=guideFeedback,let tick=s?.ticks,tick>=f.untilTick{guideFeedback=nil}
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        originalChrome?.apply(.init(title:bannerTitle,detail:bannerDetail,speed:s?.pose.body.v,reverse:s?.pose.reverse==true,running:run != nil,
++            status:run != nil && notice=="City · driving" ? (guideFeedback?.message ?? fps):notice,canMap:mapButton.isEnabled,canRecover:recover.isEnabled))
++        #else
+         originalChrome?.update(speed:s?.pose.body.v,reverse:s?.pose.reverse==true,running:run != nil,
+             status:run != nil && notice=="City · driving" ? (guideFeedback?.message ?? fps):notice,canMap:mapButton.isEnabled,canRecover:recover.isEnabled)
++        #endif
+         originalPause?.update(canResume:play.isEnabled,canRestart:reset.isEnabled,resumeTitle:requiresStock ? "Stock":"Resume",status:notice,recording:diagnostics.recording)
+         #endif
+     }
+--- a/CityModeStageController.swift
++++ b/CityModeStageController.swift
+@@ -23,10 +23,16 @@
+     var localRelicProgress:NativeCityRelicProgress?
+     var driveAudio:NativeDriveAudioOwner?
+     private var drivingHUDScale=NativeDrivingHUDScale.factory
++    #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++    private var appliedRidePreferences=NativeSoloAppliedPreferences.factory
++    #endif
+     private var presentationRate=NativePresentationRate.automatic
+     func configureDrivingHUDScale(_ preferences:NativeSoloAppliedPreferences) {
+         guard !isViewLoaded,!closing else{return}
+         drivingHUDScale=NativeDrivingHUDScale(preferences);presentationRate=preferences.presentationRate
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        appliedRidePreferences=preferences
++        #endif
+     }
+     private var audioLease:NativeDriveAudioOwner.Lease?
+     private func stopAudio(){driveAudio?.stop(audioLease);audioLease=nil}
+@@ -254,11 +260,17 @@
+         if adapter?.activeRun != nil {toggleRun()}
+         guard adapter?.activeRun==nil else{return}
+         originalChrome?.setAccessibilityHidden(true);adapter?.controls.accessibilityElementsHidden=true
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        // This distinct bounded fallback still owns the older CityChaseCamera.
++        let applied:NativeRideAppliedPresentation? = .init(preferences:appliedRidePreferences,camera:.citySourceChase,gasLock:true)
++        #else
++        let applied:NativeRideAppliedPresentation?=nil
++        #endif
+         originalPause=NativeOriginalStagePause(in:view,settings:nil,interfaceScale:drivingHUDScale.percent,liveThumb:drivingHUDScale.thumbPreferences,resume:{[weak self] in
+             guard let self,self.focused,self.play.isEnabled else{return}
+             self.closeOriginalPause();self.view.setNeedsLayout();self.view.layoutIfNeeded();self.toggleRun()
+         },exit:{[weak self] in self?.closeOriginalPause();self?.returnToUnifiedModes()},restart:{[weak self] in self?.restart()},
+-        record:{[weak self] in self?.toggleDiagnosticsRecording()},copy:{[weak self] in self?.copyDiagnosticsLog()})
++        record:{[weak self] in self?.toggleDiagnosticsRecording()},copy:{[weak self] in self?.copyDiagnosticsLog()},appliedRide:applied)
+         refreshDiagnosticHUD()
+     }
+     private func closeOriginalPause(){
+@@ -516,8 +528,13 @@
+         #if HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS
+         let actual=adapter?.readout.snapshot
+         if let actual {adapter?.controls.presentNitro(tank:actual.controls.assists.tank)}
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        originalChrome?.apply(.init(title:"City",detail:nil,speed:actual?.pose.body.v,reverse:actual?.pose.reverse==true,running:running,
++            status:running ? fps+" FPS":status,canMap:false,canRecover:false))
++        #else
+         originalChrome?.update(speed:actual?.pose.body.v,reverse:actual?.pose.reverse==true,running:running,
+             status:running ? fps+" FPS":status,canMap:false,canRecover:false)
++        #endif
+         originalPause?.update(canResume:play.isEnabled,canRestart:reset.isEnabled,resumeTitle:play.title(for:.normal) ?? "Resume",
+             status:status,recording:diagnostics.recording)
+         #endif
+--- /dev/null
++++ b/NativeCityHomeMapReference.swift
+@@ -0,0 +1,69 @@
++#if HIGHWAY_NATIVE_WORLD_MAP_HOME && !(HIGHWAY_NATIVE_ORIGINAL_MENU && HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW)
++#error("Home World Map requires the actual existing original menu, UI and City product domain")
++#endif
++import Foundation
++#if canImport(CryptoKit)
++import CryptoKit
++#endif
++
++/// Home has no Stage/vehicle/pose/tick/resident window/travel grant. This
++/// is only the actual immutable packaged, selected source domain on the
++/// original atlas. Never manufacture a NativeCityMapSnapshot for Home.
++struct NativeCityMapReferenceScope:Equatable,Sendable {
++    enum Failure:Error{case unavailable,invalid}
++    let sealed:[Int],sourceDigest:String
++    init(sealed:[Int],sourceDigest:String)throws {
++        guard !sealed.isEmpty,sealed==Array(Set(sealed)).sorted(),sealed.allSatisfy({(0..<324).contains($0)}),
++              sourceDigest.utf8.count==64,sourceDigest.utf8.allSatisfy({(48...57).contains($0)||(97...102).contains($0)})else{throw Failure.invalid}
++        self.sealed=sealed;self.sourceDigest=sourceDigest
++    }
++    func count(in zone:Int)->Int {
++        guard (0..<9).contains(zone)else{return 0}
++        return sealed.filter{($0%18)/6+3*(($0/18)/6)==zone}.count
++    }
++    var scopeEdges:[(NativeCityMapPoint,NativeCityMapPoint)] {NativeCityMapSnapshot.scopeEdges(sealed:sealed)}
++    static func checked(sealed:[Int],file:URL,bytes:Int,expected:String,digest:(Data)->String)throws->Self {
++        // Bounded immutable package read only. No world/renderer/sim owner,
++        // no actual terrain allocation, and no fake location or permission.
++        guard bytes>0,bytes<=16*1024*1024 else{throw Failure.invalid}
++        let metadata=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
++        guard metadata.isRegularFile==true,metadata.isSymbolicLink==false,metadata.fileSize==bytes else{throw Failure.unavailable}
++        let handle=try FileHandle(forReadingFrom:file);defer{try? handle.close()}
++        var payload=Data();payload.reserveCapacity(bytes)
++        while payload.count<=bytes,let part=try handle.read(upToCount:min(32768,bytes+1-payload.count)),!part.isEmpty{payload.append(part)}
++        guard payload.count==bytes,digest(payload)==expected else{throw Failure.invalid}
++        // Validate the actual authenticated file's selected owner list as
++        // well as the compiled scope; a caller cannot supply another mask.
++        struct Manifest:Decodable{struct Tile:Decodable{let id:Int};let tiles:[Tile]}
++        let manifest=try JSONDecoder().decode(Manifest.self,from:payload)
++        guard manifest.tiles.map(\.id).sorted()==sealed else{throw Failure.invalid}
++        return try .init(sealed:sealed,sourceDigest:expected)
++    }
++}
++
++#if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++/// Resolve the same actual selected City domain as the live product. Only
++/// its immutable selected terrain seal is needed for a reference map.
++/// Full height/collision/renderer authentication remains actual Stage work.
++enum NativeCityHomeMapSource {
++    static func installed(bundle:Bundle = .main)throws->NativeCityMapReferenceScope {
++        let domain=CityExpandedWorldDomain.product
++        guard domain.available,let root=bundle.resourceURL,domain.tileIDs==CityTileGrid.asterionSceneIDs else{throw NativeCityMapReferenceScope.Failure.unavailable}
++        let pin:(name:String,bytes:Int,digest:String)
++        if let seal=domain.scope.extraSeal {
++            guard seal.ids==domain.tileIDs else{throw NativeCityMapReferenceScope.Failure.invalid}
++            pin=(seal.leaf,seal.bytes,seal.sha)
++        }else if domain == .base36{pin=CityHeliosPhysicalResourcesX44.leaves[0]}
++        else if domain == .extended38{pin=CityHeliosPhysicalResourcesX44.expandedTerrain}
++        else{throw NativeCityMapReferenceScope.Failure.invalid}
++        let file=root.appendingPathComponent(CityHeliosPhysicalResourcesX44.directoryName,isDirectory:true).appendingPathComponent(pin.name,isDirectory:false)
++        return try NativeCityMapReferenceScope.checked(sealed:domain.tileIDs,file:file,bytes:pin.bytes,expected:pin.digest,digest: {data in
++            #if canImport(CryptoKit)
++            return SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
++            #else
++            return CityArchiveDigest.hex(data)
++            #endif
++        })
++    }
++}
++#endif
+--- a/NativeCityMap.swift
++++ b/NativeCityMap.swift
+@@ -87,7 +87,8 @@
+     }
+     static func tileOrigin(_ id:Int)->NativeCityMapPoint { .init(Double(id%18)*120,Double(id/18)*120) }
+     /// External outline only, no fake roads or interior tile-grid seams.
+-    var scopeEdges:[(NativeCityMapPoint,NativeCityMapPoint)] {
++    var scopeEdges:[(NativeCityMapPoint,NativeCityMapPoint)] {Self.scopeEdges(sealed:sealed)}
++    static func scopeEdges(sealed:[Int])->[(NativeCityMapPoint,NativeCityMapPoint)] {
+         let ids=Set(sealed);var out=[(NativeCityMapPoint,NativeCityMapPoint)]()
+         for id in sealed{
+             let o=Self.tileOrigin(id),x=o.x,z=o.z
+--- a/NativeCityMapOverlay.swift
++++ b/NativeCityMapOverlay.swift
+@@ -45,6 +45,12 @@
+     private let atlas:NativeCityMapAtlas,factor:CGFloat
+     private var model:NativeCityChartModel?
+     private var streetGuide:NativeCityStreetGuide?
++    #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++    private var referenceMode=false,referenceScope:NativeCityMapReferenceScope?,referenceZone:Int?
++    func updateReference(_ scope:NativeCityMapReferenceScope?,zone:Int?){
++        referenceMode=true;referenceScope=scope;referenceZone=zone;model=nil;streetGuide=nil;rebuildHits();setNeedsDisplay()
++    }
++    #endif
+     private var hits=[UIButton]()
+     var chooseZone:((Int)->Void)?,chooseSite:((String)->Void)?,choosePass:((String)->Void)?
+     init(atlas:NativeCityMapAtlas,factor:CGFloat){
+@@ -58,7 +64,12 @@
+     private var box:CGRect{let side=min(bounds.width,bounds.height);return .init(x:(bounds.width-side)/2,y:(bounds.height-side)/2,width:side,height:side)}
+     private func local(_ p:NativeCityMapPoint)->CGPoint {.init(x:box.minX+CGFloat(p.x/2160)*box.width,y:box.minY+CGFloat(p.z/2160)*box.height)}
+     private func tile(_ i:Int)->CGRect{.init(x:box.minX+CGFloat(i%3)*box.width/3,y:box.minY+CGFloat(i/3)*box.width/3,width:box.width/3,height:box.width/3)}
+-    func update(_ m:NativeCityChartModel,streetGuide:NativeCityStreetGuide?){model=m;self.streetGuide=streetGuide;rebuildHits();setNeedsDisplay()}
++    func update(_ m:NativeCityChartModel,streetGuide:NativeCityStreetGuide?){
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        referenceMode=false;referenceScope=nil;referenceZone=nil
++        #endif
++        model=m;self.streetGuide=streetGuide;rebuildHits();setNeedsDisplay()
++    }
+     override func layoutSubviews(){super.layoutSubviews();rebuildHits()}
+     private func addHit(_ frame:CGRect,_ label:String,_ id:String,_ action:@escaping()->Void){
+         let b=UIButton(type:.custom);b.backgroundColor = .clear;b.frame=frame
+@@ -71,6 +82,12 @@
+     }
+     private func rebuildHits(){
+         hits.forEach{$0.removeFromSuperview()};hits=[]
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        if referenceMode,box.width>=132 {
++            for (i,z) in atlas.zones.enumerated(){addHit(tile(i),z.name,"city.world.reference.zone.\(i)"){[weak self] in self?.chooseZone?(i)}}
++            return
++        }
++        #endif
+         guard let m=model,box.width>=80 else{return}
+         if m.tab == .explore || m.tab == .pins {
+             for (i,z) in atlas.zones.enumerated(){addHit(tile(i),z.name,"city.chart.zone.\(i)"){[weak self]in self?.chooseZone?(i)}}
+@@ -92,8 +109,14 @@
+         }
+     }
+     override func draw(_ rect:CGRect){
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        guard let c=UIGraphicsGetCurrentContext(),(model != nil || referenceMode),box.width>0 else{return}
++        let tab=model?.tab ?? .explore,selectedZone=model?.zone ?? referenceZone
++        let b=box,muted=tab == .pins || tab == .passes || tab == .drivers
++        #else
+         guard let c=UIGraphicsGetCurrentContext(),let m=model,box.width>0 else{return}
+-        let b=box,muted=m.tab == .pins || m.tab == .passes || m.tab == .drivers
++        let tab=m.tab,selectedZone=Optional(m.zone),b=box,muted=m.tab == .pins || m.tab == .passes || m.tab == .drivers
++        #endif
+         func path(_ rows:[[NativeCityMapPoint]],close:Bool=false)->CGPath{
+             let p=CGMutablePath();for row in rows{guard let first=row.first else{continue};p.move(to:local(first));for v in row.dropFirst(){p.addLine(to:local(v))};if close{p.closeSubpath()}};return p
+         }
+@@ -127,13 +150,28 @@
+         for (i,z) in atlas.zones.enumerated(){
+             let r=tile(i)
+             c.setStrokeColor(ChartInk.color(0x140d38,0.68).cgColor);c.setLineWidth(0.8);c.stroke(r)
+-            if (m.tab == .explore || m.tab == .pins) && i==m.zone {
++            if (tab == .explore || tab == .pins) && i==selectedZone {
+                 c.setFillColor(ChartInk.color(z.color,0.12).cgColor);c.fill(r.insetBy(dx:2,dy:2))
+                 c.setStrokeColor(ChartInk.color(z.color).cgColor);c.setLineWidth(1.7)
+                 c.addPath(UIBezierPath(roundedRect:r.insetBy(dx:1.5,dy:1.5),cornerRadius:8).cgPath);c.strokePath()
+             }
+-            if m.tab == .explore || m.tab == .drivers{caption(z.name,.init(x:r.midX,y:r.maxY-r.height*0.13),ChartInk.paper,10,r.width-4)}
+-        }
++            if tab == .explore || tab == .drivers{caption(z.name,.init(x:r.midX,y:r.maxY-r.height*0.13),ChartInk.paper,10,r.width-4)}
++        }
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        if referenceMode {
++            if let scope=referenceScope {
++                // Authentic selected domain tint + external outline: atlas
++                // roads beyond it remain reference only, never a new grant.
++                for id in scope.sealed {
++                    let o=NativeCityMapSnapshot.tileOrigin(id),a=local(o),q=local(.init(o.x+120,o.z+120))
++                    c.setFillColor(ChartInk.color(0x7dffe7,0.09).cgColor);c.fill(.init(x:a.x,y:a.y,width:q.x-a.x,height:q.y-a.y))
++                }
++                lines(scope.scopeEdges.map{[$0.0,$0.1]},ChartInk.mint,1.4)
++            }
++            return // no live pose, current car arrow, street guide, or unlock claim
++        }
++        guard let m=model else{return}
++        #endif
+         // Only qualified native scope outline (not a fake road closure).
+         if m.pose.sealed.count<324{lines(m.pose.scopeEdges.map{[$0.0,$0.1]},ChartInk.color(0x7dffe7,0.59),1)}
+         if m.tab == .explore{
+@@ -176,6 +214,67 @@
+         c.addPath(a);c.setStrokeColor(ChartInk.color(0x0c0718).cgColor);c.setFillColor(color.cgColor);c.setLineWidth(1.5);c.drawPath(using:.fillStroke);c.restoreGState()
+     }
+ }
++#if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++/// One read-only City / World map page in the existing original Home.
++/// Starts only through the user's explicit ordinary existing menu launch.
++@MainActor final class NativeCityHomeWorldMapPanel:UIView {
++    private let panel=ChartPanel(),title=UILabel(),close=UIButton(type:.system),canvas:NativeCityChartCanvas?,unavailable=UILabel()
++    private let aside=UIScrollView(),stack=UIStackView(),scopeLabel=UILabel(),zoneLabel=UILabel(),zoneDetail=UILabel(),drive=UIButton(type:.system),tidal=UIButton(type:.system)
++    private let atlas:NativeCityMapAtlas?,scope:NativeCityMapReferenceScope?,factor:CGFloat,onZone:(Int)->Void
++    private var zone:Int?
++    init(atlas:NativeCityMapAtlas?,scope:NativeCityMapReferenceScope?,checking:Bool,zone:Int?,interfaceScale:CGFloat,canDrive:Bool,canTidal:Bool,
++         onClose:@escaping()->Void,onDrive:@escaping()->Void,onTidal:@escaping()->Void,onZone:@escaping(Int)->Void){
++        let f=max(0.8,min(1.1,interfaceScale));factor=f;self.atlas=atlas;self.scope=scope;self.zone=zone;self.onZone=onZone
++        canvas=atlas.map{NativeCityChartCanvas(atlas:$0,factor:f)}
++        super.init(frame:.zero);accessibilityIdentifier="native.home.worldMap";accessibilityViewIsModal=true;backgroundColor = .clear
++        addSubview(panel)
++        title.text="WORLD MAP · Chertogi Goroda";title.font=ChartInk.font(18*f,bold:true);title.textColor=ChartInk.paper;title.adjustsFontSizeToFitWidth=true
++        close.setTitle("Close",for:.normal);close.accessibilityIdentifier="native.home.worldMap.close"
++        close.addAction(UIAction{_ in onClose()},for:.touchUpInside)
++        drive.setTitle("Drive City",for:.normal);drive.accessibilityIdentifier="native.home.worldMap.driveCity";drive.isEnabled=canDrive && scope != nil
++        drive.addAction(UIAction{[weak drive=self.drive] _ in if drive?.isEnabled == true{onDrive()}},for:.touchUpInside)
++        tidal.setTitle("Tidal Switchyard",for:.normal);tidal.accessibilityIdentifier="native.home.worldMap.tidal";tidal.isHidden = !canTidal;tidal.isEnabled=canTidal
++        tidal.addAction(UIAction{[weak tidal=self.tidal] _ in if tidal?.isEnabled == true{onTidal()}},for:.touchUpInside)
++        for b in [close,drive,tidal]{b.titleLabel?.font=ChartInk.font(14*f,bold:true);b.titleLabel?.adjustsFontSizeToFitWidth=true;b.titleLabel?.minimumScaleFactor=0.76;b.setTitleColor(ChartInk.paper,for:.normal);b.setTitleColor(ChartInk.muted,for:.disabled);b.backgroundColor=ChartInk.color(0x20163e);b.layer.cornerRadius=9}
++        drive.setTitleColor(ChartInk.color(0x090d20),for:.normal);drive.backgroundColor=drive.isEnabled ? ChartInk.mint:ChartInk.color(0x20163e)
++        for v in [title,close,aside]{panel.addSubview(v)}
++        if let canvas {panel.addSubview(canvas);canvas.chooseZone={[weak self] n in self?.select(n)}}
++        else{unavailable.text="Original atlas unavailable";unavailable.textAlignment = .center;unavailable.textColor=ChartInk.paper;panel.addSubview(unavailable)}
++        stack.axis = .vertical;stack.spacing=6;stack.translatesAutoresizingMaskIntoConstraints=false;aside.addSubview(stack);aside.showsHorizontalScrollIndicator=false
++        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:aside.contentLayoutGuide.leadingAnchor,constant:4),stack.trailingAnchor.constraint(equalTo:aside.contentLayoutGuide.trailingAnchor,constant:-4),stack.topAnchor.constraint(equalTo:aside.contentLayoutGuide.topAnchor,constant:2),stack.bottomAnchor.constraint(equalTo:aside.contentLayoutGuide.bottomAnchor,constant:-8),stack.widthAnchor.constraint(equalTo:aside.frameLayoutGuide.widthAnchor,constant:-8)])
++        func label(_ text:String,_ points:CGFloat)->UILabel{let v=UILabel();v.text=text;v.font=ChartInk.font(points*f);v.textColor=ChartInk.muted;v.numberOfLines=0;return v}
++        scopeLabel.font=ChartInk.font(15*f,bold:true);scopeLabel.textColor=ChartInk.mint;scopeLabel.numberOfLines=0;scopeLabel.accessibilityIdentifier="native.home.worldMap.scope"
++        zoneLabel.font=ChartInk.font(15*f,bold:true);zoneLabel.textColor=ChartInk.paper;zoneLabel.numberOfLines=0;zoneLabel.accessibilityIdentifier="native.home.worldMap.zone"
++        zoneDetail.font=ChartInk.font(12*f);zoneDetail.textColor=ChartInk.muted;zoneDetail.numberOfLines=0;zoneDetail.accessibilityIdentifier="native.home.worldMap.zoneDetail"
++        scopeLabel.text=scope.map{"Native driving area · \($0.sealed.count)/324 districts"} ?? (checking ? "Checking native area…":"Native driving area unavailable")
++        for v in [scopeLabel,label("Outlined area is selected for native City. Browse the map without moving your car.",12),zoneLabel,zoneDetail,drive]{stack.addArrangedSubview(v)}
++        drive.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
++        stack.addArrangedSubview(label("Drive City starts at its normal entrance.",11))
++        if canTidal{stack.addArrangedSubview(tidal);tidal.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true;stack.addArrangedSubview(label("Separate native district · no location on this City atlas.",11))}
++        refreshZone()
++    }
++    required init?(coder:NSCoder){nil}
++    private func select(_ index:Int){guard (0..<9).contains(index)else{return};zone=index;onZone(index);refreshZone()}
++    private func refreshZone(){
++        canvas?.updateReference(scope,zone:zone)
++        if let zone,let atlas,atlas.zones.indices.contains(zone){
++            zoneLabel.text=atlas.zones[zone].name;zoneDetail.text=scope.map{"\($0.count(in:zone)) of 36 tiles in selected native area"} ?? "Map reference"
++        }else{zoneLabel.text="Sunset city atlas";zoneDetail.text="Tap a region to browse."}
++    }
++    override func layoutSubviews(){
++        super.layoutSubviews();let safe=bounds.inset(by:safeAreaInsets).insetBy(dx:8,dy:6);panel.frame=safe
++        guard let l=NativeCityMapLayout(width:Double(safe.width),height:Double(safe.height))else{
++            // Fail closed on extremely small/portrait layout; retain actual
++            // accessible close instead of hiding a launch button offscreen.
++            title.frame = .zero;canvas?.frame = .zero;unavailable.frame = .zero;aside.frame = .zero
++            close.frame=CGRect(x:max(0,safe.width-88),y:4,width:88,height:44);return
++        }
++        func rect(_ q:NativeCityMapLayout.Rect)->CGRect{.init(x:q.x,y:q.y,width:q.w,height:q.h)}
++        title.frame=rect(l.heading);close.frame=rect(l.close);canvas?.frame=rect(l.map);unavailable.frame=rect(l.map);aside.frame=rect(l.aside)
++    }
++}
++#endif
++
+ /// Replacement of the one existing map overlay. Keep the compatibility
+ /// initializer; authoritative action capabilities are optional and originate
+ /// only in the actual owning Stage/coordinator, never the atlas or UI.
+--- a/NativeModeSwitchOwner.swift
++++ b/NativeModeSwitchOwner.swift
+@@ -41,6 +41,14 @@
+     case showMenu
+     case closed
+ }
++/// Exact release of the predecessor controller slot, independently of
++/// a new lease that may already have been granted by `finish()`.
++/// No receipt is implied by installing the successor or changing phase.
++struct NativeEditionControllerRetirement: Equatable, Sendable {
++    let effects:[NativeEditionEffect]
++    let releasesPredecessor:Bool
++}
++
+ enum NativeEditionPhase: Equatable, Sendable {
+     case menu
+     case preparing(NativeEditionLease)
+@@ -149,6 +157,20 @@
+             phase = .blocked(ticket,retryable:retryable);return []
+         }
+     }
++    /// The actual Unified host first matches its retained controller and
++    /// lease. This same owner then consumes only the exact retirement and
++    /// distinguishes a complete predecessor drain from a blocked result.
++    /// A direct handoff may already hold a *new* lease after this call.
++    func retireControllerSlot(_ ticket:NativeEditionRetirement,slotLease:NativeEditionLease,
++                              result:NativeEditionRetirementResult)->NativeEditionControllerRetirement? {
++        guard slotLease==ticket.lease,permitsRetirement(ticket)else{return nil}
++        let effects=retired(ticket,result:result)
++        let released:Bool
++        if case .drained(let evidence)=result,evidence.complete {
++            released=heldLease != ticket.lease
++        }else{released=false}
++        return .init(effects:effects,releasesPredecessor:released)
++    }
+     func retryRetirement()->[NativeEditionEffect] {
+         guard case .blocked(let ticket,true)=phase else{return []}
+         return beginRetirement(ticket.lease,retry:true)
+--- a/NativeOriginalSettingsContent.swift
++++ b/NativeOriginalSettingsContent.swift
+@@ -14,7 +14,7 @@
+     /// phantom stored option is connected to them. Exactly three previously
+     /// admitted preferences remain editable through the actual draft owner.
+     static func groups(tab:Card.Tab,settings:NativeSoloSettings?,edit:Edit?,liveThumb:NativeOriginalThumbPreferences?=nil,liveGasLock:Bool=true,liveCamera:NativeOriginalDrivingCamera?=nil,
+-                       record:(()->Void)?=nil,copy:(()->Void)?=nil,recordTitle:String="Record extended log")->[UIView] {
++                       record:(()->Void)?=nil,copy:(()->Void)?=nil,recordTitle:String="Record extended log",appliedRide:NativeRideAppliedPresentation?=nil)->[UIView] {
+         func section(_ title:String,_ children:[UIView],_ hint:String?=nil)->UIView {Card.section(title,children,hint:hint)}
+         func action(_ title:String,id:String,_ call:(()->Void)?)->UIButton {
+             let b=NativeOriginalDriveStyle.button(title,enabled:call != nil);b.accessibilityIdentifier=id
+@@ -28,6 +28,9 @@
+         }
+         switch tab {
+         case .drive:
++            if edit==nil,appliedRide != nil {
++                return [info("Handling","Sport · Current ride"),info("Route & car","Use Home to choose a route or change your car in Garage.")]
++            }
+             return [info("Handling","The selected native route owns the driving model. Handling presets are not yet switchable."),
+                     info("City display","Only available native routes can be started from the mode menu.")]
+         case .controls:
+@@ -72,6 +75,7 @@
+             }
+             return result
+         case .camera:
++            if edit==nil,let appliedRide {return [info("Driving camera",appliedRide.camera.detail)]}
+             #if HIGHWAY_NATIVE_ORIGINAL_DOWNHILL_CAMERA && HIGHWAY_NATIVE_SAFFRON_ROUTE && HIGHWAY_NATIVE_FOXFIRE_ROUTE
+             if let settings,let edit {
+                 let choices=NativeOriginalDrivingCamera.allCases
+@@ -89,8 +93,8 @@
+                     info("Free look",unavailable)]
+         case .view:
+             if edit==nil {
+-                let rate=settings.map{NativePresentationRate.label($0.graphics.target)}
+-                let factor=settings.map{"\($0.interfaceScale)%"}
++                let rate=appliedRide?.frameRateLabel ?? settings.map{NativePresentationRate.label($0.graphics.target)}
++                let factor=appliedRide?.interfaceLabel ?? settings.map{"\($0.interfaceScale)%"}
+                 return [info("Graphics preset","The native renderer owns the graphics preset."),
+                         info("Frame rate",rate.map{$0+" · Set from the main menu."} ?? "Set from the main menu."),
+                         info("Interface & text size",factor.map{$0+" · Set from the main menu."} ?? "Set from the main menu.")]
+@@ -116,7 +120,7 @@
+             ]
+         case .sound:
+             if edit==nil {
+-                return [info("Audio",settings.map{($0.effects ? "Effects on":"Effects off")+" · Set from the main menu."} ?? "Set from the main menu."),
++                return [info("Audio",(appliedRide?.effectsLabel ?? settings.map{$0.effects ? "Effects on":"Effects off"}).map{$0+" · Set from the main menu."} ?? "Set from the main menu."),
+                         info("Radio & soundtrack",unavailable)]
+             }
+             let effects=NativeOriginalDriveStyle.button("Effects",selected:settings?.effects==true,enabled:settings != nil && edit != nil)
+@@ -127,6 +131,13 @@
+                 info("Radio & soundtrack",unavailable)
+             ]
+         case .help:
++            if edit==nil,let appliedRide {
++                let controls=appliedRide.thumb == nil ? "Arrows steer. Hold Gas, Brake, E-brake or Nitro.":"Thumb steering and pedals. Use the existing driving controls for E-brake or Nitro."
++                return [record != nil ? section("Ride diagnostics",[action(recordTitle,id:"original.help.record",record)]):info("Ride diagnostics","Available on supported rides."),
++                        copy != nil ? section("Short local log",[action("Copy ride log",id:"original.help.copy",copy)]):info("Short local log","Available from the live ride."),
++                        info("Controls",controls+(appliedRide.gasLock ? " Swipe Gas Lock to lock Gas.":"")),
++                        info("Garage","Use Garage from Home.")]
++            }
+             return [
+                 record != nil ? section("Ride diagnostics",[action(recordTitle,id:"original.help.record",record)]):info("Ride diagnostics","Available in the pause menu of a supported ride."),
+                 copy != nil ? section("Short local log",[action("Copy ride log",id:"original.help.copy",copy)]):info("Short local log","Available from the live ride."),
+--- a/NativeOriginalStageChrome.swift
++++ b/NativeOriginalStageChrome.swift
+@@ -55,7 +55,12 @@
+         let safe=root.layoutMarginsGuide.layoutFrame.intersection(root.bounds.inset(by:insets))
+         guard safe != lastSafe || root.bounds != lastViewport else{return}
+         lastSafe=safe;lastViewport=root.bounds
+-        guard let g=NativeOriginalStageHUDGeometry.make(safe:safe,map:hasMap,recover:recover != nil,viewport:root.bounds,thumbPreferences:thumbPreferences)else{
++        #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++        let uniform=true
++        #else
++        let uniform=false
++        #endif
++        guard let g=NativeOriginalStageHUDGeometry.make(safe:safe,map:hasMap,recover:recover != nil,viewport:root.bounds,thumbPreferences:thumbPreferences,unifiedToolReservation:uniform)else{
+             banner.frame = .zero;status.frame = .zero;speed.frame = .zero
+             tools.frame=CGRect(x:max(safe.minX,safe.maxX-96),y:safe.minY,width:recover == nil ? 44:96,height:44)
+             return
+@@ -78,6 +83,12 @@
+         banner.isEnabled=hasMap && canMap
+         recover?.isEnabled=canRecover;recover?.alpha=canRecover ? 1:0.45
+     }
++    #if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION
++    func apply(_ readout:NativeRideHUDReadout){
++        setBanner(title:readout.title,detail:readout.detail)
++        update(speed:readout.speed,reverse:readout.reverse,running:readout.running,status:readout.status,canMap:readout.canMap,canRecover:readout.canRecover)
++    }
++    #endif
+     func setBanner(title:String,detail:String?=nil){
+         typealias S=NativeOriginalDriveStyle
+         let text=NSMutableAttributedString(string:title,attributes:[.font:S.font(14*fontScale),.foregroundColor:S.ink])
+@@ -98,6 +109,7 @@
+     private(set) var overlay:NativeOriginalOptionsCard!
+     private var tab:NativeOriginalOptionsCard.Tab = .drive
+     private let settings:NativeSoloSettings?
++    private let appliedRide:NativeRideAppliedPresentation?
+     private let liveThumb:NativeOriginalThumbPreferences?
+     private let liveGasLock:Bool
+     private let liveCamera:NativeOriginalDrivingCamera?
+@@ -110,14 +122,16 @@
+     private var contentEpoch=UUID()
+     init(in root:UIView,settings:NativeSoloSettings?,interfaceScale:Int=100,liveThumb:NativeOriginalThumbPreferences?=nil,liveGasLock:Bool=true,liveCamera:NativeOriginalDrivingCamera?=nil,exitTitle:String="Exit run",
+          resume:@escaping()->Void,exit:@escaping()->Void,restart:(()->Void)?=nil,recover:(()->Void)?=nil,
+-         record:(()->Void)?=nil,copy:(()->Void)?=nil,send:(()->Void)?=nil){
+-        self.settings=settings;self.liveThumb=liveThumb;self.liveGasLock=liveGasLock;self.liveCamera=liveCamera;self.resume=resume;self.exit=exit;self.restart=restart;self.recover=recover
++         record:(()->Void)?=nil,copy:(()->Void)?=nil,send:(()->Void)?=nil,appliedRide:NativeRideAppliedPresentation?=nil){
++        self.settings=settings;self.appliedRide=appliedRide
++        self.liveThumb=appliedRide == nil ? liveThumb:appliedRide?.thumb
++        self.liveGasLock=appliedRide?.gasLock ?? liveGasLock;self.liveCamera=liveCamera;self.resume=resume;self.exit=exit;self.restart=restart;self.recover=recover
+         self.record=record;self.copy=copy;self.send=send
+         resumeButton=NativeOriginalDriveStyle.button("Resume",primary:true)
+         restartButton=NativeOriginalDriveStyle.button("Restart");recoverButton=NativeOriginalDriveStyle.button("Recover car")
+         resumeButton.accessibilityIdentifier="original.pause.resume";restartButton.accessibilityIdentifier="original.pause.restart";recoverButton.accessibilityIdentifier="original.pause.recover"
+         overlay=NativeOriginalOptionsCard(title:"Paused",initial:tab,onClose:{[weak self] in self?.resumeIfAllowed()},onTab:{[weak self] t in self?.tab=t;self?.rebuild()})
+-        overlay.setInterfaceScale(settings?.interfaceScale ?? interfaceScale)
++        overlay.setInterfaceScale(appliedRide?.preferences.interfaceScale ?? settings?.interfaceScale ?? interfaceScale)
+         overlay.frame=root.bounds;overlay.autoresizingMask=[.flexibleWidth,.flexibleHeight];root.addSubview(overlay)
+         let exitButton=NativeOriginalDriveStyle.button(exitTitle);exitButton.accessibilityIdentifier="original.pause.exit"
+         exitButton.addAction(UIAction{[weak self] _ in guard let self,!self.disposed else{return};self.exit()},for:.touchUpInside)
+@@ -135,7 +149,7 @@
+         func guarded(_ action:(()->Void)?)->(()->Void)? {
+             action.map{call in {[weak self] in guard let self,!self.disposed,self.contentEpoch==exact else{return};call()}}
+         }
+-        var groups=NativeOriginalSettingsContent.groups(tab:tab,settings:settings,edit:nil,liveThumb:liveThumb,liveGasLock:liveGasLock,liveCamera:liveCamera,record:guarded(record),copy:guarded(copy),recordTitle:recordTitle)
++        var groups=NativeOriginalSettingsContent.groups(tab:tab,settings:settings,edit:nil,liveThumb:liveThumb,liveGasLock:liveGasLock,liveCamera:liveCamera,record:guarded(record),copy:guarded(copy),recordTitle:recordTitle,appliedRide:appliedRide)
+         if tab == .help,let send {
+             let b=NativeOriginalDriveStyle.button("Send log")
+             b.accessibilityIdentifier="original.help.send";b.addAction(UIAction{[weak self] _ in guard let self,!self.disposed,self.contentEpoch==exact else{return};send()},for:.touchUpInside)
+--- a/NativeOriginalStageHUDGeometry.swift
++++ b/NativeOriginalStageHUDGeometry.swift
+@@ -8,19 +8,25 @@
+ /// certifier; the invisible centre is never a full-screen blocker.
+ struct NativeOriginalStageHUDGeometry:Equatable {
+     let banner,status,tools,speed:CGRect
+-    static func make(safe:CGRect,map:Bool,recover:Bool,viewport:CGRect?=nil,thumbPreferences:NativeOriginalThumbPreferences?=nil)->Self? {
++    static func make(safe:CGRect,map:Bool,recover:Bool,viewport:CGRect?=nil,thumbPreferences:NativeOriginalThumbPreferences?=nil,unifiedToolReservation:Bool=false)->Self? {
+         guard [safe.minX,safe.minY,safe.width,safe.height].allSatisfy({$0.isFinite}),
+               safe.width>=330,safe.height>=190,safe.width>safe.height else{return nil}
+         let gap:CGFloat=8,toolW:CGFloat=recover ? 96:44
+-        let bannerW=min(164,max(100,(safe.width-toolW-gap*2)*0.43))
+-        let statusW=max(44,min(200,safe.width-bannerW-toolW-gap*2))
+-        guard bannerW+statusW+toolW+gap*2<=safe.width else{return nil}
++        // Same status/banner docking between City and Downhill; the
++        // unoffered Recover position is spacing, not a view or hit target.
++        let reservation:CGFloat=unifiedToolReservation ? 96:toolW
++        let bannerW=min(164,max(100,(safe.width-reservation-gap*2)*0.43))
++        let statusW=max(44,min(200,safe.width-bannerW-reservation-gap*2))
++        guard bannerW+statusW+reservation+gap*2<=safe.width else{return nil}
+         let top=safe.minY
+         let banner=CGRect(x:safe.minX,y:top,width:bannerW,height:44)
+         let tools=CGRect(x:safe.maxX-toolW,y:top,width:toolW,height:44)
+-        let status=CGRect(x:tools.minX-gap-statusW,y:top,width:statusW,height:44)
++        let plannedTools=CGRect(x:safe.maxX-reservation,y:top,width:reservation,height:44)
++        let status=CGRect(x:plannedTools.minX-gap-statusW,y:top,width:statusW,height:44)
+         let speed=CGRect(x:safe.midX-62,y:safe.maxY-42,width:124,height:42)
+-        let list=[banner,status,tools,speed]
++        // Conservative shared placement choice only. `directViews` and
++        // the actual input certifier still receive only visible controls.
++        let list=[banner,status,plannedTools,speed]
+         guard list.allSatisfy({safe.contains($0)}),
+               !list.enumerated().contains(where:{i,a in list.dropFirst(i+1).contains(where:{a.intersects($0)})}) else{return nil}
+         let preferred=Self(banner:banner,status:status,tools:tools,speed:speed)
+@@ -34,12 +40,12 @@
+         // readout in the top strip instead of squeezing between the pedals.
+         // Never omit a visible sibling or weaken the original 44pt gate.
+         let smallBanner:CGFloat=94,smallSpeed:CGFloat=88
+-        let smallStatus=safe.width-smallBanner-smallSpeed-toolW-gap*3
++        let smallStatus=safe.width-smallBanner-smallSpeed-reservation-gap*3
+         guard smallStatus>=44 else{return nil}
+         let b=CGRect(x:safe.minX,y:top,width:smallBanner,height:44)
+         let sp=CGRect(x:b.maxX+gap,y:top,width:smallSpeed,height:44)
+         let st=CGRect(x:sp.maxX+gap,y:top,width:smallStatus,height:44)
+-        let compact=[b,st,tools,sp]
++        let compact=[b,st,plannedTools,sp]
+         guard fits(compact) else{return nil}
+         return .init(banner:b,status:st,tools:tools,speed:sp)
+     }
+--- /dev/null
++++ b/NativeRideChaseProfile.swift
+@@ -0,0 +1,23 @@
++#if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE && !HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++#error("Common City framing requires the actual Asterion City product camera owner")
++#endif
++import Foundation
++
++/// Common landscape chase framing target. The original, already good
++/// Downhill camera remains byte-identical in NativeRendererMath. The City
++/// target uses the largest *already* supported real City clearance ray,
++/// not a broader collision admission or a copy of Downhill clip planes.
++struct NativeRideChaseProfile:Equatable,Sendable {
++    let boom,eyeHeight,lookAhead,aimHeight,verticalFOV,compressedLookAhead:Double
++    // Existing actual default Downhill native camera, as its reference.
++    static let downhillReference=Self(boom:7.8,eyeHeight:2.85,lookAhead:6,aimHeight:0.80,verticalFOV:68,compressedLookAhead:1.15)
++    static let cityMaximumQualifiedRay=7.53
++    static let cityCommon=Self(boom:cityMaximumQualifiedRay,eyeHeight:2.85,lookAhead:6,aimHeight:0.80,verticalFOV:68,compressedLookAhead:1.15)
++    /// Keep the exact old source compressed road lookahead bound. This is
++    /// a visual target only, never a camera/physical scene reach permit.
++    func targetAhead(squeezed:Double)->Double? {
++        guard squeezed.isFinite,(0...1).contains(squeezed)else{return nil}
++        if squeezed == 1{return compressedLookAhead}
++        return lookAhead-(lookAhead-compressedLookAhead)*squeezed
++    }
++}
+--- /dev/null
++++ b/NativeRideSharedPresentation.swift
+@@ -0,0 +1,40 @@
++#if HIGHWAY_NATIVE_UNIFIED_RIDE_PRESENTATION && !HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS
++#error("Unified ride presentation uses the actual original native UI asset owner")
++#endif
++import Foundation
++
++/// Same original Pause shows the settings that actually reached the
++/// current driving owner. No new editable store, handling or physics owner.
++/// A route-specific camera/capability remains explicit and truthful.
++struct NativeRideAppliedPresentation:Equatable,Sendable {
++    enum Camera:Equatable,Sendable {
++        case sharedChase,citySourceChase,downhill(NativeOriginalDrivingCamera)
++        var title:String {
++            switch self{case .sharedChase:return "Chase";case .citySourceChase:return "City chase";case .downhill(let setting):return setting.title}
++        }
++        var detail:String {
++            switch self {
++            case .sharedChase:return "Chase · Terrain clearance follows the current road."
++            case .citySourceChase:return "City chase · Terrain clearance follows the current road."
++            case .downhill(let setting):return setting == .chase ? "Chase · Set from Home." : setting.title+" · Source clearance may temporarily return to Chase. Set from Home."
++            }
++        }
++    }
++    let preferences:NativeSoloAppliedPreferences
++    let camera:Camera
++    let gasLock:Bool
++    var frameRateLabel:String {
++        switch preferences.presentationRate{case .automatic:return "Auto";case .fps30:return "30 FPS";case .fps60:return "60 FPS"}
++    }
++    var interfaceLabel:String {"\(preferences.interfaceScale)%"}
++    var effectsLabel:String {preferences.vehicleEffects ? "Effects on":"Effects off"}
++    var thumb:NativeOriginalThumbPreferences? {preferences.thumbPreferences}
++}
++
++/// One presentation value shared by real City/Downhill controllers. The
++/// immutable input is always derived from their actual owner/readout;
++/// absent mode-specific data/actions remains absent, never invented.
++struct NativeRideHUDReadout:Equatable {
++    let title:String,detail:String?,speed:Double?,reverse:Bool,running:Bool,status:String
++    let canMap,canRecover:Bool
++}
+--- a/OriginalNativeMenuController.swift
++++ b/OriginalNativeMenuController.swift
+@@ -111,6 +111,11 @@
+     private var lastLayout:OriginalNativeMenuLayout?
+     private let backdrop=OriginalMenuBackdrop(frame:.zero),home=UIScrollView(),content=UIView(),shade=UIView()
+     private var panel:UIView?
++    #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++    private var worldMapScope:NativeCityMapReferenceScope?,worldMapChecked=false,worldMapZone:Int?
++    private var worldMapTask:Task<Void,Never>?
++
++    #endif
+     #if HIGHWAY_NATIVE_ORIGINAL_SHOWROOM
+     private var showroomSurface:OriginalShowroomSurface?
+     private var showroom:OriginalShowroomMetal?
+@@ -170,7 +175,12 @@
+         shown=gate.present();message="";if isViewLoaded{render()}
+     }
+     func invalidateOwnerPresentation(){gate.invalidatePresentation();shown=nil;epoch=UUID();if isViewLoaded{render()}}
+-    func retireOwner(){gate.retire();shown=nil;epoch=UUID();if isViewLoaded{render()}}
++    func retireOwner(){
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        worldMapTask?.cancel();worldMapTask=nil
++        #endif
++        gate.retire();shown=nil;epoch=UUID();if isViewLoaded{render()}
++    }
+     private var size:CGFloat{CGFloat(interface.scale)}
+     #if HIGHWAY_NATIVE_ORIGINAL_SHOWROOM
+     /// Actual host invokes this only while the real foreground menu is
+@@ -317,9 +327,12 @@
+         }
+         let highway=OriginalNativeMenuPolicy.exactOffer(.highway(state.world),s)
+         let routeList=card("downhill",NativeSoloLaunchSource.routes[state.selectedPass].name,.rideTouge,active,false){[weak self] in self?.show(.passes)}
+-        let cards=row([card("arcade",state.world.title,.rideHighway,highway != nil,false){[weak self] in self?.launch(highway,snapshot:s)},
+-                       card("city","Open city",.rideCity,city != nil,true){[weak self] in self?.launch(city,snapshot:s)},
+-                       routeList],weights:[1,1.28,1],gap:7)
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        let cityCard=card("city","World map",.rideCity,active,true){[weak self] in self?.openWorldMap(snapshot:s)}
++        #else
++        let cityCard=card("city","Open city",.rideCity,city != nil,true){[weak self] in self?.launch(city,snapshot:s)}
++        #endif
++        let cards=row([card("arcade",state.world.title,.rideHighway,highway != nil,false){[weak self] in self?.launch(highway,snapshot:s)},cityCard,routeList],weights:[1,1.28,1],gap:7)
+         let garageName=s?.driver.vehicleID==31 ? "ZXC mobile":"Garage"
+         let garage=UIButton(type:.system);garage.layer.cornerRadius=10;garage.layer.borderWidth=1;garage.layer.borderColor=OriginalMenuPaint.color(0xffc1f8,0.43).cgColor;garage.backgroundColor=OriginalMenuPaint.color(0x241241)
+         let carIcon=UIImageView(image:OriginalHighwayUI.icon(.car));carIcon.tintColor=OriginalMenuPaint.mint;carIcon.contentMode = .scaleAspectFit
+@@ -374,7 +387,49 @@
+     private func directionRow()->UIStackView {
+         row(NativeSoloDirection.allCases.map{ d in button(d.title,id:"native.solo.direction.\(d.rawValue)",selected:state.direction==d,accent:d == .uphill ? OriginalMenuPaint.pink:OriginalMenuPaint.mint){[weak self] in self?.state.direction=d;self?.render()} })
+     }
++    #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++    private func openWorldMap(snapshot:NativeSoloLaunchSnapshot?){
++        guard let snapshot,gate.present()==snapshot,state.page == .home,!covered else{return}
++        show(.worldMap)
++        if !worldMapChecked,worldMapTask==nil {
++            // Once per real Home owner: bounded immutable manifest only,
++            // off the UI thread. No physical world/GPU construction.
++            let worker=Task.detached(priority:.userInitiated){try? NativeCityHomeMapSource.installed()}
++            worldMapTask=Task { @MainActor [weak self] in
++                let checked=await worker.value
++                guard !Task.isCancelled,let self else{return}
++                self.worldMapScope=checked;self.worldMapChecked=true;self.worldMapTask=nil
++                if self.state.page == .worldMap,self.shown != nil,self.viewIfLoaded?.window != nil {self.render()}
++            }
++        }
++    }
++    private func renderWorldMap(){
++        let s=shown,exact=epoch,choice=OriginalNativeMenuPolicy.city(s)
++        let tidal:Bool
++        #if HIGHWAY_TIDAL_LIVE_CANDIDATE
++        tidal=s?.offers[.tidal] == .tidalPreview
++        #else
++        tidal=false
++        #endif
++        func current(_ owner:NativeSoloMenuController)->Bool {guard let s else{return false};return owner.epoch==exact && owner.state.page == .worldMap && !owner.covered && owner.viewIfLoaded?.window != nil && owner.gate.present()==s}
++        let map=NativeCityHomeWorldMapPanel(atlas:NativeCityMapAtlas.shared,scope:worldMapScope,checking:!worldMapChecked,zone:worldMapZone,interfaceScale:size,
++            canDrive:choice != nil,canTidal:tidal,onClose:{[weak self] in
++                guard let self,self.epoch==exact,self.state.page == .worldMap else{return};self.close()
++            },onDrive:{[weak self] in
++                guard let self,current(self),self.worldMapScope != nil else{return};self.launch(choice,snapshot:s)
++            },onTidal:{[weak self] in
++                #if HIGHWAY_TIDAL_LIVE_CANDIDATE
++                guard let self,current(self),tidal else{return};self.launch(.tidal,snapshot:s)
++                #endif
++            },onZone:{[weak self] n in guard let self,self.epoch==exact,self.state.page == .worldMap else{return};self.worldMapZone=n})
++        map.frame=shade.bounds;map.autoresizingMask=[.flexibleWidth,.flexibleHeight];shade.addSubview(map);panel=map
++        UIAccessibility.post(notification:.screenChanged,argument:map)
++    }
++    #endif
+     private func renderPanel(_ l:OriginalNativeMenuLayout){
++        #if HIGHWAY_NATIVE_WORLD_MAP_HOME && HIGHWAY_CITY_ASTERION_PRODUCT_PREVIEW
++        if state.page == .worldMap{renderWorldMap();return}
++        #endif
+         let available=view.safeAreaLayoutGuide.layoutFrame
+         let p=UIView();p.layer.cornerRadius=22;p.clipsToBounds=true;p.layer.borderWidth=1;p.layer.borderColor=OriginalMenuPaint.color(0x67e9ed,0.53).cgColor
+         let w=min(available.width-16,CGFloat(state.page == .passes ? (l.passColumns>=5 ? 950:l.passColumns==4 ? 930:700):640))
+@@ -384,7 +439,7 @@
+         let gradient=OriginalMenuPaint.gradient([OriginalMenuPaint.color(0x24183c),OriginalMenuPaint.color(0x090b21)],(CGPoint.zero,CGPoint(x:1,y:1)));gradient.frame=p.bounds;p.layer.addSublayer(gradient)
+         shade.addSubview(p);panel=p;p.accessibilityViewIsModal=true
+         let title:String
+-        switch state.page{case .passes:title="MOUNTAIN PASSES";case .events:title="Events";case .trials:title=NativeSoloLaunchSource.routes[state.selectedPass].name;case .hangar:title="Hangar";case .academy:title="Drift Academy";case .home:return}
++        switch state.page{case .passes:title="MOUNTAIN PASSES";case .events:title="Events";case .trials:title=NativeSoloLaunchSource.routes[state.selectedPass].name;case .hangar:title="Hangar";case .academy:title="Drift Academy";case .home,.worldMap:return}
+         let heading=text(title,22),dismiss=button("",icon:.close,id:"native.solo.back",round:true){[weak self] in self?.close()}
+         dismiss.widthAnchor.constraint(equalToConstant:44).isActive=true
+         let header=UIStackView(arrangedSubviews:[heading,dismiss]);header.spacing=8;header.alignment = .center
+@@ -427,7 +482,7 @@
+         case .academy:
+             fixed.append(text("Drift Academy not yet available",11,bold:false,color:OriginalMenuPaint.mint))
+             list.addArrangedSubview(modalGrid(NativeSoloLaunchSource.academy.map{r in choice(.academy(lesson:r.id),r.title,r.goal+" · "+r.hint)},columns:2))
+-        case .home:break
++        case .home,.worldMap:break
+         }
+         fixed.append(scroll);if let footer{fixed.append(footer)}
+         let stack=column(fixed,gap:7);stack.translatesAutoresizingMaskIntoConstraints=false;p.addSubview(stack)
+--- a/OriginalNativeMenuModel.swift
++++ b/OriginalNativeMenuModel.swift
+@@ -3,7 +3,7 @@
+ 
+ /// Source menu identities, not an additional Stage or capability owner.
+ /// The current Build60 owner is the only source of a launch offer.
+-enum OriginalMenuPage:Equatable {case home,passes,events,trials,hangar,academy}
++enum OriginalMenuPage:Equatable {case home,passes,events,trials,hangar,academy,worldMap}
+ struct OriginalMenuSelection:Equatable {
+     var page:OriginalMenuPage = .home
+     var world:NativeSoloWorld = .isles
+--- a/UnifiedNativeModeApplication.swift
++++ b/UnifiedNativeModeApplication.swift
+@@ -446,11 +446,14 @@
+                 #endif
+                 waiting("Stopping old mode and waiting for Metal work…")
+                 let done:(NativeEditionRetirementResult)->Void={[weak self,weak controller=slot.controller] result in
+-                    guard let self,let controller,self.slot?.controller===controller,self.slot?.lease==ticket.lease,self.owner.permitsRetirement(ticket) else{return}
+-                    let effects=self.owner.retired(ticket,result:result)
+-                    if self.owner.heldLease==nil {self.slot=nil}
++                    guard let self,let controller,let retained=self.slot,retained.controller===controller,retained.lease==ticket.lease,self.owner.permitsRetirement(ticket) else{return}
++                    guard let resolved=self.owner.retireControllerSlot(ticket,slotLease:retained.lease,result:result)else{return}
++                    // A direct successor can already own a NEW lease. The
++                    // old controller slot must leave only on its exact real
++                    // complete drain, before the next .prepare effect.
++                    if resolved.releasesPredecessor {self.slot=nil}
+                     if case .blocked(_,let canRetry)=self.owner.phase{self.waiting(canRetry ? "Previous mode cleanup blocked. Retry cleanup.":"Previous mode cleanup blocked. Close and reopen the app.",retry:canRetry)}
+-                    self.apply(effects)
++                    self.apply(resolved.effects)
+                 }
+                 if let canyon=slot.controller as? StageController{canyon.retireForUnifiedMode(retry:retry,completion:done)}
+                 else if let city=slot.controller as? CityDevController,!retry{city.retireForUnifiedMode(completion:done)}
