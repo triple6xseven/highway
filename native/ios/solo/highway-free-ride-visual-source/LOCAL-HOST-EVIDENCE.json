@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "qualifiedParent": "cf9a879c31fdaec40827a9629613a1f6c2b15277",
+  "qualifiedRun": 53290789217,
+  "selectedSourceGraph": "66331b77e2f5a3c3d2a7a124142cfcfe87f19c196c881804ff900bdeedf48a00",
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "localHost": {
+    "driver": "Swift 6.2.3 Linux x86_64 actual R4 source owner",
+    "comparisons": {
+      "camera": {
+        "sha256": "2c8fa8377949ffb306d99b49694b406605c465983836aa62d149822e4ff49b9a",
+        "actualSummary": "FREE_RIDE_ACTUAL_NATIVE_SOURCE_CHASE_PASS 5187 air 1561 rigid 847 resizes 3 numeric 311220 max 3.647304680498564e-12 path rigid-fresh-steady reduced=false tick=2588 cameraAir actualStage=false Metal=false productActivation=false",
+        "finalPackagedPortableRunnerByteIdentical": true
+      },
+      "scene": {
+        "sha256": "1867594ac5ad1ed8e5eb249e5d6c34b1771f8fc741c2f6ccbe7ebb1efc69031a",
+        "actualSummary": "FREE_RIDE_ACTUAL_NATIVE_VISUAL_PACKET_PASS 54 actual original road words 910980 numeric 1568058 bitExact 1563059 max 1.9073486328125e-06 path rigid-fresh-steer tick=2609 district=0 coast.marker matrix[172] sourceNPCDraws 1809 plazaFrames 9 activePools [\"abbey.arch\", \"abbey.nave\", \"abbey.tower\", \"coast.bridge\", \"coast.gate\", \"coast.lamp\", \"coast.manta\", \"coast.marker\", \"coast.motes\", \"coast.palm\", \"district.billboard\", \"district.bubble\", \"district.cliff\", \"district.falls\", \"district.palm\", \"district.portal\", \"district.tower\", \"district.wave\", \"fauna.shoal\", \"fauna.whale\", \"npc.shadow\", \"npc.shape0\", \"npc.shape1\", \"npc.shape2\", \"plaza.building\", \"plaza.display\", \"prism.collectible\", \"ramp.fixed\", \"viaduct.deck\", \"viaduct.light\", \"viaduct.shuttle\", \"viaduct.sign\", \"wraith.dust\", \"wraith.far\", \"wraith.near\"] Metal=false productActivation=false",
+        "finalPackagedPortableRunnerByteIdentical": true
+      },
+      "stock": {
+        "sha256": "396b8f6db7086bbd2b41557797165ddc62ca169ae221368a1354e751b31bd27d",
+        "actualSummary": "FREE_RIDE_ACTUAL_NATIVE_STOCK_POSE_PASS 44 near support 5 rigid 9 normal 11 numeric 7040 max 2.98028268730377e-11 path rigid-fresh-steer reduced=true tick=2609 front spin actualStage=false Metal=false productActivation=false",
+        "finalPackagedPortableRunnerByteIdentical": true
+      },
+      "horizon": {
+        "sha256": "a73be8dc95a95e9651817acd9e35e01c3cd55c681954baa2b28f8a073eca294c",
+        "actualSummary": "FREE_RIDE_ACTUAL_NATIVE_HORIZON_PACKET_PASS 15 wide versus narrow 15 hidden original sun 8 numeric 300 max 2.788169695122633e-11 path t2900-district0 sun[1] actualStage=false Metal=false productActivation=false",
+        "finalPackagedPortableRunnerByteIdentical": true
+      },
+      "combinedRoadHorizon": {
+        "sha256": "88c00416a594f12e6a2a1f519f7414bd3155782b25bfd5581eaff873de653d94",
+        "actualSummary": "FREE_RIDE_ACTUAL_NATIVE_ROAD_HORIZON_INPUTS_PASS 15 numeric 254385 max 2.788169695122633e-11 path t2900-district0 horizon sun[1] actualStage=false Metal=false productActivation=false",
+        "finalPackagedPortableRunnerByteIdentical": true
+      }
+    }
+  },
+  "localActualRegeneratedSourceSealSHA256": "accee8afdce0f1d85ac1505a0e1069deac69717b304f9591f1bd106a2dec62e3",
+  "localActualRegeneratedSourceSeal": {
+    "originalCanvas2DAtlas": {
+      "bytes": 2097152,
+      "colorSpace": "srgb",
+      "format": "RGBA8",
+      "height": 512,
+      "path": "meshes/0ca2e99a7c7a6b87fe4db3e40a4a3d39024b15f4a4943748970f03d6d313ede9.bin",
+      "sha256": "0ca2e99a7c7a6b87fe4db3e40a4a3d39024b15f4a4943748970f03d6d313ede9",
+      "width": 1024
+    },
+    "productActivation": false,
+    "qualifiedParent": "cf9a879c31fdaec40827a9629613a1f6c2b15277",
+    "sceneGeometryCanonicalSHA256": "637f79d1544ec3f77a3b545600b16dc042bb8a6edbbd53f4b1ca9e0602b2f3f2",
+    "schema": 1,
+    "selectedSourceGraph": "66331b77e2f5a3c3d2a7a124142cfcfe87f19c196c881804ff900bdeedf48a00",
+    "sourceGPU": {
+      "horizon": {
+        "driver": {
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "shadingLanguage": "OpenGL ES GLSL ES 3.20",
+          "vendor": "Mesa",
+          "version": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1"
+        },
+        "receiptPath": "native-horizon-r1/source-egl/SOURCE-HORIZON-GPU-RECEIPT.json",
+        "receiptSHA256": "31a365b145a3bfc479bf158ee1fa12d116af6578164c3639bc9a21d822600abc"
+      },
+      "road": {
+        "driver": {
+          "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "shadingLanguage": "OpenGL ES GLSL ES 3.20",
+          "vendor": "Mesa",
+          "version": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1"
+        },
+        "receiptPath": "native-gpu-r1/source-egl/SOURCE-GPU-RECEIPT.json",
+        "receiptSHA256": "34968b9d4b2d3e3c185583b7880598124f7c032f3bf856c38f7e9493274239bd"
+      }
+    },
+    "sourceOnly": true,
+    "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+    "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf"
+  },
+  "sourceNegatives": {
+    "wrongWideChangedPixels": 2467,
+    "wrongPlazaChangedPixels": 66696,
+    "wrongMagicChangedPixels": 4758,
+    "wrongSubmergedChangedPixels": 65139,
+    "wrongNarrowSeaChangedPixels": 51360
+  },
+  "actualAppleSDK": false,
+  "actualAppleMetal": false,
+  "actualStage": false,
+  "productActivation": false,
+  "sourceOnly": true,
+  "actualFinalPackagedPortableHostFiveChecksPassed": true,
+  "actualFinalPackagedNativeInputSHA256": "662cf95134dea2c41c5860a2cc9c40cc62bd815fe76acef570387f96d7ba1a19"
+}
