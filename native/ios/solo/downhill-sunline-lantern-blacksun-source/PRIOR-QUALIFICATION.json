@@ -1,0 +1,39 @@
+{
+  "artifacts": {
+    "highway-native-kestrel-vesper-exact-selected-swift": {
+      "digest": "sha256:f21cd6d54d5584f9e91461af14ee80e62caaf1984869c65f13d1e3e08b49aac6",
+      "id": 18461176911
+    },
+    "highway-native-kestrel-vesper-frozen-original-fixtures": {
+      "digest": "sha256:2226680b0dd64ff750509d3ad40fb82489531b366c1a2a6bfe5fea0b4ea79c42",
+      "id": 18460568842
+    },
+    "highway-native-kestrel-vesper-iphoneos-subset-qualification": {
+      "digest": "sha256:3951338da6f2b3f8bb0c4102c9ba9bc274352da3baed29e9f20c807d930d4b94",
+      "id": 18461935572
+    },
+    "highway-native-kestrel-vesper-source-physics-qualification": {
+      "digest": "sha256:664f86632d56089e5e93f3cb0179353e85a2502bd5da981670d2bf894f16fa71",
+      "id": 18459849896
+    }
+  },
+  "baseCommit": "2bed52dc7ea2890bdd192fe9707c0b513b18ec38",
+  "conclusion": "success",
+  "jobs": {
+    "apple-sdk": 165022724631,
+    "exact-parent": 165021790841,
+    "physics": 165022041255,
+    "source": 165021867987
+  },
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "parentGraph": "4fa7da982edecab1bbcde31ff8cd3a7e32327d154235ec07b3c8b0fcd795947e",
+  "parentGraphManifestSHA256": "90fc9058094965ea4f1c48ea1e05b2c224a4bd8c1b4ba7a40ad4a1790fe61ea9",
+  "parentLeaves": 471,
+  "productActivation": false,
+  "qualifiedMainPairScope": [
+    9,
+    10
+  ],
+  "workflowRunId": 53286735289
+}

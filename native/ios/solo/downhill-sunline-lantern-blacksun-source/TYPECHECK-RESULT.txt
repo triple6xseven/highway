@@ -1,0 +1,1 @@
+LAYOUT2_TYPED_GENERATED_DATA_TYPECHECK_PASS files=3 noAdapterAdmission=true noNativePhysicsClaim=true productActivation=false

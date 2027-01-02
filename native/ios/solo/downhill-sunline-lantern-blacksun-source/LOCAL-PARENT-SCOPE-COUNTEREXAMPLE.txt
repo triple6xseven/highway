@@ -1,0 +1,2 @@
+LAYOUT1_EXISTING_SCOPE_ACCEPTANCE_PASS route=6 practice=true PB=true attack=true slide=true
+PARENT_LAYOUT2_UNQUALIFIED_TRIAL_SCOPE_COUNTEREXAMPLE route=9 ownerAccepted=true practiceObserverAccepted=true PBRefused=true noTrialExecuted=true

@@ -1,0 +1,233 @@
+name: Native Sunline FM Lantern Rest and Black Sun original layout2 source qualification
+on:
+  push:
+    branches: [ashley/native-sunline-lantern-blacksun-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-sunline-lantern-blacksun-source.yml'
+      - 'native/ios/solo/downhill-sunline-lantern-blacksun-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-sunline-lantern-blacksun-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-sunline-lantern-blacksun-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful #89 parent and isolated lane paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-sunline-lantern-blacksun-source
+          base=2bed52dc7ea2890bdd192fe9707c0b513b18ec38
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/triple-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53286735289" > "$RUNNER_TEMP/triple-prior-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53286735289/jobs?per_page=100" > "$RUNNER_TEMP/triple-prior-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53286735289/artifacts?per_page=100" > "$RUNNER_TEMP/triple-prior-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'triple-paths.txt').read_text().splitlines()
+          assert changed and all(s=='.github/workflows/highway-ashley-sunline-lantern-blacksun-source.yml' or s.startswith('native/ios/solo/downhill-sunline-lantern-blacksun-source/') for s in changed),changed
+          run=json.loads((r/'triple-prior-run.json').read_text())
+          assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'triple-prior-jobs.json').read_text())['jobs']}
+          assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'triple-prior-artifacts.json').read_text())['artifacts']}
+          assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in p['artifacts'].items())
+          prior=pathlib.Path('native/ios/solo/downhill-kestrel-vesper-source/PAIR-GRAPH-r1.json')
+          assert hashlib.sha256(prior.read_bytes()).hexdigest()==p['parentGraphManifestSHA256'] and json.loads(prior.read_text())['candidate']==p['parentGraph']
+          print('TRIPLE_EXACT_KV_PARENT_PASS #89 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze exact three original layout2 courses, nine digital tapes and visual source resources
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-sunline-lantern-blacksun-source
+          o="$RUNNER_TEMP/triple-fixtures";mkdir "$o"
+          modules="$RUNNER_TEMP/triple-modules";mkdir -p "$modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$modules/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$modules/original-lock.json"
+          python3 - "$modules/three.tgz" "$modules/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$modules/three.tgz" --strip-components=1 -C "$modules/three"
+          cp "$lane/DIGITAL-PLAN.json" "$o/"
+          for row in "11 sunline" "12 lantern-rest" "13 black-sun"; do
+            read -r i name <<< "$row"
+            mkdir "$o/$name"
+            node "$lane/generate.mjs" "$GITHUB_WORKSPACE" "$o/$name/geometry" "$i"
+            for c in clean tight-rail high-speed; do
+              node --max-old-space-size=4096 "$lane/drive-digital.mjs" "$o/$name/geometry" "$o/$name/$c.json" "$c" "$i"
+            done
+          done
+          node --max-old-space-size=4096 "$lane/export-scenes.mjs" "$GITHUB_WORKSPACE" "$modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o" "$o/scene-source"
+          python3 -B "$lane/verify-source.py" "$o" | tee "$o/source-verification.txt"
+          cmp "$o/source-verification.txt" "$lane/SOURCE-VERIFICATION.json"
+          python3 -B "$lane/verify-source-pins.py" "$o"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-sunline-lantern-blacksun-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/triple-fixtures/DIGITAL-PLAN.json
+            ${{ runner.temp }}/triple-fixtures/source-verification.txt
+            ${{ runner.temp }}/triple-fixtures/sunline/geometry/*.json
+            ${{ runner.temp }}/triple-fixtures/sunline/geometry/*.swift
+            ${{ runner.temp }}/triple-fixtures/sunline/geometry/centerline.bin
+            ${{ runner.temp }}/triple-fixtures/sunline/*.json
+            ${{ runner.temp }}/triple-fixtures/sunline/*-commands.bin
+            ${{ runner.temp }}/triple-fixtures/sunline/scene/*
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/geometry/*.json
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/geometry/*.swift
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/geometry/centerline.bin
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/*.json
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/*-commands.bin
+            ${{ runner.temp }}/triple-fixtures/lantern-rest/scene/*
+            ${{ runner.temp }}/triple-fixtures/black-sun/geometry/*.json
+            ${{ runner.temp }}/triple-fixtures/black-sun/geometry/*.swift
+            ${{ runner.temp }}/triple-fixtures/black-sun/geometry/centerline.bin
+            ${{ runner.temp }}/triple-fixtures/black-sun/*.json
+            ${{ runner.temp }}/triple-fixtures/black-sun/*-commands.bin
+            ${{ runner.temp }}/triple-fixtures/black-sun/scene/*
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-exact-selected-swift
+          run-id: 53286735289
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pair-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          run-id: 53286735289
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pair-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-frozen-original-fixtures
+          path: ${{ runner.temp }}/triple-fixtures
+      - name: Exact selected graph, strict native primary nine, old grounded and layout1 terminal controls, separate stress negative
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane=native/ios/solo/downhill-sunline-lantern-blacksun-source
+          pair=native/ios/solo/downhill-kestrel-vesper-source
+          salt=native/ios/solo/downhill-saltglass-source
+          dual=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/triple-fixtures"
+          swiftc --version | tee "$o/swift-version.txt"
+          (cd "$RUNNER_TEMP/pair-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$pair/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/saltglass-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$salt/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures/ember" && sha256sum -c "$GITHUB_WORKSPACE/$salt/EMBER-CONTROL-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$dual/DRIVE-PINS.txt")
+          cmp "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate/MANIFEST.json" "$dual/ember/TRIALS-ALTERNATE-MANIFEST.json"
+          cmp "$RUNNER_TEMP/dual-fixtures/aurora/trials/MANIFEST.json" "$dual/aurora/TRIALS-MANIFEST.json"
+          python3 -B "$lane/verify-source-pins.py" "$o"
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/pair-selected" "$o" "$RUNNER_TEMP/triple-overlay" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/NATIVE-GRAPH.json"
+          python3 -B "$lane/compose.py" "$RUNNER_TEMP/pair-selected" "$RUNNER_TEMP/triple-overlay" "$RUNNER_TEMP/triple-selected" | tee "$o/selected-graph.txt"
+          mkdir "$o/parent-controls"
+          python3 -B "$pair/derive-saltglass-control.py" "$salt/SaltglassChecks.swift" "$o/parent-controls/SaltglassParentControls.swift"
+          python3 -B "$salt/derive-ember-control.py" "$dual/EmberChecks.swift" "$o/parent-controls/EmberCompatibilityChecks.swift"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/triple-selected" "$o" "$RUNNER_TEMP/pair-fixtures" "$RUNNER_TEMP/saltglass-fixtures" "$RUNNER_TEMP/dual-fixtures/ember" "$pair/PairChecks.swift" "$o/parent-controls/SaltglassParentControls.swift" "$o/parent-controls/EmberCompatibilityChecks.swift" "$o/triple-check"
+          grep -E '^TRIPLE_NATIVE_SOURCE_PHYSICS_PASS ticks=91583 numeric=6869364 max=[0-9.e+-]+ productActivation=false$' "$o/triple-check/host-results.txt"
+          grep -Fx 'TRIPLE_PRESERVED_PAIR_SALTGLASS_AND_LAYOUT1_PASS' "$o/triple-check/host-results.txt"
+          grep -E '^AGGRESSIVE_DIAGNOSTIC_ONLY .*excludedFromPrimary=true productActivation=false$' "$o/triple-check/aggressive-results.txt"
+          bash "$lane/check-scope.sh" "$RUNNER_TEMP/pair-selected" parent "$o/scope-parent"
+          bash "$lane/check-scope.sh" "$RUNNER_TEMP/triple-selected" candidate "$o/scope-candidate"
+          bash "$lane/check-all-host-types.sh" "$RUNNER_TEMP/triple-selected" "$o/full-typecheck"
+          bash "$dual/check-ember-trials.sh" "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate" "$o/ember-trial-check"
+          bash "$dual/check-aurora-trials.sh" "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/dual-fixtures/aurora/trials" "$o/aurora-trial-check"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-sunline-lantern-blacksun-exact-selected-swift
+          path: ${{ runner.temp }}/triple-selected/*.swift
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-sunline-lantern-blacksun-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/triple-fixtures/*graph.txt
+            ${{ runner.temp }}/triple-fixtures/swift-version.txt
+            ${{ runner.temp }}/triple-fixtures/*-check/host-results.txt
+            ${{ runner.temp }}/triple-fixtures/triple-check/aggressive-results.txt
+            ${{ runner.temp }}/triple-fixtures/scope-parent/result.txt
+            ${{ runner.temp }}/triple-fixtures/scope-candidate/result.txt
+            ${{ runner.temp }}/triple-fixtures/full-typecheck/result.txt
+          if-no-files-found: warn
+  apple-sdk:
+    needs: physics
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-exact-selected-swift
+          path: ${{ runner.temp }}/triple-selected
+      - name: Actual arm64 iPhoneOS SDK component, including guarded observer and replay scope
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-sunline-lantern-blacksun-source/check-apple-sdk.sh "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/triple-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-sunline-lantern-blacksun-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/triple-sdk/PrivateTripleCorridorQualification.swiftmodule
+            ${{ runner.temp }}/triple-sdk/swift-version.txt
+            ${{ runner.temp }}/triple-sdk/result.txt
+          if-no-files-found: warn
