@@ -1,0 +1,85 @@
+name: Native Switchback Academy exact source-camera iPhoneOS SDK and actual stamped simulator Stage
+on:
+  push:
+    branches: [ashley/native-switchback-academy-camera-apple-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-camera-apple.yml'
+      - 'native/ios/solo/academy-switchback-camera-apple/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-camera-apple
+  cancel-in-progress: false
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-camera-apple-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exact source/host artifacts and previous actual Stage SDK/shader steps; previous simulator must be terminal
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B native/ios/solo/academy-switchback-camera-apple/verify-prior.py
+  apple:
+    # One new real Apple job only after the previous simulator finished.
+    # Exact unmodified #104 device SDK + separate test-only 479 simulator
+    # instrumented graph, actual current Stage & command-local camera stamp.
+    needs: qualified
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-source-camera-selected
+          run-id: 53294950536
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-camera-device-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-actual-original-camera-oracle
+          run-id: 53294950536
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original-camera-oracle
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-actual-stage-stock-base
+          run-id: 53293096697
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-stock-base
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-encoder-frozen-source-assets
+          run-id: 53288179225
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-encoder-source
+      - name: Exact unmodified 479 Swift source graph and actual iPhoneOS SDK typecheck (no simulator flags)
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-camera-apple
+          python3 -B "$lane/materialize.py" --verify device "$RUNNER_TEMP/academy-camera-device-selected"
+          python3 -B "$lane/check-sdk-camera.py" "$RUNNER_TEMP/academy-camera-device-selected" "$RUNNER_TEMP/academy-camera-sdk"
+      - name: Materialize isolated simulator-only two-leaf camera stamp witness, preserving device graph
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-camera-apple
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/academy-camera-device-selected" "$RUNNER_TEMP/academy-camera-sim-selected"
+          python3 -B "$lane/materialize.py" --verify simulator "$RUNNER_TEMP/academy-camera-sim-selected"
+      - name: Actual one native Stage UIKit simulator and source-camera stamped MTKView drawable GPU completion, full lifecycle
+        run: python3 -B native/ios/solo/academy-switchback-camera-apple/run-camera-ui.py "$RUNNER_TEMP/academy-camera-sim-selected" "$RUNNER_TEMP/academy-camera-sdk" "$RUNNER_TEMP/academy-stock-base" "$RUNNER_TEMP/academy-encoder-source/assets" "$RUNNER_TEMP/academy-encoder-source/SwitchbackScene.generated.metal" "$RUNNER_TEMP/academy-original-camera-oracle/camera-original.json" "$RUNNER_TEMP/academy-camera-ui"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-academy-source-camera-actual-apple-stage-proof
+          path: |
+            ${{ runner.temp }}/academy-camera-sdk/SDK-RECEIPT.json
+            ${{ runner.temp }}/academy-camera-ui/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/academy-camera-ui/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
