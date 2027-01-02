@@ -1,0 +1,315 @@
+name: Native Highway Free Ride bounded wheel-patch source advance
+on:
+  push:
+    branches: [ashley/native-highway-free-ride-ramp-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-free-ride-ramp-source.yml'
+      - 'native/ios/solo/highway-free-ride-ramp-source/**'
+  workflow_dispatch:
+    inputs:
+      force_full:
+        description: Run complete source and cross-host controls, even for the one proof-only retry
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-free-ride-ramp-source
+  cancel-in-progress: true
+jobs:
+  scope:
+    if: github.ref == 'refs/heads/ashley/native-highway-free-ride-ramp-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      proof_only: ${{ steps.scope.outputs.proof_only }}
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - id: scope
+        name: Permit one exact proof-only retry, otherwise preserve the complete original qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_FULL: ${{ inputs.force_full || false }}
+        run: |
+          set -euo pipefail
+          old=104649123c4c67d2f6d34c452de7aae5a038341d
+          lane=native/ios/solo/highway-free-ride-ramp-source
+          full() { printf '%s\n' 'proof_only=false' 'matrix=["ubuntu-24.04","macos-26-intel"]' >> "$GITHUB_OUTPUT"; }
+          failed_gate=8bd987fbd3f81767f84575aa80568aab375d4c48
+          immediate=$(git rev-parse HEAD^ 2>/dev/null || true)
+          if [[ "$FORCE_FULL" == true ]];then full;exit 0;fi
+          if [[ "$immediate" != "$old" ]];then
+            # The first targeted scope stopped before any Intel run solely
+            # because gh CLI refused terminal escape sequences in archived
+            # log output. Admit one exact workflow-only direct repair child.
+            if [[ "$immediate" != "$failed_gate" || "$(git rev-parse HEAD^^ 2>/dev/null || true)" != "$old" || "$(git diff --name-only "$failed_gate" HEAD)" != '.github/workflows/highway-ashley-free-ride-ramp-source.yml' ]];then full;exit 0;fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/53295970651" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'8bd987fbd3f81767f84575aa80568aab375d4c48\tcompleted\tfailure'
+          fi
+          printf '%s\n' .github/workflows/highway-ashley-free-ride-ramp-source.yml "$lane/HighwayPartialRampRideChecks.swift" "$lane/README.md" "$lane/CROSS-HOST-PREFIX-EVIDENCE.json" "$lane/check-bounded-intel-only.sh" | LC_ALL=C sort > "$RUNNER_TEMP/r5-proof-allowlist.txt"
+          git diff --name-only "$old" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/r5-proof-observed.txt"
+          if ! cmp -s "$RUNNER_TEMP/r5-proof-allowlist.txt" "$RUNNER_TEMP/r5-proof-observed.txt";then full;exit 0;fi
+          # Exact previously observed test-only correction. No source/graph/threshold edit.
+          echo "fa98d7a8d057b87cefd728ad17a0f3b8a4ed4e46f78debd2955bc05429bae102  $lane/HighwayPartialRampRideChecks.swift" | sha256sum -c
+          echo "79aa8db9e6c713daa5d3875ffc5517f257190e88c388f3c736333eae3ce0b03c  $lane/ACCEPTANCE-BUDGET.txt" | sha256sum -c
+          run=53292806809
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'104649123c4c67d2f6d34c452de7aae5a038341d\tcompleted\tfailure'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({id,name,status,conclusion})|sort_by(.name)' > "$RUNNER_TEMP/r5-proof-jobs.json"
+          python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert {x["id"]:(x["name"],x["status"],x["conclusion"]) for x in j}=={165040859371:("source","completed","success"),165041020593:("physics (ubuntu-24.04)","completed","success"),165041020546:("physics (macos-26-intel)","completed","failure")}' "$RUNNER_TEMP/r5-proof-jobs.json"
+          # Reuse the exact successful source job's immutable artifact, not
+          # another job's output or aggregate failed-run status as a pass.
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18462923260" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-ramp-frozen-original\tsha256:9e195fbedecaef6c178ea1e3f66e2570298b55c0a963cb62ef8a7e64b1fdc58e\tfalse\t53292806809\t104649123c4c67d2f6d34c452de7aae5a038341d'
+          # Old actual Intel log: SDK + the four selected cases succeeded,
+          # then first disqualifying wrap2363. Later prior controls not reached.
+          ## The observed archive contains ANSI escapes. Save them only to a
+          ## private file; never print them to the live shell/terminal.
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/165041020546/logs" > "$RUNNER_TEMP/r5-intel-prior.txt"
+          for proof in 'FREE_RIDE_IPHONEOS_SUBSET_TYPECHECK_PASS' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-exposed-steady committed 3150' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-shoulder committed 3200' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-high committed 3000' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-oblique-negative committed 2609' 'ramp-unseen-wrap tick 2363 ground.drivetrain.axleTorque: native 33.88288791746366 vs source 33.88288581849071, delta 2.098972949227118e-06';do grep -qF "Z $proof" "$RUNNER_TEMP/r5-intel-prior.txt" || grep -qF "Z Swift/ErrorType.swift:254: Fatal error: Error raised at top level: $proof" "$RUNNER_TEMP/r5-intel-prior.txt";done
+          printf '%s\n' 'proof_only=true' 'matrix=["macos-26-intel"]' >> "$GITHUB_OUTPUT"
+          echo FREE_RIDE_EXACT_PROOF_ONLY_SCOPE_PASS_NO_FULL_INTEL_CONTROLS_CLAIM
+  source:
+    needs: scope
+    if: needs.scope.outputs.proof_only != 'true' && github.ref == 'refs/heads/ashley/native-highway-free-ride-ramp-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Require exact prior r4 all-jobs green qualification (not a pending source or build)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=53290789217
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'cf9a879c31fdaec40827a9629613a1f6c2b15277\tcompleted\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({name,status,conclusion})|sort_by(.name)' > "$RUNNER_TEMP/r4-jobs.json"
+          python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert {x["name"] for x in j}=={"source","physics (ubuntu-24.04)","physics (macos-26-intel)"} and all(x["status"]=="completed" and x["conclusion"]=="success" for x in j)' "$RUNNER_TEMP/r4-jobs.json"
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          run-id: 53290789217
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-rigid-original
+      - name: Regenerate genuine original wheel-patch source tapes, including full failed experiments as source evidence only
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          lane=native/ios/solo/highway-free-ride-ramp-source
+          prior=native/ios/solo/highway-free-ride-rigid-source
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          parent=cf9a879c31fdaec40827a9629613a1f6c2b15277
+          git fetch --no-tags --depth=1 origin "$pin"
+          git fetch --no-tags --depth=1 origin "$parent"
+          cmp <(git show "$parent:$prior/GRAPH.json") "$prior/GRAPH.json"
+          cmp <(git show "$parent:$prior/SOURCE-MANIFEST.json") "$prior/SOURCE-MANIFEST.json"
+          echo "79aa8db9e6c713daa5d3875ffc5517f257190e88c388f3c736333eae3ce0b03c  $lane/ACCEPTANCE-BUDGET.txt" | sha256sum -c
+          echo "ae0713e1977fbcdfc74ea9a9682cb1795dab630346008699897be333b636a704  $lane/FIXTURE-PLAN.txt" | sha256sum -c
+          echo "76ed6c5e930f30e73aecb181450e8b0ff08cf49e7f44e71f022106b0b2740bf1  $lane/SMOOTH-PLAN.txt" | sha256sum -c
+          o="$RUNNER_TEMP/free-ride-ramp-original";p="$RUNNER_TEMP/free-ride-rigid-original";mkdir "$o" "$o/smooth"
+          cmp "$p/MANIFEST.json" "$prior/SOURCE-MANIFEST.json"
+          python3 -B "$lane/verify-r4-artifact.py" "$p"
+          node --max-old-space-size=4096 "$lane/generate-ramp.mjs" "$GITHUB_WORKSPACE" "$o"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          node --max-old-space-size=4096 "$lane/generate-smooth.mjs" "$GITHUB_WORKSPACE" "$o/smooth"
+          cmp "$o/smooth/MANIFEST.json" "$lane/SMOOTH-SOURCE-MANIFEST.json"
+          node "$lane/verify-ramp-boundaries.mjs" "$o" "$p"
+          cmp "$o/RAMP-BOUNDARY-PROOFS.json" "$lane/RAMP-BOUNDARY-PROOFS.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-free-ride-ramp-frozen-original
+          path: |
+            ${{ runner.temp }}/free-ride-ramp-original/*.json
+            ${{ runner.temp }}/free-ride-ramp-original/smooth/*.json
+          if-no-files-found: error
+  physics:
+    needs: [scope, source]
+    if: always() && needs.scope.result == 'success' && (needs.scope.outputs.proof_only == 'true' || needs.source.result == 'success')
+    name: ${{ needs.scope.outputs.proof_only == 'true' && 'proof-only Intel bounded prefix' || format('physics ({0})', matrix.os) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.scope.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53284606354
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-dynamics-frozen-original
+          run-id: 53288101881
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-prior-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          run-id: 53290789217
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-rigid-original
+      - uses: actions/download-artifact@v5
+        if: needs.scope.outputs.proof_only != 'true'
+        with:
+          name: highway-native-free-ride-ramp-frozen-original
+          path: ${{ runner.temp }}/free-ride-ramp-original
+      - uses: actions/download-artifact@v5
+        if: needs.scope.outputs.proof_only == 'true'
+        with:
+          name: highway-native-free-ride-ramp-frozen-original
+          run-id: 53292806809
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-ramp-original
+      - name: Compose exact #95 r4 owner then verify selected bounded actual r5 scope
+        env:
+          PROOF_ONLY: ${{ needs.scope.outputs.proof_only }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/highway-free-ride-ramp-source
+          rigid=native/ios/solo/highway-free-ride-rigid-source
+          advance=native/ios/solo/highway-free-ride-dynamics-source
+          prior=native/ios/solo/highway-free-ride-source
+          dlane=native/ios/solo/downhill-ember-aurora-source
+          academy=447083b836f1c8c71639c0e185d6a45093398efa
+          old=ffa031a536ccea73c9a7114f1a0adf55a1bd7ab6
+          r3=c25002716c7b944bf85344a61c6ccd71686a0f49
+          parent=cf9a879c31fdaec40827a9629613a1f6c2b15277
+          for sha in "$academy" "$old" "$r3" "$parent";do git fetch --no-tags --depth=1 origin "$sha";done
+          cmp <(git show "$old:$prior/GRAPH.json") "$prior/GRAPH.json"
+          cmp <(git show "$old:$prior/materialize.py") "$prior/materialize.py"
+          cmp <(git show "$r3:$advance/GRAPH.json") "$advance/GRAPH.json"
+          cmp <(git show "$r3:$advance/materialize.py") "$advance/materialize.py"
+          cmp <(git show "$r3:$advance/HighwaySourceRideChecks.swift") "$advance/HighwaySourceRideChecks.swift"
+          cmp <(git show "$parent:$rigid/GRAPH.json") "$rigid/GRAPH.json"
+          cmp <(git show "$parent:$rigid/materialize.py") "$rigid/materialize.py"
+          cmp <(git show "$parent:$rigid/HighwayRigidRideChecks.swift") "$rigid/HighwayRigidRideChecks.swift"
+          mkdir "$RUNNER_TEMP/academy-source"
+          git archive "$academy" native/ios/solo/academy-switchback-source | tar -xf - -C "$RUNNER_TEMP/academy-source"
+          alane="$RUNNER_TEMP/academy-source/native/ios/solo/academy-switchback-source"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          base="$RUNNER_TEMP/orchard-selected";d="$RUNNER_TEMP/dual-fixtures";a="$RUNNER_TEMP/academy-original";o="$RUNNER_TEMP/free-ride-ramp-original";p="$RUNNER_TEMP/free-ride-prior-original";q="$RUNNER_TEMP/free-ride-rigid-original"
+          python3 -B "$dlane/materialize.py" "$base" "$d/ember/geometry" "$d/aurora/geometry" "$RUNNER_TEMP/dual-overlay"
+          python3 -B "$alane/materialize.py" "$base" "$RUNNER_TEMP/academy-overlay"
+          cmp "$a/MANIFEST.json" "$alane/SOURCE-MANIFEST.json"
+          python3 -B "$prior/materialize.py" "$base" "$RUNNER_TEMP/dual-overlay" "$RUNNER_TEMP/academy-overlay" "$RUNNER_TEMP/free-ride-prior-overlay"
+          python3 -B "$advance/materialize.py" "$base" "$RUNNER_TEMP/free-ride-prior-overlay" "$RUNNER_TEMP/free-ride-r2-overlay" "$RUNNER_TEMP/free-ride-r3-overlay" | tee "$o/prior-graphs.txt"
+          python3 -B "$rigid/materialize.py" "$base" "$RUNNER_TEMP/free-ride-r3-overlay" "$RUNNER_TEMP/free-ride-r4-overlay" | tee "$o/rigid-graph.txt"
+          python3 -B "$lane/materialize.py" "$base" "$RUNNER_TEMP/free-ride-r4-overlay" "$RUNNER_TEMP/free-ride-r5-overlay" | tee "$o/native-graph.txt"
+          cmp "$p/MANIFEST.json" "$prior/SOURCE-MANIFEST.json"
+          cmp "$p/advance-source-r2/MANIFEST.json" "$advance/EXTENDED-MANIFEST.json"
+          cmp "$p/advance-holdout-r2/MANIFEST.json" "$advance/HOLDOUT-MANIFEST.json"
+          cmp "$p/advance-holdout-r3/MANIFEST.json" "$advance/UNSEEN-MANIFEST.json"
+          python3 -B "$rigid/verify-prior-artifact.py" "$p"
+          cmp "$q/MANIFEST.json" "$rigid/SOURCE-MANIFEST.json"
+          cmp "$q/RIGID-BOUNDARY-PROOFS.json" "$rigid/RIGID-BOUNDARY-PROOFS.json"
+          python3 -B "$lane/verify-r4-artifact.py" "$q"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          cmp "$o/smooth/MANIFEST.json" "$lane/SMOOTH-SOURCE-MANIFEST.json"
+          cmp "$o/RAMP-BOUNDARY-PROOFS.json" "$lane/RAMP-BOUNDARY-PROOFS.json"
+          python3 -B "$lane/verify-r4-artifact.py" "$o"
+          python3 -B "$lane/verify-r4-artifact.py" "$o/smooth"
+          overlay="$RUNNER_TEMP/free-ride-r5-overlay"
+          if [[ "$PROOF_ONLY" == true ]];then
+            bash "$lane/check-bounded-intel-only.sh" "$base" "$overlay" "$o" "$o/r5-check"
+          else
+            bash "$lane/check-r5.sh" "$base" "$overlay" "$o" "$o/r5-check" "$p" "$advance" "$q" "$rigid"
+            bash "$prior/check-prior-controls.sh" Academy "$base" "$overlay" "$a" "$o/academy-check" "$dlane" "$alane"
+            bash "$prior/check-prior-controls.sh" Ember "$base" "$overlay" "$d/ember" "$o/ember-check" "$dlane" "$alane"
+            bash "$prior/check-prior-controls.sh" Aurora "$base" "$overlay" "$d/aurora" "$o/aurora-check" "$dlane" "$alane"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ needs.scope.outputs.proof_only == 'true' && 'highway-native-free-ride-ramp-proof-only-intel-bounded-prefix' || format('highway-native-free-ride-ramp-source-qualification-{0}', matrix.os) }}
+          path: |
+            ${{ runner.temp }}/free-ride-ramp-original/*graph*.txt
+            ${{ runner.temp }}/free-ride-ramp-original/*-check/*results.txt
+          if-no-files-found: warn

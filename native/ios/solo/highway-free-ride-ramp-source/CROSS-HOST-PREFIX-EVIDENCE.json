@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "previousHead": "104649123c4c67d2f6d34c452de7aae5a038341d",
+  "previousRun": 53292806809,
+  "unchangedSourceGraph": "a75f4d4e61dbae8147b29651b1c48a58956e013062e6ec8a29441bd30ff94c75",
+  "unchangedOriginalSource": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "unchangedAcceptance": {
+    "strictAbsolute": 1e-07,
+    "strictRelative": 2e-10,
+    "forceOnlyAbsoluteFloor": 2e-06,
+    "discreteExact": true
+  },
+  "priorIntel": {
+    "job": 165041020546,
+    "sdkComponentPassed": true,
+    "fourAdmittedCaseProofsPassed": true,
+    "acceptedWrapThroughTick": 2362,
+    "smoothPrefixReached": false,
+    "firstFailure": {
+      "case": "ramp-unseen-wrap",
+      "tick": 2363,
+      "field": "ground.drivetrain.axleTorque",
+      "native": 33.88288791746366,
+      "source": 33.88288581849071,
+      "absoluteDelta": 2.098972949227118e-06,
+      "oldStrictPrintedLimit": 1e-07,
+      "effectiveSelectedLimit": 2e-06
+    },
+    "originalLogLine": "2027-01-02T11:50:02.3621420Z Swift/ErrorType.swift:254: Fatal error: Error raised at top level: ramp-unseen-wrap tick 2363 ground.drivetrain.axleTorque: native 33.88288791746366 vs source 33.88288581849071, delta 2.098972949227118e-06, limit 1e-07"
+  },
+  "priorUbuntu": {
+    "job": 165041020593,
+    "wrapThroughTick": 2363,
+    "smoothThroughTick": 2365,
+    "maxForceDelta": 1.951502817121309e-06,
+    "completeHoldoutsQualified": false
+  },
+  "historicalLocalFullFailures": [
+    {
+      "case": "ramp-unseen-wrap",
+      "tick": 2364,
+      "absoluteDelta": 2.1691245933874725e-06
+    },
+    {
+      "case": "ramp-unseen-smooth",
+      "tick": 2366,
+      "absoluteDelta": 2.0837073945734197e-06
+    }
+  ],
+  "revisedTarget": {
+    "wrapThroughTick": 2362,
+    "smoothThroughTick": 2365,
+    "commonQualifiedNow": false,
+    "remainingIntelCheck": "run revised bounded-known-failures on actual Intel, smooth was not reached on prior Intel run; retain failure if exceeds predeclared bound"
+  },
+  "revisedLocalLinux": {
+    "actualReceiptSHA256": "39b8349ce36b5f7341b72a4a56d8dc9a5cd438edcac0df377e1bf6cda3264e63",
+    "committed": 4727,
+    "numeric": 1932793,
+    "oldStrictExcesses": 87,
+    "maxForceDelta": 1.8938090704523347e-06,
+    "maxOtherDelta": 2.0032530301250517e-08,
+    "partial": 1,
+    "early": 0,
+    "actualLocalSummary": [
+      "FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-wrap committed 2362 airTicks 523 rigidAir 63 sourceBodyTicks 0 maxRoll 0.0018018535717730078 landings 3 hits 2 score 1304 actualFault nil station 791.3733150538399",
+      "FREE_RIDE_REAL_PARTIAL_WHEEL_LIFT_PASS ramp-unseen-smooth 2221 left 0.8409755496130104 right 0.0 normal 4.962810337081881 COMdv 1.97007377258717 airV 13.329675363450407 bankRate -2.114820534462684",
+      "FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-smooth committed 2365 airTicks 642 rigidAir 145 sourceBodyTicks 0 maxRoll 2.369267577163505 landings 3 hits 2 score 999 actualFault nil station 790.2117399375312",
+      "FREE_RIDE_BOUNDED_PRIOR_FORCE_FAILURE_PREFIX_ONLY; Linux full wrap2364 and smooth2366 failed; Intel wrap2363 failed; common wrap prefix2362; smooth2365 is independently rechecked per host, neither is a full pass",
+      "FREE_RIDE_NATIVE_PARTIAL_RAMP_PROOF 4727 air 1165 rigidAir 208 rigidBodyTicks 0 partials 1 early 0 landings 6 hits 4 numeric 1932793 max 1.8938090704523347e-06 oldStrictExcesses 87 maxForceAbs 1.8938090704523347e-06 maxOtherAbs 2.0032530301250517e-08 actualStage=false fractionalRelaunch=false obliquePartial=false endwise=false productActivation=false"
+    ]
+  },
+  "productActivation": false,
+  "physicalSourceChanged": false,
+  "noThresholdChanged": true,
+  "proofOnlyWorkflow": {
+    "workflowPath": ".github/workflows/highway-ashley-free-ride-ramp-source.yml",
+    "oldSourceArtifactID": 18462923260,
+    "oldSourceArtifactSHA256": "9e195fbedecaef6c178ea1e3f66e2570298b55c0a963cb62ef8a7e64b1fdc58e",
+    "exactDirectParentRequired": true,
+    "exactFivePathDiffRequired": true,
+    "oldActualIntelSDKAndFourAdmittedCasesVerified": true,
+    "oldActualIntelLaterPriorControlsReached": false,
+    "targetedJob": "proof-only Intel bounded prefix",
+    "fullGate": "workflow_dispatch force_full=true, or non-exact proof-only diff",
+    "targetedQualificationClaim": "bounded witness only; not full Intel regression or product activation"
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/arcade.js": "bde0112b6b0675750c9563d3ecd8446da87504d7",
+    "src/arcade-track.js": "c53b79b2fa01368135e105a798bd27cc8a62441b",
+    "src/physics/session.js": "d91051dbfd8a0ad225e8228b6081f95524597629",
+    "src/physics/vehicle.js": "564719f25f2216d78fc5a4242e8ca7a29a004d99",
+    "src/physics/assists.js": "216c9508b96b90c5bffd2a93556bad23ecf19bdb",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/physics/collision.js": "4073554e2094f161618966ff1cabd22eaa8ceed0",
+    "src/physics/roll-contact.js": "2a17cc3b96b491a6d698e4f1e5d8c3ca1a99b5b0",
+    "src/physics/suspension.js": "e294195cbf5935fbc1d533a41f20e6aef0fa1dfc",
+    "src/physics/air-chassis.js": "969b31bd5bfa37dd854ac6ee6c6ff534b9eac760",
+    "src/physics/endwise.js": "3c98aab0295a29eec93db9062626194110309685",
+    "src/conditions.js": "c1da34ef3402f87200b43eb392c81aaddc8f543a",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "files": {
+    "ramp-exposed-steady.json": {
+      "sha256": "51fb4b39c233c26bcf831460902c5072556db70a969951efb2fd7ba70a159a14",
+      "bytes": 33062910,
+      "summary": {
+        "ticks": 3150,
+        "maxS": 1088.1640619470693,
+        "maxV": 60.63218147553971,
+        "firstDeck": {
+          "tick": 602,
+          "s": 106.0035984742231,
+          "airY": 0.00045980503961792204
+        },
+        "firstFlight": {
+          "tick": 630,
+          "s": 115.33530919885156,
+          "airY": 1.15,
+          "airV": 0.8369572254479412,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1716,
+          "s": 592.4063883891093,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 749,
+          "s": 155.35401910079878,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 5,
+        "finalHits": 1,
+        "finalScore": 4929,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    },
+    "ramp-unseen-shoulder.json": {
+      "sha256": "15d52017064dff4b82cbf0685d81ad57876a9a35b0be79ca892f8d234db8c1ae",
+      "bytes": 33698733,
+      "summary": {
+        "ticks": 3200,
+        "maxS": 1091.6336247206982,
+        "maxV": 60.559209801323924,
+        "firstDeck": {
+          "tick": 605,
+          "s": 106.00916756948611,
+          "airY": 0.0011714116565584964
+        },
+        "firstFlight": {
+          "tick": 633,
+          "s": 115.30218250132506,
+          "airY": 1.15,
+          "airV": 0.828069414070514,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1972,
+          "s": 711.6450181074011,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 751,
+          "s": 154.68085988510592,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 6,
+        "finalHits": 3,
+        "finalScore": 3454,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    },
+    "ramp-unseen-wrap.json": {
+      "sha256": "38c5a0304318957575f083871fa448669429faa365a6b94c7a73db11bf0eea34",
+      "bytes": 33231158,
+      "summary": {
+        "ticks": 3150,
+        "maxS": 1082.6819230030385,
+        "maxV": 60.559209801323924,
+        "firstDeck": {
+          "tick": 605,
+          "s": 106.00916756948611,
+          "airY": 0.0011714116565584964
+        },
+        "firstFlight": {
+          "tick": 633,
+          "s": 115.30218250132506,
+          "airY": 1.15,
+          "airV": 0.828069414070514,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1740,
+          "s": 601.0834157462931,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 751,
+          "s": 154.68085988510592,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 5,
+        "finalHits": 2,
+        "finalScore": 4130,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    },
+    "ramp-unseen-high.json": {
+      "sha256": "d7fcb78516c051b399d4709f8e33b68e209b97bdae6607272bd252a4b02012f0",
+      "bytes": 31439346,
+      "summary": {
+        "ticks": 3000,
+        "maxS": 994.8870321246791,
+        "maxV": 59.555247392717135,
+        "firstDeck": {
+          "tick": 609,
+          "s": 106.25862948992047,
+          "airY": 0.03304710148983733
+        },
+        "firstFlight": {
+          "tick": 636,
+          "s": 115.18820803749868,
+          "airY": 1.15,
+          "airV": 0.8127785824389768,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1812,
+          "s": 625.285835350894,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 754,
+          "s": 154.25405967257547,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 4,
+        "finalHits": 2,
+        "finalScore": 2683,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    },
+    "ramp-unseen-oblique-negative.json": {
+      "sha256": "1e50de4a5fb519fe584e81150274378cd667cd3adff52fa63addbe81d2050ccf",
+      "bytes": 28314104,
+      "summary": {
+        "ticks": 2700,
+        "maxS": 903.7873326046791,
+        "maxV": 60.559209801323924,
+        "firstDeck": {
+          "tick": 605,
+          "s": 106.00916756948611,
+          "airY": 0.0011714116565584964
+        },
+        "firstFlight": {
+          "tick": 633,
+          "s": 115.30218250132506,
+          "airY": 1.15,
+          "airV": 0.828069414070514,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1903,
+          "s": 678.3086868542586,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 751,
+          "s": 154.68085988510592,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 5,
+        "finalHits": 3,
+        "finalScore": 1775,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    }
+  }
+}

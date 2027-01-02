@@ -1,0 +1,62 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/arcade.js": "bde0112b6b0675750c9563d3ecd8446da87504d7",
+    "src/arcade-track.js": "c53b79b2fa01368135e105a798bd27cc8a62441b",
+    "src/physics/session.js": "d91051dbfd8a0ad225e8228b6081f95524597629",
+    "src/physics/vehicle.js": "564719f25f2216d78fc5a4242e8ca7a29a004d99",
+    "src/physics/assists.js": "216c9508b96b90c5bffd2a93556bad23ecf19bdb",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/physics/collision.js": "4073554e2094f161618966ff1cabd22eaa8ceed0",
+    "src/physics/roll-contact.js": "2a17cc3b96b491a6d698e4f1e5d8c3ca1a99b5b0",
+    "src/physics/suspension.js": "e294195cbf5935fbc1d533a41f20e6aef0fa1dfc",
+    "src/physics/air-chassis.js": "969b31bd5bfa37dd854ac6ee6c6ff534b9eac760",
+    "src/physics/endwise.js": "3c98aab0295a29eec93db9062626194110309685",
+    "src/conditions.js": "c1da34ef3402f87200b43eb392c81aaddc8f543a",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "files": {
+    "ramp-unseen-smooth.json": {
+      "sha256": "365de25a88d879d4790d243b996535ba8b1e514ace91cd035834981d3f291149",
+      "bytes": 30432981,
+      "summary": {
+        "ticks": 2900,
+        "maxS": 969.9933577453008,
+        "maxV": 60.44240964165477,
+        "firstDeck": {
+          "tick": 609,
+          "s": 106.25862948992047,
+          "airY": 0.03304710148983733
+        },
+        "firstFlight": {
+          "tick": 636,
+          "s": 115.18820803749868,
+          "airY": 1.15,
+          "airV": 0.8127785824389768,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1789,
+          "s": 620.5510293027146,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 754,
+          "s": 154.25405967257547,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 4,
+        "finalHits": 2,
+        "finalScore": 2079,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    }
+  }
+}
