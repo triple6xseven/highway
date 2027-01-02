@@ -1,0 +1,212 @@
+name: Native Highway Free Ride natural rigid source advance
+on:
+  push:
+    branches: [ashley/native-highway-free-ride-rigid-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-free-ride-rigid-source.yml'
+      - 'native/ios/solo/highway-free-ride-rigid-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-free-ride-rigid-source
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-highway-free-ride-rigid-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-dynamics-frozen-original
+          run-id: 53288101881
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-prior-original
+      - name: Regenerate five raw original source recordings and genuine natural rigid/unsupported ramp boundaries
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          lane=native/ios/solo/highway-free-ride-rigid-source
+          prior=native/ios/solo/highway-free-ride-dynamics-source
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          parent=c25002716c7b944bf85344a61c6ccd71686a0f49
+          git fetch --no-tags --depth=1 origin "$pin"
+          git fetch --no-tags --depth=1 origin "$parent"
+          cmp <(git show "$parent:$prior/GRAPH.json") "$prior/GRAPH.json"
+          cmp <(git show "$parent:$prior/HOLDOUT-MANIFEST.json") "$prior/HOLDOUT-MANIFEST.json"
+          cmp <(git show "$parent:$prior/UNSEEN-MANIFEST.json") "$prior/UNSEEN-MANIFEST.json"
+          echo "79aa8db9e6c713daa5d3875ffc5517f257190e88c388f3c736333eae3ce0b03c  $lane/ACCEPTANCE-BUDGET.txt" | sha256sum -c
+          echo "85880ce1bc99772006a8681bba1052e378920d38d02cff518b13064a7b905e11  $lane/FIXTURE-PLAN.txt" | sha256sum -c
+          o="$RUNNER_TEMP/free-ride-rigid-original";p="$RUNNER_TEMP/free-ride-prior-original";mkdir "$o"
+          cmp "$p/advance-holdout-r2/MANIFEST.json" "$prior/HOLDOUT-MANIFEST.json"
+          cmp "$p/advance-holdout-r3/MANIFEST.json" "$prior/UNSEEN-MANIFEST.json"
+          python3 -B "$lane/verify-prior-artifact.py" "$p"
+          node --max-old-space-size=4096 "$lane/generate-rigid.mjs" "$GITHUB_WORKSPACE" "$o"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          node "$lane/verify-rigid-boundaries.mjs" "$o" "$p"
+          cmp "$o/RIGID-BOUNDARY-PROOFS.json" "$lane/RIGID-BOUNDARY-PROOFS.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          path: ${{ runner.temp }}/free-ride-rigid-original/*.json
+          if-no-files-found: error
+  physics:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53284606354
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-dynamics-frozen-original
+          run-id: 53288101881
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-prior-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          path: ${{ runner.temp }}/free-ride-rigid-original
+      - name: Compose exact #92 r3 selected owner, then native natural pure roll and prior controls
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/highway-free-ride-rigid-source
+          advance=native/ios/solo/highway-free-ride-dynamics-source
+          prior=native/ios/solo/highway-free-ride-source
+          dlane=native/ios/solo/downhill-ember-aurora-source
+          academy=447083b836f1c8c71639c0e185d6a45093398efa
+          old=ffa031a536ccea73c9a7114f1a0adf55a1bd7ab6
+          parent=c25002716c7b944bf85344a61c6ccd71686a0f49
+          git fetch --no-tags --depth=1 origin "$academy"
+          git fetch --no-tags --depth=1 origin "$old"
+          git fetch --no-tags --depth=1 origin "$parent"
+          cmp <(git show "$old:$prior/GRAPH.json") "$prior/GRAPH.json"
+          cmp <(git show "$old:$prior/materialize.py") "$prior/materialize.py"
+          cmp <(git show "$parent:$advance/GRAPH.json") "$advance/GRAPH.json"
+          cmp <(git show "$parent:$advance/materialize.py") "$advance/materialize.py"
+          cmp <(git show "$parent:$advance/HighwaySourceRideChecks.swift") "$advance/HighwaySourceRideChecks.swift"
+          mkdir "$RUNNER_TEMP/academy-source"
+          git archive "$academy" native/ios/solo/academy-switchback-source | tar -xf - -C "$RUNNER_TEMP/academy-source"
+          alane="$RUNNER_TEMP/academy-source/native/ios/solo/academy-switchback-source"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          base="$RUNNER_TEMP/orchard-selected";d="$RUNNER_TEMP/dual-fixtures";a="$RUNNER_TEMP/academy-original";o="$RUNNER_TEMP/free-ride-rigid-original";p="$RUNNER_TEMP/free-ride-prior-original"
+          python3 -B "$dlane/materialize.py" "$base" "$d/ember/geometry" "$d/aurora/geometry" "$RUNNER_TEMP/dual-overlay"
+          python3 -B "$alane/materialize.py" "$base" "$RUNNER_TEMP/academy-overlay"
+          cmp "$a/MANIFEST.json" "$alane/SOURCE-MANIFEST.json"
+          python3 -B "$prior/materialize.py" "$base" "$RUNNER_TEMP/dual-overlay" "$RUNNER_TEMP/academy-overlay" "$RUNNER_TEMP/free-ride-prior-overlay"
+          python3 -B "$advance/materialize.py" "$base" "$RUNNER_TEMP/free-ride-prior-overlay" "$RUNNER_TEMP/free-ride-r2-overlay" "$RUNNER_TEMP/free-ride-r3-overlay" | tee "$o/prior-graphs.txt"
+          python3 -B "$lane/materialize.py" "$base" "$RUNNER_TEMP/free-ride-r3-overlay" "$RUNNER_TEMP/free-ride-r4-overlay" | tee "$o/native-graph.txt"
+          cmp "$p/MANIFEST.json" "$prior/SOURCE-MANIFEST.json"
+          cmp "$p/advance-source-r2/MANIFEST.json" "$advance/EXTENDED-MANIFEST.json"
+          cmp "$p/advance-holdout-r2/MANIFEST.json" "$advance/HOLDOUT-MANIFEST.json"
+          cmp "$p/advance-holdout-r3/MANIFEST.json" "$advance/UNSEEN-MANIFEST.json"
+          python3 -B "$lane/verify-prior-artifact.py" "$p"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          cmp "$o/RIGID-BOUNDARY-PROOFS.json" "$lane/RIGID-BOUNDARY-PROOFS.json"
+          overlay="$RUNNER_TEMP/free-ride-r4-overlay"
+          bash "$lane/check-r4.sh" "$base" "$overlay" "$o" "$o/r4-check" "$p" "$advance"
+          bash "$prior/check-prior-controls.sh" Academy "$base" "$overlay" "$a" "$o/academy-check" "$dlane" "$alane"
+          bash "$prior/check-prior-controls.sh" Ember "$base" "$overlay" "$d/ember" "$o/ember-check" "$dlane" "$alane"
+          bash "$prior/check-prior-controls.sh" Aurora "$base" "$overlay" "$d/aurora" "$o/aurora-check" "$dlane" "$alane"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-free-ride-rigid-source-qualification-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/free-ride-rigid-original/*graph*.txt
+            ${{ runner.temp }}/free-ride-rigid-original/*-check/*results.txt
+          if-no-files-found: warn

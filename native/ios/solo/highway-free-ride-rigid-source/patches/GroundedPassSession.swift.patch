@@ -1,0 +1,86 @@
+--- a/GroundedPassSession.swift
++++ b/GroundedPassSession.swift
+@@ -247,10 +247,12 @@
+         // Previous flight/contact history is explicitly outside this first
+         // end-to-end gate, even though PassSuspension can evaluate isolated
+         // flight callbacks. No reset of supplied history is performed.
+-        // True current pure roll remains admitted only by the explicit
+-        // restricted flight scope. End-over-end/combined body stays refused.
++        // Current pure roll is admitted by the original restricted practice
++        // scope and the separately typed stock Highway source owner. No
++        // end-over-end/combined rotation or restored flight state is granted.
++        let admitsPureRoll = allowsPracticePureRoll || configuration.domain == .highwayFreeRide
+         guard s.tumblePitch == 0, s.endRate == 0,
+-              allowsPracticePureRoll ? sessionRange(s.tumbleRoll, -Double.pi...Double.pi) && sessionRange(s.bankRate, -100...100)
++              admitsPureRoll ? sessionRange(s.tumbleRoll, -Double.pi...Double.pi) && sessionRange(s.bankRate, -100...100)
+                  : (s.tumbleRoll == 0 && s.bankRate == 0)
+         else { throw GroundedPassError.unsupportedContact }
+         if crest == nil {
+@@ -1092,7 +1094,18 @@
+             tumbleRoll: next.suspension.tumbleRoll, tumblePitch: next.suspension.tumblePitch, burn: 0)
+         // Motion owns the original low-speed wheel reset; no copy of
+         // tireMemory's pre-stop wheel values survives into the next tick.
+-        if allowsPracticePureRoll {
++        if configuration.domain == .highwayFreeRide {
++            #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++            var suspension = next.suspension
++            try motion.stepHighwayPureRoll(state:&next.motion, after:after, dt:dt) { u, w in
++                try springs.pureRollBodyContact(state:&suspension, radius:StockPassTireData.profiles[vehicleID].radius,
++                                                longitudinal:u, lateral:w, grip:road.grip,dt:dt)
++            }
++            next.suspension = suspension
++            #else
++            throw GroundedPassError.unsupportedMode
++            #endif
++        } else if allowsPracticePureRoll {
+             var suspension = next.suspension
+             try motion.stepPracticePureRoll(state:&next.motion, after:after, dt:dt) { u, w in
+                 try springs.pureRollBodyContact(state:&suspension, radius:StockPassTireData.profiles[vehicleID].radius,
+@@ -1261,7 +1274,10 @@
+         if abs(along)>0.035 {let front=setup.wheelbase*(1-setup.frontWeight),rear = -setup.wheelbase*setup.frontWeight;return abs(offset)+abs(projected)+max(front,-rear)*abs(along)<1.677-0.14}
+         return abs(projected)<0.12 || abs(offset)+abs(projected)<1.677-0.14
+     }
+-    private static func highwayUpright(_ s:PassSuspensionState)->Bool{s.tumbleRoll==0 && s.tumblePitch==0 && s.bankRate==0 && s.endRate==0}
++    // Current pure roll has a real shared suspension/ground-contact owner.
++    // Endwise/combined rotation and partial wheel ramp launch remain outside
++    // this narrow admission and may never be flattened into an upright pose.
++    private static func highwayPureRoll(_ s:PassSuspensionState)->Bool{s.tumblePitch==0 && s.endRate==0 && sessionRange(s.tumbleRoll,-Double.pi...Double.pi) && sessionRange(s.bankRate,-100...100)}
+     /// Original Arcade jump outer sequencing. It calls the existing actual
+     /// suspension callbacks once, keeps world altitude/flight gravity in
+     /// their proper owner, and leaves the genuine core motion pose untouched
+@@ -1277,7 +1293,7 @@
+             let pull=h.flightGravity != 0 ? h.flightGravity:SoloHighwayRoute.gravity,altitude=h.altitude,vy=flight.airV
+             h.altitude+=(flight.airV-0.5*pull*dt)*dt;flight.airV-=pull*dt;flight.airY=max(0,h.altitude-ground)
+             try springs.airborneRotation(state:&next.suspension,input:.init(speed:p.v,airV:flight.airV,grade:atan(slope)),dt:dt)
+-            guard Self.highwayUpright(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
++            guard Self.highwayPureRoll(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
+             for ramp in ramps {
+                 let d=p.s-ramp.s
+                 if d < -ramp.length || from>ramp.s{continue}
+@@ -1298,7 +1314,7 @@
+                 flight.airborne=false;h.flightGravity=0;flight.airY=surface;flight.airV=0;h.flight=0;h.altitude=ground+flight.airY
+                 // Source does not increment road landing count or award a
+                 // jump, nor reinitialize pitch or contact wheel memory.
+-                guard Self.highwayUpright(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
++                guard Self.highwayPureRoll(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
+                 try validateIdentityAndGround(next);state=next;crest=flight;pendingCrest=nil;history=h;return
+             }
+             if try springs.pureRollTouches(state:next.suspension,height:flight.airY,closing:slope*p.v-flight.airV) {
+@@ -1335,7 +1351,7 @@
+                     h.altitude=ground+flight.airY;h.flight=0
+                     try springs.liftOff(state:&next.suspension,grade:atan(launchSlope))
+                     if let lip,!Self.highwayFullRampSupport(p,offset:lipX,ramp:lip){throw HighwayFreeRideSourceRide.Fault.partialRampWheelSupport}
+-                    guard Self.highwayUpright(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
++                    guard Self.highwayPureRoll(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
+                 }
+             }
+         }
+@@ -1381,7 +1397,7 @@
+ 
+ /// One private source owner. No native Stage, UI, replay or product linkage.
+ /// Admits exact current stock Arcade until the first distinct unresolved
+-/// swept ramp or rigid-body event. Existing physics/traffic/award components
++/// fractional ramp or unsupported endwise/body event. Existing physics/traffic/award components
+ /// have one owner each, candidate state commits atomically.
+ struct HighwayFreeRideSourceRide {
+     enum Fault:Error,Equatable {case partialRampWheelSupport,sweptRampLanding,rigidBodyRotation,invalidState}
