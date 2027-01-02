@@ -115,6 +115,11 @@ edit(n,'        current.localPB?.invalidate();current.pbEpoch=UUID();current.pen
         }
         current.binding?.invalidateTrial()
         #endif''')
+edit(n,'    @objc private func restartMode() {\n        let p=coordinator.presentation','''    @objc private func restartMode() {
+        #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
+        guard slot?.trialChecking != true else{return}
+        #endif
+        let p=coordinator.presentation''')
 edit(n,'    private func closeLocalRecords(){localRecordBoard?.close();localRecordBoard=nil}','''    #if HIGHWAY_NATIVE_MOUNTAIN_TRIALS
     private func finishTrial(_ current:ResourceSlot,binding:ZxcSportTouchBinding){
         guard current.trialStatus==nil,let run=binding.trial,let result=run.result,slot===current,binding.snapshot.phase == .terminal else{return}
@@ -126,7 +131,7 @@ edit(n,'    private func closeLocalRecords(){localRecordBoard?.close();localReco
         current.trialStatus=resultText+" · checking local record";current.trialChecking=true
         current.trialSave=Task { @MainActor [weak self,weak current,weak binding] in
             guard let self,let current,let binding else{return}
-            func live()->Bool { !Task.isCancelled && !self.closing && self.slot===current && current.binding===binding && current.trialEpoch==epoch && binding.trial?.result==result && binding.snapshot.phase == .terminal && self.actualLifecycle.practiceFocused }
+            @MainActor func live()->Bool { !Task.isCancelled && !self.closing && self.slot===current && current.binding===binding && current.trialEpoch==epoch && binding.trial?.result==result && binding.snapshot.phase == .terminal && self.actualLifecycle.practiceFocused }
             guard live() else{return}
             do{
                 let saved:Bool
