@@ -1,0 +1,18 @@
+#if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_STAGE_METAL_TEST && HIGHWAY_CITY_WEST_ORCHID_147_VISUAL_SOURCE_QUALIFICATION
+// Witness-only append to the existing owner. The real product factory must
+// still refuse West147; no drawable or presentation permit is minted.
+extension CityHeliosProductSession {
+    static func qualifyWest147Offscreen(_ a:CityStageAssets,physical:CityHeliosProductAssets)throws->CityHeliosProductSession {
+        let domain=CityExpandedWorldDomain.observedWestOrchid147
+        guard domain.available,physical.scope==domain.scope,physical.matchedCollisionReceipt != nil,
+              CityExpandedWorldDomain.product == .observedNorthCorridor144,
+              CityTileGrid.asterionSceneIDs==CityExpandedScopeSeal.observedNorthCorridor144.ids else{throw Failure.invalidStage}
+        let actual=try CityPracticeStage.openHeliosPhysicalProduct(a,physical:physical,start:.orbital,damageOrbitalWitness:true)
+        return try .init(stage:actual,gate:.physicalQualificationOnly,sourceID:189,orbitalWitness:true)
+    }
+    func observeWest147Offscreen(run captured:CityStageRun,width:Int,height:Int)throws->Bool {
+        guard gate == .physicalQualificationOnly,run==captured,!presentationAvailable else{return false}
+        return try stage.observeDrawableInterval(run:captured,width:width,height:height)
+    }
+}
+#endif

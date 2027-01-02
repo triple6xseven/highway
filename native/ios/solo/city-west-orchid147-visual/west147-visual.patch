@@ -1,0 +1,265 @@
+--- a/CityAdvancedSkyGeometry.swift
++++ b/CityAdvancedSkyGeometry.swift
+@@ -55,10 +55,16 @@
+         #else
+         let maximumAbyss:Float=0
+         #endif
+-        return try make(view:v.view,projection:v.glProjection,clip:v.glClip,eye:i.eye,width:i.width,height:i.height,sourceSky:sky,maximumWet:1,maximumAbyss:maximumAbyss)
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        let fov=Double(i.width)/Double(i.height)<1 ? 64:NativeRideChaseProfile.cityCommon.verticalFOV
++        #else
++        let fov=Double(i.width)/Double(i.height)<1 ? 64.0:53.0
++        #endif
++        guard v.fov==fov,v.aspect==Double(i.width)/Double(i.height) else{throw CityAdvancedSkyError.invalidSource}
++        return try make(view:v.view,projection:v.glProjection,clip:v.glClip,eye:i.eye,width:i.width,height:i.height,sourceSky:sky,maximumWet:1,maximumAbyss:maximumAbyss,expectedFOV:fov)
+     }
+     private static func make(view:[SIMD4<Double>],projection:[SIMD4<Double>],clip:[SIMD4<Double>],
+-                        eye:[Double],width:Int,height:Int,sourceSky:[SIMD4<Float>],maximumWet:Float,maximumAbyss:Float=0)throws->Self{
++                        eye:[Double],width:Int,height:Int,sourceSky:[SIMD4<Float>],maximumWet:Float,maximumAbyss:Float=0,expectedFOV:Double?=nil)throws->Self{
+         guard view.count==4,projection.count==4,clip.count==4,eye.count==3,
+               (128...4096).contains(width),(128...4096).contains(height),
+               eye.allSatisfy({$0.isFinite&&abs($0)<=1e7}),
+@@ -77,7 +83,7 @@
+         // Actual original projection shape, not a substitute perspective.
+         let aspect=Double(width)/Double(height)
+         guard (0.4...2.6).contains(aspect) else{throw CityAdvancedSkyError.invalidSource}
+-        let near=0.23,far=915.0,fov=aspect<1 ? 64.0:53.0
++        let near=0.23,far=915.0,fov=expectedFOV ?? (aspect<1 ? 64.0:53.0)
+         let t=near*tan((Double.pi/180)*0.5*fov),h=2*t,w=aspect*h
+         let expected:[SIMD4<Double>]=[.init(2*near/w,0,0,0),.init(0,2*near/h,0,0),.init(0,0,-(far+near)/(far-near),-1),.init(0,0,-2*far*near/(far-near),0)]
+         func same(_ a:[SIMD4<Double>],_ b:[SIMD4<Double>],_ tolerance:Double)->Bool{
+--- a/CityAsterionScenePacket.swift
++++ b/CityAsterionScenePacket.swift
+@@ -28,7 +28,6 @@
+         street=try CityStreetDrawUniforms(glClipColumns:view.glClip,glViewColumns:view.view,
+             glProjectionColumns:view.glProjection,material:mat,width:input.width,height:input.height,
+             eye:.init(x:input.eye[0],y:input.eye[1],z:input.eye[2]),eco:true,sourceReach:input.reach)
+-        skyline=try CitySkylineDrawPacket.prepare(query:.init(eye:view.eye,planes:view.planes,reach:input.reach,horizon:660.04),
+-            view:view.view,projection:view.glProjection,clip:view.glClip,material:mat.vectors,width:input.width,height:input.height)
++        skyline=try CitySkylineDrawPacket.prepareAsterion(view:view,input:input,material:mat)
+     }
+ }
+--- a/CityAsterionSourcePalette.swift
++++ b/CityAsterionSourcePalette.swift
+@@ -3,6 +3,30 @@
+ /// Exact original clear atmosphere math for the sealed 36-owner physical
+ /// domain, independent of GPU admission. This is not a render receipt:
+ /// terrain, effective appearance, wet raster and shared renderer remain gated.
++/// Immutable source-scene scope minted by the real physical archive. The
++/// default remains the existing product domain; no new drawable authority.
++struct CityAsterionSceneScope:Equatable {
++    private let privateWest147:Bool
++    private init(privateWest147:Bool){self.privateWest147=privateWest147}
++    static let product=Self(privateWest147:false)
++    init(archive:CityTileArchive)throws {
++        if archive.scope == .qualifiedAsterionObservedWestX54 {
++            #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION && HIGHWAY_CITY_WEST_ORCHID_147_VISUAL_SOURCE_QUALIFICATION
++            guard archive.scope.extraEnabled,archive.matchedCollisionReceipt != nil,
++                  archive.tileIDs==CityExpandedScopeSeal.observedWestOrchid147.ids,
++                  CityExpandedWorldDomain.product == .observedNorthCorridor144,
++                  CityTileGrid.asterionSceneIDs==CityExpandedScopeSeal.observedNorthCorridor144.ids,
++                  Set(archive.tileIDs).subtracting(CityTileGrid.asterionSceneIDs)==[110,111,112] else{throw CityAsterionSourcePalette.Failure.scope}
++            privateWest147=true
++            #else
++            throw CityAsterionSourcePalette.Failure.scope
++            #endif
++        }else{privateWest147=false}
++    }
++    func contains(_ id:Int)->Bool {
++        CityTileGrid.asterionSceneIDs.contains(id) || (privateWest147 && [110,111,112].contains(id))
++    }
++}
+ enum CityAsterionSourcePalette {
+     enum Failure:Error {case scope,invalid}
+     enum Band {case belowHistorical,overHistorical,caustic,abyss}
+@@ -35,15 +59,15 @@
+     private static func axis(_ x:Double)->Double{abs(x)<=480 ? x/480:(x<0 ? -1:1)*(1+0.5*(abs(x)-480)/(1080-480))}
+     private static func wrap(_ x:Double)->Double{CityTileGrid.wrap(x)}
+     private static func mix(_ a:SIMD3<Double>,_ b:SIMD3<Double>,_ t:Double)->SIMD3<Double>{a+(b-a)*t}
+-    static func sample(snapshot:CitySessionSnapshot)throws->Value {
++    static func sample(snapshot:CitySessionSnapshot,scope:CityAsterionSceneScope = .product)throws->Value {
+         guard snapshot.trafficHistory != nil,snapshot.recoveryWarp != nil else{throw Failure.scope}
+         let b=snapshot.pose.body
+-        return try sample(x:b.x,z:b.z)
++        return try sample(x:b.x,z:b.z,scope:scope)
+     }
+     /// Coordinate-only source probe is not a Stage or a draw authorization.
+-    static func sample(x:Double,z:Double)throws->Value {
++    static func sample(x:Double,z:Double,scope:CityAsterionSceneScope = .product)throws->Value {
+         guard x.isFinite,z.isFinite,(-1080..<1080).contains(x),(-1080..<1080).contains(z),
+-              let id=try? CityTileGrid.owner(x,z),CityTileGrid.asterionSceneIDs.contains(id) else{throw Failure.scope}
++              let id=try? CityTileGrid.owner(x,z),scope.contains(id) else{throw Failure.scope}
+         let wx=40*sin(z*tau*3)+23*sin((x*2+z*5)*tau)
+         let wz=51*sin(x*tau*2+1.4)+14*cos((z*4-x*5)*tau)
+         func influence(_ cx:Double,_ cz:Double,_ rx:Double=220,_ rz:Double=286)->Double{
+--- a/CityHeliosFacadeHostPlan.swift
++++ b/CityHeliosFacadeHostPlan.swift
+@@ -9,17 +9,24 @@
+         var omitted:Int {count-runs.reduce(0,{$0+$1.count})}
+     }
+     let rows:[Row]
+-    init(pack:CityHeliosFacadeSupplement,input:CityTerrainVisualInput,clip:[SIMD4<Double>],asterion:Bool=false)throws{
++    init(pack:CityHeliosFacadeSupplement,input:CityTerrainVisualInput,clip:[SIMD4<Double>],asterion:Bool=false,scope:CityAsterionSceneScope = .product)throws{
+         try CityTerrainVisualContext.validate(input)
+         let x=input.x,z=input.z,p=input.eye,reach=input.reach
+         let owner=try CityTileGrid.owner(x,z)
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        // The current real landscape camera uses the already qualified
++        // 7.53 m clearance arm. Do not widen the historical non-Asterion path.
++        let maximumHorizontalBoom=asterion ? NativeRideChaseProfile.cityMaximumQualifiedRay:6.14
++        #else
++        let maximumHorizontalBoom=6.14
++        #endif
+         guard (-1080..<1080).contains(x),(-1080..<1080).contains(z),
+-              (asterion ? (pack.asterion != nil && CityTileGrid.asterionSceneIDs.contains(owner)) : CityHeliosFacadeSupplement.expandedIDs.contains(Int(floor((x+1080)/120))+18*Int(floor((z+1080)/120)))),
++              (asterion ? (pack.asterion != nil && scope.contains(owner)) : CityHeliosFacadeSupplement.expandedIDs.contains(Int(floor((x+1080)/120))+18*Int(floor((z+1080)/120)))),
+               reach==305.76,
+               (asterion ? ((128...4096).contains(input.width) && (128...4096).contains(input.height)
+                 && input.width>input.height && Double(input.width)/Double(input.height)<=2.6)
+                 : input.width==896 && input.height==414),
+-              hypot(x-p[0],z-p[2])<=6.14000001,clip.count==4,
++              hypot(x-p[0],z-p[2])<=maximumHorizontalBoom+1e-8,clip.count==4,
+               clip.allSatisfy({v in (0..<4).allSatisfy{v[$0].isFinite&&abs(v[$0])<1e8}}) else{throw CityHeliosFacadeError.view}
+         func row(_ n:Int)->SIMD4<Double>{SIMD4(clip[0][n],clip[1][n],clip[2][n],clip[3][n])}
+         let a=row(0),b=row(1),c=row(2),w=row(3),planes=[w-a,w+a,w+b,w-b,w-c,w+c]
+--- a/CityPracticeStage.swift
++++ b/CityPracticeStage.swift
+@@ -2942,6 +2942,7 @@
+     fileprivate let owner:UUID,interval:CityHeliosRenderIntervalX43
+     let camera:CityAdvancedChaseFrame
+     let palette:CityAsterionSourcePalette.Value
++    let sceneScope:CityAsterionSceneScope
+     let population:CityAsterionPopulationFrame?
+     let biomeAir:CityBiomeAir.Sample?
+     let look:ZxcAppearanceSelectionOwner.Snapshot?
+@@ -2961,6 +2962,7 @@
+         let pose:CityAdvancedVehiclePoseBinding,camera:CityAdvancedChaseCamera,terrain:CityTerrainVisualResource
+         let poseRun:CityAdvancedVehiclePoseBinding.Run
+         let population:CityAsterionPopulationOwner?
++        let sceneScope:CityAsterionSceneScope
+         var receipt:CityAsterionSourceFrame?,clock=0.0,started=false
+         var attempted:UUID?
+         private var air=CityBiomeAir()
+@@ -2979,8 +2981,8 @@
+             var faunaFrame:CityOriginalReefFaunaFrame?=nil
+             #endif
+         }
+-        init(run:CityStageRun,pose:CityAdvancedVehiclePoseBinding,terrain:CityTerrainVisualResource,world:CityAdvancedChaseWorld,population:CityAsterionPopulationOwner?,qualifiedShelters:Bool=false)throws{
+-            self.run=run;self.pose=pose;self.terrain=terrain;self.population=population
++        init(run:CityStageRun,pose:CityAdvancedVehiclePoseBinding,terrain:CityTerrainVisualResource,world:CityAdvancedChaseWorld,population:CityAsterionPopulationOwner?,sceneScope:CityAsterionSceneScope,qualifiedShelters:Bool=false)throws{
++            self.run=run;self.pose=pose;self.terrain=terrain;self.population=population;self.sceneScope=sceneScope
+             poseRun=try pose.begin();camera=CityAdvancedChaseCamera(binding:pose,world:world,qualifiedShelters:qualifiedShelters)
+         }
+         func retire(){receipt=nil;population?.retire();try? camera.retire();try? pose.retire()}
+@@ -2988,7 +2990,7 @@
+             let s=i.readout.snapshot,dt=i.seconds,p=s.pose,b=p.body
+             guard i.readout.physicsTileIDs.contains(try CityTileGrid.owner(b.x,b.z)),
+                   started || dt==0 else{throw CityHeliosRenderFailureX43.scope}
+-            let palette=try CityAsterionSourcePalette.sample(snapshot:s),look=try population?.captureLook()
++            let palette=try CityAsterionSourcePalette.sample(snapshot:s,scope:sceneScope),look=try population?.captureLook()
+             let equipped=look?.prepared.descriptor.equipped ?? .stock
+             guard palette.words.count==16,
+                   let f=try camera.sample(displaySeconds:dt,resetView:!started,width:width,height:height,reach:305.76,
+@@ -3037,7 +3039,7 @@
+                 let words:[SIMD4<Float>]=[SIMD4(Float(eye.x),Float(eye.y),Float(eye.z),0),SIMD4(v[0],v[1],v[2],0),SIMD4(v[3],v[4],v[5],0),SIMD4(v[6],v[7],v[8],0),.zero,SIMD4(v[9],v[10],v[11],0),lamp,
+                     SIMD4(Float(0.520/2+0.760/2),10.6,0,0),.zero,SIMD4(Float(actual.pose.pose.braking),0,0,0),.zero,.zero,SIMD4(Float(next),Float(tide),v[12],v[13]),SIMD4(305.76,660.04,v[14],0),SIMD4(0,0,0,38),.zero]
+                 let bins=try terrain.selection.select(actual.terrainInput)
+-                var frame=CityAsterionSourceFrame(owner:id,interval:i,camera:actual,palette:palette,population:try population?.prepare(actual,snapshot:s,air:particles,hunt:hunt),biomeAir:particles,look:c.look,materialWords:words,terrain:bins)
++                var frame=CityAsterionSourceFrame(owner:id,interval:i,camera:actual,palette:palette,sceneScope:sceneScope,population:try population?.prepare(actual,snapshot:s,air:particles,hunt:hunt),biomeAir:particles,look:c.look,materialWords:words,terrain:bins)
+                 #if HIGHWAY_CITY_WET_FAUNA_SOURCE_CANDIDATE
+                 guard let fauna=c.faunaFrame else{throw CityHeliosRenderFailureX43.stale}
+                 frame.reefFauna=fauna
+@@ -3096,8 +3098,9 @@
+         let world=try CityAdvancedChaseWorld.load(terrain:terrain,obstacleBytes:obstacles)
+         let pose=try CityAdvancedVehiclePoseBinding(session:session,lease:session.lease,crestSupport:crestSupport)
+         guard let physical=recoveryResources else{throw CityHeliosRenderFailureX43.scope}
+-        let owner=try population.map{try CityAsterionPopulationOwner(assets:$0,session:session,physicalArchive:physical.archive,registry:physical.registry,terrain:terrain,world:world)}
+-        asterionFrameSource=try AsterionFrameSource(run:request,pose:pose,terrain:terrain,world:world,population:owner,qualifiedShelters:damage)
++        let sceneScope=try CityAsterionSceneScope(archive:physical.archive)
++        let owner=try population.map{try CityAsterionPopulationOwner(assets:$0,session:session,physicalArchive:physical.archive,registry:physical.registry,terrain:terrain,world:world,sceneScope:sceneScope)}
++        asterionFrameSource=try AsterionFrameSource(run:request,pose:pose,terrain:terrain,world:world,population:owner,sceneScope:sceneScope,qualifiedShelters:damage)
+         #if HIGHWAY_CITY_WET_FAUNA_SOURCE_CANDIDATE
+         asterionFrameSource?.faunaMotion=physicalFaunaMotion
+         #endif
+@@ -3125,7 +3128,7 @@
+     }
+     private func asterionSceneCurrent(_ receipt:CityAsterionSourceFrame)->Bool{
+         guard phase == .running,run==receipt.interval.run,let source=asterionFrameSource,source.id==receipt.owner,
+-              source.receipt?.interval.id==receipt.interval.id,receipt.interval.stageID==stageID,
++              source.receipt?.interval.id==receipt.interval.id,source.sceneScope==receipt.sceneScope,receipt.interval.stageID==stageID,
+               receipt.interval.epoch==epoch,receipt.sourceReadout==readout,
+               receipt.camera.pose.physicalOwner==ObjectIdentifier(session) else{return false}
+         if let frame=receipt.population{guard source.population?.current(frame)==true,source.population?.acceptsLook(receipt.look)==true else{return false}}
+@@ -3190,17 +3193,19 @@
+     var productionAvailable:Bool{false}
+ }
+ @MainActor private final class CityAsterionPopulationOwner {
++    private let sceneScope:CityAsterionSceneScope
+     private let assets:CityAsterionPopulationAssets,skyline:CitySkylineSelector,traffic:CityTrafficFullContextAuthority
+     private let run:CityTrafficFullContextAuthority.Run
+     private let parked:CityParkedTrafficAuthority?,parkedRun:CityParkedTrafficAuthority.Run?
+     private let decor:CityAsterionDecorationOwner?
+-    init(assets:CityAsterionPopulationAssets,session:CityVehicleSession,physicalArchive:CityTileArchive,registry:CityTrafficRegistry,terrain:CityTerrainVisualResource,world:CityAdvancedChaseWorld)throws {
++    init(assets:CityAsterionPopulationAssets,session:CityVehicleSession,physicalArchive:CityTileArchive,registry:CityTrafficRegistry,terrain:CityTerrainVisualResource,world:CityAdvancedChaseWorld,sceneScope:CityAsterionSceneScope)throws {
++        guard try sceneScope==CityAsterionSceneScope(archive:physicalArchive) else{throw CityHeliosRenderFailureX43.scope}
+         guard assets.facades.asterion != nil,physicalArchive.scope == .qualifiedAsterionX44 || physicalArchive.scope.damageFamily,
+               assets.palms.matchesPhysicalArchive(physicalArchive) else{throw CityHeliosRenderFailureX43.scope}
+         #if HIGHWAY_CITY_FULL_FOREST_SOURCE_CANDIDATE
+         guard let forest=assets.forest,forest.matchesPhysicalArchive(physicalArchive) else{throw CityHeliosRenderFailureX43.scope}
+         #endif
+-        self.assets=assets;skyline=CitySkylineSelector(resource:assets.skyline);decor=try assets.decoration.map{try CityAsterionDecorationOwner($0,facades:assets.facades,world:world)}
++        self.sceneScope=sceneScope;self.assets=assets;skyline=CitySkylineSelector(resource:assets.skyline);decor=try assets.decoration.map{try CityAsterionDecorationOwner($0,facades:assets.facades,world:world)}
+         traffic=try CityTrafficFullContextAuthority(session:session,registry:registry,resource:terrain)
+         run=try traffic.begin()
+         if let pack=assets.parked {
+@@ -3232,7 +3237,7 @@
+     func prepare(_ camera:CityAdvancedChaseFrame,snapshot s:CitySessionSnapshot,air:CityBiomeAir.Sample?,hunt:NativeRelicHunt?=nil)throws->CityAsterionPopulationFrame {
+         let input=camera.terrainInput,view=camera.view
+         guard camera.pose.pose.snapshot==s,input.tick==s.ticks,input.x==s.pose.body.x,input.z==s.pose.body.z else{throw CityHeliosRenderFailureX43.stale}
+-        let facades=try CityHeliosFacadeHostPlan(pack:assets.facades,input:input,clip:view.glClip,asterion:true)
++        let facades=try CityHeliosFacadeHostPlan(pack:assets.facades,input:input,clip:view.glClip,asterion:true,scope:sceneScope)
+         let distant=try skyline.select(.init(eye:view.eye,planes:view.planes,reach:input.reach,horizon:660.04))
+         let hits=try assets.palms.palmEvents(s.streetHistory,time:s.pose.time)
+         let palms=try assets.palms.project(input,time:s.pose.time,hits:hits)
+--- a/CitySkylineSelection.swift
++++ b/CitySkylineSelection.swift
+@@ -71,6 +71,19 @@
+     private init(uniforms:[SIMD4<Float>],width:Int,height:Int){self.uniforms=uniforms;self.width=width;self.height=height}
+     static func prepare(query:CitySkylineQuery,view:[SIMD4<Double>],projection:[SIMD4<Double>],clip:[SIMD4<Double>],
+                         material:[SIMD4<Float>],width:Int,height:Int)throws->Self {
++        try make(query:query,view:view,projection:projection,clip:clip,material:material,width:width,height:height,expectedFOV:Double(width)/Double(height)<1 ? 64:53)
++    }
++    static func prepareAsterion(view v:CityAdvancedChaseProjection,input:CityTerrainVisualInput,material:CityStockTerrainUniforms)throws->Self {
++        #if HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE
++        let fov=Double(input.width)/Double(input.height)<1 ? 64:NativeRideChaseProfile.cityCommon.verticalFOV
++        #else
++        let fov=Double(input.width)/Double(input.height)<1 ? 64.0:53.0
++        #endif
++        guard v.fov==fov,v.aspect==Double(input.width)/Double(input.height) else{throw CitySkylineError.invalidQuery}
++        return try make(query:.init(eye:v.eye,planes:v.planes,reach:input.reach,horizon:660.04),view:v.view,projection:v.glProjection,clip:v.glClip,material:material.vectors,width:input.width,height:input.height,expectedFOV:fov)
++    }
++    private static func make(query:CitySkylineQuery,view:[SIMD4<Double>],projection:[SIMD4<Double>],clip:[SIMD4<Double>],
++                        material:[SIMD4<Float>],width:Int,height:Int,expectedFOV:Double)throws->Self {
+         try query.validate()
+         guard (128...4096).contains(width),(128...4096).contains(height),(0.4...2.6).contains(Double(width)/Double(height)),
+               view.count==4,projection.count==4,clip.count==4,
+@@ -83,7 +96,7 @@
+         func multiply(_ a:[SIMD4<Double>],_ x:SIMD4<Double>)->SIMD4<Double>{a[0]*x.x+a[1]*x.y+a[2]*x.z+a[3]*x.w}
+         let origin=multiply(view,.init(eye.x,eye.y,eye.z,1))
+         guard abs(origin.x)<1e-7,abs(origin.y)<1e-7,abs(origin.z)<1e-7,abs(origin.w-1)<1e-12 else{throw CitySkylineError.invalidQuery}
+-        let aspect=Double(width)/Double(height),near=0.23,far=915.0,fov=aspect<1 ? 64.0:53.0
++        let aspect=Double(width)/Double(height),near=0.23,far=915.0,fov=expectedFOV
+         let t=near*tan((Double.pi/180)*0.5*fov),h=2*t,w=aspect*h
+         let sourceProjection:[SIMD4<Double>]=[.init(2*near/w,0,0,0),.init(0,2*near/h,0,0),.init(0,0,-(far+near)/(far-near),-1),.init(0,0,-2*far*near/(far-near),0)]
+         guard zip(projection,sourceProjection).allSatisfy({v,w in (0..<4).allSatisfy{abs(v[$0]-w[$0])<=1e-12*max(1,abs(w[$0]))}})else{throw CitySkylineError.invalidQuery}
+--- a/CityStockTerrainContract.swift
++++ b/CityStockTerrainContract.swift
+@@ -130,7 +130,7 @@
+         guard w.count==16,p.count==16,source.snapshot==c.pose.pose.snapshot,
+               t.tick==source.snapshot.ticks,t.x==b.x,t.z==b.z,t.reach==305.76,
+               source.physicsTileIDs.contains(try CityTileGrid.owner(b.x,b.z)),
+-              CityTileGrid.asterionSceneIDs.contains(try CityTileGrid.owner(b.x,b.z)),
++              f.sceneScope.contains(try CityTileGrid.owner(b.x,b.z)),
+               w[0]==SIMD4(Float(c.view.eye.x),Float(c.view.eye.y),Float(c.view.eye.z),0),
+               w[1]==SIMD4(p[0],p[1],p[2],0),w[2]==SIMD4(p[3],p[4],p[5],0),
+               w[3]==SIMD4(p[6],p[7],p[8],0),w[4] == .zero,w[5]==SIMD4(p[9],p[10],p[11],0),
