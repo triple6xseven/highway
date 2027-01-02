@@ -1,0 +1,54 @@
+name: Native Lab North144 preserved Apple evidence replay
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-north144-preserved-actual-replay.yml'
+      - 'native/ios/solo/original-gameplay-next/qualification/city-replay/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-next-north144-preserved-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-actual-qualification
+          run-id: 53225709454
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/actual-city144-preserved
+      - name: Replay the preserved real Apple raw evidence after exact dust station witness correction
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/city/prepare-city-witness.py" native/ios/solo/original-gameplay-product/city-wet-witness "$RUNNER_TEMP/city144-witness"
+          (cd "$RUNNER_TEMP/city144-witness" && sha256sum -c SHA256SUMS)
+          python3 -B "$q/city-replay/replay-actual.py" "$RUNNER_TEMP/actual-city144-preserved" "$RUNNER_TEMP/city144-witness" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/replay-city144"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          path: |
+            ${{ runner.temp }}/replay-city144/ACTUAL-NORTH-SHARED-SCENE.json
+            ${{ runner.temp }}/replay-city144/AGGREGATE-APPLE-PLAN.json
+            ${{ runner.temp }}/replay-city144/REPLAY-RECEIPT.json
+          if-no-files-found: warn
