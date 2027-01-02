@@ -1,0 +1,123 @@
+--- EmberRailContact.swift
++++ EmberRailContact.swift
+@@ -1,4 +1,4 @@
+-#if HIGHWAY_NATIVE_EMBER_ROUTE || HIGHWAY_NATIVE_SALTGLASS_ROUTE || HIGHWAY_NATIVE_KESTREL_ROUTE || HIGHWAY_NATIVE_VESPER_ROUTE || HIGHWAY_NATIVE_SUNLINE_ROUTE || HIGHWAY_NATIVE_LANTERN_REST_ROUTE || HIGHWAY_NATIVE_BLACK_SUN_ROUTE || HIGHWAY_NATIVE_ORBITAL_GROUNDED
++#if HIGHWAY_NATIVE_EMBER_ROUTE || HIGHWAY_NATIVE_SALTGLASS_ROUTE || HIGHWAY_NATIVE_KESTREL_ROUTE || HIGHWAY_NATIVE_VESPER_ROUTE || HIGHWAY_NATIVE_SUNLINE_ROUTE || HIGHWAY_NATIVE_LANTERN_REST_ROUTE || HIGHWAY_NATIVE_BLACK_SUN_ROUTE || HIGHWAY_NATIVE_ORBITAL_GROUNDED || HIGHWAY_NATIVE_ECLIPSE_GROUNDED
+ import Foundation
+ // Exactly one original rounded rail impulse owner, with width from a closed typed adapter.
+ // Orbital's ordinary rail remains a constant-width rail in source collision.js;
+@@ -82,15 +82,29 @@
+     /// tangency is contact. An inward-moving scrape still corrects geometry
+     /// and resets cooldown, but has no invented impulse or second bounce.
+     func resolve(state: inout PassRailState, input: PassRailInput, allowsUprightAirborne: Bool = false, allowsPureRoll: Bool = false) throws -> PassRailResolution {
++        try resolveShared(state:&state,input:input,allowsUprightAirborne:allowsUprightAirborne,allowsPureRoll:allowsPureRoll,divided:nil)
++    }
++    #if HIGHWAY_NATIVE_ECLIPSE_GROUNDED
++    func resolveDivided(state:inout PassRailState,input:PassRailInput,owner:EclipseCorridor)throws->PassRailResolution {
++        try resolveShared(state:&state,input:input,allowsUprightAirborne:false,allowsPureRoll:false,divided:(owner.min,owner.max,owner.minSlope,owner.maxSlope))
++    }
++    #endif
++    private func resolveShared(state:inout PassRailState,input:PassRailInput,allowsUprightAirborne:Bool,allowsPureRoll:Bool,divided:(min:Double,max:Double,minSlope:Double,maxSlope:Double)?)throws->PassRailResolution {
+         guard railRange(input.fromX, -10_000...10_000), railRange(input.curvature, -1...1) else {
+             throw PassRailError.invalidInput
+         }
+         try validate(state, allowsUprightAirborne: allowsUprightAirborne, allowsPureRoll: allowsPureRoll)
+         var next = state, p = state.body, d = state.dynamics
+-        let side = p.x > 0 ? 1.0 : p.x < 0 ? -1.0 : p.x
++        var side = p.x > 0 ? 1.0 : p.x < 0 ? -1.0 : p.x
+         let c = cos(p.yaw), s = sin(p.yaw)
+         let extent = Self.railReach(c, s)
+-        let depth = abs(p.x) + extent - halfWidth
++        var depth = abs(p.x) + extent - halfWidth
++        if let bounds=divided {
++            guard !allowsUprightAirborne,!allowsPureRoll,railRange(bounds.min,-halfWidth...halfWidth),railRange(bounds.max,-halfWidth...halfWidth),bounds.min<bounds.max,railRange(bounds.minSlope,-1...1),railRange(bounds.maxSlope,-1...1) else{throw PassRailError.invalidInput}
++            if bounds.minSlope != 0 || bounds.maxSlope != 0 {return try resolveSloped(state:&state,input:input,c:c,s:s,bounds:bounds)}
++            let left=bounds.min+extent-p.x,right=p.x+extent-bounds.max
++            side=left>right ? -1:1;depth=max(left,right)
++        }
+         p.railGap = max(0, -depth)
+         if depth < 0 {
+             next.body = p
+@@ -140,6 +154,36 @@
+         return PassRailResolution(touched: true, newHit: newHit)
+     }
+ 
++    /// Original distinct divided sloped-rail normals and impulses. The
++    /// enclosing typed adapter supplies bounds derived from previous x.
++    private func resolveSloped(state:inout PassRailState,input:PassRailInput,c:Double,s:Double,bounds:(min:Double,max:Double,minSlope:Double,maxSlope:Double))throws->PassRailResolution {
++        var next=state,p=state.body,d=state.dynamics
++        let scale=max(0.5,1-input.curvature*p.x)
++        struct Edge {let side,depth,nx,nz,norm,w,l:Double}
++        func edge(_ side:Double,_ boundary:Double,_ slope:Double)->Edge {
++            let along=slope/scale,norm=1/sqrt(1+along*along),nx=side*norm,nz = -side*along*norm,w=c*nx-s*nz,l=s*nx+c*nz
++            let reach=Self.railReach(w,l)
++            return .init(side:side,depth:side*(p.x-boundary)+reach/norm,nx:nx,nz:nz,norm:norm,w:w,l:l)
++        }
++        let a=edge(-1,bounds.min,bounds.minSlope),b=edge(1,bounds.max,bounds.maxSlope),e=a.depth*a.norm>b.depth*b.norm ? a:b
++        let depth=e.depth,side=e.side,nx=e.nx,nz=e.nz,norm=e.norm,w=e.w,l=e.l
++        p.railGap=max(0,-depth*norm)
++        if depth<0{next.body=p;try validate(next);state=next;return .init(touched:false,newHit:false)}
++        let inv=1/setup.mass,across=Self.width*w/sqrt(w*w+0.0019),forward=Self.length*l/sqrt(l*l+0.0019)
++        let rx=across*c+forward*s+Self.radius*nx,rz=forward*c-across*s+Self.radius*nz
++        let arm=rz*nx-rx*nz,omega=d.yawRate-input.curvature*p.v/scale
++        let approach=max(0,nx*p.vx+nz*p.v+arm*omega),bounce=0.055+0.19*approach/(approach+7),j=(1+bounce)*approach/(inv+arm*arm/setup.inertia)
++        p.vx-=nx*j*inv;p.v=max(0,p.v-nz*j*inv);d.yawRate-=arm*j/setup.inertia
++        let tx = -side*nz,tz=side*nx,tArm=rz*tx-rx*tz,glide=tx*p.vx+tz*p.v+tArm*d.yawRate,limit=j*0.22,drag=railClamp(glide/(inv+tArm*tArm/setup.inertia),-limit,limit)
++        p.vx-=tx*drag*inv;p.v=max(0,p.v-tz*drag*inv);d.yawRate-=tArm*drag/setup.inertia
++        p.x-=side*depth;p.heading=atan2(p.vx,p.v);p.slip=atan2(sin(p.yaw-p.heading),cos(p.yaw-p.heading))
++        d.longitudinal=p.v*c+p.vx*s;d.lateral=p.vx*c-p.v*s
++        let newHit=next.cooldown<=0
++        if newHit{next.hits+=1;p.impactSpeed=approach;p.impact=min(1,0.08+approach*0.074);next.impactPeak=p.impact;next.chain.reset()}
++        p.rollRate+=side*min(0.92,j*inv*0.072);p.pitchRate-=railClamp(drag*inv*0.11,-0.62,0.62);next.cooldown=0.62
++        next.body=p;next.dynamics=d;try validate(next);state=next;return .init(touched:true,newHit:newHit)
++    }
++
+     /// Exact modern subset of settleImpact(p), for an explicit downstream
+     /// policy that calls it. DO NOT call this after the Canyon rail response:
+     /// the current course+handling branch returns from railContact directly,
+@@ -199,6 +243,26 @@
+     func resolve(state:inout PassRailState,input:PassRailInput)throws->PassRailResolution {try core.resolve(state:&state,input:input)}
+ }
+ #endif
++#if HIGHWAY_NATIVE_ECLIPSE_GROUNDED
++/// Exact distinct layout3 divided grounded owner. Source previous x is
++/// bound to arriving station here, rather than accepted from a lane ID.
++struct NativeEclipseDividedRail {
++    static let sourceRevision=StockRailData.sourceRevision
++    private let core:NativeRoundedPassRailCore
++    private let route:EclipseDividedRoute
++    var vehicleID:Int {core.vehicleID};var vehicleName:String{core.vehicleName}
++    init(vehicleID:Int,mode:StockPassMode,route:EclipseDividedRoute)throws {
++        guard route.index==15,route.layout==3,route.direction==1,route.version==4,!route.banked,route.divided,EclipseDividedRoute.sourceRevision==Self.sourceRevision else{throw PassRailError.unsupportedMode}
++        self.route=route;core=try .init(vehicleID:vehicleID,mode:mode,halfWidth:EclipseDividedRoute.halfWidth)
++    }
++    func advanceImpactClock(state:inout PassRailState,dt:Double=TickClock.stepSeconds)throws{try core.advanceImpactClock(state:&state,dt:dt)}
++    func owner(station:Double,previousX:Double)throws->EclipseCorridor{try route.corridor(at:station,lateral:previousX)}
++    func resolve(state:inout PassRailState,input:PassRailInput)throws->PassRailResolution{
++        let bounds=try owner(station:state.body.s,previousX:input.fromX)
++        return try core.resolveDivided(state:&state,input:input,owner:bounds)
++    }
++}
++#endif
+ 
+ private func railRange(_ x: Double, _ limits: ClosedRange<Double>) -> Bool { x.isFinite && limits.contains(x) }
+ private func railClamp(_ x: Double, _ lo: Double, _ hi: Double) -> Double { max(lo, min(hi, x)) }
+--- GroundedPassSession.swift
++++ GroundedPassSession.swift
+@@ -549,7 +549,15 @@
+         }
+     }
+     #endif
+-    #if HIGHWAY_NATIVE_EMBER_ROUTE || HIGHWAY_NATIVE_SALTGLASS_ROUTE || HIGHWAY_NATIVE_KESTREL_ROUTE || HIGHWAY_NATIVE_VESPER_ROUTE || HIGHWAY_NATIVE_SUNLINE_ROUTE || HIGHWAY_NATIVE_LANTERN_REST_ROUTE || HIGHWAY_NATIVE_BLACK_SUN_ROUTE || HIGHWAY_NATIVE_ORBITAL_GROUNDED
++    #if HIGHWAY_NATIVE_ECLIPSE_GROUNDED
++    mutating func resolveEclipseGroundedRail(_ handler:NativeEclipseDividedRail,state rail:inout PassRailState,input:PassRailInput)throws->PassRailResolution {
++        guard crest==nil,!allowsPracticePureRoll else{throw GroundedPassError.unsupportedContact}
++        return try resolveTypedRoundedRail(railVehicleID:handler.vehicleID,state:&rail,input:input){ value,input,airborne,pure in
++            guard !airborne,!pure else{throw GroundedPassError.unsupportedContact};return try handler.resolve(state:&value,input:input)
++        }
++    }
++    #endif
++    #if HIGHWAY_NATIVE_EMBER_ROUTE || HIGHWAY_NATIVE_SALTGLASS_ROUTE || HIGHWAY_NATIVE_KESTREL_ROUTE || HIGHWAY_NATIVE_VESPER_ROUTE || HIGHWAY_NATIVE_SUNLINE_ROUTE || HIGHWAY_NATIVE_LANTERN_REST_ROUTE || HIGHWAY_NATIVE_BLACK_SUN_ROUTE || HIGHWAY_NATIVE_ORBITAL_GROUNDED || HIGHWAY_NATIVE_ECLIPSE_GROUNDED
+     private mutating func resolveTypedRoundedRail(railVehicleID:Int,state rail:inout PassRailState,input:PassRailInput,
+                  resolve:(inout PassRailState,PassRailInput,Bool,Bool)throws->PassRailResolution)throws->PassRailResolution {
+         guard configuration.resolvedRailHistory, railVehicleID == vehicleID, pendingCrest == nil else {
