@@ -1,0 +1,60 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/arcade.js": "bde0112b6b0675750c9563d3ecd8446da87504d7",
+    "src/arcade-track.js": "c53b79b2fa01368135e105a798bd27cc8a62441b",
+    "src/physics/session.js": "d91051dbfd8a0ad225e8228b6081f95524597629",
+    "src/physics/vehicle.js": "564719f25f2216d78fc5a4242e8ca7a29a004d99",
+    "src/physics/assists.js": "216c9508b96b90c5bffd2a93556bad23ecf19bdb",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/physics/collision.js": "4073554e2094f161618966ff1cabd22eaa8ceed0",
+    "src/physics/air-chassis.js": "969b31bd5bfa37dd854ac6ee6c6ff534b9eac760",
+    "src/physics/endwise.js": "3c98aab0295a29eec93db9062626194110309685",
+    "src/conditions.js": "c1da34ef3402f87200b43eb392c81aaddc8f543a",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "files": {
+    "straight.json": {
+      "sha256": "deba29737ef1d7891199053f80291c9ca9fff2854478f1fe0946d4ad4708b29d",
+      "bytes": 24879345,
+      "summary": {
+        "ticks": 2400,
+        "maxS": 881.4053205302738,
+        "maxV": 61.60556303417749,
+        "firstDeck": {
+          "tick": 556,
+          "s": 106.24552852589564,
+          "airY": 0.03137308941999796
+        },
+        "firstFlight": {
+          "tick": 581,
+          "s": 115.15429843846044,
+          "airY": 1.15,
+          "airV": 0.8828735103692464,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1835,
+          "s": 685.3994651353416,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 703,
+          "s": 159.26290917653685,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 3,
+        "finalHits": 1,
+        "finalScore": 1880,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    }
+  }
+}

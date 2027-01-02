@@ -1,0 +1,27 @@
+--- a/GroundedPassSession.swift
++++ b/GroundedPassSession.swift
+@@ -1284,8 +1284,22 @@
+                 let half=1.677+0.84*abs(cos(p.yaw)),supportX=d>0 ? p.x-(p.x-startX)*d/(p.s-from):p.x
+                 if abs(supportX-ramp.x)>half{continue}
+                 if !Self.highwaySweptRampTouches(ramp,start:from,end:p.s,x0:startX,x1:p.x,half:half,altitude:altitude,vy:vy,pull:pull,dt:dt){continue}
+-                if flight.airV>=p.v*(slope+ramp.height/ramp.length){continue}
+-                throw HighwayFreeRideSourceRide.Fault.sweptRampLanding
++                let deckSlope=slope+ramp.height/ramp.length
++                if flight.airV>=p.v*deckSlope{continue}
++                // Original arcade.js:179–188 before-lip swept landing.
++                // All real source conditions above use the swept interval;
++                // a rising underside overlap remains a refusal/noncontact.
++                // The independent source witness has d<0. Fractional
++                // immediate relaunch with d>=0 still has no source proof.
++                if d>=0 && p.v>0{throw HighwayFreeRideSourceRide.Fault.sweptRampLanding}
++                let surface=ramp.height*(1+min(0,d)/ramp.length)
++                let loss=try springs.touchdown(state:&next.suspension,input:.init(closing:deckSlope*p.v-flight.airV,pitchError:next.suspension.airPitch-atan2(ramp.height,ramp.length),slip:p.slip))
++                next.motion.v*=1-loss;next.motion.vx*=1-loss
++                flight.airborne=false;h.flightGravity=0;flight.airY=surface;flight.airV=0;h.flight=0;h.altitude=ground+flight.airY
++                // Source does not increment road landing count or award a
++                // jump, nor reinitialize pitch or contact wheel memory.
++                guard Self.highwayUpright(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
++                try validateIdentityAndGround(next);state=next;crest=flight;pendingCrest=nil;history=h;return
+             }
+             if try springs.pureRollTouches(state:next.suspension,height:flight.airY,closing:slope*p.v-flight.airV) {
+                 flight.airY=0;flight.airborne=false

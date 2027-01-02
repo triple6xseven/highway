@@ -1,0 +1,85 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/arcade.js": "bde0112b6b0675750c9563d3ecd8446da87504d7",
+    "src/arcade-track.js": "c53b79b2fa01368135e105a798bd27cc8a62441b",
+    "src/physics/session.js": "d91051dbfd8a0ad225e8228b6081f95524597629",
+    "src/physics/vehicle.js": "564719f25f2216d78fc5a4242e8ca7a29a004d99",
+    "src/physics/assists.js": "216c9508b96b90c5bffd2a93556bad23ecf19bdb",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/physics/collision.js": "4073554e2094f161618966ff1cabd22eaa8ceed0",
+    "src/physics/air-chassis.js": "969b31bd5bfa37dd854ac6ee6c6ff534b9eac760",
+    "src/physics/endwise.js": "3c98aab0295a29eec93db9062626194110309685",
+    "src/conditions.js": "c1da34ef3402f87200b43eb392c81aaddc8f543a",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "files": {
+    "holdout-throttle.json": {
+      "sha256": "b48299938b7dc674e3d0c1ef3c1b338c541367a9a4c2b653275384156f8e5181",
+      "bytes": 25031640,
+      "summary": {
+        "ticks": 2400,
+        "maxS": 822.6738480047684,
+        "maxV": 60.37853867916185,
+        "firstDeck": {
+          "tick": 609,
+          "s": 106.06682645778218,
+          "airY": 0.008538936272167967
+        },
+        "firstFlight": {
+          "tick": 636,
+          "s": 115.03351030763125,
+          "airY": 1.15,
+          "airV": 0.8070600007653113,
+          "gravity": 9.81,
+          "roll": 0,
+          "bankRate": 0
+        },
+        "firstHit": {
+          "tick": 1887,
+          "s": 651.1489178378325,
+          "cause": "traffic"
+        },
+        "firstAward": {
+          "tick": 754,
+          "s": 154.412452726303,
+          "move": "Jump"
+        },
+        "pivotPositive": 0,
+        "pivotFirst": null,
+        "firstClutch": null,
+        "landings": 2,
+        "finalHits": 1,
+        "finalScore": 1314,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    },
+    "holdout-left.json": {
+      "sha256": "1871e6192ad9f9f730925ea153711edfbaa15d517222dc449af25f07578bfb31",
+      "bytes": 15892359,
+      "summary": {
+        "ticks": 1500,
+        "maxS": 270.4751603814298,
+        "maxV": 44.93969640978798,
+        "firstDeck": null,
+        "firstFlight": null,
+        "firstHit": {
+          "tick": 377,
+          "s": 41.8763409370775,
+          "cause": "rail"
+        },
+        "firstAward": null,
+        "pivotPositive": 57,
+        "pivotFirst": 362,
+        "firstClutch": null,
+        "landings": 0,
+        "finalHits": 4,
+        "finalScore": 0,
+        "actualOriginalArcadeTwin": true,
+        "productActivation": false
+      }
+    }
+  }
+}

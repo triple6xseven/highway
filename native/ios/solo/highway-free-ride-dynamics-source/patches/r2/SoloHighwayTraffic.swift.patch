@@ -1,0 +1,49 @@
+--- a/SoloHighwayTraffic.swift
++++ b/SoloHighwayTraffic.swift
+@@ -202,31 +202,33 @@
+         guard s.isFinite, s>=previousStation, s-previousStation<=1.5 else { throw SoloHighwayFailure.invalidTick }
+         let next=SoloHighwayTraffic(copying:self); next.updateRamps(s); return next
+     }
+-    // Source Arcade.step after traffic movement. Retain the genuine closest,
+-    // over and non-scoring passed flags; refuse actual collision or scoring
+-    // pass before mutation of the committed owner. This is a gate, NOT an
+-    // impact or award implementation.
+-    func inspectHighwayGroundPrefixInteractions(_ p: SoloHighwayPlayerObservation) throws {
+-        try p.validate()
+-        let c=cos(p.yaw),s=sin(p.yaw),a=abs(s),b=abs(c)
++    enum HighwaySourceInteraction {case impact(Double),pass(SoloHighwayMove)}
++    // Original Arcade.step ordered traffic interaction. The single canonical
++    // chassis/score owner receives real impacts and pass events at their
++    // exact source tick; this traffic owner owns only NPC flags and courtesy.
++    func resolveHighwaySourceInteractions(cachedYaw:Double,observe:()->(SoloHighwayPlayerObservation,Bool),apply:(HighwaySourceInteraction)throws->Void)throws {
++        let c=cos(cachedYaw),s=sin(cachedYaw),a=abs(s),b=abs(c)
+         for i in traffic.indices {
+             var car=traffic[i]
+             if SoloHighwayRoute.belowDeck(station:car.s,lane:car.lane){continue}
+-            let dz=car.s-p.s
++            var (p,invulnerable)=observe();try p.validate();let dz=car.s-p.s
+             if abs(dz)>6{continue}
+             let dx=car.x-p.x
+             if abs(dz)<4.4 {
+-                if p.airY>car.airY+1.2 {car.over=true}
++                if invulnerable{car.passed=true}
++                else if p.airY>car.airY+1.2{car.over=true}
+                 else if car.airY<p.airY+1.2 {
+-                    let overlap=abs(dx)<0.93+0.94*b+2.11*a && abs(dz)<2.06+2.11*b+0.94*a &&
+-                        abs(dx*c-dz*s)<0.94+0.93*b+2.06*a && abs(dx*s+dz*c)<2.11+2.06*b+0.93*a
+-                    if overlap && (dz > -1.6 || p.v>car.v) && p.v>1 {throw HighwayFreeRideGroundPrefix.Fault.trafficImpact}
++                    let overlap=abs(dx)<0.93+0.94*b+2.11*a && abs(dz)<2.06+2.11*b+0.94*a && abs(dx*c-dz*s)<0.94+0.93*b+2.06*a && abs(dx*s+dz*c)<2.11+2.06*b+0.93*a
++                    if overlap && (dz > -1.6 || p.v>car.v) && p.v>1 {try apply(.impact(dx>0 ? -1:1));car.passed=true;(p,invulnerable)=observe()}
+                     if !car.passed{car.closest=min(car.closest,abs(dx))}
+                 }
+             }
+             if !car.passed && dz<=(-4.4) && p.v>car.v {
+                 car.passed=true
+-                if abs(dx)<=6.5 {throw HighwayFreeRideGroundPrefix.Fault.passAward}
++                if !invulnerable && abs(dx)<=6.5 {
++                    let aerial=car.over && abs(dx)<2.8,near = !aerial && car.closest<2.86
++                    try apply(.pass(aerial ? .airPass:near ? .nearMiss:.cleanPass))
++                }
+             }
+             traffic[i]=car
+         }
