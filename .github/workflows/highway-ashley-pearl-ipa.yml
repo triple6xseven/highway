@@ -23,7 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for spec in '53243711715:30f361612c354fb650ebfa0aa60ae6239dd32dc6' '53244827606:5573e5eaf66faf9d5966d5486307ed2e20ebd4b7' '53244675526:1761f44ebf11ff11f24f632f4981dd939faa87d3'; do
+          for spec in '53243711715:30f361612c354fb650ebfa0aa60ae6239dd32dc6' '53244827606:5573e5eaf66faf9d5966d5486307ed2e20ebd4b7' '53246071216:3a16335e474d1d72f0cdd707a8ba9ad12ae2fcc7'; do
             id=${spec%:*}; expected=${spec#*:}
             ok=false
             for i in $(seq 1 80); do
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-pearl-actual-uikit-evidence
-          run-id: 53244675526
+          run-id: 53246071216
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/uikit-proof
       - name: Materialize exact 442-leaf candidate, retain prior graph and original fixture
