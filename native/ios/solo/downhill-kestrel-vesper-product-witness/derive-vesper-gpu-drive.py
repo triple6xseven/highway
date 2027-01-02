@@ -1,0 +1,7 @@
+import pathlib,sys,hashlib
+src,out=map(pathlib.Path,sys.argv[1:]);s=src.read_text();assert s.count('@MainActor enum VesperProductChecks')==1;s=s.replace('@MainActor enum VesperProductChecks','@MainActor enum VesperGPUDrive')
+a='static func binding(_ root:URL)throws {';assert s.count(a)==1;s=s.replace(a,'static func binding(_ root:URL,prepare:(ZxcSportTouchBinding)throws->Void,observe:(ZxcSportTouchBinding,Int)throws->Void)throws {')
+a='var handles:[NativeArrowSurfaceHandlers<GroundedFrameLease>]=[];for item in pair';assert s.count(a)==1;s=s.replace(a,'try prepare(b)\n        var handles:[NativeArrowSurfaceHandlers<GroundedFrameLease>]=[];for item in pair')
+a='b.setGhostRenderingAvailable(true);try require(b.installAttackGhost(trace,tape:tape),"actual qualified target")';assert s.count(a)==1;s=s.replace(a,'try require(b.ghostRenderingAvailable && b.installAttackGhost(trace,tape:tape),"real Metal qualified target");try observe(b,0)')
+a='expected.append(contentsOf:try NativeDownhillTrialRun.packed(cmd))';assert s.count(a)==1;s=s.replace(a,a+';try observe(b,t)')
+a='    static func main()throws {';i=s.index(a);s=s[:i]+'}\n';start=s.index('    struct Drive:');end=s.index('    struct Trial:',start);s=s[:start]+s[end:];start=s.index('    struct RibbonPlan:');end=s.index('    static func require(',start);s=s[:start]+s[end:];start=s.index('    static func refuses(');end=s.index('    static func binding(',start);s=s[:start]+s[end:];out.write_text(s);print(hashlib.sha256(out.read_bytes()).hexdigest())

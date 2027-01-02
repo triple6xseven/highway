@@ -1,0 +1,26 @@
+import Foundation
+@main @MainActor enum PairProductChecks {
+    enum Fault:Error{case refused(String)}
+    static func require(_ yes:@autoclosure ()throws->Bool,_ message:String)throws{if try !yes(){throw Fault.refused(message)}}
+    static func refuses(_ f:()throws->Void,_ label:String)throws{var fail=false;do{try f()}catch{fail=true};try require(fail,label)}
+    static func publication(_ k:Bool,_ v:Bool)->NativeSoloEditionMenuPublication{.init(build:SaltglassProductChecks.build,saffronResourcesReady:true,foxfireResourcesReady:true,pearlResourcesReady:true,violetResourcesReady:true,orchardResourcesReady:true,emberResourcesReady:true,auroraResourcesReady:true,saltglassResourcesReady:true,kestrelResourcesReady:k,vesperResourcesReady:v)}
+    static func grid()throws{
+        func snapshot(_ k:Bool,_ v:Bool)throws->NativeSoloLaunchSnapshot{let owner=NativeModeSwitchOwner();var p=publication(k,v);try require(p.publish(eligible:true,owner:owner),"menu publication");guard let s=p.current(eligible:true,owner:owner)else{throw Fault.refused("menu snapshot")};return s}
+        let old=try snapshot(false,false),k=try snapshot(true,false),v=try snapshot(false,true),both=try snapshot(true,true);try require(old.offers.count==39 && k.offers.count==43 && v.offers.count==43 && both.offers.count==47,"prior 39 and 2 actual four offers \(old.offers.count) \(k.offers.count) \(v.offers.count) \(both.offers.count)");for (x,y) in old.offers{try require(k.offers[x]==y&&v.offers[x]==y&&both.offers[x]==y,"old menu changed")}
+        let p9=try NativeSoloPassChoice(index:9,layout:2,direction:1),p10=try NativeSoloPassChoice(index:10,layout:2,direction:1)
+        for p in [p9,p10] {let own=p.index==9 ? k:v,alien=p.index==9 ? v:k;for c in [NativeSoloChoice.downhill(p)]+NativeSoloObjective.allCases.map({.mountainTrials(p,$0)}){try require(OriginalNativeMenuPolicy.exactOffer(c,own)==c && OriginalNativeMenuPolicy.exactOffer(c,alien)==nil && OriginalNativeMenuPolicy.exactOffer(c,both)==c,"distinct per-resource offer")}}
+        for i in 11..<NativeSoloLaunchSource.routes.count {try require(!NativeSoloLaunchSnapshot.supportsMountainTrialRoute(i),"unqualified route \(i)")}
+        let c=try GroundedZxcSportLab.configuration(),r9=try KestrelPassRoute(mode:c.drivetrainMode),r10=try VesperPassRoute(mode:c.drivetrainMode),b9=try ZxcSportTouchBinding(practiceRoute:.kestrel),b10=try ZxcSportTouchBinding(practiceRoute:.vesper),bs=try ZxcSportTouchBinding(practiceRoute:.saltglass)
+        for b in [b9,b10,bs]{try require(b.attachForHostTest() != nil,"actual binding");b.foregrounded();b.focusGained()}
+        let q9=try KestrelRuntimePacket.make(state:b9.snapshot,route:r9),q10=try VesperRuntimePacket.make(state:b10.snapshot,route:r10);try require(q9.routeID=="ridge9"&&q10.routeID=="ridge10"&&q9.routeIndex==9&&q10.routeIndex==10,"two concrete packets")
+        try refuses({_=try KestrelRuntimePacket.make(state:b10.snapshot,route:r9)},"foreign Vesper snapshot refused");try refuses({_=try VesperRuntimePacket.make(state:b9.snapshot,route:r10)},"foreign Kestrel snapshot refused");try refuses({_=try KestrelRuntimePacket.make(state:bs.snapshot,route:r9)},"foreign Saltglass snapshot refused");try refuses({_=try VesperRuntimePacket.make(state:bs.snapshot,route:r10)},"foreign Saltglass snapshot refused")
+        let fake9=try JSONDecoder().decode(KestrelRuntimePacket.self,from:JSONEncoder().encode(q10)),fake10=try JSONDecoder().decode(VesperRuntimePacket.self,from:JSONEncoder().encode(q9));try refuses({try KestrelRuntimePacket.validate(fake9,route:r9)},"foreign typed Vesper packet wire");try refuses({try VesperRuntimePacket.validate(fake10,route:r10)},"foreign typed Kestrel packet wire")
+        let a9=KestrelRouteData.self,a10=VesperRouteData.self;try require(a9.renderPinned && a10.renderPinned && a9.manifestPin != a10.manifestPin && a9.binaryPin != a10.binaryPin && a9.appearancePin != a10.appearancePin && a9.skyFragment != a10.skyFragment && a9.fogNear != a10.fogNear && a9.ridgeScale != a10.ridgeScale && a9.haloCount==7 && a10.haloCount==221 && a9.emptyHaloSections==18 && a10.emptyHaloSections==0 && a9.farAnchorCount==9 && a10.farAnchorCount==9,"distinct exact material authority")
+        for b in [b9,b10,bs]{b.leave()};print("PAIR_ELEVEN_ROUTE_PRIVATE_MENU_PASS prior=39 both=47 perResource=8 crossPacketRefusals=6 otherClosed=true noUIKit=true")
+    }
+    static func main()throws {let a=CommandLine.arguments,salt=URL(fileURLWithPath:a[1]),pair=URL(fileURLWithPath:a[2]),trials=URL(fileURLWithPath:a[3]),out=URL(fileURLWithPath:a[4]);try grid();
+        try SaltglassProductChecks.grid();try SaltglassProductChecks.ribbon(salt.appendingPathComponent("scene"),out);try SaltglassProductChecks.extended(salt);try SaltglassProductChecks.binding(trials.appendingPathComponent("route8"));
+        try KestrelProductChecks.grid();try KestrelProductChecks.ribbon(pair.appendingPathComponent("kestrel-scene"),out);try KestrelProductChecks.extended(pair);try KestrelProductChecks.binding(trials.appendingPathComponent("route9"));
+        try VesperProductChecks.grid();try VesperProductChecks.ribbon(pair.appendingPathComponent("vesper-scene"),out);try VesperProductChecks.extended(pair);try VesperProductChecks.binding(trials.appendingPathComponent("route10"));
+    }
+}

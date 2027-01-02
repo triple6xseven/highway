@@ -1,0 +1,26 @@
+# Private original Kestrel Shelf / Vesper Relay product rendering witness
+
+No public menu/IPA/release activation. This composes exact prior Saltglass 9-route witness (source graph `7069256a…`, 478 leaves) and #100 mechanical witness (graph `f05bbf93…`) into one privately selected 11-route graph (`9e3c437b…`, 480 leaves, 90 flags). Adds only the two actual source-generated route data leaves and typed branches in the existing one Stage, one stock ZXC Sport binding, one renderer/ghost owner, original launch/menu contracts, and the same reusable layout2 material/rolling-road owner. No duplicate solver, driver, runtime, fake flight, web or audio. A selected private witness is not a packaged iPhone application.
+
+## Exact original route identities
+
+- Kestrel `ridge9`, layout2, original source revision `2bb35b1…`, width6.4 m, actual 20-section `HWKEST03`, 32,248 body vertices/36,814 triangles, 7 actual halos (18 empty sections), 3 original 6,912-triangle skyline layers total with scale1.26 and authored rotation7.47; far378 vertices/594 triangles, nine exact original per-triangle dry anchors. Source fog near32.856/far296.3611 and source tone/texture shelf branch, not Saltglass color.
+- Vesper `ridge10`, layout2, same exact original revision, width6.4 m, actual independent `HWVESP03`, body32,542/39,029, halo221 (no empty sections), 6,912 ridge tris at scale0.59/rotation8.3, far306/423 with nine exact dry anchors. Source fog near33.528/far297.381175 and distinct moon/shadow crescent + star shader. Source no PC clouds. Separate libraries contain only their own sky fragment; a foreign route resource cannot authorize any other route.
+- Real road source geometry has 14 columns, 241 rolling rows, one exact UV/index identity, 3,601 independently generated dense world positions. Shared arithmetic for identical source road paint=0, not a route alias. The source route hashes, width, lap translation, palette, fog, skyline, far and halo count are individually pinned. Other layout2 routes remain closed. The aggressive Vesper source case (not actual flight; source 7,216 ticks) remains explicitly excluded from strict mechanical evidence: the prior #89 Linux diagnostic observed 57 strict ground force/suspension mismatches, first at tick5521. No widened authority.
+
+## Actual host proof
+
+47 exact menu offers (parent39; 43 when one of the two new resources is available), independent 8 offer controls, 6 cross-route packet refusals, 12 actual preparations and 30 packet controls (including retained Saltglass). All 3 route source world ribbons 151,242 bit-exact coordinates each and 10,122 exact actual grid coordinates each. Saltglass unchanged. Full real source extended ride Kestrel 12,329 (seam11894, max position error2.27e-13), Vesper11,571 (seam11136, same bound), plus retained Salt11,027. Full actual digital touch input from original source, using actual ghost and no-ghost twins, score/hits/raw/corrected counter, exact command wire, terminal stale-frame refusal and retry cleared:
+- Saltglass10,747 score3830 hit0 corrected10747 ghost freeze146.
+- Kestrel12,489 score5335 hit1 corrected12729 freeze204.
+- Vesper11,368 score5817 hit0 corrected11368 freeze243.
+
+This qualification also reruns the exact previous eight-route original host controls (29 Trial cases/349,772 ticks, 16 PB/189,547, grouped old Ghost and Orchard paired). #100 physical/Trial/PB scope remains separately qualified; no native visual PB-film recorder is asserted by here.
+
+## Real Apple gate
+
+All 480 selected leaves must typecheck with actual iPhoneOS SDK; both distinct Metal source libraries must compile for actual device target. Offscreen actual Mac Metal test extracts the real 11-branch native product draw/constructor owner; test-only omission removes precisely 22 Ghost or 22 stock car draw calls, without changing simulation or frame. Each route uses its actual digital original replay with same trace before and after the genuine target lap crossing (`12284→12285`, `11124→11125`) and verifies all six visible source layers in physical color/depth readback, not only draw counts. Three route-specific corrupted/missing/wrong-library controls each, verify other exact route unaffected. Parent exact Saltglass SDK/GPU must have passed before this workflow can proceed. This is not actual UIKit, live Stage, physical iPhone, linked signed IPA, product install or public activation. No protected audio use.
+
+### Exact qualified predecessor
+
+Actual #105 `eeecf78a…` run53295164022 finished all three jobs successfully, including Apple165049891999. Its actual Apple artifact18464778629 SHA256 `7f4404cd9363316b733a851e7c8c97b89738362cdbbc13678b9c2228cb55d5a1` contains the exact 478-leaf iPhoneOS SDK check and device shader compile, 53 actual Mac GPU submissions, 14 paired comparisons / 56 raw color-depth surfaces. This predecessor was independently rechecked locally byte-identically, and its raw receipt is pinned in this lane. Real visible stock and Ghost, all six original layers (including Saltglass one-pixel halo effect at tick9523), exact ghost lap seam positive at10600/10601 and hidden grid/terminal negative, three missing/foreign resource refusals. The new CI repeats the independent raw predecessor verification before executing its own new scope; no claim that this new pair’s SDK or GPU is already qualified.

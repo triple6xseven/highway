@@ -1,0 +1,120 @@
+{
+  "IPA": false,
+  "actualMacMetal": true,
+  "actualStage": false,
+  "actualUIKit": false,
+  "appleJob": 165049891999,
+  "artifactID": 18464778629,
+  "artifactSHA256": "7f4404cd9363316b733a851e7c8c97b89738362cdbbc13678b9c2228cb55d5a1",
+  "commit": "eeecf78a7820811ab73bb8e337aa41315cd07e93",
+  "deviceShader": {
+    "bytes": 25200,
+    "sha256": "2b03794d03693cb1f02e41137d3bfa49b921ace068845a707c4b8500f270a031",
+    "sourceSHA256": "06db544d0f9c5e4636eab42c2f94eb54ad5ab902ebf864fbc87beaf67c90dcc6"
+  },
+  "digitalTicks": 10747,
+  "files": {
+    "saltglass-metal/RUN-RECEIPT.json": "7e463a6a21eb53aabad6f46820cc970dc539d1974e989223cedb91eed2400e02",
+    "saltglass-metal/evidence/GPU-RECEIPT.json": "79190828d899b901c923827d579d782284b06b99c7293b8a8fac79d612b40871",
+    "saltglass-metal/evidence/INDEPENDENT-GPU-READBACK.json": "8dc7476e31071c86f6a70527ee789ddef1e52035cc9d91245748e043a01ea155",
+    "saltglass-sdk/SDK-RECEIPT.json": "58de1005beeb23cd7b26075a6ef89ad088bb4d263e67fa544561234cd5bacb10"
+  },
+  "fullIPhoneOSSDKTypecheck": true,
+  "gpuCommands": 53,
+  "localIndependentRawVerifier": true,
+  "physicalIPhone": false,
+  "positiveAndNegativeRows": [
+    {
+      "depthDiff": 0,
+      "kind": "ghost",
+      "pixelDiff": 0,
+      "tick": 0
+    },
+    {
+      "depthDiff": 1900,
+      "kind": "stock",
+      "pixelDiff": 1900,
+      "tick": 0
+    },
+    {
+      "depthDiff": 5447,
+      "kind": "layer-body",
+      "pixelDiff": 5447,
+      "tick": 0
+    },
+    {
+      "depthDiff": 41524,
+      "kind": "layer-road",
+      "pixelDiff": 41524,
+      "tick": 0
+    },
+    {
+      "depthDiff": 9757,
+      "kind": "layer-ridge",
+      "pixelDiff": 9757,
+      "tick": 0
+    },
+    {
+      "depthDiff": 0,
+      "kind": "layer-sky",
+      "pixelDiff": 34224,
+      "tick": 0
+    },
+    {
+      "depthDiff": 1784,
+      "kind": "layer-far",
+      "pixelDiff": 1784,
+      "tick": 0
+    },
+    {
+      "depthDiff": 262,
+      "kind": "ghost",
+      "pixelDiff": 274,
+      "tick": 3213
+    },
+    {
+      "depthDiff": 0,
+      "kind": "layer-halo",
+      "pixelDiff": 1,
+      "tick": 9523
+    },
+    {
+      "depthDiff": 35,
+      "kind": "ghost",
+      "pixelDiff": 38,
+      "tick": 10600
+    },
+    {
+      "depthDiff": 1934,
+      "kind": "stock",
+      "pixelDiff": 1934,
+      "tick": 10600
+    },
+    {
+      "depthDiff": 35,
+      "kind": "ghost",
+      "pixelDiff": 38,
+      "tick": 10601
+    },
+    {
+      "depthDiff": 1934,
+      "kind": "stock",
+      "pixelDiff": 1934,
+      "tick": 10601
+    },
+    {
+      "depthDiff": 0,
+      "kind": "ghost",
+      "pixelDiff": 0,
+      "tick": 10747
+    }
+  ],
+  "productActivation": false,
+  "rawPairs": 14,
+  "rawSurfaceFiles": 56,
+  "resourceRefusals": 3,
+  "run": 53295164022,
+  "schema": "exact-saltglass-parent-actual-apple-proof-v1",
+  "sourceCount": 478,
+  "sourceGraph": "7069256a40d5e62d3e766484488c34d18ed01b269aeffa8b117ab7b8d67254b3"
+}

@@ -1,0 +1,139 @@
+{
+  "baseCommit": "eeecf78a7820811ab73bb8e337aa41315cd07e93",
+  "baseTree": "fd445d37b2e8c63bde2856c472dbd29cb5849123",
+  "nativeWitness": {
+    "run": 53292595272,
+    "commit": "ed5c4f89e62a3480b2e146a346044a6cea3c2650",
+    "jobs": {
+      "exact-parent": 165040198306,
+      "native-host": 165040263988,
+      "apple-sdk": 165041228364
+    },
+    "artifacts": {
+      "highway-native-layout2-trial-witness-exact-selected-swift": {
+        "id": 18463437807,
+        "digest": "sha256:518e3377fce848d9d8019e841a5a634457374d41dcdfd3cfa672b73ea2c1fc4a"
+      },
+      "highway-native-layout2-trial-witness-host-qualification": {
+        "id": 18462819192,
+        "digest": "sha256:c5aa53449690fed86b3cce3509ddf90d6049aa408ad4941c39217dca8f4f8136"
+      },
+      "highway-native-layout2-trial-witness-iphoneos-subset-qualification": {
+        "id": 18462728848,
+        "digest": "sha256:34a4e73f610dac7904a36d8718f119c2c865a5d742e465d6caad08f9133c8dc8"
+      }
+    },
+    "graph": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+    "graphReceiptSHA256": "dcb34a9c0b319a538152c6bc3be1ea5c452e17e406df200cc5bb375939a20363",
+    "graphReceiptGitBlob": "7453e613b808c701217bd921d04acc687deecf12"
+  },
+  "eightProduct": {
+    "run": 53287619292,
+    "commit": "29f8a56ecc8bcce459e2ad86c60d1c679d1f1592",
+    "jobs": {
+      "qualified": 165024570214,
+      "paired-host": 165024635241,
+      "apple": 165025078579
+    },
+    "artifacts": {
+      "highway-native-eight-route-actual-apple-sdk-and-metal": {
+        "id": 18462840188,
+        "digest": "sha256:2dc5a03aa27c9661a23fb03680834b17e20c43cf69c0ed449f45c6436cfbe259"
+      },
+      "highway-native-eight-route-original-digital-paired-host": {
+        "id": 18461577193,
+        "digest": "sha256:8c227121d8093613ddc3115bb15bceb4f71987263de6e5430339ec39cce90866"
+      }
+    },
+    "graph": "e67e4b191d2678fa8534adbc0f4252d1bc8be2a9b6a0fb8fd0dfb34ee5054d78",
+    "graphReceiptSHA256": "5c1731c6f3aeae8173a60524586a404f16510818db2ccb922334b6ba7e73e2c8",
+    "graphReceiptGitBlob": "17a84d9a020c54fc65c7da04061bbfdc94cdcf55"
+  },
+  "source97": {
+    "run": 53291650858,
+    "commit": "24254956d1d0dc2f9f4e6afecf49803a60a3fd9d",
+    "artifacts": {
+      "highway-native-layout2-trial-pb-ghost-source-verification": {
+        "id": 18463580921,
+        "digest": "sha256:1a373e22639dca2d1098bae051462e4afcb4b54e15102a98116395474b25caa9"
+      },
+      "highway-native-layout2-trial-pb-ghost-frozen-original-fixtures": {
+        "id": 18462293736,
+        "digest": "sha256:f6ea5d723669bb30ff46e40b7732a6f5a950fcb23af5ae114f73eff29aa8170f"
+      }
+    }
+  },
+  "saltglassSource": {
+    "run": 53285509581,
+    "artifacts": {
+      "highway-native-saltglass-frozen-original-fixtures": {
+        "id": 18460482152,
+        "digest": "sha256:784bd1927401f2acc4fa5b498a0073475cdde4e158966a66e09eac0f4299a1a9"
+      }
+    }
+  },
+  "oldPractice88": {
+    "run": 53286236953,
+    "artifacts": {
+      "highway-native-eight-route-original-practice-pb": {
+        "id": 18461491914,
+        "digest": "sha256:f37106331a3aab2ec0e5590269d7af3bb282d2bfe4f2e469ec2457beecaf353b"
+      },
+      "highway-native-eight-route-product-host-proof": {
+        "id": 18461471925,
+        "digest": "sha256:784a09c088a2d57ade74768c4457bfdfcc1d9381f7cd2ce45a1b29f1fec2707e"
+      }
+    }
+  },
+  "productActivation": false,
+  "saltglassProduct": {
+    "run": 53295164022,
+    "commit": "eeecf78a7820811ab73bb8e337aa41315cd07e93",
+    "jobs": {
+      "exact-parent": 165048207364,
+      "native-host": 165048312467,
+      "apple": 165049891999
+    },
+    "artifacts": {
+      "highway-native-saltglass-product-witness-exact-selected-swift": {
+        "id": 18464851388,
+        "digest": "sha256:df82ccc6ee54a887afc927c958fbe1d24aaa0409844220097c9ed76b6337a53b"
+      },
+      "highway-native-saltglass-product-witness-apple-inputs": {
+        "id": 18464846502,
+        "digest": "sha256:f55f8e7ec820d5e02cef990b489149cf88efd3543a93b481282c2da0ae0b0e1"
+      },
+      "highway-native-saltglass-product-witness-host": {
+        "id": 18465090808,
+        "digest": "sha256:47ee70a22f28278241cfc06a96b4c1a3231ceb9764f8132ae9b2179597fa433d"
+      },
+      "highway-native-saltglass-product-witness-actual-apple-sdk-and-metal": {
+        "id": 18464778629,
+        "digest": "sha256:7f4404cd9363316b733a851e7c8c97b89738362cdbbc13678b9c2228cb55d5a1"
+      }
+    },
+    "graph": "7069256a40d5e62d3e766484488c34d18ed01b269aeffa8b117ab7b8d67254b3",
+    "graphReceiptSHA256": "4aaec793591617a2e24e440d9c79150ef2a7af085cc494a997256ccae02bd1c6",
+    "rawAppleProofReceiptSHA256": "9d217e0d0be4991c2aec46fa19fe3edcaf657c297a42aa3a072c1052df8887e2",
+    "rawAppleReceiptFiles": {
+      "saltglass-sdk/SDK-RECEIPT.json": "58de1005beeb23cd7b26075a6ef89ad088bb4d263e67fa544561234cd5bacb10",
+      "saltglass-metal/RUN-RECEIPT.json": "7e463a6a21eb53aabad6f46820cc970dc539d1974e989223cedb91eed2400e02",
+      "saltglass-metal/evidence/GPU-RECEIPT.json": "79190828d899b901c923827d579d782284b06b99c7293b8a8fac79d612b40871",
+      "saltglass-metal/evidence/INDEPENDENT-GPU-READBACK.json": "8dc7476e31071c86f6a70527ee789ddef1e52035cc9d91245748e043a01ea155"
+    }
+  },
+  "pairSource89": {
+    "run": 53286735289,
+    "commit": "2bed52dc7ea2890bdd192fe9707c0b513b18ec38",
+    "artifacts": {
+      "highway-native-kestrel-vesper-frozen-original-fixtures": {
+        "id": 18460568842,
+        "digest": "sha256:2226680b0dd64ff750509d3ad40fb82489531b366c1a2a6bfe5fea0b4ea79c42"
+      },
+      "highway-native-kestrel-vesper-source-physics-qualification": {
+        "id": 18459849896,
+        "digest": "sha256:664f86632d56089e5e93f3cb0179353e85a2502bd5da981670d2bf894f16fa71"
+      }
+    }
+  }
+}
