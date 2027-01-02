@@ -1,0 +1,77 @@
+{
+  "actualCurrentLocalStoreRecords": {
+    "14": {
+      "actualStoredWinningFilms": {
+        "drift": {
+          "filmSHA256": "a5b00fabf07ff3db52729856bed60a35ed5dbdfc7970f39c142043d832132232",
+          "receipt": {
+            "car": "ZXC mobile",
+            "drift": 4515,
+            "handling": "sport",
+            "name": "Driver",
+            "time": 89549
+          }
+        },
+        "time": {
+          "filmSHA256": "3c03d6108c5e1929882607bc4b633c9409cd63e4b291635094b831c7c3bb752c",
+          "receipt": {
+            "car": "ZXC mobile",
+            "drift": 0,
+            "handling": "sport",
+            "name": "Driver",
+            "time": 88381
+          }
+        }
+      },
+      "key": "highway.descent2.layout2/all/standard/14",
+      "revision": 2
+    },
+    "15": {
+      "actualStoredWinningFilms": {
+        "drift": {
+          "filmSHA256": "879864747e996dfa3dbb350c1eabd9bbca36777518203a4e57b172b28a49c7a5",
+          "receipt": {
+            "car": "ZXC mobile",
+            "drift": 4414,
+            "handling": "sport",
+            "name": "Driver",
+            "time": 89100
+          }
+        },
+        "time": {
+          "filmSHA256": "29f4059e42064a0d1c6d776dd543488aed120298ce7e96379566bd90eb62d9c1",
+          "receipt": {
+            "car": "ZXC mobile",
+            "drift": 0,
+            "handling": "sport",
+            "name": "Driver",
+            "time": 87614
+          }
+        }
+      },
+      "key": "highway.descent2.layout3/all/standard/15",
+      "revision": 3
+    }
+  },
+  "actualDecimationTransitions": 6,
+  "actualLocalPBFilmSaves": 5,
+  "actualMissingSampleStopInsertions": 0,
+  "actualNativeCommittedPhysicalTicks": 232648,
+  "actualNativeGroundedPracticeFilmCases": 12,
+  "actualNativeNumericComparisons": 1644090,
+  "actualNativeReportedMaximumAbsoluteDelta": 1.3642420526593924e-12,
+  "actualNonzeroBankSamples": 30315,
+  "actualOriginalBankOrientationSamples": 37924,
+  "actualPhysicalIPhone": false,
+  "actualPracticeFlightLastCommit": 3365,
+  "actualPracticeFlightRefusedTick": 3366,
+  "actualRefusals": 51,
+  "actualRetainedKnots": 22495,
+  "actualSourceLocalBytesBitExact": 360304,
+  "actualSourcePlaybackSamples": 90018,
+  "actualSourceRawBytesBitExact": 360304,
+  "actualSplitCorridorSamples": 34949,
+  "actualStopTrims": 1,
+  "nativeStageActivation": false,
+  "productActivation": false
+}
