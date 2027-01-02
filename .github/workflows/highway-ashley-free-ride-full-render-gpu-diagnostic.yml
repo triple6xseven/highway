@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v6
         with:
           node-version: '24.24.0'
@@ -30,16 +30,26 @@ jobs:
         run: |
           set -euo pipefail
           prior=6d96417f1c5f304f159f24f5b5a2e1e544ba8f94;tree=5cc513e6c37929c97ad2d6c1ff1fe8746f9edd76;run=53304934003;job=165079329304
-          [[ $(git rev-parse HEAD^) == "$prior" && $(git rev-parse "$prior^{tree}") == "$tree" ]]
+          diagnostic=ab73aa3075035bfa92a253561cbc374c7b8b15f0;diagnostic_tree=7cc2dfc19ed427fa068cb8f36095b568841cb258
+          [[ $(git rev-parse HEAD^) == "$diagnostic" && $(git rev-parse "$diagnostic^{tree}") == "$diagnostic_tree" && $(git rev-parse "$diagnostic^") == "$prior" && $(git rev-parse "$prior^{tree}") == "$tree" ]]
+          git diff --name-only "$diagnostic" HEAD > "$RUNNER_TEMP/first-gpu-command-repair-diff.txt"
+          [[ $(cat "$RUNNER_TEMP/first-gpu-command-repair-diff.txt") == '.github/workflows/highway-ashley-free-ride-full-render-gpu-diagnostic.yml' ]]
           git diff --name-only "$prior" HEAD > "$RUNNER_TEMP/first-gpu-command-diff.txt";test -s "$RUNNER_TEMP/first-gpu-command-diff.txt"
           while IFS= read -r p;do case "$p" in native/ios/solo/highway-free-ride-full-render-gpu-diagnostic/*|.github/workflows/highway-ashley-free-ride-full-render-gpu-diagnostic.yml);;*) echo 'non-diagnostic path' >&2;exit 1;;esac;done < "$RUNNER_TEMP/first-gpu-command-diff.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53306667693" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'ab73aa3075035bfa92a253561cbc374c7b8b15f0\tcompleted\tfailure'
+          # Exact pre-GPU gate failed on gh's escape-sequence safety guard.
+          # Permit bytes only to a private redirected inert file, never stdout.
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/165084366278/logs" > "$RUNNER_TEMP/first-gpu-command-pre-gpu-private.log"
+          grep -qF 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway' "$RUNNER_TEMP/first-gpu-command-pre-gpu-private.log"
+          grep -qF 'highway-native-free-ride-full-original-source-egl-and-static-metal' "$RUNNER_TEMP/first-gpu-command-pre-gpu-private.log"
+          echo 'PRIOR_DIAGNOSTIC_PRE_GPU_ESCAPE_GUARD_FAILURE_AUTHENTICATED'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'6d96417f1c5f304f159f24f5b5a2e1e544ba8f94\tcompleted\tfailure'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({id,name,status,conclusion})|sort_by(.name)' > "$RUNNER_TEMP/full-116-jobs.json"
           python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert j==[{"conclusion":"failure","id":165079329304,"name":"apple","status":"completed"},{"conclusion":"success","id":165078911727,"name":"source","status":"completed"}]' "$RUNNER_TEMP/full-116-jobs.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18468092554" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-full-original-source-egl-and-static-metal\tsha256:7a4aae7073edcf9f7cab82676fb4253b96e20a3ce28abea4b50cfb4b536a8ee0\tfalse\t53304934003\t6d96417f1c5f304f159f24f5b5a2e1e544ba8f94'
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18468742307" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-full-actual-apple-metal-private\tsha256:204d0702e03d62db218ffe463ca695ef8116e9e809167ccd86ca8d8eec7a435d\tfalse\t53304934003\t6d96417f1c5f304f159f24f5b5a2e1e544ba8f94'
           # Raw former log is a private inert file, never printed, sourced or evaluated.
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/full-116-prior-private.log"
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/full-116-prior-private.log"
           grep -qF 'FREE_RIDE_FULL_LITERAL_IPHONEOS_SUBSET_TYPECHECK_PASS_NO_STAGE' "$RUNNER_TEMP/full-116-prior-private.log"
           grep -qF 'FREE_RIDE_ACTUAL_NATIVE_COMPLETE_SCENE_INPUTS_PASS 54' "$RUNNER_TEMP/full-116-prior-private.log"
           grep -qF 'FREE_RIDE_ACTUAL_NATIVE_LITERAL_MSL_ABI_HOST_PASS 54 draws 1639' "$RUNNER_TEMP/full-116-prior-private.log"
