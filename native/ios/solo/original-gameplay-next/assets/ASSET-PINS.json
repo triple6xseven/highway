@@ -1,0 +1,48 @@
+{
+  "baseGraph": "8a6f99f9ba4d5310efca568bd39e97b9de3363b612a6f18ffe0f48a05f0c8beb",
+  "candidateGraph": "5076d3b8cf1c9e78ee935704730ea43f4e27ddc64b1b9a316b588876428ea1df",
+  "files": {
+    "CityFullWorldMetadataV1/CityFullWorldMetadata.v1.bin": {
+      "bytes": 15146,
+      "gzipBytes": 5796,
+      "gzipSHA256": "c11f4588385bb11ff603cacb9e38b3bb3d438ad01524df0fa998be5331543ad9",
+      "parts": [
+        {
+          "bytes": 5796,
+          "name": "CityFullWorldMetadata.v1.bin.gz.part0",
+          "sha256": "c11f4588385bb11ff603cacb9e38b3bb3d438ad01524df0fa998be5331543ad9"
+        }
+      ],
+      "sha256": "b5ba34b6cb38b190160dccfe85e594eaf4ec6c15232950f90840c5002efa7719"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-observed-north-corridor-144.json": {
+      "bytes": 2664994,
+      "gzipBytes": 496785,
+      "gzipSHA256": "fdf3da2f89ade830deba3f658ce82bc3b8173d55f7cd1265d586e4afab71da7c",
+      "parts": [
+        {
+          "bytes": 496785,
+          "name": "terrain-observed-north-corridor-144.json.gz.part0",
+          "sha256": "fdf3da2f89ade830deba3f658ce82bc3b8173d55f7cd1265d586e4afab71da7c"
+        }
+      ],
+      "sha256": "ec3f906965df0ed52d99827288da196e8bcafd3531378b4e7d1aa772dbe1413d"
+    },
+    "CityHeliosPhysicalAssetsX44/terrain-observed-north-reef-137.json": {
+      "bytes": 2561931,
+      "gzipBytes": 470176,
+      "gzipSHA256": "dad69888d1fe1f1d8e66129ceca8f05ea98eb0c8263ea4d140c29b846aa505eb",
+      "parts": [
+        {
+          "bytes": 470176,
+          "name": "terrain-observed-north-reef-137.json.gz.part0",
+          "sha256": "dad69888d1fe1f1d8e66129ceca8f05ea98eb0c8263ea4d140c29b846aa505eb"
+        }
+      ],
+      "sha256": "9fdcd174b9b30278de738b207f48bfce0b107323e50cb9436480f9f3ed292338"
+    }
+  },
+  "physicalAdmission": false,
+  "schema": "highway-native-next-original-resource-delta-v1",
+  "sourceOnly": true
+}
