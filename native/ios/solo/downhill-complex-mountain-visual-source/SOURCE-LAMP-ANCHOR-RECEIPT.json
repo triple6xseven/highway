@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceLampAnchorBlob": "fa3bbb2acc015c0b952ac62c35ab61ab06401940",
+  "cameraWorldBlob": "55d5c620499809cb35ec46caa8e1c2d529af54cb",
+  "sourceCameraControlsSHA": "e7d890ab70ec0981ae3764ff42bab17ca28ac4aa4911c363975348d5819a2bea",
+  "actualStockSourceLampAnchorCalls": 250,
+  "sourceReducedMotion": true,
+  "words": 1750,
+  "maxDelta": 1.4210854715202004e-14,
+  "internalMountsRetained": 750,
+  "sourceExteriorClamps": 750,
+  "oldWrongInternalClampCounterexamples": 50,
+  "productActivation": false,
+  "actualGPU": false
+}
