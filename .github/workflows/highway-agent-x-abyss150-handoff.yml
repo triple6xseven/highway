@@ -1,0 +1,183 @@
+name: City X Abyss150 immutable Build68 source-only handoff
+on:
+  push:
+    branches: [agent-x/native-city-glassline-149-20270102]
+    paths:
+      - '.github/workflows/highway-agent-x-abyss150-handoff.yml'
+      - 'native/ios/solo/city-x-abyss150-handoff/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-x-abyss150-handoff
+  cancel-in-progress: false
+jobs:
+  host:
+    if: github.ref == 'refs/heads/agent-x/native-city-glassline-149-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-x-glassline149-source-receipt-and-corpus
+          run-id: 53269553688
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city149-corpus
+      - uses: actions/download-artifact@v5
+        with:
+          name: city149-swift-stage-qualification
+          run-id: 53272114857
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/physical-receipt
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: city150-wet-swift-stage-qualification
+          run-id: 53273143924
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/physical150
+      - uses: actions/download-artifact@v5
+        with:
+          name: city150-urn719-atomic-refusal
+          run-id: 53277708946
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/urn719-red
+      - uses: actions/download-artifact@v5
+        with:
+          name: city150-metal-receipt
+          run-id: 53277622280
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/visual-proof150
+      - uses: actions/download-artifact@v5
+        with:
+          name: city150-urn719-exact-response-and-controls
+          run-id: 53278976816
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/response-proof719
+      - name: Reconstruct exact qualified physical, visual and response graphs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/triple6xseven/highway/actions/runs/53277708946 --jq '[.head_sha,.conclusion]|join(" ")' | grep -Fx '48e320680ed67ddd1f252171701d1d101b3cb360 success'
+          gh api repos/triple6xseven/highway/actions/artifacts/18457073575 --jq '[.name,.digest]|join(" ")' | grep -Fx 'city150-urn719-atomic-refusal sha256:8aecbfed70c48ecb10ef835b2dbd35c903c796b84b61f222b7db3813bfd44ea3'
+          grep -F 'CITY150_URN719_ATOMIC_REFUSAL scope=150 route=abyss43-urn719 callback=13764 committed=13763' "$RUNNER_TEMP/urn719-red/urn719-host/STAGE-RESULTS.txt"
+          echo 'b6e6c81887d13ff45d928b7de885f00c02e1ff00a1476fd614f00da41c6908c9  '"$RUNNER_TEMP/urn719-red/urn719-source.json" | shasum -a 256 -c
+          lane=native/ios/solo/city-x-abyss150
+          base=native/ios/solo/city-x-glassline149
+          echo 'f3311b6ee3df8a3bf412559a1dccc021fdcc962b38c6bc3c479f88325176d262  '"$base/native149.py" | shasum -a 256 -c
+          grep -F 'CITY149_REAL_STAGE_PASS route=glassline-149 committed=21233' "$RUNNER_TEMP/physical-receipt/glassline-host/STAGE-RESULTS.txt" | grep -F 'maxResidual=0.0'
+          test "$(grep -c CITY149_ATOMIC_REFUSAL "$RUNNER_TEMP/physical-receipt/glassline-host/STAGE-RESULTS.txt")" -eq 5
+          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
+          python3 "$base/native149.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/glassline-selected" | tee "$RUNNER_TEMP/city149-graph.json"
+          cmp "$RUNNER_TEMP/city149-graph.json" "$RUNNER_TEMP/physical-receipt/city149-graph.json"
+          python3 "$lane/abyss150.py" self-test
+          python3 "$lane/abyss150.py" prepare "$RUNNER_TEMP/glassline-selected" "$RUNNER_TEMP/city149-graph.json" "$RUNNER_TEMP/abyss-selected" | tee "$RUNNER_TEMP/city150-graph.json"
+          cmp "$RUNNER_TEMP/city150-graph.json" "$RUNNER_TEMP/physical150/city150-graph.json"
+          cmp "$RUNNER_TEMP/city150-graph.json" "$RUNNER_TEMP/urn719-red/city150-graph.json"
+          python3 native/ios/solo/city-x-abyss150-urn719-response/response719.py self-test
+          python3 native/ios/solo/city-x-abyss150-urn719-response/response719.py prepare "$RUNNER_TEMP/abyss-selected" "$RUNNER_TEMP/city150-graph.json" "$RUNNER_TEMP/urn719-selected" | tee "$RUNNER_TEMP/urn719-graph.json"
+          python3 "$lane/abyss150.py" export "$RUNNER_TEMP/city149-corpus/city149-source/terrain-city-x-glassline-149.json" "$RUNNER_TEMP/city-source" "$RUNNER_TEMP/abyss150-source"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          cp "$RUNNER_TEMP/city149-corpus/city149-source/terrain-city-x-glassline-149.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          cp "$RUNNER_TEMP/abyss150-source/terrain-city-x-abyss-150.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          gh api repos/triple6xseven/highway/actions/runs/53277622280 --jq '[.head_sha,.conclusion]|join(" ")' | grep -Fx '2e96028be27503364c5a464dda9856c7103abf2f success'
+          gh api repos/triple6xseven/highway/actions/artifacts/18457548517 --jq '[.name,.digest]|join(" ")' | grep -Fx 'city150-metal-receipt sha256:14754c57a324089bce71b13ffcce5df83c30c5b4ee44408748f4bc2128a117ed'
+          gh api repos/triple6xseven/highway/actions/runs/53278976816 --jq '[.head_sha,.conclusion]|join(" ")' | grep -Fx 'd274364ae3bb255df373184ff1acdf5fa8869912 success'
+          gh api repos/triple6xseven/highway/actions/artifacts/18457583058 --jq '[.name,.digest]|join(" ")' | grep -Fx 'city150-urn719-exact-response-and-controls sha256:70a1d34ba058f5008208e041dc7e2d809b17d1cb600fb2c75c9956a78480c187'
+          cmp "$RUNNER_TEMP/city150-graph.json" "$RUNNER_TEMP/response-proof719/city150-graph.json"
+          cmp "$RUNNER_TEMP/urn719-graph.json" "$RUNNER_TEMP/response-proof719/urn719-graph.json"
+          proof="$RUNNER_TEMP/response-proof719/urn719-response-host/STAGE-RESULTS.txt"
+          grep -F 'CITY150_URN719_RESPONSE_PASS route=abyss43-urn719-coast committed=14004' "$proof" | grep -F 'recoveryOwner=44' | grep -F 'maxResidual=0.0'
+          test "$(grep -c CITY150_719_FOREIGN_ATOMIC_REFUSAL "$proof")" -eq 3
+          python3 native/ios/solo/city-x-abyss150-visual/visual150.py prepare "$RUNNER_TEMP/abyss-selected" "$RUNNER_TEMP/city150-graph.json" "$RUNNER_TEMP/abyss-visual" | tee "$RUNNER_TEMP/city150-visual-graph.json"
+          cmp "$RUNNER_TEMP/city150-visual-graph.json" "$RUNNER_TEMP/visual-proof150/city150-visual-graph.json"
+      - name: Materialize Ashley pinned Build68 in scratch without editing owner files
+        run: |
+          set -euo pipefail
+          ashley=3ee8da674d56d8ed83e29fe47e67fee3612521a1
+          city=bdde21d4da470a2a85665c9dfdc05dead148919e
+          git fetch --no-tags --depth=1 origin "$ashley" "$city"
+          mkdir "$RUNNER_TEMP/ashley-source" "$RUNNER_TEMP/city-x-source"
+          git archive "$ashley" native/ios/solo/downhill-mountain-trials-source native/ios/solo/downhill-attack-ghost-source native/ios/solo/downhill-attack-ghost-product | tar -xf - -C "$RUNNER_TEMP/ashley-source"
+          git archive "$city" native/ios/solo/city-x-1166 | tar -xf - -C "$RUNNER_TEMP/city-x-source"
+          a="$RUNNER_TEMP/ashley-source/native/ios/solo"
+          c="$RUNNER_TEMP/city-x-source/native/ios/solo/city-x-1166"
+          echo "c391a43ebe6cacf4781e28c3e43357f94e70d80ad0d679b019cb540a6b2f7c3e  $c/qualify.py" | shasum -a 256 -c
+          python3 "$a/downhill-mountain-trials-source/prepare.py" "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
+          python3 "$a/downhill-attack-ghost-source/prepare.py" "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/ghost-selected"
+          python3 "$c/qualify.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city-x-selected"
+          python3 "$a/downhill-attack-ghost-product/prepare.py" "$RUNNER_TEMP/ghost-selected" "$RUNNER_TEMP/city-x-selected" "$RUNNER_TEMP/ghost-city-selected" | tee "$RUNNER_TEMP/ghost-city-graph.json"
+          cmp "$RUNNER_TEMP/ghost-city-graph.json" "$a/downhill-attack-ghost-product/GRAPH.json"
+          python3 native/ios/solo/city-x-abyss150-handoff/compose.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/abyss-selected" "$RUNNER_TEMP/abyss-visual" "$RUNNER_TEMP/urn719-selected" "$RUNNER_TEMP/visual-proof150/city150-visual-graph.json" "$RUNNER_TEMP/visual-proof150/abyss-gpu/verified/VERIFIED-APPLE.json" "$RUNNER_TEMP/response-proof719/urn719-graph.json" "$a/downhill-attack-ghost-product/PRODUCT-FLAGS.json" "$RUNNER_TEMP/city150-private-composed" | tee "$RUNNER_TEMP/city150-handoff.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city150-source-only-build68-handoff
+          path: |
+            ${{ runner.temp }}/city150-handoff.json
+          if-no-files-found: error
