@@ -1,0 +1,3 @@
+CITY_DRAWABLE_POLICY_CONTRACT_PASS cases=16 oldUsageOnlyFalseRefusals=3 explicitOffscreenDepthUnchanged=true
+CITY_RENDER_FAILURE_LEDGER_PASS encodedTyped=true statusOverwriteRetained=true replacement=true acceptedPresentationClear=true restartClear=true
+TIDAL_REFUSAL_DIAGNOSTICS_PASS bounded=12 evicted=2 overlapCap=8 finiteOnly=true noPhysicsAuthority=true
