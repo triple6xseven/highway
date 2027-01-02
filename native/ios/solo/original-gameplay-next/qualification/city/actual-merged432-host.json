@@ -1,0 +1,253 @@
+{
+  "actualApple": false,
+  "actualGPU": false,
+  "actualOldNegatives": [
+    {
+      "bodyWords": 55356,
+      "committedTicks": 3075,
+      "evidence": {
+        "altitude": 0,
+        "azimuth": -0.0002969570719257523,
+        "cause": "CityHeliosAdmissionError.unsupportedFootprint",
+        "committed": 0,
+        "committedTick": 3075,
+        "discarded": 1,
+        "due": 1,
+        "footprint": {
+          "missing": [
+            117
+          ],
+          "owner": 135,
+          "representable": true,
+          "required": [
+            116,
+            117,
+            134,
+            135
+          ],
+          "resident": [
+            116,
+            134,
+            135
+          ]
+        },
+        "phase": "refused(gate.CityStageRefusal.unavailableTile)",
+        "schema": "city-route-stop-v1",
+        "speed": 14.256420706464645,
+        "stage": "admission",
+        "x": 0.4917650367606128,
+        "z": -231.08234503669647
+      },
+      "exactWords": 55356,
+      "expectedMissing": [
+        117
+      ],
+      "inputRetired": true,
+      "maxResidual": 0,
+      "old136CompactStorage": true,
+      "physicalScope": 136,
+      "prior": [
+        0.4917650367606128,
+        -231.08234503669647,
+        0,
+        -0.0002969570719257523,
+        14.256420706464645,
+        358.0941198411808
+      ],
+      "refusedCallback": 3076,
+      "resident": [
+        116,
+        134,
+        135
+      ],
+      "route": "north-east-136-refusal",
+      "sameOwner": true,
+      "snapshotUnchanged": true,
+      "staleRunRefused": true,
+      "tapeSHA": "6430e62ec592d4a07eee4aa4ba236fa7a8b21fbd6b22a5bad484ddf36d2955d7"
+    },
+    {
+      "bodyWords": 73536,
+      "committedTicks": 4085,
+      "evidence": {
+        "altitude": 0,
+        "azimuth": -0.00029695707192569753,
+        "cause": "CityHeliosAdmissionError.unsupportedFootprint",
+        "committed": 0,
+        "committedTick": 4085,
+        "discarded": 1,
+        "due": 1,
+        "footprint": {
+          "missing": [
+            99
+          ],
+          "owner": 117,
+          "representable": true,
+          "required": [
+            98,
+            99,
+            116,
+            117
+          ],
+          "resident": [
+            98,
+            116,
+            117
+          ]
+        },
+        "phase": "refused(gate.CityStageRefusal.unavailableTile)",
+        "schema": "city-route-stop-v1",
+        "speed": 14.256420706464645,
+        "stage": "admission",
+        "x": 0.45613270062912803,
+        "z": -351.07388069212305
+      },
+      "exactWords": 73536,
+      "expectedMissing": [
+        99
+      ],
+      "inputRetired": true,
+      "maxResidual": 0,
+      "old136CompactStorage": false,
+      "physicalScope": 137,
+      "prior": [
+        0.45613270062912803,
+        -351.07388069212305,
+        0,
+        -0.00029695707192569753,
+        14.256420706464645,
+        478.0856607872819
+      ],
+      "refusedCallback": 4086,
+      "resident": [
+        98,
+        116,
+        117
+      ],
+      "route": "north-east-137-refusal",
+      "sameOwner": true,
+      "snapshotUnchanged": true,
+      "staleRunRefused": true,
+      "tapeSHA": "dd8184b80771c98e63204c5f76ae63a5ffd0bc76087f63e0d8e5f4f8d7d86d5a"
+    },
+    {
+      "bodyWords": 5226,
+      "committedTicks": 290,
+      "evidence": {
+        "altitude": 0,
+        "azimuth": -0.27705216432692326,
+        "cause": "CityHeliosAdmissionError.unsupportedFootprint",
+        "committed": 0,
+        "committedTick": 290,
+        "discarded": 1,
+        "due": 1,
+        "footprint": {
+          "missing": [
+            44,
+            45
+          ],
+          "owner": 62,
+          "representable": true,
+          "required": [
+            44,
+            45,
+            62,
+            63
+          ],
+          "resident": [
+            62,
+            63
+          ]
+        },
+        "phase": "refused(gate.CityStageRefusal.unavailableTile)",
+        "schema": "city-route-stop-v1",
+        "speed": 14.241673656860067,
+        "stage": "admission",
+        "x": -1.6624996595571417,
+        "z": -711.0639348635476
+      },
+      "exactWords": 5226,
+      "expectedMissing": [
+        44,
+        45
+      ],
+      "inputRetired": true,
+      "maxResidual": 0,
+      "old136CompactStorage": false,
+      "physicalScope": 137,
+      "prior": [
+        -1.6624996595571417,
+        -711.0639348635476,
+        0,
+        -0.27705216432692326,
+        14.241673656860067,
+        27.21569465475368
+      ],
+      "refusedCallback": 291,
+      "resident": [
+        62,
+        63
+      ],
+      "route": "north-west-137-refusal",
+      "sameOwner": true,
+      "snapshotUnchanged": true,
+      "staleRunRefused": true,
+      "tapeSHA": "836f19885d53367d3a9d09bd971125441b3b7e72316db370219148b8f9074a01"
+    }
+  ],
+  "actualPearl": {
+    "actualFloorRefusals": 36,
+    "actualJoinRefusals": 130,
+    "actualLeaseRetired": true,
+    "actualOwner": 45,
+    "checks": 3509,
+    "curbSamples": 168,
+    "joinSamples": 2688,
+    "maxResidual": 8.881784197001252e-16,
+    "mouthSamples": 143,
+    "occupancySamples": 360,
+    "railSamples": 60,
+    "ridgeGameplayGranted": false,
+    "solidSamples": 194,
+    "sourceOracleSHA": "3b72c9f5f60c91087e2c74a70d7175f7435e579d6abfd6e99dc0b087f0fd4a63"
+  },
+  "actualPositiveRoutes": [
+    {
+      "centers": [
+        9,
+        27,
+        45,
+        63,
+        81,
+        99,
+        117,
+        135,
+        153,
+        171,
+        189,
+        315
+      ],
+      "exact": 189000,
+      "maxResidual": 0,
+      "route": "east",
+      "ticks": 10500,
+      "words": 189000
+    },
+    {
+      "centers": [
+        8,
+        26,
+        44,
+        62,
+        63,
+        314
+      ],
+      "exact": 64800,
+      "maxResidual": 0,
+      "route": "west",
+      "ticks": 3600,
+      "words": 64800
+    }
+  ],
+  "graph": "5076d3b8cf1c9e78ee935704730ea43f4e27ddc64b1b9a316b588876428ea1df"
+}

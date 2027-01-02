@@ -4,6 +4,7 @@ on:
     branches: [Ashley]
     paths:
       - 'native/ios/solo/original-gameplay-next/qualification/camera/**'
+      - 'native/ios/solo/original-gameplay-next/qualification/city/**'
       - '.github/workflows/highway-ashley-next-gameplay-scenes.yml'
   workflow_dispatch:
 permissions:
@@ -49,4 +50,58 @@ jobs:
             ${{ runner.temp }}/actual-camera/*-actual-metal.log
             ${{ runner.temp }}/actual-camera/*-apple-swift-compile.log
             ${{ runner.temp }}/actual-camera/MAC-METAL-PINS.json
+          if-no-files-found: warn
+  city:
+    if: >-
+      github.ref == 'refs/heads/Ashley' && startsWith(github.event.head_commit.message || '', 'Native Lab next gameplay: City-only')
+    runs-on: macos-26-intel
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Real private North144 shared Metal source scene and old original City regressions
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          owner="$RUNNER_TEMP/owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2 60f19a3af4cd176c6677045c095b4a65c8c8aff2 6a8e18e2c2f3df27a06c3a1b7160ed531bb2b66c fc5f2e3b8ffe782d9548f0f5b302f92e88ecb46f 57c57ab3fd3b55f94b47ab5e1af6a4a4807943fa 0a7d0cb408d7595b0b17517c0ecad02208e94583 9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          rev=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          mkdir "$RUNNER_TEMP/original-node"
+          for f in package.json package-lock.json; do git -C "$owner" show "$rev:$f" > "$RUNNER_TEMP/original-node/$f"; done
+          npm ci --prefix "$RUNNER_TEMP/original-node" --ignore-scripts --no-fund --no-audit
+          family="$RUNNER_TEMP/city144-witness"
+          python3 -B "$q/city/prepare-city-witness.py" native/ios/solo/original-gameplay-product/city-wet-witness "$family"
+          (cd "$family" && shasum -a 256 -c SHA256SUMS)
+          python3 -B "$family/run-aggregate-apple.py" --expected-graph 5076d3b8cf1c9e78ee935704730ea43f4e27ddc64b1b9a316b588876428ea1df --product-sources "$p" "$GITHUB_WORKSPACE" "$owner" "$RUNNER_TEMP/next-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/original-node/node_modules" "$RUNNER_TEMP/actual-city144"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-city144-actual-qualification
+          path: |
+            ${{ runner.temp }}/actual-city144/actual
+            ${{ runner.temp }}/actual-city144/actual-apple.log
+            ${{ runner.temp }}/actual-city144/AGGREGATE-APPLE-PLAN.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-LIVE-ORIGINAL-FAUNA.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-WHALE-SEMANTIC.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-SUNRISE-SHARED-SCENE.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-KEEP-SHARED-SCENE.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-NORTH-ORIGINAL-SOURCE.json
+            ${{ runner.temp }}/actual-city144/ACTUAL-NORTH-SHARED-SCENE.json
           if-no-files-found: warn
