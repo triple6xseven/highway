@@ -1,0 +1,242 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge5",
+    "index": 5,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      9.738840591868149,
+      -139.20000000000002,
+      -1927.9520861241115
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "priorCanyonBytesEqual": true,
+  "originalDriveSHA": "76fcd0e2f5f1e5d1564698fac49cde2e6c1b7c2a7e6e753d309816fbb5c54c68",
+  "sceneryManifestSHA": "d6ab3c4ef5760a0e782e9b5f1aac8806b006fb1bc05e3bde1211440bb3ec48d1",
+  "sceneryBinarySHA": "006b870d46a645011da0a9686ccf49342bf9007a06c8c1e9d9524961a7b41fde",
+  "ribbonPlanSHA": "e733d38a7bda6bb9c2a9a1c031e9f507a33880063de98bf78198213e163685b4",
+  "ribbonRowsSHA": "3c35a1d3a940fe8e0381cc5055b44d64d2b58ddbe05a1c77228f8bfdae691ff3",
+  "appearanceSHA": "078547f76cd3d1c4b81a9516e81f3853e95baf64cdb805cadc5b086480be50b7",
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 283309,
+    "bodyIndices": 1144599,
+    "bodyTriangles": 381533,
+    "haloPoints": 2881,
+    "windowBytes": 152184,
+    "packedBodyVertexBytes": 6799416,
+    "bodyIndexBytes": 2289198,
+    "packedHaloBytes": 80668,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 9439376
+  },
+  "words": 2935588,
+  "bodyWindows": 5973,
+  "haloWindows": 368,
+  "authoredSky": {
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      10050960,
+      16762831,
+      5725351,
+      "Floating gardens"
+    ],
+    "ridgeTints": [
+      [
+        0.8155311501467679,
+        0.6629059413466676,
+        0.7678463595799829
+      ],
+      [
+        0.8155311501467679,
+        0.6629059413466676,
+        0.7678463595799829
+      ],
+      [
+        0.8155311501467679,
+        0.6629059413466676,
+        0.7678463595799829
+      ]
+    ],
+    "ridgeRotation": [
+      4.1499999999999995,
+      4.1499999999999995,
+      4.1499999999999995
+    ],
+    "routeRotationOffset": 4.1499999999999995,
+    "skyLow": [
+      0.9999999999999999,
+      0.7803952764822494,
+      0.8117674313857164
+    ],
+    "skyHigh": [
+      0.3411826790956001,
+      0.360790508140886,
+      0.654906460650954
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528
+  },
+  "landmarkDetails": {
+    "portals": [
+      {
+        "s": 28,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.5,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      },
+      {
+        "s": 174,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.5000031691244202,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      },
+      {
+        "s": 866,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.5000089413846256,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      },
+      {
+        "s": 1392,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.5000037374042958,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      },
+      {
+        "s": 2028,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.4999911853822285,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      },
+      {
+        "s": 2336,
+        "haloMatches": 9,
+        "wireVertexMatches": 8,
+        "positiveWireDistance": 1.4999721307894835,
+        "sourceColor": 16757206,
+        "sourceWireColor": 7620724
+      }
+    ],
+    "expectedIslands": 425,
+    "purpleConeTips": 425,
+    "greenConeTips": 425,
+    "originalOnly": true
+  },
+  "rays": {
+    "clear": 3005,
+    "intersections": [],
+    "portals": [
+      [
+        28,
+        null
+      ],
+      [
+        174,
+        null
+      ],
+      [
+        866,
+        null
+      ],
+      [
+        1392,
+        null
+      ],
+      [
+        2028,
+        null
+      ],
+      [
+        2336,
+        null
+      ]
+    ],
+    "tunnels": [
+      [
+        1000,
+        5.809999077050314
+      ],
+      [
+        1040,
+        5.809998034547107
+      ],
+      [
+        1080,
+        5.809998942832813
+      ],
+      [
+        1520,
+        5.809998141551787
+      ],
+      [
+        1560,
+        5.8100005914295
+      ],
+      [
+        1600,
+        5.810004534187186
+      ]
+    ]
+  },
+  "actualGPU": false,
+  "productActivation": false
+}
