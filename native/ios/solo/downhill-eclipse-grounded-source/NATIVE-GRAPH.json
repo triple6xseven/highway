@@ -1,0 +1,20 @@
+{
+  "candidate": "6b34e6be9104ae28a6272ee61973751f45b87e134b16c515736ddac78872fc6c",
+  "candidateLeaves": 480,
+  "changedParentLeaves": {
+    "EmberRailContact.swift": "9b6ed0c6485ad827cd45943491cd9be699b68b66ad8db42ce1951c41ec290be6",
+    "GroundedPassSession.swift": "be874248b94c4ce53a7de417a2bac149be6e3c5a7851de27e3178a3b31790508"
+  },
+  "nativeDividedGroundedOnly": true,
+  "nativeFlightAdmission": false,
+  "parent": "a630ae84e6de59ecc768d410edd0c798cbe3af2f38c3c86973d3f892cdf93ee6",
+  "parentLeaves": 477,
+  "privateLeaves": {
+    "EclipseDividedRoute.swift": "db13e80b25fd1e42f517825fc376d303a61b3e35b2a50de8a9d964c1e01ce3ed",
+    "EclipseRouteData.generated.swift": "547709695b38d96e235f322eb2a688bffdec04f61ae72da11099f22d274f5b12",
+    "EmberRailContact.swift": "9976993f7ef2b82dbe33062253e57106490f7c93ec95d996e901427889b2a089",
+    "GroundedEclipseRide.swift": "0d95a8ee81dabd24c8294923fdfbbcaabcdd056c9e9d2c00b1d6cf8704fdf625",
+    "GroundedPassSession.swift": "d198fe68054a4fe208a1735e30823baeafc586bdb89ed78a95834a410500f9a6"
+  },
+  "productActivation": false
+}

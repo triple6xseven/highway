@@ -1,0 +1,45 @@
+{
+  "nativeDividedGroundedOnly": true,
+  "nativeFlightAdmission": false,
+  "parentCommit": "05fcf4b1475005595c51dca7293a474a2767505c",
+  "parentGraph": "a630ae84e6de59ecc768d410edd0c798cbe3af2f38c3c86973d3f892cdf93ee6",
+  "parentGraphManifestSHA256": "f62dbd6a2ab7b448c3bd5190f3356295b12d009c55b292d4aa3fd96123b4262b",
+  "parentJobs": {
+    "apple-sdk": 165038145964,
+    "exact-parent": 165037244853,
+    "physics": 165037317390
+  },
+  "parentLeaves": 477,
+  "parentProofArtifacts": [
+    {
+      "digest": "sha256:9fbe25bf087a4c2141200a80344a58f754687d2dc9b3e251f0cffb69612a2730",
+      "id": 18462618684,
+      "name": "highway-native-orbital-grounded-source-physics-qualification"
+    },
+    {
+      "digest": "sha256:f71369e5291264a20b9e63c840c15c8649c19663cbf75a6839fbf3803ca94b5a",
+      "id": 18462453704,
+      "name": "highway-native-orbital-grounded-iphoneos-subset-qualification"
+    }
+  ],
+  "parentRun": 53291654355,
+  "parentSelectedArtifact": {
+    "digest": "sha256:0e253a574e1b157a36cd6b448fe920a5e3c53a6c5a09defb543ab237002a2a4f",
+    "id": 18462864176,
+    "name": "highway-native-orbital-grounded-exact-selected-swift"
+  },
+  "productActivation": false,
+  "sourceArtifact": {
+    "digest": "sha256:3d774441d07ea1ff0ad7e4f0c0bb9a9fec162a35ef8ab18d386774057287026c",
+    "id": 18461984942,
+    "name": "highway-native-orbital-eclipse-frozen-complex-original-fixtures"
+  },
+  "sourceCommit": "e495b9f7db51766deda1177c9b73333962f92c5f",
+  "sourceDriveReceiptsSHA256": "f1f85f85c3cc3188ff9c6bf443901a56d4d9918bfae249f988b26d1f8c13bde2",
+  "sourceJobs": {
+    "exact-parent": 165031268930,
+    "source": 165031344956
+  },
+  "sourcePinsSHA256": "f21d59c943154421f92646856439736225f57a17592cf20082467adfc46da613",
+  "sourceRun": 53289750339
+}

@@ -1,0 +1,182 @@
+name: Native Eclipse Cathedral typed divided grounded-only source qualification
+on:
+  push:
+    branches: [ashley/native-eclipse-grounded-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-eclipse-grounded-source.yml'
+      - 'native/ios/solo/downhill-eclipse-grounded-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-eclipse-grounded-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-eclipse-grounded-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable exact successful complex source, selected graph and lane-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-eclipse-grounded-source
+          base=05fcf4b1475005595c51dca7293a474a2767505c
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/eclipse-paths.txt"
+          for run in 53289750339 53291654355;do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > "$RUNNER_TEMP/$run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" > "$RUNNER_TEMP/$run-jobs.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" > "$RUNNER_TEMP/$run-artifacts.json"
+          done
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2]);H=lambda b:hashlib.sha256(b).hexdigest()
+          changed=(r/'eclipse-paths.txt').read_text().splitlines();assert changed and all(s=='.github/workflows/highway-ashley-eclipse-grounded-source.yml' or s.startswith('native/ios/solo/downhill-eclipse-grounded-source/') for s in changed),changed
+          for k in ['source','parent']:
+            rid=p[k+'Run'];run=json.loads((r/(str(rid)+'.json')).read_text());assert run['id']==rid and run['head_sha']==p[k+'Commit'] and run['status']=='completed' and run['conclusion']=='success'
+            jobs={j['name']:j for j in json.loads((r/(str(rid)+'-jobs.json')).read_text())['jobs']};assert all(j['status']=='completed' and j['conclusion']=='success' for j in jobs.values())
+            assert {n:j['id'] for n,j in jobs.items()}==p[k+'Jobs']
+            v=p['sourceArtifact' if k=='source' else 'parentSelectedArtifact'];a={a['name']:a for a in json.loads((r/(str(rid)+'-artifacts.json')).read_text())['artifacts']}[v['name']];assert a['id']==v['id'] and a['digest']==v['digest'] and not a['expired']
+            if k=='parent':
+              artifacts={a['name']:a for a in json.loads((r/(str(rid)+'-artifacts.json')).read_text())['artifacts']}
+              for v in p['parentProofArtifacts']:
+                a=artifacts[v['name']];assert a['id']==v['id'] and a['digest']==v['digest'] and not a['expired']
+          q=pathlib.Path('native/ios/solo/downhill-orbital-eclipse-source');assert H((q/'SOURCE-PINS.txt').read_bytes())==p['sourcePinsSHA256'] and H((q/'DRIVE-RECEIPTS.json').read_bytes())==p['sourceDriveReceiptsSHA256']
+          q=pathlib.Path('native/ios/solo/downhill-orbital-grounded-source/NATIVE-GRAPH-r1.json');assert H(q.read_bytes())==p['parentGraphManifestSHA256'];g=json.loads(q.read_text());assert g['candidate']==p['parentGraph'] and g['candidateLeaves']==p['parentLeaves']==477 and g['nativeBankedGroundedOnly'] and not g['nativeFlightAdmission'] and not g['nativeDividedAdmission'] and not g['productActivation']
+          assert p['nativeDividedGroundedOnly'] and not p['nativeFlightAdmission'] and not p['productActivation']
+          print('ECLIPSE_GROUNDED_EXACT_PARENT_PASS #93 source='+p['sourceCommit']+' Orbital selected='+p['parentGraph'])
+          PYCODE
+  physics:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orbital-eclipse-frozen-complex-original-fixtures
+          run-id: 53289750339
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/complex-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orbital-grounded-exact-selected-swift
+          run-id: 53291654355
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/parent-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-frozen-original-fixtures
+          run-id: 53287937708
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/triple-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          run-id: 53286735289
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pair-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - name: Authored divided geometry, all nine actual grounded tapes, sloped rail sides/impulses and exact prior corridor, preserved Orbital actual refusal and old mixed routes
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane=native/ios/solo/downhill-eclipse-grounded-source
+          complex=native/ios/solo/downhill-orbital-eclipse-source
+          orbital=native/ios/solo/downhill-orbital-grounded-source
+          triple=native/ios/solo/downhill-sunline-lantern-blacksun-source
+          pair=native/ios/solo/downhill-kestrel-vesper-source
+          salt=native/ios/solo/downhill-saltglass-source
+          dual=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/eclipse-results";mkdir "$o" "$o/parent-controls"
+          swiftc --version | tee "$o/swift-version.txt"
+          (cd "$RUNNER_TEMP/complex-original" && sha256sum -c "$GITHUB_WORKSPACE/$complex/SOURCE-PINS.txt") | tee "$o/complex-source-pins.txt"
+          python3 -B "$triple/verify-source-pins.py" "$RUNNER_TEMP/triple-fixtures"
+          (cd "$RUNNER_TEMP/pair-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$pair/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/saltglass-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$salt/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures/ember" && sha256sum -c "$GITHUB_WORKSPACE/$salt/EMBER-CONTROL-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$dual/DRIVE-PINS.txt")
+          cmp "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate/MANIFEST.json" "$dual/ember/TRIALS-ALTERNATE-MANIFEST.json"
+          cmp "$RUNNER_TEMP/dual-fixtures/aurora/trials/MANIFEST.json" "$dual/aurora/TRIALS-MANIFEST.json"
+          python3 -B "$pair/derive-saltglass-control.py" "$salt/SaltglassChecks.swift" "$o/parent-controls/SaltglassParentControls.swift"
+          python3 -B "$salt/derive-ember-control.py" "$dual/EmberChecks.swift" "$o/parent-controls/EmberCompatibilityChecks.swift"
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/parent-selected" "$RUNNER_TEMP/complex-original" "$RUNNER_TEMP/eclipse-overlay" | tee "$o/native-materialization.txt"
+          python3 -B "$lane/compose.py" "$RUNNER_TEMP/parent-selected" "$RUNNER_TEMP/eclipse-overlay" "$RUNNER_TEMP/eclipse-selected" | tee "$o/selected-graph.txt"
+          bash "$lane/check-native.sh" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/complex-original" "$o/parent-controls/EmberCompatibilityChecks.swift" "$o/native-check"
+          grep -E '^ECLIPSE_NATIVE_FULL_DIVIDED_GROUNDED_PASS ticks=95260 slopedChecks=51533 slopedTouches=231 numeric=10383979 max=[0-9.e+-]+ nativeFlightAdmission=false productActivation=false$' "$o/native-check/host-results.txt"
+          grep -E '^ECLIPSE_NATIVE_SYNTHETIC_PREVIOUS_OWNER_NEGATIVE_PASS downhill=3 uphillExcluded=1 actualDrive=false numeric=90 .* correctTouches=3 naiveTouches=0$' "$o/native-check/host-results.txt"
+          grep -E '^ECLIPSE_NATIVE_ACTUAL_DIVIDED_GROUNDED_PASS scenario=divider-refusal .* dividerRefusal=3626 productActivation=false$' "$o/native-check/host-results.txt"
+          bash "$lane/check-orbital-control.sh" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/complex-original" "$o/parent-controls/EmberCompatibilityChecks.swift" "$o/orbital-check" "$orbital"
+          grep -E '^ORBITAL_PRIMARY_NATIVE_GROUNDED_PASS ticks=29167 comparisons=3587754 max=[0-9.e+-]+ productActivation=false$' "$o/orbital-check/host-results.txt"
+          grep -E '^ORBITAL_ACTUAL_BANKED_FLIGHT_REFUSAL_PASS first=3366 committed=3365 .* atomic=true noFlightAdmission=true$' "$o/orbital-check/host-results.txt"
+          bash "$lane/check-old-host.sh" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/triple-fixtures" "$RUNNER_TEMP/pair-fixtures" "$RUNNER_TEMP/saltglass-fixtures" "$RUNNER_TEMP/dual-fixtures/ember" "$pair/PairChecks.swift" "$o/parent-controls/SaltglassParentControls.swift" "$o/parent-controls/EmberCompatibilityChecks.swift" "$o/old-check" "$triple"
+          grep -Fx 'TRIPLE_PRESERVED_PAIR_SALTGLASS_AND_LAYOUT1_PASS' "$o/old-check/host-results.txt"
+          grep -E '^EMBER_ACTUAL_FLIGHT_NEGATIVE_PASS firstFlight=321 committed=320 atomic=true ' "$o/old-check/host-results.txt"
+          bash "$lane/check-old-scope.sh" "$RUNNER_TEMP/eclipse-selected" candidate "$o/scope-check" "$triple"
+          grep -Fx 'LAYOUT2_MIXED_SCOPE_REFUSAL_PASS routes=6 refusals=30 topologyRefusals=4 layout1Accepted=true noTrialExecuted=true productActivation=false' "$o/scope-check/result.txt"
+          bash "$lane/check-all-host-types.sh" "$RUNNER_TEMP/eclipse-selected" "$o/all-types-check"
+          bash "$dual/check-ember-trials.sh" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate" "$o/ember-trial-check"
+          bash "$dual/check-aurora-trials.sh" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/dual-fixtures/aurora/trials" "$o/aurora-trial-check"
+          grep -E '^EMBER_TRIALS_SOURCE_PARITY 48621 3 1 numeric 3985772 max ' "$o/ember-trial-check/host-results.txt"
+          grep -E '^AURORA_TRIALS_SOURCE_PARITY 49036 3 1 numeric 4020408 max ' "$o/aurora-trial-check/host-results.txt"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-eclipse-grounded-exact-selected-swift
+          retention-days: 30
+          path: ${{ runner.temp }}/eclipse-selected/*.swift
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-eclipse-grounded-source-physics-qualification
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/eclipse-results/*.txt
+            ${{ runner.temp }}/eclipse-results/*-check/host-results.txt
+            ${{ runner.temp }}/eclipse-results/old-check/aggressive-results.txt
+            ${{ runner.temp }}/eclipse-results/*-check/result.txt
+          if-no-files-found: warn
+  apple-sdk:
+    needs: physics
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eclipse-grounded-exact-selected-swift
+          path: ${{ runner.temp }}/eclipse-selected
+      - name: Actual arm64 iPhoneOS SDK component, not Stage or app link
+        run: bash native/ios/solo/downhill-eclipse-grounded-source/check-apple-sdk.sh "$RUNNER_TEMP/eclipse-selected" "$RUNNER_TEMP/eclipse-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-eclipse-grounded-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/eclipse-sdk/PrivateEclipseGroundedQualification.swiftmodule
+            ${{ runner.temp }}/eclipse-sdk/swift-version.txt
+            ${{ runner.temp }}/eclipse-sdk/result.txt
+          if-no-files-found: warn
