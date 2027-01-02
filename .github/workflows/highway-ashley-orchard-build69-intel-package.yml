@@ -194,4 +194,5 @@ jobs:
           if p.is_file():
               state=json.loads(p.read_bytes());uid=state['udid'];assert re.fullmatch(r'[a-fA-F0-9-]{36}',uid)
               if state['startedByLane']:subprocess.run(['xcrun','simctl','shutdown',uid],timeout=90,check=False)
+              if state.get('createdByLane'):subprocess.run(['xcrun','simctl','delete',uid],timeout=90,check=False)
           PYCODE
