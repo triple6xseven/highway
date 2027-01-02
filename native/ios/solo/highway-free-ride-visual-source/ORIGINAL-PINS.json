@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "qualifiedParent": "cf9a879c31fdaec40827a9629613a1f6c2b15277",
+  "qualifiedParentRun": 53290789217,
+  "qualifiedParentSourceArtifact": {"id": 18463301226, "sha256": "e0f9e55feb3cd1f5c5ec8c04a74f13700988194c0c70399009667bb008ddebaf"},
+  "selectedSourceGraph": "66331b77e2f5a3c3d2a7a124142cfcfe87f19c196c881804ff900bdeedf48a00",
+  "selectedSourceLeaves": 468,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "node": "24.24.0",
+  "three": "0.187.0",
+  "canvas": "0.1.100",
+  "originalSceneGeometryCanonicalSHA256": "637f79d1544ec3f77a3b545600b16dc042bb8a6edbbd53f4b1ca9e0602b2f3f2",
+  "sceneGeometryCanonicalScope": "sort keys recursively, compact JSON UTF8, remove only plazaAtlas, its exact entry from files, sourceAtlasRasterizer; keep all other actual geometry, shader, and source data identities. Original Canvas2D raster depends on font/driver, separately authenticated, not a byte-equivalence claim across operating systems.",
+  "files": {
+    "camera-inputs.json": "2816f6f8a32b1f86bd968cd97a594c4ee910cd57f341d774d50504a5cee0d491",
+    "scene-inputs.json": "f39fb36bf785c69079411d04ceae0b2f3baa57ffbe9240d84b25176ff73b13d3",
+    "ORIGINAL-CHASE-r2.json": "0cc0a0908cd4be136c6352e6e4ec8c7557e16b89c68a55395514205cef45bb69",
+    "original-scene-r3/FRAMES.json": "396f68ccb7f3915097fa27db4f67365ec4851c97dd5ff51e792f13ffd816bb8f",
+    "original-stock-plaza-r5/STOCK-POSES.json": "2d4deae35ad3a66de0d6e4e77ea0e8dd89f8a7246eac60683757ec9284f86c6d",
+    "original-stock-plaza-r5/PLAZA-DESCRIPTORS.json": "6c8b3e9d9238f5697e45fde1cd20b15687f615f05ebfe35afe3345108fbbfd9e",
+    "original-stock-plaza-r5/stock-shell-positions.bin": "eb96fa8630d0899131b116bbf49363eab1f24f532a3f4648f946607f39755378",
+    "original-stock-plaza-r5/stock-wheel-positions.bin": "2a37bcb411db620c7a1b36b83024fb8b1b38b8a057e724dab3d275fd1ed9413f",
+    "native-gpu-r1/source-inputs-r2/GPU-ROAD-INPUTS.json": "679d9cf7369722b947ee077d88a9702410ee2d17ebaf9959e2d78971c368588b",
+    "native-gpu-r1/source-inputs-r2/original-asphalt.rgba8": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+    "native-horizon-r1/original-horizon-r1/HORIZON.json": "414f3c2859cfb862c097f0f97ad11507c9aa62068bf9f909b30ecc01cae04af0"
+  },
+  "previewOnly": true,
+  "productActivation": false
+}
