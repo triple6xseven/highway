@@ -1,0 +1,124 @@
+{
+  "eight85": {
+    "run": 53287619292,
+    "commit": "29f8a56ecc8bcce459e2ad86c60d1c679d1f1592",
+    "jobs": {
+      "qualified": 165024570214,
+      "paired-host": 165024635241,
+      "apple": 165025078579
+    },
+    "artifacts": {
+      "highway-native-eight-route-actual-apple-sdk-and-metal": {
+        "id": 18462840188,
+        "digest": "sha256:2dc5a03aa27c9661a23fb03680834b17e20c43cf69c0ed449f45c6436cfbe259"
+      },
+      "highway-native-eight-route-original-digital-paired-host": {
+        "id": 18461577193,
+        "digest": "sha256:8c227121d8093613ddc3115bb15bceb4f71987263de6e5430339ec39cce90866"
+      }
+    }
+  },
+  "city103": {
+    "run": 53294744635,
+    "commit": "5051e54acc1c6deabf8920bbbe6a954010fc72ae",
+    "jobs": {
+      "qualified": 165046893414,
+      "host-stage": 165046927295,
+      "metal-device-sdk": 165048149507
+    },
+    "artifacts": {
+      "highway-native-city-eight-route-union-apple": {
+        "id": 18465251309,
+        "digest": "sha256:f631a61259e48960c577a2ac9ca96d2346cb75ddb48adffc4e99708bf0a20a21"
+      },
+      "highway-native-city-eight-route-union-host": {
+        "id": 18464746426,
+        "digest": "sha256:06806afac0c7b2b00a3ae8b50e1ac2c895101157fcc1054e5740d9e7da15dfc8"
+      }
+    }
+  },
+  "salt105": {
+    "run": 53295164022,
+    "commit": "eeecf78a7820811ab73bb8e337aa41315cd07e93",
+    "jobs": {
+      "exact-parent": 165048207364,
+      "native-host": 165048312467,
+      "apple": 165049891999
+    },
+    "artifacts": {
+      "highway-native-saltglass-product-witness-host": {
+        "id": 18465090808,
+        "digest": "sha256:47ee70a22f28278241cfc06a96b4c1a3231ceb9764f8132ae9b2179597fa433d"
+      },
+      "highway-native-saltglass-product-witness-exact-selected-swift": {
+        "id": 18464851388,
+        "digest": "sha256:df82ccc6ee54a887afc927c958fbe1d24aaa0409844220097c9ed76b6337a53b"
+      },
+      "highway-native-saltglass-product-witness-apple-inputs": {
+        "id": 18464846502,
+        "digest": "sha256:f55f8e7ec820d5e02cef990b489149cf88efd3543a93b481282c2da0ae0ab0e1"
+      },
+      "highway-native-saltglass-product-witness-actual-apple-sdk-and-metal": {
+        "id": 18464778629,
+        "digest": "sha256:7f4404cd9363316b733a851e7c8c97b89738362cdbbc13678b9c2228cb55d5a1"
+      }
+    }
+  },
+  "pair110": {
+    "run": 53298527156,
+    "commit": "6f7e6c98c6ff3eb323bdcf9c8363ba2edeaa314e",
+    "jobs": {
+      "exact-parent": 165058840619,
+      "native-host": 165058944873,
+      "apple": 165060637247
+    },
+    "artifacts": {
+      "highway-native-kestrel-vesper-product-witness-actual-apple-sdk-and-metal": {
+        "id": 18466527152,
+        "digest": "sha256:ce5cfeecb52ce1298b7a24cee4cf4466fa92926dd097d48e8a9f136ce2399719"
+      },
+      "highway-native-kestrel-vesper-product-witness-apple-inputs": {
+        "id": 18466236564,
+        "digest": "sha256:bbd3482b4cc54832c1d6815fe4ba82ab2166346fb2a2e79a6880787b973d1b70"
+      },
+      "highway-native-kestrel-vesper-product-witness-exact-selected-swift": {
+        "id": 18465478739,
+        "digest": "sha256:9a25278637a88f35babf60d22ae7e55f221bb193f9dcfc8551ff4bd0e83bedbd"
+      },
+      "highway-native-kestrel-vesper-product-witness-host": {
+        "id": 18465379045,
+        "digest": "sha256:2616be88ab8e96e517f07d372d3c3c186d4a8e95b01124ac7a0e09eed704947d"
+      }
+    }
+  },
+  "standalone112": {
+    "run": 53301381643,
+    "commit": "30f8f599a0b69cda9658d9528145304add239a50",
+    "jobs": {
+      "exact-parent": 165067772484,
+      "native-host": 165067938598,
+      "apple": 165069962111
+    },
+    "artifacts": {
+      "highway-native-standalone-product-witness-actual-apple-sdk-and-metal": {
+        "id": 18467697102,
+        "digest": "sha256:ed582a57062739e4e6aa433614953a86b67c315500924895c7144f2762707d11"
+      },
+      "highway-native-standalone-product-witness-host": {
+        "id": 18467406478,
+        "digest": "sha256:bc8fe047d39842e255d65aedb709c96982fbf9e45210a14afadb90e2cbf6e1e4"
+      },
+      "highway-native-standalone-product-witness-apple-inputs": {
+        "id": 18466353890,
+        "digest": "sha256:b31f7fb96234823d7aef2fc4ee68b0db66dda9e2b0249239d1a012c35f76a4ce"
+      },
+      "highway-native-standalone-product-witness-exact-selected-swift": {
+        "id": 18466244155,
+        "digest": "sha256:1f684347038491bd5db32d84a9f53c18ef40c7a6b5923fcaef3ad0b6c29a1fb5"
+      }
+    },
+    "tree": "4a08666722f500a74bfe9e0b1cad1a320010139e"
+  },
+  "sourceUnionGraph": "7d5d65f968c30d6590c9b79cb2e424af5311f69c3975dfff400c18dcba3870dc",
+  "productActivation": false
+}
