@@ -1,0 +1,251 @@
+name: Native Attack Ghost and City1166 private encrypted Build68
+on:
+  push:
+    branches: [ashley/native-ghost-city1166-build68-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-ghost-city1166-build68.yml'
+      - 'native/ios/solo/downhill-attack-ghost-product/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-ghost-city1166-build68
+  cancel-in-progress: true
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-ghost-city1166-build68-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require each exact successful parent qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for pair in 53270168212:9a2507882742766af67d188c34386989070b5765 53271416793:3810e95128768cb9dd1596375a3c940cc8075756 53268994910:bdde21d4da470a2a85665c9dfdc05dead148919e; do
+            data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${pair%%:*}")
+            [[ $(jq -r .head_sha <<<"$data") == "${pair#*:}" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          done
+      - name: Require retained successful exact-graph host and City Metal gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=53275482460
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run")
+          [[ $(jq -r .head_sha <<<"$data") == "ef9989ef4b9f5074e7c9192e8bab92b4d905db98" && $(jq -r .status <<<"$data") == completed ]]
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .id == 164988566748 and .name == "combined-host" and .conclusion == "success") and any(.jobs[]; .id == 164988564445 and .name == "city-gpu" and .conclusion == "success")' <<<"$jobs"
+          for entry in "18455439879:88089d686eb1c437edf9d34919d6ac0028c1ee159f43f54f014512f08c832203" "18457173889:4f6f08bfd8d1020b65fb95650df3628b742388d496b32255c68033f41e915f14"; do
+            a=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${entry%%:*}")
+            [[ $(jq -r .digest <<<"$a") == "sha256:${entry#*:}" && $(jq -r .expired <<<"$a") == false && $(jq -r .workflow_run.id <<<"$a") == "$run" ]]
+          done
+  package:
+    needs: qualified
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Require actual Apple Silicon Xcode 26.3 device and iPhone simulator toolchains
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          xcode=/Applications/Xcode_26.3.app/Contents/Developer
+          [[ -d "$xcode" ]]
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphonesimulator --show-sdk-path
+          if ! xcrun --sdk iphoneos metal -v; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal -v
+          fi
+          xcrun --sdk iphonesimulator metal -v
+          xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; assert any(x.get("isAvailable") and "iPhone" in x.get("name","") for rows in d.values() for x in rows)'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stock-bundle-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stock-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-actual-selected-first-drawable-evidence
+          run-id: 53258619586
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/diag-first-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-diagnostics-iphoneos-link
+          run-id: 53258619586
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/diag-link-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          run-id: 53185469018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor60
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-practice-pb-original-frozen
+          run-id: 53246155740
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pb-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build67-link-uikit-evidence
+          run-id: 53270168212
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior67
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-attack-ghost-actual-apple-evidence
+          run-id: 53271416793
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ghost-gpu
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-attack-ghost-sdk-receipt
+          run-id: 53271416793
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ghost-sdk
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-attack-ghost-host-proof
+          run-id: 53271416793
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ghost-tapes
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build68-host-proof
+          run-id: 53275482460
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/host-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build68-city-gpu
+          run-id: 53275482460
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-current
+      - name: Actual full Build68 iPhoneOS SDK and device simulator Metal link
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          lane=native/ios/solo/downhill-attack-ghost-product
+          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
+          python3 -B native/ios/solo/downhill-mountain-trials-source/prepare.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
+          python3 -B native/ios/solo/downhill-attack-ghost-source/prepare.py "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/ghost-selected"
+          city=bdde21d4da470a2a85665c9dfdc05dead148919e
+          git fetch --depth 1 --no-tags origin "$city";mkdir "$RUNNER_TEMP/city-x-source"
+          git archive "$city" native/ios/solo/city-x-1166 | tar -xf - -C "$RUNNER_TEMP/city-x-source"
+          citylane="$RUNNER_TEMP/city-x-source/native/ios/solo/city-x-1166"
+          echo "c391a43ebe6cacf4781e28c3e43357f94e70d80ad0d679b019cb540a6b2f7c3e  $citylane/qualify.py" | shasum -a 256 -c
+          python3 -B "$citylane/qualify.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city-x-selected"
+          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/ghost-selected" "$RUNNER_TEMP/city-x-selected" "$RUNNER_TEMP/ghost-city-selected" | tee "$RUNNER_TEMP/ghost-city-graph.json"
+          cmp "$RUNNER_TEMP/ghost-city-graph.json" "$lane/GRAPH.json"
+          o="$RUNNER_TEMP/violet-fixtures"
+          python3 -B "$lane/check-apple.py" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/prior67" "$RUNNER_TEMP/ghost-gpu" "$RUNNER_TEMP/ghost-sdk" "$RUNNER_TEMP/city-current" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json" "$o/product-link"
+      - name: Actual UIKit and foreground real Stage ghost record lifecycle
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-violet-product
+          o="$RUNNER_TEMP/violet-fixtures"
+          p="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/downhill-pearl-ui/prepare-ui.py --plan "$p/stage" "$RUNNER_TEMP/visible-qualification" "$p/scene" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/final-link" "$o/ui-plan"
+          cp "$o/product-link/PearlScene.metallib" "$o/ui-plan/link/PearlScene.metallib"
+          python3 -B "$RUNNER_TEMP/pb-source/native/ios/solo/downhill-practice-pb-ui/prepare-pb-ui.py" "$p/pb-stage" "$o/ui-plan" "$RUNNER_TEMP/pb-original/practice-pb.json"
+          python3 -B native/ios/solo/city-west-orchid147-product/prepare-product-ui.py "$RUNNER_TEMP/product-selected" "$o/ui-plan" "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json"
+          python3 -B "$lane/prepare-ui.py" "$RUNNER_TEMP/combined-selected" "$o/ui-plan" "$o/scene" "$RUNNER_TEMP/violet-stage-proof/pb.json"
+          python3 -B native/ios/solo/downhill-mountain-trials-source/prepare-product-ui.py "$RUNNER_TEMP/trials-selected" "$o/ui-plan"
+          python3 -B native/ios/solo/downhill-attack-ghost-product/prepare-product-ui.py "$RUNNER_TEMP/ghost-city-selected" "$o/ui-plan" "$o/product-link" "$RUNNER_TEMP/ghost-tapes"
+          python3 -B "$o/ui-plan/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/ghost-city-selected" "$o/ui-plan/link" "$o/ui-plan/assets" "$o/ui-result"
+      - name: Exact checked private Build68 IPA and authenticated encryption
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-attack-ghost-product
+          o="$RUNNER_TEMP/violet-fixtures"
+          p="$RUNNER_TEMP/pearl-fixtures"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          donor="$RUNNER_TEMP/donor60/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          proof="$RUNNER_TEMP/violet-stock-proof/evidence/RECEIPT.json"
+          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$p/scene" "$o/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/product-link" "$proof" "$o/ui-result/UIKIT-WITNESS-RECEIPT.json" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json" "$RUNNER_TEMP/private-package"
+          ssl="$(brew --prefix openssl@3)/bin/openssl"; [[ -x "$ssl" ]]
+          mkdir "$RUNNER_TEMP/encrypted-package"
+          tar -cf "$RUNNER_TEMP/private-package.tar" -C "$RUNNER_TEMP/private-package" Highway-Native-Lab-0.1.37-build68-ghost-city1166-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt
+          echo 'dfedab9e17d9141e20de186120c8c5103f11d67daf1c2b24dc3e2ea2b4aebdca  native/ios/solo/downhill-pearl-ipa/recipient-public.pem' | shasum -a 256 -c
+          "$ssl" cms -encrypt -aes-256-gcm -binary -outform DER -in "$RUNNER_TEMP/private-package.tar" -out "$RUNNER_TEMP/encrypted-package/Highway-Native-Lab-build68.cms" native/ios/solo/downhill-pearl-ipa/recipient-public.pem
+          (cd "$RUNNER_TEMP/encrypted-package" && shasum -a 256 Highway-Native-Lab-build68.cms > CIPHERTEXT-SHA256.txt)
+          rm -rf "$RUNNER_TEMP/private-package" "$RUNNER_TEMP/private-package.tar" "$o/product-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build68-private-encrypted-package
+          path: |
+            ${{ runner.temp }}/encrypted-package/Highway-Native-Lab-build68.cms
+            ${{ runner.temp }}/encrypted-package/CIPHERTEXT-SHA256.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-build68-link-uikit-evidence
+          path: |
+            ${{ runner.temp }}/violet-fixtures/product-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/violet-fixtures/ui-result/UIKIT-WITNESS-RECEIPT.json
+            ${{ runner.temp }}/violet-fixtures/ui-result/UIKIT-PROCESS-RECEIPT.json
+          if-no-files-found: warn
