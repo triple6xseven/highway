@@ -1,0 +1,109 @@
+name: Native Switchback Academy actual source camera and physical Stage host qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-camera-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-camera.yml'
+      - 'native/ios/solo/academy-switchback-source-camera/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-camera
+  cancel-in-progress: false
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-camera-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Pin actual previous Stage graph/host and original physical proof (not pending Apple)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B native/ios/solo/academy-switchback-source-camera/verify-prior.py
+  source:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53282424766
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-physics
+      - name: Actual pinned original game and Three trace from real physical commands, including near-rail clamp and boost
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-source-camera
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git fetch --no-tags --depth=1 origin "$pin"
+          test "$(git rev-parse "$pin:src")" = bdbde5d7dbbece7035d350a02891de8e59e17daf
+          mkdir "$RUNNER_TEMP/academy-camera-original"
+          git archive "$pin" src package.json package-lock.json public/road.wasm | tar -xf - -C "$RUNNER_TEMP/academy-camera-original"
+          python3 -B "$lane/verify-original.py" "$RUNNER_TEMP/academy-camera-original" "$RUNNER_TEMP/academy-physics" "$RUNNER_TEMP/academy-camera-oracle/camera-original.json"
+          npm --prefix "$RUNNER_TEMP/academy-camera-original" ci --ignore-scripts --no-audit --no-fund
+          node "$lane/original-camera-oracle.mjs" "$RUNNER_TEMP/academy-camera-original" "$RUNNER_TEMP/academy-physics" "$RUNNER_TEMP/academy-camera-oracle"
+          python3 -B "$lane/verify-original.py" "$RUNNER_TEMP/academy-camera-original" "$RUNNER_TEMP/academy-physics" "$RUNNER_TEMP/academy-camera-oracle/camera-original.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-actual-original-camera-oracle
+          path: ${{ runner.temp }}/academy-camera-oracle/camera-original.json
+          if-no-files-found: error
+  graph:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-actual-stage-selected
+          run-id: 53293096697
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-stage-base
+      - name: Exact actual private 479 source graph, no menu activation
+        run: python3 -B native/ios/solo/academy-switchback-source-camera/materialize.py "$RUNNER_TEMP/academy-stage-base" "$RUNNER_TEMP/academy-camera-selected"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-private-source-camera-selected
+          path: ${{ runner.temp }}/academy-camera-selected/
+          if-no-files-found: error
+  actual-host:
+    needs: [source, graph]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-actual-original-camera-oracle
+          path: ${{ runner.temp }}/academy-camera-oracle
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-source-camera-selected
+          path: ${{ runner.temp }}/academy-camera-selected
+      - name: Actual native source camera versus original Three and physical eight lesson Stage owner with original flow
+        run: bash native/ios/solo/academy-switchback-source-camera/check-host.sh "$RUNNER_TEMP/academy-camera-selected" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-camera-oracle/camera-original.json" "$RUNNER_TEMP/academy-camera-host"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-academy-source-camera-actual-host-proof
+          path: |
+            ${{ runner.temp }}/academy-camera-host/compiler.txt
+            ${{ runner.temp }}/academy-camera-host/actual-results.log
+          if-no-files-found: warn
