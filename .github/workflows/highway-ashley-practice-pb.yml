@@ -1,0 +1,126 @@
+name: Native Downhill original practice PB and local records
+on:
+  push:
+    branches: [ashley/native-practice-pb-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-practice-pb.yml'
+      - 'native/ios/solo/downhill-practice-pb/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-practice-pb
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-practice-pb-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Freeze actual original four native routes and genuine positive drift run
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          node native/ios/solo/downhill-pearl-source/generate.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/original-source"
+          node native/ios/solo/downhill-practice-pb/oracle.mjs "$RUNNER_TEMP/original-source" "$RUNNER_TEMP/practice-pb.json"
+          echo '180bb7c07569f3a7ef5801f675f3d22afb1abcfcd626e26b08ca7c7d62830b5d  '"$RUNNER_TEMP/practice-pb.json" | sha256sum -c
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-practice-pb-original-frozen
+          path: ${{ runner.temp }}/practice-pb.json
+          if-no-files-found: error
+  records:
+    needs: source
+    if: github.ref == 'refs/heads/ashley/native-practice-pb-20270102'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-practice-pb-original-frozen
+          path: ${{ runner.temp }}/pb-original
+      - name: Materialize exact 442-leaf candidate, retain prior graph and original fixture
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          v=native/ios/solo/visible-runtime-candidate
+          p="$RUNNER_TEMP/next-qualification"
+          final="$RUNNER_TEMP/north144-final"
+          visible="$RUNNER_TEMP/visible-qualification"
+          lane=native/ios/solo/downhill-pearl-source
+          o="$RUNNER_TEMP/pearl-fixtures"
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          echo '14469825e4efc3b8bb0e63b715803006f560afb837d284ca263edd8b9dcf3f9e  '"$o/drive.json" | shasum -a 256 -c
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$v/prepare-visible.py" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/visible-selected" "$visible" "$RUNNER_TEMP/final-link"
+          python3 -B "$lane/materialize-native.py" "$RUNNER_TEMP/visible-selected" "$o/source" "$o/native" | tee "$o/native-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-metal/prepare-metal.py "$RUNNER_TEMP/visible-selected" "$o/scene" "$o/render" | tee "$o/metal-graph.txt"
+          python3 -B native/ios/solo/downhill-pearl-stage/prepare-stage.py "$RUNNER_TEMP/visible-selected" "$o/native" "$o/render" "$o/stage" | tee "$o/stage-graph.txt"
+      - name: Actual native practice owner against original score, timing and local persistence
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/pearl-fixtures"
+          tape="$RUNNER_TEMP/pb-original/practice-pb.json"
+          echo '180bb7c07569f3a7ef5801f675f3d22afb1abcfcd626e26b08ca7c7d62830b5d  '"$tape" | shasum -a 256 -c
+          python3 -B native/ios/solo/downhill-practice-pb/prepare-records.py "$o/stage" "$o/pb-stage" | tee "$o/pb-graph.txt"
+          bash native/ios/solo/downhill-practice-pb/check-pb.sh "$o/pb-stage" "$tape" "$o/pb-check"
+      - name: Full actual iPhoneOS SDK Swift link of new local record owner
+        run: |
+          o="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/downhill-practice-pb/link-apple.py "$o/pb-stage" "$RUNNER_TEMP/visible-qualification" "$o/pb-link"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-practice-pb-candidate-evidence
+          path: |
+            ${{ runner.temp }}/pearl-fixtures/pb-graph.txt
+            ${{ runner.temp }}/pearl-fixtures/pb-check/host-results.txt
+            ${{ runner.temp }}/pearl-fixtures/pb-link/LINK-RECEIPT.json
+          if-no-files-found: warn
