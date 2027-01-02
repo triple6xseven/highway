@@ -1,0 +1,22 @@
+{
+  "actualGroundedJudgeInvalidTicks": [
+    1099,
+    1617
+  ],
+  "actualNativeCommittedTrialRows": 240659,
+  "actualNativeComparisons": 32114578,
+  "actualNativeFilmCapture": false,
+  "actualNativeFilmPlayback": false,
+  "actualNativeGhostPoseLeadComparisons": 835848,
+  "actualNativeGhostRawFreezeRows": 261,
+  "actualNativeGhostReportedMaximumAbsoluteDelta": 1.8189894035458565e-12,
+  "actualNativeGroundedAttackReplayQualified": 11,
+  "actualNativePrivateTrialCases": 25,
+  "actualNativeReplayCommittedRowsIncludingRefusedFlightPrefix": 120375,
+  "actualNativeReportedMaximumAbsoluteDelta": 1.052285369951278e-07,
+  "actualNativeStage": false,
+  "actualPhysicalIPhone": false,
+  "actualSourceFlightNativeRefusedTick": 3360,
+  "actualSourcePBFilmLocalizationOnly": 8,
+  "productActivation": false
+}

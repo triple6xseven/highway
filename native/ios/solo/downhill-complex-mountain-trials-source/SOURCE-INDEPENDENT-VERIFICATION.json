@@ -1,0 +1,60 @@
+{
+  "nativeAdmission": false,
+  "productActivation": false,
+  "routeChecks": {
+    "14": {
+      "attackWrongScopeRefusals": 10,
+      "ghostRawFrozenRows": 107,
+      "groundedFinishes": 7,
+      "invalidGroundedPrefix": 1,
+      "originalFilmLocalizations": 3,
+      "pbNamespaceRefusals": 14,
+      "physicalSourceAttackVerified": 4,
+      "practicePB": 3,
+      "slideFinishes": 1,
+      "sourceDigitalCommands": 81073,
+      "sourceFlightRollNegative": 1,
+      "sourceRows": 81073,
+      "unchangedControlDriftRows": 0,
+      "wrongGlobalWidthDriftRows": 0
+    },
+    "15": {
+      "attackWrongScopeRefusals": 10,
+      "ghostRawFrozenRows": 154,
+      "groundedFinishes": 15,
+      "invalidGroundedPrefix": 1,
+      "originalFilmLocalizations": 5,
+      "pbNamespaceRefusals": 14,
+      "physicalSourceAttackVerified": 8,
+      "practicePB": 5,
+      "slideFinishes": 2,
+      "sourceDigitalCommands": 161465,
+      "sourceFlightRollNegative": 0,
+      "sourceRows": 161465,
+      "unchangedControlDriftRows": 21374,
+      "wrongGlobalWidthDriftRows": 10470
+    }
+  },
+  "sourceAudioAccess": false,
+  "sourceBoundaryRoutes": 2,
+  "sourceEclipseFilmMutantRefusals": 2,
+  "sourceEclipseFilmSplitNonlinearRows": 751,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "totals": {
+    "attackWrongScopeRefusals": 20,
+    "ghostRawFrozenRows": 261,
+    "groundedFinishes": 22,
+    "invalidGroundedPrefix": 2,
+    "originalFilmLocalizations": 8,
+    "pbNamespaceRefusals": 28,
+    "physicalSourceAttackVerified": 12,
+    "practicePB": 8,
+    "slideFinishes": 3,
+    "sourceDigitalCommands": 242538,
+    "sourceFlightRollNegative": 1,
+    "sourceRows": 242538,
+    "unchangedControlDriftRows": 21374,
+    "wrongGlobalWidthDriftRows": 10470
+  }
+}

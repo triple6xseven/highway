@@ -1,0 +1,18 @@
+COMPLEX_NATIVE_ACTUAL_WASM_ROLLING_PASS frames=48 positionWords=1052688 bitExact=1052688 signedZeroDifferences=0 max=0.0 UV_index_stationHashes=144 noCrossLane=true actualGPU=false
+COMPLEX_NATIVE_SOURCE_CENTER_ROWS_PASS route=Orbital rows=3601 words=151242 bitExact=151242 signedZeroDifferences=0 max=0.0
+COMPLEX_NATIVE_SOURCE_CENTER_ROWS_PASS route=Eclipse rows=3601 words=453726 bitExact=453726 signedZeroDifferences=0 max=0.0
+COMPLEX_NATIVE_ECLIPSE_DYNAMIC_AND_ORBITAL_HORIZON_PASS frames=45 poseWords=900 blendWords=180 horizonControls=7
+COMPLEX_NATIVE_AUTHENTICATED_SCENE_PASS route=Orbital descriptors=190 sourceWords=315905 vertices=25872 bodyTriangles=27748 halos=68 farTriangles=3082 skyTriangles=2176 foreignAndCorruptRefusals=3
+COMPLEX_NATIVE_AUTHENTICATED_SCENE_PASS route=Eclipse descriptors=270 sourceWords=1824650 vertices=184697 bodyTriangles=161456 halos=335 farTriangles=732 skyTriangles=2176 foreignAndCorruptRefusals=3
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge14 scenario=clean ticks=11044 packets=25
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge14 scenario=controlled-rail ticks=11438 packets=29
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge14 scenario=high-grounded ticks=6685 packets=19
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=divider-refusal ticks=11030 packets=28
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=high-right ticks=6606 packets=16
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=inner-left-rail ticks=11406 packets=29
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=inner-right-rail ticks=11409 packets=29
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=left ticks=10953 packets=25
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=plaza-switch ticks=10955 packets=25
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_CASE_PASS route=ridge15 scenario=right ticks=10950 packets=25
+COMPLEX_NATIVE_COMMITTED_VISUAL_PACKET_PASS actualTicks=102476 packets=250 cameraSeams=1500 numeric=13228 max=7.685230229981244e-11 productActivation=false actualGPU=false
+COMPLEX_NATIVE_ORIGINAL_EARTH_BYTES_PASS width=2048 height=1024 alpha=64...255 actualGPU=false
