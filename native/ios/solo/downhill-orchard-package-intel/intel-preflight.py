@@ -83,20 +83,28 @@ if os.environ.get('DEVELOPER_DIR'):
 # SDK paths and target information must match the final real developer selector.
 sdks={n:query(['xcrun','--sdk',n,'--show-sdk-path']) for n in ('iphoneos','iphonesimulator')};assert all(pathlib.Path(s).is_dir() for s in sdks.values())
 print(query(['xcodebuild','-version']));print(query(['xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-print-target-info']));print(query(['xcrun','--sdk','iphonesimulator','swiftc','-target','x86_64-apple-ios16.0-simulator','-print-target-info']))
-print('INTEL_REAL_IPHONE_SELECTED',device['name'],runtime,device['state'],flush=True)
-if device['state']=='Shutdown':sim('boot',udid,timeout=180)
-sim('bootstatus',udid,'-b',timeout=600)
-print('INTEL_REAL_IPHONE_BOOT_CONFIRMED',device['name'],runtime,flush=True)
+# The previous exact run booted a real Intel iPhone in ~4m40s,
+# then the first iPhoneOS metal probe timed out (120s, an xcodebuild
+# orphan). Provision the official Metal component *before* boot so
+# the first real device compile cannot silently wait for an installer
+# and no booted simulator competes for memory/CPU during provisioning.
+print('INTEL_PROVISION_OFFICIAL_METAL_TOOLCHAIN_BEFORE_BOOT',flush=True)
+run(['xcodebuild','-downloadComponent','MetalToolchain'],timeout=900)
 # Actual Metal front-end and linker for each SDK; this is only an early probe, not the current app proof.
 source=out/'probe.metal';source.write_text('#include <metal_stdlib>\nusing namespace metal;\nkernel void build69Probe(device uint *v [[buffer(0)]], uint i [[thread_position_in_grid]]) {v[i]=i;}\n')
 for sdk in sdks:
  air=out/f'{sdk}.air';lib=out/f'{sdk}.metallib';cmd=['xcrun','--sdk',sdk,'metal','-c',str(source),'-o',str(air)]
- r=subprocess.run(cmd,capture_output=True,text=True,timeout=120)
+ print('INTEL_ACTUAL_METAL_COMPILE',sdk,flush=True)
+ r=subprocess.run(cmd,capture_output=True,text=True,timeout=600)
  if r.returncode and ('MetalToolchain' in r.stderr or 'Metal Toolchain' in r.stderr or 'Metal toolchain' in r.stderr):
-  print('METAL_COMPONENT_MISSING_INSTALLING_OFFICIAL_XCODE_COMPONENT',sdk,flush=True);run(['xcodebuild','-downloadComponent','MetalToolchain'],600);run(cmd,120)
+  print('METAL_COMPONENT_MISSING_INSTALLING_OFFICIAL_XCODE_COMPONENT',sdk,flush=True);run(['xcodebuild','-downloadComponent','MetalToolchain'],900);run(cmd,600)
  else:
   assert r.returncode==0,r.stderr
  run(['xcrun','--sdk',sdk,'metallib',str(air),'-o',str(lib)],120);assert lib.read_bytes()[:4]==b'MTLB'
  air.unlink();lib.unlink()
 source.unlink()
+print('INTEL_REAL_IPHONE_SELECTED',device['name'],runtime,device['state'],flush=True)
+if device['state']=='Shutdown':sim('boot',udid,timeout=180)
+sim('bootstatus',udid,'-b',timeout=600)
+print('INTEL_REAL_IPHONE_BOOT_CONFIRMED',device['name'],runtime,flush=True)
 (out/'PREFLIGHT.json').write_text(json.dumps({'runnerArchitecture':'x86_64','deviceTarget':'arm64-apple-ios16.0','simulatorTarget':'x86_64-apple-ios16.0-simulator','actualSimulatorBoot':True,'actualDeviceAndSimulatorMetalCompiler':True,'device':device['name'],'runtime':runtime,'udid':udid,'fullLink':False,'actualUIKit':False,'actualStage':False,'physicalIPhone':False},sort_keys=True)+'\n')
