@@ -1,0 +1,89 @@
+name: City X Glassline149 native qualification
+on:
+  push:
+    branches: [agent-x/native-city-glassline-149-20270102]
+    paths:
+      - '.github/workflows/highway-agent-x-city149-native.yml'
+      - 'native/ios/solo/city-x-glassline149/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-city-x-glassline149-native
+  cancel-in-progress: false
+jobs:
+  host:
+    if: github.ref == 'refs/heads/agent-x/native-city-glassline-149-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - name: Materialize Build66 and verify exact City dependency inventory
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
+          python3 native/ios/solo/city-x-glassline149/inventory.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city149-inventory"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: city149-build66-city-dependency-inventory
+          path: ${{ runner.temp }}/city149-inventory/
+          if-no-files-found: error
