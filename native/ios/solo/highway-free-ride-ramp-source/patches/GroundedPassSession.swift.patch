@@ -1,0 +1,43 @@
+--- a/GroundedPassSession.swift
++++ b/GroundedPassSession.swift
+@@ -1265,9 +1265,9 @@
+         func gap(_ s:Double,_ t:Double)->Double {altitude+(vy-0.5*pull*t)*t-SoloHighwayRoute.height(s)-ramp.height*(1+(s-ramp.s)/ramp.length)}
+         return gap(start+ds*exit,dt*exit)<=0 && gap(start+ds*enter,dt*enter)>=(-1e-8)
+     }
+-    // Original rampRoll early-exit proof, not a synthetic impulse. The real
+-    // centered stock-31 wheels all fit the source patch. Partial coverage is
+-    // a different roll/endwise contact and is explicitly refused.
++    // Original rampRoll early-exit proof. Full original coverage has no
++    // added impulse. Genuine partial near-straight wheel coverage is passed
++    // to the existing suspension owner; oblique/peer cases remain refused.
+     private static func highwayFullRampSupport(_ p:PassMotionState,offset:Double,ramp:SoloHighwayRamp)->Bool {
+         let setup=PassSuspensionData.profiles[31],arm=0.5*setup.track,projected=arm*cos(p.yaw),along=sin(p.yaw),normal=p.v*ramp.height/ramp.length
+         if normal<=0{return true}
+@@ -1275,7 +1275,7 @@
+         return abs(projected)<0.12 || abs(offset)+abs(projected)<1.677-0.14
+     }
+     // Current pure roll has a real shared suspension/ground-contact owner.
+-    // Endwise/combined rotation and partial wheel ramp launch remain outside
++    // Endwise/combined and oblique wheel-ramp launch remain outside
+     // this narrow admission and may never be flattened into an upright pose.
+     private static func highwayPureRoll(_ s:PassSuspensionState)->Bool{s.tumblePitch==0 && s.endRate==0 && sessionRange(s.tumbleRoll,-Double.pi...Double.pi) && sessionRange(s.bankRate,-100...100)}
+     /// Original Arcade jump outer sequencing. It calls the existing actual
+@@ -1350,7 +1350,17 @@
+                 if flight.airborne {
+                     h.altitude=ground+flight.airY;h.flight=0
+                     try springs.liftOff(state:&next.suspension,grade:atan(launchSlope))
+-                    if let lip,!Self.highwayFullRampSupport(p,offset:lipX,ramp:lip){throw HighwayFreeRideSourceRide.Fault.partialRampWheelSupport}
++                    if let lip,!Self.highwayFullRampSupport(p,offset:lipX,ramp:lip){
++                        // Original air-chassis.js:47–65 current single-deck
++                        // lateral wheel patch. Four-wheel oblique/longitudinal
++                        // support, paired decks and absent tyre load remain
++                        // closed, not replaced by a flat kick or fake roll.
++                        let across=cos(p.yaw),along=sin(p.yaw),normal=p.v*lip.height/lip.length
++                        let peer=ramps.contains{$0.id != lip.id && $0.s == lip.s && $0.v == lip.v && $0.height == lip.height && $0.length == lip.length}
++                        guard abs(along)<=0.035,!peer else {throw HighwayFreeRideSourceRide.Fault.partialRampWheelSupport}
++                        do{flight.airV=try springs.highwayPartialRampRoll(state:&next.suspension,airV:flight.airV,offset:lipX,across:across,along:along,normalSpeed:normal)}
++                        catch PassSuspensionError.invalidInput{throw HighwayFreeRideSourceRide.Fault.partialRampWheelSupport}
++                    }
+                     guard Self.highwayPureRoll(next.suspension) else{throw HighwayFreeRideSourceRide.Fault.rigidBodyRotation}
+                 }
+             }

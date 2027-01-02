@@ -1,0 +1,303 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "actualOriginalArcadeOnly": true,
+  "productActivation": false,
+  "cases": {
+    "ramp-exposed-steady": {
+      "count": 3150,
+      "partials": [
+        {
+          "tick": 2638,
+          "oblique": false,
+          "lip": {
+            "id": 4,
+            "s": 945.182340618223,
+            "x": 9.5,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": -2.0616249318036433,
+          "projected": 0.8749988447761929,
+          "along": 0.0016249645583575171,
+          "left": 0,
+          "right": 1,
+          "lever": 0.875,
+          "normal": 5.680527691520676,
+          "dv": 2.2549841439438,
+          "airV": -0.9184275696252007,
+          "bankRate": 2.3015587811305647
+        }
+      ],
+      "earlies": [
+        {
+          "tick": 2742,
+          "gap": 0.3989215846466383,
+          "clearance": 0.42628124245745574,
+          "roll": 1.8840186113671236,
+          "bankRate": -0.7776941279180971,
+          "landings": 5,
+          "score": 4029
+        }
+      ],
+      "rigidAir": 529,
+      "body": 456,
+      "maxRoll": 2.2200760014664556,
+      "landings": 5,
+      "hits": 1,
+      "score": 4929
+    },
+    "ramp-unseen-shoulder": {
+      "count": 3200,
+      "partials": [
+        {
+          "tick": 2996,
+          "oblique": false,
+          "lip": {
+            "id": 5,
+            "s": 1027.202462181449,
+            "x": 5.7,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": 1.7218433019247268,
+          "projected": 0.8745281765593064,
+          "along": -0.03283538964589773,
+          "left": 1,
+          "right": 0,
+          "lever": -0.875,
+          "normal": 5.656180922588874,
+          "dv": 2.245319271087106,
+          "airV": -3.151533767496069,
+          "bankRate": -2.4217298696008416
+        }
+      ],
+      "earlies": [
+        {
+          "tick": 3050,
+          "gap": 0.29134845087758876,
+          "clearance": 0.3475998215785831,
+          "roll": -1.0563799413882853,
+          "bankRate": -1.248757091377096,
+          "landings": 6,
+          "score": 3454
+        }
+      ],
+      "rigidAir": 298,
+      "body": 217,
+      "maxRoll": 2.362777340861135,
+      "landings": 6,
+      "hits": 3,
+      "score": 3454
+    },
+    "ramp-unseen-wrap": {
+      "count": 3150,
+      "partials": [
+        {
+          "tick": 2828,
+          "oblique": false,
+          "lip": {
+            "id": 4,
+            "s": 956.7957645729184,
+            "x": -5.7,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": 2.0474738447783922,
+          "projected": 0.8749989540562404,
+          "along": -0.001546197647246771,
+          "left": 1,
+          "right": 0,
+          "lever": -0.875,
+          "normal": 6.852356090753845,
+          "dv": 2.720161782922346,
+          "airV": -1.6644089982908294,
+          "bankRate": -2.928959091164037
+        }
+      ],
+      "earlies": [
+        {
+          "tick": 2975,
+          "gap": 0.36618382563295526,
+          "clearance": 0.390259768707473,
+          "roll": 3.0618634197791685,
+          "bankRate": -0.5133484446806532,
+          "landings": 5,
+          "score": 3815
+        }
+      ],
+      "rigidAir": 408,
+      "body": 260,
+      "maxRoll": 3.1415727585437714,
+      "landings": 5,
+      "hits": 2,
+      "score": 4130
+    },
+    "ramp-unseen-high": {
+      "count": 3000,
+      "partials": [
+        {
+          "tick": 2158,
+          "oblique": false,
+          "lip": {
+            "id": 3,
+            "s": 744.7704093679786,
+            "x": 1.9,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": 1.9560678006734946,
+          "projected": 0.8749835663592139,
+          "along": 0.0061288053300526035,
+          "left": 1,
+          "right": 0,
+          "lever": -0.875,
+          "normal": 6.240093372244139,
+          "dv": 2.477113461156712,
+          "airV": 16.651199967223764,
+          "bankRate": -2.662584902240592
+        }
+      ],
+      "earlies": [
+        {
+          "tick": 2696,
+          "gap": 0.2701996734965153,
+          "clearance": 0.4098134083164274,
+          "roll": -2.3667075010908496,
+          "bankRate": -2.45437914028558,
+          "landings": 4,
+          "score": 2683
+        }
+      ],
+      "rigidAir": 538,
+      "body": 304,
+      "maxRoll": 3.1415568484528373,
+      "landings": 4,
+      "hits": 2,
+      "score": 2683
+    },
+    "ramp-unseen-smooth": {
+      "count": 2900,
+      "partials": [
+        {
+          "tick": 2221,
+          "oblique": false,
+          "lip": {
+            "id": 3,
+            "s": 743.6974676474929,
+            "x": 5.7,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": 2.482478400842669,
+          "projected": 0.8747901194382439,
+          "along": 0.021901357578960588,
+          "left": 0.8409755496131612,
+          "right": 0,
+          "lever": -0.875,
+          "normal": 4.962810337081866,
+          "dv": 1.970073772587164,
+          "airV": 13.329675363450303,
+          "bankRate": -2.114820534462672
+        },
+        {
+          "tick": 2885,
+          "oblique": false,
+          "lip": {
+            "id": 4,
+            "s": 963.554539706558,
+            "x": 13.3,
+            "v": 0,
+            "truck": false,
+            "height": 1.15,
+            "length": 9
+          },
+          "offset": -2.0525287781500143,
+          "projected": 0.8749988886873719,
+          "along": -0.0015937821485287264,
+          "left": 0,
+          "right": 1,
+          "lever": 0.875,
+          "normal": 6.327533736603656,
+          "dv": 2.5118244327211507,
+          "airV": -2.079962067375775,
+          "bankRate": 2.6337165208349904
+        }
+      ],
+      "earlies": [
+        {
+          "tick": 2639,
+          "gap": 0.0012845265922050153,
+          "clearance": 0.02544804131436179,
+          "roll": 0.20400434719647767,
+          "bankRate": -5.3881224642780925,
+          "landings": 4,
+          "score": 1269
+        }
+      ],
+      "rigidAir": 434,
+      "body": 246,
+      "maxRoll": 3.1349817494443974,
+      "landings": 4,
+      "hits": 2,
+      "score": 2079
+    },
+    "ramp-unseen-oblique-negative": {
+      "count": 2609,
+      "partials": [],
+      "earlies": [],
+      "rigidAir": 172,
+      "body": 77,
+      "maxRoll": 0.006354961684552639,
+      "landings": 4,
+      "hits": 3,
+      "score": 1775,
+      "unsupportedOriginalOblique": {
+        "tick": 2610,
+        "oblique": true,
+        "lip": {
+          "id": 4,
+          "s": 876.5538862980902,
+          "x": 9.5,
+          "v": 0,
+          "truck": false,
+          "height": 1.15,
+          "length": 9
+        },
+        "offset": 1.2441262090301475,
+        "projected": 0.8722685816076656,
+        "along": -0.07895250168189873,
+        "fl": 0.465,
+        "fr": 0,
+        "rl": 0.5349999999999999,
+        "rr": 0,
+        "side": -0.875,
+        "end": 0,
+        "normal": 4.650185577096803,
+        "dv": 1.845971943487228,
+        "airV": -8.026797565493746,
+        "bankRate": -1.9901508249601936,
+        "endRate": 0
+      }
+    }
+  },
+  "expectedTotals": {
+    "total": 18009,
+    "partialTotal": 6,
+    "earlyTotal": 5,
+    "rigidAirTotal": 2379,
+    "bodyTotal": 1560,
+    "landTotal": 28,
+    "hitTotal": 13
+  }
+}

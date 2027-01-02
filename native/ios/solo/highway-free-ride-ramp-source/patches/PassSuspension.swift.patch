@@ -1,0 +1,47 @@
+--- a/PassSuspension.swift
++++ b/PassSuspension.swift
+@@ -305,6 +305,44 @@
+         return loss
+     }
+ 
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    /// Original air-chassis.js:47–65 near-straight wheel-patch impulse.
++    /// Existing suspension owns angular momentum; only the outer jump
++    /// owner commits the returned actual world vertical velocity, once.
++    /// Oblique four-wheel/endwise and peer/no-wheel cases remain refused.
++    func highwayPartialRampRoll(state: inout PassSuspensionState, airV: Double,
++                                offset: Double, across: Double, along: Double,
++                                normalSpeed: Double) throws -> Double {
++        guard vehicleID == 31, mode.handling == .sport, mode.domain == .highwayFreeRide else {
++            throw PassSuspensionError.unsupportedMode
++        }
++        guard valid(state), state.tumblePitch == 0, state.endRate == 0,
++              bounded(airV,500), bounded(offset,8), bounded(across,1), bounded(along,0.035),
++              inRange(normalSpeed,0,500), normalSpeed>0 else {throw PassSuspensionError.invalidInput}
++        var p=state
++        let arm=0.5*setup.track,projected=arm*across,halfWidth=1.677
++        guard abs(projected)>=0.12 && abs(offset)+abs(projected)>=halfWidth-0.14 else {
++            throw PassSuspensionError.invalidInput
++        }
++        func patchCoverage(_ x:Double)->Double {
++            let u=clamp((halfWidth+0.14-abs(x))/0.28,0,1)
++            return u*u*(3-2*u)
++        }
++        let left=patchCoverage(offset-projected),right=patchCoverage(offset+projected),load=left+right
++        // Only genuine current one/partial-wheel support, not a ballistic
++        // missing-deck or peer-ramp contact with no source qualification.
++        guard load>0.001 else {throw PassSuspensionError.invalidInput}
++        let lever=arm*(right-left)/load
++        if lever==0{return airV}
++        let k=rollRadius2,dv=normalSpeed/(1+lever*lever/k)
++        let result=airV-(normalSpeed-dv)
++        p.bankRate=clamp(p.bankRate+0.62*dv*lever/k,-7,7)
++        guard result.isFinite else {throw PassSuspensionError.invalidState}
++        try commit(p,to:&state)
++        return result
++    }
++    #endif
++
+     /// Current continuous-support endTouches for the actual pure-roll
+     /// Canyon branch (tumblePitch exists and is zero). The low side can
+     /// reach the road before the centreline vertical gap reaches zero.
