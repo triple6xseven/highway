@@ -1,0 +1,96 @@
+--- a/CityAsterionSourcePalette.swift
++++ b/CityAsterionSourcePalette.swift
+@@ -11,6 +11,15 @@
+     static let product=Self(privateWest147:false)
+     init(archive:CityTileArchive)throws {
+         if archive.scope == .qualifiedAsterionObservedWestX54 {
++            #if HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE
++            if CityPhysicalArchiveScope.observedWestOrchid147ProductEnabled {
++                guard archive.scope.extraEnabled,archive.matchedCollisionReceipt != nil,
++                      archive.tileIDs==CityExpandedScopeSeal.observedWestOrchid147.ids,
++                      CityExpandedWorldDomain.product == .observedWestOrchid147,
++                      CityTileGrid.asterionSceneIDs==archive.tileIDs else{throw CityAsterionSourcePalette.Failure.scope}
++                privateWest147=false;return
++            }
++            #endif
+             #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_MATCHED_COLLISION_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION && HIGHWAY_CITY_WEST_ORCHID_147_VISUAL_SOURCE_QUALIFICATION
+             guard archive.scope.extraEnabled,archive.matchedCollisionReceipt != nil,
+                   archive.tileIDs==CityExpandedScopeSeal.observedWestOrchid147.ids,
+--- a/CityGroundedWallResponse.swift
++++ b/CityGroundedWallResponse.swift
+@@ -153,7 +153,7 @@
+                 let shape=try CityOrchidContactGeometry(collider)
+                 guard let hit=shape.contact(x:x,y:p.altitude,z:z,s:sn,c:cs,length:L,width:W,radius:R)else{continue}
+                 if let strike{throw CityWallError.unsupportedMultiple(strike.serial,id)}
+-                #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SHAPED_CONTACT_QUALIFICATION
++                #if (HIGHWAY_CITY_STAGE_HOST_ONLY || (HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED)) && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SHAPED_CONTACT_QUALIFICATION
+                 // Only 1167 in owner111 has an actual continuous source full-world contact witness.
+                 guard id==1167,tile==111 else{throw CityWallError.unsupportedCollider(id)}
+                 let low=norm(L,W),forward=sn*hit.nx-cs*hit.nz,right=cs*hit.nx+sn*hit.nz
+--- a/CityHeliosProductBindingX44.swift
++++ b/CityHeliosProductBindingX44.swift
+@@ -28,6 +28,7 @@
+ enum CityExpandedWorldDomain:Equatable {
+     case base36,extended38,extended39,extended41,extended48,observed134,observed136,observedNorthReef137,observedNorthCorridor144,observedWestOrchid147
+     static var product:Self {
++        if CityPhysicalArchiveScope.observedWestOrchid147ProductEnabled{return .observedWestOrchid147}
+         if CityPhysicalArchiveScope.observedNorthCorridor144ProductEnabled{return .observedNorthCorridor144}
+         if CityPhysicalArchiveScope.observed136ProductEnabled{return .observed136}
+         if CityPhysicalArchiveScope.observed134ProductEnabled{return .observed134}
+--- a/CityTileArchive.swift
++++ b/CityTileArchive.swift
+@@ -20,6 +20,7 @@
+     static let qualifiedAsterionX44IDs = [126,127,128,129,130,131,132,133,134,135,136,144,145,146,147,149,150,151,154,162,163,164,165,168,169,170,171,180,182,183,185,186,187,188,189,190]
+     static let damageIDs = (qualifiedAsterionX44IDs+[148,167]).sorted()
+     static var asterionSceneIDs:[Int] {
++        if CityPhysicalArchiveScope.observedWestOrchid147ProductEnabled{return CityExpandedScopeSeal.observedWestOrchid147.ids}
+         if CityPhysicalArchiveScope.observedNorthCorridor144ProductEnabled{return CityExpandedScopeSeal.observedNorthCorridor144.ids}
+         if CityPhysicalArchiveScope.observed136ProductEnabled{return CityExpandedScopeSeal.observed136.ids}
+         if CityPhysicalArchiveScope.observed134ProductEnabled{return CityExpandedScopeSeal.observed134.ids}
+@@ -664,6 +665,17 @@
+         return false
+         #endif
+     }()
++    /// One exact separately render-qualified West147 product. Source-only
++    /// private visual qualification is not sufficient for this gate.
++    static let observedWestOrchid147ProductEnabled:Bool = {
++        #if HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SHAPED_CONTACT_QUALIFICATION && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED
++        let prior=CityExpandedScopeSeal.observedNorthCorridor144.ids,expanded=CityExpandedScopeSeal.observedWestOrchid147.ids
++        let scope=CityPhysicalArchiveScope.qualifiedAsterionObservedWestX54
++        return observedNorthCorridor144ProductEnabled && scope.extraEnabled && scope.requiresMatchedCollision && prior.count==144 && expanded.count==147 && expanded==(prior+[110,111,112]).sorted() && scope.damageFamilyIDs==expanded
++        #else
++        return false
++        #endif
++    }()
+     /// Original Sunrise S=−(Z−(-58)), full width 8, run 33, lip .07.
+     /// Original rampWalls prefilter reaches lateral 3.6 and run
+     /// −3.6−lip...33+3.6. This is a conservative source interaction
+@@ -688,7 +700,7 @@
+         #elseif !HIGHWAY_CITY_EXPANDED_NORTH_CORRIDOR_144_SOURCE_QUALIFICATION
+         if self == .qualifiedAsterionObservedNorthCorridorX53 || self == .qualifiedAsterionObservedWestX54{return false}
+         #endif
+-        #if !(HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION)
++        #if !((HIGHWAY_CITY_STAGE_HOST_ONLY || (HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED)) && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION)
+         if self == .qualifiedAsterionObservedWestX54{return false}
+         #endif
+         if extraSeal==nil{return true}
+@@ -700,7 +712,7 @@
+         if self == .qualifiedAsterionObservedNorthReefX52{return true}
+         #if HIGHWAY_CITY_EXPANDED_NORTH_CORRIDOR_144_SOURCE_QUALIFICATION
+         if self == .qualifiedAsterionObservedNorthCorridorX53{return true}
+-        #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION
++        #if (HIGHWAY_CITY_STAGE_HOST_ONLY || (HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED)) && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION
+         if self == .qualifiedAsterionObservedWestX54{return true}
+         #endif
+         #endif
+--- a/CityVehicleSupport.swift
++++ b/CityVehicleSupport.swift
+@@ -177,7 +177,7 @@
+         let observedNorthCorridor144Travel=archive.scope == .qualifiedAsterionObservedNorthCorridorX53 && archive.scope.extraEnabled &&
+             archive.scope.requiresMatchedCollision && exact136Inherited && archive.tileIDs==exact144 && exact137==(exact136+[117]).sorted() &&
+             exact144==(exact137+Array(CityExpandedScopeSeal.northCorridorNewIDs)).sorted()
+-        #if HIGHWAY_CITY_STAGE_HOST_ONLY && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION
++        #if (HIGHWAY_CITY_STAGE_HOST_ONLY || (HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED)) && HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_SCOPE_QUALIFICATION
+         let exact147=CityExpandedScopeSeal.observedWestOrchid147.ids
+         let observedWestOrchid147Travel=archive.scope == .qualifiedAsterionObservedWestX54 && archive.scope.extraEnabled && archive.scope.requiresMatchedCollision && exact136Inherited && archive.tileIDs==exact147 && exact147==(exact144+Array(CityExpandedScopeSeal.orchidWestIDs)).sorted()
+         #else
