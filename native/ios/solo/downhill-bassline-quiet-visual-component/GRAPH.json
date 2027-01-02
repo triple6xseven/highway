@@ -1,0 +1,21 @@
+{
+  "baseGraph": "881ab91bdad68a3e2950751790ee788c7900e0ec2b1694838d6506a07bb8a394",
+  "baseLeaves": 483,
+  "candidateGraph": "f3720f48089c43afd34fb5cfce76df760aa6ade769f112be0028eb23733611fc",
+  "candidateLeaves": 486,
+  "changed": {
+    "BasslineQuietVisualResources.swift": "ce023849d905e7f5354b80fdb27d0f1b62ef5cfd41c881a901aeca97827cce70",
+    "BasslineQuietVisualSpec.swift": "2de3b452c86ae533fe2f46f26f177c106a8b7d7ae610fc9f9c2e8bc1267b57f6",
+    "BasslineRouteData.generated.swift": "be9317d6d9bce66265df0b4cecc4f1e81637080ecebdea10649089e3b93a1601",
+    "Layout2RuntimePackets.swift": "e66f4ea0ce6cd23cb0ebad50a647568c57e81f7a2b23006dc51429c66e27d824",
+    "NativeDownhillPreparation.swift": "d6fb3f3b6460029375ea7de4c6cab60cbf81847d9e7819fef5fbb820d287685b"
+  },
+  "mechanicalWitness": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "newFlags": [
+    "HIGHWAY_NATIVE_BASSLINE_ROUTE",
+    "HIGHWAY_PRIVATE_BASSLINE_QUIET_VISUAL_WITNESS"
+  ],
+  "privateHostComponentOnly": true,
+  "productActivation": false,
+  "publicMenu": false
+}

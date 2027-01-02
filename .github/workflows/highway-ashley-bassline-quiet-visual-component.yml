@@ -1,0 +1,180 @@
+name: Bassline Highway native quiet visual-only component witness
+on:
+  push:
+    branches: [ashley/native-bassline-quiet-visual-component-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-bassline-quiet-visual-component.yml'
+      - 'native/ios/solo/downhill-bassline-quiet-visual-component/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-bassline-quiet-visual-component
+  cancel-in-progress: false
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-bassline-quiet-visual-component-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require exact standalone actual full SDK and actual raw Metal predecessor, exact source and mechanical gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-bassline-quiet-visual-component
+          parent=native/ios/solo/downhill-standalone-product-witness
+          base=30f8f599a0b69cda9658d9528145304add239a50
+          git merge-base --is-ancestor "$base" HEAD
+          test "$(git rev-parse "$base^{tree}")" = 4a08666722f500a74bfe9e0b1cad1a320010139e
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/quiet-paths.txt"
+          for r in 53301381643 53290250644 53291650858 53292595272;do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r" > "$RUNNER_TEMP/quiet-$r-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" > "$RUNNER_TEMP/quiet-$r-jobs.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=100" > "$RUNNER_TEMP/quiet-$r-artifacts.json"
+          done
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$parent/GRAPH.json" "$RUNNER_TEMP" <<'PYCODE'
+          import json,hashlib,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[3]);q=(r/'quiet-paths.txt').read_text().splitlines();assert q and all(n=='.github/workflows/highway-ashley-bassline-quiet-visual-component.yml' or n.startswith('native/ios/solo/downhill-bassline-quiet-visual-component/')for n in q)
+          for k in ['standalone112','bassline94','source97','native100']:
+            a=p[k];run=a['run'];x=json.loads((r/f'quiet-{run}-run.json').read_text());assert x['id']==run and x['status']=='completed' and x['conclusion']=='success' and x['head_sha']==a['commit'];j={v['name']:v for v in json.loads((r/f'quiet-{run}-jobs.json').read_text())['jobs']};assert all(j[n]['id']==i and j[n]['status']=='completed' and j[n]['conclusion']=='success' for n,i in a['jobs'].items());artifacts={v['name']:v for v in json.loads((r/f'quiet-{run}-artifacts.json').read_text())['artifacts']};assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in a['artifacts'].items())
+          raw=pathlib.Path(sys.argv[2]).read_bytes();assert hashlib.sha256(raw).hexdigest()==p['standalone112']['graphReceiptSHA256'] and json.loads(raw)['candidateGraph']=='881ab91bdad68a3e2950751790ee788c7900e0ec2b1694838d6506a07bb8a394';assert not p['productActivation'] and not p['actualAudio']
+          print('BASSLINE_QUIET_EXACT_PARENT_AND_THREE_SOURCE_WITNESSES_PASS')
+          PYCODE
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-standalone-product-witness-actual-apple-sdk-and-metal
+          run-id: 53301381643
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/exact-standalone-parent-apple
+      - name: Independently reverify actual predecessor raw Metal and full SDK, including absent-ridge negatives
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-bassline-quiet-visual-component
+          parent=native/ios/solo/downhill-standalone-product-witness
+          python3 -B "$lane/verify-parent-standalone-apple.py" "$RUNNER_TEMP/exact-standalone-parent-apple" "$lane" "$parent"
+  native-host:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-standalone-product-witness-exact-selected-swift
+          run-id: 53301381643
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/quiet-parent-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-standalone-product-witness-apple-inputs
+          run-id: 53301381643
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/quiet-parent-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-witness-exact-selected-swift
+          run-id: 53292595272
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/quiet-mechanical-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-frozen-original-fixtures
+          run-id: 53290250644
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/quiet-bassline-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-pb-ghost-frozen-original-fixtures
+          run-id: 53291650858
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/quiet-trial-source
+      - name: Reproduce silent authored visual material, actual grounded stock replay, no route offer or flight authorization
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane=native/ios/solo/downhill-bassline-quiet-visual-component
+          parent=native/ios/solo/downhill-standalone-product-witness
+          original="$GITHUB_WORKSPACE/native/ios/solo/downhill-bassline-source"
+          trial="$GITHUB_WORKSPACE/native/ios/solo/downhill-layout2-trial-source"
+          bass="$RUNNER_TEMP/quiet-bassline-source";src="$RUNNER_TEMP/quiet-trial-source";p="$RUNNER_TEMP/quiet-parent-inputs";o="$RUNNER_TEMP/quiet-product";mkdir "$o"
+          python3 -B "$original/verify-source-pins.py" "$bass"
+          cmp "$bass/DIGITAL-PLAN.json" "$original/DIGITAL-PLAN.json";cmp "$bass/source-verification.txt" "$original/SOURCE-VERIFICATION.json"
+          (cd "$src" && sha256sum -c "$trial/SOURCE-PINS.txt")
+          cmp "$p/PINS.json" "$parent/GPU-INPUT-PINS.json"
+          python3 -B "$lane/compose-bassline-quiet.py" "$RUNNER_TEMP/quiet-parent-selected" "$RUNNER_TEMP/quiet-mechanical-selected" "$bass" "$o/selected" | tee "$o/graph.json"
+          cmp "$o/graph.json" "$lane/GRAPH.json"
+          python3 -B "$lane/prepare-quiet-inputs.py" "$bass" "$src" "$p" "$original/SOURCE-PINS.txt" "$trial/SOURCE-PINS.txt" "$parent/GPU-INPUT-PINS.json" "$o/apple-inputs"
+          cmp "$o/apple-inputs/INPUT-RECEIPT.json" "$lane/INPUT-RECEIPT.json";cmp "$o/apple-inputs/PACKED-GPU-INPUT-PINS.json" "$lane/PACKED-GPU-INPUT-PINS.json"
+          mkdir "$o/regenerated-shader";python3 -B "$lane/make-bassline-quiet-shaders.py" "$o/apple-inputs/scene" "$o/apple-inputs/metal/SaffronScene.metal" "$o/regenerated-shader"
+          cmp "$o/regenerated-shader/BasslineQuietScene.metal" "$lane/BasslineQuietScene.metal"
+          bash "$lane/check-bassline-quiet-host.sh" "$o/selected" "$bass" "$src/route16" "$o/host" | tee "$o/host.log"
+          bash "$lane/check-bassline-quiet-gpu-drive-host.sh" "$o/selected" "$src/route16" "$o/gpu-drive-host" | tee "$o/gpu-drive-host.log"
+          python3 -B "$lane/verify-host-quiet-results.py" "$o" "$lane"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-bassline-quiet-visual-component-selected-swift
+          path: ${{ runner.temp }}/quiet-product/selected/*.swift
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-bassline-quiet-visual-component-apple-inputs
+          path: ${{ runner.temp }}/quiet-product/apple-inputs/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-bassline-quiet-visual-component-host
+          path: |
+            ${{ runner.temp }}/quiet-product/graph.json
+            ${{ runner.temp }}/quiet-product/HOST-RECEIPT.json
+            ${{ runner.temp }}/quiet-product/host.log
+            ${{ runner.temp }}/quiet-product/gpu-drive-host.log
+            ${{ runner.temp }}/quiet-product/host/RESOURCE-COUNTS.json
+          if-no-files-found: warn
+          retention-days: 30
+  apple:
+    needs: native-host
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-quiet-visual-component-selected-swift
+          path: ${{ runner.temp }}/quiet-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-quiet-visual-component-apple-inputs
+          path: ${{ runner.temp }}/quiet-apple-inputs
+      - name: Actual Apple SDK quiet component and native Metal raw visual witness only
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-bassline-quiet-visual-component
+          a="$RUNNER_TEMP/quiet-apple-inputs"
+          cmp "$a/PACKED-GPU-INPUT-PINS.json" "$lane/PACKED-GPU-INPUT-PINS.json";cmp "$a/INPUT-RECEIPT.json" "$lane/INPUT-RECEIPT.json"
+          python3 - "$a" <<'PYCODE'
+          import pathlib,json,hashlib,sys
+          p=pathlib.Path(sys.argv[1]);r=json.loads((p/'PACKED-GPU-INPUT-PINS.json').read_bytes());assert len(r)==48;assert {str(f.relative_to(p))for f in p.rglob('*')if f.is_file()}==set(r)|{'INPUT-RECEIPT.json','PACKED-GPU-INPUT-PINS.json'};assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in r.items())
+          PYCODE
+          python3 -B "$lane/check-bassline-quiet-apple.py" "$RUNNER_TEMP/quiet-selected" "$lane" "$a/scene" "$a/assets" "$a/route16" "$a/metal/SaffronScene.metal" "$RUNNER_TEMP/quiet-apple"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-bassline-quiet-visual-component-actual-apple-sdk-metal
+          path: |
+            ${{ runner.temp }}/quiet-apple/RUN-RECEIPT.json
+            ${{ runner.temp }}/quiet-apple/evidence/
+          if-no-files-found: warn
+          retention-days: 30

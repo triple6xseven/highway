@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+import pathlib,hashlib,json,sys,subprocess
+root,lane,parent=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest();p=json.loads((lane/'PARENT-ACTUAL-APPLE-PROOF.json').read_text());s=root/'standalone-sdk/SDK-RECEIPT.json';m=root/'standalone-metal/RUN-RECEIPT.json';assert H(s.read_bytes())==p['sdkSHA256'] and H(m.read_bytes())==p['metalRunSHA256'];a=json.loads(s.read_bytes());b=json.loads(m.read_bytes());assert a['sourceGraph']==b['sourceGraph']=='881ab91bdad68a3e2950751790ee788c7900e0ec2b1694838d6506a07bb8a394' and a['sourceCount']==b['sourceCount']==483 and a['actualAppleSDKTypecheck'] and a['actualDeviceMetalCompile'] and b['actualMetal'] and not a['actualLink'] and not a['actualUIKit'] and not b['actualUIKit'] and not b['productActivation'] and not b['physicalIPhone'];assert len(a['flags'])==len(b['flags'])==96
+for name,route in [('sunline',11),('lanternRest',12),('blackSun',13)]:
+ d=root/'standalone-metal/evidence'/name;g=d/'GPU-RECEIPT.json';v=d/'INDEPENDENT-GPU-READBACK.json';assert H(g.read_bytes())==p['routes'][name]['GPU'] and H(v.read_bytes())==p['routes'][name]['independent'];prior=v.read_bytes();subprocess.run([sys.executable,str(parent/'verify-standalone-gpu-readback.py'),str(d),str(route)],check=True);assert v.read_bytes()==prior
+print('BASSLINE_QUIET_ACTUAL_PARENT_FULL_SDK_RAW_GPU_REVERIFIED')

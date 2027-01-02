@@ -1,0 +1,103 @@
+{
+  "bassline94": {
+    "run": 53290250644,
+    "commit": "fdada35122f3b4be21d0e5cd1ca83afda18c8c6f",
+    "jobs": {
+      "exact-parent": 165032815372,
+      "source": 165032896583,
+      "physics": 165033040803,
+      "apple-sdk": 165034359921
+    },
+    "artifacts": {
+      "highway-native-bassline-iphoneos-subset-qualification": {
+        "id": 18462946516,
+        "digest": "sha256:8c9639d874f4ccd5405315bf0f492f79321063188c76138618049b13fa4ea20d"
+      },
+      "highway-native-bassline-source-physics-qualification": {
+        "id": 18462936755,
+        "digest": "sha256:5f3ffca8936e0728d61a1943cb1f65c65b913aaa92e8f253feab63304b0cc733"
+      },
+      "highway-native-bassline-exact-selected-swift": {
+        "id": 18462732161,
+        "digest": "sha256:e68214ae3f5f9b5880b813d0b35aa806d78f3c52fdcc7098abb95d1b847dde19"
+      },
+      "highway-native-bassline-frozen-original-fixtures": {
+        "id": 18462607602,
+        "digest": "sha256:d5a3772db577094755cda6c43d2fe354c37c1f3498d7f4ce586c3f68fbcd0828"
+      }
+    }
+  },
+  "source97": {
+    "run": 53291650858,
+    "commit": "24254956d1d0dc2f9f4e6afecf49803a60a3fd9d",
+    "jobs": {
+      "exact-parent": 165037233047,
+      "source": 165037298334,
+      "independent-source-verifier": 165037630782
+    },
+    "artifacts": {
+      "highway-native-layout2-trial-pb-ghost-source-verification": {
+        "id": 18463580921,
+        "digest": "sha256:1a373e22639dca2d1098bae051462e4afcb4b54e15102a98116395474b25caa9"
+      },
+      "highway-native-layout2-trial-pb-ghost-frozen-original-fixtures": {
+        "id": 18462293736,
+        "digest": "sha256:f6ea5d723669bb30ff46e40b7732a6f5a950fcb23af5ae114f73eff29aa8170f"
+      }
+    }
+  },
+  "native100": {
+    "run": 53292595272,
+    "commit": "ed5c4f89e62a3480b2e146a346044a6cea3c2650",
+    "jobs": {
+      "exact-parent": 165040198306,
+      "native-host": 165040263988,
+      "apple-sdk": 165041228364
+    },
+    "artifacts": {
+      "highway-native-layout2-trial-witness-exact-selected-swift": {
+        "id": 18463437807,
+        "digest": "sha256:518e3377fce848d9d8019e841a5a634457374d41dcdfd3cfa672b73ea2c1fc4a"
+      },
+      "highway-native-layout2-trial-witness-host-qualification": {
+        "id": 18462819192,
+        "digest": "sha256:c5aa53449690fed86b3cce3509ddf90d6049aa408ad4941c39217dca8f4f8136"
+      },
+      "highway-native-layout2-trial-witness-iphoneos-subset-qualification": {
+        "id": 18462728848,
+        "digest": "sha256:34a4e73f610dac7904a36d8718f119c2c865a5d742e465d6caad08f9133c8dc8"
+      }
+    }
+  },
+  "standalone112": {
+    "run": 53301381643,
+    "commit": "30f8f599a0b69cda9658d9528145304add239a50",
+    "jobs": {
+      "exact-parent": 165067772484,
+      "native-host": 165067938598,
+      "apple": 165069962111
+    },
+    "artifacts": {
+      "highway-native-standalone-product-witness-actual-apple-sdk-and-metal": {
+        "id": 18467697102,
+        "digest": "sha256:ed582a57062739e4e6aa433614953a86b67c315500924895c7144f2762707d11"
+      },
+      "highway-native-standalone-product-witness-host": {
+        "id": 18467406478,
+        "digest": "sha256:bc8fe047d39842e255d65aedb709c96982fbf9e45210a14afadb90e2cbf6e1e4"
+      },
+      "highway-native-standalone-product-witness-apple-inputs": {
+        "id": 18466353890,
+        "digest": "sha256:b31f7fb96234823d7aef2fc4ee68b0db66dda9e2b0249239d1a012c35f76a4ce"
+      },
+      "highway-native-standalone-product-witness-exact-selected-swift": {
+        "id": 18466244155,
+        "digest": "sha256:1f684347038491bd5db32d84a9f53c18ef40c7a6b5923fcaef3ad0b6c29a1fb5"
+      }
+    },
+    "tree": "4a08666722f500a74bfe9e0b1cad1a320010139e",
+    "graphReceiptSHA256": "01214ee8269befe15ab28d1845109266a656ffe148c5043848f28d813b47a901"
+  },
+  "productActivation": false,
+  "actualAudio": false
+}
