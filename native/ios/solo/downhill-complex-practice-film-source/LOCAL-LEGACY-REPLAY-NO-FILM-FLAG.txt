@@ -1,0 +1,14 @@
+NATIVE_COMPLEX_PHYSICAL_REPLAY route14-attack-clean raw=10609 verified=10609 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route14-attack-drift raw=10745 verified=10745 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route14-attack-rail raw=10638 verified=10878 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route14-attack-flight-roll raw=3359 verified=-1 refused=3360
+NATIVE_COMPLEX_ATTACK_GHOST index=14 candidateTicks=10745 targetRaw=10638 freezeRows=107 comparisons=419055 max=1.3642420526593924e-12 noPlayerPhysicsAuthority=true
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-center raw=10551 verified=10551 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-left raw=10522 verified=10522 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-right raw=10518 verified=10518 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-switch raw=10517 verified=10517 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-drift-left raw=10687 verified=10687 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-drift-right raw=10693 verified=11173 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-inner-left raw=11003 verified=11483 refused=-1
+NATIVE_COMPLEX_PHYSICAL_REPLAY route15-attack-outer-left raw=10533 verified=10773 refused=-1
+NATIVE_COMPLEX_ATTACK_GHOST index=15 candidateTicks=10687 targetRaw=10533 freezeRows=154 comparisons=416793 max=1.8189894035458565e-12 noPlayerPhysicsAuthority=true

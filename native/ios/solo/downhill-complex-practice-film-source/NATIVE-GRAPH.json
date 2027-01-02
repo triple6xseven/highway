@@ -1,0 +1,23 @@
+{
+  "candidate": "8744bebe00ef964f3d05f902f4b50287b13ec5a42c502f06ed35dcc931b1c202",
+  "candidateLeaves": 481,
+  "changedParentLeaves": {
+    "GroundedEclipseRide.swift": "ee31e941f6512b34727a5281dcbac720721b4dac0cde68601d8fd0c29ffb0842",
+    "GroundedOrbitalRide.swift": "57c9d1b8f4fff1be6dabefce5fd61751b17272fed1effcd91f5e8807948c817a"
+  },
+  "nativeActualGroundedFilmCapture": true,
+  "nativeActualGroundedFilmPlayback": true,
+  "nativeFlightAdmission": false,
+  "nativePrivateComplexGroundedPracticeFilm": true,
+  "nativeRecoveryOrCutAdmission": false,
+  "nativeStageActivation": false,
+  "parent": "e1737309237a4648539c1574feb547278ef2a6741a0dccf8cfa973fdc27ea0d6",
+  "parentLeaves": 480,
+  "privateLeaves": {
+    "GroundedEclipseRide.swift": "e84e977415afbc1d5c2519e1d415bfae8081fae189b2e216810a7e7d6003c58c",
+    "GroundedOrbitalRide.swift": "e6e9cebe749a9c24799e65febf1380013573c0103203259111b8381bd3a72c06",
+    "NativeComplexPracticeFilm.swift": "954157ce0d1b593036d98ee691c34766f4cee455e894f72e7bfb6213341fa265"
+  },
+  "productActivation": false,
+  "visualDependency": false
+}
