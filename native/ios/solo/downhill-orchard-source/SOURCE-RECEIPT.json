@@ -1,0 +1,111 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "route": {
+    "index": 5,
+    "id": "ridge5",
+    "name": "Cloud Orchard",
+    "pose": 6,
+    "replay": 6,
+    "layout": 1,
+    "previousLayout": null,
+    "number": "06",
+    "shared": true,
+    "banked": false,
+    "divided": false,
+    "halfWidth": 6.4,
+    "drop": 139.20000000000002,
+    "knots": 25,
+    "maxAbsCurvature": 0.020080645161290326,
+    "sourceRanges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    },
+    "downhill": "downhill/5/layout1/1",
+    "uphill": "downhill/5/layout1/-1"
+  },
+  "tableSHA256": "597c7d687bea5ef7513aaaf7b30108fd5934f6de55f96fe7ea05fc2afd286ea4",
+  "tableRows": 4801,
+  "tableBytes": 76816,
+  "generatedSHA256": "d8a01611511c21fac5d3752abf8a3569d0a24f9a9b2f63666532f0894342b3ae",
+  "oracleSHA256": "c71f3441c0a66b3843224fdae7f5f6109fce8bef62cd61bd6b6eaa68046f09d9",
+  "renderRows": 1201,
+  "probes": 10459,
+  "shapeDifferences": 10143,
+  "gradeMatches": 10459,
+  "distinctPreviousRoutes": [
+    {
+      "index": 0,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 397.88539423384395
+    },
+    {
+      "index": 1,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 225.86316905887765
+    },
+    {
+      "index": 2,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 571.0451747944675
+    },
+    {
+      "index": 3,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 360.16753887778407
+    },
+    {
+      "index": 4,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 396.7146408796913
+    }
+  ],
+  "finish": {
+    "x": 9.738840591868149,
+    "y": -139.20000000000002,
+    "z": -1927.9520861241115
+  }
+}
