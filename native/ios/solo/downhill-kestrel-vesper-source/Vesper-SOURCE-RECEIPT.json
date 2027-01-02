@@ -1,0 +1,191 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26",
+    "src/course-design/vesper.js": "705b624ed748e0af216839f385890f875b4cf3f4"
+  },
+  "route": {
+    "index": 10,
+    "id": "ridge10",
+    "name": "Vesper Relay",
+    "pose": 11,
+    "replay": 14,
+    "layout": 2,
+    "previousLayout": 1,
+    "number": "11",
+    "shared": false,
+    "banked": false,
+    "divided": false,
+    "halfWidth": 6.4,
+    "drop": 120,
+    "knots": 23,
+    "maxAbsCurvature": 0.01772727272727273,
+    "sourceRanges": {
+      "tunnels": [
+        [
+          1118,
+          1368
+        ]
+      ],
+      "bridges": [
+        [
+          540,
+          788
+        ],
+        [
+          1380,
+          1540
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          140
+        ],
+        [
+          1368,
+          1610
+        ],
+        [
+          2220,
+          2400
+        ]
+      ]
+    },
+    "downhill": "downhill/10/layout2/1",
+    "uphill": "downhill/10/layout2/-1"
+  },
+  "authoredVertical": {
+    "drop": 120,
+    "harmonics": [
+      [
+        1,
+        -6.8
+      ],
+      [
+        2,
+        1.9
+      ],
+      [
+        4,
+        -1.15
+      ],
+      [
+        8,
+        0.43
+      ]
+    ],
+    "crests": [
+      [
+        544,
+        36,
+        0.4
+      ],
+      [
+        747,
+        44,
+        0.68
+      ],
+      [
+        1091,
+        32,
+        0.61
+      ],
+      [
+        1368,
+        51,
+        0.88
+      ],
+      [
+        1987,
+        33,
+        0.52
+      ],
+      [
+        2265,
+        34,
+        0.39
+      ]
+    ]
+  },
+  "tableSHA256": "ecfb0af4ab6439fa763fdd22f34f61255db8329ed0e1a04aee854bb7c108782f",
+  "tableRows": 4801,
+  "tableBytes": 76816,
+  "generatedSHA256": "bc33bb7f6f9615bf8bbfd33d88894663741390fa6a825a57edd87f2889968efc",
+  "oracleSHA256": "2aaae82afea348db32f8d7f88121cb4e6c08587205db355593ae5b248655864a",
+  "renderRows": 1201,
+  "probes": 10456,
+  "shapeDifferences": 10150,
+  "authoredVerticalDifferences": 10456,
+  "distinctPreviousRoutes": [
+    {
+      "index": 0,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 641.4674603963382
+    },
+    {
+      "index": 1,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 358.4259322853679
+    },
+    {
+      "index": 2,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 383.7126581170815
+    },
+    {
+      "index": 3,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 547.9103397996541
+    },
+    {
+      "index": 4,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 663.7470667555853
+    },
+    {
+      "index": 5,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 349.41061925646505
+    },
+    {
+      "index": 6,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 387.1158733223628
+    },
+    {
+      "index": 7,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 574.5783668613975
+    },
+    {
+      "index": 8,
+      "different": 4632,
+      "firstDifferent": 84.5,
+      "maxSeparation": 362.88423786417536
+    },
+    {
+      "index": 9,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 445.52393879947357
+    }
+  ],
+  "finish": {
+    "x": 112.81636236746124,
+    "y": -120,
+    "z": -2245.5093143928516
+  }
+}

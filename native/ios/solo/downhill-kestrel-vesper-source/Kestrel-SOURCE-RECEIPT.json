@@ -1,0 +1,190 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26",
+    "src/course-design/kestrel.js": "ce199e80431b982248f9725b47451735ae5a4dda"
+  },
+  "route": {
+    "index": 9,
+    "id": "ridge9",
+    "name": "Kestrel Shelf",
+    "pose": 10,
+    "replay": 13,
+    "layout": 2,
+    "previousLayout": 1,
+    "number": "10",
+    "shared": false,
+    "banked": false,
+    "divided": false,
+    "halfWidth": 6.4,
+    "drop": 171.6,
+    "knots": 26,
+    "maxAbsCurvature": 0.03355263157894737,
+    "sourceRanges": {
+      "tunnels": [
+        [
+          1800,
+          1872
+        ]
+      ],
+      "bridges": [
+        [
+          1168,
+          1260
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          100
+        ],
+        [
+          345,
+          418
+        ],
+        [
+          1018,
+          1148
+        ],
+        [
+          1952,
+          2058
+        ],
+        [
+          2268,
+          2398
+        ]
+      ]
+    },
+    "downhill": "downhill/9/layout2/1",
+    "uphill": "downhill/9/layout2/-1"
+  },
+  "authoredVertical": {
+    "drop": 171.6,
+    "harmonics": [
+      [
+        1,
+        3.9
+      ],
+      [
+        3,
+        1.65
+      ],
+      [
+        5,
+        1.02
+      ],
+      [
+        7,
+        -0.45
+      ]
+    ],
+    "crests": [
+      [
+        193,
+        24,
+        0.23
+      ],
+      [
+        761,
+        28,
+        0.32
+      ],
+      [
+        1186,
+        31,
+        0.31
+      ],
+      [
+        1732,
+        32,
+        0.34
+      ],
+      [
+        2234,
+        29,
+        0.26
+      ]
+    ]
+  },
+  "tableSHA256": "785f941183edbd8411661f2708f5a403ff7765b927ffcbc396bb3678e513dbae",
+  "tableRows": 4801,
+  "tableBytes": 76816,
+  "generatedSHA256": "b084088d337847ea0f1c7ef41b4e0585968dac959ba91dbc000e91e12a8c8dd9",
+  "oracleSHA256": "02be48d84a836432655f5beb4fe2189b7d715b8670ef0a5596f16570caa5bc54",
+  "renderRows": 1201,
+  "probes": 10465,
+  "shapeDifferences": 10172,
+  "authoredVerticalDifferences": 10465,
+  "distinctPreviousRoutes": [
+    {
+      "index": 0,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 208.86377773562796
+    },
+    {
+      "index": 1,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 337.5104325719679
+    },
+    {
+      "index": 2,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 374.7630841225138
+    },
+    {
+      "index": 3,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 443.05005314886444
+    },
+    {
+      "index": 4,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 435.2108189768117
+    },
+    {
+      "index": 5,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 322.76351117586756
+    },
+    {
+      "index": 6,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 318.3801454954796
+    },
+    {
+      "index": 7,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 508.3751225529856
+    },
+    {
+      "index": 8,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 481.4345687163179
+    },
+    {
+      "index": 10,
+      "different": 4672,
+      "firstDifferent": 64.5,
+      "maxSeparation": 445.52393879947357
+    }
+  ],
+  "finish": {
+    "x": 61.831679111325265,
+    "y": -171.6,
+    "z": -1804.82060333734
+  }
+}

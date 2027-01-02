@@ -1,0 +1,38 @@
+{
+  "candidateGraph": "4fa7da982edecab1bbcde31ff8cd3a7e32327d154235ec07b3c8b0fcd795947e",
+  "excludedFromPrimary": true,
+  "host": "Linux x86_64 Swift 6.2.3 platform trig",
+  "nativeCompleteStateClaim": false,
+  "observedCounterexamples": [
+    {
+      "absoluteError": 1.1196885907338583e-07,
+      "field": "ground.force.rear.fy",
+      "firstStrictFailure": true,
+      "limit": 1e-07,
+      "native": -300.1527674208152,
+      "source": -300.15276730884636,
+      "tick": 5521
+    },
+    {
+      "absoluteError": 2.3744905774947256e-07,
+      "field": "ground.suspension.transfer",
+      "limit": 1.7515782650946458e-07,
+      "native": -875.7891327847719,
+      "secondDiagnosticStoppedOnNonForce": true,
+      "source": -875.7891325473229,
+      "tick": 5861
+    }
+  ],
+  "originalActualFullRun": true,
+  "productActivation": false,
+  "sourceContactTicks": 945,
+  "sourceHits": 11,
+  "sourceMaxSpeed": 47.25602277391783,
+  "sourceSHA256": "6da6c4c848e9dc88877b2bd8a4f46d8635b2083d529d346325c8c520be54090c",
+  "sourceSeam": 6961,
+  "sourceTakeoffs": 0,
+  "sourceTape": "vesper-high-speed-no-flight.json",
+  "sourceTicks": 7216,
+  "strictQualified": false,
+  "strictTolerance": "max(1e-7, abs(source)*2e-10)"
+}
