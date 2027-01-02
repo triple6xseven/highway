@@ -1,0 +1,77 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge16",
+    "index": 16,
+    "layout": 2,
+    "direction": 1
+  },
+  "sourceOriginalTwinVerified": true,
+  "geometry": {
+    "tableRows": 4801,
+    "probes": 10399,
+    "rampDenseRows": 750,
+    "physicalCorridors": 1,
+    "halfWidth": 12.4,
+    "drop": 104.8
+  },
+  "trajectories": [
+    {
+      "scenario": "clean",
+      "ticks": 11159,
+      "seam": 10717,
+      "hits": 0,
+      "touches": 0,
+      "actualAirTicks": 0,
+      "sourceSHA256": "03bfaabcb449e92167db357b434dd0fefd8b120919145907e9f7a1bd479a34da",
+      "commandSHA256": "2930d3e287e135989dde9d65566c737e9f580586e76e6b32f1ee3a66a8fabb85"
+    },
+    {
+      "scenario": "tight-rail",
+      "ticks": 11253,
+      "seam": 10811,
+      "hits": 1,
+      "touches": 1,
+      "actualAirTicks": 0,
+      "sourceSHA256": "cfc60c7a56b338555c59a1755e92d3ba991db934c41bbe92805d3e9e9221f2f1",
+      "commandSHA256": "010a5789e9e973fce8bbb1a72126deb3f09af6f1abcd466613950d4d59864c7b"
+    },
+    {
+      "scenario": "high-speed-grounded",
+      "ticks": 8476,
+      "seam": 8167,
+      "hits": 0,
+      "touches": 0,
+      "actualAirTicks": 0,
+      "sourceSHA256": "57e62ad8a06e0f87dc7a60067f41271dd0889d3c73c86d27bf321bf3e549e9ba",
+      "commandSHA256": "a00f87324c368e9ee714bf8b3b56975e9e1167de9cf0f94170a072e16597b551"
+    },
+    {
+      "scenario": "high-speed-ramp-air",
+      "ticks": 7912,
+      "seam": 7603,
+      "hits": 0,
+      "touches": 0,
+      "actualAirTicks": 196,
+      "sourceSHA256": "69176c67c3d2a2ff93f7968f3188cebe9dceb4d1f7b8a497e1962b417d9611ee",
+      "commandSHA256": "71c04a425f5efc0be1abf97c18a72a0ff4d8a9c237a414098c0b175b53a371fc"
+    }
+  ],
+  "totalDriveTicks": 38800,
+  "threeCompleteGroundedDriveTicks": 30888,
+  "actualSourceAirTicks": 196,
+  "decodedVisualPackedWords": 985114,
+  "decodedVisualTypedBytes": 110881,
+  "visualLayerPacks": 12,
+  "interiorClearanceRays": 3005,
+  "sourceAerialBoundarySHA256": "a4a7675900c653e93cf00621c0a6529170055d1bd472acd619260d1693d8a81e",
+  "visualOnly": true,
+  "actualAudioInput": false,
+  "audioGenerated": false,
+  "externalAudioFetch": false,
+  "nativePhysicsQualified": false,
+  "nativeFlightQualified": false,
+  "actualGPU": false,
+  "productActivation": false
+}

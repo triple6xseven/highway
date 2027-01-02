@@ -1,0 +1,41 @@
+{
+  "artifacts": {
+    "highway-native-sunline-lantern-blacksun-exact-selected-swift": {
+      "digest": "sha256:8c9696b1a8942c4994984c9735f582f08b8e49c1e1d3436bcb3fd07a3d43ffbe",
+      "id": 18462605040
+    },
+    "highway-native-sunline-lantern-blacksun-frozen-original-fixtures": {
+      "digest": "sha256:7aa7a045b0866f355d2129c23d425c92a33ff58247432ce1c48a70411e69b1d1",
+      "id": 18461847316
+    },
+    "highway-native-sunline-lantern-blacksun-iphoneos-subset-qualification": {
+      "digest": "sha256:0c510a83081e219810d331ecce792e30f2e63cda4d1efbb623d7b067f2270cc6",
+      "id": 18461911927
+    },
+    "highway-native-sunline-lantern-blacksun-source-physics-qualification": {
+      "digest": "sha256:848745dbfd28b0cab6d9588468913feaddbfe574df17a72214d0bf66e5916d0b",
+      "id": 18461547852
+    }
+  },
+  "baseCommit": "0ce6170f4b987a39e44a1be7a17cc0de2807f0e9",
+  "conclusion": "success",
+  "jobs": {
+    "apple-sdk": 165027361727,
+    "exact-parent": 165025582873,
+    "physics": 165025878582,
+    "source": 165025641405
+  },
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "parentGraph": "a2b753a1131cadef4526d7d03e968f15f63da0aa6d29a8c9d2dbb91d00432f44",
+  "parentGraphManifestGitBlob": "0a4926b64ae9d2e8c45e84d01a3ffb5a332c09d0",
+  "parentGraphManifestSHA256": "8f5dfc21329fd2f56caa03cf42d69ea7fadfd0abe417dee4ec127c2c213b2648",
+  "parentLeaves": 474,
+  "productActivation": false,
+  "qualifiedParentScope": [
+    11,
+    12,
+    13
+  ],
+  "workflowRunId": 53287937708
+}
