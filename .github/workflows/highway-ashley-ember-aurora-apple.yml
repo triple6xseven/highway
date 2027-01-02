@@ -1,0 +1,292 @@
+name: Native eight-route private actual Metal and iPhoneOS SDK qualification
+on:
+  push:
+    branches: [ashley/native-ember-aurora-apple-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-ember-aurora-apple.yml'
+      - 'native/ios/solo/downhill-ember-aurora-apple/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-eight-route-apple
+  cancel-in-progress: false
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-ember-aurora-apple-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exact completed host and historical Apple proof metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash native/ios/solo/downhill-ember-aurora-apple/qualify-inputs.sh
+  paired-host:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-host-proof
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior69-host
+      - name: Freeze original four Arrows digital ghost and control twins and actual current native host paired gates
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-ember-aurora-apple
+          p=native/ios/solo/downhill-ember-aurora-product
+          cmp "$lane/GRAPH.json" "$p/GRAPH.json"
+          cmp "$lane/PRODUCT-FLAGS.json" "$p/PRODUCT-FLAGS.json"
+          bash "$p/prepare-runner.sh"
+          d="$RUNNER_TEMP/dual-fixtures";o="$RUNNER_TEMP/eight-digital-pairs"
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          mkdir "$RUNNER_TEMP/pair-original-source"
+          git archive 2bb35b1ea71b80acae63d5effbf8e616adc08274 src package.json public/road.wasm | tar -xf - -C "$RUNNER_TEMP/pair-original-source"
+          node --max-old-space-size=4096 "$lane/generate-grouped.mjs" "$PWD" "$RUNNER_TEMP/pair-original-source" "$d/ember/trials-alternate/route6-attack-clean-pulse100.attack.json" "$d/aurora/trials/route7-attack-clean-pulse100.attack.json" "$o"
+          cmp "$o/MANIFEST.json" "$lane/ORIGINAL-PAIR-MANIFEST.json"
+          bash "$lane/check-pairs.sh" "$RUNNER_TEMP/eight-route-selected" native/ios/solo/downhill-ember-aurora-source native/ios/solo "$RUNNER_TEMP/pairs-host"
+          "$RUNNER_TEMP/pairs-host/check" "$o" "$d/ember/trials-alternate" "$d/aurora/trials" "$RUNNER_TEMP/pairs-host/store" | tee "$o/results.log"
+          python3 -B "$lane/verify-pairs.py" "$o" "$d/ember/trials-alternate" "$d/aurora/trials" "$o/results.log" "$o/PAIR-HOST-RECEIPT.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-eight-route-original-digital-paired-host
+          path: ${{ runner.temp }}/eight-digital-pairs/
+          if-no-files-found: error
+  apple:
+    needs: paired-host
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-host-proof
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior69-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eight-route-product-host-proof
+          run-id: 53286236953
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/current88-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-metal-proof
+          run-id: 53281397957
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior82-gpu
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-actual-metal-environment
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-env
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-attack-ghost-host-proof
+          run-id: 53271416793
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ghost-tapes
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eight-route-original-digital-paired-host
+          path: ${{ runner.temp }}/eight-digital-pairs
+      - name: Exact selected graph and retained earlier actual GPU and current pair evidence
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          lane=native/ios/solo/downhill-ember-aurora-apple;p=native/ios/solo/downhill-ember-aurora-product
+          cmp "$lane/GRAPH.json" "$p/GRAPH.json"
+          cmp "$lane/PRODUCT-FLAGS.json" "$p/PRODUCT-FLAGS.json"
+          bash "$p/prepare-runner.sh"
+          python3 -B "$lane/verify-inputs.py" "$RUNNER_TEMP/eight-route-selected" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/current88-host" "$RUNNER_TEMP/prior82-gpu" "$RUNNER_TEMP/dual-env" "$RUNNER_TEMP/eight-digital-pairs" "$RUNNER_TEMP/APPLE-INPUTS.json"
+          python3 -B "$lane/check-sdk.py" "$RUNNER_TEMP/eight-route-selected" "$RUNNER_TEMP/APPLE-INPUTS.json" "$RUNNER_TEMP/eight-sdk"
+      - name: Actual Apple stock and ghost Metal for all eight original route owners
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-ember-aurora-apple;d="$RUNNER_TEMP/dual-fixtures"
+          python3 -B "$lane/run-gpu.py" "$RUNNER_TEMP/eight-route-selected" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/pearl-fixtures/scene" "$RUNNER_TEMP/violet-fixtures/scene" "$RUNNER_TEMP/orchard-fixtures/scene" "$d/ember/scene" "$d/aurora/scene" "$RUNNER_TEMP/ghost-tapes" "$RUNNER_TEMP/orchard-fixtures/trials" "$RUNNER_TEMP/orchard-product-fixtures/orchard-grouped/orchard-grouped-corrected-pb.bin" "$d/ember/trials-alternate" "$d/aurora/trials" "$RUNNER_TEMP/eight-digital-pairs" "$RUNNER_TEMP/APPLE-INPUTS.json" "$RUNNER_TEMP/eight-metal"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-eight-route-actual-apple-sdk-and-metal
+          path: |
+            ${{ runner.temp }}/APPLE-INPUTS.json
+            ${{ runner.temp }}/eight-sdk/SDK-RECEIPT.json
+            ${{ runner.temp }}/eight-metal/PLAN.json
+            ${{ runner.temp }}/eight-metal/RUN-RECEIPT.json
+            ${{ runner.temp }}/eight-metal/evidence/
+          if-no-files-found: error
