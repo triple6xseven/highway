@@ -1,0 +1,38 @@
+{
+  "baseGraph": "e67e4b191d2678fa8534adbc0f4252d1bc8be2a9b6a0fb8fd0dfb34ee5054d78",
+  "baseLeaves": 474,
+  "candidateGraph": "7069256a40d5e62d3e766484488c34d18ed01b269aeffa8b117ab7b8d67254b3",
+  "candidateLeaves": 478,
+  "changed": {
+    "CanyonModeStageController.swift": "b78690ae9e87367a5c53de4bec82d68a0bbd38d1dff41858c5816085e83bd94c",
+    "EmberPassRoute.swift": "f85cf8375ff51c21807e1436ff5fef1272d0e3179e251cb38061c8c0c6b4d291",
+    "EmberRailContact.swift": "dc8187737361414b567d0cb1d01e3d4e7f1034e5b7eb8e43bd1e9b6a65301a2f",
+    "GroundedEmberRide.swift": "d2c1a2fb6636916de2f3889c187c02390e93f797c92fe3e6aebbb2447e3ae076",
+    "GroundedFullSceneProjection.swift": "8e18c231bf77d6f90386433e3801b71821a3a8b89c06f79cd36a585b68f20b13",
+    "GroundedPassSession.swift": "17a92cfc4c2a0af76a2901b1ea6d3ab2947f35cb1c9f6f2c27d4f775bf9f04e1",
+    "Layout2RuntimePackets.swift": "685ac292c25cbb92b8f70176923f2f25fcdc72343277976df382e891a1145bbd",
+    "Layout2RuntimeSceneRenderer.swift": "753fa6f22412e582e27e2b2507a1ecc14200a1264d49e4e816724a86acacbb9c",
+    "NativeDownhillPracticeRoute.swift": "8f220110ca90512fe5b19685c501d5c49a0b8f3e8681ffa4899a403bdbb7377c",
+    "NativeDownhillPreparation.swift": "c998ed5d5f0f33a0385c55a5eab250bb3a1e0bf9984b6af40e321d33d1b18d56",
+    "NativeDownhillTrialRun.swift": "d5ffcc72f46709656822eb6457030057ee6b40606f26a54d5da0249bcafffd9c",
+    "NativeLayout2TrialWitnessAdmission.swift": "60dce7e4b8d4e2cc3e0ac168d33496279b49cb5399d3d6fb2fac67aeff0f5052",
+    "NativeOriginalDrivingCamera.swift": "8b33e967687543617b37e152315746dbdd9d7325877063e56451a96d86f4975a",
+    "NativePracticePBOwner.swift": "3d7d22cd218a5ba835bf8f7b5790c529acc9adf7c4666f41cb8a28ac38523b68",
+    "NativeRenderer.swift": "f68934a6ee9476ba39572fcb3bb6d08537da9b768b61e444bbae98f48e5b16b7",
+    "NativeSoloEditionMenuPublication.swift": "f5f902371f1308a34bfdb32fe024f515cc20c7a0d47d7fe595739ba89969e2a2",
+    "NativeSoloLaunchGate.swift": "18ca93f1e8f36779e3b1242a590ed31c4a52ce8c4470387c8aefa53c815b2f7d",
+    "OriginalNativeMenuModel.swift": "7f53e6429b24104d16920cb90a1c8ef4b2a8ef787f2a2c751132854a2366be09",
+    "SaltglassRouteData.generated.swift": "071a346e9781720b3d9d3adfff70ee199485165320959c7e3af80eacc4ca9aab",
+    "UnifiedNativeModeApplication.swift": "aec7a297cff304fd4145edfcfbf623b6abc4cb9b5026a5154bbf3bf70449ef1e"
+  },
+  "mechanicalWitness": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "newFlags": [
+    "HIGHWAY_NATIVE_SALTGLASS_ROUTE",
+    "HIGHWAY_NATIVE_SALTGLASS_PERIODIC_RENDER",
+    "HIGHWAY_PRIVATE_LAYOUT2_TRIAL_QUALIFICATION"
+  ],
+  "privateScope": [
+    8
+  ],
+  "productActivation": false
+}
