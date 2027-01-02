@@ -12,7 +12,7 @@ n=r.n; a=r.a
 require=n.require;exact=n.exact
 GRAPH='c9fd8140008961616bd66ac6daf331b354914ce0970b5a604b238e2c93ba06eb'
 HANDOFF='56b78b6ff13b7c14a6dfa486608f9605e32a76e587111655d9fc45665cb25a5f'
-DONOR_FLAGS='1d7c07546004b874e387ba8e12c7fd4b998dd06c154e75d2cb61f3646bd20'
+DONOR_FLAGS='1d7c07546004b874e387ba8e12c7fd4b998dd06c154e75d65d2cb61f3646bd20'
 ORCHID='HIGHWAY_CITY_X_ORCHID_1166_CONTACT_QUALIFICATION'
 EXTRA_NAMES=['NativeRideChaseProfile.swift','NativeSoloLaunchCatalog.swift','NativeSoloLaunchSource.generated.swift']
 EXTRA_FLAGS=['HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_PRODUCT_CANDIDATE','HIGHWAY_CITY_EXPANDED_WEST_ORCHID_147_RENDER_QUALIFIED','HIGHWAY_CITY_COMMON_CHASE_FRAMING_CANDIDATE',n.FLAG,a.FLAG,r.FLAG,ORCHID]
@@ -116,6 +116,7 @@ if __name__=='__main__':
     cmd=sys.argv[1]
     if cmd=='self-test':
         import tempfile
+        require(all(len(h)==64 and all(c in '0123456789abcdef' for c in h) for h in (GRAPH,HANDOFF,DONOR_FLAGS,*PINS.values(),WEST_TAPE,WEST_COAST,WEST_THROTTLE)),'all immutable SHA256 pins must be exactly 64 lowercase hex characters')
         h=host_harness();require(h.count('(abyss,args[')==9 and h.count('(new,args[')==1,'ten routes')
         with tempfile.TemporaryDirectory() as td:gpu_harnesses(Path(td),Path(td)/'gpu')
         print('COMBINED150_TRANSFORMS_PASS')
