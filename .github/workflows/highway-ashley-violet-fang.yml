@@ -1,0 +1,238 @@
+name: Native Violet Fang source and Apple environment qualification
+on:
+  push:
+    branches: [ashley/native-violet-fang-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-violet-fang.yml'
+      - 'native/ios/solo/downhill-violet-source/**'
+      - 'native/ios/solo/downhill-violet-metal/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-violet-fang
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-violet-fang-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze exact x86 original Violet geometry, clean and rail drives and scenery
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-violet-source
+          o="$RUNNER_TEMP/violet"; mkdir -p "$o/node_modules/three"
+          node "$lane/generate.mjs" "$GITHUB_WORKSPACE" "$o/source"
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          node "$lane/drive-oracle.mjs" "$o/source" "$o/drive.json"
+          node "$lane/drive-oracle.mjs" "$o/source" "$o/rail-drive.json" tight-rail
+          echo 'a81fd9559923aed29cb464a9baf02831ede9abecd185dd424fa837886b3fb232  '"$o/drive.json" | sha256sum -c
+          echo '069edd317dbae00f5be733950775856c03bdf3c176237024f9940fbdc0aa0651  '"$o/rail-drive.json" | sha256sum -c
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$o/three.tgz"
+          python3 - "$o/three.tgz" <<'PY'
+          import json,base64,hashlib,sys
+          expected=json.load(open('package-lock.json'))['packages']['node_modules/three']['integrity']
+          actual='sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()
+          assert actual==expected
+          PY
+          tar -xzf "$o/three.tgz" --strip-components=1 -C "$o/node_modules/three"
+          node "$lane/export-scene.mjs" "$GITHUB_WORKSPACE" "$o/node_modules" "$o/drive.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o/scene"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/violet/source/source-receipt.json
+            ${{ runner.temp }}/violet/source/oracle.json
+            ${{ runner.temp }}/violet/source/VioletRouteData.generated.swift
+            ${{ runner.temp }}/violet/drive.json
+            ${{ runner.temp }}/violet/rail-drive.json
+            ${{ runner.temp }}/violet/scene/scene-receipt.json
+            ${{ runner.temp }}/violet/scene/VioletFullScenery.json
+            ${{ runner.temp }}/violet/scene/VioletFullScenery.bin
+            ${{ runner.temp }}/violet/scene/VioletSourceAppearance.json
+            ${{ runner.temp }}/violet/scene/VioletRibbonPlan.json
+            ${{ runner.temp }}/violet/scene/VioletRibbonRows.bin
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - name: Recreate exact Build65 and private Violet proof
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/violet-fixtures"
+          lane=native/ios/solo/downhill-violet-source
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          echo '8c819a26053695ef4db15b30598e46256a21bafd5212f84726003c9f61542a26  '"$o/source/oracle.json" | shasum -a 256 -c
+          echo 'a81fd9559923aed29cb464a9baf02831ede9abecd185dd424fa837886b3fb232  '"$o/drive.json" | shasum -a 256 -c
+          echo '069edd317dbae00f5be733950775856c03bdf3c176237024f9940fbdc0aa0651  '"$o/rail-drive.json" | shasum -a 256 -c
+          bash native/ios/solo/city-west-orchid147-product/prepare-runner.sh
+          python3 -B "$lane/materialize-native.py" "$RUNNER_TEMP/product-selected" "$o/source" "$o/native" | tee "$o/native-graph.txt"
+      - name: Real iPhoneOS route subset plus actual Apple host source replays
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/violet-fixtures"
+          bash native/ios/solo/downhill-violet-source/check-native.sh "$RUNNER_TEMP/product-selected" "$o/native" "$o/source/oracle.json" "$o/drive.json" "$o/rail-drive.json" "$o/native-check"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-violet-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/violet-fixtures/native-graph.txt
+            ${{ runner.temp }}/violet-fixtures/native-check/host-results.txt
+          if-no-files-found: warn
+  metal:
+    needs: source
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - name: Recreate exact Build65 and private Violet proof
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/violet-fixtures"
+          lane=native/ios/solo/downhill-violet-source
+          cmp "$o/source/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          echo '8c819a26053695ef4db15b30598e46256a21bafd5212f84726003c9f61542a26  '"$o/source/oracle.json" | shasum -a 256 -c
+          echo 'a81fd9559923aed29cb464a9baf02831ede9abecd185dd424fa837886b3fb232  '"$o/drive.json" | shasum -a 256 -c
+          echo '069edd317dbae00f5be733950775856c03bdf3c176237024f9940fbdc0aa0651  '"$o/rail-drive.json" | shasum -a 256 -c
+          bash native/ios/solo/city-west-orchid147-product/prepare-runner.sh
+          python3 -B "$lane/materialize-native.py" "$RUNNER_TEMP/product-selected" "$o/source" "$o/native" | tee "$o/native-graph.txt"
+      - name: Real Apple Metal environment and exact Violet sky probes
+        run: |
+          set -euo pipefail
+          o="$RUNNER_TEMP/violet-fixtures"
+          lane=native/ios/solo/downhill-violet-metal
+          python3 -B "$lane/prepare-metal.py" "$RUNNER_TEMP/product-selected" "$o/scene" "$o/render" | tee "$o/metal-graph.txt"
+          # Actual old Pearl binary and manifest are independent rejection inputs.
+          mkdir "$RUNNER_TEMP/violet-stock"
+          cp "$RUNNER_TEMP/foundation/product-assets/"{SaffronRough.rgba,SaffronSky.xyz,SaffronSky.u16,FoxfireFullScenery.json,CanyonFullScenery.bin} "$RUNNER_TEMP/violet-stock/"
+          cp "$RUNNER_TEMP/pearl-fixtures/scene/"{PearlFullScenery.json,PearlFullScenery.bin} "$RUNNER_TEMP/violet-stock/"
+          bash "$lane/check-metal.sh" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/product-selected" "$o/native" "$o/render" "$o" "$RUNNER_TEMP/violet-stock" "$o/metal-check"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-violet-metal-environment-evidence
+          path: |
+            ${{ runner.temp }}/violet-fixtures/metal-graph.txt
+            ${{ runner.temp }}/violet-fixtures/metal-check/readback/*.json
+            ${{ runner.temp }}/violet-fixtures/metal-check/readback/*.bgra
+            ${{ runner.temp }}/violet-fixtures/metal-check/readback/*.depth32
+          if-no-files-found: warn

@@ -1,0 +1,105 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "sourceBlobs": {
+    "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+    "src/mountain-contract.js": "c85f303c44529a60277d17418237cd1180427281",
+    "src/physics/version.js": "5aa85b9e7083ef6719b56ea30bc82265de2f9ea7",
+    "src/main.js": "bfc703ec6b7175b066a0de2c67db4b746a1d2a26"
+  },
+  "route": {
+    "index": 4,
+    "id": "ridge4",
+    "name": "Violet Fang",
+    "pose": 5,
+    "replay": 5,
+    "layout": 1,
+    "previousLayout": null,
+    "number": "05",
+    "shared": true,
+    "banked": false,
+    "divided": false,
+    "halfWidth": 6.4,
+    "drop": 139.20000000000002,
+    "knots": 25,
+    "maxAbsCurvature": 0.03181451612903226,
+    "sourceRanges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    },
+    "downhill": "downhill/4/layout1/1",
+    "uphill": "downhill/4/layout1/-1"
+  },
+  "tableSHA256": "77627d4ae50daaab9f0d61b06df4c16837daa87a41c85b3f154f0b1bda03a774",
+  "tableRows": 4801,
+  "tableBytes": 76816,
+  "generatedSHA256": "210ba6f646976b36a8eeaba9d19c9bbcc10220267b13a9c7a5a323e324832403",
+  "oracleSHA256": "8c819a26053695ef4db15b30598e46256a21bafd5212f84726003c9f61542a26",
+  "renderRows": 1201,
+  "probes": 10459,
+  "shapeDifferences": 10143,
+  "gradeMatches": 10459,
+  "distinctPreviousRoutes": [
+    {
+      "index": 0,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 416.18382808381597
+    },
+    {
+      "index": 1,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 342.10366303324486
+    },
+    {
+      "index": 2,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 621.9898503487839
+    },
+    {
+      "index": 3,
+      "different": 4664,
+      "firstDifferent": 68.5,
+      "maxSeparation": 357.4791596564401
+    }
+  ],
+  "finish": {
+    "x": 77.41353893884647,
+    "y": -139.20000000000002,
+    "z": -1582.7070748674214
+  }
+}

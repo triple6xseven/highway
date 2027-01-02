@@ -1,0 +1,186 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge4",
+    "index": 4,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      77.41353893884647,
+      -139.20000000000002,
+      -1582.7070748674214
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "priorCanyonBytesEqual": true,
+  "originalDriveSHA": "a81fd9559923aed29cb464a9baf02831ede9abecd185dd424fa837886b3fb232",
+  "sceneryManifestSHA": "1203cde34f49b7f010f204345f26edf6b6a7f63c765c79f40b96ac435e8865ad",
+  "sceneryBinarySHA": "d6c5e4475dfc6c5feeb58f0c25daba1cdddd17802f0105634f9c842e5ae3f3a0",
+  "ribbonPlanSHA": "dd1981122b942b8d7d76a2da396338a79b459066332224efd4b2e8ce55dc8b22",
+  "ribbonRowsSHA": "1d2c7dc24408a18bcae070ff28e2806ce9f796ba40d1f348a36b0ca65d318784",
+  "appearanceSHA": "fa410af4629c7c348d4628f5c4f519092694a4e4771a80fb13d8874ef88af9cf",
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 84267,
+    "bodyIndices": 270000,
+    "bodyTriangles": 90000,
+    "haloPoints": 4420,
+    "windowBytes": 47448,
+    "packedBodyVertexBytes": 2022408,
+    "bodyIndexBytes": 540000,
+    "packedHaloBytes": 123760,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 2851528
+  },
+  "words": 851326,
+  "bodyWindows": 1416,
+  "haloWindows": 561,
+  "authoredSky": {
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      4726881,
+      11812095,
+      853019,
+      "Crystal cathedral"
+    ],
+    "ridgeTints": [
+      [
+        0.5225137597032146,
+        0.17380823694553937,
+        0.7496484143024886
+      ],
+      [
+        0.5225137597032146,
+        0.17380823694553937,
+        0.7496484143024886
+      ],
+      [
+        0.5225137597032146,
+        0.17380823694553937,
+        0.7496484143024886
+      ]
+    ],
+    "ridgeRotation": [
+      3.32,
+      3.32,
+      3.32
+    ],
+    "routeRotationOffset": 3.32,
+    "skyLow": [
+      0.705886331657017,
+      0.23530011122649358,
+      0.9999999999999999
+    ],
+    "skyHigh": [
+      0.050984288964865475,
+      0.0156862745088,
+      0.1058871939374596
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528
+  },
+  "rays": {
+    "clear": 3005,
+    "intersections": [],
+    "portals": [
+      [
+        28,
+        null
+      ],
+      [
+        174,
+        null
+      ],
+      [
+        866,
+        null
+      ],
+      [
+        1392,
+        null
+      ],
+      [
+        2028,
+        null
+      ],
+      [
+        2336,
+        null
+      ]
+    ],
+    "tunnels": [
+      [
+        1000,
+        5.810000447469193
+      ],
+      [
+        1040,
+        5.809998308658727
+      ],
+      [
+        1080,
+        5.809998639403737
+      ],
+      [
+        1520,
+        5.809999000785993
+      ],
+      [
+        1560,
+        5.810000660138229
+      ],
+      [
+        1600,
+        5.810003979681127
+      ]
+    ]
+  },
+  "actualGPU": false,
+  "productActivation": false
+}
