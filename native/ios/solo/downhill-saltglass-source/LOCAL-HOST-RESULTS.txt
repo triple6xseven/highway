@@ -1,0 +1,10 @@
+SALTGLASS_NATIVE_GEOMETRY_PASS table=4801 probes=10396 renderWords=10809 numeric=239108 max=1.4210854715202004e-14 drop=-31
+SALTGLASS_ACTUAL_Native_GROUNDED clean.json ticks=11027 seam=10591 hits=0 touches=0 firstHit=nil numeric=827096 max=6.707523425575346e-12 maxLiftRatio=0.05230414618200395 minVertical=-0.0007318487085602101
+SALTGLASS_ACTUAL_Native_GROUNDED tight-rail.json ticks=11034 seam=10598 hits=1 touches=13 firstHit=Optional(8717) numeric=827621 max=2.6830093702301383e-11 maxLiftRatio=0.05230414618200395 minVertical=-0.0007318487085602101
+SALTGLASS_ACTUAL_Native_GROUNDED high-speed-no-flight.json ticks=7927 seam=7618 hits=1 touches=94 firstHit=Optional(4077) numeric=594596 max=4.922640073345974e-11 maxLiftRatio=0.10316036586415772 minVertical=-0.0007318531682056762
+SALTGLASS_SOURCE_PHYSICS_PASS ticks=29988 numeric=2249313 max=4.922640073345974e-11 unifiedEqual=29988 noFlight=true productActivation=false
+EMBER_NATIVE_GEOMETRY_PASS table=4801 probes=10459 renderWords=10809 numeric=240557 max=2.842170943040401e-14
+EMBER_TIGHT_CURVE_RAIL_PASS touches=19 hits=1 firstHit=9791 seam=12016 numeric=935100 max=8.054485078901052e-09
+EMBER_NATIVE_FULL_GROUNDED_DRIVE_PASS ticks=12433 station=2500.0811942654577 seam=11981 numeric=932546 max=3.3651303965598345e-11 productActivation=false
+EMBER_ACTUAL_FLIGHT_NEGATIVE_PASS firstFlight=321 committed=320 atomic=true numeric=23040
+LEGACY_LAYOUT1_COMPATIBILITY_PASS exact #83 Ember corpus

@@ -1,0 +1,413 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge8",
+    "index": 8,
+    "layout": 2,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      -94.35247589643762,
+      -31,
+      -2260.216863400571
+    ],
+    "ranges": {
+      "tunnels": [],
+      "bridges": [
+        [
+          704,
+          1030
+        ]
+      ],
+      "lookouts": [
+        [
+          32,
+          173
+        ],
+        [
+          1730,
+          1860
+        ],
+        [
+          2250,
+          2400
+        ]
+      ]
+    }
+  },
+  "priorCanyonBytesEqual": true,
+  "sceneryManifestSHA": "98bff023497d0ec3bab2b0c26f4501b6a189e93106704015bf57ae1ee4638d87",
+  "sceneryBinarySHA": "f28ba9f5a96ad0881efba47910bf6c364b16ddf739f1113ebae486a542d3cb93",
+  "ribbonPlanSHA": "e9f5576509750eb0c4b010515d2733517ac463951badf15ef7b4ec8be784f5e4",
+  "ribbonRowsSHA": "724679a4aa42b39c6e4ccd9b52ad9df4ce55e50687de78e17e22e9e235c8f9cb",
+  "appearanceSHA": "7b8924a7fe2dc107ab639085c7ee48733f3aa50332dc46dd3628a8b6f729f8e5",
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 29714,
+    "bodyIndices": 102864,
+    "bodyTriangles": 34288,
+    "haloPoints": 3,
+    "windowBytes": 13056,
+    "packedBodyVertexBytes": 713136,
+    "bodyIndexBytes": 205728,
+    "packedHaloBytes": 84,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 1062646,
+    "farVertices": 261,
+    "farTriangles": 387,
+    "emptyHaloSections": 19
+  },
+  "words": 321126,
+  "bodyWindows": 543,
+  "haloWindows": 1,
+  "authoredSky": {
+    "ridgeScaleY": [
+      0.13,
+      0.21000000000000002,
+      0.29000000000000004
+    ],
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      9351088,
+      16770748,
+      4224397,
+      "Salt flats · Seafront boardwalk"
+    ],
+    "ridgeTints": [
+      [
+        0.5332764040016892,
+        0.7230551289161951,
+        0.6795424696265424
+      ],
+      [
+        0.3712376804636741,
+        0.6038273388475408,
+        0.6375968739867731
+      ],
+      [
+        0.13286832154414627,
+        0.3005437944049895,
+        0.3712376804636741
+      ]
+    ],
+    "ridgeRotation": [
+      6.64,
+      6.64,
+      6.64
+    ],
+    "routeRotationOffset": 6.64,
+    "skyLow": [
+      0.9999999999999999,
+      0.9019622776864271,
+      0.7372585325549368
+    ],
+    "skyHigh": [
+      0.25098645195783614,
+      0.45882944388062535,
+      0.5529465382130615
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "08d13ab67e0795534c3fed2847b7da581d78107979b5614ffcc7f221f0c88947",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528
+  },
+  "farMaterial": {
+    "sourceVertexShaderSHA": "45b74132df1d3fb995d7cab1c001607db1367edbe90fd56976b35b0a3cbb7b08",
+    "sourceFragmentShaderSHA": "9ab4e56dedd929fa5215f0438ac8e99b0d1beb2d26a8b7b85a89757e5d665ec2",
+    "sourceFog": false,
+    "depthWrite": true,
+    "depthTest": true,
+    "doubleSided": true,
+    "transparent": false,
+    "renderOrder": 90,
+    "frustumCulled": false,
+    "mistHex": 10266791,
+    "mistLinear": [
+      0.33245153633549385,
+      0.3915724777393922,
+      0.38642943377667954
+    ],
+    "reach": 505,
+    "innerExclusion": [
+      126,
+      167
+    ],
+    "outerFade": [
+      390,
+      505
+    ],
+    "mistMix": [
+      126,
+      505,
+      0.58
+    ],
+    "pixelDither": [
+      52.982,
+      0.06711056,
+      0.00583715
+    ],
+    "wetThreshold": 0.5,
+    "sourceAnchorCount": 9,
+    "maximumVertexReachFromAnchor": 100.17721767314406,
+    "guardSafetyMetres": 1,
+    "allTrianglesShareOneAnchor": true,
+    "allVerticesDry": true,
+    "nearestCycle": "floor(dot(farEye-farAnchor.xyz,farLap)/dot(farLap,farLap)+.5)"
+  },
+  "emptyHaloSections": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "landmarkDetails": {
+    "basins": [
+      {
+        "s": 20,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 110,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 200,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 290,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 380,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 470,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 560,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 650,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 740,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 830,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 920,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1010,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1100,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1190,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1280,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1370,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1460,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1550,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1640,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1730,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1820,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 1910,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 2000,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 2090,
+        "side": -1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 2180,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 2270,
+        "side": 1,
+        "worldWaterY": -34,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      },
+      {
+        "s": 2360,
+        "side": 1,
+        "worldWaterY": -34.58015823364258,
+        "sourceTriangleCornerMatches": 35,
+        "positiveDownwardRayDistance": 4
+      }
+    ],
+    "waterBasinCount": 27,
+    "emptyHaloSections": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "haloCount": 3,
+    "farAnchorCount": 9,
+    "farTriangles": 387,
+    "originalOnly": true
+  },
+  "rays": {
+    "clear": 3005,
+    "intersections": [],
+    "portals": [],
+    "tunnels": []
+  },
+  "actualGPU": false,
+  "productActivation": false
+}

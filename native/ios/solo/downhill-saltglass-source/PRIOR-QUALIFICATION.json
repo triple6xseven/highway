@@ -1,0 +1,24 @@
+{
+  "artifacts": {
+    "highway-native-ember-aurora-frozen-original-fixtures": 18459432190,
+    "highway-native-ember-aurora-source-physics-qualification": 18459740910
+  },
+  "baseCommit": "f94d5e864c8f7a58cfd644943b546ace52573a73",
+  "baseSelectedGraph": "0c8ff2d1d95acb78b86325871607f1e0360c3ee937f948df34adefd641604207",
+  "baseSelectedLeaves": 460,
+  "conclusion": "success",
+  "jobs": {
+    "metal": 165006149704,
+    "physics": 165006149824,
+    "source": 165005854410
+  },
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "priorOverlayManifestSHA256": "2663eb82be410e204c367c147934b0e14168e8dd291b1b9b9473fada89b775e6",
+  "productActivation": false,
+  "qualifiedPriorRoutes": [
+    6,
+    7
+  ],
+  "workflowRunId": 53281755426
+}
