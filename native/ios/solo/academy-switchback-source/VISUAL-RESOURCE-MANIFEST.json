@@ -1,0 +1,301 @@
+{
+  "activePools": [
+    {
+      "bytes": 77204,
+      "id": "coast.palm",
+      "path": "meshes/1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c"
+    },
+    {
+      "bytes": 11296,
+      "id": "coast.lamp",
+      "path": "meshes/582de76140c0424e9015cbe68f4e78c21a3f27a25bca14cb6f2384ce45819d5f.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "582de76140c0424e9015cbe68f4e78c21a3f27a25bca14cb6f2384ce45819d5f"
+    },
+    {
+      "bytes": 856,
+      "id": "coast.marker",
+      "path": "meshes/6db12cd203153bba9b5ca8cb0af999579320acc14098f1633aee3b3ebe4d0c19.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "6db12cd203153bba9b5ca8cb0af999579320acc14098f1633aee3b3ebe4d0c19"
+    },
+    {
+      "bytes": 104712,
+      "id": "coast.manta",
+      "path": "meshes/84b4b39df940f04d0791885cdc0e1c29a48e5bfc19ba22cff1c6f782a026430b.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "84b4b39df940f04d0791885cdc0e1c29a48e5bfc19ba22cff1c6f782a026430b"
+    },
+    {
+      "bytes": 156,
+      "id": "coast.chevron",
+      "path": "meshes/2d75c70cc89fd9afb0309a9ea0962b9ec127f88fd354bc3fe83005a889b69c11.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "2d75c70cc89fd9afb0309a9ea0962b9ec127f88fd354bc3fe83005a889b69c11"
+    },
+    {
+      "bytes": 3976,
+      "id": "coast.motes",
+      "path": "meshes/13c131a214a4a78910ab0cdb6963a3d25f44d82c51c24cd9d9be78d5ae8170c8.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "13c131a214a4a78910ab0cdb6963a3d25f44d82c51c24cd9d9be78d5ae8170c8"
+    },
+    {
+      "bytes": 77204,
+      "id": "district.palm",
+      "path": "meshes/1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c"
+    },
+    {
+      "bytes": 86368,
+      "id": "district.portal",
+      "path": "meshes/986f8a934003b5c530f42534b80f3d9baa9b2ba317179fa6e71fddadb129f577.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "986f8a934003b5c530f42534b80f3d9baa9b2ba317179fa6e71fddadb129f577"
+    },
+    {
+      "bytes": 17296,
+      "id": "district.cliff",
+      "path": "meshes/8e4f109ed9b02a5d746cae9866f09ded3fe04f72cf47c33bc291a8b1827a34ce.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "8e4f109ed9b02a5d746cae9866f09ded3fe04f72cf47c33bc291a8b1827a34ce"
+    },
+    {
+      "bytes": 11224,
+      "id": "district.falls",
+      "path": "meshes/7c5cd6ee1a83019773121826f2bb396aec391134c86f01c3123c4e4a425bf178.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "7c5cd6ee1a83019773121826f2bb396aec391134c86f01c3123c4e4a425bf178"
+    },
+    {
+      "bytes": 51504,
+      "id": "district.wave",
+      "path": "meshes/9d6e3b919dc74b2c85e3dee2a899e665d949d5d57369b546db4ca675297ce8dc.bin",
+      "residency": "existing-original-showroom",
+      "sha256": "9d6e3b919dc74b2c85e3dee2a899e665d949d5d57369b546db4ca675297ce8dc"
+    },
+    {
+      "bytes": 856,
+      "id": "district.tower",
+      "path": "meshes/9deee7a61cd95b841dcbdcabb1d6aab0b30d1951c802d4952b83dc8bff746bf2.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "9deee7a61cd95b841dcbdcabb1d6aab0b30d1951c802d4952b83dc8bff746bf2"
+    },
+    {
+      "bytes": 856,
+      "id": "district.billboard",
+      "path": "meshes/ca80ec8a8fa8b0ee701b3d2bab03d7f0b3bbb6ed34f496030378c6775e229dd0.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "ca80ec8a8fa8b0ee701b3d2bab03d7f0b3bbb6ed34f496030378c6775e229dd0"
+    },
+    {
+      "bytes": 1936,
+      "id": "district.bubble",
+      "path": "meshes/358c54cccf78771a861c0eed4e40da7b116aba41c810ab3d45e79dc9b6152034.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "358c54cccf78771a861c0eed4e40da7b116aba41c810ab3d45e79dc9b6152034"
+    },
+    {
+      "bytes": 99376,
+      "id": "abbey.nave",
+      "path": "meshes/4482b2e7314ac2aa99e4d3097fe4bcb983da41dedaabe772cc7286aef60d472b.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "4482b2e7314ac2aa99e4d3097fe4bcb983da41dedaabe772cc7286aef60d472b"
+    },
+    {
+      "bytes": 30688,
+      "id": "abbey.tower",
+      "path": "meshes/32406b813107172a68dab647cb475b2c9f69cd726eea86df89076d9a5b742dc9.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "32406b813107172a68dab647cb475b2c9f69cd726eea86df89076d9a5b742dc9"
+    },
+    {
+      "bytes": 135664,
+      "id": "abbey.arch",
+      "path": "meshes/65bd89bf2fbe812136872e4f9fad070fbc2857c21bb803d1a9d0e7c651cb0b07.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "65bd89bf2fbe812136872e4f9fad070fbc2857c21bb803d1a9d0e7c651cb0b07"
+    },
+    {
+      "bytes": 36752,
+      "id": "fauna.whale",
+      "path": "meshes/31a7b3979c87f05f6216450ad3ead60136f71540c2ffee49ff2807b5b3fca986.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "31a7b3979c87f05f6216450ad3ead60136f71540c2ffee49ff2807b5b3fca986"
+    },
+    {
+      "bytes": 1612,
+      "id": "fauna.shoal",
+      "path": "meshes/27058232a424cd003ce44bfa3f2a1c8394d0260f28e788c0b8ef0d97699dbede.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "27058232a424cd003ce44bfa3f2a1c8394d0260f28e788c0b8ef0d97699dbede"
+    },
+    {
+      "bytes": 72384,
+      "id": "wraith.near",
+      "path": "meshes/a52f69fd657e13fb0a21d912438683600a08144d6e0f42358d56ad5560419756.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "a52f69fd657e13fb0a21d912438683600a08144d6e0f42358d56ad5560419756"
+    },
+    {
+      "bytes": 25956,
+      "id": "wraith.far",
+      "path": "meshes/96fcf1fdf5bb189fb067ce91979997bd741c79ff24b3825b7f1c624861cf06c2.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "96fcf1fdf5bb189fb067ce91979997bd741c79ff24b3825b7f1c624861cf06c2"
+    },
+    {
+      "bytes": 2152,
+      "id": "wraith.dust",
+      "path": "meshes/a7cf03b8c9626ae5726ca2a03a2cc572b63ebf10dfc8e0fbb7270c6fa6648b1c.bin",
+      "residency": "additional-original-source-mesh",
+      "sha256": "a7cf03b8c9626ae5726ca2a03a2cc572b63ebf10dfc8e0fbb7270c6fa6648b1c"
+    }
+  ],
+  "additionalUniqueBytes": 599468,
+  "additionalUniqueMeshes": 14,
+  "allSourceMeshFiles": {
+    "0370477b5275445de0bd0d78a57378f6a90ad80e9ecf123222e95b8ab14c2ec5.bin": "0370477b5275445de0bd0d78a57378f6a90ad80e9ecf123222e95b8ab14c2ec5",
+    "13c131a214a4a78910ab0cdb6963a3d25f44d82c51c24cd9d9be78d5ae8170c8.bin": "13c131a214a4a78910ab0cdb6963a3d25f44d82c51c24cd9d9be78d5ae8170c8",
+    "15b298bc812e51a2046abcc296053f7eff7af8edd4f72efb7e01043494e95a2e.bin": "15b298bc812e51a2046abcc296053f7eff7af8edd4f72efb7e01043494e95a2e",
+    "1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c.bin": "1b52c84787a4c71c37266abb6c5ea3ed0ac905fb56d93359238a6b3f398e873c",
+    "27058232a424cd003ce44bfa3f2a1c8394d0260f28e788c0b8ef0d97699dbede.bin": "27058232a424cd003ce44bfa3f2a1c8394d0260f28e788c0b8ef0d97699dbede",
+    "2cf2d0f5b57984b75b87ffee74696592badfa8aaf74dcf379ff99c17363d066d.bin": "2cf2d0f5b57984b75b87ffee74696592badfa8aaf74dcf379ff99c17363d066d",
+    "2d75c70cc89fd9afb0309a9ea0962b9ec127f88fd354bc3fe83005a889b69c11.bin": "2d75c70cc89fd9afb0309a9ea0962b9ec127f88fd354bc3fe83005a889b69c11",
+    "31a7b3979c87f05f6216450ad3ead60136f71540c2ffee49ff2807b5b3fca986.bin": "31a7b3979c87f05f6216450ad3ead60136f71540c2ffee49ff2807b5b3fca986",
+    "32406b813107172a68dab647cb475b2c9f69cd726eea86df89076d9a5b742dc9.bin": "32406b813107172a68dab647cb475b2c9f69cd726eea86df89076d9a5b742dc9",
+    "358c54cccf78771a861c0eed4e40da7b116aba41c810ab3d45e79dc9b6152034.bin": "358c54cccf78771a861c0eed4e40da7b116aba41c810ab3d45e79dc9b6152034",
+    "39c80767cbeb9c7b22f73a99414e57a9fd96d6996034d4895473094096a36fba.bin": "39c80767cbeb9c7b22f73a99414e57a9fd96d6996034d4895473094096a36fba",
+    "4482b2e7314ac2aa99e4d3097fe4bcb983da41dedaabe772cc7286aef60d472b.bin": "4482b2e7314ac2aa99e4d3097fe4bcb983da41dedaabe772cc7286aef60d472b",
+    "4be8df0d6e0fea8573c8e0a4c03703e24a1140ab0acf231badb66b39ab68a42e.bin": "4be8df0d6e0fea8573c8e0a4c03703e24a1140ab0acf231badb66b39ab68a42e",
+    "4dd356b6732cfd930561b7050a6033f5d6e2b4ad7d53a6fa8a9705ae4a86880e.bin": "4dd356b6732cfd930561b7050a6033f5d6e2b4ad7d53a6fa8a9705ae4a86880e",
+    "582de76140c0424e9015cbe68f4e78c21a3f27a25bca14cb6f2384ce45819d5f.bin": "582de76140c0424e9015cbe68f4e78c21a3f27a25bca14cb6f2384ce45819d5f",
+    "65bd89bf2fbe812136872e4f9fad070fbc2857c21bb803d1a9d0e7c651cb0b07.bin": "65bd89bf2fbe812136872e4f9fad070fbc2857c21bb803d1a9d0e7c651cb0b07",
+    "6db12cd203153bba9b5ca8cb0af999579320acc14098f1633aee3b3ebe4d0c19.bin": "6db12cd203153bba9b5ca8cb0af999579320acc14098f1633aee3b3ebe4d0c19",
+    "7c5cd6ee1a83019773121826f2bb396aec391134c86f01c3123c4e4a425bf178.bin": "7c5cd6ee1a83019773121826f2bb396aec391134c86f01c3123c4e4a425bf178",
+    "845a8307e67c42a480ae91b49519d3b50e61193e5e301333e346b839dadd1195.bin": "845a8307e67c42a480ae91b49519d3b50e61193e5e301333e346b839dadd1195",
+    "84b4b39df940f04d0791885cdc0e1c29a48e5bfc19ba22cff1c6f782a026430b.bin": "84b4b39df940f04d0791885cdc0e1c29a48e5bfc19ba22cff1c6f782a026430b",
+    "8e4f109ed9b02a5d746cae9866f09ded3fe04f72cf47c33bc291a8b1827a34ce.bin": "8e4f109ed9b02a5d746cae9866f09ded3fe04f72cf47c33bc291a8b1827a34ce",
+    "96fcf1fdf5bb189fb067ce91979997bd741c79ff24b3825b7f1c624861cf06c2.bin": "96fcf1fdf5bb189fb067ce91979997bd741c79ff24b3825b7f1c624861cf06c2",
+    "986f8a934003b5c530f42534b80f3d9baa9b2ba317179fa6e71fddadb129f577.bin": "986f8a934003b5c530f42534b80f3d9baa9b2ba317179fa6e71fddadb129f577",
+    "9bae2549cf39cf3f3f7a543ff7c3ccf360ccbce3a00cf88ec571236975cf2dc9.bin": "9bae2549cf39cf3f3f7a543ff7c3ccf360ccbce3a00cf88ec571236975cf2dc9",
+    "9d6e3b919dc74b2c85e3dee2a899e665d949d5d57369b546db4ca675297ce8dc.bin": "9d6e3b919dc74b2c85e3dee2a899e665d949d5d57369b546db4ca675297ce8dc",
+    "9deee7a61cd95b841dcbdcabb1d6aab0b30d1951c802d4952b83dc8bff746bf2.bin": "9deee7a61cd95b841dcbdcabb1d6aab0b30d1951c802d4952b83dc8bff746bf2",
+    "a52f69fd657e13fb0a21d912438683600a08144d6e0f42358d56ad5560419756.bin": "a52f69fd657e13fb0a21d912438683600a08144d6e0f42358d56ad5560419756",
+    "a7cf03b8c9626ae5726ca2a03a2cc572b63ebf10dfc8e0fbb7270c6fa6648b1c.bin": "a7cf03b8c9626ae5726ca2a03a2cc572b63ebf10dfc8e0fbb7270c6fa6648b1c",
+    "ca80ec8a8fa8b0ee701b3d2bab03d7f0b3bbb6ed34f496030378c6775e229dd0.bin": "ca80ec8a8fa8b0ee701b3d2bab03d7f0b3bbb6ed34f496030378c6775e229dd0",
+    "d87b95b55cc233ce881e82c4806b1491d4237601d6acc80d8b797a9bfc357d4e.bin": "d87b95b55cc233ce881e82c4806b1491d4237601d6acc80d8b797a9bfc357d4e",
+    "de70943a9c844d4e5714339917e1cdb5e612bf4df26b52c93441fac0e2f88930.bin": "de70943a9c844d4e5714339917e1cdb5e612bf4df26b52c93441fac0e2f88930",
+    "e280ff7b841f2cc80d15d0f5b38254511a9f47a0d6b8d78c7f9d2f67ed9cc6a5.bin": "e280ff7b841f2cc80d15d0f5b38254511a9f47a0d6b8d78c7f9d2f67ed9cc6a5",
+    "fa9566c399909cda2271e0b55c1dcc25f66f6bf6fd4d261116dd29a708f54116.bin": "fa9566c399909cda2271e0b55c1dcc25f66f6bf6fd4d261116dd29a708f54116",
+    "facf37c4cb67f29739ac9dda904fd9f6296b7c0c7ceb6e750db75c2a37b05612.bin": "facf37c4cb67f29739ac9dda904fd9f6296b7c0c7ceb6e750db75c2a37b05612",
+    "fafaf962f00fad94099a820dcf5d0003d3a79513bbe7c29f68afa71aefec2688.bin": "fafaf962f00fad94099a820dcf5d0003d3a79513bbe7c29f68afa71aefec2688"
+  },
+  "allSourceShaderFiles": {
+    "abbey.arch.frag.glsl": "f3c47d313f60babb7aa06b3483ffb3340d9e080bf3fd5e0c0c7113692b0225fc",
+    "abbey.arch.vert.glsl": "5892d127de8916b725fb5c3af73f7e5b8dc998e21b0b3b8501761cac2057d388",
+    "abbey.nave.frag.glsl": "f3c47d313f60babb7aa06b3483ffb3340d9e080bf3fd5e0c0c7113692b0225fc",
+    "abbey.nave.vert.glsl": "5892d127de8916b725fb5c3af73f7e5b8dc998e21b0b3b8501761cac2057d388",
+    "abbey.tower.frag.glsl": "f3c47d313f60babb7aa06b3483ffb3340d9e080bf3fd5e0c0c7113692b0225fc",
+    "abbey.tower.vert.glsl": "5892d127de8916b725fb5c3af73f7e5b8dc998e21b0b3b8501761cac2057d388",
+    "coast.chevron.frag.glsl": "d8cffd16f49502fe051b1c84ea10ccff1a2d25d6b7b77b9a71b873cbbd5e3a58",
+    "coast.chevron.vert.glsl": "1659b7982c1e4a67d1fa2ea385a145d0e8e6e67eab38a924241b919460dab996",
+    "coast.motes.frag.glsl": "13621021183bbd9f363182b7dcace29b50b8b96eca1a3293c0787ab371cffca8",
+    "coast.motes.vert.glsl": "69f94ec981fa716f38464db228502d3a50dce78ddab9015935716f84a2595d62",
+    "district.billboard.frag.glsl": "49c6ad8d5df761375c128afab9f26419f759ba98b0be2f6efcfb7cfa80683643",
+    "district.billboard.vert.glsl": "6d955ddf0572fb4178fda16dd2b6e8a96a1c971095d13475564c2f4a4f15e5ef",
+    "district.bubble.frag.glsl": "8b9bbe3af8bde6b1caa89ab47d1e95f15dc723e011e0888a13ac3ed880999507",
+    "district.bubble.vert.glsl": "6d955ddf0572fb4178fda16dd2b6e8a96a1c971095d13475564c2f4a4f15e5ef",
+    "district.cliff.frag.glsl": "4e2325dabe9a576d8b5d82569ef2f83b640aba9e8f778ca4c1ff4d8518e0b56d",
+    "district.cliff.vert.glsl": "6d955ddf0572fb4178fda16dd2b6e8a96a1c971095d13475564c2f4a4f15e5ef",
+    "district.falls.frag.glsl": "5de7d2b33ec39173ec44bb99787d3f548badea8e61a33d5aa108d1f41d1f199b",
+    "district.falls.vert.glsl": "b235f3a5bb8fb7b63bbcb42a33fc33fa740cafab756bc3b0fa98003322e94e76",
+    "district.tower.frag.glsl": "4bef0696a40e9066496874f0099fea14fcfeabfee29cdb7fb58fa66a05ea0b00",
+    "district.tower.vert.glsl": "6d955ddf0572fb4178fda16dd2b6e8a96a1c971095d13475564c2f4a4f15e5ef",
+    "district.wave.frag.glsl": "553182849bed74cd282c5db9b05c1070d51462b1f659ca7979ed96eae9ffb863",
+    "district.wave.vert.glsl": "a1e3d95bd6f18fb414c2b43324d8af924fb49b97ccae4f5c550db3f979c465f4",
+    "fauna.shoal.frag.glsl": "ba281d08b1e5ae50b5cc6c49b9ece19744727ea268f387734ee97f7b41ccdc69",
+    "fauna.shoal.vert.glsl": "3110a87dfbb2b6c6bca1c80e8a391902588c70a1522460ff87b9306e94b3cdba",
+    "fauna.whale.frag.glsl": "ba281d08b1e5ae50b5cc6c49b9ece19744727ea268f387734ee97f7b41ccdc69",
+    "fauna.whale.vert.glsl": "3110a87dfbb2b6c6bca1c80e8a391902588c70a1522460ff87b9306e94b3cdba",
+    "horizon.ridge0.frag.glsl": "9ba3337f5fa3cb44425a65542838df59cb6bfbc05d335cb682c96737bfe92b12",
+    "horizon.ridge0.vert.glsl": "3653d921a96c2c7b8f96971f6ec9f61f868e04eaad98108c9f4ab24213e0784c",
+    "horizon.ridge1.frag.glsl": "9ba3337f5fa3cb44425a65542838df59cb6bfbc05d335cb682c96737bfe92b12",
+    "horizon.ridge1.vert.glsl": "1fdf08dbec78869a0384b5676f7e12e4fe29460a9e039c0f852dcb67e4531416",
+    "horizon.sea.frag.glsl": "7dd8a437e631c3778f2b7ff861351750a32da9b7d98fbf72cb9d4905eef2d548",
+    "horizon.sea.vert.glsl": "00f95eb2458f51aab9e8220a370c845210174986d81b9639ceef57390e2071dd",
+    "horizon.sky.frag.glsl": "578a68dffbcb7bdb3366b0baec53da54302834757912546f474752a660412c6f",
+    "horizon.sky.vert.glsl": "fe2358b340cf61fad5453721f5fa438c62c4d8308f2e13825623f9498cb067f5",
+    "horizon.sun.frag.glsl": "d0663e7ad380948d483a381d7bd7c560dbfb2f23182c262bbcaf9a882b179115",
+    "horizon.sun.vert.glsl": "3080dc82294eff74b8e95acd4784974e47956047fdcbb4a7b28606016549d27c",
+    "prism.collectible.frag.glsl": "66ee195ca59968208b487066b225acb63abaf603106eaad113cf55023aec0e83",
+    "prism.collectible.vert.glsl": "f5bff587aecfb48ea7173d573872d474e7beb2f9895dfec62978f738e219c45b",
+    "ramp.fixed.frag.glsl": "4bad43d4aeb7c874e67f529b96110414ddb5ac5f5a97fba2713770527598946e",
+    "ramp.fixed.vert.glsl": "a1f1bb1dc618d97d9027be7e5ffa832f2b4f5642baae304a483ee8fce2b0b0bd",
+    "ramp.truck.frag.glsl": "4bad43d4aeb7c874e67f529b96110414ddb5ac5f5a97fba2713770527598946e",
+    "ramp.truck.vert.glsl": "a1f1bb1dc618d97d9027be7e5ffa832f2b4f5642baae304a483ee8fce2b0b0bd",
+    "road.frag.glsl": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+    "road.vert.glsl": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+    "viaduct.deck.frag.glsl": "b4e1230fdc6339dd2bc13799a0245ef1970744170cb2cbcb37dbfb10ce9c59d3",
+    "viaduct.deck.vert.glsl": "ad1f2db668832901fbe3a10cef74f78c00573a7c4460b60df3054ae301613dcc",
+    "viaduct.light.frag.glsl": "b4e1230fdc6339dd2bc13799a0245ef1970744170cb2cbcb37dbfb10ce9c59d3",
+    "viaduct.light.vert.glsl": "ad1f2db668832901fbe3a10cef74f78c00573a7c4460b60df3054ae301613dcc",
+    "viaduct.shuttle.frag.glsl": "b4e1230fdc6339dd2bc13799a0245ef1970744170cb2cbcb37dbfb10ce9c59d3",
+    "viaduct.shuttle.vert.glsl": "ad1f2db668832901fbe3a10cef74f78c00573a7c4460b60df3054ae301613dcc",
+    "viaduct.sign.frag.glsl": "b8c68de3840507947eca380e261a1b82ddee8687ac980d984e972d076f680573",
+    "viaduct.sign.vert.glsl": "6df7bfdbf4946accb33e028b7ea380eefa1e50e8ec5a536a18cefd7b4937aaa2",
+    "wraith.dust.frag.glsl": "a78c9e5f1bbef9236c29dfa58118d4e0f4b17aa6056fa9658a62626141e334a3",
+    "wraith.dust.vert.glsl": "57df59c5ede17755ed20ff6e5fb176bebbe0106b06ec73ad3cdf076e7b27d85a",
+    "wraith.far.frag.glsl": "d29e9df6958f82394404165b861d53b997d4bed498731d0eed6cdb3aa88f58e5",
+    "wraith.far.vert.glsl": "769439ccf00365eee5364150f2bd2f34669156a352459e453ba9f7368b7b6e3f",
+    "wraith.near.frag.glsl": "d29e9df6958f82394404165b861d53b997d4bed498731d0eed6cdb3aa88f58e5",
+    "wraith.near.vert.glsl": "769439ccf00365eee5364150f2bd2f34669156a352459e453ba9f7368b7b6e3f"
+  },
+  "existingNoiseRGBA8": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+  "existingSceneryManifest": "1e9fe178597a72dc82d046f57a721522a4a5f2aaf443b12127ec4561ca954d39",
+  "existingShowroomCapsuleParts": {
+    "OriginalShowroomV1-000.zip.part": "24e122d9020968ab12e60d423ab1b1eb69f7705412a64479d75e47a9d99c7d72",
+    "OriginalShowroomV1-001.zip.part": "41ce0ea5a6368bcbe277d1106a64ef7e33c4579e08e86334b065e58683813bd2"
+  },
+  "existingShowroomManifest": "115e670df8cdfcf5f4e07faa16f0a1f3672d5e71fe09766d9b78200c3c01e8b5",
+  "horizonGeometry": [
+    {
+      "bytes": 15144,
+      "id": "horizon.ridge0",
+      "name": "ridge0.bin",
+      "sha256": "8bf91d071a8afad00a64d5cf0ee17bf1faca69066161230514c54f1deeeb2d4d"
+    },
+    {
+      "bytes": 15144,
+      "id": "horizon.ridge1",
+      "name": "ridge1.bin",
+      "sha256": "2821045123211347f2e04728f5d168e68d1927b41f436d3a4f4c2989e71b8adf"
+    },
+    {
+      "bytes": 21036,
+      "id": "horizon.sky",
+      "name": "sky.bin",
+      "sha256": "5b4686af8a2f3ee8f2146c125110ac5f5fe72a8e36ed22c2279b5e35594f0cfa"
+    },
+    {
+      "bytes": 83532,
+      "id": "horizon.sun",
+      "name": "sun.bin",
+      "sha256": "b57f5fa4fb1f4d00b002fde40520411a440a0f88fdd1fd50c40c5d8d46d96de1"
+    },
+    {
+      "bytes": 314772,
+      "id": "horizon.sea",
+      "name": "sea.bin",
+      "sha256": "d2bb4335c581df737bc6b916058a4ba250e4d864c7d7a70d40b47f671dbae881"
+    }
+  ],
+  "integratedRenderer": false,
+  "oldHighwaySourceFixture": "5e5f3994ef748c77ed126c9d052c5865f69e219bf5e9572ce6c694fdd46a56c8",
+  "productActivation": false,
+  "schema": "switchback-authentic-visual-resource-receipt-v1",
+  "sourceManifest": "5c13a2cdff78fa3872315b73e0faaca942d9811aa0010d81df82964ef43dc4e3"
+}

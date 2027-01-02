@@ -1,0 +1,236 @@
+name: Native Switchback Academy actual encoder source and Apple Metal qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-renderer.yml'
+      - 'native/ios/solo/academy-switchback-renderer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-renderer
+  cancel-in-progress: true
+jobs:
+  prior-artifacts:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require actual previously successful #84 exact artifact identities
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B native/ios/solo/academy-switchback-renderer/verify-prior-artifacts.py
+  source:
+    needs: prior-artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53282424766
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original-physics
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-frozen-original-visual
+          run-id: 53284606451
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original-visual
+      - name: Regenerate actual committed-state oracle, selected source shaders and exact asset subset
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          bash native/ios/solo/academy-switchback-renderer/prepare-source.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-original-physics" "$RUNNER_TEMP/academy-original-visual" "$RUNNER_TEMP/academy-visual-fresh" "$RUNNER_TEMP/academy-encoder-source"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-switchback-encoder-frozen-source-assets
+          path: ${{ runner.temp }}/academy-encoder-source/
+          if-no-files-found: error
+  graph:
+    needs: prior-artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-shared-visual-host-proof
+          run-id: 53284606451
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-prior-native-visual
+      - name: Exact selected graph, prior physical and actual shared visual leaves
+        run: |
+          set -euo pipefail
+          prior=native/ios/solo/academy-switchback-source
+          lane=native/ios/solo/academy-switchback-renderer
+          printf '%s  %s\n' fcbd613ef7a950582d6c6935243c699b5a6dfac3f7cfda65250268100021a587 "$prior/materialize.py" 3676e82f8edc5144d31f3f5cd3bf1bacacbd680417a78d41055ab7c9c3de7b4f "$prior/materialize-visual.py" | sha256sum -c -
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$prior/materialize.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/academy-physics-overlay"
+          python3 -B "$prior/materialize-visual.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-visual-overlay" --selected "$RUNNER_TEMP/orchard-selected" --academy-overlay "$RUNNER_TEMP/academy-physics-overlay"
+          for leaf in SoloHighwayRoute.swift SoloHighwaySceneryPlan.swift SoloHighwayLifePlan.swift; do
+            mapfile -t prior_leaf < <(find "$RUNNER_TEMP/academy-prior-native-visual" -type f -name "$leaf")
+            [[ ${#prior_leaf[@]} == 1 ]]
+            cmp "$RUNNER_TEMP/academy-visual-overlay/$leaf" "${prior_leaf[0]}"
+          done
+          python3 -B "$lane/materialize-renderer.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/academy-physics-overlay" "$RUNNER_TEMP/academy-visual-overlay" "$RUNNER_TEMP/academy-encoder-selected"
+          python3 -B "$lane/verify-selected.py" "$RUNNER_TEMP/academy-encoder-selected"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-switchback-private-encoder-selected-graph
+          path: ${{ runner.temp }}/academy-encoder-selected/
+          if-no-files-found: error
+  host-domain:
+    needs: [source, graph]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-encoder-frozen-source-assets
+          path: ${{ runner.temp }}/academy-encoder-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-private-encoder-selected-graph
+          path: ${{ runner.temp }}/academy-encoder-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53282424766
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original-physics
+      - name: Actual native physical owner to scoped visual input, no GPU assumption
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/academy-switchback-renderer/check-domain.sh "$RUNNER_TEMP/academy-encoder-selected" "$RUNNER_TEMP/academy-original-physics" "$RUNNER_TEMP/academy-encoder-source/ride-visual-oracle.json" "$RUNNER_TEMP/academy-encoder-host"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-switchback-actual-encoder-domain-host-proof
+          path: |
+            ${{ runner.temp }}/academy-encoder-host/compiler.txt
+            ${{ runner.temp }}/academy-encoder-host/host-results.txt
+          if-no-files-found: warn
+  apple-sdk-metal:
+    # The separately qualified real Apple Intel runner is used for actual
+    # Metal/SDK work, not an IPA package. A missing Metal device fails the job.
+    needs: [source, graph, host-domain]
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-encoder-frozen-source-assets
+          path: ${{ runner.temp }}/academy-encoder-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-private-encoder-selected-graph
+          path: ${{ runner.temp }}/academy-encoder-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53282424766
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original-physics
+      - name: Actual iPhoneOS SDK/Metal compile, actual Apple offscreen single encoder with stock bodies and GPU readback
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/academy-switchback-renderer/check-metal.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/academy-encoder-selected" "$RUNNER_TEMP/academy-original-physics" "$RUNNER_TEMP/academy-encoder-source/assets" "$RUNNER_TEMP/academy-encoder-metal"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-switchback-actual-apple-encoder-proof
+          path: |
+            ${{ runner.temp }}/academy-encoder-metal/xcode.txt
+            ${{ runner.temp }}/academy-encoder-metal/iphoneos-sdk.txt
+            ${{ runner.temp }}/academy-encoder-metal/metal-results.txt
+            ${{ runner.temp }}/academy-encoder-metal/readback/
+          if-no-files-found: warn

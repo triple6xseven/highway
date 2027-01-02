@@ -1,0 +1,179 @@
+--- SoloHighwayRoute.swift
++++ SoloHighwayRoute.swift
+@@ -1,7 +1,11 @@
+ import Foundation
+ 
+ enum SoloHighwayFailure: Error, Equatable {case invalidStation, invalidSample, invalidTick, invalidPlayer, rangeExhausted}
+-enum SoloHighwayRibbonWidth: Int {case causeway4, freeRide8}
++enum SoloHighwayRibbonWidth: Int {case causeway4, freeRide8
++    #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++    case switchback
++    #endif
++}
+ enum SoloHighwayDistrict: Int, CaseIterable {
+     case sunsetIsles, neonDeep, moonfall
+     var sourceLabel:String {["Sunset Isles","Neon Deep","Moonfall"][rawValue]}
+@@ -89,6 +93,9 @@
+     }
+     private var frame:Frame?
+     private var storage=[Float](repeating:0,count:SoloHighwayRoute.rows*SoloHighwayRoute.columns*SoloHighwayRoute.stride)
++    #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++    private var lateral=[Float](repeating:0,count:SoloHighwayRoute.rows*4)
++    #endif
+     private(set) var updates=0
+     var vertexCount:Int{SoloHighwayRoute.rows*SoloHighwayRoute.columns}
+     static let indices:[UInt16] = {
+@@ -105,6 +112,33 @@
+         let s=next.station,seed=next.seed
+         guard s.isFinite,abs(s)<=SoloHighwayRoute.stationBound else{throw SoloHighwayFailure.invalidStation}
+         if frame==next{return false}
++        #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++        if next.width == .switchback {
++            let direction=next.reverse ? -1.0:1.0,angle=SoloAcademy.heading(s)
++            for sign in [-1,1] {
++                var x=0.0,z=0.0,row=16
++                while row>=0 && row<SoloHighwayRoute.rows {
++                    let d=Double(row-16)*2*direction
++                    if d != 0 {
++                        let mid=SoloAcademy.heading(s+d-Double(sign)*direction)-angle
++                        x+=2*Double(sign)*direction*sin(mid)
++                        z-=2*Double(sign)*direction*cos(mid)
++                    }
++                    let phi=SoloAcademy.heading(s+d)-angle,c=cos(phi),a=sin(phi)
++                    let j=4*row
++                    lateral[j]=Float(x);lateral[j+1]=Float(z);lateral[j+2]=Float(c);lateral[j+3]=Float(a)
++                    for col in 0..<SoloHighwayRoute.columns {
++                        let uv=SoloHighwayRoute.half[col<7 ? 6-col:col-7],u=col<7 ? -uv.0:uv.0,v=uv.1
++                        let i=(row*14+col)*5
++                        storage[i]=Float(x+c*Double(u));storage[i+1]=v;storage[i+2]=Float(z+a*Double(u));storage[i+3]=u;storage[i+4]=v
++                    }
++                    row+=sign
++                }
++            }
++            frame=next;updates+=1
++            return true
++        }
++        #endif
+         let origin=SoloHighwayRoute.path(s,seed),a=SoloHighwayRoute.path(s-1,seed),b=SoloHighwayRoute.path(s+1,seed)
+         let direction=next.reverse ? -1.0:1.0,wide=next.width == .freeRide8
+         let h0=wide ? SoloHighwayRoute.height(s):0
+@@ -141,6 +175,16 @@
+     /// extrapolation at road ends. No false flat/fallback world.
+     func sample(distance d:Double,lateral x:Double,roadside:Bool=false)throws->SIMD3<Double>{
+         guard let frame,d.isFinite,abs(d)<=2048,x.isFinite,abs(x)<=2048 else{throw SoloHighwayFailure.invalidSample}
++        #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++        if frame.width == .switchback {
++            let row=16+d*(frame.reverse ? -1:1)*0.5,a=max(0,min(239,Int(floor(row))))
++            let i=4*a,t=row-Double(a),p=lateral
++            let c=Double(p[i+2])+t*(Double(p[i+6])-Double(p[i+2]))
++            let b=Double(p[i+3])+t*(Double(p[i+7])-Double(p[i+3]))
++            return .init(Double(p[i])+t*(Double(p[i+4])-Double(p[i]))+x*c,0,
++                         Double(p[i+1])+t*(Double(p[i+5])-Double(p[i+1]))+x*b)
++        }
++        #endif
+         let lane=roadside&&frame.width == .freeRide8 ? x+(x==0 ? 0:x<0 ? -7.6:7.6):x
+         let row=(d*(frame.reverse ? -1:1)+32)*0.5,a=max(0,min(239,Int(floor(row))))
+         let i=5*(a*14+7),j=i+14*5,t=row-Double(a)
+@@ -148,6 +192,23 @@
+         return .init(lane-Double(p[i+3])+Double(p[i])+(Double(p[j])-Double(p[i]))*t,
+                      Double(p[i+1])+(Double(p[j+1])-Double(p[i+1]))*t,-d)
+     }
++    func yaw(distance d:Double)throws->Double {
++        guard let frame,d.isFinite,abs(d)<=2048 else{throw SoloHighwayFailure.invalidSample}
++        #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++        if frame.width == .switchback{return SoloAcademy.heading(frame.station)-SoloAcademy.heading(frame.station+d)}
++        #endif
++        return 0
++    }
++    static func checkedWidth(wide:Bool,circuit:Bool)throws->SoloHighwayRibbonWidth {
++        if circuit {
++            #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++            guard !wide else{throw SoloHighwayFailure.invalidSample};return .switchback
++            #else
++            throw SoloHighwayFailure.invalidSample
++            #endif
++        }
++        return wide ? .freeRide8:.causeway4
++    }
+     /// Ramp render transform from the original lip/foot chord. Matrix is
+     /// column-major, UInt16 road geometry has no duplicated "physics ramp".
+     func rampMatrix(station:Double,lateral:Double,height:Double,length:Double,truck:Bool=false)throws->[Double]{
+--- SoloHighwaySceneryPlan.swift
++++ SoloHighwaySceneryPlan.swift
+@@ -46,9 +46,9 @@
+                       (xz+wy)*scale.z,(yz-wx)*scale.z,(1-(xx+yy))*scale.z,0,p.x,p.y,p.z,1]
+         return SIMD16<Float>(elements.map(Float.init))
+     }
+-    static func plan(_ f:SoloHighwaySceneryFrame,ribbon:SoloHighwayRibbon)throws->SoloHighwaySceneryPlan{
++    static func plan(_ f:SoloHighwaySceneryFrame,ribbon:SoloHighwayRibbon,circuit:Bool=false)throws->SoloHighwaySceneryPlan{
+         try f.validate()
+-        guard ribbon.current == .init(station:f.station,seed:f.seed,width:f.wide ? .freeRide8:.causeway4,reverse:f.reverse)else{throw SoloHighwayFailure.invalidSample}
++        guard ribbon.current == .init(station:f.station,seed:f.seed,width:try SoloHighwayRibbon.checkedWidth(wide:f.wide,circuit:circuit),reverse:f.reverse)else{throw SoloHighwayFailure.invalidSample}
+         let far=284+144*f.factor,cityOffset=f.reverse ? far:0,station=f.station-cityOffset
+         let start=SoloHighwayDistrict(rawValue:f.start)!
+         var batches=[String:[SoloHighwaySceneryInstance]]()
+@@ -70,8 +70,21 @@
+             guard d>=(-28),depth<end else{return}
+             var p=try ribbon.sample(distance:d-cityOffset,lateral:x,roadside:true);p.y+=y
+             let stretch=f.wide&&(["coast.gate","coast.lamp","coast.bridge"].contains(id)) ? 1.87:1
+-            add(id,p,.init(scale*stretch,scale,scale),angle,roll,depth,end,gain)
+-        }
++            add(id,p,.init(scale*stretch,scale,scale),angle + (try ribbon.yaw(distance:d-cityOffset)),roll,depth,end,gain)
++        }
++        #if HIGHWAY_NATIVE_SWITCHBACK_SOURCE
++        if circuit {
++            var i=Int(floor((station-12)/8))
++            while Double(i)*8<station+184 {
++                let d=Double(i)*8-station,k=SoloAcademy.curvature(Double(i)*8+9)
++                if abs(k)>=0.006 {
++                    let sign=k<0 ? -1.0:1.0
++                    var p=try ribbon.sample(distance:d-cityOffset,lateral: -9.6*sign,roadside:true);p.y=1.77
++                    add("coast.chevron",p,.init(sign,1,1),(try ribbon.yaw(distance:d-cityOffset))+sign*1.03,0,abs(d-cityOffset),184)
++                };i+=1
++            }
++        }
++        #endif
+         var i=Int(floor((station-15)/5.5))
+         while Double(i)*5.5<station+far{
+             let d=Double(i)*5.5-station
+@@ -81,7 +94,7 @@
+         while Double(i)*21<station+far{
+             let sector=Int(floor(Double(i)/9)),d=Double(i)*21-station
+             let depth=try wet(Double(i)*21)
+-            let type=depth>0.52 ? 0.43:sector<=0 ? 0:hash(Int(f.seed)+sector*721)
++            let type=circuit ? 0.48:depth>0.52 ? 0.43:sector<=0 ? 0:hash(Int(f.seed)+sector*721)
+             if type>0.80{
+                 if i%4==0{try coast("coast.bridge",d,0,0,1)}
+             }else if type>0.64&&i%9<5{
+@@ -122,7 +135,7 @@
+             let end=end ?? far,depth=abs(d-cityOffset)
+             guard d>=(-42),depth<end else{return}
+             var p=try ribbon.sample(distance:d-cityOffset,lateral:x,roadside:true);p.y+=y
+-            add(id,p,.init(id=="district.portal"&&f.wide ? w*1.85:w,h ?? w,l ?? w),yaw,0,depth,end,gain)
++            add(id,p,.init(id=="district.portal"&&f.wide ? w*1.85:w,h ?? w,l ?? w),yaw + (try ribbon.yaw(distance:d-cityOffset)),0,depth,end,gain)
+         }
+         let middle=smooth(f.detail,0.05,0.95),high=f.menu ? 1:smooth(f.detail,1.05,1.95),ultra=smooth(f.detail,2.05,2.95)
+         i=Int(floor((station-42)/35))
+@@ -228,7 +241,7 @@
+             func abbey(_ id:String,_ d:Double,_ x:Double,_ h:Double,_ w:Double,_ yaw:Double,_ roll:Double=0)throws {
+                 guard d>=(-20),d<=end else{return}
+                 var p=try ribbon.sample(distance:d-offset,lateral:x,roadside:true);p.y+=h+lift
+-                add(id,p,.init(id=="abbey.arch"&&f.wide ? w*1.85:w,w,w),yaw,roll,abs(d-offset),end)
++                add(id,p,.init(id=="abbey.arch"&&f.wide ? w*1.85:w,w,w),yaw + (try ribbon.yaw(distance:d-offset)),roll,abs(d-offset),end)
+             }
+             if f.menu{
+                 for side in [-1.0,1]{
+--- SoloHighwayLifePlan.swift
++++ SoloHighwayLifePlan.swift
+@@ -14,9 +14,9 @@
+     func reset(){scatter=0;lastTime=0}
+ 
+     func update(_ f:SoloHighwaySceneryFrame,ribbon:SoloHighwayRibbon,ramps:[SoloHighwayRamp],
+-                airY:Double,nitro:Double,aspect:Double)throws->SoloHighwayLifePlan{
++                airY:Double,nitro:Double,aspect:Double,circuit:Bool=false)throws->SoloHighwayLifePlan{
+         try f.validate()
+-        guard ribbon.current == .init(station:f.station,seed:f.seed,width:f.wide ? .freeRide8:.causeway4,reverse:f.reverse),
++        guard (!circuit||ramps.isEmpty),ribbon.current == .init(station:f.station,seed:f.seed,width:try SoloHighwayRibbon.checkedWidth(wide:f.wide,circuit:circuit),reverse:f.reverse),
+               airY.isFinite,(0...100).contains(airY),nitro.isFinite,(0...1).contains(nitro),aspect.isFinite,aspect>0,aspect<=8,
+               ramps.count<=6,ramps.allSatisfy({r in
+                   r.s.isFinite && abs(r.s-f.station)<=1000&&r.x.isFinite&&abs(r.x)<=16&&r.length.isFinite&&r.length>0&&r.length<=20&&r.height.isFinite&&r.height>0&&r.height<=5

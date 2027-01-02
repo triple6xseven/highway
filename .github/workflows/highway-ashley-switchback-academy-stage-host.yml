@@ -1,0 +1,117 @@
+name: Native Switchback Academy shared Stage owner host qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-stage-host.yml'
+      - 'native/ios/solo/academy-switchback-stage-host/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-stage-host
+  cancel-in-progress: true
+jobs:
+  source-host-pins:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require actual exact source, graph and host jobs, not Apple product qualification
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-stage-host
+          python3 -B "$lane/verify-prior.py"
+          python3 -B "$lane/verify-source.py" "$GITHUB_WORKSPACE"
+  actual-academy-host:
+    needs: source-host-pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-private-encoder-selected-graph
+          run-id: 53288179225
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/encoder-selected
+      - name: Actual eight lesson single shared input/clock/Stage host, original old ZXC/Stage regressions, inactive product menu
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-stage-host
+          python3 -B native/ios/solo/academy-switchback-renderer/verify-selected.py "$RUNNER_TEMP/encoder-selected"
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/encoder-selected" "$RUNNER_TEMP/stage-host-selected"
+          bash "$lane/check-host.sh" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/stage-host-selected" "$RUNNER_TEMP/academy-stage-host-proof"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-switchback-actual-single-stage-host-proof
+          path: |
+            ${{ runner.temp }}/academy-stage-host-proof/compiler.txt
+            ${{ runner.temp }}/academy-stage-host-proof/actual-host-results.txt
+            ${{ runner.temp }}/academy-stage-host-proof/HOST-RECEIPT.json
+          if-no-files-found: warn
+  actual-old-six-route-regression:
+    needs: source-host-pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-switchback-private-encoder-selected-graph
+          run-id: 53288179225
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/encoder-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build68-host-proof
+          run-id: 53275482460
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior68-host
+      - name: Reexecute exact pinned old six-route Trials and Ghost with old source flags, digital paired and PB regressions
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-stage-host
+          python3 -B native/ios/solo/academy-switchback-renderer/verify-selected.py "$RUNNER_TEMP/encoder-selected"
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/encoder-selected" "$RUNNER_TEMP/stage-host-selected"
+          bash "$lane/check-old-regressions.sh" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/stage-host-selected" "$RUNNER_TEMP/orchard-fixtures" "$RUNNER_TEMP/orchard-product-fixtures" "$RUNNER_TEMP/violet-stage-proof" "$RUNNER_TEMP/prior68-host" "$RUNNER_TEMP/academy-old-regression"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-switchback-actual-old-six-route-regression
+          path: |
+            ${{ runner.temp }}/academy-old-regression/old-host/*.txt
+            ${{ runner.temp }}/academy-old-regression/old-host/ACADEMY-OLD-REGRESSION-RECEIPT.json
+          if-no-files-found: warn
