@@ -41,11 +41,12 @@ def materialize(repo,src,graph,dest):
     print('CITY_CLOSE_MAC_HARNESS_MATERIALIZED',P['candidate'],sha(harness),sha(py),flush=True)
     return env
 
-def verify_close(raw,old,plan,out):
+def verify_close(raw,old,plan,portrait,out):
     assert not out.exists();out.mkdir()
     prior=json.loads((old/'VERIFIED-APPLE.json').read_bytes());assert prior['sourceGraph']==P['candidate'] and prior['nativeSharedColorDepthFrames']==29 and prior['actualGPU'] and not prior['physicalIPhone'] and not prior['drawablePresented'] and not prior['productActivation']
-    a=json.loads((raw/'RECEIPT.json').read_bytes());assert a['graph']==P['candidate'] and a['actualApple'] and a['actualGPU'] and a['samePhysicalSnapshot'] and a['samePhysicalOwner'] and not a['actualUIKit'] and not a['physicalIPhone'] and not a['drawablePresented'] and not a['productActivation'] and a['selectedPhysicalDomain']==147 and a['completedGPUCommands']==6 and a['staleSourceRefusals']==a['staleTerminalRefusals']==5 and a['portraitFacadeRefusals']==2 and a['portraitEcoExtentRejected'] is True
+    a=json.loads((raw/'RECEIPT.json').read_bytes());assert a['graph']==P['candidate'] and a['actualApple'] and a['actualGPU'] and a['samePhysicalSnapshot'] and a['samePhysicalOwner'] and not a['actualUIKit'] and not a['physicalIPhone'] and not a['drawablePresented'] and not a['productActivation'] and a['selectedPhysicalDomain']==147 and a['completedGPUCommands']==6 and a['staleSourceRefusals']==a['staleTerminalRefusals']==5 and a['portraitEcoExtentRejected'] is True
     pr=json.loads(plan.read_bytes());assert pr['graph']==P['candidate'] and len(pr['actualSwiftPins'])==274 and len(pr['flags'])==61 and 'HIGHWAY_CITY_CLOSE_CHASE_SOURCE' in pr['flags'] and pr['physicalProductSelection']==147
+    neg=json.loads(portrait.read_bytes());assert neg['sourceGraph']==P['candidate'] and neg['actualStageHost'] and neg['selectedPhysicalDomain']==147 and neg['freshOwners']==2 and neg['legalLandscapeSources']==2 and neg['portraitFacadeRefusals']==2 and neg['sameOwnerBrokenRefusals']==2 and neg['portraitEcoExtentRejected'] and not any(neg[k]for k in ('actualGPU','actualDrawable','physicalIPhone','inputLease','productActivation')) and neg['physicsTicks']==0 and 'HIGHWAY_CITY_WET_FAUNA_SOURCE_CANDIDATE' in neg['flags'] and 'HIGHWAY_CITY_STAGE_HOST_ONLY' in neg['flags'] and len(neg['flags'])==62 and len(neg['actualStageSourcePins'])==261 and neg['actualStageSourcePins']['CityPracticeStage.swift']==P['overlays']['CityPracticeStage.swift']
     f=a['frames'];assert len(f)==6 and all(len({x[k]for x in f})==6 for k in ('epoch','camera','source','command')) and all(len({x[k]for x in f})==1 for k in ('stage','owner','physicalTick','physicalTile'))
     names=set();rows=[];groups=[]
     for i,(w,h) in enumerate(((986,455),(734,413))):
@@ -65,21 +66,23 @@ def verify_close(raw,old,plan,out):
             samples.append(planes);rows.append({k:x[k]for k in ('label','width','height','mode','fov','boom','eye','skyDraws','skylineDraws','skylineRows','playerDraws','colorSHA','depthSHA','nonBlack','coveredDepth')})
         def changed(a,b):return sum(a[j:j+4]!=b[j:j+4]for j in range(0,len(a),4))
         colorDiff=changed(samples[0][0],samples[1][0]);depthDiff=changed(samples[0][1],samples[1][1]);assert colorDiff>0 and depthDiff>0
-        groups.append({'width':w,'height':h,'differentCloseColorPixels':colorDiff,'differentCloseDepthPixels':depthDiff,'restoredDefaultColorEqual':samples[0][0]==samples[2][0],'restoredDefaultDepthEqual':samples[0][1]==samples[2][1],'restoredDefaultCameraEqual':True})
+        groups.append({'width':w,'height':h,'differentCloseColorPixels':colorDiff,'differentCloseDepthPixels':depthDiff,'restoredDefaultColorChangedPixels':changed(samples[0][0],samples[2][0]),'restoredDefaultColorMaxChannelDelta':max(abs(a-b) for a,b in zip(samples[0][0],samples[2][0])),'restoredDefaultColorEqual':samples[0][0]==samples[2][0],'restoredDefaultDepthEqual':samples[0][1]==samples[2][1],'restoredDefaultCameraEqual':True})
     assert {p.name for p in raw.iterdir()}==names|{'RECEIPT.json'}
-    r={'sourceGraph':P['candidate'],'actualApple':True,'actualGPU':True,'nativeCloseOffscreenFrames':6,'rerunDefaultWest147Frames':29,'actualUIKit':False,'physicalIPhone':False,'drawablePresented':False,'productActivation':False,'samePhysicalOwner':True,'samePhysicalSnapshot':True,'staleSourceRefusals':5,'staleTerminalRefusals':5,'portraitFacadeRefusals':2,'portraitEcoExtentRejected':True,'actualSwiftPins':len(pr['actualSwiftPins']),'gpuPlanSHA256':sha(plan),'closeRawReceiptSHA256':sha(raw/'RECEIPT.json'),'defaultRawAndOriginalReceiptSHA256':sha(old/'VERIFIED-APPLE.json'),'groups':groups,'rows':rows}
+    r={'sourceGraph':P['candidate'],'actualApple':True,'actualGPU':True,'nativeCloseOffscreenFrames':6,'rerunDefaultWest147Frames':29,'actualUIKit':False,'physicalIPhone':False,'drawablePresented':False,'productActivation':False,'samePhysicalOwner':True,'samePhysicalSnapshot':True,'staleSourceRefusals':5,'staleTerminalRefusals':5,'portraitProofKind':'separate actual Stage host, no GPU','portraitFacadeRefusals':neg['portraitFacadeRefusals'],'sameOwnerBrokenRefusals':neg['sameOwnerBrokenRefusals'],'portraitProofSHA256':sha(portrait),'portraitEcoExtentRejected':True,'actualSwiftPins':len(pr['actualSwiftPins']),'gpuPlanSHA256':sha(plan),'closeRawReceiptSHA256':sha(raw/'RECEIPT.json'),'defaultRawAndOriginalReceiptSHA256':sha(old/'VERIFIED-APPLE.json'),'groups':groups,'rows':rows}
     (out/'VERIFIED-CLOSE-APPLE.json').write_bytes(C(r));print('CITY_CLOSE_ACTUAL_MAC_COLOR_DEPTH_VERIFIED',P['candidate'],groups,flush=True)
 
-def gpu(repo,src,graph,owner,resources,qualification,tapes,original,tail,out):
+def gpu(repo,src,graph,owner,resources,qualification,tapes,original,tail,portrait,out):
     assert sys.platform=='darwin' and platform.machine()=='x86_64' and not out.exists()
-    r=roster(graph);out.mkdir();scratch=out/'harness';env=materialize(repo,src,graph,scratch)
+    r=roster(graph);neg=json.loads(portrait.read_bytes());rev=subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()
+    assert neg['sourceRevision']==rev and neg['sourceGraph']==P['candidate'] and neg['fixtureSHA256']==sha(here/'PortraitIsolationChecks.swift') and len(neg['actualStageSourcePins'])==261 and all(r[n]==v for n,v in neg['actualStageSourcePins'].items()) and neg['freshOwners']==neg['sameOwnerBrokenRefusals']==neg['portraitFacadeRefusals']==neg['legalLandscapeSources']==2 and neg['actualStageHost'] and not any(neg[k]for k in ('actualGPU','actualDrawable','physicalIPhone','inputLease','productActivation')) and neg['physicsTicks']==0
+    out.mkdir();scratch=out/'harness';env=materialize(repo,src,graph,scratch)
     new_tapes=out/'tapes';new_tapes.mkdir()
     for name in list(env['TAPES'])[:2]:shutil.copyfile(tapes/(name+'.json'),new_tapes/(name+'.json'))
     env['continued_tape'](tapes,tail,new_tapes/'west-other-stem-contact.json')
     run(sys.executable,scratch/'run-apple.py',repo,owner,graph,resources,qualification,new_tapes,original,out/'metal')
     plan=out/'metal/PLAN.json';p=json.loads(plan.read_bytes());assert len(p['actualSwiftPins'])==274 and all(r[n]==v for n,v in p['actualSwiftPins'].items() if n in r and n!='CityPracticeStage.swift');assert p['actualSwiftPins']['CityPracticeStage.swift']==H((graph/'CityPracticeStage.swift').read_bytes()+b'\n'+(scratch/'AppleStageExtension.swift.txt').read_bytes()) and p['actualSwiftPins']['AppleWestOffscreen.swift']==sha(scratch/'AppleWestOffscreen.swift')
     run(sys.executable,scratch/'verify-apple.py',original,resources,new_tapes,out/'metal/actual',out/'verified-default')
-    verify_close(out/'metal/close-evidence',out/'verified-default',plan,out/'verified-close')
+    verify_close(out/'metal/close-evidence',out/'verified-default',plan,portrait,out/'verified-close')
 
 def sdk(repo,graph,out):
     assert sys.platform=='darwin' and not out.exists();r=roster(graph);f=flags(repo)

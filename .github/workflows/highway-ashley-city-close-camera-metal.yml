@@ -30,8 +30,122 @@ jobs:
           [[ $(jq -r .head_sha <<<"$old") == ef9989ef4b9f5074e7c9192e8bab92b4d905db98 && $(jq -r .status <<<"$old") == completed ]]
           jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53275482460/jobs?filter=latest")
           jq -e 'any(.jobs[]; .id == 164988564445 and .name == "city-gpu" and .conclusion == "success")' <<<"$jobs"
-  metal-device-sdk:
+  portrait-source:
     needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Compose exact qualified City source and existing Orchard graph
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-close-metal
+          src=native/ios/solo/city-camera-close-source
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$src/materialize.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-source"
+          python3 -B "$src/materialize-product.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-source" "$RUNNER_TEMP/close-integrated" > "$RUNNER_TEMP/close-graph.json"
+          cmp "$RUNNER_TEMP/close-graph.json" "$src/GRAPH.json"
+          cmp "$RUNNER_TEMP/close-graph.json" "$RUNNER_TEMP/prior-close-stage/close-graph.json"
+          grep -q 'CITY_CLOSE_SOURCE_COMPARISON 6970 599711 .* failures 0 shortened 172 second 291 resets 26' "$RUNNER_TEMP/prior-close-stage/close-host.log"
+          [[ $(grep -c CITY_CLOSE_STAGE_SWITCH_PASS "$RUNNER_TEMP/prior-close-stage/close-host.log") == 3 ]]
+          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-integrated" "$RUNNER_TEMP/close-selected" | tee "$RUNNER_TEMP/close-composed-graph.json"
+          echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | sha256sum -c
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+      - name: Actual Stage on two independent fresh physical owners, no Metal or drawable
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-close-metal
+          git fetch --depth 1 --no-tags origin c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B "$lane/check-portrait-host.py" "$PWD" "$RUNNER_TEMP/close-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/close-portrait" | tee "$RUNNER_TEMP/close-portrait.log"
+          grep -q '^CITY_CLOSE_ACTUAL_STAGE_PORTRAIT_ISOLATION_PASS freshOwners=2 legalLandscapeSources=2 portraitFacadeRefusals=2 sameOwnerBrokenRefusals=2 actualGPU=false actualDrawable=false inputLease=false physicsTicks=0 physicalIPhone=false$' "$RUNNER_TEMP/close-portrait.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-close-separate-portrait-source
+          path: |
+            ${{ runner.temp }}/close-composed-graph.json
+            ${{ runner.temp }}/close-portrait.log
+            ${{ runner.temp }}/close-portrait/PORTRAIT-RECEIPT.json
+          if-no-files-found: warn
+  metal-device-sdk:
+    needs: [qualified, portrait-source]
     runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
@@ -128,6 +242,20 @@ jobs:
           python3 -B "$lane/prepare.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/close-integrated" "$RUNNER_TEMP/close-selected" | tee "$RUNNER_TEMP/close-composed-graph.json"
           echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | shasum -a 256 -c
           cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-separate-portrait-source
+          path: ${{ runner.temp }}/close-portrait-proof
+      - name: Require actual distinct host portrait receipt before running any Mac Metal
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          cmp close-composed-graph.json close-portrait-proof/close-composed-graph.json
+          python3 - <<'PYCODE'
+          import json,os
+          p=json.load(open('close-portrait-proof/close-portrait/PORTRAIT-RECEIPT.json'))
+          assert p['sourceRevision']==os.environ['GITHUB_SHA'] and p['actualStageHost'] and p['freshOwners']==p['portraitFacadeRefusals']==p['legalLandscapeSources']==p['sameOwnerBrokenRefusals']==2 and not p['actualGPU'] and not p['actualDrawable'] and not p['inputLease'] and p['physicsTicks']==0 and p['sourceGraph']=='25bd609e5e105f80758aaa28fda36cb835516a808e29f4f539f344521f4a4520'
+          PYCODE
       - name: Actual Mac Metal 29 unchanged mount regressions and six selected camera product frames
         run: |
           set -euo pipefail
@@ -154,7 +282,7 @@ jobs:
           git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
           git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
           [[ $(git -C "$owner" rev-parse HEAD) == c2400efa5cdf94075fe21b2c36635b503bda8bf2 ]]
-          python3 -B "$lane/qualify.py" gpu "$PWD" "$citylane/qualify.py" "$RUNNER_TEMP/close-selected" "$owner" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-x-pair/original" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/close-metal"
+          python3 -B "$lane/qualify.py" gpu "$PWD" "$citylane/qualify.py" "$RUNNER_TEMP/close-selected" "$owner" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-x-pair/original" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/close-portrait-proof/close-portrait/PORTRAIT-RECEIPT.json" "$RUNNER_TEMP/close-metal"
       - name: Full real iPhoneOS SDK typecheck, including actual UIKit City controller
         run: |
           set -euo pipefail
