@@ -1,0 +1,122 @@
+name: Original layout2 Trial Practice PB and visual Ghost source qualification
+on:
+  push:
+    branches: [ashley/native-layout2-trial-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-layout2-trial-source.yml'
+      - 'native/ios/solo/downhill-layout2-trial-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-layout2-trial-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-layout2-trial-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful #94 and source-only unique lane paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-layout2-trial-source
+          base=fdada35122f3b4be21d0e5cd1ca83afda18c8c6f
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/layout2-trial-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53290250644" > "$RUNNER_TEMP/layout2-trial-prior-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53290250644/jobs?per_page=100" > "$RUNNER_TEMP/layout2-trial-prior-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53290250644/artifacts?per_page=100" > "$RUNNER_TEMP/layout2-trial-prior-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'layout2-trial-paths.txt').read_text().splitlines()
+          assert changed and all(s=='.github/workflows/highway-ashley-layout2-trial-source.yml' or s.startswith('native/ios/solo/downhill-layout2-trial-source/') for s in changed),changed
+          run=json.loads((r/'layout2-trial-prior-run.json').read_text())
+          assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'layout2-trial-prior-jobs.json').read_text())['jobs']}
+          assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'layout2-trial-prior-artifacts.json').read_text())['artifacts']}
+          assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in p['artifacts'].items())
+          prior=pathlib.Path('native/ios/solo/downhill-bassline-source/NATIVE-GRAPH.json').read_bytes()
+          assert hashlib.sha256(prior).hexdigest()==p['parentGraphManifestSHA256']
+          assert hashlib.sha1(b'blob '+str(len(prior)).encode()+bytes([0])+prior).hexdigest()==p['parentGraphManifestGitBlob']
+          assert json.loads(prior)['candidate']==p['parentGraph'] and json.loads(prior)['candidateLeaves']==p['parentLeaves']
+          assert not p['nativeTrialAdmission'] and not p['productActivation']
+          print('LAYOUT2_TRIAL_EXACT_BASSLINE_PARENT_PASS #94 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Regenerate seven exact original physical geometry fingerprints and actual full Trial/PB/Ghost source fixtures
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git diff --quiet 2bb35b1ea71b80acae63d5effbf8e616adc08274 -- src
+          lane=native/ios/solo/downhill-layout2-trial-source
+          geometry="$RUNNER_TEMP/layout2-geometry"
+          o="$RUNNER_TEMP/layout2-trial-fixtures";mkdir "$o"
+          bash "$lane/regenerate-geometry.sh" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/native/ios/solo" "$geometry"
+          for f in calibrate.mjs calibrate.log calibrate-r2.mjs calibrate-r2.log calibrate-r3.mjs calibrate-r3.log FROZEN-PLAN.json generate.mjs verify-frozen.py; do cp "$lane/$f" "$o/$f";done
+          export o geometry
+          printf '%s\n' 8 9 10 11 12 13 16 | xargs -P 2 -I {} bash -c 'set -eu; n="$1"; node --max-old-space-size=4096 "$o/generate.mjs" "$GITHUB_WORKSPACE" "$o/route$n" "$n" "$geometry"' _ {}
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt")
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-layout2-trial-pb-ghost-frozen-original-fixtures
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+          path: ${{ runner.temp }}/layout2-trial-fixtures/
+  independent-source-verifier:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-pb-ghost-frozen-original-fixtures
+          path: ${{ runner.temp }}/layout2-verified-fixtures
+      - name: Independent full source wire digest, raw/penalized result, PB counter and ghost refusal verification
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-layout2-trial-source
+          o="$RUNNER_TEMP/layout2-verified-fixtures"
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt")
+          python3 -B "$lane/verify-frozen.py" "$o" > "$RUNNER_TEMP/layout2-source-verification.json"
+          cmp "$RUNNER_TEMP/layout2-source-verification.json" "$lane/SOURCE-VERIFICATION.json"
+          python3 - "$RUNNER_TEMP/layout2-source-verification.json" <<'PYCODE'
+          import json,sys
+          v=json.load(open(sys.argv[1])); t=v['totals']
+          assert v['routeDistinctGeometryPins']==7
+          assert (t['strictGroundedTrials'],t['trialGroundedTicks'],t['physicalVerifiedAttackTicks'],t['slideTicks'])==(28,311231,232872,78359)
+          assert (t['strictPracticePB'],t['practiceTicks'],t['sourceFilms'],t['numericPBCheckRows'])==(21,232907,21,232907)
+          assert (t['negativeRejoinBoundaryTicks'],t['negativeRejoinPrefixTicks'],t['actualExcludedFlightTicks'])==(9080,9108,7603)
+          assert (t['ghostPlayerEqualTicks'],t['ghostFrozenTicks'],t['wrongAttackGhostCases'],t['wrongPBFilmCases'])==(78359,1027,112,98)
+          print('LAYOUT2_ORIGINAL_TRIAL_PB_GHOST_SOURCE_PROOF_PASS',json.dumps(t,sort_keys=True))
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-layout2-trial-pb-ghost-source-verification
+          path: ${{ runner.temp }}/layout2-source-verification.json
+          if-no-files-found: error
+          retention-days: 30
