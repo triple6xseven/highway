@@ -1,0 +1,1 @@
+BASSLINE_TYPED_GENERATED_DATA_TYPECHECK_PASS files=1 noAdapterAdmission=true nativePhysicsQualified=false nativeFlightQualified=false productActivation=false

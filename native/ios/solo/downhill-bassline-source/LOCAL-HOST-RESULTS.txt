@@ -1,0 +1,47 @@
+BASSLINE_NATIVE_GEOMETRY_PASS table=4801 probes=10399 renderWords=10809 numeric=239177 max=2.842170943040401e-14 drop=-104.8 width=12.4
+BASSLINE_NATIVE_RAMP_GEOMETRY_PASS dense=750 numeric=3000 max=7.105427357601002e-15 continuousSafeLowerBound=28.8926647051157 noFlightAuthority=true
+BASSLINE_ACTUAL_NATIVE_GROUNDED clean ticks=11159 seam=10717 hits=0 touches=0 firstHit=nil numeric=982063 max=1.3415046851150692e-11 maxDemand=9.19684930334523 peak=27.320894721411523
+BASSLINE_ACTUAL_NATIVE_GROUNDED tight-rail ticks=11253 seam=10811 hits=1 touches=1 firstHit=Optional(8888) numeric=990335 max=1.4556462701875716e-08 maxDemand=9.19684930334523 peak=27.320894721411523
+BASSLINE_ACTUAL_NATIVE_GROUNDED high-speed-grounded ticks=8476 seam=8167 hits=0 touches=0 firstHit=nil numeric=745959 max=2.1600499167107046e-11 maxDemand=8.262707835862336 peak=39.12863019996352
+BASSLINE_NATIVE_GROUNDED_PASS ticks=30888 numeric=2718357 max=1.4556462701875716e-08 unifiedEqual=30888 digitalWireEqual=30888 actualFlightGranted=false productActivation=false
+BASSLINE_ORIGINAL_TRUE_FLIGHT_ATOMIC_REFUSAL_PASS sourceFirstAirborne=2532 attempted=2532 committed=2531 prefixTicks=2531 numeric=222804 max=1.0800249583553523e-11 prefixMaxDemand=10.55747860531168 departureVertical=-0.007511454577944927 speed=38.746455109742804 support=0.0 normalAcceleration=-11.27685499471954 directUnifiedEqual=true unchangedSnapshot=true terminalReplay=true actualFlightGranted=false
+SUNLINE_NATIVE_GEOMETRY_PASS table=4801 probes=10405 renderWords=10809 numeric=239315 max=5.684341886080802e-14 drop=-43.2 width=8.9
+SUNLINE_ACTUAL_NATIVE_GROUNDED clean.json ticks=11025 seam=10589 hits=0 touches=0 firstHit=nil numeric=826946 max=6.59383658785373e-12 maxLiftRatio=0.022384064487772193 minVertical=-0.0003128360749939956 maxDepartureSpeed=27.582038708342743
+SUNLINE_ACTUAL_NATIVE_GROUNDED tight-rail.json ticks=11062 seam=10626 hits=1 touches=98 firstHit=Optional(8705) numeric=829721 max=6.3662355387350544e-09 maxLiftRatio=0.022384064487772193 minVertical=-0.0003128360749939956 maxDepartureSpeed=27.582038708342743
+SUNLINE_ACTUAL_NATIVE_GROUNDED high-speed.json ticks=7923 seam=7614 hits=0 touches=0 firstHit=nil numeric=594296 max=1.1368683772161603e-11 maxLiftRatio=0.04440548276432031 minVertical=-0.00031283692738595865 maxDepartureSpeed=39.041510952911224
+SUNLINE_SOURCE_PHYSICS_PASS ticks=30010 numeric=2250963 max=6.3662355387350544e-09 unifiedEqual=30010 digitalWireEqual=30010 noFlight=true productActivation=false
+LANTERN-REST_NATIVE_GEOMETRY_PASS table=4801 probes=10450 renderWords=10809 numeric=240350 max=1.4210854715202004e-14 drop=-111.0 width=6.4
+LANTERN-REST_ACTUAL_NATIVE_GROUNDED clean.json ticks=11014 seam=10579 hits=0 touches=0 firstHit=nil numeric=826121 max=6.821210263296962e-12 maxLiftRatio=0.06369919975533306 minVertical=-0.0008881023580619812 maxDepartureSpeed=27.639137992599153
+LANTERN-REST_ACTUAL_NATIVE_GROUNDED tight-rail.json ticks=11029 seam=10594 hits=1 touches=36 firstHit=Optional(8695) numeric=827246 max=7.275957614183426e-12 maxLiftRatio=0.06369919975533306 minVertical=-0.0008881023580619812 maxDepartureSpeed=27.640403402691106
+LANTERN-REST_ACTUAL_NATIVE_GROUNDED high-speed.json ticks=7929 seam=7620 hits=2 touches=57 firstHit=Optional(3578) numeric=594746 max=3.8562575355172157e-10 maxLiftRatio=0.126401597989923 minVertical=-0.0008881061874607447 maxDepartureSpeed=39.089434968381816
+LANTERN-REST_SOURCE_PHYSICS_PASS ticks=29972 numeric=2248113 max=3.8562575355172157e-10 unifiedEqual=29972 digitalWireEqual=29972 noFlight=true productActivation=false
+BLACK-SUN_NATIVE_GEOMETRY_PASS table=4801 probes=10435 renderWords=10809 numeric=240005 max=5.684341886080802e-14 drop=-155.00000000000003 width=5.3
+BLACK-SUN_ACTUAL_NATIVE_GROUNDED clean.json ticks=11740 seam=11283 hits=0 touches=0 firstHit=nil numeric=880571 max=2.000888343900442e-11 maxLiftRatio=0.1016641650756861 minVertical=-0.0015668898075815083 maxDepartureSpeed=26.315695378567813
+BLACK-SUN_ACTUAL_NATIVE_GROUNDED tight-rail.json ticks=11752 seam=11295 hits=1 touches=30 firstHit=Optional(9266) numeric=881471 max=2.000888343900442e-11 maxLiftRatio=0.1016641650756861 minVertical=-0.0015668898075815083 maxDepartureSpeed=26.314663683153857
+BLACK-SUN_ACTUAL_NATIVE_GROUNDED high-speed.json ticks=8109 seam=7801 hits=4 touches=449 firstHit=Optional(1817) numeric=608246 max=1.000444171950221e-10 maxLiftRatio=0.22263982820961142 minVertical=-0.0015668616315502668 maxDepartureSpeed=39.18037721188718
+BLACK-SUN_SOURCE_PHYSICS_PASS ticks=31601 numeric=2370288 max=1.000444171950221e-10 unifiedEqual=31601 digitalWireEqual=31601 noFlight=true productActivation=false
+TRIPLE_NATIVE_SOURCE_PHYSICS_PASS ticks=91583 numeric=6869364 max=6.3662355387350544e-09 productActivation=false
+KESTREL_NATIVE_GEOMETRY_PASS table=4801 probes=10465 renderWords=10809 numeric=240695 max=1.4210854715202004e-14 drop=-171.6
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-clean.json ticks=12329 seam=11894 hits=0 touches=0 firstHit=nil numeric=924746 max=3.1946001399774104e-11 maxLiftRatio=0.19163832970743802 minVertical=-0.002669462687777456 maxDepartureSpeed=27.687411935575174
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-tight-rail.json ticks=12326 seam=11891 hits=1 touches=38 firstHit=Optional(10006) numeric=924521 max=2.0327206584624946e-10 maxLiftRatio=0.19163832970743802 minVertical=-0.002669462687777456 maxDepartureSpeed=27.687411935575174
+KESTREL_ACTUAL_NATIVE_GROUNDED kestrel-high-speed-no-flight.json ticks=7693 seam=7438 hits=12 touches=2110 firstHit=Optional(604) numeric=577046 max=1.51449057739228e-08 maxLiftRatio=0.5501303746107832 minVertical=-0.002668768342159869 maxDepartureSpeed=47.197035918287995
+KESTREL_SOURCE_PHYSICS_PASS ticks=32348 numeric=2426313 max=1.51449057739228e-08 unifiedEqual=32348 noFlight=true productActivation=false
+VESPER_NATIVE_GEOMETRY_PASS table=4801 probes=10456 renderWords=10809 numeric=240488 max=2.842170943040401e-14 drop=-120.0
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-clean.json ticks=11571 seam=11136 hits=0 touches=0 firstHit=nil numeric=867896 max=1.546140993013978e-11 maxLiftRatio=0.24988780265477167 minVertical=-0.00350481864079358 maxDepartureSpeed=27.641283205322114
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-tight-rail.json ticks=11560 seam=11126 hits=1 touches=64 firstHit=Optional(9151) numeric=867071 max=9.094947017729282e-11 maxLiftRatio=0.24988780265477167 minVertical=-0.00350481864079358 maxDepartureSpeed=27.641283201622937
+VESPER_ACTUAL_NATIVE_GROUNDED vesper-high-speed-conservative.json ticks=8428 seam=8119 hits=9 touches=735 firstHit=Optional(1455) numeric=632171 max=2.885371941374615e-09 maxLiftRatio=0.48976141012449437 minVertical=-0.003504797884874799 maxDepartureSpeed=39.10359140953526
+VESPER_SOURCE_PHYSICS_PASS ticks=31559 numeric=2367138 max=2.885371941374615e-09 unifiedEqual=31559 noFlight=true productActivation=false
+PAIR_NATIVE_SOURCE_PHYSICS_PASS ticks=63907 numeric=4793451 max=1.51449057739228e-08 productActivation=false
+SALTGLASS_NATIVE_GEOMETRY_PASS table=4801 probes=10396 renderWords=10809 numeric=239108 max=1.4210854715202004e-14 drop=-31
+SALTGLASS_ACTUAL_Native_GROUNDED clean.json ticks=11027 seam=10591 hits=0 touches=0 firstHit=nil numeric=827096 max=6.707523425575346e-12 maxLiftRatio=0.05230414618200395 minVertical=-0.0007318487085602101
+SALTGLASS_ACTUAL_Native_GROUNDED tight-rail.json ticks=11034 seam=10598 hits=1 touches=13 firstHit=Optional(8717) numeric=827621 max=2.6830093702301383e-11 maxLiftRatio=0.05230414618200395 minVertical=-0.0007318487085602101
+SALTGLASS_ACTUAL_Native_GROUNDED high-speed-no-flight.json ticks=7927 seam=7618 hits=1 touches=94 firstHit=Optional(4077) numeric=594596 max=4.922640073345974e-11 maxLiftRatio=0.10316036586415772 minVertical=-0.0007318531682056762
+SALTGLASS_SOURCE_PHYSICS_PASS ticks=29988 numeric=2249313 max=4.922640073345974e-11 unifiedEqual=29988 noFlight=true productActivation=false
+EMBER_NATIVE_GEOMETRY_PASS table=4801 probes=10459 renderWords=10809 numeric=240557 max=2.842170943040401e-14
+EMBER_TIGHT_CURVE_RAIL_PASS touches=19 hits=1 firstHit=9791 seam=12016 numeric=935100 max=8.054485078901052e-09
+EMBER_NATIVE_FULL_GROUNDED_DRIVE_PASS ticks=12433 station=2500.0811942654577 seam=11981 numeric=932546 max=3.3651303965598345e-11 productActivation=false
+EMBER_ACTUAL_FLIGHT_NEGATIVE_PASS firstFlight=321 committed=320 atomic=true numeric=23040
+LEGACY_LAYOUT1_COMPATIBILITY_PASS exact #83 Ember corpus
+PAIR_PRESERVED_SALTGLASS_AND_LAYOUT1_PASS
+TRIPLE_PRESERVED_PAIR_SALTGLASS_AND_LAYOUT1_PASS
+BASSLINE_PRESERVED_TRIPLE_PAIR_SALTGLASS_AND_LAYOUT1_PASS

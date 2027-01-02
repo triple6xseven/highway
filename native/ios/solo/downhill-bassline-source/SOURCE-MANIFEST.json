@@ -1,0 +1,507 @@
+{
+  "schema": 1,
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "node": "24.24.0",
+  "three": "0.187.0",
+  "sourceRoute": {
+    "index": 16,
+    "id": "ridge16",
+    "name": "Bassline Highway",
+    "pose": 15,
+    "replay": 18,
+    "layout": 2,
+    "previousLayout": null,
+    "number": "17",
+    "shared": false,
+    "banked": false,
+    "divided": false,
+    "halfWidth": 12.4,
+    "drop": 104.8,
+    "knots": 15,
+    "maxAbsCurvature": 0.006142857142857143,
+    "sourceRanges": {
+      "tunnels": [],
+      "bridges": [],
+      "lookouts": [
+        [
+          0,
+          160
+        ],
+        [
+          360,
+          520
+        ],
+        [
+          840,
+          1160
+        ],
+        [
+          1350,
+          1530
+        ],
+        [
+          2200,
+          2400
+        ]
+      ]
+    },
+    "downhill": "downhill/16/layout2/1",
+    "uphill": "downhill/16/layout2/-1"
+  },
+  "strictSourceQualification": "independent source-only, read-only pre-rail observer vs untouched original twin",
+  "geometryReceiptSHA256": "9fcdd69f6194661b20687984bf3376c7ddd57ffeba63f0fb2aec13c4d3a59a9d",
+  "geometryGeneratedSHA256": "be9317d6d9bce66265df0b4cecc4f1e81637080ecebdea10649089e3b93a1601",
+  "rampOracleSHA256": "da0545b24c697d131a36d0fcfd6eed1c5387cede8237d0ae36bcfd0ca0a8ac89",
+  "aerialBoundarySHA256": "a4a7675900c653e93cf00621c0a6529170055d1bd472acd619260d1693d8a81e",
+  "sceneReceiptSHA256": "75d817070974271ec73407845b00688e346be3a98eb7f468030ef1876433e25f",
+  "sceneTotals": {
+    "uniqueSections": 20,
+    "bodyVertices": 108424,
+    "bodyIndices": 313020,
+    "bodyTriangles": 104340,
+    "haloPoints": 64,
+    "windowBytes": 39768,
+    "packedBodyVertexBytes": 2602176,
+    "bodyIndexBytes": 626040,
+    "packedHaloBytes": 1792,
+    "skylineVertices": 0,
+    "skylineTriangles": 0,
+    "binaryBytes": 3419432,
+    "farVertices": 819,
+    "farTriangles": 990,
+    "emptyHaloSections": 0,
+    "bodySignalBytes": 108424,
+    "farFoldBytes": 2457
+  },
+  "sourceVisualLayersSHA256": "fa15a3d0530049443a1667fddce7a576ebaed0537d0501361ad81f126f27dea2",
+  "sourceProof": {
+    "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+    "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+    "route": {
+      "id": "ridge16",
+      "index": 16,
+      "layout": 2,
+      "direction": 1
+    },
+    "sourceOriginalTwinVerified": true,
+    "geometry": {
+      "tableRows": 4801,
+      "probes": 10399,
+      "rampDenseRows": 750,
+      "physicalCorridors": 1,
+      "halfWidth": 12.4,
+      "drop": 104.8
+    },
+    "trajectories": [
+      {
+        "scenario": "clean",
+        "ticks": 11159,
+        "seam": 10717,
+        "hits": 0,
+        "touches": 0,
+        "actualAirTicks": 0,
+        "sourceSHA256": "03bfaabcb449e92167db357b434dd0fefd8b120919145907e9f7a1bd479a34da",
+        "commandSHA256": "2930d3e287e135989dde9d65566c737e9f580586e76e6b32f1ee3a66a8fabb85"
+      },
+      {
+        "scenario": "tight-rail",
+        "ticks": 11253,
+        "seam": 10811,
+        "hits": 1,
+        "touches": 1,
+        "actualAirTicks": 0,
+        "sourceSHA256": "cfc60c7a56b338555c59a1755e92d3ba991db934c41bbe92805d3e9e9221f2f1",
+        "commandSHA256": "010a5789e9e973fce8bbb1a72126deb3f09af6f1abcd466613950d4d59864c7b"
+      },
+      {
+        "scenario": "high-speed-grounded",
+        "ticks": 8476,
+        "seam": 8167,
+        "hits": 0,
+        "touches": 0,
+        "actualAirTicks": 0,
+        "sourceSHA256": "57e62ad8a06e0f87dc7a60067f41271dd0889d3c73c86d27bf321bf3e549e9ba",
+        "commandSHA256": "a00f87324c368e9ee714bf8b3b56975e9e1167de9cf0f94170a072e16597b551"
+      },
+      {
+        "scenario": "high-speed-ramp-air",
+        "ticks": 7912,
+        "seam": 7603,
+        "hits": 0,
+        "touches": 0,
+        "actualAirTicks": 196,
+        "sourceSHA256": "69176c67c3d2a2ff93f7968f3188cebe9dceb4d1f7b8a497e1962b417d9611ee",
+        "commandSHA256": "71c04a425f5efc0be1abf97c18a72a0ff4d8a9c237a414098c0b175b53a371fc"
+      }
+    ],
+    "totalDriveTicks": 38800,
+    "threeCompleteGroundedDriveTicks": 30888,
+    "actualSourceAirTicks": 196,
+    "decodedVisualPackedWords": 985114,
+    "decodedVisualTypedBytes": 110881,
+    "visualLayerPacks": 12,
+    "interiorClearanceRays": 3005,
+    "sourceAerialBoundarySHA256": "a4a7675900c653e93cf00621c0a6529170055d1bd472acd619260d1693d8a81e",
+    "visualOnly": true,
+    "actualAudioInput": false,
+    "audioGenerated": false,
+    "externalAudioFetch": false,
+    "nativePhysicsQualified": false,
+    "nativeFlightQualified": false,
+    "actualGPU": false,
+    "productActivation": false
+  },
+  "files": [
+    {
+      "path": "AERIAL-RAMP-BOUNDARY.json",
+      "bytes": 41320,
+      "sha256": "a4a7675900c653e93cf00621c0a6529170055d1bd472acd619260d1693d8a81e"
+    },
+    {
+      "path": "DIGITAL-PLAN.json",
+      "bytes": 1235,
+      "sha256": "dd2cadd3dc84d09ed04b9914a605af6c02fa689b835451314b41c3a5edb642c6"
+    },
+    {
+      "path": "README.md",
+      "bytes": 10096,
+      "sha256": "2895f199a9ed681cbad77318e3f4dbaf6db9daf1bb85f6f6fcb1b1d0ee7b16b6"
+    },
+    {
+      "path": "SOURCE-VERIFICATION.json",
+      "bytes": 2347,
+      "sha256": "cd8beeab97b9e402a1f7d303a2c2ac0c3dc66188b52c446b5192e93313f4d82b"
+    },
+    {
+      "path": "TYPECHECK-RESULT.txt",
+      "bytes": 158,
+      "sha256": "87bdfb86f70012771cd409d47a78ba004f49cf7422efc1bd3399d27c32178d09"
+    },
+    {
+      "path": "TYPED-SPEC.json",
+      "bytes": 1859,
+      "sha256": "4fb01ddcb0574ee6b81742303b7065ccf8fee56493938c00046674c09eb11318"
+    },
+    {
+      "path": "clean-commands.bin",
+      "bytes": 55795,
+      "sha256": "2930d3e287e135989dde9d65566c737e9f580586e76e6b32f1ee3a66a8fabb85"
+    },
+    {
+      "path": "clean.json",
+      "bytes": 32974814,
+      "sha256": "03bfaabcb449e92167db357b434dd0fefd8b120919145907e9f7a1bd479a34da"
+    },
+    {
+      "path": "drive-digital.mjs",
+      "bytes": 14421,
+      "sha256": "03b09a4029d53c6f04a4ba9a25c6084f060b500b74804802213e71db6d74a8ba"
+    },
+    {
+      "path": "export-scene.mjs",
+      "bytes": 43603,
+      "sha256": "94977a432cb1794b84447a8537fc29ac8178b30fddf01f3fac56f13992c5dbbf"
+    },
+    {
+      "path": "generate.mjs",
+      "bytes": 13108,
+      "sha256": "3c0ae831d82d6f5544da1d8f17bcc602e7c478323aad01b2f5463babb9b2f1fe"
+    },
+    {
+      "path": "geometry/BasslineRouteData.generated.swift",
+      "bytes": 112646,
+      "sha256": "be9317d6d9bce66265df0b4cecc4f1e81637080ecebdea10649089e3b93a1601"
+    },
+    {
+      "path": "geometry/centerline.bin",
+      "bytes": 76816,
+      "sha256": "ac753f21459950f3eb106bb57e8169fc9ac2f5fffdaa5d4cff83cbaa788d6ad6"
+    },
+    {
+      "path": "geometry/inventory.json",
+      "bytes": 16529,
+      "sha256": "11143e52c77e17b0eceb246f1233b0f1d17e41ae45e4ede352887ccccb196a1c"
+    },
+    {
+      "path": "geometry/oracle.json",
+      "bytes": 6413134,
+      "sha256": "4f74adcac6bd8327b1a9b4f89aa6f50b18aec34ef19e942a65324e04349cb5de"
+    },
+    {
+      "path": "geometry/ramp-oracle.json",
+      "bytes": 217222,
+      "sha256": "da0545b24c697d131a36d0fcfd6eed1c5387cede8237d0ae36bcfd0ca0a8ac89"
+    },
+    {
+      "path": "geometry/source-receipt.json",
+      "bytes": 4426,
+      "sha256": "9fcdd69f6194661b20687984bf3376c7ddd57ffeba63f0fb2aec13c4d3a59a9d"
+    },
+    {
+      "path": "high-speed-grounded-commands.bin",
+      "bytes": 42380,
+      "sha256": "a00f87324c368e9ee714bf8b3b56975e9e1167de9cf0f94170a072e16597b551"
+    },
+    {
+      "path": "high-speed-grounded.json",
+      "bytes": 25444989,
+      "sha256": "57e62ad8a06e0f87dc7a60067f41271dd0889d3c73c86d27bf321bf3e549e9ba"
+    },
+    {
+      "path": "high-speed-ramp-air-commands.bin",
+      "bytes": 39560,
+      "sha256": "71c04a425f5efc0be1abf97c18a72a0ff4d8a9c237a414098c0b175b53a371fc"
+    },
+    {
+      "path": "high-speed-ramp-air.json",
+      "bytes": 24589892,
+      "sha256": "69176c67c3d2a2ff93f7968f3188cebe9dceb4d1f7b8a497e1962b417d9611ee"
+    },
+    {
+      "path": "scene/BasslineAtelier-crystal.bin",
+      "bytes": 93412,
+      "sha256": "dc0f28e020bf8d1d10a32be87e399bd673240cb958485a1bcba9533cd38e45b5"
+    },
+    {
+      "path": "scene/BasslineAtelier-ribbon.bin",
+      "bytes": 67564,
+      "sha256": "fd081fc560ddf6540c79a0a7516ac53c923ace13d5c612755a07f2d8f9e6d49c"
+    },
+    {
+      "path": "scene/BasslineAtelier-tower.bin",
+      "bytes": 74968,
+      "sha256": "bdb6762005a66120377818d0732f9ef000fb95dd7d0fc9c22c00a141f8bae2d5"
+    },
+    {
+      "path": "scene/BasslineAtelier.fragment.glsl",
+      "bytes": 1398,
+      "sha256": "68cad0a77482ec5e737cde4ce4ea7ae3e9728bcd27ab1193344307a030680e5f"
+    },
+    {
+      "path": "scene/BasslineAtelier.vertex.glsl",
+      "bytes": 1945,
+      "sha256": "53fb1f42e6e5eefcda04f6b0542604da5cf4df1615129173a3986e5ebfeccc73"
+    },
+    {
+      "path": "scene/BasslineBody.fragment.glsl",
+      "bytes": 3790,
+      "sha256": "a72c8af9668f915783b3fd6a0b0e46237ddb4bdda9c5b6bc5c377b33ca98d28e"
+    },
+    {
+      "path": "scene/BasslineBody.vertex.glsl",
+      "bytes": 3204,
+      "sha256": "58a795d3027f0a9ff4a8c73e96cd4f6bc29cdb3459ad439290b846af05fd01e1"
+    },
+    {
+      "path": "scene/BasslineCityDistrict.fragment.glsl",
+      "bytes": 2271,
+      "sha256": "5a96ff39af7966e735d9145a9951299bf0473f0b3af6ad6f71c90577204b95ef"
+    },
+    {
+      "path": "scene/BasslineCityDistrict.vertex.glsl",
+      "bytes": 1326,
+      "sha256": "d4a755946928148a38b30a95a554570019d63caa2e8031933c588bafffd3649d"
+    },
+    {
+      "path": "scene/BasslineDistrict-0-0.bin",
+      "bytes": 42316,
+      "sha256": "3476b3f895b20fced5978029329d1ae7b3e216d4d0efd1e7b1acf7fc69e17c26"
+    },
+    {
+      "path": "scene/BasslineDistrict-0-1.bin",
+      "bytes": 126540,
+      "sha256": "561e7d1415f7a37456c2cfc241665889cfa50c4dbaa4f0119a64dcca1b248b0c"
+    },
+    {
+      "path": "scene/BasslineDistrict-1-0.bin",
+      "bytes": 45368,
+      "sha256": "96fce36c0ed6c8d877cebca4039c81a738f91b8a8a63342f0d6e151210105cab"
+    },
+    {
+      "path": "scene/BasslineDistrict-1-1.bin",
+      "bytes": 145788,
+      "sha256": "08b9ed911184d79594b660133de05506011703ea8c9c229a0018a07fb84bdf35"
+    },
+    {
+      "path": "scene/BasslineDistrict-2-0.bin",
+      "bytes": 17970,
+      "sha256": "f30f62b689d75edf30e49475067085d1b788881d51dc74b0800b0bc49bbea89f"
+    },
+    {
+      "path": "scene/BasslineDistrict-2-1.bin",
+      "bytes": 63938,
+      "sha256": "9574d835976cd1af5b05425b49d486b2cb6e901e0ba96556fa806d00c54d8457"
+    },
+    {
+      "path": "scene/BasslineDistricts.original.bin",
+      "bytes": 441964,
+      "sha256": "ef59eda7294819d4bf665c4b9f5885192163aa7d34557968136bcfdc9f4358e7"
+    },
+    {
+      "path": "scene/BasslineFar.fragment.glsl",
+      "bytes": 9442,
+      "sha256": "9d6778ea2abc676c8593313e7e824c5aec0008880aa885729ea8a8f03970d3b1"
+    },
+    {
+      "path": "scene/BasslineFar.vertex.glsl",
+      "bytes": 2852,
+      "sha256": "eee03dd076ed07d45b5722c2bf36e87c5ebff1cb64cf369014f14004eb3062ba"
+    },
+    {
+      "path": "scene/BasslineFullScenery.bin",
+      "bytes": 3419432,
+      "sha256": "30d166404a11d498343cc9cc7ac75b640ca1b51d3901b2346592bbbe5aa60a48"
+    },
+    {
+      "path": "scene/BasslineFullScenery.json",
+      "bytes": 67007,
+      "sha256": "08aea482d923859e9e0f458be64a45bb0c0990d6a759304142780b43384f65f6"
+    },
+    {
+      "path": "scene/BasslineHalo.fragment.glsl",
+      "bytes": 287,
+      "sha256": "40219ee791947c9df240f11816b2f927adcb23373a08e3dab5279dc06b86800e"
+    },
+    {
+      "path": "scene/BasslineHalo.vertex.glsl",
+      "bytes": 589,
+      "sha256": "5025de634acdf7183941f0f8570a4074f42a85ab97c8d5800852fca1def52753"
+    },
+    {
+      "path": "scene/BasslineKinetic.bin",
+      "bytes": 248696,
+      "sha256": "815cd9b8c4bf15601e232edcae7b14010c1e19e5180dc381c6550cd1cd5da8d0"
+    },
+    {
+      "path": "scene/BasslineKinetic.fragment.glsl",
+      "bytes": 2165,
+      "sha256": "a7f7f004e7cddf787a682085af73450e952046fdf36f1eb209c325acafaa8329"
+    },
+    {
+      "path": "scene/BasslineKinetic.vertex.glsl",
+      "bytes": 3493,
+      "sha256": "082dc991ab6545c68a40b7c41125738e5551ef689ba0ec76a6c8cd46d60f5b09"
+    },
+    {
+      "path": "scene/BasslineMeters.bin",
+      "bytes": 24080,
+      "sha256": "3fdf6ac6ec1364addd3709674b8a1f239fea4912c0a1d9810b90aab1b6bfa274"
+    },
+    {
+      "path": "scene/BasslineMeters.fragment.glsl",
+      "bytes": 1169,
+      "sha256": "b5134f14fa69dd8ea6ffacef304a1029af99383d82ddf25cbea07faf98f9c01b"
+    },
+    {
+      "path": "scene/BasslineMeters.vertex.glsl",
+      "bytes": 609,
+      "sha256": "dac1ebb22053da566bff3f2f084651d27957ebb161b03f8f1212bd9d78052ddc"
+    },
+    {
+      "path": "scene/BasslineRibbonPlan.json",
+      "bytes": 3820,
+      "sha256": "e9a8057c50e41b1f2c1c228c37147763a83402e37f17660a1f3ebcf03367e95d"
+    },
+    {
+      "path": "scene/BasslineRibbonRows.bin",
+      "bytes": 633776,
+      "sha256": "37effa9baad202365bdb9525f13f43b1c551a7e7f6b8e7c82057d6cda02868e7"
+    },
+    {
+      "path": "scene/BasslineRoad.fragment.glsl",
+      "bytes": 36359,
+      "sha256": "37cca275b27c056b9150200385b0c60dcd23606489e60874bb4b2dac64c6465e"
+    },
+    {
+      "path": "scene/BasslineRoad.vertex.glsl",
+      "bytes": 338,
+      "sha256": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5"
+    },
+    {
+      "path": "scene/BasslineSky.fragment.glsl",
+      "bytes": 22637,
+      "sha256": "ad61b86efbac7432bb767586cac78196ba55ffe736728d60d2eb8406689dc3b9"
+    },
+    {
+      "path": "scene/BasslineSky.vertex.glsl",
+      "bytes": 187,
+      "sha256": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d"
+    },
+    {
+      "path": "scene/BasslineSkySphere.u16",
+      "bytes": 13056,
+      "sha256": "67f56e69f55aff5f7baad2cd9758f12afd59503b0322d1bf093649c0c274c5b8"
+    },
+    {
+      "path": "scene/BasslineSkySphere.xyz",
+      "bytes": 7524,
+      "sha256": "cd5e66a92d79f998feace9cf6343d16242f19d7dc51c44d9d55f7aa5227de01e"
+    },
+    {
+      "path": "scene/BasslineSourceAppearance.json",
+      "bytes": 10088,
+      "sha256": "40d9c1746eed26b666b1fe55a818ed931ddf3434321197015eea1f59cdfecd6d"
+    },
+    {
+      "path": "scene/BasslineVisualLayers.json",
+      "bytes": 90989,
+      "sha256": "fa15a3d0530049443a1667fddce7a576ebaed0537d0501361ad81f126f27dea2"
+    },
+    {
+      "path": "scene/BasslineVisualSoundfield.bin",
+      "bytes": 345616,
+      "sha256": "898706630597f3d612a62d88e56a1ca1cb7d1f941b4ddd8b4155f8b356bbd83d"
+    },
+    {
+      "path": "scene/BasslineVisualSoundfield.fragment.glsl",
+      "bytes": 888,
+      "sha256": "7d072126e3ecea13c0b0d276a44e508eb2aea0a2c661c8924c872130c76e02d9"
+    },
+    {
+      "path": "scene/BasslineVisualSoundfield.vertex.glsl",
+      "bytes": 2293,
+      "sha256": "c11e8cafbaedc9e63da3ea370cfd7bb48a4694bcb648d4f4be36ad9004db9103"
+    },
+    {
+      "path": "scene/scene-receipt.json",
+      "bytes": 5507,
+      "sha256": "75d817070974271ec73407845b00688e346be3a98eb7f468030ef1876433e25f"
+    },
+    {
+      "path": "tight-rail-commands.bin",
+      "bytes": 56265,
+      "sha256": "010a5789e9e973fce8bbb1a72126deb3f09af6f1abcd466613950d4d59864c7b"
+    },
+    {
+      "path": "tight-rail.json",
+      "bytes": 33418335,
+      "sha256": "cfc60c7a56b338555c59a1755e92d3ba991db934c41bbe92805d3e9e9221f2f1"
+    },
+    {
+      "path": "typecheck/swift-version.txt",
+      "bytes": 75,
+      "sha256": "9bd7710980873136fe7cc29965f85eaa153bb691caf7d81b0567f846b01866dc"
+    },
+    {
+      "path": "typed-spec.swift.inc",
+      "bytes": 921,
+      "sha256": "46116a738d9033b8be535bae593e61fd61a9336b3757f8983f881e97feeccacd"
+    },
+    {
+      "path": "verify-source.py",
+      "bytes": 13417,
+      "sha256": "2726825b2fd85978eb5e492502e7cb1d27e415a954dec74f9220344c210d27be"
+    }
+  ],
+  "sharedAdapterChanged": false,
+  "nativePhysicsQualified": false,
+  "nativeFlightQualified": false,
+  "nativeRenderQualified": false,
+  "actualGPU": false,
+  "visualOnly": true,
+  "actualAudioInput": false,
+  "audioGenerated": false,
+  "externalAudioFetch": false,
+  "productActivation": false
+}

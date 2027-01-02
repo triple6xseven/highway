@@ -1,0 +1,76 @@
+{
+  "control": "strict original digital-held-keys, twin exact state, passive source pre-rail witness",
+  "fields": [
+    "ticks",
+    "firstSeamTick",
+    "hits",
+    "contactTicks",
+    "firstHit",
+    "takeoffs",
+    "landings",
+    "sourceLandingCounter",
+    "takeoffTicks",
+    "landingTicks",
+    "commandsSHA256"
+  ],
+  "expected": {
+    "clean": [
+      11159,
+      10717,
+      0,
+      0,
+      null,
+      0,
+      0,
+      0,
+      [],
+      [],
+      "2930d3e287e135989dde9d65566c737e9f580586e76e6b32f1ee3a66a8fabb85"
+    ],
+    "tight-rail": [
+      11253,
+      10811,
+      1,
+      1,
+      8888,
+      0,
+      0,
+      0,
+      [],
+      [],
+      "010a5789e9e973fce8bbb1a72126deb3f09af6f1abcd466613950d4d59864c7b"
+    ],
+    "high-speed-grounded": [
+      8476,
+      8167,
+      0,
+      0,
+      null,
+      0,
+      0,
+      0,
+      [],
+      [],
+      "a00f87324c368e9ee714bf8b3b56975e9e1167de9cf0f94170a072e16597b551"
+    ],
+    "high-speed-ramp-air": [
+      7912,
+      7603,
+      0,
+      0,
+      null,
+      2,
+      2,
+      2,
+      [
+        2532,
+        4673
+      ],
+      [
+        2633,
+        4768
+      ],
+      "71c04a425f5efc0be1abf97c18a72a0ff4d8a9c237a414098c0b175b53a371fc"
+    ]
+  }
+}

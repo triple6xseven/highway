@@ -1,0 +1,230 @@
+name: Native Bassline Highway grounded-only original layout2 source and true ramp refusal
+on:
+  push:
+    branches: [ashley/native-bassline-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-bassline-source.yml'
+      - 'native/ios/solo/downhill-bassline-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-bassline-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-bassline-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful corrected #91 and isolated Bassline lane paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-bassline-source
+          base=0ce6170f4b987a39e44a1be7a17cc0de2807f0e9
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/bassline-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708" > "$RUNNER_TEMP/bassline-prior-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708/jobs?per_page=100" > "$RUNNER_TEMP/bassline-prior-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708/artifacts?per_page=100" > "$RUNNER_TEMP/bassline-prior-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'bassline-paths.txt').read_text().splitlines()
+          assert changed and all(s=='.github/workflows/highway-ashley-bassline-source.yml' or s.startswith('native/ios/solo/downhill-bassline-source/') for s in changed),changed
+          run=json.loads((r/'bassline-prior-run.json').read_text())
+          assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'bassline-prior-jobs.json').read_text())['jobs']}
+          assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'bassline-prior-artifacts.json').read_text())['artifacts']}
+          assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in p['artifacts'].items())
+          prior=pathlib.Path('native/ios/solo/downhill-sunline-lantern-blacksun-source/NATIVE-GRAPH.json').read_bytes()
+          assert hashlib.sha256(prior).hexdigest()==p['parentGraphManifestSHA256']
+          assert hashlib.sha1(b'blob '+str(len(prior)).encode()+bytes([0])+prior).hexdigest()==p['parentGraphManifestGitBlob']
+          assert json.loads(prior)['candidate']==p['parentGraph'] and json.loads(prior)['candidateLeaves']==p['parentLeaves']
+          print('BASSLINE_EXACT_TRIPLE_PARENT_PASS #91 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze exact original route16 geometry, four digital tapes and muted visual-only source environment
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-bassline-source
+          o="$RUNNER_TEMP/bassline-fixtures";mkdir "$o"
+          modules="$RUNNER_TEMP/bassline-modules";mkdir -p "$modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$modules/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$modules/original-lock.json"
+          python3 - "$modules/three.tgz" "$modules/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$modules/three.tgz" --strip-components=1 -C "$modules/three"
+          cp "$lane/DIGITAL-PLAN.json" "$o/"
+          node "$lane/generate.mjs" "$GITHUB_WORKSPACE" "$o/geometry" 16
+          for c in clean tight-rail high-speed-grounded high-speed-ramp-air; do
+            node --max-old-space-size=4096 "$lane/drive-digital.mjs" "$o/geometry" "$o/$c.json" "$c"
+          done
+          node --max-old-space-size=4096 "$lane/export-scene.mjs" "$GITHUB_WORKSPACE" "$modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o" "$o/scene-source"
+          python3 -B "$lane/verify-source.py" "$o" | tee "$o/source-verification.txt"
+          cmp "$o/source-verification.txt" "$lane/SOURCE-VERIFICATION.json"
+          python3 -B "$lane/verify-source-pins.py" "$o"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-bassline-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/bassline-fixtures/DIGITAL-PLAN.json
+            ${{ runner.temp }}/bassline-fixtures/source-verification.txt
+            ${{ runner.temp }}/bassline-fixtures/AERIAL-RAMP-BOUNDARY.json
+            ${{ runner.temp }}/bassline-fixtures/geometry/*.json
+            ${{ runner.temp }}/bassline-fixtures/geometry/*.swift
+            ${{ runner.temp }}/bassline-fixtures/geometry/centerline.bin
+            ${{ runner.temp }}/bassline-fixtures/clean.json
+            ${{ runner.temp }}/bassline-fixtures/tight-rail.json
+            ${{ runner.temp }}/bassline-fixtures/high-speed-grounded.json
+            ${{ runner.temp }}/bassline-fixtures/high-speed-ramp-air.json
+            ${{ runner.temp }}/bassline-fixtures/*-commands.bin
+            ${{ runner.temp }}/bassline-fixtures/scene/*
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-exact-selected-swift
+          run-id: 53287937708
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/triple-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-frozen-original-fixtures
+          run-id: 53287937708
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/triple-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-kestrel-vesper-frozen-original-fixtures
+          run-id: 53286735289
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pair-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          run-id: 53285509581
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-frozen-original-fixtures
+          path: ${{ runner.temp }}/bassline-fixtures
+      - name: Exact selected graph, three strict grounded tapes, actual native atomic refusal, preserved old source controls
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane=native/ios/solo/downhill-bassline-source
+          triple=native/ios/solo/downhill-sunline-lantern-blacksun-source
+          pair=native/ios/solo/downhill-kestrel-vesper-source
+          salt=native/ios/solo/downhill-saltglass-source
+          dual=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/bassline-fixtures"
+          swiftc --version | tee "$o/swift-version.txt"
+          python3 -B "$triple/verify-source-pins.py" "$RUNNER_TEMP/triple-fixtures"
+          (cd "$RUNNER_TEMP/pair-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$pair/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/saltglass-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$salt/SOURCE-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures/ember" && sha256sum -c "$GITHUB_WORKSPACE/$salt/EMBER-CONTROL-PINS.txt")
+          (cd "$RUNNER_TEMP/dual-fixtures" && sha256sum -c "$GITHUB_WORKSPACE/$dual/DRIVE-PINS.txt")
+          cmp "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate/MANIFEST.json" "$dual/ember/TRIALS-ALTERNATE-MANIFEST.json"
+          cmp "$RUNNER_TEMP/dual-fixtures/aurora/trials/MANIFEST.json" "$dual/aurora/TRIALS-MANIFEST.json"
+          python3 -B "$lane/verify-source-pins.py" "$o"
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/triple-selected" "$o" "$RUNNER_TEMP/bassline-overlay" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/NATIVE-GRAPH.json"
+          python3 -B "$lane/compose.py" "$RUNNER_TEMP/triple-selected" "$RUNNER_TEMP/bassline-overlay" "$RUNNER_TEMP/bassline-selected" | tee "$o/selected-graph.txt"
+          mkdir "$o/parent-controls"
+          python3 -B "$pair/derive-saltglass-control.py" "$salt/SaltglassChecks.swift" "$o/parent-controls/SaltglassParentControls.swift"
+          python3 -B "$salt/derive-ember-control.py" "$dual/EmberChecks.swift" "$o/parent-controls/EmberCompatibilityChecks.swift"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/bassline-selected" "$o" "$RUNNER_TEMP/triple-fixtures" "$RUNNER_TEMP/pair-fixtures" "$RUNNER_TEMP/saltglass-fixtures" "$RUNNER_TEMP/dual-fixtures/ember" "$triple/TripleChecks.swift" "$pair/PairChecks.swift" "$o/parent-controls/SaltglassParentControls.swift" "$o/parent-controls/EmberCompatibilityChecks.swift" "$o/bassline-check"
+          grep -E '^BASSLINE_NATIVE_GROUNDED_PASS ticks=30888 numeric=2718357 max=[0-9.e+-]+ unifiedEqual=30888 digitalWireEqual=30888 actualFlightGranted=false productActivation=false$' "$o/bassline-check/host-results.txt"
+          grep -E '^BASSLINE_ORIGINAL_TRUE_FLIGHT_ATOMIC_REFUSAL_PASS sourceFirstAirborne=2532 attempted=2532 committed=2531 prefixTicks=2531 numeric=222804 .*directUnifiedEqual=true unchangedSnapshot=true terminalReplay=true actualFlightGranted=false$' "$o/bassline-check/host-results.txt"
+          grep -Fx 'BASSLINE_PRESERVED_TRIPLE_PAIR_SALTGLASS_AND_LAYOUT1_PASS' "$o/bassline-check/host-results.txt"
+          grep -E '^AGGRESSIVE_DIAGNOSTIC_ONLY .*excludedFromPrimary=true productActivation=false$' "$o/bassline-check/aggressive-results.txt"
+          bash "$lane/check-scope.sh" "$RUNNER_TEMP/bassline-selected" "$o/scope-check"
+          bash "$lane/check-all-host-types.sh" "$RUNNER_TEMP/bassline-selected" "$o/full-typecheck"
+          bash "$dual/check-ember-trials.sh" "$RUNNER_TEMP/bassline-selected" "$RUNNER_TEMP/bassline-selected" "$RUNNER_TEMP/dual-fixtures/ember/trials-alternate" "$o/ember-trial-check"
+          bash "$dual/check-aurora-trials.sh" "$RUNNER_TEMP/bassline-selected" "$RUNNER_TEMP/bassline-selected" "$RUNNER_TEMP/dual-fixtures/aurora/trials" "$o/aurora-trial-check"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-bassline-exact-selected-swift
+          path: ${{ runner.temp }}/bassline-selected/*.swift
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-bassline-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/bassline-fixtures/*graph.txt
+            ${{ runner.temp }}/bassline-fixtures/swift-version.txt
+            ${{ runner.temp }}/bassline-fixtures/*-check/host-results.txt
+            ${{ runner.temp }}/bassline-fixtures/bassline-check/aggressive-results.txt
+            ${{ runner.temp }}/bassline-fixtures/scope-check/result.txt
+            ${{ runner.temp }}/bassline-fixtures/full-typecheck/result.txt
+          if-no-files-found: warn
+  apple-sdk:
+    needs: physics
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-exact-selected-swift
+          path: ${{ runner.temp }}/bassline-selected
+      - name: Actual arm64 iPhoneOS SDK component, including existing mixed old scope flags
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-bassline-source/check-apple-sdk.sh "$RUNNER_TEMP/bassline-selected" "$RUNNER_TEMP/bassline-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-bassline-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/bassline-sdk/PrivateBasslineCorridorQualification.swiftmodule
+            ${{ runner.temp }}/bassline-sdk/swift-version.txt
+            ${{ runner.temp }}/bassline-sdk/result.txt
+          if-no-files-found: warn

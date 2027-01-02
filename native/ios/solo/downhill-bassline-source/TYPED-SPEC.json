@@ -1,0 +1,51 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "index": 16,
+  "id": "ridge16",
+  "name": "Bassline Highway",
+  "layout": 2,
+  "direction": 1,
+  "version": 4,
+  "stableID": "downhill/16/layout2/1",
+  "width": 12.4,
+  "drop": 104.8,
+  "physicalCorridors": 1,
+  "banked": false,
+  "divided": false,
+  "generatedFile": "geometry/BasslineRouteData.generated.swift",
+  "generatedSHA256": "be9317d6d9bce66265df0b4cecc4f1e81637080ecebdea10649089e3b93a1601",
+  "sourceReceiptSHA256": "9fcdd69f6194661b20687984bf3376c7ddd57ffeba63f0fb2aec13c4d3a59a9d",
+  "centerlineSHA256": "ac753f21459950f3eb106bb57e8169fc9ac2f5fffdaa5d4cff83cbaa788d6ad6",
+  "rampOracleSHA256": "da0545b24c697d131a36d0fcfd6eed1c5387cede8237d0ae36bcfd0ca0a8ac89",
+  "aerialBoundarySHA256": "a4a7675900c653e93cf00621c0a6529170055d1bd472acd619260d1693d8a81e",
+  "rampRows": [
+    [
+      770,
+      24,
+      1.2
+    ],
+    [
+      1460,
+      22,
+      1
+    ]
+  ],
+  "continuousConservativeSpeedBound": 28.8926647051157,
+  "groundedHighSpeedLocalDemandBound": "verify actual departure vertical and post-wheel speed at every tick; overall max speed may exceed conservative global 28.8927 m/s, no blanket speed admission",
+  "firstActualSourceAirborneTick": 2532,
+  "expectedFutureGroundedRefusalCommittedTick": 2531,
+  "referenceGenericGraph": "a2b753a1131cadef4526d7d03e968f15f63da0aa6d29a8c9d2dbb91d00432f44",
+  "swiftType": "BasslineRouteData",
+  "suggestedFlag": "HIGHWAY_NATIVE_BASSLINE_ROUTE",
+  "requiresExplicitSealedMetatypeAdmission": true,
+  "allowBacking": false,
+  "allowFlight": false,
+  "allowPureRoll": false,
+  "allowTrialsPB": false,
+  "typecheckGeneratedOnly": true,
+  "nativePhysicsQualified": false,
+  "nativeFlightQualified": false,
+  "nativeRenderQualified": false,
+  "productActivation": false
+}
