@@ -1,0 +1,30 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "tick": 1582,
+  "sourceBranch": "arcade.js:165–188 real swept ramp landing, d<0 (not road landing or rigid rotation)",
+  "from": 525.5464615420955,
+  "to": 526.0239233463587,
+  "ramp": {
+    "id": 2,
+    "s": 529.5820808820426,
+    "x": -1.9,
+    "v": 0,
+    "truck": false,
+    "height": 1.15,
+    "length": 9
+  },
+  "enter": 0,
+  "exit": 1,
+  "entryGap": 0.025175587354628437,
+  "exitGap": -0.1651628931540695,
+  "arrivingAirV": -10.690727069404945,
+  "deckSlope": 0.21229113474742256,
+  "sourceAfter": {
+    "airY": 0.6953465371070567,
+    "airborne": false,
+    "flight": 0,
+    "landings": 1,
+    "altitude": 0.12678329956472567
+  },
+  "supportedPriorTick": 1581
+}

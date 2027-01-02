@@ -1,0 +1,54 @@
+[
+  {
+    "name": "swept-unseen",
+    "seed": 964,
+    "tick": 1577,
+    "from": 524.9533580692344,
+    "to": 525.429642398751,
+    "ramp": {
+      "id": 2,
+      "s": 529.5820808820426,
+      "x": -1.9,
+      "v": 0,
+      "truck": false,
+      "height": 1.15,
+      "length": 9
+    },
+    "enter": 0,
+    "exit": 1,
+    "entryGap": 0.10405884875912286,
+    "exitGap": -0.08515569231570463,
+    "arrivingAirV": -10.670459641616242,
+    "deckSlope": 0.21080112751933822,
+    "deckSurface": 0.6194106382460619,
+    "sourceLandingCount": 1,
+    "beforeLip": true,
+    "originalOnly": true
+  },
+  {
+    "name": "fractional-negative",
+    "seed": 1014,
+    "tick": 1579,
+    "from": 524.1136211778543,
+    "to": 524.591310481928,
+    "ramp": {
+      "id": 2,
+      "s": 526.0943475402892,
+      "x": -1.9,
+      "v": 0,
+      "truck": false,
+      "height": 1.15,
+      "length": 9
+    },
+    "enter": 0,
+    "exit": 1,
+    "entryGap": 0.1423836934733399,
+    "exitGap": -0.04386894219663828,
+    "arrivingAirV": -10.402240338855693,
+    "deckSlope": 0.20864053326347132,
+    "deckSurface": 0.9579452647649576,
+    "sourceLandingCount": 1,
+    "beforeLip": true,
+    "originalOnly": true
+  }
+]
