@@ -4,7 +4,12 @@ here=$(cd "$(dirname "$0")"&&pwd);repo=$(realpath "$1");r4=$(realpath "$2");out=
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 && $(node --version) == v24.24.0 && ! -e "$out" ]]
 "$py" -B "$here/verify-r4-original.py" "$r4" "$repo/native/ios/solo/highway-free-ride-rigid-source"
 git -C "$repo" fetch --no-tags --depth=1 origin "$pin"
-[[ $(git -C "$repo" rev-parse "$pin^{tree}") == bdbde5d7dbbece7035d350a02891de8e59e17daf ]]
+# Source contract's bdbde5d7... is the `src` subtree, not the full
+# Git commit tree. Keep both immutable identities and current source scope.
+[[ $(git -C "$repo" rev-parse "$pin^{tree}") == e5052a610331c40605b22b665b1c7b9d363d72b4 ]]
+[[ $(git -C "$repo" rev-parse "$pin:src") == bdbde5d7dbbece7035d350a02891de8e59e17daf ]]
+[[ $(git -C "$repo" rev-parse 'HEAD:src') == bdbde5d7dbbece7035d350a02891de8e59e17daf ]]
+echo FREE_RIDE_EXACT_ORIGINAL_COMMIT_AND_SRC_SUBTREE_PASS
 "$py" -B "$here/extract-original-visual-inputs.py" "$r4" "$out";out=$(realpath "$out");mkdir "$out/source" "$out/native-gpu-r1" "$out/native-horizon-r1"
 # Original geometry/game source only. No audio/music assets or recordings.
 git -C "$repo" archive "$pin" src public/road.wasm public/islands.glb package.json | tar -xf - -C "$out/source"
