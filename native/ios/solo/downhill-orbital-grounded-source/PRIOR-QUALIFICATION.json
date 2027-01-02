@@ -1,0 +1,28 @@
+{
+  "nativeBankedGroundedOnly": true,
+  "nativeDividedAdmission": false,
+  "nativeFlightAdmission": false,
+  "parentCommit": "0ce6170f4b987a39e44a1be7a17cc0de2807f0e9",
+  "parentGraph": "a2b753a1131cadef4526d7d03e968f15f63da0aa6d29a8c9d2dbb91d00432f44",
+  "parentLeaves": 474,
+  "parentRun": 53287937708,
+  "parentSelectedArtifact": {
+    "digest": "sha256:8c9696b1a8942c4994984c9735f582f08b8e49c1e1d3436bcb3fd07a3d43ffbe",
+    "id": 18462605040,
+    "name": "highway-native-sunline-lantern-blacksun-exact-selected-swift"
+  },
+  "productActivation": false,
+  "sourceArtifact": {
+    "digest": "sha256:3d774441d07ea1ff0ad7e4f0c0bb9a9fec162a35ef8ab18d386774057287026c",
+    "id": 18461984942,
+    "name": "highway-native-orbital-eclipse-frozen-complex-original-fixtures"
+  },
+  "sourceCommit": "e495b9f7db51766deda1177c9b73333962f92c5f",
+  "sourceDriveReceiptsSHA256": "f1f85f85c3cc3188ff9c6bf443901a56d4d9918bfae249f988b26d1f8c13bde2",
+  "sourceJobs": {
+    "exact-parent": 165031268930,
+    "source": 165031344956
+  },
+  "sourcePinsSHA256": "f21d59c943154421f92646856439736225f57a17592cf20082467adfc46da613",
+  "sourceRun": 53289750339
+}
