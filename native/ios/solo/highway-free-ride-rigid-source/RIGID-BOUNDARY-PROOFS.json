@@ -1,0 +1,187 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "actualOriginalArcadeOnly": true,
+  "earlyLowSideContactQualified": false,
+  "productActivation": false,
+  "cases": {
+    "exposed-throttle-extended": {
+      "sourceOverlap": 2400,
+      "committedCandidate": 2900,
+      "firstLaunch": {
+        "tick": 2232,
+        "s": 761.3518301211429,
+        "bankRate": 0.0024448083988293,
+        "priorSprungRollRate": 0.0025858854179123124,
+        "flightGravity": 10.749913929848267,
+        "airV": 9.848113586415346
+      },
+      "firstLanding": {
+        "tick": 2603,
+        "s": 895.1408919717211,
+        "bankRate": -0.26385030229228273,
+        "score": 1539,
+        "ballisticGap": -0.026444268181454067,
+        "clearance": 0.00002437768519675254,
+        "roll": 0.0061827082969044935
+      },
+      "firstSettle": 2702,
+      "rigidAirTicks": 371,
+      "rigidBodyEntryTicks": 99,
+      "maxRoll": 0.010033731652440927,
+      "sweptLandings": 1,
+      "roadLandings": 3,
+      "score": 1809
+    },
+    "exposed-swept-extended": {
+      "sourceOverlap": 2400,
+      "committedCandidate": 2900,
+      "firstLaunch": {
+        "tick": 2229,
+        "s": 761.085588381254,
+        "bankRate": 0.002370362699028735,
+        "priorSprungRollRate": 0.002504855651026812,
+        "flightGravity": 10.759825318985577,
+        "airV": 9.966982200601795
+      },
+      "firstLanding": {
+        "tick": 2603,
+        "s": 896.6260070796328,
+        "bankRate": -0.2642424947378392,
+        "score": 1539,
+        "ballisticGap": -0.06844422096227998,
+        "clearance": 0.000023153917735496687,
+        "roll": 0.006025517193553111
+      },
+      "firstSettle": 2703,
+      "rigidAirTicks": 374,
+      "rigidBodyEntryTicks": 100,
+      "maxRoll": 0.009974856679545247,
+      "sweptLandings": 1,
+      "roadLandings": 3,
+      "score": 1809
+    },
+    "exposed-source-negative-extended": {
+      "sourceOverlap": 2400,
+      "committedCandidate": 2900,
+      "firstLaunch": {
+        "tick": 2216,
+        "s": 757.5662168381546,
+        "bankRate": 0.0025813636978003797,
+        "priorSprungRollRate": 0.0026947088056150175,
+        "flightGravity": 10.897359901652834,
+        "airV": 11.55540290180728
+      },
+      "firstLanding": {
+        "tick": 2621,
+        "s": 914.058281584698,
+        "bankRate": -0.38319770039935835,
+        "score": 2299,
+        "ballisticGap": -0.11184835352569333,
+        "clearance": 0.000029972536331801525,
+        "roll": 0.006855612662571001
+      },
+      "firstSettle": 2742,
+      "rigidAirTicks": 405,
+      "rigidBodyEntryTicks": 121,
+      "maxRoll": 0.013858520186061093,
+      "sweptLandings": 1,
+      "roadLandings": 3,
+      "score": 2524
+    },
+    "rigid-fresh-steady": {
+      "sourceOverlap": 0,
+      "committedCandidate": 2637,
+      "firstLaunch": {
+        "tick": 2165,
+        "s": 755.1056995837199,
+        "bankRate": 0.003229678837641646,
+        "priorSprungRollRate": 0.003303272061682903,
+        "flightGravity": 11.02390729073468,
+        "airV": 12.797557022360657
+      },
+      "firstLanding": {
+        "tick": 2590,
+        "s": 928.1380446052306,
+        "bankRate": -0.5495811506862198,
+        "score": 3324,
+        "ballisticGap": -0.07121611068748201,
+        "clearance": 0.00004865829838623936,
+        "roll": 0.008735135841533919
+      },
+      "firstSettle": null,
+      "rigidAirTicks": 425,
+      "rigidBodyEntryTicks": 47,
+      "maxRoll": 0.021590442982255733,
+      "sweptLandings": 0,
+      "roadLandings": 4,
+      "score": 3459,
+      "unsupportedPartialRamp": {
+        "tick": 2638,
+        "ramp": {
+          "id": 4,
+          "s": 945.182340618223,
+          "x": 9.5,
+          "v": 0,
+          "truck": false,
+          "height": 1.15,
+          "length": 9
+        },
+        "offset": -2.0616249318036433,
+        "projected": 0.8749988447761929,
+        "along": 0.0016249645583575171,
+        "left": 0,
+        "right": 1,
+        "normal": 5.680527691520676,
+        "lever": 0.875,
+        "dv": 2.2549841439438,
+        "expectedAirV": -0.9184275696252007,
+        "actualAirV": -0.9184275696252007,
+        "bankRate": 2.3015587811305647,
+        "sourceLaterUnqualifiedEarlyContact": {
+          "tick": 2742,
+          "ballisticGap": 0.3989215846466383,
+          "clearance": 0.42628124245745574,
+          "roll": 1.8840186113671236
+        }
+      }
+    },
+    "rigid-fresh-steer": {
+      "sourceOverlap": 0,
+      "committedCandidate": 2900,
+      "firstLaunch": {
+        "tick": 2151,
+        "s": 764.4144218475942,
+        "bankRate": 0.005046989456426033,
+        "priorSprungRollRate": 0.005385738761366122,
+        "flightGravity": 10.661207126009451,
+        "airV": 8.604493190310551
+      },
+      "firstLanding": {
+        "tick": 2492,
+        "s": 881.7595770713681,
+        "bankRate": -0.3895821535775362,
+        "score": 2373,
+        "ballisticGap": -0.01587999183227884,
+        "clearance": 0.00009254628970373213,
+        "roll": 0.012047207759982314
+      },
+      "firstSettle": 2609,
+      "rigidAirTicks": 341,
+      "rigidBodyEntryTicks": 117,
+      "maxRoll": 0.015754491229950283,
+      "sweptLandings": 0,
+      "roadLandings": 4,
+      "score": 2823
+    }
+  },
+  "expectedTotals": {
+    "total": 14237,
+    "rigidAirTotal": 1916,
+    "bodyTotal": 484,
+    "landTotal": 17,
+    "sweptTotal": 3,
+    "rigidLandings": 5,
+    "settled": 4
+  }
+}

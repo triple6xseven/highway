@@ -1,0 +1,23 @@
+--- a/PassMotion.swift
++++ b/PassMotion.swift
+@@ -120,6 +120,20 @@
+             try integrate(state:&state, after:after, dt:dt, allowPureRoll:true, contact:resolver)
+         }
+     }
++
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    /// Genuine Highway pure-roll authority invokes the same original current
++    /// body-contact stage as the separately gated practice owner. No change
++    /// to the ordinary step or standalone practice/Drift admission.
++    func stepHighwayPureRoll(state: inout PassMotionState, after: PassMotionAfterForces,
++                             dt: Double = PassMotion.stepSeconds,
++                             contact: (Double, Double) throws -> (u:Double,w:Double)) throws {
++        guard vehicleID == 31, mode.handling == .sport, mode.domain == .highwayFreeRide else { throw PassMotionError.unsupportedMode }
++        try withoutActuallyEscaping(contact) { resolver in
++            try integrate(state:&state, after:after, dt:dt, allowPureRoll:true, contact:resolver)
++        }
++    }
++    #endif
+ 
+     private func integrate(state: inout PassMotionState, after: PassMotionAfterForces,
+                            dt: Double, allowPureRoll: Bool,
