@@ -1,0 +1,36 @@
+{
+  "violet-drive.json": {
+    "sha256": "a81fd9559923aed29cb464a9baf02831ede9abecd185dd424fa837886b3fb232",
+    "summary": {
+      "actualSourceTwin": true,
+      "firstSeam": {
+        "station": 2400.010398659158,
+        "tick": 12404
+      },
+      "hits": 0,
+      "landings": 0,
+      "productActivation": false,
+      "rolled": 0,
+      "station": 2500.1258589450663,
+      "takeoffs": 0,
+      "ticks": 12847
+    }
+  },
+  "violet-rail-drive.json": {
+    "sha256": "069edd317dbae00f5be733950775856c03bdf3c176237024f9940fbdc0aa0651",
+    "summary": {
+      "actualSourceTwin": true,
+      "firstSeam": {
+        "station": 2400.1330339969577,
+        "tick": 12714
+      },
+      "hits": 2,
+      "landings": 0,
+      "productActivation": false,
+      "rolled": 0,
+      "station": 2500.028565162537,
+      "takeoffs": 0,
+      "ticks": 13156
+    }
+  }
+}
