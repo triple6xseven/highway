@@ -1,0 +1,139 @@
+name: Native Switchback Drift Academy actual physical owner qualification
+on:
+  push:
+    branches: [ashley/native-switchback-academy-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-switchback-academy-source.yml'
+      - 'native/ios/solo/academy-switchback-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-switchback-academy-source
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-switchback-academy-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Real original eight lessons, actual independent pace and genuine failures
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-source
+          pin=2bb35b1ea71b80acae63d5effbf8e616adc08274
+          git fetch --no-tags --depth=1 origin "$pin"
+          o="$RUNNER_TEMP/academy";mkdir -p "$o/source"
+          git archive "$pin" src package.json tests/pilot.js | tar -xf - -C "$o/source"
+          node --max-old-space-size=4096 "$lane/generate-academy.mjs" "$o" "$GITHUB_WORKSPACE"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-frozen-original-physics
+          path: |
+            ${{ runner.temp }}/academy/MANIFEST.json
+            ${{ runner.temp }}/academy/switchback-geometry.json
+            ${{ runner.temp }}/academy/lesson*.json
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          path: ${{ runner.temp }}/academy-original
+      - name: Full source-matched native mode owner and actual legacy rail
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-switchback-source
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/academy-overlay"
+          cmp "$RUNNER_TEMP/academy-original/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          bash "$lane/check-academy.sh" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/academy-overlay" "$RUNNER_TEMP/academy-original" "$RUNNER_TEMP/academy-check"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-academy-actual-owner-host-proof
+          path: ${{ runner.temp }}/academy-check/host-results.txt
+          if-no-files-found: warn
