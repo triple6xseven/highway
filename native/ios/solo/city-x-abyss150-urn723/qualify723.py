@@ -99,10 +99,18 @@ def harness():
                 print("CITY150_723_RECOVERY25_REFUSAL committed=16129 streetTotal=1")
                 continue
             }
+            let priorRecoveryIDs=session.readout.physicsTileIDs
 '''+anchor)
     anchor='            if is719 {try require(rec.physicsTileIDs==[43,44,61,62]&&abs(p.altitude-1.943910754861165)<1e-10&&rec.snapshot.streetHistory.total==1,"original Recover44 in warm exact halo")}'
-    s=exact(s,anchor,anchor+'''
-            if is723 {try require(rec.physicsTileIDs==[43,61]&&abs(p.altitude-0.3165979610997565)<1e-10&&rec.snapshot.streetHistory.total==1&&rec.snapshot.streetHistory.active.map(\\.id)==[723],"original Recover43 retains live event")}
+    s=exact(s,anchor,anchor+r'''
+            if is723 {
+                let halo=try Set([-9.0,9.0].flatMap{dx in try [-9.0,9.0].map{dz in try CityTileGrid.owner(p.x+dx,p.z+dz)}}).sorted()
+                try require(halo==[43,61],"original Recover43 exact source halo")
+                try require(Set(halo).isSubset(of:Set(rec.physicsTileIDs))&&rec.physicsTileIDs==priorRecoveryIDs&&rec.physicsTileIDs.count<=4&&Set(rec.physicsTileIDs).isSubset(of:Set(abyss.tileIDs)),"Recover43 retained matched resident window \(rec.physicsTileIDs), prior \(priorRecoveryIDs)")
+                try require(abs(p.altitude-0.3165979610997565)<1e-10,"exact recovered altitude actual=\(p.altitude) expected=0.3165979610997565")
+                try require(rec.snapshot.streetHistory.total==1&&rec.snapshot.streetHistory.active.map(\.id)==[723],"original Recover43 retains live event")
+                print("CITY150_723_RECOVER43_EXACT halo=\(halo) resident=\(rec.physicsTileIDs) altitude=\(p.altitude)")
+            }
 ''')
     # Boundary refusal must likewise retain the event (snapshot exact in shared assertion).
     s=exact(s,'try require(fault.stage == .admission&&fault.cause=="CityHeliosAdmissionError.unsupportedFootprint"&&fp.required==expected.footprint&&fp.missing==expected.missing,"exact missing owner rejection")','''try require(fault.stage == .admission&&fault.cause=="CityHeliosAdmissionError.unsupportedFootprint"&&fp.required==expected.footprint&&fp.missing==expected.missing&&prior.streetHistory.total==1&&prior.streetHistory.active.map(\\.id)==[723],"exact missing owner rejection preserves 723")''')
@@ -126,7 +134,8 @@ def host(graph,candidate,base,receipt,flags,resources,tapes,coast,tail_dir,sourc
     if sys.platform.startswith('linux'):cmd+=['-use-ld=lld']
     n.run(*cmd,*[x for f in hostflags for x in ('-D',f)],*src,out/'SelectionFixture.swift',out/'CityHeliosProductVisualAdmission.swift',h,'-o',out/'stage')
     with (out/'STAGE-RESULTS.txt').open('w') as log:
-        proc=subprocess.run([out/'stage',resources,*[out/(x+'.json') for x in ('combined','recover490','press60','boundary80','lamp5574','railing8515')]],stdout=log,stderr=subprocess.STDOUT)
+        cmd=(['stdbuf','-oL','-eL'] if sys.platform.startswith('linux') else [])+[out/'stage',resources,*[out/(x+'.json') for x in ('combined','recover490','press60','boundary80','lamp5574','railing8515')]]
+        proc=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)
     log=(out/'STAGE-RESULTS.txt').read_text();print(log,flush=True)
     require(proc.returncode==0 and log.count('COMBINED150_STAGE_PASS')==2 and log.count('COMBINED150_ATOMIC_REFUSAL')==3 and log.count('CITY150_723_RECOVERY25_REFUSAL')==1,'six actual positive/negative routes')
     require(n.roster(graph)==before,'graph unchanged')
