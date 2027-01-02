@@ -1,0 +1,31 @@
+{
+  "files": 88,
+  "manifestSHA256": "2e4610b5e8e40e55416ce542220592a90aeb5790db1626054402de6c6b1f9b91",
+  "nativeAdmission": false,
+  "productActivation": false,
+  "routeManifests": {
+    "eclipse-r2": {
+      "cases": 16,
+      "ghostFreezeRows": 154,
+      "pbStorageKey": "highway.descent2.layout3/all/standard/15",
+      "previousStorageKey": "highway.descent2.layout2/all/standard/15",
+      "sha256": "a27ecc17c3b9ad821e95f43e8f7dea4465916b14fb023d27a15570a46d9f81d3",
+      "ticks": 161465,
+      "validGroundedCases": 15
+    },
+    "orbital-r2": {
+      "cases": 9,
+      "ghostFreezeRows": 107,
+      "pbStorageKey": "highway.descent2.layout2/all/standard/14",
+      "previousStorageKey": "highway.descent2/all/standard/14",
+      "sha256": "ac56b853581b314d274547f4922837d393040cc565b04a66911873df21dc596b",
+      "ticks": 81073,
+      "validGroundedCases": 7
+    }
+  },
+  "sourceAudioAccess": false,
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "totalCases": 25,
+  "totalTicks": 242538
+}
