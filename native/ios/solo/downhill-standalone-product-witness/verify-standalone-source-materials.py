@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+import pathlib,hashlib,struct,json,math,sys
+source,lane,out=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest();pins={};proof=[]
+for folder,name,index,vertices,triangles,halos,empty,farV,farT,wet,anchors,width in [('sunline','Sunline',11,65553,76645,248,0,794,994,168,26,8.9),('lantern-rest','LanternRest',12,58738,67351,79,11,351,351,0,9,6.4),('black-sun','BlackSun',13,33881,37786,8,17,261,387,0,9,5.3)]:
+ d=source/folder/'scene';p=lambda x:d/(name+x);m=json.loads(p('FullScenery.json').read_bytes());b=p('FullScenery.bin').read_bytes();a=json.loads(p('SourceAppearance.json').read_bytes());r=json.loads(p('RibbonPlan.json').read_bytes());assert m['sourceRevision']=='2bb35b1ea71b80acae63d5effbf8e616adc08274' and m['sourceTree']=='bdbde5d7dbbece7035d350a02891de8e59e17daf';assert m['route']['index']==index and m['route']['halfWidth']==width and a['road']['passPaint']==index-10 and a['road']['passRoad']==1 and a['road']['canonicalUV'];assert a['sky']['sourceVisibleRidgeLayers']==0 and m['skyline']=={'sourceVisible':False,'packed':False,'reason':'Original passSky hides all legacy skyline ridge meshes for route>=11'}
+ assert len(b)==m['binary']['byteLength'] and H(b)==m['binary']['sha256'] and b[:8]==m['binary']['magic'].encode() and struct.unpack_from('<II',b,8)==(3,len(b));assert [x['index']for x in m['sections']]==list(range(20));cursor=16;spans=0
+ def span(k,stride):
+  global cursor,spans
+  q=k['offset'];n=k['byteLength'];assert k['stride']==stride and n==stride*k['count'] and q>=cursor and q-cursor<4 and not any(b[cursor:q]) and q+n<=len(b);raw=b[q:q+n];assert H(raw)==k['sha256'];cursor=q+n;spans+=1;return raw
+ vv=tt=hh=ee=0
+ for s in m['sections']:
+  v=span(s['body']['vertices'],24);ix=span(s['body']['indices'],2);w=span(s['body']['windows'],24);h=span(s['halos']['points'],28);hw=span(s['halos']['windows'],24)
+  assert all(q[0]<len(v)//24 for q in struct.iter_unpack('<H',ix));vv+=len(v)//24;tt+=len(ix)//6;hh+=len(h)//28;ee+=not len(h)
+ assert (vv,tt,hh,ee)==(vertices,triangles,halos,empty)
+ f=span(m['far']['vertices'],40);ix=span(m['far']['indices'],2);rows=list(struct.iter_unpack('<10f',f));idx=[z[0]for z in struct.iter_unpack('<H',ix)];assert len(rows)==farV and len(idx)==farT*3 and all(i<len(rows)for i in idx) and len({q[6:10]for q in rows})==anchors and sum(q[-1]==1 for q in rows)==wet and all(q[-1] in (0,1) and all(math.isfinite(x)for x in q)for q in rows);assert all(rows[idx[i]][6:10]==rows[idx[i+1]][6:10]==rows[idx[i+2]][6:10] for i in range(0,len(idx),3));assert spans==102 and cursor==len(b)
+ raw=p('RibbonRows.bin').read_bytes();assert H(raw)==r['worldRowsSHA'] and r['rowCount']==3601 and len(raw)==3601*176 and len(r['physicalCrossSectionX'])==14 and len(r['sourceCrossSectionUV'])==28 and abs(r['physicalCrossSectionX'][6]+width)<1e-6 and abs(r['physicalCrossSectionX'][7]-width)<1e-6 and abs(r['sourceCrossSectionUV'][6*2]+6.4)<1e-6
+ for x in ('FullScenery.json','FullScenery.bin','SourceAppearance.json','RibbonPlan.json','RibbonRows.bin'):pins[folder+'/'+p(x).name]=H(p(x).read_bytes())
+ sh=lane/(name+'Scene.metal');shader=sh.read_text();assert 'layout2ScaledRidgeVertex' not in shader and 'music' not in shader and 'saffronRoadFragment' not in shader
+ proof.append({'route':index,'bodyVertices':vv,'bodyTriangles':tt,'haloPoints':hh,'emptyHaloSections':ee,'ridgeTriangles':0,'exactWetFarVertices':wet,'farAnchors':anchors,'farVertices':len(rows),'farTriangles':len(idx)//3,'roadWidth':width,'uvHalfWidth':6.4,'sourcePaint':index-10,'descriptorCount':spans,'shaderSHA256':H(sh.read_bytes()),'sourceSceneSHA256':H(b),'sourceProofOnly':True,'actualNativeGPU':False,'productActivation':False});print('STANDALONE_SOURCE_MATERIAL_PASS',index,vv,tt,hh,ee,wet,anchors,len(rows),len(idx)//3,'zeroRidge',spans,'physicalWidth',width)
+out.write_text(json.dumps({'schema':'standalone-layout2-exact-source-material-v1','sourceFiles':pins,'routeResults':proof,'audioUsed':False,'productActivation':False},sort_keys=True,indent=2)+'\n')

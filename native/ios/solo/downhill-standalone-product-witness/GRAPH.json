@@ -1,0 +1,40 @@
+{
+  "baseGraph": "9e3c437b93f4ac1e5cf18e8f64fde5fb49182b1cb6d7dee7080ce6a7a316a890",
+  "baseLeaves": 480,
+  "candidateGraph": "881ab91bdad68a3e2950751790ee788c7900e0ec2b1694838d6506a07bb8a394",
+  "candidateLeaves": 483,
+  "changed": {
+    "BlackSunRouteData.generated.swift": "401328e4c28f485551614effeab26900a29acecbc2aa8daf38e760342ed5650c",
+    "CanyonModeStageController.swift": "07447b367dd2b2d2f9065c66de57d1f2a86812c3830e31648f3359ddb7ff3d36",
+    "GroundedFullSceneProjection.swift": "98e903b18e582c866c00bf19fff8b2e200b97f81ec4212135a88250804678120",
+    "LanternRestRouteData.generated.swift": "6125ccf0005bc7a281dfd5d3e2c28fd278e21d9c11a56bb2aa6cded336ec98e2",
+    "Layout2RuntimePackets.swift": "a1db414494110d87ad1da988cbcd952f6c2a65a5711f51391554e90c58f33265",
+    "Layout2RuntimeSceneRenderer.swift": "6de9d2f63a70d195b1d0d64e04c0ce7e5d74e318fea332bd87095eae0f397b46",
+    "NativeDownhillPreparation.swift": "eda2530515706543d95c1f07fa62b9a4be4dca8091dc1a48bbcf4be52911949e",
+    "NativeOriginalDrivingCamera.swift": "57fb9068127576d83d198dd99e8b44023d449514a84df78c0e882c6c952758a2",
+    "NativeRenderer.swift": "568fc9a31a0e10bf2722a337b5b18f23cbe01827b70fc1da0ee6ae3f69537f7a",
+    "NativeSoloEditionMenuPublication.swift": "5de068403333cb5fd24a5fba70aa52193189739ac2ce3ef9de1e3d6f6221b9ef",
+    "NativeSoloLaunchGate.swift": "4cbbc9b3f27c7e35db9018b194e71b66485c6cf07dbd9359319df1f64b67ce82",
+    "OriginalNativeMenuModel.swift": "dfc6a3e5ccd5737b60e6cf553bc2c9fe29776aa0a0f4e3226ccafed599171329",
+    "SunlineRouteData.generated.swift": "8545b7730e6fba953f8eb7c4df56f9c4636fcdd8913563f2e3046143eebe811c",
+    "UnifiedNativeModeApplication.swift": "14e6aec432539e341cdf15efb557ed1159b1dd854129a0d40ded725158429f47"
+  },
+  "mechanicalWitness": "f05bbf93b788123b02c7e9c2750026c5b69adb187805bdc8e941101c4f02122d",
+  "newFlags": [
+    "HIGHWAY_NATIVE_SUNLINE_ROUTE",
+    "HIGHWAY_NATIVE_SUNLINE_PERIODIC_RENDER",
+    "HIGHWAY_NATIVE_LANTERN_REST_ROUTE",
+    "HIGHWAY_NATIVE_LANTERN_REST_PERIODIC_RENDER",
+    "HIGHWAY_NATIVE_BLACK_SUN_ROUTE",
+    "HIGHWAY_NATIVE_BLACK_SUN_PERIODIC_RENDER"
+  ],
+  "privateScope": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "productActivation": false
+}

@@ -1,0 +1,90 @@
+{
+  "actualAppleSDK": false,
+  "actualNativeDigitalTouchNewRoutes": true,
+  "actualNativeMenuHost": true,
+  "actualNativePracticePB": true,
+  "actualOriginalTrialsHost": true,
+  "actualPriorFullGhostHostTicks": 12827,
+  "actualPriorOrchardPairedHostTicks": 22431,
+  "actualProductGPU": false,
+  "actualStage": false,
+  "actualUIKit": false,
+  "attackReplays": 21,
+  "auroraDidNotChangeEmberPractice": true,
+  "baseGraph": "9e3c437b93f4ac1e5cf18e8f64fde5fb49182b1cb6d7dee7080ce6a7a316a890",
+  "compiledSelectedHost": true,
+  "crossScopeAttackPBRecords": true,
+  "exactNewPreparations": 8,
+  "localPrivateGraphOnly": true,
+  "menuOffers": 35,
+  "negativePackets": 12,
+  "numericComparisons": 27430944,
+  "originalCases": 29,
+  "originalTrialTicks": 349772,
+  "packageQualified": false,
+  "physicalIPhone": false,
+  "practicePBCases": 16,
+  "practicePBComparisons": 30696,
+  "practicePBTicks": 189547,
+  "practiceSourceSHA256": "b216d93db0bcf3226f2d3e4b6ed31a0776683dc753e03c424ceedc0c95216e16",
+  "productActivation": false,
+  "rawHashes": {
+    "aurora.log": "c89e82fd3267f2fcc02a54d5468c49402d98de8b6fbe670ba5dafff524d4907f",
+    "ember.log": "1f2e39ba26f28ad497c7a7e40914cb07557b7aac85d9682edef2f9f7ab5007b3",
+    "flight.log": "5670e2fba716723ed52231a2981a3e281e81a793350a847709c5d22c07456740",
+    "grid.log": "6cce0faf496150457a0b80ea09c59da91d18da15d28a4c674a8388fe054e82a5",
+    "old.log": "fddcbee91b052a80cc1736105b22d548194ca8afba3d8bb4699a66e8d0e2aea0",
+    "orchard.log": "f1bb66faf02baaaee191d401625ddbea3d3c8f9bd925569efa72dc5abfce0f24",
+    "practice-pb.log": "9d301835bf1385984e5ebdecb03d9f93cbb2db5c931ffeddba2ed1587eb65b69",
+    "records.log": "47ee073cbd40099f48a3b56ad9b0b3abe97d81545d775953d3250d0496731674"
+  },
+  "rawHashesRetained": {
+    "old-ghost.log": "881989c8c78edd2f09cff03d1942afc45048662783484b3b324e8d3f78dcfd17",
+    "old-pb.log": "1b4b1263c1a42d6a5b0ce6a0e91925a1f639288c9cf8678aed9a318e480d6cd4",
+    "orchard-grid.log": "1816e46fe5aafa1b07e611692032c885b01ec59022e1eb95648fa912b99284e6",
+    "orchard-paired.log": "988f650b742333b9350a47c7f78f8c92a9b369eb2fc35466f939bb038c89537a"
+  },
+  "schema": "eight-route-private-host-v1",
+  "sixOldPracticeFilesByteUnchanged": true,
+  "slideCases": 8,
+  "sourceGraph": "881ab91bdad68a3e2950751790ee788c7900e0ec2b1694838d6506a07bb8a394",
+  "sourcePR83": "f94d5e864c8f7a58cfd644943b546ace52573a73",
+  "trialMetrics": {
+    "aurora": {
+      "attack": 3,
+      "manifestSHA256": "a40d93708599e3d986d76e01377f835d435af6201234561d89a98e27301b99f3",
+      "maxAbsolute": 1.9164872355759144e-08,
+      "numeric": 4020408,
+      "slide": 1,
+      "ticks": 49036
+    },
+    "ember": {
+      "attack": 3,
+      "manifestSHA256": "e4e5de61ce777938872324e9186e88a0bb755393bf86c5897adda5b807007484",
+      "maxAbsolute": 9.067662176676095e-09,
+      "numeric": 3985772,
+      "slide": 1,
+      "ticks": 48621
+    },
+    "old": {
+      "attack": 12,
+      "manifestSHA256": "80ee91b720725f9234c69cd9b5d845c72bde610d29b574888132fd775f094786",
+      "maxAbsolute": 6.554523679369595e-08,
+      "numeric": 15807924,
+      "slide": 5,
+      "ticks": 207999
+    },
+    "orchard": {
+      "attack": 3,
+      "manifestSHA256": "e6ff498b39b881f0e09861aedcf83392b0eb2166ec31baaf6c5de7da0ab47c9e",
+      "maxAbsolute": 3.2671323424438015e-09,
+      "numeric": 3616840,
+      "slide": 1,
+      "ticks": 44116
+    }
+  },
+  "unsupportedFirstFlightCommittedTicks": {
+    "ridge6": 320,
+    "ridge7": 320
+  }
+}

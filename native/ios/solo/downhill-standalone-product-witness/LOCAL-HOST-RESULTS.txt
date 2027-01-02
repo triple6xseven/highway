@@ -1,0 +1,27 @@
+STANDALONE_FOURTEEN_ROUTE_PRIVATE_MENU_PASS prior=47 all=59 independent=12 absentRidges=3 wetVertices=168 otherClosed=true noUIKit=true
+PAIR_ELEVEN_ROUTE_PRIVATE_MENU_PASS prior=39 both=47 perResource=8 crossPacketRefusals=6 otherClosed=true noUIKit=true
+SALTGLASS_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+SALTGLASS_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+SALTGLASS_ACTUAL_PERIODIC_RIDE_PASS ticks=11027 seam=10591 final=2500.1774241988155 maxWorld=2.2737367544323206e-13 roadChecks=14
+SALTGLASS_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10747 score=3830 hits=0 corrected=10747 rawGhostFreeze=146 noUIKitGPU=true
+KESTREL_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+KESTREL_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+KESTREL_ACTUAL_PERIODIC_RIDE_PASS ticks=12329 seam=11894 final=2500.047084993321 maxWorld=2.2737367544323206e-13 roadChecks=15
+KESTREL_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=12489 score=5335 hits=1 corrected=12729 rawGhostFreeze=204 noUIKitGPU=true
+VESPER_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+VESPER_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+VESPER_ACTUAL_PERIODIC_RIDE_PASS ticks=11571 seam=11136 final=2500.20559762121 maxWorld=2.2737367544323206e-13 roadChecks=14
+VESPER_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=11368 score=5817 hits=0 corrected=11368 rawGhostFreeze=243 noUIKitGPU=true
+SUNLINE_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+SUNLINE_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+SUNLINE_ACTUAL_PERIODIC_RIDE_PASS ticks=11025 seam=10589 final=2500.1009249472645 maxWorld=4.547473508864641e-13 roadChecks=14
+SUNLINE_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10749 score=4172 hits=0 corrected=10749 rawGhostFreeze=120 noUIKitGPU=true
+LANTERNREST_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+LANTERNREST_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+LANTERNREST_ACTUAL_PERIODIC_RIDE_PASS ticks=11014 seam=10579 final=2500.1586887266853 maxWorld=2.2737367544323206e-13 roadChecks=14
+LANTERNREST_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10720 score=4306 hits=0 corrected=10720 rawGhostFreeze=126 noUIKitGPU=true
+BLACKSUN_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+BLACKSUN_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+BLACKSUN_ACTUAL_PERIODIC_RIDE_PASS ticks=11740 seam=11283 final=2500.0244998154735 maxWorld=4.547473508864641e-13 roadChecks=14
+BLACKSUN_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=11405 score=2882 hits=6 corrected=12845 rawGhostFreeze=110 noUIKitGPU=true
+85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5  native-rolling-indices.bin

@@ -1,0 +1,230 @@
+{
+  "IPA": false,
+  "actualMacMetal": true,
+  "actualStage": false,
+  "actualUIKit": false,
+  "appleJob": 165060637247,
+  "artifactID": 18466527152,
+  "artifactSHA256": "ce5cfeecb52ce1298b7a24cee4cf4466fa92926dd097d48e8a9f136ce2399719",
+  "commit": "6f7e6c98c6ff3eb323bdcf9c8363ba2edeaa314e",
+  "deviceShaders": {
+    "Kestrel": {
+      "bytes": 25550,
+      "sha256": "2c636f47eadb65f0b72c34386b278f7c88830b25bb49978a7fb39f31ff4887fd",
+      "sourceSHA256": "e5526308fecba4264ff960faaa4e68179ba66a08b67a48e2289e7c40420d593f"
+    },
+    "Vesper": {
+      "bytes": 25277,
+      "sha256": "5b092f20e0510683ab61e99431d7e8a53a7313103222013d1b39e19ebbd3f557",
+      "sourceSHA256": "86a54de50554a3215cb363736b797cc3f7d472e90e3be811f95ce42dbd12ce95"
+    }
+  },
+  "files": {
+    "pair-metal/RUN-RECEIPT.json": "06bd567a3dfcb0545049a5abe12f7f74a00a088f54da015f19fd761d49d22c7f",
+    "pair-metal/evidence/kestrel/GPU-RECEIPT.json": "63bce77174a4d81f7007eaefb4f94d6a333bb51db511bab828bc3b7e629361e7",
+    "pair-metal/evidence/kestrel/INDEPENDENT-GPU-READBACK.json": "681080c3bc4f5fafbc42bbcb2fa024506c68deb3e8f24d940cdfa340699c7176",
+    "pair-metal/evidence/vesper/GPU-RECEIPT.json": "63c0081f0e6667c01c9a3dfa0e351b0a55f11fb8ec394ce9a6f68d5598bfafaf",
+    "pair-metal/evidence/vesper/INDEPENDENT-GPU-READBACK.json": "b71fbf81cebf8f6c0c9539c72de718040c75abb21108135839b72c21191ad135",
+    "pair-sdk/SDK-RECEIPT.json": "0e7f63185914175556cb2e458bb892bd24116d5bf01bbd8561930bf33493208c"
+  },
+  "fullIPhoneOSSDKTypecheck": true,
+  "localIndependentRawVerifier": true,
+  "physicalIPhone": false,
+  "productActivation": false,
+  "rawPairs": 28,
+  "rawSurfaceFiles": 112,
+  "routeProofs": {
+    "Kestrel": {
+      "digitalTicks": 12489,
+      "gpuCommands": 57,
+      "positiveAndNegativeRows": [
+        {
+          "depthDiff": 0,
+          "kind": "ghost",
+          "pixelDiff": 0,
+          "tick": 0
+        },
+        {
+          "depthDiff": 1856,
+          "kind": "stock",
+          "pixelDiff": 1856,
+          "tick": 0
+        },
+        {
+          "depthDiff": 7329,
+          "kind": "layer-body",
+          "pixelDiff": 7329,
+          "tick": 0
+        },
+        {
+          "depthDiff": 41480,
+          "kind": "layer-road",
+          "pixelDiff": 41480,
+          "tick": 0
+        },
+        {
+          "depthDiff": 13143,
+          "kind": "layer-ridge",
+          "pixelDiff": 13143,
+          "tick": 0
+        },
+        {
+          "depthDiff": 0,
+          "kind": "layer-sky",
+          "pixelDiff": 21917,
+          "tick": 0
+        },
+        {
+          "depthDiff": 8867,
+          "kind": "layer-far",
+          "pixelDiff": 8867,
+          "tick": 0
+        },
+        {
+          "depthDiff": 431,
+          "kind": "ghost",
+          "pixelDiff": 439,
+          "tick": 2401
+        },
+        {
+          "depthDiff": 0,
+          "kind": "layer-halo",
+          "pixelDiff": 3,
+          "tick": 8245
+        },
+        {
+          "depthDiff": 19,
+          "kind": "ghost",
+          "pixelDiff": 21,
+          "tick": 12284
+        },
+        {
+          "depthDiff": 1850,
+          "kind": "stock",
+          "pixelDiff": 1850,
+          "tick": 12284
+        },
+        {
+          "depthDiff": 19,
+          "kind": "ghost",
+          "pixelDiff": 21,
+          "tick": 12285
+        },
+        {
+          "depthDiff": 1850,
+          "kind": "stock",
+          "pixelDiff": 1850,
+          "tick": 12285
+        },
+        {
+          "depthDiff": 0,
+          "kind": "ghost",
+          "pixelDiff": 0,
+          "tick": 12489
+        }
+      ],
+      "rawPairs": 14,
+      "rawSurfaceFiles": 56,
+      "resourceRefusals": 3,
+      "route": 9
+    },
+    "Vesper": {
+      "digitalTicks": 11368,
+      "gpuCommands": 25,
+      "positiveAndNegativeRows": [
+        {
+          "depthDiff": 0,
+          "kind": "ghost",
+          "pixelDiff": 0,
+          "tick": 0
+        },
+        {
+          "depthDiff": 1832,
+          "kind": "stock",
+          "pixelDiff": 1832,
+          "tick": 0
+        },
+        {
+          "depthDiff": 4414,
+          "kind": "layer-body",
+          "pixelDiff": 4414,
+          "tick": 0
+        },
+        {
+          "depthDiff": 41453,
+          "kind": "layer-road",
+          "pixelDiff": 41453,
+          "tick": 0
+        },
+        {
+          "depthDiff": 17550,
+          "kind": "layer-ridge",
+          "pixelDiff": 17550,
+          "tick": 0
+        },
+        {
+          "depthDiff": 0,
+          "kind": "layer-sky",
+          "pixelDiff": 27131,
+          "tick": 0
+        },
+        {
+          "depthDiff": 2188,
+          "kind": "layer-far",
+          "pixelDiff": 2188,
+          "tick": 0
+        },
+        {
+          "depthDiff": 0,
+          "kind": "layer-halo",
+          "pixelDiff": 494,
+          "tick": 0
+        },
+        {
+          "depthDiff": 338,
+          "kind": "ghost",
+          "pixelDiff": 347,
+          "tick": 2401
+        },
+        {
+          "depthDiff": 18,
+          "kind": "ghost",
+          "pixelDiff": 18,
+          "tick": 11124
+        },
+        {
+          "depthDiff": 1829,
+          "kind": "stock",
+          "pixelDiff": 1829,
+          "tick": 11124
+        },
+        {
+          "depthDiff": 17,
+          "kind": "ghost",
+          "pixelDiff": 17,
+          "tick": 11125
+        },
+        {
+          "depthDiff": 1829,
+          "kind": "stock",
+          "pixelDiff": 1829,
+          "tick": 11125
+        },
+        {
+          "depthDiff": 0,
+          "kind": "ghost",
+          "pixelDiff": 0,
+          "tick": 11368
+        }
+      ],
+      "rawPairs": 14,
+      "rawSurfaceFiles": 56,
+      "resourceRefusals": 3,
+      "route": 10
+    }
+  },
+  "run": 53298527156,
+  "schema": "exact-kestrel-vesper-parent-actual-apple-proof-v1",
+  "sourceCount": 480,
+  "sourceGraph": "9e3c437b93f4ac1e5cf18e8f64fde5fb49182b1cb6d7dee7080ce6a7a316a890"
+}
