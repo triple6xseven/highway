@@ -3,6 +3,7 @@
 No success receipt if runtime, actual boot, SDK, or Metal unavailable. Full current Stage and link still follow.
 """
 import json,os,pathlib,platform,re,subprocess,sys
+from swift_identity import capture_toolchain,H,C
 assert __debug__ and sys.platform=='darwin' and platform.machine()=='x86_64'
 out=pathlib.Path(sys.argv[1]).resolve();assert not out.exists();out.mkdir(mode=0o700)
 def query(a,timeout=60):return subprocess.check_output(a,timeout=timeout,text=True).strip()
@@ -103,8 +104,12 @@ for sdk in sdks:
  run(['xcrun','--sdk',sdk,'metallib',str(air),'-o',str(lib)],120);assert lib.read_bytes()[:4]==b'MTLB'
  air.unlink();lib.unlink()
 source.unlink()
+# r3 passed actual boot+link, then late xcrun swiftc --version timed out. Freeze and verify real compiler + SDK identity NOW, before the same actual boot lifecycle.
+identity=capture_toolchain()
+assert {n:identity['targets'][n]['sdk']['resolvedPath'] for n in sdks}=={n:str(pathlib.Path(s).resolve()) for n,s in sdks.items()}
+with open(os.environ['GITHUB_ENV'],'a') as f:f.write('DEVELOPER_DIR='+identity['developerDir']+'\n')
 print('INTEL_REAL_IPHONE_SELECTED',device['name'],runtime,device['state'],flush=True)
 if device['state']=='Shutdown':sim('boot',udid,timeout=180)
 sim('bootstatus',udid,'-b',timeout=600)
 print('INTEL_REAL_IPHONE_BOOT_CONFIRMED',device['name'],runtime,flush=True)
-(out/'PREFLIGHT.json').write_text(json.dumps({'runnerArchitecture':'x86_64','deviceTarget':'arm64-apple-ios16.0','simulatorTarget':'x86_64-apple-ios16.0-simulator','actualSimulatorBoot':True,'actualDeviceAndSimulatorMetalCompiler':True,'device':device['name'],'runtime':runtime,'udid':udid,'fullLink':False,'actualUIKit':False,'actualStage':False,'physicalIPhone':False},sort_keys=True)+'\n')
+(out/'PREFLIGHT.json').write_text(json.dumps({'runnerArchitecture':'x86_64','deviceTarget':'arm64-apple-ios16.0','simulatorTarget':'x86_64-apple-ios16.0-simulator','actualSimulatorBoot':True,'actualDeviceAndSimulatorMetalCompiler':True,'actualSwiftIdentityPreBoot':True,'swiftToolchainIdentity':identity,'swiftToolchainIdentitySHA256':H(C(identity)),'device':device['name'],'runtime':runtime,'udid':udid,'fullLink':False,'actualUIKit':False,'actualStage':False,'physicalIPhone':False},sort_keys=True)+'\n')

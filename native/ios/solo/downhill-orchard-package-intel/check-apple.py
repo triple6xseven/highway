@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build69 exact linked Apple device and genuine separate simulator resources. Require Build67 package/UIKit, retained Build68 host/City GPU scope, current exact Orchard host/GPU. Actual runner link, never a package/UI claim."""
 from pathlib import Path
-import hashlib,json,struct,subprocess,sys,platform
+import hashlib,json,struct,subprocess,sys,platform,os
+from swift_identity import verify_toolchain
+from timed import run_timed
 assert __debug__
 graph,baseGraph,prior,priorHost,cityGPU,ghostGPU,ghostSDK,orchardGPU,host,out=map(lambda p:Path(p).resolve(),sys.argv[1:]);assert not out.exists()
 assert sys.platform=="darwin" and platform.machine()=="x86_64"
@@ -50,8 +52,8 @@ subprocess.run([sys.executable,str(solo/'downhill-attack-ghost-source/make-ghost
 shaderPins={'PearlScene':(solo/'downhill-pearl-metal/PearlScene.metal','8390d7fc5cedd593a1d90370fc9fd15270769c8cece69d659565886eea683b12'),'VioletScene':(solo/'downhill-violet-metal/VioletScene.metal','24354851ebe536b74dd73d43f6148108bb117712bc827e36eca78e43fd426144'),'OrchardScene':(solo/'downhill-orchard-source/OrchardScene.metal','01b017e6cf1459d7dc99fcc40ea938b94a2d7391851902b961d0b94e4284eae7'),'DownhillGhost':(ghost,'90f975f97dad87021bf2b8ad073cf86d2d1307c11aad85a6e2476f5b2e426a21')}
 for name,(p,pin) in shaderPins.items():
  assert H(p.read_bytes())==pin
- subprocess.run(['xcrun','--sdk','iphoneos','metal','-c','-mios-version-min=16.0',str(p),'-o',str(out/(name+'.air'))],check=True)
- lib=out/(name+'.metallib');subprocess.run(['xcrun','--sdk','iphoneos','metallib',str(out/(name+'.air')),'-o',str(lib)],check=True);raw=lib.read_bytes();assert raw[:4]==b'MTLB'
+ run_timed('device-metal-'+name,600,['xcrun','--sdk','iphoneos','metal','-c','-mios-version-min=16.0',str(p),'-o',str(out/(name+'.air'))])
+ lib=out/(name+'.metallib');run_timed('device-metallib-'+name,180,['xcrun','--sdk','iphoneos','metallib',str(out/(name+'.air')),'-o',str(lib)]);raw=lib.read_bytes();assert raw[:4]==b'MTLB'
  libs[name]={'sha256':H(raw),'bytes':len(raw),'shaderSHA256':pin}
 # Separate real simulator default library for the real Stage Canyon witness.
 stock=solo/'original-gameplay-downhill-apple/default-metal'
@@ -63,11 +65,15 @@ saffron=out/'SaffronScene-simulator-source.metal';saffron.write_bytes(saffronSou
 for name,paths in [('default',[stock/n for n in stockPins]),('VioletScene',[shaderPins['VioletScene'][0]]),('OrchardScene',[shaderPins['OrchardScene'][0]]),('SaffronScene',[saffron]),('DownhillGhost',[ghost])]:
  airs=[]
  for i,p in enumerate(paths):
-  a=out/f'{name}-simulator-{i}.air';subprocess.run(['xcrun','--sdk','iphonesimulator','metal','-c',str(p),'-o',str(a)],check=True);airs.append(a)
- lib=out/(name+'-simulator.metallib');subprocess.run(['xcrun','--sdk','iphonesimulator','metallib',*map(str,airs),'-o',str(lib)],check=True);assert lib.read_bytes()[:4]==b'MTLB';sims[name]=H(lib.read_bytes())
+  a=out/f'{name}-simulator-{i}.air';run_timed('sim-metal-'+name+'-'+str(i),600,['xcrun','--sdk','iphonesimulator','metal','-c',str(p),'-o',str(a)]);airs.append(a)
+ lib=out/(name+'-simulator.metallib');run_timed('sim-metallib-'+name,180,['xcrun','--sdk','iphonesimulator','metallib',*map(str,airs),'-o',str(lib)]);assert lib.read_bytes()[:4]==b'MTLB';sims[name]=H(lib.read_bytes())
  assert name not in libs or sims[name]!=libs[name]['sha256']
-sdk=subprocess.check_output(['xcrun','--sdk','iphoneos','--show-sdk-path'],text=True).strip();exe=out/'HighwayNative';leaves=sorted(graph.glob('*.swift'))
-subprocess.run(['xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',sdk,'-module-name','HighwayNative','-swift-version','5','-parse-as-library','-module-cache-path',str(out/'sdk-cache'),*[a for flag in flags for a in ('-D',flag)],*map(str,leaves),'-O','-whole-module-optimization','-emit-executable','-Xlinker','-no_adhoc_codesign','-o',str(exe)],check=True)
+probePath=Path(os.environ['BUILD69_INTEL_PREFLIGHT']);probeRaw=probePath.read_bytes();probe=json.loads(probeRaw)
+assert probe['actualSwiftIdentityPreBoot'] and probe['actualSimulatorBoot'] and probe['actualDeviceAndSimulatorMetalCompiler']
+sdk,driver,compiler,identity=verify_toolchain(probe['swiftToolchainIdentity'],'iphoneos');assert identity==probe['swiftToolchainIdentitySHA256']
+# Preserve proven r3 xcrun device link and full optimization flags. The same actual selected Developer dir and pinned SDK/Swift files are verified immediately before it.
+exe=out/'HighwayNative';leaves=sorted(graph.glob('*.swift'))
+run_timed('current-device-arm64-full-WMO-link',4500,['xcrun','--sdk','iphoneos','swiftc','-target','arm64-apple-ios16.0','-sdk',sdk,'-module-name','HighwayNative','-swift-version','5','-parse-as-library','-module-cache-path',str(out/'sdk-cache'),*[a for flag in flags for a in ('-D',flag)],*map(str,leaves),'-O','-whole-module-optimization','-emit-executable','-Xlinker','-no_adhoc_codesign','-o',str(exe)])
 raw=exe.read_bytes();magic,cpu,sub,kind,count,size,flagsword,res=struct.unpack_from('<8I',raw);assert magic==0xfeedfacf and cpu==0x0100000c and kind==2
 i=32;build=[]
 for _ in range(count):
@@ -76,6 +82,6 @@ for _ in range(count):
  i+=n
 assert i==32+size and len(build)==1 and build[0][0]==2 and build[0][1]==0x00100000
 revision=subprocess.check_output(['git','-C',str(here),'rev-parse','HEAD'],text=True).strip();assert len(revision)==40
-receipt={'sourceRevision':revision,'sourceGraph':plan['candidate'],'flags':flags,'sourceCount':460,'actualAppleLink':True,'unsigned':True,'physicalIPhone':False,'executableSHA256':H(raw),'executableBytes':len(raw),'libraries':libs,'simulatorLibraries':sims,
+receipt={'sourceRevision':revision,'sourceGraph':plan['candidate'],'flags':flags,'sourceCount':460,'actualAppleLink':True,'swiftToolchainIdentitySHA256':identity,'preflightSHA256':H(probeRaw),'actualVerifiedDeviceCompilerIdentity':True,'unsigned':True,'physicalIPhone':False,'executableSHA256':H(raw),'executableBytes':len(raw),'libraries':libs,'simulatorLibraries':sims,
 'stockOffscreen':pl['stockOffscreen'],'citySelectedFirstFrame':pl['citySelectedFirstFrame'],'diagnosticsLinkSHA256':pl['diagnosticsLinkSHA256'],'priorBuild67LinkSHA256':H(priorLink.read_bytes()),'priorBuild67UIKitSHA256':H(priorUIKit.read_bytes()),'priorBuild67IPASHA256':'ceab5b5342fba6180b1ff0112b76519c2026d666b606225e1d78567f7a353c11','priorBuild68HostSHA256':H(h68raw),'priorGhostGPU':{'scope':ogp['graph'],'receiptSHA256':H(oldGR.read_bytes()),'runReceiptSHA256':H(oldGP.read_bytes()),'sdkReceiptSHA256':H(oldGS.read_bytes()),'sameSelectedSourceInputs':89,'actualMetal':True,'routes':5,'commands':90,'physicalIPhone':False},'city1166GPU':{'sourceGraph':cp['sourceGraph'],'receiptSHA256':H(cityProof.read_bytes()),'planSHA256':H(cityPlan.read_bytes()),'actualGPU':True,'frames':29,'physicalIPhone':False,'drawablePresented':False,'inheritedHistoricalScope':True},'orchardGPU':{'scope':gp['graph'],'evidenceRevision':GPU_REV,'receiptSHA256':H(graw.read_bytes()),'runReceiptSHA256':H(gplan.read_bytes()),'sameSelectedSourceInputs':96,'actualMetal':True,'routes':6,'commands':gr['commands'],'physicalIPhone':False,'orchardActualDigitalTicks':gr['orchardActualDigitalTicks'],'orchardSeamBefore':gr['orchardSeamBefore'],'orchardSeamAfter':gr['orchardSeamAfter']},'combinedHostSHA256':H(hraw),'combinedHostEvidenceRevision':HOST_REV,'linkRunnerArchitecture':'x86_64','deviceLinkTarget':'arm64-apple-ios16.0','actualTrialSourceHost':True,'actualTrialTouchHost':True}
 (out/'LINK-RECEIPT.json').write_bytes(C(receipt));print('BUILD69_FULL_IPHONEOS_LINK_PASS',plan['candidate'],flush=True)

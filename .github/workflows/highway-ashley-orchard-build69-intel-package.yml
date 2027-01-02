@@ -16,15 +16,21 @@ jobs:
   package:
     if: github.ref == 'refs/heads/ashley/native-orchard-build69-20270102'
     runs-on: macos-26-intel
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Real Intel CoreSimulator and both Apple SDK Metal preflight
+      - name: Set bounded fresh package timings and preflight receipt path
         run: |
           set -euo pipefail
-          python3 -B native/ios/solo/downhill-orchard-package-intel/intel-preflight.py "$RUNNER_TEMP/build69-intel-preflight"
+          echo "BUILD_NATIVE_PACKAGE_TIMING=$RUNNER_TEMP/build69-r4-timing.jsonl" >> "$GITHUB_ENV"
+          echo "BUILD69_INTEL_PREFLIGHT=$RUNNER_TEMP/build69-intel-preflight/PREFLIGHT.json" >> "$GITHUB_ENV"
+      - name: Real Intel CoreSimulator, both Apple SDK Metal and preboot Swift identity
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-orchard-package-intel
+          python3 -B "$lane/timed.py" preboot-real-intel-apple-preflight 3500 python3 -B "$lane/intel-preflight.py" "$RUNNER_TEMP/build69-intel-preflight"
       - uses: actions/setup-node@v6
         with:
           node-version: '24.24.0'
@@ -131,7 +137,7 @@ jobs:
           lane=native/ios/solo/downhill-orchard-package-intel
           cmp "$lane/GRAPH.json" native/ios/solo/downhill-orchard-product/GRAPH.json
           cmp "$lane/PRODUCT-FLAGS.json" native/ios/solo/downhill-orchard-product/PRODUCT-FLAGS.json
-          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$lane/timed.py" exact-source-reconstruction 600 bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
           o="$RUNNER_TEMP/violet-fixtures"
           python3 -B "$lane/check-apple.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/prior67" "$RUNNER_TEMP/prior68-host" "$RUNNER_TEMP/city-current" "$RUNNER_TEMP/ghost-gpu" "$RUNNER_TEMP/ghost-sdk" "$RUNNER_TEMP/metal69" "$RUNNER_TEMP/host69/HOST-RECEIPT.json" "$o/product-link"
       - name: Actual UIKit and six-route foreground Stage
@@ -158,7 +164,7 @@ jobs:
           cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
           donor="$RUNNER_TEMP/donor60/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
           proof="$RUNNER_TEMP/violet-stock-proof/evidence/RECEIPT.json"
-          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$p/scene" "$o/scene" "$RUNNER_TEMP/orchard-fixtures/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/product-link" "$proof" "$o/ui-result/UIKIT-WITNESS-RECEIPT.json" "$RUNNER_TEMP/host69/HOST-RECEIPT.json" "$RUNNER_TEMP/private-package"
+          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$p/scene" "$o/scene" "$RUNNER_TEMP/orchard-fixtures/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/product-link" "$proof" "$o/ui-result/UIKIT-WITNESS-RECEIPT.json" "$RUNNER_TEMP/host69/HOST-RECEIPT.json" "$BUILD69_INTEL_PREFLIGHT" "$RUNNER_TEMP/private-package"
           ssl="$(brew --prefix openssl@3)/bin/openssl"; [[ -x "$ssl" ]]
           mkdir "$RUNNER_TEMP/encrypted-package"
           tar -cf "$RUNNER_TEMP/private-package.tar" -C "$RUNNER_TEMP/private-package" Highway-Native-Lab-0.1.38-build69-orchard-ghost-city1166-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt
@@ -182,6 +188,7 @@ jobs:
             ${{ runner.temp }}/violet-fixtures/ui-result/UIKIT-WITNESS-RECEIPT.json
             ${{ runner.temp }}/violet-fixtures/ui-result/UIKIT-PROCESS-RECEIPT.json
             ${{ runner.temp }}/build69-intel-preflight/PREFLIGHT.json
+            ${{ runner.temp }}/build69-r4-timing.jsonl
           if-no-files-found: warn
       - name: Remove private unencrypted scratch and only this lane's simulator
         if: always()
