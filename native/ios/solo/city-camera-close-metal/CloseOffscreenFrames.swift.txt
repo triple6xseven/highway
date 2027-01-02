@@ -1,0 +1,88 @@
+        // Independent camera slice on the same actual selected product owner.
+        // No fabricated drawable or presented callback. A real offscreen
+        // terminal must leave driving authority absent, even at the same tick.
+        func closeCameraProductSmoke()throws {
+            let dest=out.deletingLastPathComponent().appendingPathComponent("close-evidence",isDirectory:true)
+            try FileManager.default.createDirectory(at:dest,withIntermediateDirectories:false)
+            let session=try CityHeliosProductSession.openSelectedDrawablePreview(legacy.stageAssets,physical:physical,domain:domain)
+            let handlers=try need(session.handlers(),"actual product input handlers")
+            try require(session.confirmAttachment(true),"test actual physical binding (not UIKit)")
+            session.setFocused(true);session.certifyLayout(true)
+            let before=session.readout.snapshot,physicalOwner=session.physicalOwnerForHost,gpu=try makeGPU(),gpuOwner=UUID()
+            let b=before.pose.body
+            try require(before.ticks==0 && b.x==0 && b.z==127 && b.azimuth==0 && b.v==0 && !session.presentationAvailable && handlers.currentLease()==nil,"exact open-road frozen product grid")
+            var proof=CityAsterionPresentationProof(),lastRun:CityStageRun?,lastFrame:CityAsterionSourceFrame?,lastTerminal:CityStageCommandCompletion?,records=[[String:Any]](),stale=0,staleTerminals=0,ordinal=0
+            for (w,h) in [(986,455),(455,986)] {
+                var first:CityAdvancedChaseProjection?,firstBoom:Double?
+                for (index,mode) in [CityChaseMode.stockReducedNoOptics,.stockReducedCloseNoOptics,.stockReducedNoOptics].enumerated() {
+                    let close=mode == .stockReducedCloseNoOptics,run=try session.beginDrawablePreview()
+                    if let lastRun=lastRun{try require(lastRun != run,"fresh actual Stage run")}
+                    if let old=lastFrame {
+                        try require(!session.acceptsAsterionSource(old),"prior camera receipt not current")
+                        try require(try session.withAsterionScene(old){_,_,_,_ in true}==nil,"old receipt cannot encode in new run")
+                        stale+=1
+                    }
+                    try require(proof.begin(run,tick:before.ticks,owner:gpuOwner) && proof.poll(run,time:Double(ordinal+1),uploadReady:true) == .draw,"actual fresh first gate")
+                    let opened:Bool
+                    if close {
+                        opened=try session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacle,population:population,crestSupport:crest,drivingMode:mode)
+                    } else {
+                        // Deliberately omit the new argument: legacy callers keep Chase.
+                        opened=try session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacle,population:population,crestSupport:crest)
+                    }
+                    try require(opened,"actual source selected camera")
+                    try require(try !session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacle,population:population,crestSupport:crest,drivingMode:close ? .stockReducedNoOptics:.stockReducedCloseNoOptics),"cannot mutate live Stage mount")
+                    let baseline=try need(session.initialDrawableInterval(run:run),"actual product zero interval")
+                    try require(baseline.committed==0 && baseline.due==0 && session.readout.snapshot==before && session.physicalOwnerForHost==physicalOwner && handlers.currentLease()==nil && !session.presentationAvailable,"camera change cannot start physics")
+                    let f=try need(try session.prepareAsterionSource(run:run,width:w,height:h),"actual initial camera source")
+                    let v=f.camera.view
+                    let want=close ? (w<h ? 7.53:6.14)*0.84:7.53
+                    let fov:Double=w<h ? 64:(close ? 53:68)
+                    try require(f.sceneScope==scope && f.sourceReadout==session.readout && f.camera.pose.physicalOwner==physicalOwner && f.camera.resetView && f.tick==before.ticks && session.acceptsAsterionSource(f),"current physical source receipt")
+                    try require(v.drivingMode==mode && v.fov==fov && v.aspect==Double(w)/Double(h) && v.near==0.23 && v.far==915 && abs(f.camera.boom-want)<1e-10 && f.camera.terrainInput.eye==[v.eye.x,v.eye.y,v.eye.z],"original close and unchanged shared Chase at open grid")
+                    if index==0 {first=v;firstBoom=f.camera.boom}
+                    else if index==1 {try require(v.eye != first?.eye && f.camera.boom < (firstBoom ?? 0),"Close is a genuine nearer camera")}
+                    else {try require(v.eye==first?.eye && v.target==first?.target && v.glClip==first?.glClip && v.projection==first?.projection && v.planes==first?.planes && f.camera.boom==firstBoom,"restored default exact view")}
+                    let label="\(w)x\(h)-\(index)-\(close ? "close":"chase")"
+                    var record:[String:Any]?,terminal:CityStageCommandCompletion?
+                    let result=try session.withAsterionScene(f){p,authority,traffic,current -> Bool in
+                        let color=try texture(.bgra8Unorm_srgb,w,h),depth=try texture(.depth32Float,w,h),cmd=try need(queue.makeCommandBuffer(),"real offscreen scene command")
+                        let reject=try need(queue.makeCommandBuffer(),"unsubmitted stale control")
+                        do{_=try gpu.encode(p,authority:authority,run:traffic,command:reject,color:color,depth:depth,current:{false});throw GateFailure.message("stale encode accepted")}catch CityHeliosRenderFailureX43.stale{}
+                        try require(reject.status == .notEnqueued && current(),"stale encoder writes no command")
+                        let n=try gpu.encode(p,authority:authority,run:traffic,command:cmd,color:color,depth:depth,current:current)
+                        let skylineRows=p.source.population?.skyline.count ?? 0
+                        try require(n.terrain>0 && n.terrain==p.terrain.batches.count && n.facade==p.facadeRows.count && n.sky==1 && n.skyline>0 && skylineRows>0 && n.player>=5 && current(),"actual shared sky, skyline and player draw")
+                        let identity=try session.drawableIdentity(f,resourceOwner:gpuOwner)
+                        try require(identity.viewID==f.camera.id && identity.materialID==f.sourceID && identity.tick==before.ticks && identity.presentationRequested && proof.submit(identity,run:run,view:f.camera.id,tick:f.tick) && cmd.status == .notEnqueued,"typed pending frame identity")
+                        if let old=lastTerminal {
+                            try require(identity.stageID==old.identity.stageID && identity.frameEpoch != old.identity.frameEpoch && !proof.complete(old).matched && proof.pending==identity && !proof.canDrive,"old actual terminal cannot consume new submission")
+                            staleTerminals+=1
+                        }
+                        let planes=try readback(cmd,[color,depth],w,h)
+                        let completed=CityStageCommandCompletion(identity:identity,status:.completed,gpuStartTime:cmd.gpuStartTime,gpuEndTime:cmd.gpuEndTime)
+                        let reconciled=proof.complete(completed)
+                        try require(current() && cmd.status == .completed && cmd.error==nil && reconciled.matched && !reconciled.failed && reconciled.shown==nil && reconciled.permit==nil && proof.pending==nil && !proof.canDrive && !session.presentationAvailable && handlers.currentLease()==nil && session.readout.snapshot==before,"actual offscreen terminal cannot fabricate display or input")
+                        let nonBlack=planes[0].withUnsafeBytes{(r:UnsafeRawBufferPointer)->Int in var n=0;for i in stride(from:0,to:r.count,by:4){if r[i] != 0 || r[i+1] != 0 || r[i+2] != 0{n+=1}};return n}
+                        var covered=0;try planes[1].withUnsafeBytes{(r:UnsafeRawBufferPointer) in for i in stride(from:0,to:r.count,by:4){let z=Float(bitPattern:UInt32(littleEndian:r.loadUnaligned(fromByteOffset:i,as:UInt32.self)));try require(z.isFinite&&(0...1).contains(z),"real finite normalized depth");if z<1{covered+=1}}}
+                        try require(nonBlack>0 && covered>0,"nonblank actual color and depth")
+                        let colorName=label+"-color.bin",depthName=label+"-depth.bin"
+                        try planes[0].write(to:dest.appendingPathComponent(colorName));try planes[1].write(to:dest.appendingPathComponent(depthName))
+                        record=["label":label,"width":w,"height":h,"mode":close ? "close":"chase","fov":v.fov,"boom":f.camera.boom,"eye":[v.eye.x,v.eye.y,v.eye.z],"target":[v.target.x,v.target.y,v.target.z],"clip":v.glClip.map{[$0.x,$0.y,$0.z,$0.w]},"physicalTile":f.palette.owner,"physicalTick":f.tick,"physicalPose":[b.x,b.z,b.azimuth,b.v],"stage":identity.stageID.uuidString,"epoch":identity.frameEpoch.uuidString,"source":f.sourceID.uuidString,"camera":f.camera.id.uuidString,"command":identity.id.uuidString,"owner":identity.ownerID.uuidString,"actualTerminal":true,"drawablePresented":false,"inputLease":false,"noPhysics":session.readout.snapshot==before,"skyDraws":n.sky,"skylineDraws":n.skyline,"skylineRows":skylineRows,"playerDraws":n.player,"terrainDraws":n.terrain,"color":colorName,"depth":depthName,"colorSHA":sha(planes[0]),"depthSHA":sha(planes[1]),"nonBlack":nonBlack,"coveredDepth":covered]
+                        terminal=completed;return true
+                    }
+                    try require(result==true && record != nil && terminal != nil,"one actual product offscreen frame")
+                    try require(try session.withAsterionScene(f){_,_,_,_ in true}==nil,"duplicate source refused")
+                    try require(session.pause(run:run),"actual Stage pause")
+                    proof.stop()
+                    try require(session.readout.snapshot==before && !session.acceptsAsterionSource(f) && session.activeRun==nil && handlers.currentLease()==nil,"pause revokes camera and physical input")
+                    records.append(try need(record,"actual camera metadata"));lastRun=run;lastFrame=f;lastTerminal=terminal;ordinal+=1
+                }
+            }
+            try session.retire();try require(!session.presentationAvailable && handlers.currentLease()==nil,"actual product owner retired")
+            try require(records.count==6 && stale==5 && staleTerminals==5,"six physical owner frames")
+            let result:[String:Any]=["graph":graph,"actualApple":true,"actualGPU":true,"physicalIPhone":false,"actualUIKit":false,"drawablePresented":false,"productActivation":false,"samePhysicalSnapshot":true,"samePhysicalOwner":true,"selectedPhysicalDomain":147,"completedGPUCommands":records.count,"staleSourceRefusals":stale,"staleTerminalRefusals":staleTerminals,"frames":records]
+            try JSONSerialization.data(withJSONObject:result,options:[.sortedKeys,.withoutEscapingSlashes]).write(to:dest.appendingPathComponent("RECEIPT.json"))
+            print("CITY_CLOSE_ACTUAL_MAC_PRODUCT_OFFSCREEN_PASS graph=\(graph) frames=\(records.count) noDrawable=true noInput=true sameSnapshot=true")
+        }
+        try closeCameraProductSmoke()
