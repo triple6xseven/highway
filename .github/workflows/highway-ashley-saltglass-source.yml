@@ -1,0 +1,257 @@
+name: Native Saltglass Causeway original layout2 source qualification
+on:
+  push:
+    branches: [ashley/native-saltglass-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-saltglass-source.yml'
+      - 'native/ios/solo/downhill-saltglass-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-saltglass-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-saltglass-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful dual-route parent and lane-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-saltglass-source
+          base=f94d5e864c8f7a58cfd644943b546ace52573a73
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/saltglass-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53281755426" > "$RUNNER_TEMP/saltglass-prior-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53281755426/jobs?per_page=100" > "$RUNNER_TEMP/saltglass-prior-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53281755426/artifacts?per_page=100" > "$RUNNER_TEMP/saltglass-prior-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'saltglass-paths.txt').read_text().splitlines()
+          assert changed and all(s=='.github/workflows/highway-ashley-saltglass-source.yml' or s.startswith('native/ios/solo/downhill-saltglass-source/') for s in changed),changed
+          run=json.loads((r/'saltglass-prior-run.json').read_text())
+          assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'saltglass-prior-jobs.json').read_text())['jobs']}
+          assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'saltglass-prior-artifacts.json').read_text())['artifacts']}
+          assert all(artifacts[n]['id']==i and not artifacts[n]['expired'] for n,i in p['artifacts'].items())
+          prior=pathlib.Path('native/ios/solo/downhill-ember-aurora-source/NATIVE-GRAPH.json')
+          assert hashlib.sha256(prior.read_bytes()).hexdigest()==p['priorOverlayManifestSHA256']
+          print('SALTGLASS_EXACT_PRIOR_QUALIFICATION_PASS #83 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze exact original authored layout2 course, three physical tapes and environment
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-saltglass-source
+          o="$RUNNER_TEMP/saltglass-original";mkdir "$o"
+          modules="$RUNNER_TEMP/saltglass-modules";mkdir -p "$modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$modules/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$modules/original-lock.json"
+          python3 - "$modules/three.tgz" "$modules/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$modules/three.tgz" --strip-components=1 -C "$modules/three"
+          node "$lane/generate.mjs" "$GITHUB_WORKSPACE" "$o/geometry"
+          cmp "$o/geometry/source-receipt.json" "$lane/SOURCE-RECEIPT.json"
+          for scenario in clean tight-rail high-speed-no-flight; do
+            node --max-old-space-size=4096 "$lane/drive-oracle.mjs" "$o/geometry" "$o/$scenario.json" "$scenario"
+          done
+          node "$lane/export-scene.mjs" "$GITHUB_WORKSPACE" "$modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o/scene"
+          cmp "$o/scene/scene-receipt.json" "$lane/SCENE-RECEIPT.json"
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt")
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/saltglass-original/geometry/source-receipt.json
+            ${{ runner.temp }}/saltglass-original/geometry/inventory.json
+            ${{ runner.temp }}/saltglass-original/geometry/oracle.json
+            ${{ runner.temp }}/saltglass-original/geometry/SaltglassRouteData.generated.swift
+            ${{ runner.temp }}/saltglass-original/clean.json
+            ${{ runner.temp }}/saltglass-original/tight-rail.json
+            ${{ runner.temp }}/saltglass-original/high-speed-no-flight.json
+            ${{ runner.temp }}/saltglass-original/scene/*.json
+            ${{ runner.temp }}/saltglass-original/scene/*.bin
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-frozen-original-fixtures
+          path: ${{ runner.temp }}/saltglass-fixtures
+      - name: Compose pinned graph and compare full source tapes and old layout1 controls
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-saltglass-source
+          prior=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/saltglass-fixtures"
+          dual="$RUNNER_TEMP/dual-fixtures"
+          swiftc --version | tee "$o/swift-version.txt"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$prior/materialize.py" "$RUNNER_TEMP/orchard-selected" "$dual/ember/geometry" "$dual/aurora/geometry" "$RUNNER_TEMP/dual-native" | tee "$o/prior-native-graph.txt"
+          cmp "$o/prior-native-graph.txt" "$prior/NATIVE-GRAPH.json"
+          (cd "$dual" && sha256sum -c "$GITHUB_WORKSPACE/$prior/DRIVE-PINS.txt")
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/dual-native" "$o/geometry" "$RUNNER_TEMP/saltglass-overlay" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/NATIVE-GRAPH.json"
+          python3 -B "$lane/compose.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/dual-native" "$RUNNER_TEMP/saltglass-overlay" "$RUNNER_TEMP/saltglass-selected" | tee "$o/selected-graph.txt"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/dual-native" "$RUNNER_TEMP/saltglass-overlay" "$o" "$dual/ember" "$o/saltglass-check"
+          grep -E '^SALTGLASS_SOURCE_PHYSICS_PASS ticks=29988 numeric=2249313 max=[0-9.e+-]+ unifiedEqual=29988 noFlight=true productActivation=false$' "$o/saltglass-check/host-results.txt"
+          grep -Fx 'LEGACY_LAYOUT1_COMPATIBILITY_PASS exact #83 Ember corpus' "$o/saltglass-check/host-results.txt"
+          bash "$lane/check-all-host-types.sh" "$RUNNER_TEMP/saltglass-selected" "$o/full-typecheck"
+          # Existing #83 Aurora physical and old layout1 Trial entrance remain tested,
+          # not merely read from an older successful log. These still use prior flags.
+          bash "$prior/check-native.sh" Aurora "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/saltglass-selected" "$dual/aurora" "$o/aurora-check"
+          bash "$prior/check-ember-trials.sh" "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/saltglass-selected" "$dual/ember/trials-alternate" "$o/ember-trial-check"
+          bash "$prior/check-aurora-trials.sh" "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/saltglass-selected" "$dual/aurora/trials" "$o/aurora-trial-check"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-saltglass-exact-selected-swift
+          path: ${{ runner.temp }}/saltglass-selected/*.swift
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-saltglass-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/saltglass-fixtures/*graph.txt
+            ${{ runner.temp }}/saltglass-fixtures/swift-version.txt
+            ${{ runner.temp }}/saltglass-fixtures/*-check/host-results.txt
+            ${{ runner.temp }}/saltglass-fixtures/full-typecheck/result.txt
+          if-no-files-found: warn
+  apple-sdk:
+    needs: physics
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-saltglass-exact-selected-swift
+          path: ${{ runner.temp }}/saltglass-selected
+      - name: Actual iPhoneOS SDK subset compile, not Metal or product link
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-saltglass-source/check-apple-sdk.sh "$RUNNER_TEMP/saltglass-selected" "$RUNNER_TEMP/saltglass-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-saltglass-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/saltglass-sdk/PrivateSaltglassQualification.swiftmodule
+            ${{ runner.temp }}/saltglass-sdk/swift-version.txt
+            ${{ runner.temp }}/saltglass-sdk/result.txt
+          if-no-files-found: warn
