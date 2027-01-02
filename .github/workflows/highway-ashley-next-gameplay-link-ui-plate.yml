@@ -1,0 +1,131 @@
+name: Native Lab next consolidated gameplay candidate Apple link and view witnesses
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-next-gameplay-link-ui-plate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-next-gameplay-candidate-link-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  link:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-gameplay-sdk-receipt
+          run-id: 53223307101
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-sdk
+      - name: Actual iPhoneOS candidate link and exact Metal source libraries without product activation
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          echo "919eaa8b6c7c8dbd4e899137fc49a2d077a54080b66d07754f55ff2d60f6e0b3  $RUNNER_TEMP/foundation/product-link/LINK-RECEIPT.json" | shasum -a 256 -c -
+          echo "00b4638335686b6b41d0251c857c298616707ee479975ee49ed2e6a9f80feb74  $RUNNER_TEMP/prior-sdk/SDK-RECEIPT.json" | shasum -a 256 -c -
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$q/build-candidate-apple.py" "$p" "$RUNNER_TEMP/next-selected" "$RUNNER_TEMP/prior-sdk/SDK-RECEIPT.json" "$RUNNER_TEMP/next-link"
+          # Link binary exists only for SHA/architecture qualification, never uploaded.
+          rm "$RUNNER_TEMP/next-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          path: |
+            ${{ runner.temp }}/next-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/next-link/Player.metallib
+            ${{ runner.temp }}/next-link/OriginalFleetPreview.metallib
+            ${{ runner.temp }}/next-link/SaffronScene.metallib
+            ${{ runner.temp }}/next-link/FoxfireScene.metallib
+          if-no-files-found: warn
+  plate:
+    needs: link
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          path: ${{ runner.temp }}/next-link
+      - name: Actual same-pass stock plate stripe and all legacy garage render checks
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          bash "$p/stripe-witness/check-apple-metal.sh" "$RUNNER_TEMP/next-selected" "$RUNNER_TEMP/next-assets/ZxcAppearanceStockV1" "$RUNNER_TEMP/plate-metal" 2>&1 | tee "$RUNNER_TEMP/plate-actual.log"
+          python3 -B "$p/stripe-witness/bind-stripe-receipt.py" "$RUNNER_TEMP/next-link" "$RUNNER_TEMP/plate-metal" "$RUNNER_TEMP/plate-actual.log" | tee "$RUNNER_TEMP/plate-binder.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-plate-stripe-metal-qualification
+          path: |
+            ${{ runner.temp }}/plate-actual.log
+            ${{ runner.temp }}/plate-binder.log
+          if-no-files-found: warn
+  ui:
+    needs: link
+    runs-on: macos-26
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          path: ${{ runner.temp }}/next-link
+      - name: Actual Apple Silicon UIKit original menu garage camera map and existing controls
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$p/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/next-selected" "$RUNNER_TEMP/next-link" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/next-uikit"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-next-uikit-qualification
+          path: |
+            ${{ runner.temp }}/next-uikit/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/next-uikit/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
