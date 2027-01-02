@@ -1,0 +1,67 @@
+name: City X Glassline149 exact source archive and route corpus
+on:
+  push:
+    branches: [agent-x/native-city-glassline-149-20270102]
+    paths:
+      - '.github/workflows/highway-agent-x-city149-source.yml'
+      - 'native/ios/solo/city-x-glassline149/**'
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: highway-city-x-glassline149-source
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.ref == 'refs/heads/agent-x/native-city-glassline-149-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-full-source-input
+          run-id: 53016917648
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - name: Append only exact source owners and verify every seam
+        run: |
+          set -euo pipefail
+          python3 native/ios/solo/city-x-glassline149/export.py "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/city-source" "$RUNNER_TEMP/city149-source"
+      - name: Reproduce actual positive and negative original routes
+        run: |
+          set -euo pipefail
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git fetch --no-tags --depth=1 origin "$pin"
+          mkdir -p "$RUNNER_TEMP/city-x-modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
+          git show "$pin:package-lock.json" > "$RUNNER_TEMP/original-lock.json"
+          python3 - "$RUNNER_TEMP/three.tgz" "$RUNNER_TEMP/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/city-x-modules/three"
+          python3 native/ios/solo/city-dry-network-source/frozen-source/prepare-route-source.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair"
+          for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
+          NODE_DISABLE_COMPILE_CACHE=1 node native/ios/solo/city-x-glassline149/replay.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/city149-source/terrain-city-x-glassline-149.json" "$RUNNER_TEMP/city149-tapes" | tee "$RUNNER_TEMP/city149-routes.txt"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: city-x-glassline149-source-receipt-and-corpus
+          path: |
+            ${{ runner.temp }}/city149-source/*
+            ${{ runner.temp }}/city149-tapes/*.json
+            ${{ runner.temp }}/city149-routes.txt
+          if-no-files-found: warn
