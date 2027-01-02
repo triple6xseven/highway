@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - id: scope
         name: Permit one exact proof-only retry, otherwise preserve the complete original qualification
@@ -40,7 +40,16 @@ jobs:
           old=104649123c4c67d2f6d34c452de7aae5a038341d
           lane=native/ios/solo/highway-free-ride-ramp-source
           full() { printf '%s\n' 'proof_only=false' 'matrix=["ubuntu-24.04","macos-26-intel"]' >> "$GITHUB_OUTPUT"; }
-          if [[ "$FORCE_FULL" == true || "$(git rev-parse HEAD^ 2>/dev/null || true)" != "$old" ]];then full;exit 0;fi
+          failed_gate=8bd987fbd3f81767f84575aa80568aab375d4c48
+          immediate=$(git rev-parse HEAD^ 2>/dev/null || true)
+          if [[ "$FORCE_FULL" == true ]];then full;exit 0;fi
+          if [[ "$immediate" != "$old" ]];then
+            # The first targeted scope stopped before any Intel run solely
+            # because gh CLI refused terminal escape sequences in archived
+            # log output. Admit one exact workflow-only direct repair child.
+            if [[ "$immediate" != "$failed_gate" || "$(git rev-parse HEAD^^ 2>/dev/null || true)" != "$old" || "$(git diff --name-only "$failed_gate" HEAD)" != '.github/workflows/highway-ashley-free-ride-ramp-source.yml' ]];then full;exit 0;fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/53295970651" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'8bd987fbd3f81767f84575aa80568aab375d4c48\tcompleted\tfailure'
+          fi
           printf '%s\n' .github/workflows/highway-ashley-free-ride-ramp-source.yml "$lane/HighwayPartialRampRideChecks.swift" "$lane/README.md" "$lane/CROSS-HOST-PREFIX-EVIDENCE.json" "$lane/check-bounded-intel-only.sh" | LC_ALL=C sort > "$RUNNER_TEMP/r5-proof-allowlist.txt"
           git diff --name-only "$old" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/r5-proof-observed.txt"
           if ! cmp -s "$RUNNER_TEMP/r5-proof-allowlist.txt" "$RUNNER_TEMP/r5-proof-observed.txt";then full;exit 0;fi
@@ -56,8 +65,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18462923260" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-ramp-frozen-original\tsha256:9e195fbedecaef6c178ea1e3f66e2570298b55c0a963cb62ef8a7e64b1fdc58e\tfalse\t53292806809\t104649123c4c67d2f6d34c452de7aae5a038341d'
           # Old actual Intel log: SDK + the four selected cases succeeded,
           # then first disqualifying wrap2363. Later prior controls not reached.
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/165041020546/logs" > "$RUNNER_TEMP/r5-intel-prior.txt"
-          for proof in 'FREE_RIDE_IPHONEOS_SUBSET_TYPECHECK_PASS' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-exposed-steady committed 3150' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-shoulder committed 3200' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-high committed 3000' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-oblique-negative committed 2609' 'ramp-unseen-wrap tick 2363 ground.drivetrain.axleTorque: native 33.88288791746366 vs source 33.88288581849071, delta 2.098972949227118e-06';do grep -qF "$proof" "$RUNNER_TEMP/r5-intel-prior.txt";done
+          ## The observed archive contains ANSI escapes. Save them only to a
+          ## private file; never print them to the live shell/terminal.
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/165041020546/logs" > "$RUNNER_TEMP/r5-intel-prior.txt"
+          for proof in 'FREE_RIDE_IPHONEOS_SUBSET_TYPECHECK_PASS' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-exposed-steady committed 3150' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-shoulder committed 3200' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-high committed 3000' 'FREE_RIDE_RAMP_SOURCE_RIDE_PASS ramp-unseen-oblique-negative committed 2609' 'ramp-unseen-wrap tick 2363 ground.drivetrain.axleTorque: native 33.88288791746366 vs source 33.88288581849071, delta 2.098972949227118e-06';do grep -qF "Z $proof" "$RUNNER_TEMP/r5-intel-prior.txt" || grep -qF "Z Swift/ErrorType.swift:254: Fatal error: Error raised at top level: $proof" "$RUNNER_TEMP/r5-intel-prior.txt";done
           printf '%s\n' 'proof_only=true' 'matrix=["macos-26-intel"]' >> "$GITHUB_OUTPUT"
           echo FREE_RIDE_EXACT_PROOF_ONLY_SCOPE_PASS_NO_FULL_INTEL_CONTROLS_CLAIM
   source:
