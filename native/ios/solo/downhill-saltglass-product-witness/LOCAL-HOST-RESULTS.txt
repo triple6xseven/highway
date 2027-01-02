@@ -1,0 +1,5 @@
+SALTGLASS_NINE_ROUTE_PRIVATE_MENU_GRID_PASS prior=35 new=39 preparations=4 packetRefusals=10 otherLayout2Unavailable=true noUIKit=true
+SALTGLASS_ACTUAL_RIBBON_SOURCE_PASS denseRows=3601 numeric=151242 exactBits=151242 max=0.0 liveGridNumeric=10122 liveGridMax=0.0
+SALTGLASS_ACTUAL_PERIODIC_RIDE_PASS ticks=11027 seam=10591 final=2500.1774241988155 maxWorld=2.2737367544323206e-13 roadChecks=14
+SALTGLASS_ACTUAL_DIGITAL_BINDING_GHOST_PACKET_PASS ticks=10747 score=3830 hits=0 corrected=10747 rawGhostFreeze=146 noUIKitGPU=true
+85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5  /workspace/shared/highway-saltglass-product-native-20270102/host-r1/native-rolling-indices.bin
