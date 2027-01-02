@@ -1,0 +1,380 @@
+name: Native City Camera HUD and eight-route exact union actual qualification
+on:
+  push:
+    branches: [ashley/native-city-eight-route-union-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-city-eight-route-union.yml'
+      - 'native/ios/solo/city-camera-eight-route-union/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-city-eight-route-union
+  cancel-in-progress: false
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-city-eight-route-union-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require immutable successful corrected City GPU/SDK, HUD and eight-route GPU/SDK parents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check() {
+            data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$1")
+            [[ $(jq -r .head_sha <<<"$data") == "$2" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          }
+          check 53291743899 ab7eb70c500dc42936193e8df1b39a7412cc9d19
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53291743899/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .id == 165037551213 and .name == "portrait-source" and .conclusion == "success") and any(.jobs[]; .id == 165038439774 and .name == "metal-device-sdk" and .conclusion == "success")' <<<"$jobs"
+          city=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53291743899/artifacts")
+          jq -e 'any(.artifacts[]; .id == 18463906505 and .name == "highway-native-city-close-mac-metal-and-device-sdk" and .digest == "sha256:94d6672f53fd85759148532e29852e5556b528e5b6dc5db878df664214f51da1" and .expired == false) and any(.artifacts[]; .id == 18463751186 and .name == "highway-native-city-close-separate-portrait-source" and .digest == "sha256:98a71d1e25c7ff041a3a3c6a58da8df3bafe82c7627d65e9d21a5c870cf42fc2" and .expired == false)' <<<"$city"
+          check 53286474168 9f1a1f5254c905e061584a2445d72e9f3139d410
+          check 53284419791 61ac936d6c74965f07e552d2405087279951cfb6
+          check 53287619292 29f8a56ecc8bcce459e2ad86c60d1c679d1f1592
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53287619292/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .id == 165024635241 and .name == "paired-host" and .conclusion == "success") and any(.jobs[]; .id == 165025078579 and .name == "apple" and .conclusion == "success")' <<<"$jobs"
+          artifacts=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53287619292/artifacts")
+          jq -e 'any(.artifacts[]; .id == 18462840188 and .name == "highway-native-eight-route-actual-apple-sdk-and-metal" and .digest == "sha256:2dc5a03aa27c9661a23fb03680834b17e20c43cf69c0ed449f45c6436cfbe259" and .expired == false)' <<<"$artifacts"
+  host-stage:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-host-proof
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior69-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-original-camera
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/camera-oracle
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eight-route-actual-apple-sdk-and-metal
+          run-id: 53287619292
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-eight-apple
+      - name: Independent owners composed into exact 474-leaf union with 84 product flags
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-eight-route-union
+          bash "$lane/prepare-runner.sh"
+          echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | sha256sum -c
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-mac-metal-and-device-sdk
+          run-id: 53291743899
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-city-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-separate-portrait-source
+          run-id: 53291743899
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-city-portrait
+      - name: Actual exact source Stage, isolated portrait refusals and prior route GPU source identity
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-eight-route-union
+          git fetch --depth 1 --no-tags origin c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          python3 -B "$lane/verify-city-prior.py" "$RUNNER_TEMP/close-selected" "$RUNNER_TEMP/shortcut-selected" "$RUNNER_TEMP/union-selected" "$RUNNER_TEMP/prior-city-apple" "$RUNNER_TEMP/prior-city-portrait" native/ios/solo/city-west-orchid147-visual/AppleStageExtension.swift.txt "$RUNNER_TEMP/union-city-prior-scope"
+          python3 -B "$lane/verify-route-reuse.py" "$PWD" "$RUNNER_TEMP/union-selected" "$RUNNER_TEMP/prior-eight-apple" "$RUNNER_TEMP/union-route-scope"
+          python3 -B "$lane/check-host.py" "$PWD" "$RUNNER_TEMP/union-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/camera-oracle/close-camera.json" "$RUNNER_TEMP/union-host" | tee "$RUNNER_TEMP/union-host.log"
+          python3 -B "$lane/check-hud-geometry.py" "$RUNNER_TEMP/eight-route-selected" "$RUNNER_TEMP/union-selected" native/ios/solo/city-camera-hud-shortcut/ShortcutGeometryChecks.swift "$RUNNER_TEMP/union-hud-geometry" | tee "$RUNNER_TEMP/union-hud-geometry.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-eight-route-union-host
+          path: |
+            ${{ runner.temp }}/union-composed-graph.json
+            ${{ runner.temp }}/union-host.log
+            ${{ runner.temp }}/union-host/HOST-RECEIPT.json
+            ${{ runner.temp }}/union-host/PORTRAIT-RECEIPT.json
+            ${{ runner.temp }}/union-route-scope/ROUTE-REUSE-RECEIPT.json
+            ${{ runner.temp }}/union-city-prior-scope/PRIOR-CITY-SCOPE-RECEIPT.json
+            ${{ runner.temp }}/union-hud-geometry.log
+            ${{ runner.temp }}/union-hud-geometry/HUD-GEOMETRY-RECEIPT.json
+          if-no-files-found: warn
+  metal-device-sdk:
+    needs: host-stage
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build69-host-proof
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior69-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-original-camera
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/camera-oracle
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-eight-route-actual-apple-sdk-and-metal
+          run-id: 53287619292
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-eight-apple
+      - name: Independent owners composed into exact 474-leaf union with 84 product flags
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-eight-route-union
+          bash "$lane/prepare-runner.sh"
+          echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | shasum -a 256 -c
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-eight-route-union-host
+          path: ${{ runner.temp }}/union-host-proof
+      - name: Verify same-run actual Stage, historical route scope and isolated portrait proofs before Mac execution
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          cmp union-composed-graph.json union-host-proof/union-composed-graph.json
+          python3 - <<'PYCODE'
+          import os,json,hashlib
+          p=json.load(open('union-host-proof/union-host/HOST-RECEIPT.json'));n=open('union-host-proof/union-host/PORTRAIT-RECEIPT.json','rb').read();r=json.loads(n);g=json.load(open('union-host-proof/union-route-scope/ROUTE-REUSE-RECEIPT.json'));h=json.load(open('union-host-proof/union-hud-geometry/HUD-GEOMETRY-RECEIPT.json'))
+          assert p['sourceGraph']==r['sourceGraph']==g['sourceGraph']==h['sourceGraph']=='681772341a43fbbcfe4b307ed351f7df5f3e747de2670d58be98d2b5d78a0a12' and p['sourceRevision']==r['sourceRevision']==os.environ['GITHUB_SHA'] and p['portraitWitnessSHA256']==hashlib.sha256(n).hexdigest() and p['actualStageRuns']==3 and p['sourceSamples']==6970 and p['actualCitySourceComparisons']==599711 and p['actualStageHost'] and not p['actualGPU'] and not p['actualDrawable'] and not p['physicalIPhone'] and r['freshOwners']==r['portraitFacadeRefusals']==r['sameOwnerBrokenRefusals']==r['legalLandscapeSources']==2 and not r['actualGPU'] and not r['inputLease'] and r['physicsTicks']==0 and g['exactCurrentSourcePins']==110 and g['additionalFlagAbsentFromAllPriorGPUInputs'] and not g['actualUnionRouteGPU'] and h['actualPriorGeometryContractChecks']==8512 and not h['actualUIKit']
+          old=json.load(open('union-host-proof/union-city-prior-scope/PRIOR-CITY-SCOPE-RECEIPT.json'))
+          assert old['sourceGraph']==p['sourceGraph'] and old['priorActualCityGPU'] and old['priorActualCitySDK'] and old['priorActualCityFramesIndependentlyVerified']==35 and old['priorActualCityMacPinsVerified']==274 and old['hudOnlyMetalSourceInputsUnchanged'] and old['freshUnionCityGPURequired'] and len(old['sharedUnionInputsChanged'])==3 and not old['actualUnionCityGPU']
+          assert p['actualStageSourcePins']==r['actualStageSourcePins'] and len(p['actualStageSourcePins'])==276 and p['flags']==r['flags'] and len(p['flags'])==66 and hashlib.sha256((json.dumps(p['flags'],sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest()=='804789249d5d882332c8fab9ca284b82f86767a5ba8986160be565334d0ea1ad' and p['rawHostSHA256']==hashlib.sha256(open('union-host-proof/union-host.log','rb').read()).hexdigest() and p['sourceOracleSHA256']=='09a101cd5245a748a5ffbd2ce2dc03b9ecc6dc3b50e192d9c6dc4abb9a17b781'
+          PYCODE
+      - name: Actual Mac Metal 29 unchanged mount regressions and six selected camera product frames
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-eight-route-union
+          citylane="$RUNNER_TEMP/city-x-source/native/ios/solo/city-x-1166"
+          echo "c391a43ebe6cacf4781e28c3e43357f94e70d80ad0d679b019cb540a6b2f7c3e  $citylane/qualify.py" | shasum -a 256 -c
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git fetch --no-tags --depth=1 origin "$pin"
+          mkdir -p "$RUNNER_TEMP/city-x-modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
+          git show "$pin:package-lock.json" > "$RUNNER_TEMP/original-lock.json"
+          python3 - "$RUNNER_TEMP/three.tgz" "$RUNNER_TEMP/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/city-x-modules/three"
+          python3 native/ios/solo/city-dry-network-source/frozen-source/prepare-route-source.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair"
+          for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
+          NODE_DISABLE_COMPILE_CACHE=1 node "$citylane/coast.mjs" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/west-inputs/tapes/west-other-stem-contact.json"
+          echo '6e562fcfc919673d30c116ee3be62a14ed17b629a1b89021f58c9f61738b0e23  '"$RUNNER_TEMP/coast.json" | shasum -a 256 -c
+          owner="$RUNNER_TEMP/city-x-owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          [[ $(git -C "$owner" rev-parse HEAD) == c2400efa5cdf94075fe21b2c36635b503bda8bf2 ]]
+          python3 -B "$lane/qualify-union.py" gpu "$PWD" "$citylane/qualify.py" "$RUNNER_TEMP/union-selected" "$owner" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-x-pair/original" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/union-host-proof/union-host/PORTRAIT-RECEIPT.json" "$RUNNER_TEMP/union-metal"
+      - name: Typecheck all actual 474 iPhoneOS source leaves with 84 product flags
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-eight-route-union
+          python3 -B "$lane/qualify-union.py" sdk "$PWD" "$RUNNER_TEMP/union-selected" "$RUNNER_TEMP/union-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-eight-route-union-apple
+          path: |
+            ${{ runner.temp }}/union-composed-graph.json
+            ${{ runner.temp }}/union-metal/metal/PLAN.json
+            ${{ runner.temp }}/union-metal/metal/APPLE-RESULTS.txt
+            ${{ runner.temp }}/union-metal/metal/actual/*
+            ${{ runner.temp }}/union-metal/metal/close-evidence/*
+            ${{ runner.temp }}/union-metal/verified-default/*
+            ${{ runner.temp }}/union-metal/verified-close/*
+            ${{ runner.temp }}/union-sdk/SDK-RESULTS.txt
+            ${{ runner.temp }}/union-sdk/SDK-RECEIPT.json
+          if-no-files-found: warn
