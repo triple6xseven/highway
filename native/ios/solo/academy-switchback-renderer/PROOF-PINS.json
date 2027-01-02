@@ -1,0 +1,19 @@
+{
+  "baseRevision": "447083b836f1c8c71639c0e185d6a45093398efa",
+  "originalRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "physicsManifest": "ce21449f0245f08a924b5e7b50459312d38c6f33d345aeead648758c7b2f2b8d",
+  "visualManifest": "5c13a2cdff78fa3872315b73e0faaca942d9811aa0010d81df82964ef43dc4e3",
+  "resourceManifest": "40b4884da3fedef1ffbbc272914bd2ad95bb5a39533f64a961aca119dc91a303",
+  "visualMaterializer": "3676e82f8edc5144d31f3f5cd3bf1bacacbd680417a78d41055ab7c9c3de7b4f",
+  "physicsMaterializer": "fcbd613ef7a950582d6c6935243c699b5a6dfac3f7cfda65250268100021a587",
+  "rideVisualOracle": "e40b984f0ab7acf2308ad968b9b692310cc73da285c468911901c2658d86919f",
+  "actualPriorArtifacts": [
+    {"id":18459083071,"run":53282424766,"head":"fad16f9739d3257212572e9958f34f3bdebff95d","name":"highway-native-academy-frozen-original-physics","zipDigest":"sha256:7f39a4af3b771e0138c127ac332bba3432fa9b99852858ec3d23795af8319d34"},
+    {"id":18459546883,"run":53282424766,"head":"fad16f9739d3257212572e9958f34f3bdebff95d","name":"highway-native-academy-actual-owner-host-proof","zipDigest":"sha256:8a781ba3b724668b68d474b382e139170e46870a2bd446f78cb9fb1bcbb50514"},
+    {"id":18459948362,"run":53284606451,"head":"447083b836f1c8c71639c0e185d6a45093398efa","name":"highway-native-switchback-frozen-original-visual","zipDigest":"sha256:a37d21e17bb5f857ee05a13184dc185f1ebf2055c8a70ed4061beb36faa75570"},
+    {"id":18460601869,"run":53284606451,"head":"447083b836f1c8c71639c0e185d6a45093398efa","name":"highway-native-switchback-shared-visual-host-proof","zipDigest":"sha256:6954907c397a9c173317f2aebea01ce0d5b052552fc5d13fdf9b324af1416fba"}
+  ],
+  "productActivation":false,
+  "actualAppleExecution":false
+}
