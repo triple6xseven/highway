@@ -1,0 +1,268 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "ruleset": "3.1.1.1.2.1.2-air2-zxc2-tune2-drive3-end2-support2-sport2-contact2-body2-crest2-pivot2-taxi2-rejoin2-catch3",
+  "sourceOnly": true,
+  "syntheticBeyondNormalTick": true,
+  "actualDrive": false,
+  "description": "Same injected post-motion candidate, vary previous lateral coordinate only; original railContact keeps the previous divided corridor rather than selecting center by new position.",
+  "rows": [
+    {
+      "direction": 1,
+      "physical": 600,
+      "ownerLane": -1,
+      "prev": -65,
+      "before": {
+        "s": 600,
+        "x": 0,
+        "v": 28,
+        "vx": 5,
+        "yaw": 0.2,
+        "yawRate": 0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": null,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      },
+      "correctCorridor": {
+        "min": -74.5,
+        "max": -55.5,
+        "lane": -1,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "wrongCorridor": {
+        "min": -9.5,
+        "max": 9.5,
+        "lane": 0,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "correct": true,
+      "wrong": false,
+      "after": {
+        "s": 600,
+        "x": -57.1731723678824,
+        "v": 27.62975031431208,
+        "vx": 3.317046883236721,
+        "yaw": 0.2,
+        "yawRate": -1.6798195810403271,
+        "heading": 0.11948161819295862,
+        "slip": 0.08051838180704139,
+        "railGap": 0,
+        "hit": 1,
+        "cooldown": 0.62,
+        "impact": 0.45836656185192276
+      },
+      "naive": {
+        "s": 600,
+        "x": 0,
+        "v": 28,
+        "vx": 5,
+        "yaw": 0.2,
+        "yawRate": 0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": 7.8268276321176,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      }
+    },
+    {
+      "direction": 1,
+      "physical": 330,
+      "ownerLane": -1,
+      "prev": -42,
+      "before": {
+        "s": 330,
+        "x": 0,
+        "v": 28,
+        "vx": 5,
+        "yaw": 0.2,
+        "yawRate": 0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": null,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      },
+      "correctCorridor": {
+        "min": -51.5,
+        "max": -32.5,
+        "lane": -1,
+        "minSlope": -0.3317307692307692,
+        "maxSlope": -0.3317307692307692
+      },
+      "wrongCorridor": {
+        "min": -9.5,
+        "max": 9.5,
+        "lane": 0,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "correct": true,
+      "wrong": false,
+      "after": {
+        "s": 330,
+        "x": -34.838655966251224,
+        "v": 24.476498769897947,
+        "vx": -0.9201943812153872,
+        "yaw": 0.2,
+        "yawRate": -4.233503849046173,
+        "heading": -0.03757731967327467,
+        "slip": 0.23757731967327467,
+        "railGap": 0,
+        "hit": 1,
+        "cooldown": 0.62,
+        "impact": 1
+      },
+      "naive": {
+        "s": 330,
+        "x": 0,
+        "v": 28,
+        "vx": 5,
+        "yaw": 0.2,
+        "yawRate": 0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": 7.8268276321176,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      }
+    },
+    {
+      "direction": 1,
+      "physical": 1700,
+      "ownerLane": 1,
+      "prev": 65,
+      "before": {
+        "s": 1700,
+        "x": 0,
+        "v": 28,
+        "vx": -5,
+        "yaw": -0.2,
+        "yawRate": -0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": null,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      },
+      "correctCorridor": {
+        "min": 55.5,
+        "max": 74.5,
+        "lane": 1,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "wrongCorridor": {
+        "min": -9.5,
+        "max": 9.5,
+        "lane": 0,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "correct": true,
+      "wrong": false,
+      "after": {
+        "s": 1700,
+        "x": 57.1731723678824,
+        "v": 27.63498157058033,
+        "vx": -3.3408253208196816,
+        "yaw": -0.2,
+        "yawRate": 1.6550963874618683,
+        "heading": -0.12030735485597446,
+        "slip": -0.07969264514402555,
+        "railGap": 0,
+        "hit": 1,
+        "cooldown": 0.62,
+        "impact": 0.45322873113133644
+      },
+      "naive": {
+        "s": 1700,
+        "x": 0,
+        "v": 28,
+        "vx": -5,
+        "yaw": -0.2,
+        "yawRate": -0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": 7.8268276321176,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      }
+    },
+    {
+      "direction": -1,
+      "physical": 330,
+      "ownerLane": 1,
+      "prev": 42,
+      "before": {
+        "s": 2070,
+        "x": 0,
+        "v": 28,
+        "vx": -5,
+        "yaw": -0.2,
+        "yawRate": -0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": null,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      },
+      "correctCorridor": {
+        "min": 32.5,
+        "max": 51.5,
+        "lane": 1,
+        "minSlope": -0.3317307692307692,
+        "maxSlope": -0.3317307692307692
+      },
+      "wrongCorridor": {
+        "min": -9.5,
+        "max": 9.5,
+        "lane": 0,
+        "minSlope": 0,
+        "maxSlope": 0
+      },
+      "correct": true,
+      "wrong": false,
+      "after": {
+        "s": 2070,
+        "x": 34.09505958446964,
+        "v": 28,
+        "vx": -5,
+        "yaw": -0.2,
+        "yawRate": -0.07,
+        "heading": -0.1767088560700366,
+        "slip": -0.0232911439299634,
+        "railGap": 0,
+        "hit": 1,
+        "cooldown": 0.62,
+        "impact": 0.08
+      },
+      "naive": {
+        "s": 2070,
+        "x": 0,
+        "v": 28,
+        "vx": -5,
+        "yaw": -0.2,
+        "yawRate": -0.07,
+        "heading": 0,
+        "slip": 0,
+        "railGap": 7.8268276321176,
+        "hit": 0,
+        "cooldown": 0,
+        "impact": 0
+      }
+    }
+  ],
+  "productActivation": false
+}

@@ -1,0 +1,123 @@
+name: Native Orbital Descent and Eclipse Cathedral original complex source freeze
+on:
+  push:
+    branches: [ashley/native-orbital-eclipse-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-orbital-eclipse-source.yml'
+      - 'native/ios/solo/downhill-orbital-eclipse-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-orbital-eclipse-source
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-orbital-eclipse-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful 474-leaf parent and source-only lane
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-orbital-eclipse-source
+          base=0ce6170f4b987a39e44a1be7a17cc0de2807f0e9
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/complex-paths.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708" > "$RUNNER_TEMP/complex-parent-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708/jobs?per_page=100" > "$RUNNER_TEMP/complex-parent-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53287937708/artifacts?per_page=100" > "$RUNNER_TEMP/complex-parent-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'complex-paths.txt').read_text().splitlines();assert changed and all(s=='.github/workflows/highway-ashley-orbital-eclipse-source.yml' or s.startswith('native/ios/solo/downhill-orbital-eclipse-source/') for s in changed),changed
+          run=json.loads((r/'complex-parent-run.json').read_text());assert run['id']==p['workflowRunId'] and run['head_sha']==p['baseCommit'] and run['status']=='completed' and run['conclusion']==p['conclusion']=='success'
+          jobs={j['name']:j for j in json.loads((r/'complex-parent-jobs.json').read_text())['jobs']};assert all(jobs[n]['id']==i and jobs[n]['status']=='completed' and jobs[n]['conclusion']=='success' for n,i in p['jobs'].items())
+          artifacts={a['name']:a for a in json.loads((r/'complex-parent-artifacts.json').read_text())['artifacts']};assert all(artifacts[n]['id']==v['id'] and artifacts[n]['digest']==v['digest'] and not artifacts[n]['expired'] for n,v in p['artifacts'].items())
+          manifest=pathlib.Path('native/ios/solo/downhill-sunline-lantern-blacksun-source/NATIVE-GRAPH.json');assert hashlib.sha256(manifest.read_bytes()).hexdigest()==p['parentGraphManifestSHA256'];g=json.loads(manifest.read_text());assert g['candidate']==p['parentGraph'] and g['candidateLeaves']==p['parentLeaves']==474 and not g['layout2TrialAdmission'] and p['newNativeLeaves']==0 and not p['nativeProductActivation']
+          print('ORBITAL_ECLIPSE_EXACT_PARENT_PASS #91 SHA='+p['baseCommit']+' run='+str(p['workflowRunId']))
+          PYCODE
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-sunline-lantern-blacksun-exact-selected-swift
+          run-id: 53287937708
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/complex-parent-selected
+      - name: Verify unchanged qualified prior Swift graph, no new Swift sources
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/complex-parent-selected" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);H=lambda b:hashlib.sha256(b).hexdigest();g={f.name:H(f.read_bytes()) for f in root.glob('*.swift')}
+          assert len(g)==474 and H((json.dumps(g,sort_keys=True,separators=(',',':'))+'\n').encode())=='a2b753a1131cadef4526d7d03e968f15f63da0aa6d29a8c9d2dbb91d00432f44'
+          print('UNCHANGED_PRIOR_NATIVE_GRAPH_PASS leaves=474 nativeDelta=0 newRouteAdmission=false')
+          PYCODE
+  source:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Exact authored geometry, fourteen actual original twin drives, independent contoured/sloped contact, complex original visual and road bytes
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-orbital-eclipse-source
+          o="$RUNNER_TEMP/complex-original";mkdir "$o"
+          modules="$RUNNER_TEMP/complex-modules";mkdir -p "$modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$modules/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$modules/original-lock.json"
+          python3 - "$modules/three.tgz" "$modules/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity'];assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$modules/three.tgz" --strip-components=1 -C "$modules/three"
+          archive="$RUNNER_TEMP/complex-original-visual-source";mkdir "$archive"
+          git archive 2bb35b1ea71b80acae63d5effbf8e616adc08274 src package.json public/road.wasm | tar -xf - -C "$archive"
+          ln -s "$modules" "$archive/node_modules"
+          node "$lane/generate-complex.mjs" "$GITHUB_WORKSPACE" "$o"
+          cmp "$o/orbital-geometry/source-receipt.json" "$lane/Orbital-GEOMETRY-RECEIPT.json"
+          cmp "$o/eclipse-geometry/source-receipt.json" "$lane/Eclipse-GEOMETRY-RECEIPT.json"
+          for s in clean controlled-rail high-grounded higher-grounded actual-flight-roll;do
+            node --max-old-space-size=4096 "$lane/drive-complex.mjs" "$GITHUB_WORKSPACE" "$o" 14 "$s"
+          done
+          for s in center left right plaza-switch inner-left-rail inner-right-rail outer-left-rail high-right divider-refusal;do
+            node --max-old-space-size=4096 "$lane/drive-complex.mjs" "$GITHUB_WORKSPACE" "$o" 15 "$s"
+          done
+          node "$lane/divider-owner-negative.mjs" "$GITHUB_WORKSPACE" "$o"
+          cmp "$o/eclipse-divider-owner-synthetic-negative.json" "$lane/ECLIPSE-OWNER-SYNTHETIC-NEGATIVE.json"
+          for pair in orbital:14 eclipse:15; do
+            n=${pair%:*};i=${pair#*:}
+            node "$lane/export-complex-scene.mjs" "$GITHUB_WORKSPACE" "$modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$o/$n-scene" "$archive" "$i"
+          done
+          node "$lane/export-road-complex.mjs" "$GITHUB_WORKSPACE" "$modules" "$archive" "$o"
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/SOURCE-PINS.txt") | tee "$o/source-checks.txt"
+          python3 - "$o" "$lane/SOURCE-PINS.txt" <<'PYCODE'
+          import pathlib,sys
+          root=pathlib.Path(sys.argv[1]);pins=pathlib.Path(sys.argv[2]).read_text().splitlines();expected={line.split('  ',1)[1] for line in pins};observed={str(p.relative_to(root)) for p in root.rglob('*') if p.is_file()}-{'source-checks.txt'};assert observed==expected,(observed-expected,expected-observed);print('COMPLEX_ACTUAL_SOURCE_FIXTURE_SET_PASS files='+str(len(expected))+' nativeActivation=false actualGPU=false')
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-orbital-eclipse-frozen-complex-original-fixtures
+          retention-days: 30
+          path: ${{ runner.temp }}/complex-original/
+          if-no-files-found: error

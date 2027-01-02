@@ -1,0 +1,1298 @@
+{
+  "actualRuns": [
+    {
+      "filename": "orbital-actual-flight-roll.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sha256": "df57d3cd5672cf55c85c3d154a341396e61b3a12823c5fc9f0e7bc621745eb18",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 182,
+        "contactTicks": 431,
+        "deck": {
+          "bankN": 2563,
+          "checks": 5443,
+          "maxBank": 0.4196947298293869,
+          "maxGroundLiftRatio": 1.004267862304941,
+          "maxLiftRatio": 1.3227532952646863,
+          "maxNormalAccel": 13.541797586161746,
+          "maxSupport": 2.826838801587798,
+          "minSupport": 0
+        },
+        "divided": null,
+        "endOver": 0,
+        "firstBody": {
+          "bankRate": 0.702718734757416,
+          "s": 1521.7838542341663,
+          "tick": 3422,
+          "tumbleRoll": -0.2024762608713782,
+          "x": -7.105131749336948
+        },
+        "firstFlight": {
+          "deck": {
+            "arrival": {
+              "bank": -0.26311300930252535,
+              "crossSlope": -0.2693576242704328,
+              "grade": -0.06990913659582004,
+              "nx": 0.2594971311414307,
+              "ny": 0.9633925597773232,
+              "nz": 0.06734994205686962,
+              "twist": 0.004415407852681463,
+              "vertical": -0.0037894132170234545,
+              "y": -69.16443709906228
+            },
+            "arrivalBodyVelocity": {
+              "v": 59.45982152208262,
+              "vx": -2.162329261251765
+            },
+            "crossSlope": -0.25175553030217035,
+            "deckAttraction": 2.361800337700876,
+            "deckGrade": -0.06302951090100134,
+            "deckGravity": 9.447042940448481,
+            "departure": {
+              "bank": -0.2650834319997593,
+              "crossSlope": -0.27147213309815704,
+              "grade": -0.06796575928993949,
+              "nx": 0.26142802227456013,
+              "ny": 0.9630013191078981,
+              "nz": 0.0654511158503816,
+              "twist": 0.004119281820742395,
+              "vertical": -0.003770242657948388,
+              "y": -69.13503292764396
+            },
+            "departureBodyVelocity": {
+              "v": 59.46891372775034,
+              "vx": -2.0574464675857334
+            },
+            "landingWitness": null,
+            "liftRatio": 1.004267862304941,
+            "normalAccel": -12.80798113886042,
+            "slope": -0.06796575928993949,
+            "vertical": -0.003770242657948388,
+            "wouldLiftOff": true
+          },
+          "preRail": {
+            "airV": -3.2263008266102573,
+            "airY": 0.002858956196568712,
+            "airborne": true,
+            "bank": -0.2604713110562923,
+            "bankRate": -0.22933683789383338,
+            "endRate": 0,
+            "heading": -0.036350206460390014,
+            "heaveRate": 0.3096689533697949,
+            "impact": 0,
+            "impactSpeed": 2.2542759346585606,
+            "landings": 0,
+            "lateral": -5.352271039785567,
+            "longitudinal": 59.25790443467148,
+            "pitchRate": 0,
+            "railGap": 0.8679518998382463,
+            "rollRate": 0,
+            "s": 1495.5600216422142,
+            "slip": 0.09007721946648112,
+            "support": 0,
+            "touchSpeed": 0,
+            "tumblePitch": 0,
+            "tumbleRoll": -0.0019111403157819448,
+            "v": 59.45982152208262,
+            "vx": -2.162329261251765,
+            "x": -6.374787043676892,
+            "yaw": 0.05372701300609111,
+            "yawRate": 0.27593941283529255
+          },
+          "speed": 59.45982152208262,
+          "station": 1495.5600216422142,
+          "tick": 3366
+        },
+        "firstHit": 878,
+        "firstLanding": {
+          "deck": {
+            "arrival": {
+              "bank": -0.04296661825465217,
+              "crossSlope": -0.04299307845280366,
+              "grade": -0.09026346924297397,
+              "nx": 0.04277979884059726,
+              "ny": 0.9950392104989519,
+              "nz": 0.08981569117242526,
+              "twist": 0.006869335813568194,
+              "vertical": 0.00371197606099432,
+              "y": -71.68644400948058
+            },
+            "arrivalBodyVelocity": {
+              "v": 56.923960053728116,
+              "vx": 0.33758419466530876
+            },
+            "crossSlope": -0.04584024014548764,
+            "deckAttraction": 0,
+            "deckGrade": -0.09106398324018791,
+            "deckGravity": 9.758340302825404,
+            "departure": {
+              "bank": -0.046293773003881655,
+              "crossSlope": -0.04632687231378058,
+              "grade": -0.09203070294926709,
+              "nx": 0.0460829138841398,
+              "ny": 0.9947339758231808,
+              "nz": 0.09154606704252657,
+              "twist": 0.0071152659771556845,
+              "vertical": 0.0036144636926255546,
+              "y": -71.64285524476867
+            },
+            "departureBodyVelocity": {
+              "v": 57.22524341925916,
+              "vx": 0.37674353538463523
+            },
+            "landingWitness": {
+              "s": 1521.7838542341663,
+              "v": 57.21640506499514,
+              "vx": 0.33931852259188455,
+              "x": -7.105563278564617
+            },
+            "liftRatio": -1.1341064281358944,
+            "normalAccel": 11.95235618260161,
+            "slope": -0.09203070294926709,
+            "vertical": 0.0036144636926255546,
+            "wouldLiftOff": false
+          },
+          "landings": 1,
+          "preRail": {
+            "airV": 0,
+            "airY": 0,
+            "airborne": false,
+            "bank": -0.052490995206600624,
+            "bankRate": 0.702718734757416,
+            "endRate": 0,
+            "heading": 0.005930371618616866,
+            "heaveRate": -0.0020412893971305623,
+            "impact": 0.1260933246689406,
+            "impactSpeed": 5.210477738159217,
+            "landings": 1,
+            "lateral": 6.676083075072641,
+            "longitudinal": 56.826596417488396,
+            "pitchRate": -0.027067800033937304,
+            "railGap": 0,
+            "rollRate": -0.015431688962055537,
+            "s": 1521.7838542341663,
+            "slip": -0.11694560401656416,
+            "support": 0,
+            "touchSpeed": 2.5434112599702656,
+            "tumblePitch": 0,
+            "tumbleRoll": -0.2024762608713782,
+            "v": 56.923960053728116,
+            "vx": 0.33758419466530876,
+            "x": -7.105563278564617,
+            "yaw": -0.11101523239794729,
+            "yawRate": -0.12077823592028458
+          },
+          "station": 1521.7838542341663,
+          "tick": 3421
+        },
+        "firstSeam": {
+          "station": 2400.0475109860927,
+          "tick": 5243
+        },
+        "hits": 10,
+        "landings": 1,
+        "maxSpeed": 60.23617290967794,
+        "maxTrackingError": 7.339998401113917,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 237,
+        "scenario": "actual-flight-roll",
+        "station": 2500.095004087699,
+        "takeoffs": 1,
+        "ticks": 5443
+      }
+    },
+    {
+      "filename": "orbital-clean.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sha256": "cb73269307114aa73032b21a06cfeda32ba661ab03787fa8d75f80ec0ef115a0",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": {
+          "bankN": 5288,
+          "checks": 11044,
+          "maxBank": 0.42015185095422036,
+          "maxGroundLiftRatio": 0.03064098073873484,
+          "maxLiftRatio": 0.03064098073873484,
+          "maxNormalAccel": 0.3714463773619026,
+          "maxSupport": 1.2439414474653194,
+          "minSupport": 1.1013098899666407
+        },
+        "divided": null,
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.0720678574444,
+          "tick": 10608
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 27.624283161344152,
+        "maxTrackingError": 0.6667154264853381,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "clean",
+        "station": 2500.2196924643777,
+        "takeoffs": 0,
+        "ticks": 11044
+      }
+    },
+    {
+      "filename": "orbital-controlled-rail.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sha256": "a94a9114ffb71bb761fd990761e7c670e8bdc829b7d924c68f4e884e5e9f1ecf",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 26,
+        "deck": {
+          "bankN": 5322,
+          "checks": 11438,
+          "maxBank": 0.4203386377562345,
+          "maxGroundLiftRatio": 0.056286988106653855,
+          "maxLiftRatio": 0.056286988106653855,
+          "maxNormalAccel": 4.791697437609724,
+          "maxSupport": 1.639853020781582,
+          "minSupport": 1.0779698912824343
+        },
+        "divided": null,
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 8774,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.067321078855,
+          "tick": 11002
+        },
+        "hits": 3,
+        "landings": 0,
+        "maxSpeed": 27.624468490421947,
+        "maxTrackingError": 6.889387285881613,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": 8637,
+        "rolled": 0,
+        "scenario": "controlled-rail",
+        "station": 2500.219173324092,
+        "takeoffs": 0,
+        "ticks": 11438
+      }
+    },
+    {
+      "filename": "orbital-high-grounded.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sha256": "f8fb3a6693e5bea6f9738dabc00bcb599995a06d114a7e762d20a2a52cd99df4",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 2,
+        "deck": {
+          "bankN": 3175,
+          "checks": 6685,
+          "maxBank": 0.421303618560286,
+          "maxGroundLiftRatio": 0.38437671892026165,
+          "maxLiftRatio": 0.38437671892026165,
+          "maxNormalAccel": 5.6929475288062825,
+          "maxSupport": 1.733687093501986,
+          "minSupport": 0.6813043884756901
+        },
+        "divided": null,
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 4728,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.337634159466,
+          "tick": 6430
+        },
+        "hits": 1,
+        "landings": 0,
+        "maxSpeed": 47.21209670173016,
+        "maxTrackingError": 7.259477431420258,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "high-grounded",
+        "station": 2500.0953539031293,
+        "takeoffs": 0,
+        "ticks": 6685
+      }
+    },
+    {
+      "filename": "orbital-higher-grounded.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sha256": "cc794603aa174ec008460b23b2f65fddd8d1bc54cc7ae3eafd4dc8aadfd04aaa",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 224,
+        "deck": {
+          "bankN": 2766,
+          "checks": 5853,
+          "maxBank": 0.4197416571832201,
+          "maxGroundLiftRatio": 0.7636955365174727,
+          "maxLiftRatio": 0.7636955365174727,
+          "maxNormalAccel": 11.743370611092914,
+          "maxSupport": 2.3882377401458736,
+          "minSupport": 0.16562100929653528
+        },
+        "divided": null,
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 1565,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.081888235267,
+          "tick": 5634
+        },
+        "hits": 6,
+        "landings": 0,
+        "maxSpeed": 55.01096136964668,
+        "maxTrackingError": 7.339635705513613,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "higher-grounded",
+        "station": 2500.0590479030257,
+        "takeoffs": 0,
+        "ticks": 5853
+      }
+    },
+    {
+      "filename": "eclipse-center.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "556160da017f362116a2dc0512c5891cd8670bf1b61365d90ff9b72dc434adc9",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "0": 3564
+            },
+            {
+              "0": 3478
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "0": 7042
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 2175,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 2175,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.112250357739,
+          "tick": 10550
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 27.649924675445707,
+        "maxTrackingError": 0.36042271452203073,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "center",
+        "station": 2500.165686596864,
+        "takeoffs": 0,
+        "ticks": 10985
+      }
+    },
+    {
+      "filename": "eclipse-divider-refusal.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "5f6e3cd25f14a9f488f3f53dfb7a01d9587f6a3e0ed5feaefa43c0fc35ba9a30",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 3566,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": {
+            "actualLane": 0,
+            "actualX": 8.171492792035796,
+            "corridor": {
+              "lane": 0,
+              "max": 9.5,
+              "maxSlope": 0,
+              "min": -9.5,
+              "minSlope": 0
+            },
+            "station": 200.2264583302417,
+            "targetLane": 1,
+            "targetX": 9.120000145705637,
+            "tick": 983
+          },
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "0": 3626
+            },
+            {
+              "1": 3465
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "0": 3626,
+            "1": 3465
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 4420,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 4420,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 3626
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 983,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.0573324046213,
+          "tick": 10596
+        },
+        "hits": 1,
+        "landings": 0,
+        "maxSpeed": 28.021875926620936,
+        "maxTrackingError": 56.81243522952742,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": 969,
+        "rolled": 0,
+        "scenario": "divider-refusal",
+        "station": 2500.083628862679,
+        "takeoffs": 0,
+        "ticks": 11030
+      }
+    },
+    {
+      "filename": "eclipse-high-right.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "e1a2de5ca926a7b4b7719ed257c50b086ef2057077c3bae39d8d62807df6bb5a",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "1": 2099
+            },
+            {
+              "1": 2042
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "1": 4141
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 3943,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 3943,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.028833661755,
+          "tick": 6350
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 47.73143272710889,
+        "maxTrackingError": 6.393035393794891,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "high-right",
+        "station": 2500.063917808216,
+        "takeoffs": 0,
+        "ticks": 6606
+      }
+    },
+    {
+      "filename": "eclipse-inner-left-rail.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "959a378dd3489960e77191e566cd7b61a51072ed733e8721ae5e385a0e09c883",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 180,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": {
+            "after": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": -0.23620739213265013,
+              "heaveRate": 0.000528761685912925,
+              "impact": 1,
+              "impactSpeed": 12.436208571762828,
+              "landings": 0,
+              "lateral": -17.894830274835435,
+              "longitudinal": 12.514392254419661,
+              "pitchRate": -0.2588274839659237,
+              "railGap": 0,
+              "rollRate": 0.8333673361773578,
+              "s": 277.5886284813922,
+              "slip": 0.9605201459341912,
+              "support": 1.0152692875177147,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 21.230204664505248,
+              "vx": -5.110124652673877,
+              "x": -19.620661298173495,
+              "yaw": 0.724312753801541,
+              "yawRate": 1.2869235332890296
+            },
+            "before": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": 0.23048639392630071,
+              "heaveRate": 0.000528761685912925,
+              "impact": 0,
+              "impactSpeed": 0,
+              "landings": 0,
+              "lateral": -12.937204487992762,
+              "longitudinal": 24.03285793729949,
+              "pitchRate": 0.037554277451537256,
+              "railGap": 0.031556787043895904,
+              "rollRate": -0.04842963994070781,
+              "s": 277.5886284813922,
+              "slip": 0.4938263598752403,
+              "support": 1.0152692875177147,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 26.571990553168085,
+              "vx": 6.235289780026688,
+              "x": -19.546021087871054,
+              "yaw": 0.724312753801541,
+              "yawRate": 0.9029860735699133
+            },
+            "bound": {
+              "lane": -1,
+              "max": -16.905681245503825,
+              "maxSlope": -0.23265495907803876,
+              "min": -35.90568124550383,
+              "minSlope": -0.23265495907803876
+            },
+            "fromX": -19.59780325897483,
+            "prediction": {
+              "approach": 12.436208571762828,
+              "arm": 0.5354127362932412,
+              "drag": 3623.940628240773,
+              "edge": {
+                "depth": 0.07464021030244128,
+                "l": 0.8121365806183514,
+                "norm": 0.975129453462543,
+                "nx": 0.975129453462543,
+                "nz": 0.22163607330451038,
+                "side": 1,
+                "w": 0.5834673721996219
+              },
+              "expected": {
+                "heading": -0.23620739213265013,
+                "lateral": -17.894830274835435,
+                "longitudinal": 12.514392254419661,
+                "pitchRate": -0.2588274839659237,
+                "rollRate": 0.8333673361773578,
+                "slip": 0.9605201459341912,
+                "v": 21.230204664505248,
+                "vx": -5.110124652673877,
+                "x": -19.620661298173495,
+                "yaw": 0.724312753801541,
+                "yawRate": 1.2869235332890296
+              },
+              "hit": true,
+              "j": 16472.457401094423,
+              "omega": 0.8716307600880583,
+              "railGap": 0,
+              "rx": 2.45905365569741,
+              "rz": 1.1079838976770466,
+              "tArm": -2.643464847681051,
+              "tx": -0.22163607330451038,
+              "tz": 0.975129453462543
+            },
+            "tick": 1335
+          },
+          "forkLanes": [
+            {
+              "-1": 4000
+            },
+            {
+              "-1": 3466
+            }
+          ],
+          "innerTouches": 180,
+          "laneSamples": {
+            "-1": 7466
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 7135,
+          "slopedLateralVelocityChanges": 128,
+          "slopedLongVelocityChanges": 128,
+          "slopedNoTouch": 6955,
+          "slopedTouch": 180,
+          "slopedYawChanges": 128,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 1335,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.192791308829,
+          "tick": 10973
+        },
+        "hits": 3,
+        "landings": 0,
+        "maxSpeed": 28.08747899382178,
+        "maxTrackingError": 7.857244134278762,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": 1211,
+        "rolled": 0,
+        "scenario": "inner-left-rail",
+        "station": 2500.0588492467405,
+        "takeoffs": 0,
+        "ticks": 11406
+      }
+    },
+    {
+      "filename": "eclipse-inner-right-rail.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "9c7a1ea9ef19507acdae7e2dd4bd7db8bc657e23b165b34f7e69dc6f8325fea9",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 46,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": {
+            "after": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": 0.2622033975544358,
+              "heaveRate": 0.00048762379424130924,
+              "impact": 1,
+              "impactSpeed": 13.21181104553584,
+              "landings": 0,
+              "lateral": 17.841053292630964,
+              "longitudinal": 11.607563621566763,
+              "pitchRate": -0.2735971281958712,
+              "railGap": 0,
+              "rollRate": -0.8950239766773317,
+              "s": 277.1399078863666,
+              "slip": -0.9939925631603669,
+              "support": 1.0154182299344459,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 20.557220051556623,
+              "vx": 5.5171930880744595,
+              "x": 19.530886630793447,
+              "yaw": -0.7317891656059311,
+              "yawRate": -1.7729192370806315
+            },
+            "before": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": -0.2506824548341677,
+              "heaveRate": 0.00048762379424130924,
+              "impact": 0,
+              "impactSpeed": 0,
+              "landings": 0,
+              "lateral": 12.65002972044781,
+              "longitudinal": 24.232922725949088,
+              "pitchRate": 0.049038544887217685,
+              "railGap": 0.022981089230577265,
+              "rollRate": 0.02497602332266839,
+              "s": 277.1399078863666,
+              "slip": -0.4811067107717634,
+              "support": 1.0154182299344459,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 26.481584269851748,
+              "vx": -6.781112764788166,
+              "x": 19.44085994895403,
+              "yaw": -0.7317891656059311,
+              "yawRate": -1.000594030013022
+            },
+            "bound": {
+              "lane": 1,
+              "max": 35.80163172951954,
+              "maxSlope": 0.23110452384154279,
+              "min": 16.801631729519542,
+              "minSlope": 0.23110452384154279
+            },
+            "fromX": 19.496966212545495,
+            "prediction": {
+              "approach": 13.21181104553584,
+              "arm": -0.49813946290704636,
+              "drag": 3944.9543663341324,
+              "edge": {
+                "depth": 0.0900266818394142,
+                "l": 0.8215688465970662,
+                "norm": 0.9731237557859028,
+                "nx": -0.9731237557859028,
+                "nz": 0.2302827738349933,
+                "side": -1,
+                "w": -0.5701093143434567
+              },
+              "expected": {
+                "heading": 0.2622033975544358,
+                "lateral": 17.841053292630964,
+                "longitudinal": 11.607563621566763,
+                "pitchRate": -0.2735971281958712,
+                "rollRate": -0.8950239766773317,
+                "slip": -0.9939925631603669,
+                "v": 20.557220051556623,
+                "vx": 5.5171930880744595,
+                "x": 19.530886630793447,
+                "yaw": -0.7317891656059311,
+                "yawRate": -1.7729192370806315
+              },
+              "hit": true,
+              "j": 17931.610756064238,
+              "omega": -1.0332376384059145,
+              "railGap": 0,
+              "rx": -2.465919470551447,
+              "rz": 1.0954395392171292,
+              "tArm": 2.6519056723080565,
+              "tx": 0.2302827738349933,
+              "tz": 0.9731237557859028
+            },
+            "tick": 1312
+          },
+          "forkLanes": [
+            {
+              "1": 4013
+            },
+            {
+              "1": 3464
+            }
+          ],
+          "innerTouches": 46,
+          "laneSamples": {
+            "1": 7477
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 7131,
+          "slopedLateralVelocityChanges": 36,
+          "slopedLongVelocityChanges": 36,
+          "slopedNoTouch": 7085,
+          "slopedTouch": 46,
+          "slopedYawChanges": 36,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 1312,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.040936808641,
+          "tick": 10976
+        },
+        "hits": 2,
+        "landings": 0,
+        "maxSpeed": 28.054440992835705,
+        "maxTrackingError": 7.294324687784396,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": 1196,
+        "rolled": 0,
+        "scenario": "inner-right-rail",
+        "station": 2500.042587275339,
+        "takeoffs": 0,
+        "ticks": 11409
+      }
+    },
+    {
+      "filename": "eclipse-left.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "c698adcda012f8762826dd0c2840f7c0d86126af61aab8284a6d1c6207c4fa7e",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "-1": 3546
+            },
+            {
+              "-1": 3466
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "-1": 7012
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 6683,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 6683,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.0187851468454,
+          "tick": 10519
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 27.995187000476545,
+        "maxTrackingError": 1.5342267412315636,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "left",
+        "station": 2500.1149681918396,
+        "takeoffs": 0,
+        "ticks": 10953
+      }
+    },
+    {
+      "filename": "eclipse-outer-left-rail.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "45406cd14d9e46e979756e4a2d4672ee127ff7e6146d315767bf12092fb111e0",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 5,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": {
+            "after": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": -0.36550670675346403,
+              "heaveRate": 0.0030114453098451914,
+              "impact": 0.7921607374460554,
+              "impactSpeed": 9.62379374927102,
+              "landings": 0,
+              "lateral": -4.756432020871235,
+              "longitudinal": 28.368613348974595,
+              "pitchRate": -0.028964397816701182,
+              "railGap": 0,
+              "rollRate": -0.12437588502776081,
+              "s": 291.14584575439176,
+              "slip": 0.16612016142233624,
+              "support": 0.9943651558481579,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 26.864484689153667,
+              "vx": -10.281115275057315,
+              "x": -37.92925702454684,
+              "yaw": -0.1993865453311278,
+              "yawRate": -3.583158883967757
+            },
+            "before": {
+              "airV": 0,
+              "airY": 0,
+              "airborne": false,
+              "bank": null,
+              "bankRate": 0,
+              "endRate": 0,
+              "heading": -0.49011399702461,
+              "heaveRate": 0.0030114453098451914,
+              "impact": 0,
+              "impactSpeed": 0,
+              "landings": 0,
+              "lateral": -8.67690983922106,
+              "longitudinal": 28.99986405793808,
+              "pitchRate": 0.06488873104614805,
+              "railGap": 0.08706626883066407,
+              "rollRate": 0.1548565644815426,
+              "s": 291.14584575439176,
+              "slip": 0.29072745169348224,
+              "support": 0.9943651558481579,
+              "touchSpeed": 0,
+              "tumblePitch": 0,
+              "tumbleRoll": 0,
+              "v": 26.70670776495327,
+              "vx": -14.248952245489665,
+              "x": -37.92991640409998,
+              "yaw": -0.1993865453311278,
+              "yawRate": 1.597953565931951
+            },
+            "bound": {
+              "lane": -1,
+              "max": -20.357885596819035,
+              "maxSlope": -0.2751120446501606,
+              "min": -39.35788559681903,
+              "minSlope": -0.2751120446501606
+            },
+            "fromX": -37.81096353692517,
+            "prediction": {
+              "approach": 9.62379374927102,
+              "arm": 1.668431931548247,
+              "drag": 1147.5678029139292,
+              "edge": {
+                "depth": 0.0006593795531320001,
+                "l": -0.056876075692454786,
+                "norm": 0.9673362498249591,
+                "nx": -0.9673362498249591,
+                "nz": -0.25349670564838556,
+                "side": -1,
+                "w": -0.9983812458243725
+              },
+              "expected": {
+                "heading": -0.36550670675346403,
+                "lateral": -4.756432020871235,
+                "longitudinal": 28.368613348974595,
+                "pitchRate": -0.028964397816701182,
+                "rollRate": -0.12437588502776081,
+                "slip": 0.16612016142233624,
+                "v": 26.864484689153667,
+                "vx": -10.281115275057315,
+                "x": -37.92925702454684,
+                "yaw": -0.1993865453311278,
+                "yawRate": -3.583158883967757
+              },
+              "hit": true,
+              "j": 5216.217285972405,
+              "omega": 1.5645397980915123,
+              "railGap": 0,
+              "rx": -0.8884264421776393,
+              "rz": -1.9575872486881911,
+              "tArm": 1.3556490213831918,
+              "tx": -0.25349670564838556,
+              "tz": 0.9673362498249591
+            },
+            "tick": 1405
+          },
+          "forkLanes": [
+            {
+              "-1": 3560
+            },
+            {
+              "-1": 3466
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "-1": 7026
+          },
+          "naiveChanging": 0,
+          "outerTouches": 5,
+          "slopedChecks": 6694,
+          "slopedLateralVelocityChanges": 2,
+          "slopedLongVelocityChanges": 2,
+          "slopedNoTouch": 6689,
+          "slopedTouch": 5,
+          "slopedYawChanges": 2,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": 1405,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.2052318188457,
+          "tick": 10533
+        },
+        "hits": 1,
+        "landings": 0,
+        "maxSpeed": 27.9951859142261,
+        "maxTrackingError": 8.12724404186979,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": 1211,
+        "rolled": 0,
+        "scenario": "outer-left-rail",
+        "station": 2500.0711584339524,
+        "takeoffs": 0,
+        "ticks": 10966
+      }
+    },
+    {
+      "filename": "eclipse-plaza-switch.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "0b50e15eb7fb909f8c8418883b09bed20412ccb31c12892696c5d2ce102bc7b4",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "-1": 3546
+            },
+            {
+              "1": 3465
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "-1": 3546,
+            "1": 3465
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 6680,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 6680,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.210466579303,
+          "tick": 10522
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 28.052526922901002,
+        "maxTrackingError": 1.5342267921847679,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "plaza-switch",
+        "station": 2500.0877691818637,
+        "takeoffs": 0,
+        "ticks": 10955
+      }
+    },
+    {
+      "filename": "eclipse-right.json",
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sha256": "750ffee7b66af8b6888eafc45767c3d1069e4bfc1ffe5e34eea13db7984e4906",
+      "summary": {
+        "actualSourceTwin": true,
+        "bodyEntryTicks": 0,
+        "contactTicks": 0,
+        "deck": null,
+        "divided": {
+          "firstDividerRefusal": null,
+          "firstNaive": null,
+          "firstSloped": null,
+          "forkLanes": [
+            {
+              "1": 3554
+            },
+            {
+              "1": 3464
+            }
+          ],
+          "innerTouches": 0,
+          "laneSamples": {
+            "1": 7018
+          },
+          "naiveChanging": 0,
+          "outerTouches": 0,
+          "slopedChecks": 6672,
+          "slopedLateralVelocityChanges": 0,
+          "slopedLongVelocityChanges": 0,
+          "slopedNoTouch": 6672,
+          "slopedTouch": 0,
+          "slopedYawChanges": 0,
+          "wrongLane": 0
+        },
+        "endOver": 0,
+        "firstBody": null,
+        "firstFlight": null,
+        "firstHit": null,
+        "firstLanding": null,
+        "firstSeam": {
+          "station": 2400.045788773454,
+          "tick": 10517
+        },
+        "hits": 0,
+        "landings": 0,
+        "maxSpeed": 28.040001999899612,
+        "maxTrackingError": 1.5254592016367283,
+        "observerStateUnchangedAgainstUninstrumentedTwin": true,
+        "productActivation": false,
+        "pulseStart": null,
+        "rolled": 0,
+        "scenario": "right",
+        "station": 2500.0474834847687,
+        "takeoffs": 0,
+        "ticks": 10950
+      }
+    }
+  ],
+  "actualSourceOnly": true,
+  "actualSourceTwinTicks": 135723,
+  "nativeAdmission": false
+}

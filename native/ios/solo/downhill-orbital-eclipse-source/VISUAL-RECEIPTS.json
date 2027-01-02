@@ -1,0 +1,1105 @@
+{
+  "eclipse": {
+    "actualGPU": false,
+    "appearance": {
+      "actualSourceRoadFragmentShaderSHA": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+      "actualSourceRoadVertexShaderSHA": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+      "camera": {
+        "bankedPoseAndHeight": null,
+        "dividedScope": "Source current corridor at (s, player.x); clamp camera x to selected min+1.6,max\u22121.6, not \u00b1whole-envelope.",
+        "sourceFar": 720,
+        "sourceNear": 0.1
+      },
+      "fog": [
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 178.92,
+          "near": 23,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 137.76839999999999,
+          "near": 10,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 281.4,
+          "near": 23,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 216.678,
+          "near": 10,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 193.7448,
+          "near": 38.36,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 143.47594800000002,
+          "near": 17.68,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 289.5606,
+          "near": 28.375999999999998,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 219.819831,
+          "near": 12.687999999999999,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 208.56959999999998,
+          "near": 53.72,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 149.183496,
+          "near": 25.36,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 297.7212,
+          "near": 33.751999999999995,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 222.96166200000002,
+          "near": 15.375999999999998,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.031896033067374104,
+            0.02028856305209031,
+            0.06301001764564068
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        }
+      ],
+      "forkWarningSpans": [
+        [
+          120,
+          254
+        ],
+        [
+          966,
+          1100
+        ],
+        [
+          1280,
+          1414
+        ],
+        [
+          2106,
+          2240
+        ]
+      ],
+      "internalRailShape": "min(1, sourceHalfGap/.9)",
+      "passPaint": 5,
+      "passRoad": 1,
+      "pcEffectsDefault": false,
+      "route": {
+        "direction": 1,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "sourceFiles": {
+        "public/road.wasm": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+        "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4",
+        "src/course-design/eclipse-cathedral-contract.js": "a56f35b38579b7adfb5b30b3ccc684acf513fe9f",
+        "src/orbital-road.js": "d8f4a13346fe9af7cd6bd5d9e8b3d8ed9d54bd40",
+        "src/pass-atmosphere.js": "96547b6a87db84e2dfd09e17c059dd277c24fd69",
+        "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+        "src/touge-orbital-distance.js": "06fa234164d85255e14d948c1a1483defd0757d4",
+        "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+        "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+        "src/visibility.js": "62cde720cb0bc04dcc7c1d7042ca372acca2b137",
+        "src/world.js": "55d5c620499809cb35ec46caa8e1c2d529af54cb"
+      },
+      "sourceOpticScale": "10/19",
+      "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+      "sourceRough": {
+        "height": 512,
+        "magFilter": 1006,
+        "minFilter": 1008,
+        "mips": true,
+        "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+        "width": 512,
+        "wrapS": 1000,
+        "wrapT": 1000
+      },
+      "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf"
+    },
+    "dynamic": {
+      "controlReceipt": "EclipseDynamicControls.json",
+      "poseSlots": 10,
+      "sourceLODSlots": 4,
+      "sourceLodSelectionRadial": true
+    },
+    "far": {
+      "anchorCount": 26,
+      "depthTest": true,
+      "depthWrite": true,
+      "fog": false,
+      "forceSinglePass": true,
+      "kind": "cathedralTwilight",
+      "mistHex": 3680593,
+      "mistLinear": [
+        0.03954623527052923,
+        0.02217388478862708,
+        0.08228270712149792
+      ],
+      "notSaltglassDither": true,
+      "reach": 505,
+      "renderOrder": -100,
+      "side": 2,
+      "sourceAlphaFade": [
+        392,
+        505
+      ],
+      "sourceFragmentShaderSHA": "1351d6c1df93fbefb1e0e58c46afbf12b8236158edc3a25a0164618e5e28db75",
+      "sourceMistMix": [
+        0.4,
+        0.49,
+        115,
+        505
+      ],
+      "sourceVertexShaderSHA": "45b74132df1d3fb995d7cab1c001607db1367edbe90fd56976b35b0a3cbb7b08",
+      "transparent": true,
+      "triangleAnchorUniform": true
+    },
+    "orbitalNearMaterials": null,
+    "placement": {
+      "halfLap": 1175.0951049093142,
+      "maxBodySphereReach": 206.41996243122827,
+      "maxHaloSphereReach": 127.76430594571423,
+      "nearestCycle": "round(dot(eye-worldCenter,lapTranslation)/dot(lapTranslation,lapTranslation))",
+      "range": 335,
+      "sourceSectionMetres": 120
+    },
+    "productActivation": false,
+    "roadPlan": {
+      "actualGPU": false,
+      "actualSourceRoad": true,
+      "branchTriangleChecks": 18720,
+      "collapsedRows": 1177,
+      "columns": 42,
+      "extraControls": 132,
+      "firstStation": -2400,
+      "fullGapRows": 876,
+      "lapTranslation": {
+        "x": 183.40907284069525,
+        "y": -152,
+        "z": -2338.08706731102
+      },
+      "lastStation": 4800,
+      "localRows": "actual source center row Float32 xyz in local coordinates; little-endian Float64 station then columns*Float32 xyz",
+      "localRowsSHA": "c7e37de3f9327e409828bfb2d75ea401a95d6d1885f9ce50749135ae7261da38",
+      "maxLocalRoundingResidual": 3.7964068155815767e-06,
+      "maxRailReach": 75.05000305175781,
+      "maxWorldRoundingResidual": 3.737319957508589e-06,
+      "negativeBankRows": 0,
+      "partialGapRows": 1548,
+      "positiveBankRows": 0,
+      "productActivation": false,
+      "rawTemplateSHA": "cad821dfde8b1bf01da0c748b5ce82addc3cc72b38764393db43cc6b5edac8a6",
+      "rawUV": [
+        [
+          -8.949999809265137,
+          0.7900000214576721
+        ],
+        [
+          -8.539999961853027,
+          0.7900000214576721
+        ],
+        [
+          -8.539999961853027,
+          0.7099999785423279
+        ],
+        [
+          -8.579999923706055,
+          0.6100000143051147
+        ],
+        [
+          -8.579999923706055,
+          0.33000001311302185
+        ],
+        [
+          -8.460000038146973,
+          0.25999999046325684
+        ],
+        [
+          -8.399999618530273,
+          0
+        ],
+        [
+          8.399999618530273,
+          0
+        ],
+        [
+          8.460000038146973,
+          0.25999999046325684
+        ],
+        [
+          8.579999923706055,
+          0.33000001311302185
+        ],
+        [
+          8.579999923706055,
+          0.6100000143051147
+        ],
+        [
+          8.539999961853027,
+          0.7099999785423279
+        ],
+        [
+          8.539999961853027,
+          0.7900000214576721
+        ],
+        [
+          8.949999809265137,
+          0.7900000214576721
+        ]
+      ],
+      "rearControls": 30,
+      "roadVertices": 151242,
+      "rollingIndexCount": 56160,
+      "rollingIndexSHA": "8fa665edbdc2a7cc33914b1412939e5a834f5230dbaa9f0a0e62175d279d03b0",
+      "rollingRows": 241,
+      "rollingStationSHA": "a663197d28bf985b45e8c0d25278cdc6bfee1107cff0993cd126fe261879f959",
+      "rollingTriangles": 18720,
+      "rollingUVSHA": "0368f25e455efd09606b7ad76133d63ef54874d605d4482ee97b3d4031756be0",
+      "route": {
+        "banked": false,
+        "direction": 1,
+        "divided": true,
+        "halfWidth": 74.5,
+        "id": "ridge15",
+        "index": 15,
+        "layout": 3
+      },
+      "rowCount": 3601,
+      "rowStride": 512,
+      "sourceFiles": {
+        "public/road.wasm": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+        "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4",
+        "src/course-design/eclipse-cathedral-contract.js": "a56f35b38579b7adfb5b30b3ccc684acf513fe9f",
+        "src/orbital-road.js": "d8f4a13346fe9af7cd6bd5d9e8b3d8ed9d54bd40",
+        "src/pass-atmosphere.js": "96547b6a87db84e2dfd09e17c059dd277c24fd69",
+        "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+        "src/touge-orbital-distance.js": "06fa234164d85255e14d948c1a1483defd0757d4",
+        "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+        "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+        "src/visibility.js": "62cde720cb0bc04dcc7c1d7042ca372acca2b137",
+        "src/world.js": "55d5c620499809cb35ec46caa8e1c2d529af54cb"
+      },
+      "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+      "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+      "sourceWasmSHA": "1ef5fc2ff6a38338f9a5c6ee72b4b24797cc0dd8bfc7c0fef1edce669b683c5f",
+      "triangles": 280800,
+      "uphillControls": 30,
+      "worldRows": "actual local Float32 center rows transformed by source world sampler and rounded Float32, not a Metal visibility claim",
+      "worldRowsSHA": "09d81262f8f5a31f5092859ade9b817c82e7a71e5fa2d1546dc08a4c81607f57"
+    },
+    "roadPlanSHA256": "c94d79561db6f60914a6277088959753ae737ad3e3f38deac0268f712e8c655a",
+    "sceneBinary": {
+      "byteLength": 5757400,
+      "byteOrder": "little-endian",
+      "filename": "EclipseSourceScene.bin",
+      "headerBytes": 16,
+      "magic": "HWECLP01",
+      "sha256": "7b7aacf2fb1297b4f451435a77dad06729db9de3c761143e8c98bbb5f637f467"
+    },
+    "sceneReceiptSHA256": "83b6d502c07123549adffa296f2f91d1d48465d88927400c5d14ef9bca5f2ed0",
+    "sceneTotals": {
+      "binaryBytes": 5757400,
+      "bodyHaloWindowChecks": 3732,
+      "bodyTriangles": 161456,
+      "bodyVertices": 184697,
+      "coarseChecks": 473,
+      "decodedWords": 1824650,
+      "emergenceBody": 34681,
+      "emergenceHalo": 13,
+      "farTriangles": 732,
+      "farVertices": 872,
+      "haloPoints": 335,
+      "lodSections": 4,
+      "lodTriangleTests": 45948,
+      "loweredBounds": 497,
+      "sections": 20,
+      "skyTriangles": 2176,
+      "skyVertices": 627
+    },
+    "sky": {
+      "depthWrite": false,
+      "farCamera": 720,
+      "hiddenRidgeMeshes": 3,
+      "initialPose": {
+        "camera": [
+          0,
+          2.4,
+          6.14
+        ],
+        "lookAt": [
+          0,
+          1.8,
+          -20
+        ],
+        "station": 0
+      },
+      "nearCamera": 0.1,
+      "palette": [
+        3286855,
+        12617397,
+        1512237,
+        "Eclipse Cathedral \u00b7 Choir of the moons"
+      ],
+      "side": 1,
+      "skyHighSRGB": [
+        0.09020068575479182,
+        0.07451415040400769,
+        0.17647620595803448
+      ],
+      "skyLowSRGB": [
+        0.7529446254993551,
+        0.5254957448663896,
+        0.7098078578839543
+      ],
+      "sourceDrawRangeAtInitialPose": {
+        "count": 1428,
+        "start": 1734
+      },
+      "sourceFragmentShaderSHA": "0ae00ea43507ea1c4fecfae261596f0365b105d35bb23219df7817ab48cc918e",
+      "sourceSphereIndices": 6528,
+      "sourceSphereVertices": 627,
+      "sourceVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+      "visibleMeshCount": 1,
+      "worldLocked": true
+    }
+  },
+  "orbital": {
+    "actualGPU": false,
+    "appearance": {
+      "actualSourceRoadFragmentShaderSHA": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902",
+      "actualSourceRoadVertexShaderSHA": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5",
+      "camera": {
+        "bankedPoseAndHeight": {
+          "sourceAttitude": "orbitalOrientation(course.surface(s,x),yaw)",
+          "sourceCameraGround": "course.surface(s-camera.position.z,clamp(camera.position.x,-halfWidth,halfWidth)).y - centreHeight - flatGradeTerm",
+          "sourceHeroDeck": true,
+          "sourceHorizonLean": true
+        },
+        "dividedScope": null,
+        "sourceFar": 760,
+        "sourceNear": 0.1
+      },
+      "fog": [
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 178.92,
+          "near": 23,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 137.76839999999999,
+          "near": 10,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 281.4,
+          "near": 23,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 216.678,
+          "near": 10,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 194.36249999999998,
+          "near": 39,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 143.7137625,
+          "near": 18,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 289.900625,
+          "near": 28.6,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 219.95074062499998,
+          "near": 12.8,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 1.56,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 209.805,
+          "near": 55,
+          "range": 213,
+          "storm": 0
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 149.659125,
+          "near": 26,
+          "range": 213,
+          "storm": 0.5
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 96.6168,
+          "near": -3,
+          "range": 213,
+          "storm": 1
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 298.40125,
+          "near": 34.2,
+          "range": 335,
+          "storm": 0
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 223.22348125,
+          "near": 15.600000000000001,
+          "range": 335,
+          "storm": 0.5
+        },
+        {
+          "aspect": 2.4,
+          "colorLinear": [
+            0.05286064701616471,
+            0.04373502925049377,
+            0.11697066774917994
+          ],
+          "far": 151.956,
+          "near": -3,
+          "range": 335,
+          "storm": 1
+        }
+      ],
+      "passPaint": 4,
+      "passRoad": 1,
+      "pcEffectsDefault": false,
+      "route": {
+        "direction": 1,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "sourceFiles": {
+        "public/road.wasm": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+        "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4",
+        "src/course-design/eclipse-cathedral-contract.js": "a56f35b38579b7adfb5b30b3ccc684acf513fe9f",
+        "src/orbital-road.js": "d8f4a13346fe9af7cd6bd5d9e8b3d8ed9d54bd40",
+        "src/pass-atmosphere.js": "96547b6a87db84e2dfd09e17c059dd277c24fd69",
+        "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+        "src/touge-orbital-distance.js": "06fa234164d85255e14d948c1a1483defd0757d4",
+        "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+        "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+        "src/visibility.js": "62cde720cb0bc04dcc7c1d7042ca372acca2b137",
+        "src/world.js": "55d5c620499809cb35ec46caa8e1c2d529af54cb"
+      },
+      "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+      "sourceRough": {
+        "height": 512,
+        "magFilter": 1006,
+        "minFilter": 1008,
+        "mips": true,
+        "sha256": "23940103852036df4b3c0099387fe7ec05746a5d7fe527518bd8ff1b40dba0d3",
+        "width": 512,
+        "wrapS": 1000,
+        "wrapT": 1000
+      },
+      "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf"
+    },
+    "dynamic": null,
+    "far": {
+      "actualDeckBlocks": 240,
+      "assetFourSites": [
+        [
+          300,
+          -180,
+          44,
+          "garden"
+        ],
+        [
+          900,
+          180,
+          51,
+          "sail"
+        ],
+        [
+          1550,
+          -180,
+          36,
+          "dish"
+        ],
+        [
+          2150,
+          180,
+          41,
+          "freight"
+        ]
+      ],
+      "bands": 6,
+      "deckTriangles": 2880,
+      "deckVertices": 5760,
+      "depthTest": true,
+      "depthWrite": true,
+      "independentDeckWords": 60480,
+      "installationAnchors": 4,
+      "installationTriangles": 202,
+      "installationVertices": 474,
+      "kind": "orbitalViaduct",
+      "nearInverseCoverage": [
+        -31.8,
+        358.02,
+        442,
+        0.82
+      ],
+      "outerCoverage": [
+        574,
+        710
+      ],
+      "profile": "Int16 station,end,band for deck; actual integral RGB with B+6 for installations",
+      "renderOrder": 90,
+      "side": 2,
+      "sourceFragmentShaderSHA": "3206ed4da4a59a705b8a5c63873b794f118a4ed2a2474fa9bedf6a2a67adf0d0",
+      "sourceVertexShaderSHA": "ff793403aa7a99d79f7b32c568ed8887ebd99368e816ce1969cd28b730be3e7a",
+      "standaloneLoop": true
+    },
+    "orbitalNearMaterials": {
+      "bodyFade": [
+        0.72,
+        1
+      ],
+      "bodyFragmentSHA": "7c79cd86c652c682ba2b3e31f1063a48a19b5192efa905319c18dbfdf1585541",
+      "bodyVertexSHA": "485c54f7f49b9e54a73e1aea09e21083fcfae9b41144e428feee588dfdf34da4",
+      "depthTest": true,
+      "haloAdditive": true,
+      "haloDepthWrite": false,
+      "haloFade": [
+        66,
+        308.2
+      ],
+      "haloFragmentSHA": "40219ee791947c9df240f11816b2f927adcb23373a08e3dab5279dc06b86800e",
+      "haloVertexSHA": "5025de634acdf7183941f0f8570a4074f42a85ab97c8d5800852fca1def52753"
+    },
+    "placement": {
+      "halfLap": 1042.7468662275742,
+      "maxBodySphereReach": 84.35900132047698,
+      "maxHaloSphereReach": 77.0923525190253,
+      "nearestCycle": "round(dot(eye-worldCenter,lapTranslation)/dot(lapTranslation,lapTranslation))",
+      "range": 335,
+      "sourceSectionMetres": 120
+    },
+    "productActivation": false,
+    "roadPlan": {
+      "actualGPU": false,
+      "actualSourceRoad": true,
+      "branchTriangleChecks": 0,
+      "collapsedRows": 0,
+      "columns": 14,
+      "extraControls": 112,
+      "firstStation": -2400,
+      "fullGapRows": 0,
+      "lapTranslation": {
+        "x": -208.78050457230995,
+        "y": -108,
+        "z": -2072.204335730489
+      },
+      "lastStation": 4800,
+      "localRows": "actual source center row Float32 xyz in local coordinates; little-endian Float64 station then columns*Float32 xyz",
+      "localRowsSHA": "5e501897093bf2e8128f003f5fc675b36a105ecca27b5427b50caf46c5bbc624",
+      "maxLocalRoundingResidual": 4.4703483759178653e-07,
+      "maxRailReach": 9.339062690734863,
+      "maxWorldRoundingResidual": 4.4703483936814337e-07,
+      "negativeBankRows": 939,
+      "partialGapRows": 0,
+      "positiveBankRows": 864,
+      "productActivation": false,
+      "rawTemplateSHA": "cad821dfde8b1bf01da0c748b5ce82addc3cc72b38764393db43cc6b5edac8a6",
+      "rawUV": [
+        [
+          -8.949999809265137,
+          0.7900000214576721
+        ],
+        [
+          -8.539999961853027,
+          0.7900000214576721
+        ],
+        [
+          -8.539999961853027,
+          0.7099999785423279
+        ],
+        [
+          -8.579999923706055,
+          0.6100000143051147
+        ],
+        [
+          -8.579999923706055,
+          0.33000001311302185
+        ],
+        [
+          -8.460000038146973,
+          0.25999999046325684
+        ],
+        [
+          -8.399999618530273,
+          0
+        ],
+        [
+          8.399999618530273,
+          0
+        ],
+        [
+          8.460000038146973,
+          0.25999999046325684
+        ],
+        [
+          8.579999923706055,
+          0.33000001311302185
+        ],
+        [
+          8.579999923706055,
+          0.6100000143051147
+        ],
+        [
+          8.539999961853027,
+          0.7099999785423279
+        ],
+        [
+          8.539999961853027,
+          0.7900000214576721
+        ],
+        [
+          8.949999809265137,
+          0.7900000214576721
+        ]
+      ],
+      "rearControls": 56,
+      "roadVertices": 50414,
+      "rollingIndexCount": 18720,
+      "rollingIndexSHA": "85404662c2c45bf4d8c424bef5c2d67556a9658a41d769d133deefc5151e18a5",
+      "rollingRows": 241,
+      "rollingStationSHA": "f20f65543683a79597cea3eef9a6eb748f3a9b9367e2cb4df347a8d446df8d2b",
+      "rollingTriangles": 6240,
+      "rollingUVSHA": "922d8d3af6b6408615d432128c072819e16bf924b73d52ab9312882a34d78c3b",
+      "route": {
+        "banked": true,
+        "direction": 1,
+        "divided": false,
+        "halfWidth": 8.6,
+        "id": "ridge14",
+        "index": 14,
+        "layout": 2
+      },
+      "rowCount": 3601,
+      "rowStride": 176,
+      "sourceFiles": {
+        "public/road.wasm": "86e1ef6b749204be32b3a17f4210b67e85fe8b98",
+        "src/asphalt.js": "a23ac54f005390cc02018083fe51216d86ece0a4",
+        "src/course-design/eclipse-cathedral-contract.js": "a56f35b38579b7adfb5b30b3ccc684acf513fe9f",
+        "src/orbital-road.js": "d8f4a13346fe9af7cd6bd5d9e8b3d8ed9d54bd40",
+        "src/pass-atmosphere.js": "96547b6a87db84e2dfd09e17c059dd277c24fd69",
+        "src/surface.js": "d564d326b9f798491accf50c6ec1a70471d2c660",
+        "src/touge-orbital-distance.js": "06fa234164d85255e14d948c1a1483defd0757d4",
+        "src/touge-scenery.js": "e9a7e9275fd2599e94672e5a4adb50e4692195e1",
+        "src/touge-track.js": "1a37ce59b3c54b9f6e6c82b61ccd259f65ff8ab1",
+        "src/visibility.js": "62cde720cb0bc04dcc7c1d7042ca372acca2b137",
+        "src/world.js": "55d5c620499809cb35ec46caa8e1c2d529af54cb"
+      },
+      "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+      "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+      "sourceWasmSHA": "1ef5fc2ff6a38338f9a5c6ee72b4b24797cc0dd8bfc7c0fef1edce669b683c5f",
+      "triangles": 93600,
+      "uphillControls": 56,
+      "worldRows": "actual local Float32 center rows transformed by source world sampler and rounded Float32, not a Metal visibility claim",
+      "worldRowsSHA": "a0cde78b619128b97a3906c0d599bb6bf397c6b3fdfdd0e6413dda5accc9fd6a"
+    },
+    "roadPlanSHA256": "b6dd137d038987c775c8c55ea8364a6521e1b009608da4084b1f8f09f55d7489",
+    "sceneBinary": {
+      "byteLength": 1028196,
+      "byteOrder": "little-endian",
+      "filename": "OrbitalSourceScene.bin",
+      "headerBytes": 16,
+      "magic": "HWORBT01",
+      "sha256": "b31240fed15c186db47bb5684bc5ff9bde531b03143c18bab213e30970448875"
+    },
+    "sceneReceiptSHA256": "a74f4e54a089828cc682aa1e4efbe3d2feaec1d95761e1c21b73e7ac54c86966",
+    "sceneTotals": {
+      "binaryBytes": 1028196,
+      "bodyHaloWindowChecks": 464,
+      "bodyTriangles": 27748,
+      "bodyVertices": 25872,
+      "coarseChecks": 64,
+      "decodedWords": 315905,
+      "emergenceBody": 0,
+      "emergenceHalo": 0,
+      "farTriangles": 3082,
+      "farVertices": 6234,
+      "haloPoints": 68,
+      "lodSections": 0,
+      "lodTriangleTests": 0,
+      "loweredBounds": 0,
+      "sections": 20,
+      "skyTriangles": 2176,
+      "skyVertices": 627
+    },
+    "sky": {
+      "depthWrite": false,
+      "earth": {
+        "alpha": true,
+        "bytes": 394104,
+        "creditsBlob": "9363c87b78eb7807b7e55c5838498f6d514c87da",
+        "creditsSHA256": "5155fe060fb91a867a4ffb157bc0814a2543743c721d641e9e138c6564789fef",
+        "headlessEarthAtlasNull": true,
+        "headlessEarthReady": 0,
+        "height": 1024,
+        "originalCompact1024x512": true,
+        "originalEarthAssetName": "orbital-earth.webp",
+        "sha256": "d44715bfc5f5b9f1a78a1deb1a1cddc5edb40ce1c14fee847e4d8fcce65344bc",
+        "sourceAxis": [
+          -0.188301,
+          -0.373194,
+          -0.908443
+        ],
+        "sourceBlob": "a9d9adcabee952c93829acb4a415180a9dc03480",
+        "sourceLimb": 0.83647833,
+        "sourceRadius": 0.548,
+        "textureNotDecodedOrRendered": true,
+        "width": 2048
+      },
+      "farCamera": 760,
+      "hiddenRidgeMeshes": 3,
+      "initialPose": {
+        "camera": [
+          0,
+          2.4,
+          6.14
+        ],
+        "lookAt": [
+          0,
+          1.8,
+          -20
+        ],
+        "station": 0
+      },
+      "nearCamera": 0.1,
+      "palette": [
+        4275040,
+        15244193,
+        1578286,
+        "Blue Marble \u00b7 Orbital afterglow"
+      ],
+      "side": 1,
+      "skyHighSRGB": [
+        0.09412231523416364,
+        0.082357421664284,
+        0.1803978064860461
+      ],
+      "skyLowSRGB": [
+        0.9098053011777971,
+        0.6078480662472181,
+        0.6313772699031514
+      ],
+      "sourceDrawRangeAtInitialPose": {
+        "count": 1428,
+        "start": 1734
+      },
+      "sourceFragmentShaderSHA": "d6df0b25e4d17e6b4158817cf82edfb3a600ae9aa3bc89216547aa1f2a5513e5",
+      "sourceSphereIndices": 6528,
+      "sourceSphereVertices": 627,
+      "sourceVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+      "visibleMeshCount": 1,
+      "worldLocked": true
+    }
+  }
+}
