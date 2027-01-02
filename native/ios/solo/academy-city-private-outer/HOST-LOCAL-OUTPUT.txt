@@ -1,0 +1,20 @@
+ACTUAL_CITY_CLOSE_SOURCE_SMOKE_PASS 986 455 chase 7.53 close 5.1575999999999995 eye SIMD3<Double>(0.0, 2.32, 132.1576) FOV 53.0
+ACTUAL_CITY_CLOSE_SOURCE_SMOKE_PASS 455 986 chase 7.53 close 6.3252 eye SIMD3<Double>(0.0, 2.78, 133.3252) FOV 64.0
+CITY_CLOSE_STAGE_SWITCH_PASS stockReducedNoOptics 68.0 SIMD3<Double>(0.0, 2.85, 134.53)
+CITY_CLOSE_STAGE_SWITCH_PASS stockReducedCloseNoOptics 53.0 SIMD3<Double>(0.0, 2.32, 132.1576)
+CITY_CLOSE_STAGE_SWITCH_PASS stockReducedNoOptics 68.0 SIMD3<Double>(0.0, 2.85, 134.53)
+CITY_CLOSE_SOURCE_COMPARISON 6970 599711 3.537934389896691e-10 failures 0 shortened 172 second 291 resets 26
+CITY_CLOSE_ACTUAL_STAGE_PORTRAIT_ISOLATION_PASS freshOwners=2 legalLandscapeSources=2 portraitFacadeRefusals=2 sameOwnerBrokenRefusals=2 actualGPU=false actualDrawable=false inputLease=false physicsTicks=0 physicalIPhone=false
+ACTUAL_ACADEMY_PHYSICS_AND_ORIGINAL_CAMERA_PASS frames=11027 physicsTicks=18211 comparisons=507242 terminalFrames=21 retries=1 modes=["bonnet", "chase", "close", "cockpit"] look=284 rear=204 peakCue=0.9999999999644089 peakRailX=7.12 maxError=2.2737367544323206e-13 notApple notProduct
+actual Arrows lesson 0 ticks 54 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 1 ticks 83 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 2 ticks 121 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 3 ticks 164 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 4 ticks 184 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 5 ticks 83 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 6 ticks 12470 progress 1.0 completed true failed false hits 0
+actual Arrows lesson 7 ticks 74 progress 1.0 completed true failed false hits 0
+ACTUAL_SOURCE_CAMERA_SCOPED_STAGE_FRAMES 56 source flow per actual sampled batch 13233
+Restricted ZXC Sport touch binding: 8 host scenario groups; actual frame/reducer/identity/geometry stack, no UIKit activation
+Native stage coordinator: 8 deterministic groups; exact preparation/retirement/run/operation receipts, recorded choice, explicit practice Resume and stop/reset semantics
+ACADEMY_ACTUAL_HOST: 8/8 touch-pass mask=255 compared=13573 no UIKit/GPU/product admission

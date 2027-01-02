@@ -1,0 +1,14 @@
+closed-baseline
+ACTUAL_PRODUCT_OFF_HOST publication 0 visible 0 existingOffers 35
+ACTUAL_MENU_POLICY_HOST_TYPED_FIXTURE expected 8 actual 0 negatives 22 existingPractice 8 existingTrials 24 no UIKit Metal physical input or product app
+ACADEMY_MENU_POLICY_HOST_FAIL refused("exact eight qualified original Academy menu entries not recognized")
+closed-corrected
+ACTUAL_PRODUCT_OFF_HOST publication 0 visible 0 existingOffers 35
+ACTUAL_MENU_POLICY_HOST_TYPED_FIXTURE expected 8 actual 8 negatives 22 existingPractice 8 existingTrials 24 no UIKit Metal physical input or product app
+pure-product-policy-baseline
+ACTUAL_PRODUCT_POLICY_HOST_ONLY publication 8 visible 0 preparationOnly 1 duplicateAndStaleRefused true no actual Stage or resource claim
+ACTUAL_MENU_POLICY_HOST_TYPED_FIXTURE expected 8 actual 0 negatives 24 existingPractice 8 existingTrials 24 no UIKit Metal physical input or product app
+ACADEMY_MENU_POLICY_HOST_FAIL refused("exact eight qualified original Academy menu entries not recognized")
+pure-product-policy-corrected
+ACTUAL_PRODUCT_POLICY_HOST_ONLY publication 8 visible 8 preparationOnly 1 duplicateAndStaleRefused true no actual Stage or resource claim
+ACTUAL_MENU_POLICY_HOST_TYPED_FIXTURE expected 8 actual 8 negatives 24 existingPractice 8 existingTrials 24 no UIKit Metal physical input or product app
