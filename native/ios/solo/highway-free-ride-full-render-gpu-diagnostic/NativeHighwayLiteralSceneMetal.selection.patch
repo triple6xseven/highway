@@ -1,0 +1,29 @@
+--- NativeHighwayLiteralSceneMetal.swift
++++ NativeHighwayLiteralSceneMetal.swift
+@@ -82,14 +82,23 @@
+         try require(data.count==m.bytes && sha(data)==m.sha256 && (3...32768).contains(m.vertexCount),Fault.resource(m.id));try data.withUnsafeBytes{b in func u32(_ i:Int)->UInt32{UInt32(littleEndian:b.loadUnaligned(fromByteOffset:i,as:UInt32.self))};try require(b.count>=16 && b.prefix(7).elementsEqual("HWSGEO1".utf8) && b[7]==0 && Int(u32(8))==b.count && u32(12)==0,Fault.layout(m.id));var end=16;for s in m.attributeStreams+(m.index.map{[$0]} ?? []){try require(s.wordBytes>0 && s.count>0 && (1...4).contains(s.components) && s.offset==((end+3)&(~3)) && s.length==s.wordBytes*s.count*s.components && s.offset+s.length<=b.count,Fault.layout(m.id+" "+s.name));if s.name=="index"{try require(s.components==1 && s.count%3==0 && ["u16","u32"].contains(s.storage),Fault.layout(m.id));for i in 0..<s.count{let o=s.offset+i*s.wordBytes,x=s.wordBytes==2 ? UInt32(UInt16(littleEndian:b.loadUnaligned(fromByteOffset:o,as:UInt16.self))):u32(o);try require(x<UInt32(m.vertexCount),Fault.layout(m.id+" index"))}}else{try require(s.count==m.vertexCount,Fault.layout(m.id+" stream count"))};end=s.offset+s.length};try require(((end+3)&(~3))==b.count,Fault.layout(m.id+" length"))}
+     }
+     private func dynamic(_ data:[Float])throws->MTLBuffer{guard !data.isEmpty,data.allSatisfy(\.isFinite),let b=data.withUnsafeBytes({q -> MTLBuffer? in guard let p=q.baseAddress else{return nil};return device.makeBuffer(bytes:p,length:q.count,options:.storageModeShared)})else{throw Fault.frame("dynamic source rows")};return b}
+-    func encode(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder:MTLRenderCommandEncoder)throws->DrawReceipt{try encodeSelected(owner:owner,frame:frame,encoder:encoder,omit:nil)}
++    func encode(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder:MTLRenderCommandEncoder)throws->DrawReceipt{try encodeSelected(owner:owner,frame:frame,encoder:encoder,omit:nil,selection:nil)}
+     #if HIGHWAY_LITERAL_METAL_PROOF
+-    func encodeDiagnosticOmission(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder:MTLRenderCommandEncoder,omit:String)throws->DrawReceipt{try encodeSelected(owner:owner,frame:frame,encoder:encoder,omit:omit)}
++    func encodeDiagnosticOmission(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder:MTLRenderCommandEncoder,omit:String)throws->DrawReceipt{try encodeSelected(owner:owner,frame:frame,encoder:encoder,omit:omit,selection:nil)}
++    /// Diagnostic-only original identities, preserving relative draw order.
++    /// No Stage/product call site and no substitute geometry or shader.
++    func encodeDiagnosticSelection(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder:MTLRenderCommandEncoder,selection:Set<String>)throws->DrawReceipt{try encodeSelected(owner:owner,frame:frame,encoder:encoder,omit:nil,selection:selection)}
+     #endif
+-    private func encodeSelected(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder e:MTLRenderCommandEncoder,omit:String?)throws->DrawReceipt {
++    private func encodeSelected(owner:NativeHighwayVisualDomain,frame:NativeHighwayFullVisualFrame,encoder e:MTLRenderCommandEncoder,omit:String?,selection:Set<String>?)throws->DrawReceipt {
+         try Self.require(frame.textures.plaza==plazaID,Fault.resource("source plaza texture identity"));let draws=try catalog.draws(owner:owner,frame:frame);var ids=[String](),submitted=[String:Int](),npc=0,roadCount=0,seaCount=0;e.setFrontFacing(.counterClockwise);e.setViewport(.init(originX:0,originY:0,width:Double(frame.width),height:Double(frame.height),znear:0,zfar:1));e.setScissorRect(.init(x:0,y:0,width:frame.width,height:frame.height))
+         func stage(_ s:ABI.EncodedStage,_ vertex:Bool)throws{if let data=s.bytes{data.withUnsafeBytes{p in if vertex{e.setVertexBytes(p.baseAddress!,length:p.count,index:0)}else{e.setFragmentBytes(p.baseAddress!,length:p.count,index:0)}}};for (i,t) in s.textures{guard let tex=textures[t]else{throw Fault.resource("source texture")};if vertex{e.setVertexTexture(tex,index:i)}else{e.setFragmentTexture(tex,index:i)}};for (i,t) in s.samplers{guard let sam=samplers[t]else{throw Fault.resource("source sampler")};if vertex{e.setVertexSamplerState(sam,index:i)}else{e.setFragmentSamplerState(sam,index:i)}}}
++        if let selection {try Self.require(!selection.isEmpty && selection.isSubset(of:Set(draws.map(\.id))),Fault.frame("diagnostic draw selection"))}
+         for d in draws{
++            if let selection,!selection.contains(d.id){continue}
++            #if HIGHWAY_LITERAL_METAL_PROOF
++            if selection != nil{e.pushDebugGroup(d.id)}
++            defer{if selection != nil{e.popDebugGroup()}}
++            #endif
+             if omit=="stock" && d.id.hasPrefix("stock.") || omit=="npc" && d.id.hasPrefix("npc.") || omit=="scenery" && NativeHighwayVisualDomain.allIDs.contains(d.id) && !d.id.hasPrefix("npc.") || omit=="road" && d.id=="road" || omit=="horizon" && ABI.horizonIDs.contains(d.id){continue}
+             guard let p=pipelines[d.id]else{throw Fault.pipeline(d.id)};e.setRenderPipelineState(p.state);e.setDepthStencilState(d.material.depthWrite ? write:read);e.setCullMode(d.material.side==2 ? .none:d.material.side==1 ? .front:.back);try stage(d.vertex,true);try stage(d.fragment,false)
+             if d.id=="road"{e.setVertexBuffer(try dynamic(frame.visual.road),offset:0,index:4);e.setVertexBuffer(stations,offset:0,index:10);let count=SoloHighwayRibbon.indices.count;e.drawIndexedPrimitives(type:.triangle,indexCount:count,indexType:.uint16,indexBuffer:indices,indexBufferOffset:0);roadCount=count}

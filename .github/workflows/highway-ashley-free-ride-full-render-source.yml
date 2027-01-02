@@ -1,0 +1,265 @@
+name: Native Highway Free Ride full original literal scene (private no Stage)
+on:
+  push:
+    branches: [ashley/native-highway-free-ride-full-render-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-free-ride-full-render-source.yml'
+      - 'native/ios/solo/highway-free-ride-full-render-source/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-free-ride-full-render-source
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-highway-free-ride-full-render-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - name: Require exact green source-faithful asphalt correction, original R4 and source-only full visual child
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          parent=daa862dd552beb23dbe676bc403b10eab44588c7;tree=2cafcd6ca882ab14392f192facbbb005af52a8e7;run=53302977494;lane=native/ios/solo/highway-free-ride-full-render-source
+          [[ $(git rev-parse HEAD^) == "$parent" && $(git rev-parse "$parent^{tree}") == "$tree" ]]
+          git diff --name-only "$parent" HEAD > "$RUNNER_TEMP/full-render-diff.txt";test -s "$RUNNER_TEMP/full-render-diff.txt"
+          while IFS= read -r p;do case "$p" in "$lane"/*|.github/workflows/highway-ashley-free-ride-full-render-source.yml);;*) echo 'non-full-visual path' >&2;exit 1;;esac;done < "$RUNNER_TEMP/full-render-diff.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.head_sha,.status,.conclusion]|@tsv' | grep -Fx $'daa862dd552beb23dbe676bc403b10eab44588c7\tcompleted\tsuccess'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs|map({id,name,status,conclusion})' > "$RUNNER_TEMP/qualified-source-mip-jobs.json"
+          python3 -c 'import json,sys;j=json.load(open(sys.argv[1]));assert j==[{"conclusion":"success","id":165072780313,"name":"original-source-mip","status":"completed"}]' "$RUNNER_TEMP/qualified-source-mip-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18466439904" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-original-source-mip-correction\tsha256:103b8ac93f71158659948fec18abc319045616874fa76d9559b28de388e9e93a\tfalse\t53302977494\tdaa862dd552beb23dbe676bc403b10eab44588c7'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18465434280" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-visual-frozen-original-source-egl\tsha256:eae0e0e028bcb92123913a26d75eefe6c5561cb1af01c9c3acb0ec160405e768\tfalse\t53298336843\t36266d374c80254392794a4d21fa13c3cc674c49'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18463301226" --jq '[.name,.digest,.expired,.workflow_run.id,.workflow_run.head_sha]|@tsv' | grep -Fx $'highway-native-free-ride-rigid-frozen-original\tsha256:e0f9e55feb3cd1f5c5ec8c04a74f13700988194c0c70399009667bb008ddebaf\tfalse\t53290789217\tcf9a879c31fdaec40827a9629613a1f6c2b15277'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          run-id: 53290789217
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-rigid-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-visual-frozen-original-source-egl
+          run-id: 53298336843
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-visual-source
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-original-source-mip-correction
+          run-id: 53302977494
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-mip-artifact
+      - name: Authenticate actual qualified corrected source-mip receipts with old real auto-mip counterexamples
+        run: |
+          set -euo pipefail
+          q="$RUNNER_TEMP/qualified-mip-artifact";sha(){ sha256sum "$1" | cut -d' ' -f1; }
+          [[ $(sha "$q/corrected-source-mip/road-readback/APPLE-ROAD-RECEIPT.json") == 53097f40dc34a1cbcc8c7c9a7e61a48c710774b827e1c51ba09c52afc2ce2e3d && $(sha "$q/corrected-source-mip/horizon-readback/APPLE-HORIZON-RECEIPT.json") == fa664538cae9456c87939c895d1c17c1832d265e64205e720c68b516379fb0a8 ]]
+          for kind in road horizon;do grep -qF 'FREE_RIDE_ACTUAL_ORIGINAL_SOURCE_ASPHALT_MIP_CHAIN_METAL_VERIFIED 10' "$q/corrected-source-mip/$kind-results.txt";done
+          python3 - "$q" <<'PYTHON'
+          import json,hashlib,sys,pathlib
+          q=pathlib.Path(sys.argv[1]);H=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for kind,oldRejected in [('road',8),('horizon',5)]:
+           name='APPLE-'+kind.upper()+'-RECEIPT.json';old=q/'repeated-legacy-auto-mip'/(kind+'-readback');new=q/'corrected-source-mip'/(kind+'-readback');a=json.loads((old/name).read_text());b=json.loads((new/name).read_text());assert len(a['rejected'])==oldRejected and not a['allPredeclaredBoundsPass'] and b['originalSourceMipChainExplicit'] and b['allPredeclaredBoundsPass'] and len(b['frames'])==15
+           for root,j in [(old,a),(new,b)]:
+            for f in j['frames']:assert H(root/(f['id']+'.rgba8'))==f['sha256']
+          print('FREE_RIDE_FULL_SCENE_EXACT_PRIOR_ACTUAL_30_CORRECTED_AND_13_LEGACY_FAILURES_AUTHENTICATED')
+          PYTHON
+      - name: Generate genuine original full source scene, actual original GLSL EGL raster and source texture mip chains
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri python3-venv
+          python3 -m venv "$RUNNER_TEMP/full-source-python"
+          "$RUNNER_TEMP/full-source-python/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
+          export PYTHON="$RUNNER_TEMP/full-source-python/bin/python"
+          bash native/ios/solo/highway-free-ride-full-render-source/prepare-full-source.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/free-ride-rigid-original" "$RUNNER_TEMP/prior-visual-source" "$RUNNER_TEMP/full-source"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-free-ride-full-original-source-egl-and-static-metal
+          path: |
+            ${{ runner.temp }}/full-source/full-camera-inputs.json
+            ${{ runner.temp }}/full-source/full-scene-tape.json
+            ${{ runner.temp }}/full-source/ORIGINAL-FULL-NORMAL-CHASE.json
+            ${{ runner.temp }}/full-source/PLAZA-DESCRIPTORS.json
+            ${{ runner.temp }}/full-source/SOURCE-CHUNKS-r187.json
+            ${{ runner.temp }}/full-source/close-stock-source-r1
+            ${{ runner.temp }}/full-source/full-scene-source-r4
+            ${{ runner.temp }}/full-source/full-horizon-source-r1
+            ${{ runner.temp }}/full-source/packed-scene-r1
+            ${{ runner.temp }}/full-source/existing-resources
+            ${{ runner.temp }}/full-source/full-source-egl-r1
+            ${{ runner.temp }}/full-source/full-disjoint-texture-mips-r1
+            ${{ runner.temp }}/full-source/static-msl
+          if-no-files-found: error
+  apple:
+    needs: source
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-frozen-original-physics
+          run-id: 53284606354
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-dynamics-frozen-original
+          run-id: 53288101881
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-prior-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-rigid-frozen-original
+          run-id: 53290789217
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-ride-rigid-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-free-ride-full-original-source-egl-and-static-metal
+          path: ${{ runner.temp }}/full-source
+      - name: Compose exact qualified R4 source owner and full actual native Metal offscreen witness
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/highway-free-ride-rigid-source
+          visual=native/ios/solo/highway-free-ride-visual-source
+          advance=native/ios/solo/highway-free-ride-dynamics-source
+          prior=native/ios/solo/highway-free-ride-source
+          dlane=native/ios/solo/downhill-ember-aurora-source
+          academy=447083b836f1c8c71639c0e185d6a45093398efa
+          old=ffa031a536ccea73c9a7114f1a0adf55a1bd7ab6
+          parent=c25002716c7b944bf85344a61c6ccd71686a0f49
+          qualified=cf9a879c31fdaec40827a9629613a1f6c2b15277
+          git fetch --no-tags --depth=1 origin "$academy"
+          git fetch --no-tags --depth=1 origin "$old"
+          git fetch --no-tags --depth=1 origin "$parent"
+          git fetch --no-tags --depth=1 origin "$qualified"
+          cmp <(git show "$qualified:$lane/GRAPH.json") "$lane/GRAPH.json"
+          cmp <(git show "$qualified:$lane/materialize.py") "$lane/materialize.py"
+          cmp <(git show "$qualified:$lane/SOURCE-MANIFEST.json") "$lane/SOURCE-MANIFEST.json"
+          cmp <(git show "$old:$prior/GRAPH.json") "$prior/GRAPH.json"
+          cmp <(git show "$old:$prior/materialize.py") "$prior/materialize.py"
+          cmp <(git show "$parent:$advance/GRAPH.json") "$advance/GRAPH.json"
+          cmp <(git show "$parent:$advance/materialize.py") "$advance/materialize.py"
+          cmp <(git show "$parent:$advance/HighwaySourceRideChecks.swift") "$advance/HighwaySourceRideChecks.swift"
+          mkdir "$RUNNER_TEMP/academy-source"
+          git archive "$academy" native/ios/solo/academy-switchback-source | tar -xf - -C "$RUNNER_TEMP/academy-source"
+          alane="$RUNNER_TEMP/academy-source/native/ios/solo/academy-switchback-source"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          base="$RUNNER_TEMP/orchard-selected";d="$RUNNER_TEMP/dual-fixtures";a="$RUNNER_TEMP/academy-original";o="$RUNNER_TEMP/free-ride-rigid-original";p="$RUNNER_TEMP/free-ride-prior-original"
+          python3 -B "$dlane/materialize.py" "$base" "$d/ember/geometry" "$d/aurora/geometry" "$RUNNER_TEMP/dual-overlay"
+          python3 -B "$alane/materialize.py" "$base" "$RUNNER_TEMP/academy-overlay"
+          cmp "$a/MANIFEST.json" "$alane/SOURCE-MANIFEST.json"
+          python3 -B "$prior/materialize.py" "$base" "$RUNNER_TEMP/dual-overlay" "$RUNNER_TEMP/academy-overlay" "$RUNNER_TEMP/free-ride-prior-overlay"
+          python3 -B "$advance/materialize.py" "$base" "$RUNNER_TEMP/free-ride-prior-overlay" "$RUNNER_TEMP/free-ride-r2-overlay" "$RUNNER_TEMP/free-ride-r3-overlay" | tee "$o/prior-graphs.txt"
+          python3 -B "$lane/materialize.py" "$base" "$RUNNER_TEMP/free-ride-r3-overlay" "$RUNNER_TEMP/free-ride-r4-overlay" | tee "$o/native-graph.txt"
+          cmp "$p/MANIFEST.json" "$prior/SOURCE-MANIFEST.json"
+          cmp "$p/advance-source-r2/MANIFEST.json" "$advance/EXTENDED-MANIFEST.json"
+          cmp "$p/advance-holdout-r2/MANIFEST.json" "$advance/HOLDOUT-MANIFEST.json"
+          cmp "$p/advance-holdout-r3/MANIFEST.json" "$advance/UNSEEN-MANIFEST.json"
+          python3 -B "$lane/verify-prior-artifact.py" "$p"
+          cmp "$o/MANIFEST.json" "$lane/SOURCE-MANIFEST.json"
+          cmp "$o/RIGID-BOUNDARY-PROOFS.json" "$lane/RIGID-BOUNDARY-PROOFS.json"
+          overlay="$RUNNER_TEMP/free-ride-r4-overlay"
+          grep -qF 'FREE_RIDE_RIGID_EXACT_SOURCE_GRAPH_PASS 66331b77e2f5a3c3d2a7a124142cfcfe87f19c196c881804ff900bdeedf48a00 leaves 468 productActivation=false' "$o/native-graph.txt"
+          python3 -B "$visual/verify-r4-original.py" "$o" "$lane"
+          bash native/ios/solo/highway-free-ride-full-render-source/check-full-apple.sh "$GITHUB_WORKSPACE" "$base" "$overlay" "$o" "$RUNNER_TEMP/full-source" "$RUNNER_TEMP/full-apple"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-free-ride-full-actual-apple-metal-private
+          path: |
+            ${{ runner.temp }}/free-ride-rigid-original/*graph*.txt
+            ${{ runner.temp }}/full-apple/*host.txt
+            ${{ runner.temp }}/full-apple/*sdk.txt
+            ${{ runner.temp }}/full-apple/full-native-metal.txt
+            ${{ runner.temp }}/full-apple/readback
+          if-no-files-found: warn
