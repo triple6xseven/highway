@@ -1,0 +1,33 @@
+{
+  "arithmeticChange": false,
+  "candidate": "a2b753a1131cadef4526d7d03e968f15f63da0aa6d29a8c9d2dbb91d00432f44",
+  "candidateLeaves": 474,
+  "changedParentLeaves": {
+    "EmberPassRoute.swift": "64eb46259faaf289d47fecacb6af4e1d183843a0be2048d8fdafe88e22be3562",
+    "EmberRailContact.swift": "c3a4da23c91868dd664ec8c5b06cbc6f32f89dc7a4fb4d70abc4ad6146455df2",
+    "GroundedEmberRide.swift": "7fdf6f516f2ad291080e71abddcd15abb41ed2d604a768322214efa1984ea6a4",
+    "GroundedPassSession.swift": "450d781c48e6969aac95005ca8cdaa04e2801c55f42e66a98b7468dbf1475076",
+    "NativeDownhillPracticeRoute.swift": "0086cb64a859ab27a44c8e56e17369c1e93053705f6910e6918e1fc228de72e3",
+    "NativeDownhillTrialRun.swift": "e137e44570418895de610afba1149e1447fd8121b629502f6768e8e62d053366"
+  },
+  "layout2TrialAdmission": false,
+  "parent": "4fa7da982edecab1bbcde31ff8cd3a7e32327d154235ec07b3c8b0fcd795947e",
+  "parentLeaves": 471,
+  "privateLeaves": {
+    "BlackSunRouteData.generated.swift": "401328e4c28f485551614effeab26900a29acecbc2aa8daf38e760342ed5650c",
+    "EmberPassRoute.swift": "2f3727817def3de88eb16cd277abcf93ee5473aa246751f17018e72855d4ae32",
+    "EmberRailContact.swift": "6e0adee990f3db5ae17ac991af25a84df47e3d9feda421fcf4b662a1c12bee7e",
+    "GroundedEmberRide.swift": "d894c3a07a86d4923ade095811dad07c2d88d9bdd2e5a5cf60230e7e1bc09ad1",
+    "GroundedPassSession.swift": "0bb882824c590d952f6f04ee20f548504bec782d9f536b6d83a9d39e55d70de4",
+    "LanternRestRouteData.generated.swift": "6125ccf0005bc7a281dfd5d3e2c28fd278e21d9c11a56bb2aa6cded336ec98e2",
+    "NativeDownhillPracticeRoute.swift": "5904f2c57020e2feb8d752f8dad18bfc748c9abe3a554c1bbd922e8a675b8ade",
+    "NativeDownhillTrialRun.swift": "3fb16bb8563f32f5e185f35de8383edced868ddfb5fa6c665435da6d7be314c5",
+    "SunlineRouteData.generated.swift": "8545b7730e6fba953f8eb7c4df56f9c4636fcdd8913563f2e3046143eebe811c"
+  },
+  "productActivation": false,
+  "sourceReceipts": {
+    "BlackSun": "593a9402dbfc28632aa951ec48f01d3cfe202ed2f88b1660015f7039f057362d",
+    "LanternRest": "42547eb80baea10fe8bc037479f3897ff3f81c83a89742a7c766e4666d5cd78e",
+    "Sunline": "3834a54ba99e9837404de69695a69787dcbfce1c0359113cba4ca47cafc0370b"
+  }
+}

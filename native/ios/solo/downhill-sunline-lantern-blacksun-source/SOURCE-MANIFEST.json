@@ -1,0 +1,903 @@
+{
+  "schema": 1,
+  "originalSourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "originalSourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "node": "24.24.0",
+  "three": "0.187.0",
+  "hostGeneratedDataTypecheck": "Swift 6.2.3 Linux x86_64",
+  "qualification": "independent source-only",
+  "nativeCorridorReferenceGraph": "7e612926631837f1860708512f05634aa1f86b2f8a0e58741cc87b8c53e0f90f",
+  "routes": [
+    {
+      "index": 11,
+      "slug": "sunline",
+      "route": {
+        "index": 11,
+        "id": "ridge11",
+        "name": "Sunline FM",
+        "pose": 12,
+        "replay": 15,
+        "layout": 2,
+        "previousLayout": null,
+        "number": "12",
+        "shared": false,
+        "banked": false,
+        "divided": false,
+        "halfWidth": 8.9,
+        "drop": 43.2,
+        "knots": 16,
+        "maxAbsCurvature": 0.005774647887323943,
+        "sourceRanges": {
+          "tunnels": [],
+          "bridges": [
+            [
+              816,
+              1064
+            ],
+            [
+              1680,
+              1896
+            ]
+          ],
+          "lookouts": [
+            [
+              0,
+              182
+            ],
+            [
+              556,
+              682
+            ],
+            [
+              1120,
+              1218
+            ],
+            [
+              1604,
+              1850
+            ],
+            [
+              2228,
+              2400
+            ]
+          ]
+        },
+        "downhill": "downhill/11/layout2/1",
+        "uphill": "downhill/11/layout2/-1"
+      },
+      "geometryReceiptSHA256": "3834a54ba99e9837404de69695a69787dcbfce1c0359113cba4ca47cafc0370b",
+      "geometryProbes": 10405,
+      "geometryGeneratedSHA256": "8545b7730e6fba953f8eb7c4df56f9c4636fcdd8913563f2e3046143eebe811c",
+      "physical": [
+        {
+          "scenario": "clean",
+          "traceSHA256": "e998eb9f9df43eb7646070f8e59b4d1bd9dde89d26960f07439d53131835534f",
+          "commandSHA256": "09331bd658d5121c4bfb2d918e66fb11f259e27ee003282105aa5fb8bdf12576",
+          "ticks": 11025,
+          "seam": {
+            "tick": 10589,
+            "station": 2400.118692290567
+          },
+          "firstHit": null,
+          "hits": 0,
+          "touches": 0,
+          "maxSpeed": 27.582038708342743,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "tight-rail",
+          "traceSHA256": "8401a59c832794fd6970452eb43b411215381fb92c0b7b45e13a3c2322e99aec",
+          "commandSHA256": "370677c6edd70d1ac0d1322ed004e94b5ee0188d71b9add9aa8514f0a64af3f7",
+          "ticks": 11062,
+          "seam": {
+            "tick": 10626,
+            "station": 2400.146407299146
+          },
+          "firstHit": 8705,
+          "hits": 1,
+          "touches": 98,
+          "maxSpeed": 27.582038708342743,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "high-speed",
+          "traceSHA256": "093dafbb1a8519f85da8f314a52d7efb2c5fac4946c03dbacee2f06fe241adf1",
+          "commandSHA256": "e89c041bae962b1c161da337870036c21905772c59e06cf021c3fee7d03fd302",
+          "ticks": 7923,
+          "seam": {
+            "tick": 7614,
+            "station": 2400.316778209521
+          },
+          "firstHit": null,
+          "hits": 0,
+          "touches": 0,
+          "maxSpeed": 39.041510952911224,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        }
+      ],
+      "sceneReceiptSHA256": "1c559a57e51ebb2c93b4be15fff7897736cdcc45c999a70c60bf8de013521c9f",
+      "sceneTotals": {
+        "uniqueSections": 20,
+        "bodyVertices": 65553,
+        "bodyIndices": 229935,
+        "bodyTriangles": 76645,
+        "haloPoints": 248,
+        "windowBytes": 30000,
+        "packedBodyVertexBytes": 1573272,
+        "bodyIndexBytes": 459870,
+        "packedHaloBytes": 6944,
+        "skylineVertices": 0,
+        "skylineTriangles": 0,
+        "binaryBytes": 2107828,
+        "farVertices": 794,
+        "farTriangles": 994,
+        "emptyHaloSections": 0
+      },
+      "sceneWords": 643411,
+      "sceneShaderSHA": "0165abc9f126f9beb3cab0732d8cd5111ea54d5753807623659872ef1d9affe3",
+      "sourceLegacySkylineVisible": false,
+      "farWetTriangles": 144
+    },
+    {
+      "index": 12,
+      "slug": "lantern-rest",
+      "route": {
+        "index": 12,
+        "id": "ridge12",
+        "name": "Lantern Rest",
+        "pose": 13,
+        "replay": 16,
+        "layout": 2,
+        "previousLayout": null,
+        "number": "13",
+        "shared": false,
+        "banked": false,
+        "divided": false,
+        "halfWidth": 6.4,
+        "drop": 111,
+        "knots": 22,
+        "maxAbsCurvature": 0.0103125,
+        "sourceRanges": {
+          "tunnels": [
+            [
+              818,
+              962
+            ]
+          ],
+          "bridges": [
+            [
+              1512,
+              1760
+            ]
+          ],
+          "lookouts": [
+            [
+              0,
+              146
+            ],
+            [
+              362,
+              444
+            ],
+            [
+              1280,
+              1438
+            ],
+            [
+              1824,
+              1932
+            ],
+            [
+              2160,
+              2400
+            ]
+          ]
+        },
+        "downhill": "downhill/12/layout2/1",
+        "uphill": "downhill/12/layout2/-1"
+      },
+      "geometryReceiptSHA256": "42547eb80baea10fe8bc037479f3897ff3f81c83a89742a7c766e4666d5cd78e",
+      "geometryProbes": 10450,
+      "geometryGeneratedSHA256": "6125ccf0005bc7a281dfd5d3e2c28fd278e21d9c11a56bb2aa6cded336ec98e2",
+      "physical": [
+        {
+          "scenario": "clean",
+          "traceSHA256": "0831c11958606162c67484d4050353853f09db8717417a3415533c150aa0a8ff",
+          "commandSHA256": "59c741c3f86f726473ad3e8f394f977b2aad0d1ad1b926cec2e31c9936b34686",
+          "ticks": 11014,
+          "seam": {
+            "tick": 10579,
+            "station": 2400.2100522133637
+          },
+          "firstHit": null,
+          "hits": 0,
+          "touches": 0,
+          "maxSpeed": 27.639137992599153,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "tight-rail",
+          "traceSHA256": "a394f1319205c5e71dcd048cab2c9ebae049faa72c961457faf7304f4a7024ca",
+          "commandSHA256": "badaab4589327c818746bbd8415175cf9f652a8248d5cb6358e4e8ab2cd2aea6",
+          "ticks": 11029,
+          "seam": {
+            "tick": 10594,
+            "station": 2400.135261536999
+          },
+          "firstHit": 8695,
+          "hits": 1,
+          "touches": 36,
+          "maxSpeed": 27.640403402691106,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "high-speed",
+          "traceSHA256": "7a024a890bc66453324ea6b0da2542bdc6a04bdb4873989c25ec9f49964f24a3",
+          "commandSHA256": "e860bcc8af9b5cbc2a801d1526b01922a0b5ab2ebd293b7acd8532dae37da29a",
+          "ticks": 7929,
+          "seam": {
+            "tick": 7620,
+            "station": 2400.227866804496
+          },
+          "firstHit": 3578,
+          "hits": 2,
+          "touches": 57,
+          "maxSpeed": 39.089434968381816,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        }
+      ],
+      "sceneReceiptSHA256": "2c8d2880dd8aa5601e77f43f28454f78775e3f233c33ff02738525b3f835c44e",
+      "sceneTotals": {
+        "uniqueSections": 20,
+        "bodyVertices": 58738,
+        "bodyIndices": 202053,
+        "bodyTriangles": 67351,
+        "haloPoints": 79,
+        "windowBytes": 25872,
+        "packedBodyVertexBytes": 1409712,
+        "bodyIndexBytes": 404106,
+        "packedHaloBytes": 2212,
+        "skylineVertices": 0,
+        "skylineTriangles": 0,
+        "binaryBytes": 1858082,
+        "farVertices": 351,
+        "farTriangles": 351,
+        "emptyHaloSections": 11
+      },
+      "sceneWords": 566065,
+      "sceneShaderSHA": "0165abc9f126f9beb3cab0732d8cd5111ea54d5753807623659872ef1d9affe3",
+      "sourceLegacySkylineVisible": false,
+      "farWetTriangles": 0
+    },
+    {
+      "index": 13,
+      "slug": "black-sun",
+      "route": {
+        "index": 13,
+        "id": "ridge13",
+        "name": "Black Sun",
+        "pose": 14,
+        "replay": 17,
+        "layout": 2,
+        "previousLayout": null,
+        "number": "14",
+        "shared": false,
+        "banked": false,
+        "divided": false,
+        "halfWidth": 5.3,
+        "drop": 155.00000000000003,
+        "knots": 21,
+        "maxAbsCurvature": 0.018442622950819672,
+        "sourceRanges": {
+          "tunnels": [
+            [
+              976,
+              1120
+            ]
+          ],
+          "bridges": [],
+          "lookouts": [
+            [
+              0,
+              220
+            ],
+            [
+              1216,
+              1696
+            ],
+            [
+              2016,
+              2400
+            ]
+          ]
+        },
+        "downhill": "downhill/13/layout2/1",
+        "uphill": "downhill/13/layout2/-1"
+      },
+      "geometryReceiptSHA256": "593a9402dbfc28632aa951ec48f01d3cfe202ed2f88b1660015f7039f057362d",
+      "geometryProbes": 10435,
+      "geometryGeneratedSHA256": "401328e4c28f485551614effeab26900a29acecbc2aa8daf38e760342ed5650c",
+      "physical": [
+        {
+          "scenario": "clean",
+          "traceSHA256": "20ea9d44b885ffe914a1fa7fd7e1cc63239eb43f8ae6c0c198b9700f145ec040",
+          "commandSHA256": "0a96bc874fb828910149ef2c85a61d0bc2b78f43577b8f8e97dadf2dbf55b3c6",
+          "ticks": 11740,
+          "seam": {
+            "tick": 11283,
+            "station": 2400.075544143633
+          },
+          "firstHit": null,
+          "hits": 0,
+          "touches": 0,
+          "maxSpeed": 26.315695378567813,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "tight-rail",
+          "traceSHA256": "0b7cc258983affa19deffad11715c716f8458dd1d906605fdf67dc2d657289b0",
+          "commandSHA256": "4fd0e94b961f0a1dae082f4aa7990d35781ca1c924cc6d19e569f471dd77572f",
+          "ticks": 11752,
+          "seam": {
+            "tick": 11295,
+            "station": 2400.1513972588305
+          },
+          "firstHit": 9266,
+          "hits": 1,
+          "touches": 30,
+          "maxSpeed": 26.314663683153864,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        },
+        {
+          "scenario": "high-speed",
+          "traceSHA256": "44a2a3351f92d89e05e06eb425a4af25eb2d38c0d5e32a6654e40b87ae238b0d",
+          "commandSHA256": "88b22402df1bcd7a8ba170632e8312447fdbe7c644b382c384a765c01b0e59b5",
+          "ticks": 8109,
+          "seam": {
+            "tick": 7801,
+            "station": 2400.2536698017807
+          },
+          "firstHit": 1817,
+          "hits": 4,
+          "touches": 449,
+          "maxSpeed": 39.18037721188718,
+          "takeoffs": 0,
+          "actualSourceTwin": true
+        }
+      ],
+      "sceneReceiptSHA256": "c3e69916bd5dedaab4c4c19b90e5f20beca2c2f234d510d8ba46ddaaee2d395b",
+      "sceneTotals": {
+        "uniqueSections": 20,
+        "bodyVertices": 33881,
+        "bodyIndices": 113358,
+        "bodyTriangles": 37786,
+        "haloPoints": 8,
+        "windowBytes": 14448,
+        "packedBodyVertexBytes": 813144,
+        "bodyIndexBytes": 226716,
+        "packedHaloBytes": 224,
+        "skylineVertices": 0,
+        "skylineTriangles": 0,
+        "binaryBytes": 1067314,
+        "farVertices": 261,
+        "farTriangles": 387,
+        "emptyHaloSections": 17
+      },
+      "sceneWords": 324083,
+      "sceneShaderSHA": "2cff5eda1379feefe682e67dfed0fcbdfad51ad345d26390554c2ada567e7091",
+      "sourceLegacySkylineVisible": false,
+      "farWetTriangles": 0
+    }
+  ],
+  "verification": {
+    "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+    "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+    "actualOriginalSource": true,
+    "routes": [
+      {
+        "index": 11,
+        "title": "Sunline FM",
+        "probes": 10405,
+        "centerlineRows": 4801,
+        "sceneWords": 643411,
+        "bodyTriangles": 76645,
+        "haloPoints": 248,
+        "farTriangles": 994,
+        "driveTicks": 30010,
+        "allSourceGrounded": true,
+        "nativeQualification": false
+      },
+      {
+        "index": 12,
+        "title": "Lantern Rest",
+        "probes": 10450,
+        "centerlineRows": 4801,
+        "sceneWords": 566065,
+        "bodyTriangles": 67351,
+        "haloPoints": 79,
+        "farTriangles": 351,
+        "driveTicks": 29972,
+        "allSourceGrounded": true,
+        "nativeQualification": false
+      },
+      {
+        "index": 13,
+        "title": "Black Sun",
+        "probes": 10435,
+        "centerlineRows": 4801,
+        "sceneWords": 324083,
+        "bodyTriangles": 37786,
+        "haloPoints": 8,
+        "farTriangles": 387,
+        "driveTicks": 31601,
+        "allSourceGrounded": true,
+        "nativeQualification": false
+      }
+    ],
+    "totalDriveTicks": 91583,
+    "totalDecodedInteriorRays": 9015,
+    "totalScenePackedWords": 1533559,
+    "nativeQualification": false,
+    "actualGPU": false,
+    "productActivation": false
+  },
+  "files": [
+    {
+      "path": "DIGITAL-PLAN.json",
+      "bytes": 1837,
+      "sha256": "9e188d83cb044900ede617a048c7ce9d179d87025058d15240395902282129e3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5919,
+      "sha256": "b421ec6b65d2a1dc25f6ba29ed09b5a248bd571141391fe85c1e061af8694dff"
+    },
+    {
+      "path": "SOURCE-VERIFICATION.json",
+      "bytes": 1316,
+      "sha256": "621aa4e5eae16531f65602abcf3101c20c07a796433ffe8dc8a144fd05968dc3"
+    },
+    {
+      "path": "TYPECHECK-RESULT.txt",
+      "bytes": 126,
+      "sha256": "20a2e4606adc9e9755e8a77d8422a6ed91ad4ac3d96fce80c0c356e265acd623"
+    },
+    {
+      "path": "TYPED-SPECS.json",
+      "bytes": 5049,
+      "sha256": "cf9c30804d4af2c5f043a7c4652fabc694c8bec578c36f74851ed5f26ed4bd4d"
+    },
+    {
+      "path": "black-sun/clean-commands.bin",
+      "bytes": 58700,
+      "sha256": "0a96bc874fb828910149ef2c85a61d0bc2b78f43577b8f8e97dadf2dbf55b3c6"
+    },
+    {
+      "path": "black-sun/clean.json",
+      "bytes": 25479770,
+      "sha256": "20ea9d44b885ffe914a1fa7fd7e1cc63239eb43f8ae6c0c198b9700f145ec040"
+    },
+    {
+      "path": "black-sun/geometry/BlackSunRouteData.generated.swift",
+      "bytes": 112728,
+      "sha256": "401328e4c28f485551614effeab26900a29acecbc2aa8daf38e760342ed5650c"
+    },
+    {
+      "path": "black-sun/geometry/centerline.bin",
+      "bytes": 76816,
+      "sha256": "999f8b77797cbd8581df1529e524782c91c32646ec6a28d3c30ad5126cf95e43"
+    },
+    {
+      "path": "black-sun/geometry/inventory.json",
+      "bytes": 16529,
+      "sha256": "11143e52c77e17b0eceb246f1233b0f1d17e41ae45e4ede352887ccccb196a1c"
+    },
+    {
+      "path": "black-sun/geometry/oracle.json",
+      "bytes": 6492760,
+      "sha256": "ecbf2a3a908444b7da3ed556f075a8491c06b74b9f679e5268d0ac934abb9123"
+    },
+    {
+      "path": "black-sun/geometry/source-receipt.json",
+      "bytes": 4009,
+      "sha256": "593a9402dbfc28632aa951ec48f01d3cfe202ed2f88b1660015f7039f057362d"
+    },
+    {
+      "path": "black-sun/high-speed-commands.bin",
+      "bytes": 40545,
+      "sha256": "88b22402df1bcd7a8ba170632e8312447fdbe7c644b382c384a765c01b0e59b5"
+    },
+    {
+      "path": "black-sun/high-speed.json",
+      "bytes": 18067962,
+      "sha256": "44a2a3351f92d89e05e06eb425a4af25eb2d38c0d5e32a6654e40b87ae238b0d"
+    },
+    {
+      "path": "black-sun/scene/BlackSunFar.fragment.glsl",
+      "bytes": 2063,
+      "sha256": "9ab4e56dedd929fa5215f0438ac8e99b0d1beb2d26a8b7b85a89757e5d665ec2"
+    },
+    {
+      "path": "black-sun/scene/BlackSunFar.vertex.glsl",
+      "bytes": 1279,
+      "sha256": "45b74132df1d3fb995d7cab1c001607db1367edbe90fd56976b35b0a3cbb7b08"
+    },
+    {
+      "path": "black-sun/scene/BlackSunFullScenery.bin",
+      "bytes": 1067314,
+      "sha256": "cdb711b054470b5dc3ec5d4aa0ecf08f548966f5287b72a09a9913dd839e3145"
+    },
+    {
+      "path": "black-sun/scene/BlackSunFullScenery.json",
+      "bytes": 48156,
+      "sha256": "3ac7b93cd31094f3ab0859d7dc4e97830e90b0918c1e59aee48878e11471bdbd"
+    },
+    {
+      "path": "black-sun/scene/BlackSunLandmarkReceipt.json",
+      "bytes": 13980,
+      "sha256": "6f9252867d3f3d14e9e2bb00f1679c6c7261ac5642522fe5e4f5d6efcccbee06"
+    },
+    {
+      "path": "black-sun/scene/BlackSunRibbonPlan.json",
+      "bytes": 3038,
+      "sha256": "df7f49d9c15035f094e67e3c9c7642eccc08d06fa8e22f08416bb03b17b5608c"
+    },
+    {
+      "path": "black-sun/scene/BlackSunRibbonRows.bin",
+      "bytes": 633776,
+      "sha256": "cd16543edf8ad4b579db6b425f53d2558db1171c5e46692fccdab7d5ee2e2f32"
+    },
+    {
+      "path": "black-sun/scene/BlackSunRoad.fragment.glsl",
+      "bytes": 24255,
+      "sha256": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902"
+    },
+    {
+      "path": "black-sun/scene/BlackSunRoad.vertex.glsl",
+      "bytes": 338,
+      "sha256": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5"
+    },
+    {
+      "path": "black-sun/scene/BlackSunSky.fragment.glsl",
+      "bytes": 7604,
+      "sha256": "2cff5eda1379feefe682e67dfed0fcbdfad51ad345d26390554c2ada567e7091"
+    },
+    {
+      "path": "black-sun/scene/BlackSunSky.vertex.glsl",
+      "bytes": 187,
+      "sha256": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d"
+    },
+    {
+      "path": "black-sun/scene/BlackSunSkySphere.u16",
+      "bytes": 13056,
+      "sha256": "67f56e69f55aff5f7baad2cd9758f12afd59503b0322d1bf093649c0c274c5b8"
+    },
+    {
+      "path": "black-sun/scene/BlackSunSkySphere.xyz",
+      "bytes": 7524,
+      "sha256": "cd5e66a92d79f998feace9cf6343d16242f19d7dc51c44d9d55f7aa5227de01e"
+    },
+    {
+      "path": "black-sun/scene/BlackSunSourceAppearance.json",
+      "bytes": 5701,
+      "sha256": "473590f40e21b0b61cec0c8417136f8628d774f9d6ed102346fab8a41dbd6e98"
+    },
+    {
+      "path": "black-sun/scene/scene-receipt.json",
+      "bytes": 19961,
+      "sha256": "c3e69916bd5dedaab4c4c19b90e5f20beca2c2f234d510d8ba46ddaaee2d395b"
+    },
+    {
+      "path": "black-sun/tight-rail-commands.bin",
+      "bytes": 58760,
+      "sha256": "4fd0e94b961f0a1dae082f4aa7990d35781ca1c924cc6d19e569f471dd77572f"
+    },
+    {
+      "path": "black-sun/tight-rail.json",
+      "bytes": 25631332,
+      "sha256": "0b7cc258983affa19deffad11715c716f8458dd1d906605fdf67dc2d657289b0"
+    },
+    {
+      "path": "drive-digital.mjs",
+      "bytes": 11359,
+      "sha256": "c4f5e9dfd6469542780d155f2d832b9e842043fe6043c08693aaa63ddb514671"
+    },
+    {
+      "path": "export-scenes.mjs",
+      "bytes": 32601,
+      "sha256": "41fa2f56ae83bec1132beaf63f896c42bf338b5094b8f9a6539176a2fde96acc"
+    },
+    {
+      "path": "generate.mjs",
+      "bytes": 9753,
+      "sha256": "1fb6c6e3ab23c8957b9fee1db6ab5b9bee8a7ba5ca019816a5bac07f6bd20c0f"
+    },
+    {
+      "path": "lantern-rest/clean-commands.bin",
+      "bytes": 55070,
+      "sha256": "59c741c3f86f726473ad3e8f394f977b2aad0d1ad1b926cec2e31c9936b34686"
+    },
+    {
+      "path": "lantern-rest/clean.json",
+      "bytes": 23663381,
+      "sha256": "0831c11958606162c67484d4050353853f09db8717417a3415533c150aa0a8ff"
+    },
+    {
+      "path": "lantern-rest/geometry/LanternRestRouteData.generated.swift",
+      "bytes": 112762,
+      "sha256": "6125ccf0005bc7a281dfd5d3e2c28fd278e21d9c11a56bb2aa6cded336ec98e2"
+    },
+    {
+      "path": "lantern-rest/geometry/centerline.bin",
+      "bytes": 76816,
+      "sha256": "6073343c4f1c9f68a336d0227dda9bcb09f5b9c32d5039d8a2e0f3ea80060894"
+    },
+    {
+      "path": "lantern-rest/geometry/inventory.json",
+      "bytes": 16529,
+      "sha256": "11143e52c77e17b0eceb246f1233b0f1d17e41ae45e4ede352887ccccb196a1c"
+    },
+    {
+      "path": "lantern-rest/geometry/oracle.json",
+      "bytes": 6533149,
+      "sha256": "f8a55c1731e0c414d271c11f1c5af52bc0dedf574d9c03981fcf6e6bbfbc2459"
+    },
+    {
+      "path": "lantern-rest/geometry/source-receipt.json",
+      "bytes": 4185,
+      "sha256": "42547eb80baea10fe8bc037479f3897ff3f81c83a89742a7c766e4666d5cd78e"
+    },
+    {
+      "path": "lantern-rest/high-speed-commands.bin",
+      "bytes": 39645,
+      "sha256": "e860bcc8af9b5cbc2a801d1526b01922a0b5ab2ebd293b7acd8532dae37da29a"
+    },
+    {
+      "path": "lantern-rest/high-speed.json",
+      "bytes": 17499669,
+      "sha256": "7a024a890bc66453324ea6b0da2542bdc6a04bdb4873989c25ec9f49964f24a3"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestFar.fragment.glsl",
+      "bytes": 2063,
+      "sha256": "9ab4e56dedd929fa5215f0438ac8e99b0d1beb2d26a8b7b85a89757e5d665ec2"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestFar.vertex.glsl",
+      "bytes": 1279,
+      "sha256": "45b74132df1d3fb995d7cab1c001607db1367edbe90fd56976b35b0a3cbb7b08"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestFullScenery.bin",
+      "bytes": 1858082,
+      "sha256": "86b6b3663788ef5c3e733b4425622b308afbbf5189c87e2331ce0e6819ce71ba"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestFullScenery.json",
+      "bytes": 51333,
+      "sha256": "180b1abe8248c20a170e99b320b1f780ce8050e8228cf99f419878bb3201c8ae"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestLandmarkReceipt.json",
+      "bytes": 786,
+      "sha256": "a0475e2543873446cd8ebdd8f73c978998006494e303d23c5ac5f1055ae9fd1f"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestRibbonPlan.json",
+      "bytes": 3163,
+      "sha256": "cc8f3f1015821679634380ffcc8d3bcb4454f7066e9fb8bdfedf011f933efd42"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestRibbonRows.bin",
+      "bytes": 633776,
+      "sha256": "b9a6784ca26a807195658011fdbe7d62c1ba7c018c17c7e581c89a06ec500164"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestRoad.fragment.glsl",
+      "bytes": 24255,
+      "sha256": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestRoad.vertex.glsl",
+      "bytes": 338,
+      "sha256": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestSky.fragment.glsl",
+      "bytes": 10277,
+      "sha256": "0165abc9f126f9beb3cab0732d8cd5111ea54d5753807623659872ef1d9affe3"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestSky.vertex.glsl",
+      "bytes": 187,
+      "sha256": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestSkySphere.u16",
+      "bytes": 13056,
+      "sha256": "67f56e69f55aff5f7baad2cd9758f12afd59503b0322d1bf093649c0c274c5b8"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestSkySphere.xyz",
+      "bytes": 7524,
+      "sha256": "cd5e66a92d79f998feace9cf6343d16242f19d7dc51c44d9d55f7aa5227de01e"
+    },
+    {
+      "path": "lantern-rest/scene/LanternRestSourceAppearance.json",
+      "bytes": 5691,
+      "sha256": "a0130b24ca83b5b5469cc67fc2dc36bc0008e703e2c0801655afbce428798251"
+    },
+    {
+      "path": "lantern-rest/scene/scene-receipt.json",
+      "bytes": 5622,
+      "sha256": "2c8d2880dd8aa5601e77f43f28454f78775e3f233c33ff02738525b3f835c44e"
+    },
+    {
+      "path": "lantern-rest/tight-rail-commands.bin",
+      "bytes": 55145,
+      "sha256": "badaab4589327c818746bbd8415175cf9f652a8248d5cb6358e4e8ab2cd2aea6"
+    },
+    {
+      "path": "lantern-rest/tight-rail.json",
+      "bytes": 23866909,
+      "sha256": "a394f1319205c5e71dcd048cab2c9ebae049faa72c961457faf7304f4a7024ca"
+    },
+    {
+      "path": "sunline/clean-commands.bin",
+      "bytes": 55125,
+      "sha256": "09331bd658d5121c4bfb2d918e66fb11f259e27ee003282105aa5fb8bdf12576"
+    },
+    {
+      "path": "sunline/clean.json",
+      "bytes": 23531050,
+      "sha256": "e998eb9f9df43eb7646070f8e59b4d1bd9dde89d26960f07439d53131835534f"
+    },
+    {
+      "path": "sunline/geometry/SunlineRouteData.generated.swift",
+      "bytes": 112650,
+      "sha256": "8545b7730e6fba953f8eb7c4df56f9c4636fcdd8913563f2e3046143eebe811c"
+    },
+    {
+      "path": "sunline/geometry/centerline.bin",
+      "bytes": 76816,
+      "sha256": "90bda162e17ef951c373e81e2a2f19b192d7aa3293838b77666e34d53b14ca93"
+    },
+    {
+      "path": "sunline/geometry/inventory.json",
+      "bytes": 16529,
+      "sha256": "11143e52c77e17b0eceb246f1233b0f1d17e41ae45e4ede352887ccccb196a1c"
+    },
+    {
+      "path": "sunline/geometry/oracle.json",
+      "bytes": 6513696,
+      "sha256": "67ef52826b58e9c5e6ae9e55d8527f49c7392fd2d8c186ac7ca4b2137efc8ce7"
+    },
+    {
+      "path": "sunline/geometry/source-receipt.json",
+      "bytes": 4097,
+      "sha256": "3834a54ba99e9837404de69695a69787dcbfce1c0359113cba4ca47cafc0370b"
+    },
+    {
+      "path": "sunline/high-speed-commands.bin",
+      "bytes": 39615,
+      "sha256": "e89c041bae962b1c161da337870036c21905772c59e06cf021c3fee7d03fd302"
+    },
+    {
+      "path": "sunline/high-speed.json",
+      "bytes": 17015408,
+      "sha256": "093dafbb1a8519f85da8f314a52d7efb2c5fac4946c03dbacee2f06fe241adf1"
+    },
+    {
+      "path": "sunline/scene/SunlineFar.fragment.glsl",
+      "bytes": 2063,
+      "sha256": "9ab4e56dedd929fa5215f0438ac8e99b0d1beb2d26a8b7b85a89757e5d665ec2"
+    },
+    {
+      "path": "sunline/scene/SunlineFar.vertex.glsl",
+      "bytes": 1279,
+      "sha256": "45b74132df1d3fb995d7cab1c001607db1367edbe90fd56976b35b0a3cbb7b08"
+    },
+    {
+      "path": "sunline/scene/SunlineFullScenery.bin",
+      "bytes": 2107828,
+      "sha256": "d449041f81877a668559111d801cfc79a9cdc1185998acf23150bc7025fe773d"
+    },
+    {
+      "path": "sunline/scene/SunlineFullScenery.json",
+      "bytes": 56697,
+      "sha256": "3967e5488e1db675b71d5934421d74476ba74d48e560594333827e834b696efd"
+    },
+    {
+      "path": "sunline/scene/SunlineLandmarkReceipt.json",
+      "bytes": 814,
+      "sha256": "2686d11db8a43f150305468027b9a548f0cbdd1eb6b5e3d538657e296c370cea"
+    },
+    {
+      "path": "sunline/scene/SunlineRibbonPlan.json",
+      "bytes": 3160,
+      "sha256": "af667a868b83e075325dee38adfe056f557722008cc00069a18c2955b688a216"
+    },
+    {
+      "path": "sunline/scene/SunlineRibbonRows.bin",
+      "bytes": 633776,
+      "sha256": "98787cb95b164e87390af88d97da12d96894ef55a37f5cb30be6d069270ef037"
+    },
+    {
+      "path": "sunline/scene/SunlineRoad.fragment.glsl",
+      "bytes": 24255,
+      "sha256": "f947ef09b3a4ddb395446311c50be002f1fc34edca95c4a46e10513dadbb9902"
+    },
+    {
+      "path": "sunline/scene/SunlineRoad.vertex.glsl",
+      "bytes": 338,
+      "sha256": "2c006c4ee080bdbe25d162f9dbbbf98684d24229369375be21cb56e19b5355e5"
+    },
+    {
+      "path": "sunline/scene/SunlineSky.fragment.glsl",
+      "bytes": 10277,
+      "sha256": "0165abc9f126f9beb3cab0732d8cd5111ea54d5753807623659872ef1d9affe3"
+    },
+    {
+      "path": "sunline/scene/SunlineSky.vertex.glsl",
+      "bytes": 187,
+      "sha256": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d"
+    },
+    {
+      "path": "sunline/scene/SunlineSkySphere.u16",
+      "bytes": 13056,
+      "sha256": "67f56e69f55aff5f7baad2cd9758f12afd59503b0322d1bf093649c0c274c5b8"
+    },
+    {
+      "path": "sunline/scene/SunlineSkySphere.xyz",
+      "bytes": 7524,
+      "sha256": "cd5e66a92d79f998feace9cf6343d16242f19d7dc51c44d9d55f7aa5227de01e"
+    },
+    {
+      "path": "sunline/scene/SunlineSourceAppearance.json",
+      "bytes": 5781,
+      "sha256": "9adc1c2064bbef75369413f3152c78c40d848fefa0162fbc9a344d028328d314"
+    },
+    {
+      "path": "sunline/scene/scene-receipt.json",
+      "bytes": 5152,
+      "sha256": "1c559a57e51ebb2c93b4be15fff7897736cdcc45c999a70c60bf8de013521c9f"
+    },
+    {
+      "path": "sunline/tight-rail-commands.bin",
+      "bytes": 55310,
+      "sha256": "370677c6edd70d1ac0d1322ed004e94b5ee0188d71b9add9aa8514f0a64af3f7"
+    },
+    {
+      "path": "sunline/tight-rail.json",
+      "bytes": 23740406,
+      "sha256": "8401a59c832794fd6970452eb43b411215381fb92c0b7b45e13a3c2322e99aec"
+    },
+    {
+      "path": "typecheck/swift-version.txt",
+      "bytes": 75,
+      "sha256": "9bd7710980873136fe7cc29965f85eaa153bb691caf7d81b0567f846b01866dc"
+    },
+    {
+      "path": "typed-specs.swift.inc",
+      "bytes": 2146,
+      "sha256": "0d31414e1ac6ad1617902fbfdb3c7f744cf1870e787db87bcab0bec5b320396d"
+    },
+    {
+      "path": "verify-source.py",
+      "bytes": 7089,
+      "sha256": "30392f50a7da1188b41ff1bf354d8490d0a0b825c9efb15e495a148df3085057"
+    }
+  ],
+  "sharedAdapterChanged": false,
+  "nativePhysicsQualified": false,
+  "actualGPU": false,
+  "productActivation": false
+}

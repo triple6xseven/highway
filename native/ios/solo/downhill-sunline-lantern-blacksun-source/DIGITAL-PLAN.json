@@ -1,0 +1,91 @@
+{
+  "control": "strict held-key digital 5-byte source packing; pre-freeze calibrated exact original twin",
+  "fields": [
+    "ticks",
+    "firstSeamTick",
+    "hits",
+    "contactTicks",
+    "firstHit",
+    "commandsSHA256"
+  ],
+  "expected": {
+    "11": {
+      "clean": [
+        11025,
+        10589,
+        0,
+        0,
+        null,
+        "09331bd658d5121c4bfb2d918e66fb11f259e27ee003282105aa5fb8bdf12576"
+      ],
+      "tight-rail": [
+        11062,
+        10626,
+        1,
+        98,
+        8705,
+        "370677c6edd70d1ac0d1322ed004e94b5ee0188d71b9add9aa8514f0a64af3f7"
+      ],
+      "high-speed": [
+        7923,
+        7614,
+        0,
+        0,
+        null,
+        "e89c041bae962b1c161da337870036c21905772c59e06cf021c3fee7d03fd302"
+      ]
+    },
+    "12": {
+      "clean": [
+        11014,
+        10579,
+        0,
+        0,
+        null,
+        "59c741c3f86f726473ad3e8f394f977b2aad0d1ad1b926cec2e31c9936b34686"
+      ],
+      "tight-rail": [
+        11029,
+        10594,
+        1,
+        36,
+        8695,
+        "badaab4589327c818746bbd8415175cf9f652a8248d5cb6358e4e8ab2cd2aea6"
+      ],
+      "high-speed": [
+        7929,
+        7620,
+        2,
+        57,
+        3578,
+        "e860bcc8af9b5cbc2a801d1526b01922a0b5ab2ebd293b7acd8532dae37da29a"
+      ]
+    },
+    "13": {
+      "clean": [
+        11740,
+        11283,
+        0,
+        0,
+        null,
+        "0a96bc874fb828910149ef2c85a61d0bc2b78f43577b8f8e97dadf2dbf55b3c6"
+      ],
+      "tight-rail": [
+        11752,
+        11295,
+        1,
+        30,
+        9266,
+        "4fd0e94b961f0a1dae082f4aa7990d35781ca1c924cc6d19e569f471dd77572f"
+      ],
+      "high-speed": [
+        8109,
+        7801,
+        4,
+        449,
+        1817,
+        "88b22402df1bcd7a8ba170632e8312447fdbe7c644b382c384a765c01b0e59b5"
+      ]
+    }
+  }
+}

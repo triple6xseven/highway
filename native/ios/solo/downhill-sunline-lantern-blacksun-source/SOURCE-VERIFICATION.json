@@ -1,0 +1,52 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "actualOriginalSource": true,
+  "routes": [
+    {
+      "index": 11,
+      "title": "Sunline FM",
+      "probes": 10405,
+      "centerlineRows": 4801,
+      "sceneWords": 643411,
+      "bodyTriangles": 76645,
+      "haloPoints": 248,
+      "farTriangles": 994,
+      "driveTicks": 30010,
+      "allSourceGrounded": true,
+      "nativeQualification": false
+    },
+    {
+      "index": 12,
+      "title": "Lantern Rest",
+      "probes": 10450,
+      "centerlineRows": 4801,
+      "sceneWords": 566065,
+      "bodyTriangles": 67351,
+      "haloPoints": 79,
+      "farTriangles": 351,
+      "driveTicks": 29972,
+      "allSourceGrounded": true,
+      "nativeQualification": false
+    },
+    {
+      "index": 13,
+      "title": "Black Sun",
+      "probes": 10435,
+      "centerlineRows": 4801,
+      "sceneWords": 324083,
+      "bodyTriangles": 37786,
+      "haloPoints": 8,
+      "farTriangles": 387,
+      "driveTicks": 31601,
+      "allSourceGrounded": true,
+      "nativeQualification": false
+    }
+  ],
+  "totalDriveTicks": 91583,
+  "totalDecodedInteriorRays": 9015,
+  "totalScenePackedWords": 1533559,
+  "nativeQualification": false,
+  "actualGPU": false,
+  "productActivation": false
+}

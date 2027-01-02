@@ -1,0 +1,2 @@
+LAYOUT1_EXISTING_SCOPE_ACCEPTANCE_PASS route=6 practice=true PB=true attack=true slide=true
+LAYOUT2_MIXED_SCOPE_REFUSAL_PASS routes=6 refusals=30 topologyRefusals=4 layout1Accepted=true noTrialExecuted=true productActivation=false
