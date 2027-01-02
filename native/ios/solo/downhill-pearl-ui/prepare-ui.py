@@ -57,5 +57,10 @@ s=exact(s,'assert actual["resourcePinsSHA256"]==digest(resource_manifest) and re
 s=exact(s,'"FoxfireSourceAppearance.json"):', '"FoxfireSourceAppearance.json","PearlFullScenery.json","PearlFullScenery.bin","PearlSourceAppearance.json"):')
 s=exact(s,'    shutil.copyfile(metal,app/metal.name) # real package pin only; never loaded by simulator','    shutil.copyfile(metal,app/metal.name) # real package pin only; never loaded by simulator\npearl=link/"PearlScene.metallib";assert pearl.read_bytes()[:4]==b"MTLB";shutil.copyfile(pearl,app/pearl.name)')
 s=s.replace('actual["sourceRevision"]','source_revision');s=exact(s,'witness_revision=query(["git","-C",str(here),"rev-parse","HEAD"])','witness_revision=source_revision');s=exact(s,'"productLinkReceiptSHA256":digest((link/"LINK-RECEIPT.json").read_bytes())','"priorLibraryReceiptSHA256":digest((link/"LINK-RECEIPT.json").read_bytes()),"pearlShaderSHA256":digest(pearl.read_bytes())')
+# First actual runner compiled the exact graph and booted the simulator but
+# simctl launch RPC timed out at 60s. Allow a fresh app receipt after a slow
+# launch; never call launch twice on an uncertain process or invent success.
+s=exact(s,'    sim("launch","--terminate-running-process",udid,bundle_id,timeout=60)','    try:\n        sim("launch","--terminate-running-process",udid,bundle_id,timeout=180)\n    except subprocess.TimeoutExpired:\n        print("PEARL_UI_LAUNCH_RPC_TIMEOUT_WAITING_FOR_ACTUAL_RECEIPT",flush=True)')
+s=exact(s,'    assert result_path.is_file(),"No fresh receipt from actual UIKit process"','    if not result_path.is_file():\n        try:sim("spawn",udid,"log","show","--last","2m","--style","compact","--predicate",\'process == "UIKitWitness"\',timeout=45)\n        except (subprocess.TimeoutExpired,subprocess.CalledProcessError):pass\n    assert result_path.is_file(),"No fresh receipt from actual UIKit process"')
 p.write_text(s)
 print('PEARL_EXACT_UI_WITNESS_PREPARED',H(C(roster)),len(roster),H((w/'OriginalMenuUIKitChecks.swift').read_bytes()),'actualUIKitPending=true')
