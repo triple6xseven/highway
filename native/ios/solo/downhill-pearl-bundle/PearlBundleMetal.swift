@@ -19,8 +19,16 @@ import simd
     }
     static func require(_ yes:@autoclosure ()throws->Bool,_ message:String)throws{if try !yes(){throw Failure.invalid(message)}}
     static func sha(_ b:Data)->String {SHA256.hash(data:b).map{String(format:"%02x",$0)}.joined()}
-    static func diff(_ a:Data,_ b:Data)->Int {precondition(a.count==b.count);let x=[UInt8](a),y=[UInt8](b);return stride(from:0,to:x.count,by:4).filter{i in x[i] != y[i] || x[i+1] != y[i+1] || x[i+2] != y[i+2] || x[i+3] != y[i+3]}.count}
-    static func words(_ d:Data)->[UInt32] {let a=[UInt8](d);return stride(from:0,to:a.count,by:4).map{i in UInt32(a[i]) | UInt32(a[i+1])<<8 | UInt32(a[i+2])<<16 | UInt32(a[i+3])<<24}}
+    static func diff(_ a:Data,_ b:Data)->Int {
+        precondition(a.count==b.count);let x=[UInt8](a),y=[UInt8](b);var count=0
+        for i in stride(from:0,to:x.count,by:4) {if x[i] != y[i] || x[i+1] != y[i+1] || x[i+2] != y[i+2] || x[i+3] != y[i+3]{count+=1}}
+        return count
+    }
+    static func words(_ d:Data)->[UInt32] {
+        let b=[UInt8](d);precondition(b.count%4==0);var result=[UInt32]();result.reserveCapacity(b.count/4)
+        for i in stride(from:0,to:b.count,by:4){let b0=UInt32(b[i]),b1=UInt32(b[i+1])<<8,b2=UInt32(b[i+2])<<16,b3=UInt32(b[i+3])<<24;result.append((b0|b1)|(b2|b3))}
+        return result
+    }
     func checkPrivateBundleNegatives()throws {
         guard let dataURL=Bundle.main.url(forResource:"PearlFullScenery",withExtension:"json"),let shaderURL=Bundle.main.url(forResource:"PearlScene",withExtension:"metallib")else{throw Failure.invalid("missing actual resource")}
         let original=try Data(contentsOf:dataURL),shader=try Data(contentsOf:shaderURL)
