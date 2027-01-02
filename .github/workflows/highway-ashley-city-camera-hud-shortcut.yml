@@ -1,0 +1,340 @@
+name: Native City actual Camera HUD shortcut host and device SDK qualification
+on:
+  push:
+    branches: [ashley/native-city-close-camera-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-city-camera-hud-shortcut.yml'
+      - 'native/ios/solo/city-camera-hud-shortcut/**'
+  workflow_dispatch:
+    inputs:
+      run_simulator:
+        description: 'Optional independent real UIKit component simulator witness'
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-city-camera-hud-shortcut
+  cancel-in-progress: true
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-city-close-camera-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require immutable exact successful Close source and Stage parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53284419791")
+          [[ $(jq -r .head_sha <<<"$data") == 61ac936d6c74965f07e552d2405087279951cfb6 && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53284419791/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .name == "source" and .conclusion == "success") and any(.jobs[]; .name == "stage" and .conclusion == "success")' <<<"$jobs"
+  host-geometry:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Exact current City Close graph and separate HUD-only overlay
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-camera-hud-shortcut/prepare-runner.sh
+      - name: Actual native HUD, Arrow and Thumb layout qualification
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-hud-shortcut
+          python3 -B "$lane/check-geometry.py" "$RUNNER_TEMP/close-selected" "$RUNNER_TEMP/shortcut-overlays" "$RUNNER_TEMP/shortcut-geometry" | tee "$RUNNER_TEMP/shortcut-geometry.log"
+          grep -q 'CITY_CAMERA_HUD_GEOMETRY_PASS checks=8512 oldExact=1000 phoneCamera=250 fallback=10 rejected=4 actualUIKit=false physicalIPhone=false' "$RUNNER_TEMP/shortcut-geometry.log"
+          swiftc -frontend -parse -swift-version 5 -D HIGHWAY_NATIVE_ORIGINAL_UI_ASSETS -D HIGHWAY_CITY_CLOSE_CHASE_SOURCE "$RUNNER_TEMP/shortcut-overlays/CityAsterionProductController.swift" "$RUNNER_TEMP/shortcut-overlays/NativeOriginalStageChrome.swift" "$lane/CityCameraShortcutUIKitChecks.swift"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-camera-hud-host-proof
+          path: |
+            ${{ runner.temp }}/shortcut-composed-graph.json
+            ${{ runner.temp }}/shortcut-geometry.log
+          if-no-files-found: warn
+  device-sdk:
+    needs: qualified
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Exact current City Close graph and separate HUD-only overlay
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-camera-hud-shortcut/prepare-runner.sh
+      - name: Typecheck all actual current iPhoneOS leaves including direct Camera HUD and City controller
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-hud-shortcut
+          python3 -B "$lane/check-sdk.py" "$PWD" "$RUNNER_TEMP/shortcut-selected" "$RUNNER_TEMP/shortcut-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-camera-hud-device-sdk
+          path: |
+            ${{ runner.temp }}/shortcut-composed-graph.json
+            ${{ runner.temp }}/shortcut-sdk/SDK-RESULTS.txt
+            ${{ runner.temp }}/shortcut-sdk/SDK-RECEIPT.json
+          if-no-files-found: warn
+  optional-uikit:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_simulator == true
+    needs: qualified
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Exact current City Close graph and separate HUD-only overlay
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-camera-hud-shortcut/prepare-runner.sh
+      - name: Actual UIKit foreground landscape Camera HUD and Pause component witness
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-camera-hud-shortcut
+          python3 -B "$lane/run-uikit.py" "$PWD" "$RUNNER_TEMP/shortcut-selected" "$RUNNER_TEMP/shortcut-uikit"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-camera-hud-optional-uikit
+          path: |
+            ${{ runner.temp }}/shortcut-composed-graph.json
+            ${{ runner.temp }}/shortcut-uikit/UIKIT-RESULTS.txt
+            ${{ runner.temp }}/shortcut-uikit/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/shortcut-uikit/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
