@@ -15,7 +15,7 @@ jobs:
   host:
     if: github.ref == 'refs/heads/agent-x/native-city-glassline-149-20270102'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
@@ -77,13 +77,50 @@ jobs:
           run-id: 53259108967
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/violet-stage-proof
-      - name: Materialize Build66 and verify exact City dependency inventory
+      - uses: actions/download-artifact@v5
+        with:
+          name: city-x-glassline149-source-receipt-and-corpus
+          run-id: 53269553688
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city149-corpus
+      - name: Materialize exact 451 source leaves and append only City physical qualification
         run: |
           set -euo pipefail
+          lane=native/ios/solo/city-x-glassline149
           bash native/ios/solo/downhill-violet-product/prepare-runner.sh
-          python3 native/ios/solo/city-x-glassline149/inventory.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city149-inventory"
+          python3 "$lane/native149.py" self-test
+          python3 "$lane/native149.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/glassline-selected" | tee "$RUNNER_TEMP/city149-graph.json"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          cp "$RUNNER_TEMP/city149-corpus/city149-source/terrain-city-x-glassline-149.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+      - name: Regenerate two actual original collision negatives, no injected coordinates
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-x-glassline149
+          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
+          git fetch --no-tags --depth=1 origin "$pin"
+          mkdir -p "$RUNNER_TEMP/city-x-modules/three" "$RUNNER_TEMP/glassline-towers"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
+          git show "$pin:package-lock.json" > "$RUNNER_TEMP/original-lock.json"
+          python3 - "$RUNNER_TEMP/three.tgz" "$RUNNER_TEMP/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/city-x-modules/three"
+          python3 native/ios/solo/city-dry-network-source/frozen-source/prepare-route-source.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair"
+          for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
+          NODE_DISABLE_COMPILE_CACHE=1 node "$lane/tower-witness.mjs" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/city149-corpus/city149-tapes/glassline-149.json" "$RUNNER_TEMP/city149-corpus/city149-source/terrain-city-x-glassline-149.json" "$RUNNER_TEMP/glassline-towers" | tee "$RUNNER_TEMP/city149-towers.txt"
+      - name: Actual Swift Stage old boundary, expanded drive, Recover and four negative routes
+        run: |
+          set -euo pipefail
+          swiftc --version
+          python3 native/ios/solo/city-x-glassline149/native149.py host "$RUNNER_TEMP/glassline-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/city149-corpus/city149-tapes" "$RUNNER_TEMP/glassline-towers" "$RUNNER_TEMP/glassline-host"
       - uses: actions/upload-artifact@v6
+        if: always()
         with:
-          name: city149-build66-city-dependency-inventory
-          path: ${{ runner.temp }}/city149-inventory/
-          if-no-files-found: error
+          name: city149-swift-stage-qualification
+          path: |
+            ${{ runner.temp }}/city149-graph.json
+            ${{ runner.temp }}/city149-towers.txt
+            ${{ runner.temp }}/glassline-host/STAGE-RESULTS.txt
+          if-no-files-found: warn
