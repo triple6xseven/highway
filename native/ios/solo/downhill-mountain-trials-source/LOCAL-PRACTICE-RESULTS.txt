@@ -1,0 +1,10 @@
+Prior r3 selected candidate 9cc3fae4e0277b52f8aa646a89686568142c719b30548793dca081c80ad1da6e, actual Mountain Trials flag; final r4 only changes event tape copy transaction
+ACTUAL_NATIVE_PRACTICE_PB_PASS 0 clean 12740 106139 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 1 clean 11365 94683 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 2 clean 12694 105751 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 3 clean 10740 89474 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 3 drift 10879 90632 2616 PB ["drift"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 4 clean 12404 103341 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 4 drift 12697 105778 2802 PB ["drift"]
+PRACTICE_PB_BOUNDARY_REFUSALS_PASS duplicate, midride, missing rail gap, wrong route, skipped, HUD speed, stale store
+PRACTICE_PB_ORIGINAL_PARITY_PASS 7 numeric/category checks 13536 no ghost/no network
