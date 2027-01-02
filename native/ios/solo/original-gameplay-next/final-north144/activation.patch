@@ -1,0 +1,39 @@
+--- a/CityHeliosProductBindingX44.swift
++++ b/CityHeliosProductBindingX44.swift
+@@ -28,6 +28,7 @@
+ enum CityExpandedWorldDomain:Equatable {
+     case base36,extended38,extended39,extended41,extended48,observed134,observed136,observedNorthReef137,observedNorthCorridor144
+     static var product:Self {
++        if CityPhysicalArchiveScope.observedNorthCorridor144ProductEnabled{return .observedNorthCorridor144}
+         if CityPhysicalArchiveScope.observed136ProductEnabled{return .observed136}
+         if CityPhysicalArchiveScope.observed134ProductEnabled{return .observed134}
+         #if HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE
+--- a/CityTileArchive.swift
++++ b/CityTileArchive.swift
+@@ -20,6 +20,7 @@
+     static let qualifiedAsterionX44IDs = [126,127,128,129,130,131,132,133,134,135,136,144,145,146,147,149,150,151,154,162,163,164,165,168,169,170,171,180,182,183,185,186,187,188,189,190]
+     static let damageIDs = (qualifiedAsterionX44IDs+[148,167]).sorted()
+     static var asterionSceneIDs:[Int] {
++        if CityPhysicalArchiveScope.observedNorthCorridor144ProductEnabled{return CityExpandedScopeSeal.observedNorthCorridor144.ids}
+         if CityPhysicalArchiveScope.observed136ProductEnabled{return CityExpandedScopeSeal.observed136.ids}
+         if CityPhysicalArchiveScope.observed134ProductEnabled{return CityExpandedScopeSeal.observed134.ids}
+         #if (HIGHWAY_CITY_EXPANDED_48_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE) || (HIGHWAY_CITY_EXPANDED_48_SCOPE_QUALIFICATION && (HIGHWAY_CITY_EXPANDED_41_SCOPE_QUALIFICATION || HIGHWAY_CITY_EXPANDED_41_PRODUCT_CANDIDATE) && HIGHWAY_CITY_EXPANDED_39_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_38_PRODUCT_CANDIDATE)
+@@ -628,6 +629,18 @@
+         return false
+         #endif
+     }
++    /// One product scope. This gate is OFF until the exact 144 shared
++    /// scene, old regressions and activation link have genuinely passed.
++    /// A source qualification or larger source inventory alone grants nothing.
++    static let observedNorthCorridor144ProductEnabled:Bool = {
++        #if HIGHWAY_CITY_EXPANDED_NORTH_REEF_137_SOURCE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_NORTH_CORRIDOR_144_SOURCE_QUALIFICATION && HIGHWAY_CITY_EXPANDED_NORTH_CORRIDOR_144_PRODUCT_CANDIDATE && HIGHWAY_CITY_EXPANDED_NORTH_CORRIDOR_144_RENDER_QUALIFIED
++        let prior=CityExpandedScopeSeal.observed136.ids,reef=CityExpandedScopeSeal.observedNorthReef137.ids,expanded=CityExpandedScopeSeal.observedNorthCorridor144.ids
++        let scope=CityPhysicalArchiveScope.qualifiedAsterionObservedNorthCorridorX53
++        return observed136ProductEnabled && scope.extraEnabled && scope.requiresMatchedCollision && prior.count==136 && reef.count==137 && expanded.count==144 && reef==(prior+[117]).sorted() && expanded==(reef+[8,9,26,27,44,45,99]).sorted() && scope.damageFamilyIDs==expanded
++        #else
++        return false
++        #endif
++    }()
+     /// Original Sunrise S=−(Z−(-58)), full width 8, run 33, lip .07.
+     /// Original rampWalls prefilter reaches lateral 3.6 and run
+     /// −3.6−lip...33+3.6. This is a conservative source interaction

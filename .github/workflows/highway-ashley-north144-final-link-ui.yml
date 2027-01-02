@@ -1,0 +1,131 @@
+name: Native Lab North144 reviewed final ARM64 link and product entry
+on:
+  push:
+    branches: [Ashley]
+    paths:
+      - '.github/workflows/highway-ashley-north144-final-link-ui.yml'
+      - 'native/ios/solo/original-gameplay-next/final-north144/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-next-north144-final
+  cancel-in-progress: false
+jobs:
+  link:
+    if: github.ref == 'refs/heads/Ashley'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - name: Actual reviewed final selected North144 iPhoneOS SDK and ARM64 link
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          final="$GITHUB_WORKSPACE/.north144-final"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$f/build-final-apple.py" "$final" "$RUNNER_TEMP/final-selected" "$RUNNER_TEMP/candidate-link/LINK-RECEIPT.json" "$RUNNER_TEMP/final-link"
+          # The product executable is never uploaded in readable form and no IPA is created in this workflow.
+      - name: Seal the verified final link inputs for the private recipient only
+        run: |
+          set -euo pipefail
+          f=native/ios/solo/original-gameplay-next/final-north144
+          python3 -B "$f/seal-private-link.py" "$RUNNER_TEMP/final-link" "$RUNNER_TEMP/confidential-transfer"
+          test ! -f "$RUNNER_TEMP/final-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          path: |
+            ${{ runner.temp }}/final-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/final-link/Player.metallib
+            ${{ runner.temp }}/final-link/OriginalFleetPreview.metallib
+            ${{ runner.temp }}/final-link/SaffronScene.metallib
+            ${{ runner.temp }}/final-link/FoxfireScene.metallib
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v6
+        if: success()
+        with:
+          name: highway-native-north144-final-confidential-link-transfer
+          path: |
+            ${{ runner.temp }}/confidential-transfer/CONFIDENTIAL-LINK.cms
+            ${{ runner.temp }}/confidential-transfer/CONFIDENTIAL-TRANSFER-RECEIPT.json
+          if-no-files-found: error
+          retention-days: 2
+  ui:
+    needs: link
+    runs-on: macos-26
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          path: ${{ runner.temp }}/final-link
+      - name: Actual final UIKit product scope selection and original menus, garage, controls and guides
+        run: |
+          set -euo pipefail
+          n=native/ios/solo/original-gameplay-next
+          q="$n/qualification"
+          f="$n/final-north144"
+          p="$GITHUB_WORKSPACE/.next-qualification"
+          final="$GITHUB_WORKSPACE/.north144-final"
+          python3 -B "$n/compose.py" "$RUNNER_TEMP/foundation/selected-product" "$RUNNER_TEMP/next-selected"
+          python3 -B "$n/assets/restore-next-assets.py" "$RUNNER_TEMP/foundation/product-assets" "$RUNNER_TEMP/next-assets"
+          python3 -B "$q/prepare-qualification.py" native/ios/solo/original-gameplay-product "$p" "$n"
+          python3 -B "$f/prepare-final.py" "$RUNNER_TEMP/next-selected" "$p" "$RUNNER_TEMP/final-selected" "$final" "$RUNNER_TEMP/candidate-link" "$RUNNER_TEMP/city-replay"
+          python3 -B "$final/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/final-selected" "$RUNNER_TEMP/final-link" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/final-uikit"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-north144-final-uikit
+          path: |
+            ${{ runner.temp }}/final-uikit/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/final-uikit/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
