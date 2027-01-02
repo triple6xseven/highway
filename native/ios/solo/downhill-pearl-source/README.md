@@ -45,6 +45,22 @@ comparisons, maximum absolute residual 1.2241798685863614e-9.
 The typed rejection cases passed. No Apple SDK/Metal/UI or product activation
 follows from this host proof.
 
+## Apple source observation and frozen fixture
+
+The first macOS ARM64 workflow reconstructed the same 435-file graph and
+completed the original geometry generator, but its source-receipt JSON
+was not byte-identical to Linux. The centreline binary and generated Swift
+SHA were identical; the oracle JSON SHA differed and the recorded maximum
+separation from route2 was `626.6022318519182` instead of
+`626.6022318519181`. The Apple receipt is retained separately. No Apple
+Swift was run in that first attempt.
+
+The fixed workflow freezes the original Linux x86-64 source fixture by
+its existing exact hashes, transfers those exact bytes to the Apple SDK
+and host job, and separately checks the observed ARM64 source receipt.
+This compares the same commands and expected states without weakening
+source or numeric gates.
+
 ## Reproduction
 
 Use one fresh scratch output and a clean source checkout containing the
