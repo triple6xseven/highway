@@ -1,0 +1,239 @@
+name: Native City last-run startup receipt and actual Stage qualification
+on:
+  push:
+    branches: [ashley/native-city-startup-last-run-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-city-startup-last-run-receipt.yml'
+      - 'native/ios/solo/city-startup-last-run-receipt/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-city-startup-last-run-receipt
+  cancel-in-progress: true
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-city-startup-last-run-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require immutable exact successful Close HUD geometry and device SDK parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53286474168")
+          [[ $(jq -r .head_sha <<<"$data") == 9f1a1f5254c905e061584a2445d72e9f3139d410 && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53286474168/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .name == "host-geometry" and .id == 165021026301 and .conclusion == "success") and any(.jobs[]; .name == "device-sdk" and .id == 165021026299 and .conclusion == "success")' <<<"$jobs"
+  host-stage:
+    needs: qualified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Exact current Close HUD graph and separate startup receipt overlay
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-startup-last-run-receipt/prepare-runner.sh
+      - name: Actual baseline gate, real selected Stage with synthetic receipt negatives, nested receiver classifier
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-startup-last-run-receipt
+          git fetch --depth 1 --no-tags origin c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          echo '06b0659d0c8cc4592720bcfeeba8aef6a0fc8360f1749c944c46236d0ae81a5c  '"$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" | sha256sum -c
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          swiftc -Onone -parse-as-library -module-cache-path "$RUNNER_TEMP/startup-before-cache" -use-ld=lld "$RUNNER_TEMP/shortcut-selected/CityFirstPresentationGate.swift" "$lane/BeforeGateChecks.swift" -o "$RUNNER_TEMP/startup-before"
+          "$RUNNER_TEMP/startup-before" | tee "$RUNNER_TEMP/startup-before.log"
+          python3 -B "$lane/check-host.py" "$PWD" "$RUNNER_TEMP/shortcut-selected" "$RUNNER_TEMP/startup-overlays" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/startup-host" | tee "$RUNNER_TEMP/startup-host.log"
+          grep -q 'CITY_STARTUP_ACTUAL_STAGE_HOST_PASS mounts=3 positiveSyntheticReceiptPairs=3 actualPhysicsTicks=1 staleRefusals=6 terminalNegatives=5 actualGPU=false actualDrawable=false physicalIPhone=false' "$RUNNER_TEMP/startup-host.log"
+          node "$lane/check-wire.mjs" native/ios/solo/native-ride-log/receiver/worker.mjs "$RUNNER_TEMP/startup-host/SYNTHETIC-WIRE.json" | tee "$RUNNER_TEMP/startup-wire.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-startup-last-run-host-proof
+          path: |
+            ${{ runner.temp }}/startup-composed-graph.json
+            ${{ runner.temp }}/startup-before.log
+            ${{ runner.temp }}/startup-host.log
+            ${{ runner.temp }}/startup-wire.log
+            ${{ runner.temp }}/startup-host/SYNTHETIC-WIRE.json
+          if-no-files-found: warn
+  device-sdk:
+    needs: qualified
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-close-stage-proof
+          run-id: 53284419791
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-close-stage
+      - name: Exact current Close HUD graph and separate startup receipt overlay
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/city-startup-last-run-receipt/prepare-runner.sh
+      - name: Typecheck all actual current iPhoneOS leaves with unchanged admission and typed diagnostics
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-startup-last-run-receipt
+          python3 -B "$lane/check-sdk.py" "$PWD" "$RUNNER_TEMP/startup-selected" "$RUNNER_TEMP/startup-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-city-startup-last-run-device-sdk
+          path: |
+            ${{ runner.temp }}/startup-composed-graph.json
+            ${{ runner.temp }}/startup-sdk/SDK-RESULTS.txt
+            ${{ runner.temp }}/startup-sdk/SDK-RECEIPT.json
+          if-no-files-found: warn
