@@ -26,24 +26,24 @@ import UIKit
         }
         guard let receipt else{throw Failure.check("actual two PBs unavailable")};let snapshot=try store.pass(receipt.board)
         try require(snapshot.board.time.first?.time==89474 && snapshot.board.drift.first?.drift==2616,"independent stored PBs")
-        var board:NativeSoloRecordBoardController?,error:String?,opened=0,resumed=0,exited=0,current=true
+        var board:NativeSoloRecordBoardController?,boardError:String?,opened=0,resumed=0,exited=0,current=true
         let pause=NativeOriginalStagePause(in:parent.view,settings:nil,resume:{resumed+=1},exit:{exited+=1},localRecords:{
             do {board=try NativeSoloRecordBoardController.attach(to:parent,content:.pass(key:receipt.board,snapshot:snapshot),isCurrent:{current},didClose:{board=nil});opened+=1}
-            catch{error=String(describing:error)}
+            catch{boardError=String(describing:error)}
         });defer{board?.close();pause.remove()};parent.view.layoutIfNeeded()
         func descendants(_ v:UIView)->[UIView]{[v]+v.subviews.flatMap(descendants)}
         guard let open=descendants(pause.overlay).first(where:{$0.accessibilityIdentifier=="original.pause.localRecords"})as? UIButton else{throw Failure.check("real local records Pause button absent")}
-        open.sendActions(for:.touchUpInside);parent.view.layoutIfNeeded();try require(board != nil && opened==1 && error==nil && resumed==0 && exited==0,"actual paused record board only")
+        open.sendActions(for:UIControl.Event.touchUpInside);parent.view.layoutIfNeeded();try require(board != nil && opened==1 && boardError==nil && resumed==0 && exited==0,"actual paused record board only")
         guard let content=board?.view else{throw Failure.check("real board view")}
         func text()->[String]{descendants(content).compactMap{($0 as? UILabel)?.text}}
         try require(text().contains("1:29.474") && text().contains(where:{$0.contains("Pearl Viaduct")}) && text().contains("Local only · no online ranking"),"actual original PB time and board identity")
         guard let tabs=descendants(content).compactMap({$0 as? UISegmentedControl}).first else{throw Failure.check("actual record tabs")}
-        tabs.selectedSegmentIndex=1;tabs.sendActions(for:.valueChanged);parent.view.layoutIfNeeded()
+        tabs.selectedSegmentIndex=1;tabs.sendActions(for:UIControl.Event.valueChanged);parent.view.layoutIfNeeded()
         try require(text().contains("2616 pts") && !text().contains(where:{$0.contains("visual trace saved")}),"actual positive drift, no fabricated film")
         guard let close=descendants(content).first(where:{$0.accessibilityIdentifier=="solo.records.close"})as? UIButton else{throw Failure.check("actual Back")}
-        close.sendActions(for:.primaryActionTriggered);try require(board==nil && resumed==0 && exited==0,"board closes to Pause without Resume")
-        current=false;open.sendActions(for:.touchUpInside);try require(board==nil && opened==1 && error != nil,"scope loss must refuse actual board")
-        pause.remove();open.sendActions(for:.touchUpInside);try require(opened==1 && resumed==0 && exited==0,"retired Pause action ignored")
+        close.sendActions(for:UIControl.Event.primaryActionTriggered);try require(board==nil && resumed==0 && exited==0,"board closes to Pause without Resume")
+        current=false;open.sendActions(for:UIControl.Event.touchUpInside);try require(board==nil && opened==1 && boardError != nil,"scope loss must refuse actual board")
+        pause.remove();open.sendActions(for:UIControl.Event.touchUpInside);try require(opened==1 && resumed==0 && exited==0,"retired Pause action ignored")
         return checks
     }
 }
