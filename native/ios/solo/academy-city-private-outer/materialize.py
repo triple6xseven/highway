@@ -23,6 +23,11 @@ city=common|p['prior103']['cameraNetOverlays'];assert len(city)==474 and H(J(cit
 chrome=m['soleMergedChrome'];assert common[chrome['name']]==chrome['common'] and city[chrome['name']]==chrome['city'] and r[chrome['name']]==chrome['academy']
 changes={f.name:f for f in (here/'city-overlays').glob('*.swift')};assert set(changes)==set(m['preservedCityCameraLeaves'])|{chrome['name']};assert all(H(f.read_bytes())==(chrome['union'] if n==chrome['name']else city[n])for n,f in changes.items())
 for n,h in m['preservedAcademyLeaves'].items():assert r[n]==h
+# The first real outer qualification exposed a model-only missing case.
+# Prove the old #113 device roster before the sole new model replacement.
+priorRoster={**r,**{n:H(f.read_bytes())for n,f in changes.items()}};assert H(J(priorRoster))==m['priorPrivateGraph']==u['priorPrivateDeviceGraph']
+repair=m['menuPolicyRepair'];n=repair['name'];assert n=='OriginalNativeMenuModel.swift' and n not in changes and priorRoster[n]==repair['before'];fix=here/'menu-policy-overlay'/n;assert fix.is_file()and not fix.is_symlink() and H(fix.read_bytes())==repair['after'];changes[n]=fix
+assert H(J({**priorRoster,n:repair['after']}))==m['candidateGraph']
 for target,prior,overlays,digest in ((device,academy,changes,m['candidateGraph']),):
  target.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='.academy-city-device-',dir=target.parent)as tmp:
@@ -30,6 +35,7 @@ for target,prior,overlays,digest in ((device,academy,changes,m['candidateGraph']
   for n in r:shutil.copyfile(overlays.get(n,prior/n),selected/n)
   actual=scan(selected,479,digest);assert all(actual[n]==h for n,h in m['preservedCityCameraLeaves'].items()) and all(actual[n]==h for n,h in m['preservedAcademyLeaves'].items());selected.rename(target)
 old=scan(device,479,u['devicePrivateGraph']);overlay={f.name:f for f in (here/'simulator-overlays').glob('*.swift')};assert set(overlay)==set(u['changes']) and all(old[n]==v['before'] and H(overlay[n].read_bytes())==v['after']for n,v in u['changes'].items())
+assert H(J({**priorRoster,**{n:v['after']for n,v in u['changes'].items()}}))==u['priorSimulatorOuterWitnessGraph']
 simulator.parent.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='.academy-city-simulator-',dir=simulator.parent)as tmp:
  selected=Path(tmp)/'selected';selected.mkdir()

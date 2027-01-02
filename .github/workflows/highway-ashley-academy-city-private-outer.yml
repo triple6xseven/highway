@@ -16,22 +16,45 @@ jobs:
   qualified:
     if: github.ref == 'refs/heads/ashley/native-academy-city-private-outer-20270102'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-academy-source-camera-actual-apple-stage-proof
           run-id: 53297540406
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/prior-actual-academy-camera-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-city-private-actual-outer-proof
+          run-id: 53301876205
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-actual-academy-outer-proof
       - name: Require exact current City and Academy source, host and terminal previous Apple camera witness, product off
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -B native/ios/solo/academy-city-private-outer/verify-prior.py "$RUNNER_TEMP/prior-actual-academy-camera-proof"
+        run: python3 -B native/ios/solo/academy-city-private-outer/verify-prior.py "$RUNNER_TEMP/prior-actual-academy-camera-proof" "$RUNNER_TEMP/prior-actual-academy-outer-proof"
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-academy-private-source-camera-selected
+          run-id: 53294950536
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/academy-camera-device-selected
+      - name: Exact actual original menu policy A/B correction on same eight source owners, product-off and pure policy gate controls
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/academy-city-private-outer
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/academy-camera-device-selected" "$RUNNER_TEMP/academy-city-device-selected" "$RUNNER_TEMP/academy-city-sim-selected"
+          python3 -B "$lane/check-menu-policy.py" "$RUNNER_TEMP/academy-camera-device-selected" "$RUNNER_TEMP/academy-city-device-selected" "$RUNNER_TEMP/menu-policy-host"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-academy-menu-policy-before-after-host
+          path: ${{ runner.temp }}/menu-policy-host/FOCUSED-MENU-POLICY-RECEIPT.json
+          if-no-files-found: error
   apple:
     needs: qualified
     runs-on: macos-26-intel
