@@ -1,0 +1,272 @@
+name: Native Mountain Trials private encrypted Build67
+on:
+  push:
+    branches: [ashley/native-mountain-trials-build67-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-mountain-trials-build67.yml'
+      - 'native/ios/solo/downhill-mountain-trials-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-mountain-trials-build67
+  cancel-in-progress: true
+jobs:
+  verified:
+    if: github.ref == 'refs/heads/ashley/native-mountain-trials-build67-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require actual exact Build66 verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53259931026")
+          [[ $(jq -r .head_sha <<<"$data") == 36f770f121ae965b79af23f076882e91cd5ef241 && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+  combined-host:
+    needs: verified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - name: Regenerate independent original 17 actual event drives and exercise native physics, tape replay, actual touch and practice regressions
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-mountain-trials-source
+          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
+          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          node --max-old-space-size=4096 "$lane/generate-original.mjs" "$PWD" "$RUNNER_TEMP/trials-original"
+          python3 "$lane/verify-fixtures.py" "$RUNNER_TEMP/trials-original"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/trials-host"
+          bash "$lane/check-practice.sh" "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/violet-stage-proof/pb.json" "$RUNNER_TEMP/trials-practice"
+          mkdir "$RUNNER_TEMP/host-proof"
+          python3 "$lane/verify-host.py" "$RUNNER_TEMP/trials-host/host-results.txt" "$RUNNER_TEMP/trials-practice/host-results.txt" "$RUNNER_TEMP/prior-host/HOST-RECEIPT.json" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json"
+          cp "$RUNNER_TEMP/trials-host/host-results.txt" "$RUNNER_TEMP/host-proof/TRIALS.txt"
+          cp "$RUNNER_TEMP/trials-practice/host-results.txt" "$RUNNER_TEMP/host-proof/PRACTICE.txt"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-mountain-trials-combined-host
+          path: |
+            ${{ runner.temp }}/host-proof/HOST-RECEIPT.json
+            ${{ runner.temp }}/host-proof/TRIALS.txt
+            ${{ runner.temp }}/host-proof/PRACTICE.txt
+          if-no-files-found: warn
+  package:
+    needs: combined-host
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stock-bundle-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stock-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-city-actual-selected-first-drawable-evidence
+          run-id: 53258619586
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/diag-first-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-diagnostics-iphoneos-link
+          run-id: 53258619586
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/diag-link-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          run-id: 53185469018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor60
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-practice-pb-original-frozen
+          run-id: 53246155740
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pb-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-mountain-trials-combined-host
+          path: ${{ runner.temp }}/host-proof
+      - name: Actual full Mountain Trials iPhoneOS link and simulator Metal
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          lane=native/ios/solo/downhill-mountain-trials-source
+          o="$RUNNER_TEMP/violet-fixtures"
+          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
+          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
+          python3 -B "$lane/check-apple.py" "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/violet-stock-proof/RUN-RECEIPT.json" "$RUNNER_TEMP/violet-stock-proof/evidence/RECEIPT.json" "$RUNNER_TEMP/diag-first-proof/PLAN.json" "$RUNNER_TEMP/diag-first-proof/actual/RECEIPT.json" "$RUNNER_TEMP/diag-link-proof/LINK-RECEIPT.json" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json" native/ios/solo/downhill-pearl-metal/PearlScene.metal native/ios/solo/downhill-violet-metal/VioletScene.metal "$o/product-link"
+      - name: Actual UIKit Mountain Trials menu and result, preserved practice PB and City map
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-violet-product
+          o="$RUNNER_TEMP/violet-fixtures"
+          p="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/downhill-pearl-ui/prepare-ui.py --plan "$p/stage" "$RUNNER_TEMP/visible-qualification" "$p/scene" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/final-link" "$o/ui-plan"
+          cp "$o/product-link/PearlScene.metallib" "$o/ui-plan/link/PearlScene.metallib"
+          python3 -B "$RUNNER_TEMP/pb-source/native/ios/solo/downhill-practice-pb-ui/prepare-pb-ui.py" "$p/pb-stage" "$o/ui-plan" "$RUNNER_TEMP/pb-original/practice-pb.json"
+          python3 -B native/ios/solo/city-west-orchid147-product/prepare-product-ui.py "$RUNNER_TEMP/product-selected" "$o/ui-plan" "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json"
+          python3 -B "$lane/prepare-ui.py" "$RUNNER_TEMP/combined-selected" "$o/ui-plan" "$o/scene" "$RUNNER_TEMP/violet-stage-proof/pb.json"
+          python3 -B native/ios/solo/downhill-mountain-trials-source/prepare-product-ui.py "$RUNNER_TEMP/trials-selected" "$o/ui-plan" "$o/product-link/LINK-RECEIPT.json"
+          cp "$o/product-link/VioletScene-simulator.metallib" "$o/ui-plan/link/VioletScene.metallib"
+          python3 -B "$o/ui-plan/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/trials-selected" "$o/ui-plan/link" "$o/ui-plan/assets" "$o/ui-result"
+      - name: Exact checked private IPA and authenticated encryption before upload
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-mountain-trials-source
+          o="$RUNNER_TEMP/violet-fixtures"
+          p="$RUNNER_TEMP/pearl-fixtures"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          donor="$RUNNER_TEMP/donor60/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          proof="$RUNNER_TEMP/violet-stock-proof/evidence/RECEIPT.json"
+          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$p/scene" "$o/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/product-link" "$proof" "$o/ui-result/UIKIT-WITNESS-RECEIPT.json" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json" "$RUNNER_TEMP/private-package"
+          ssl="$(brew --prefix openssl@3)/bin/openssl"; [[ -x "$ssl" ]]
+          mkdir "$RUNNER_TEMP/encrypted-package"
+          tar -cf "$RUNNER_TEMP/private-package.tar" -C "$RUNNER_TEMP/private-package" Highway-Native-Lab-0.1.36-build67-mountain-trials-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt
+          echo 'dfedab9e17d9141e20de186120c8c5103f11d67daf1c2b24dc3e2ea2b4aebdca  native/ios/solo/downhill-pearl-ipa/recipient-public.pem' | shasum -a 256 -c
+          "$ssl" cms -encrypt -aes-256-gcm -binary -outform DER -in "$RUNNER_TEMP/private-package.tar" -out "$RUNNER_TEMP/encrypted-package/Highway-Native-Lab-build67.cms" native/ios/solo/downhill-pearl-ipa/recipient-public.pem
+          (cd "$RUNNER_TEMP/encrypted-package" && shasum -a 256 Highway-Native-Lab-build67.cms > CIPHERTEXT-SHA256.txt)
+          rm -rf "$RUNNER_TEMP/private-package" "$RUNNER_TEMP/private-package.tar" "$o/product-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build67-private-encrypted-package
+          path: |
+            ${{ runner.temp }}/encrypted-package/Highway-Native-Lab-build67.cms
+            ${{ runner.temp }}/encrypted-package/CIPHERTEXT-SHA256.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-build67-link-uikit-evidence
+          path: |
+            ${{ runner.temp }}/violet-fixtures/product-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/violet-fixtures/ui-result/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn

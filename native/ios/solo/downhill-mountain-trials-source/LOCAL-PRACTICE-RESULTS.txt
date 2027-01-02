@@ -1,0 +1,10 @@
+Exact r4 selected graph b6e875d2b7064f742ba4c66bc5a2865c239d92ac042011f673b3a44415307fec, actual Mountain Trials flag; r5 and r6 change CanyonModeStageController only, excluded from both host rosters
+ACTUAL_NATIVE_PRACTICE_PB_PASS 0 clean 12740 106139 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 1 clean 11365 94683 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 2 clean 12694 105751 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 3 clean 10740 89474 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 3 drift 10879 90632 2616 PB ["drift"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 4 clean 12404 103341 0 PB ["time"]
+ACTUAL_NATIVE_PRACTICE_PB_PASS 4 drift 12697 105778 2802 PB ["drift"]
+PRACTICE_PB_BOUNDARY_REFUSALS_PASS duplicate, midride, missing rail gap, wrong route, skipped, HUD speed, stale store
+PRACTICE_PB_ORIGINAL_PARITY_PASS 7 numeric/category checks 13536 no ghost/no network
