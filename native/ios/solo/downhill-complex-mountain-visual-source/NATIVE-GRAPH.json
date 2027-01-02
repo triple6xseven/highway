@@ -1,0 +1,19 @@
+{
+  "candidate": "b56bc53fd58cad4f4ab249ba9c87fc9178b1d25873990f5884e74d2997f7ba19",
+  "candidateLeaves": 483,
+  "changedParentLeaves": {},
+  "exactOriginalOpaqueFarOrdering": true,
+  "exactSourceInternalMountDoesNotClamp": true,
+  "nativeFlightAdmission": false,
+  "nativePhysicsChanged": false,
+  "nativePrivateVisualOnly": true,
+  "nativeStageActivation": false,
+  "parent": "6b34e6be9104ae28a6272ee61973751f45b87e134b16c515736ddac78872fc6c",
+  "parentLeaves": 480,
+  "privateLeaves": {
+    "ComplexMountainRuntimeSceneRenderer.swift": "d64b6e2fffdf3dcaf673f038a8c11027836f4cc2b6374e442b79a656ba588314",
+    "ComplexMountainSceneData.swift": "e73c32107dee9a03687dd85080017b15fa7809a6e5a19fe6af8679101f4ed049",
+    "ComplexMountainVisualGeometry.swift": "279bc70056fd30704a519342e5131a127cfa67f6bbc10e159d386c0880fab70b"
+  },
+  "productActivation": false
+}
