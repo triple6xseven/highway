@@ -25,7 +25,7 @@ for id in [43]:
     indices=[((row*40+j)%720*720+(col*40+i)%720)*4 for j in range(41)for i in range(41)];raw=base64.b64decode(t['heights'],validate=True);assert raw==b''.join(height[k:k+4]for k in indices)
     first,count=struct.unpack_from('<II',s,32+id*56);ids=[]
     for i in range(first,first+count):
-        o=32+324*56+i*64;sid,kind=struct.unpack_from('<HB',s,o);x,y,z=struct.unpack_from('<ddd',s,o+8);v=street[sid];assert m['kinds'][kind]==v['kind'] and x==v['x'] and y==v['y'] and z==v['z'] and s[o+40:o+44]==struct.pack('<f',v['cs']) and s[o+48:o+52]==struct.pack('<f',v['sn']) and struct.unpack_from('<d',s,o+32)[0]==v['delay'] and bool(s[o+3])==v['across'];ids.append(sid)
+        o=32+324*56+i*64;sid,kind=struct.unpack_from('<HB',s,o);x,y,z=struct.unpack_from('<ddd',s,o+8);v=street[sid];assert m['kinds'][kind]==v['kind'] and x==v['x'] and y==v['y'] and z==v['z'] and s[o+40:o+44]==struct.pack('<f',v['cs']) and s[o+48:o+52]==struct.pack('<f',v['sn']) and struct.unpack_from('<d',s,o+32)[0]==v.get('delay',0) and bool(s[o+3])==v.get('across',False);ids.append(sid)
     assert len(set(ids))==count and ids==t['streetOwned'];allStreets.update(ids)
     glow=[struct.unpack_from('<H',s,32+324*56+m['rows']*64+i*24)[0]for i in range(m['glows'])];glowIDs=sorted(set(glow).intersection(ids));assert glowIDs==[5571,5572,5573,5574]
     towers=t['staticOwned'];allStatics.update(towers)
