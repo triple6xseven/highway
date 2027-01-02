@@ -1,0 +1,167 @@
+// Appended to the exact, immutable TidalPartialWheelSupport, continuation
+// and spin-aware route proof. This is a source candidate, not product authority.
+extension TidalPartialWheelSupport {
+    struct SpinRemainderReceipt {
+        let before,after:K.State
+        let afterPhysical,afterRubber:[Double]
+        let events:[SpinEvent]
+        let remainingSeconds,advancedSeconds,maxEnergyError,steeringWork,maxCorrection,totalCorrection,linearWork,contactLoss,wholeEnergyResidual,angularResidual,rotorResidual:Double
+        let faces,intervals,obstacles,steps,rejectedTrials,seamClearSteps:Int
+        let completed:Bool,reason:String
+    }
+
+    /// Strict finite-triangle clearance, not a highest-floor or infinite-
+    /// plane approximation. At a convex walk/shoulder edge the infinite
+    /// support points may each project into the other triangle. Neither
+    /// plane then supplies a source-authorized contact point, while both
+    /// finite convex prisms can still be provably separated. We may move
+    /// through such a clear interval but do not manufacture a seam impulse.
+    private static func finiteEndpointClearance(_ state:K.State,profiles:[P.Profile],field:TidalWorldSurface)throws->([Double],[Double]) {
+        let sample=try spinSample(state)
+        var physical=[Double](),rubber=[Double]()
+        for p in profiles {
+            let w=try wheel(p,sample),r=0.65,faces=field.supportCandidates(x:w.center.x,z:w.center.z,radius:r)
+            guard !faces.isEmpty,faces.count<=256,!field.roadCouldOverride(x:w.center.x,z:w.center.z,radius:r)else{throw SpinRouteFailure.unresolvedResidual("endpoint terrain inventory")}
+            var minimum=Double.infinity
+            for f in faces {
+                var separation=axes(f).map{n,a in C.dot(w.support(n)-a,n)}.max() ?? -.infinity
+                if separation<=1e-9,case let .separated(_,gap)=probe(w,f){separation=max(separation,gap)}
+                guard separation>1e-9 else{throw SpinRouteFailure.unresolvedResidual("finite endpoint overlap wheel \(p.wheel) face \(f.id)")}
+                minimum=min(minimum,separation)
+            }
+            if p.shape == .sourcePhysicalCylinder{physical.append(minimum)}else{rubber.append(minimum)}
+        }
+        guard physical.count==4,rubber.count==4 else{throw SpinRouteFailure.unresolvedResidual("endpoint profiles")}
+        return(physical,rubber)
+    }
+
+    /// Synthetic counterexample on the actual source geometry: start and
+    /// end clear, but the normal gap goes negative at midpoint. The former
+    /// retained-contact allowance admits the interval; the strict-clear
+    /// fallback must refuse it rather than mistake endpoint clearance for
+    /// swept clearance. No stock or modeled gameplay state is mutated.
+    @MainActor static func checkHiddenMidpoint(_ prior:SpinRouteReceipt,mesh:TidalStockGeometryWitness,district d:TidalPreparedDistrict)throws {
+        let profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]}
+        let e=prior.events.last!,face=e.contact.face,n=face.normal,target=profiles.first{$0.wheel==e.contact.wheel && $0.shape == .sourcePhysicalCylinder}!
+        let anchor=prior.terminal,h=1.0/960.0,goal=0.5e-6
+        let gap=try wheelGap(target,anchor,face,d.field).1
+        let seed=try K.make(time:anchor.t,com:anchor.com+n*(goal-gap),velocity:n*(-5*h),axes:anchor.axes,rack:anchor.rack,omega:.zero,rimSpeed:[0,0,0,0])
+        let free=try K.free(seed,duration:h,acceleration:n*10,rackRate:0),track=try spinTrack(free)
+        let a=try wheelGap(target,seed,face,d.field).1,m=try wheelGap(target,free.sample(seed.t+h/2),face,d.field).1,b=try wheelGap(target,free.sample(seed.t+h),face,d.field).1
+        guard a>0,b>0,m<0,abs(a-goal)<1e-10,abs(b-goal)<1e-10,abs(m-(goal-1.25*h*h))<1e-10 else{throw SpinRouteFailure.unresolvedResidual("midpoint oracle")}
+        var permissive=Count(),strict=Count(),analyticRefused=false,strictRefused=false
+        try certify(track,profiles:profiles,field:d.field,allowedWheel:target.wheel,allowedFace:face,allowance:maxLocalPenetration,counter:&permissive)
+        do{_ = try spinNearPlane(track:track,free:free,p:target,face:face,field:d.field)}catch{analyticRefused=true}
+        do{try certify(track,profiles:profiles,field:d.field,allowedWheel:nil,allowedFace:nil,allowance:0,counter:&strict)}catch{strictRefused=true}
+        guard analyticRefused,strictRefused else{throw SpinRouteFailure.unresolvedResidual("midpoint false clearance")}
+        print("HIDDEN_MIDPOINT_REJECTED",a,m,b,"oldAllowancePass",true,"strictRefusal",strictRefused)
+    }
+
+    /// Continue only the already-actuated source interval. The next force
+    /// and rack command were produced once, before the first tick270 event.
+    /// A failed trial must not leak its impulse, state, time or work ledger.
+    /// No new stock tick or stock landing is authorized by this receipt.
+    @MainActor static func resumeSpinRemainder(_ prior:SpinRouteReceipt,mesh:TidalStockGeometryWitness,district d:TidalPreparedDistrict)throws->SpinRemainderReceipt {
+        guard prior.completedCandidateTicks==1, !prior.physicalAuthority, prior.zeroNewStockTicks==0,
+              prior.historicalStockGate == false, let force=prior.nextForce,let actuator=prior.nextActuation,
+              let event=prior.events.last, event.contact.wheel>=2,event.impulse.state==prior.terminal,
+              actuator.state.t==prior.endOf269.t,abs(prior.endOf269.t-dt)<1e-12,
+              prior.terminal.t>dt,prior.terminal.t<2*dt,event.contact.timeUpper==prior.terminal.t,
+              event.contact.wheel==prior.sourceEvent.wheel,event.contact.face==prior.sourceEvent.face,
+              actuator.state.totalMomentum==prior.endOf269.totalMomentum else{throw SpinRouteFailure.invalidSource}
+        let profiles=try (0..<4).flatMap{[try P.Profile.physical($0),try P.Profile.rubber($0,mesh:mesh)]}
+        guard let target=profiles.first(where:{$0.wheel==event.contact.wheel && $0.shape == .sourcePhysicalCylinder})else{throw SpinRouteFailure.invalidSource}
+        let face=event.contact.face,end=2*dt,rate=(force.control.state.assists.wheelAngle-actuator.state.rack)/dt
+        // The carried clock/rack is bound to the already consumed command.
+        guard abs(prior.terminal.rack-(actuator.state.rack+rate*(prior.terminal.t-dt)))<1e-12 else{throw SpinRouteFailure.invalidSource}
+        let before=prior.terminal
+        var state=before,count=Count(),events=[SpinEvent](),steps=0,rejected=0,seamClears=0,maxError=0.0,steer=0.0,maxCorrection=0.0,totalCorrection=0.0,linearWork=0.0,loss=0.0
+        var reason="completed bounded source interval"
+        outer: while state.t<end-1e-12 {
+            guard steps<128,rejected<256 else{reason="bounded source continuation budget";break}
+            var length=min(1.0/960,end-state.t)
+            while true {
+                do {
+                    var checked=Count()
+                    let free=try K.free(state,duration:length,acceleration:force.worldAcceleration,rackRate:rate),track=try spinTrack(free)
+                    // On the already authenticated rear-cylinder plane,
+                    // use the actual analytic conservative first-zero test.
+                    // If near-tangent monotonicity cannot be proved, accept
+                    // only independently strict swept clearance (no 25µm
+                    // waiver on a positive endpoint). This rejects hidden
+                    // midpoint penetration with both endpoints clear.
+                    let candidate:Contact?
+                    var strictAll=false
+                    do {candidate=try spinNearPlane(track:track,free:free,p:target,face:face,field:d.field)}
+                    catch {
+                        try certify(track,profiles:profiles,field:d.field,allowedWheel:nil,allowedFace:nil,allowance:0,counter:&checked)
+                        candidate=nil;strictAll=true
+                    }
+                    let prefix=candidate.map{track.prefix($0.timeUpper)} ?? track
+                    if !strictAll {
+                        let w=try wheel(target,prefix.sample((prefix.lower+prefix.upper)*0.5)),radius=0.65+prefix.speedBound*(prefix.upper-prefix.lower)*0.5
+                        if candidate==nil && !d.field.supportCandidates(x:w.center.x,z:w.center.z,radius:radius).contains(face) {
+                            try certify(prefix,profiles:profiles,field:d.field,allowedWheel:nil,allowedFace:nil,allowance:0,counter:&checked);strictAll=true
+                        }else{try certifyOtherFaces(prefix,profiles:profiles,target:target,face:face,field:d.field,counter:&checked)}
+                    }
+                    try certifyObstacles(prefix,d:d,counter:&checked)
+                    // This proof lane has no nearby obstacle candidates.
+                    // A nonempty set requires independent whole wheel/box sweep.
+                    guard checked.obstacles==0 else{throw SpinRouteFailure.unresolvedResidual("nearby obstacle needs full shape sweep")}
+                    let proposed=try free.sample(prefix.upper),work=try free.workResidual(to:proposed)
+                    guard proposed.t>state.t,work.residual<1e-6 else{throw SpinRouteFailure.unresolvedResidual("remainder time/energy-work")}
+                    var newState=proposed,newEvent:SpinEvent?
+                    if let contact=candidate {
+                        let j=try impulse(proposed,contact,profiles:profiles,target:target,d:d,counter:&checked)
+                        guard j.impulse.normalImpulse>0,j.impulse.normalResidual<=1e-6,j.impulse.frictionResidual<=1e-5,
+                              j.impulse.workResidual<1e-8,j.impulse.momentumResidual<1e-10,j.impulse.rotorResidual<1e-10 else{throw SpinRouteFailure.unresolvedResidual("remainder impulse invariants")}
+                        guard checked.obstacles==0 else{throw SpinRouteFailure.unresolvedResidual("nearby obstacle during correction")}
+                        newEvent=j;newState=j.impulse.state
+                    }
+                    let samePlane=try? wheelGap(target,newState,face,d.field).1
+                    if let g=samePlane {guard g>=(-1e-9)else{throw SpinRouteFailure.unresolvedResidual("remainder endpoint depth")}}
+                    else {
+                        guard newEvent==nil else{throw SpinRouteFailure.unresolvedResidual("contact ownership changed")}
+                        // Both finite source faces (and all other profiles)
+                        // must clear the *whole* interval before crossing
+                        // the old selected-plane boundary without response.
+                        if !strictAll{try certify(prefix,profiles:profiles,field:d.field,allowedWheel:nil,allowedFace:nil,allowance:0,counter:&checked)}
+                    }
+                    _=try finiteEndpointClearance(newState,profiles:profiles,field:d.field)
+                    // Only now publish the local accepted source candidate.
+                    linearWork+=C.dot(force.worldAcceleration,proposed.com-state.com)
+                    state=newState;steps+=1;if samePlane==nil{seamClears+=1};count.faces+=checked.faces;count.intervals+=checked.intervals;count.obstacles+=checked.obstacles
+                    maxError=max(maxError,work.residual);steer+=work.steeringWork
+                    if let j=newEvent{events.append(j);maxCorrection=max(maxCorrection,j.impulse.correction);loss+=j.impulse.energyBefore-j.impulse.energyAfter;totalCorrection+=j.impulse.correction}
+                    break
+                }catch{
+                    rejected+=1
+                    // Try a genuinely smaller interval, never retry the
+                    // same failed input or silently grant contact authority.
+                    if rejected>=256 || length<=dt/4096 || end-state.t<dt/4096 {reason="pending: \(error)";break outer}
+                    length*=0.5
+                }
+            }
+        }
+        let g=try finiteEndpointClearance(state,profiles:profiles,field:d.field),complete=abs(state.t-end)<1e-12
+        guard state.t>=before.t,state.t<=end+1e-12,
+              abs(state.rack-(actuator.state.rack+rate*(state.t-dt)))<1e-12,
+              g.0.allSatisfy({$0>=(-1e-9)}),g.1.allSatisfy({$0>0}) else{throw SpinRouteFailure.unresolvedResidual("invalid terminal cursor")}
+        let energyResidual=try abs(K.kinematics(state).energy-K.kinematics(before).energy-linearWork-steer+loss)
+        guard energyResidual<=Double(max(1,steps))*1e-6+1e-8 else{throw SpinRouteFailure.unresolvedResidual("whole remainder energy ledger")}
+        let sumImpulse=events.reduce(V.zero){$0+$1.impulse.impulse}
+        var angular=V.zero,rotor=0.0
+        for e in events {
+            let j=e.impulse,n=e.contact.normal,arm=e.contact.point-(j.state.com-n*j.correction)
+            angular+=C.cross(arm,j.impulse)
+            let center=try K.wheelCenter(j.state,target.wheel)-n*j.correction
+            rotor+=C.dot(C.cross(j.before.wheelAxis[target.wheel],e.contact.point-center),j.impulse)
+        }
+        let angularResidual=C.norm(state.totalMomentum-before.totalMomentum-angular),rotorResidual=abs(state.rotorMomentum[target.wheel]-before.rotorMomentum[target.wheel]-rotor)
+        guard angularResidual<1e-10,rotorResidual<1e-10,C.norm(state.velocity-before.velocity-force.worldAcceleration*(state.t-before.t)-sumImpulse)<1e-9,
+              (0..<4).filter({$0 != target.wheel}).allSatisfy({state.rotorMomentum[$0]==before.rotorMomentum[$0]}) else{throw SpinRouteFailure.unresolvedResidual("remainder momentum ledger/duplicate actuator")}
+        return .init(before:before,after:state,afterPhysical:g.0,afterRubber:g.1,events:events,
+                     remainingSeconds:end-state.t,advancedSeconds:state.t-before.t,maxEnergyError:maxError,steeringWork:steer,maxCorrection:maxCorrection,totalCorrection:totalCorrection,linearWork:linearWork,contactLoss:loss,wholeEnergyResidual:energyResidual,angularResidual:angularResidual,rotorResidual:rotorResidual,
+                     faces:count.faces,intervals:count.intervals,obstacles:count.obstacles,steps:steps,rejectedTrials:rejected,seamClearSteps:seamClears,completed:complete,reason:reason)
+    }
+}

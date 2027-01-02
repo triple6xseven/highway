@@ -1,0 +1,48 @@
+{
+  "actualNewStockTicks": 0,
+  "baseSourceRevision": "36f770f121ae965b79af23f076882e91cd5ef241",
+  "build66Graph": "93fdc7529d72c942fdd3abca3ec6173c7e9df73b44dcdd6f7196f659762b1e1d",
+  "completeRemainder270": true,
+  "completedNewModelTicks": 2,
+  "exactOriginalPoseWords": 10608,
+  "hiddenMidpointCounterexample": {
+    "initialGap": 4.999999997801902e-07,
+    "midpointGap": -8.563368055405224e-07,
+    "strictRefused": true,
+    "terminalGap": 4.999999997801902e-07
+  },
+  "physicalIPhone": false,
+  "productActivation": false,
+  "rawSHA256": "ba3237e21055186c393ccecd46625c0c8700745022e2a51d6d93993e669b4fe1",
+  "reason": "completed bounded source interval",
+  "result": {
+    "advanced": 0.008216734727223712,
+    "angularResidual": 5.2530909933508063e-17,
+    "contacts": 3,
+    "faces": 1552,
+    "intervals": 2778,
+    "maxCorrection": 1.0000013830367408e-05,
+    "obstacles": 0,
+    "physicalFiniteClearanceLowerBounds": [
+      0.035124913338558106,
+      0.39019375249706373,
+      8.182953764644584e-05,
+      0.19865684690001353
+    ],
+    "remaining": 0.0,
+    "rotorResidual": 2.168404344971009e-19,
+    "rubberFiniteClearanceLowerBounds": [
+      9.616678557139435e-05,
+      0.38043664801423405,
+      0.003479423825457389,
+      0.1304074526162487
+    ],
+    "seamClearSteps": 4,
+    "steps": 10,
+    "totalCorrection": 3.0000027033033802e-05,
+    "trialsRejected": 0,
+    "workResidual": 3.582870464202692e-08
+  },
+  "sourceHostProjection": "25673165bf9f12338c4a30124b684a9d47816c8634775e90951f37e796e7275d",
+  "stockGuardPreserved294": true
+}
