@@ -116,7 +116,7 @@ jobs:
           mkdir "$o/regenerated-shader";python3 -B "$lane/make-bassline-quiet-shaders.py" "$o/apple-inputs/scene" "$o/apple-inputs/metal/SaffronScene.metal" "$o/regenerated-shader"
           cmp "$o/regenerated-shader/BasslineQuietScene.metal" "$lane/BasslineQuietScene.metal"
           bash "$lane/check-bassline-quiet-host.sh" "$o/selected" "$bass" "$src/route16" "$o/host" | tee "$o/host.log"
-          bash "$lane/check-bassline-quiet-gpu-drive-host.sh" "$o/selected" "$src/route16" "$o/gpu-drive-host" | tee "$o/gpu-drive-host.log"
+          bash "$lane/check-bassline-quiet-gpu-drive-host.sh" "$o/selected" "$bass" "$src/route16" "$o/gpu-drive-host" | tee "$o/gpu-drive-host.log"
           python3 -B "$lane/verify-host-quiet-results.py" "$o" "$lane"
       - uses: actions/upload-artifact@v6
         with:
