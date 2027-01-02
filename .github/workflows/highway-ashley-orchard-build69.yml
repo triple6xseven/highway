@@ -1,0 +1,135 @@
+name: Native Orchard six-route actual stock and ghost Metal qualification
+on:
+  push:
+    branches: [ashley/native-orchard-build69-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-orchard-build69.yml'
+      - 'native/ios/solo/downhill-orchard-product/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-orchard-build69
+  cancel-in-progress: true
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-orchard-build69-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require actual exact previous same-graph host and source proofs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for pair in 53274532073:b6eb497191c8d1c1a1c5383cd51aa660a2136743 53280421526:e485482ddcb153bd059ec31437873683d6684bd1; do
+            data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${pair%%:*}")
+            [[ $(jq -r .head_sha <<<"$data") == "${pair#*:}" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          done
+          for pair in 18458906102:a9f074c0f278e0f8a1666c69bc6f5bb9c3bc78d721995655a882a19928900846 18458717089:63b03a4bf35d7b2e3bbcf8e602872dfdec1d5fb2a5965f16b08108f9e64ba390; do
+            a=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${pair%%:*}")
+            [[ $(jq -r .digest <<<"$a") == "sha256:${pair#*:}" && $(jq -r .expired <<<"$a") == false && $(jq -r .workflow_run.id <<<"$a") == 53280421526 ]]
+          done
+  metal:
+    runs-on: macos-26-intel
+    needs: qualified
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-attack-ghost-host-proof
+          run-id: 53271416793
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ghost-tapes
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          run-id: 53280421526
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - name: All six route actual stock and ghost Metal with seam
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-orchard-product
+          bash "$lane/prepare-runner.sh"
+          python3 "$lane/run-gpu.py" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/pearl-fixtures/scene" "$RUNNER_TEMP/violet-fixtures/scene" "$RUNNER_TEMP/orchard-fixtures/scene" "$RUNNER_TEMP/ghost-tapes" "$RUNNER_TEMP/orchard-fixtures/trials" "$RUNNER_TEMP/orchard-product-fixtures/orchard-grouped/orchard-grouped-corrected-pb.bin" "$RUNNER_TEMP/metal69"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build69-metal-proof
+          path: |
+            ${{ runner.temp }}/metal69/PLAN.json
+            ${{ runner.temp }}/metal69/RUN-RECEIPT.json
+            ${{ runner.temp }}/metal69/evidence/
+          if-no-files-found: error
