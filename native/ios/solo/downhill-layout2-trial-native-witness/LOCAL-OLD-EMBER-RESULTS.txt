@@ -1,0 +1,4 @@
+LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-clean ticks=11981 hits=0 score=0 best=0 corrected=11981 numeric=1042347 max=6.033587851561606e-09
+LAYOUT2_ACTUAL_TRIAL_PASS route6-slide-drift ticks=12299 hits=0 score=5008 best=551 corrected=12299 numeric=934724 max=1.711669028736651e-09
+LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-drift ticks=12300 hits=0 score=5036 best=551 corrected=12300 numeric=1070100 max=8.032657206058502e-09
+LAYOUT2_ACTUAL_TRIAL_PASS route6-attack-clean-pulse100 ticks=12041 hits=1 score=0 best=0 corrected=12281 numeric=1047567 max=9.067662176676095e-09

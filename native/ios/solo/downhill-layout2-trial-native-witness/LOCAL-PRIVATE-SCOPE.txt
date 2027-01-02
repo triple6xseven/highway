@@ -1,0 +1,1 @@
+LAYOUT2_PRIVATE_EXPLICIT_SCOPE_PASS acceptedConstructors=21 wrongMode=21 wrongStockVehicle=21 specialAuthorityRefusals=63 topologyDirectionLayoutRefusals=17 forgedAliasRefused=true priorLayout1Accepted=true productActivation=false

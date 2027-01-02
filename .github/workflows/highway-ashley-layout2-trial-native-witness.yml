@@ -1,0 +1,166 @@
+name: Native layout2 Trial Practice PB and verified Ghost private mechanical proof
+on:
+  push:
+    branches: [ashley/native-layout2-trial-witness-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-layout2-trial-native-witness.yml'
+      - 'native/ios/solo/downhill-layout2-trial-native-witness/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-layout2-trial-witness
+  cancel-in-progress: true
+jobs:
+  exact-parent:
+    if: github.ref == 'refs/heads/ashley/native-layout2-trial-witness-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Require immutable successful #97 source, #94 mechanical graph and unique witness-only paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-layout2-trial-native-witness
+          base=24254956d1d0dc2f9f4e6afecf49803a60a3fd9d
+          git merge-base --is-ancestor "$base" HEAD
+          test "$(git rev-parse "$base^{tree}")" = 2a890cce3c3328f36fc197d361124193d6e1c8e1
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/layout2-witness-paths.txt"
+          for r in 53291650858 53290250644;do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r" > "$RUNNER_TEMP/layout2-witness-$r-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" > "$RUNNER_TEMP/layout2-witness-$r-jobs.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=100" > "$RUNNER_TEMP/layout2-witness-$r-artifacts.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53281755426/artifacts?per_page=100" > "$RUNNER_TEMP/layout2-witness-53281755426-artifacts.json"
+          python3 - "$lane/PRIOR-QUALIFICATION.json" "$RUNNER_TEMP" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          p=json.load(open(sys.argv[1]));r=pathlib.Path(sys.argv[2])
+          changed=(r/'layout2-witness-paths.txt').read_text().splitlines(); assert changed and all(s=='.github/workflows/highway-ashley-layout2-trial-native-witness.yml' or s.startswith('native/ios/solo/downhill-layout2-trial-native-witness/') for s in changed),changed
+          def artifacts(run,pins):
+            a={x['name']:x for x in json.loads((r/f'layout2-witness-{run}-artifacts.json').read_text())['artifacts']}
+            assert all(a[n]['id']==v['id'] and a[n]['digest']==v['digest'] and not a[n]['expired'] for n,v in pins.items())
+          for run,sha,jobs,arts in [(p['workflowRunId'],p['baseCommit'],p['jobs'],p['artifacts']),(p['nativeBaseRunId'],p['nativeBaseCommit'],p['nativeBaseJobs'],p['nativeBaseArtifacts'])]:
+            x=json.loads((r/f'layout2-witness-{run}-run.json').read_text());assert x['id']==run and x['head_sha']==sha and x['status']=='completed' and x['conclusion']==p['conclusion']=='success'
+            j={v['name']:v for v in json.loads((r/f'layout2-witness-{run}-jobs.json').read_text())['jobs']};assert all(j[n]['id']==v and j[n]['status']=='completed' and j[n]['conclusion']=='success' for n,v in jobs.items());artifacts(run,arts)
+          artifacts(p['oldDualSourceRunId'],p['oldDualSourceArtifact'])
+          def pin(path,sha,blob):
+            b=pathlib.Path(path).read_bytes();assert hashlib.sha256(b).hexdigest()==sha and hashlib.sha1(b'blob '+str(len(b)).encode()+bytes([0])+b).hexdigest()==blob;return json.loads(b)
+          s=pin('native/ios/solo/downhill-layout2-trial-source/SOURCE-VERIFICATION.json',p['parentSourceVerificationSHA256'],p['parentSourceVerificationGitBlob']);assert s['routeDistinctGeometryPins']==7 and s['totals']['trialGroundedTicks']==311231
+          g=pin('native/ios/solo/downhill-bassline-source/NATIVE-GRAPH.json',p['nativeGraphManifestSHA256'],p['nativeGraphManifestGitBlob']);assert g['candidate']==p['nativeGraph'] and g['candidateLeaves']==p['nativeLeaves']
+          assert p['sourceOnlyParent'] and not p['productActivation'] and not p['nativeFilmRecorder']
+          print('LAYOUT2_TRIAL_EXACT_SOURCE_AND_NATIVE_PARENT_PASS #97 '+p['baseCommit']+' #94 '+p['nativeBaseCommit'])
+          PYCODE
+  native-host:
+    needs: exact-parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-pb-ghost-frozen-original-fixtures
+          run-id: 53291650858
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/layout2-source-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-pb-ghost-source-verification
+          run-id: 53291650858
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/layout2-source-verifier
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-bassline-exact-selected-swift
+          run-id: 53290250644
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/bassline-selected
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          run-id: 53281755426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dual-source-fixtures
+      - name: Materialize exact private admitted types and drive every original Grounded Trial/PB/Ghost tick, negative and source-film counterexample
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          lane=native/ios/solo/downhill-layout2-trial-native-witness
+          sourceLane=native/ios/solo/downhill-layout2-trial-source
+          src="$RUNNER_TEMP/layout2-source-fixtures"
+          o="$RUNNER_TEMP/layout2-native-witness";mkdir "$o"
+          swiftc --version | tee "$o/swift-version.txt"
+          cmp "$RUNNER_TEMP/layout2-source-verifier/layout2-source-verification.json" "$sourceLane/SOURCE-VERIFICATION.json"
+          cp "$sourceLane/SOURCE-VERIFICATION.json" "$src/"
+          (cd "$src" && sha256sum -c "$GITHUB_WORKSPACE/$sourceLane/SOURCE-PINS.txt")
+          python3 -B "$lane/materialize-private.py" "$RUNNER_TEMP/bassline-selected" "$o/selected" | tee "$o/private-graph.txt"
+          cmp "$o/private-graph.txt" "$lane/PRIVATE-GRAPH.json"
+          python3 -B "$lane/verify-private-graph.py" "$o/selected"
+          bash "$lane/check-private.sh" "$o/selected" "$src" "$o/host-r2" 8 | tee "$o/host-r2.log"
+          stdbuf -oL "$o/host-r2/check" "$src" "$o/others-store" 9 10 11 12 13 16 | tee "$o/others.log"
+          bash "$lane/check-private-scope.sh" "$o/selected" "$o/scope-r2" native/ios/solo/downhill-bassline-source/ScopeChecks.swift
+          python3 -B "$lane/prepare-old-ember-control.py" "$RUNNER_TEMP/dual-source-fixtures/ember/trials-alternate" "$o/old-ember-control/route6"
+          stdbuf -oL "$o/host-r2/check" "$o/old-ember-control" "$o/old-ember-control/store" 6 > "$o/old-ember-control/raw-result.log"
+          grep '^LAYOUT2_ACTUAL_TRIAL_' "$o/old-ember-control/raw-result.log" > "$o/old-ember-control/result.log"
+          python3 -B "$lane/verify-native-results.py" "$o" "$src" | tee "$o/native-verification.json"
+          python3 - "$o/native-verification.json" <<'PYCODE'
+          import json,sys
+          t=json.load(open(sys.argv[1]))['counts']
+          assert (t['groundedTrialTicks'],t['negativeRejoinTicks'],t['flightPrefixTicks'],t['ghostComparisonTicks'],t['ghostFreezeTicks'],t['practicePBPhysicalTicks'],t['practiceExactTerminalReceipts'],t['nativeDiskScopeFiles'],t['preservedEmberTicks'])==(311231,9108,2531,78359,1027,232907,21,21,48621)
+          assert t['nativeTrialStrictNumeric']==26215148 and t['ghostStrictNumeric']==861949 and t['practiceCounterChecksBeforeTerminal']==1397316
+          print('LAYOUT2_PRIVATE_NATIVE_MECHANICAL_SOURCE_PARITY_PASS',json.dumps(t,sort_keys=True))
+          PYCODE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-layout2-trial-witness-exact-selected-swift
+          path: ${{ runner.temp }}/layout2-native-witness/selected/*.swift
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-layout2-trial-witness-host-qualification
+          path: |
+            ${{ runner.temp }}/layout2-native-witness/private-graph.txt
+            ${{ runner.temp }}/layout2-native-witness/swift-version.txt
+            ${{ runner.temp }}/layout2-native-witness/host-r2.log
+            ${{ runner.temp }}/layout2-native-witness/others.log
+            ${{ runner.temp }}/layout2-native-witness/scope-r2/private-result.txt
+            ${{ runner.temp }}/layout2-native-witness/scope-r2/default-result.txt
+            ${{ runner.temp }}/layout2-native-witness/old-ember-control/result.log
+            ${{ runner.temp }}/layout2-native-witness/native-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+  apple-sdk:
+    needs: native-host
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-layout2-trial-witness-exact-selected-swift
+          path: ${{ runner.temp }}/layout2-private-selected
+      - name: Actual private mechanical component under arm64 iPhoneOS SDK (not Stage/product)
+        run: |
+          set -euo pipefail
+          bash native/ios/solo/downhill-layout2-trial-native-witness/check-apple-sdk.sh "$RUNNER_TEMP/layout2-private-selected" "$RUNNER_TEMP/layout2-private-sdk"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-layout2-trial-witness-iphoneos-subset-qualification
+          path: |
+            ${{ runner.temp }}/layout2-private-sdk/PrivateLayout2TrialQualifier.swiftmodule
+            ${{ runner.temp }}/layout2-private-sdk/swift-version.txt
+            ${{ runner.temp }}/layout2-private-sdk/result.txt
+          if-no-files-found: warn
+          retention-days: 30
