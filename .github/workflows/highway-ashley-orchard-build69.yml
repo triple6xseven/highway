@@ -1,0 +1,182 @@
+name: Native Orchard six-route composed host qualification (no IPA)
+on:
+  push:
+    branches: [ashley/native-orchard-build69-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-orchard-build69.yml'
+      - 'native/ios/solo/downhill-orchard-product/**'
+      - 'native/ios/solo/downhill-orchard-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-orchard-build69
+  cancel-in-progress: true
+jobs:
+  qualified:
+    if: github.ref == 'refs/heads/ashley/native-orchard-build69-20270102'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Exact independent source and completed prior host and City gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for pair in 53274532073:b6eb497191c8d1c1a1c5383cd51aa660a2136743; do
+            data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${pair%%:*}")
+            [[ $(jq -r .head_sha <<<"$data") == "${pair#*:}" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          done
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53275482460")
+          [[ $(jq -r .head_sha <<<"$data") == "ef9989ef4b9f5074e7c9192e8bab92b4d905db98" && $(jq -r .status <<<"$data") == completed ]]
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/53275482460/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .id == 164988566748 and .name == "combined-host" and .conclusion == "success") and any(.jobs[]; .id == 164988564445 and .name == "city-gpu" and .conclusion == "success")' <<<"$jobs"
+          a=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/18455439879")
+          [[ $(jq -r .digest <<<"$a") == "sha256:88089d686eb1c437edf9d34919d6ac0028c1ee159f43f54f014512f08c832203" && $(jq -r .expired <<<"$a") == false ]]
+  source:
+    runs-on: ubuntu-24.04
+    needs: qualified
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-practice-pb-original-frozen
+          run-id: 53246155740
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pb-original
+      - name: Exact source route5 digital pair and Practice PB originals
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-orchard-product
+          o="$RUNNER_TEMP/orchard-fixtures"
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          node "$lane/generate-grouped.mjs" "$PWD" "$o/trials/route5-attack-clean-pulse100.attack.json" "$RUNNER_TEMP/orchard-grouped"
+          node "$lane/generate-practice-pb.mjs" "$PWD" "$RUNNER_TEMP/pb-original/practice-pb.json" "$o/flight-negative.json" "$RUNNER_TEMP/orchard-pb"
+          echo '6bb2f1a6df074952f89617311aaf5a2d115b202b46152f7bfed718477c79d58f  '"$RUNNER_TEMP/orchard-grouped/MANIFEST.json" | sha256sum -c
+          echo '506985937cfa41222cb8c0cec327399d356934c78b938038f67ec6a0f4b8318c  '"$RUNNER_TEMP/orchard-pb/practice-pb.json" | sha256sum -c
+          echo '75ac15d631a98fbd4b630b34669fa884d5ff156f710dc6e98a1a6bc61f5934d9  '"$RUNNER_TEMP/orchard-pb/practice-pb-negatives.json" | sha256sum -c
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          path: |
+            ${{ runner.temp }}/orchard-grouped/
+            ${{ runner.temp }}/orchard-pb/
+          if-no-files-found: error
+  combined-host:
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-build68-host-proof
+          run-id: 53275482460
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior68-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-build69-frozen-pair-pb
+          path: ${{ runner.temp }}/orchard-product-fixtures
+      - name: All six route actual original physical Trials and local records
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-orchard-product
+          bash "$lane/prepare-runner.sh"
+          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          node --max-old-space-size=4096 native/ios/solo/downhill-mountain-trials-source/generate-original.mjs "$PWD" "$RUNNER_TEMP/trials-original"
+          python3 native/ios/solo/downhill-mountain-trials-source/verify-fixtures.py "$RUNNER_TEMP/trials-original"
+          node native/ios/solo/downhill-attack-ghost-product/generate-grouped.mjs "$PWD" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/old-grouped.bin"
+          o="$RUNNER_TEMP/orchard-product-fixtures"
+          bash "$lane/check-host.sh" "$RUNNER_TEMP/orchard-selected" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/orchard-fixtures/trials" "$o/orchard-grouped" "$RUNNER_TEMP/violet-stage-proof/pb.json" "$o/orchard-pb/practice-pb.json" "$o/orchard-pb/practice-pb-negatives.json" "$RUNNER_TEMP/old-grouped.bin" "$RUNNER_TEMP/host69"
+          python3 "$lane/verify-host.py" "$RUNNER_TEMP/host69" "$RUNNER_TEMP/prior68-host/HOST-RECEIPT.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build69-host-proof
+          path: |
+            ${{ runner.temp }}/host69/*.txt
+            ${{ runner.temp }}/host69/HOST-RECEIPT.json
+          if-no-files-found: error
