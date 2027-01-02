@@ -1,0 +1,229 @@
+--- a/GroundedPassSession.swift
++++ b/GroundedPassSession.swift
+@@ -15,6 +15,7 @@
+     static let sourceRevision = PassSessionData.sourceRevision
+     static let ruleset = PassSessionData.ruleset
+     let handling: PassHandling
++    let domain: PassDriveDomain
+     let practice: Bool
+     let resolvedRailHistory: Bool
+     let drivetrainMode: StockPassMode
+@@ -43,13 +44,28 @@
+                PassMotionMode.supportedRuleset, PassSuspensionData.ruleset,
+                StockPassTireData.ruleset].allSatisfy({ $0 == ruleset })
+         else { throw GroundedPassError.unsupportedMode }
+-        self.handling = h; self.practice = practice; self.resolvedRailHistory = resolvedRailHistory
++        self.handling = h; self.practice = practice; self.resolvedRailHistory = resolvedRailHistory; domain = .standalonePass
+         drivetrainMode = try .init(handling: handling, ruleset: ruleset, scope: scope, stock: stock)
+         assistMode = try .init(handling: handling, ruleset: ruleset, scope: scope, stock: stock,
+                                practice: practice, speedAssist: speedAssist, lockAssist: lockAssist,
+                                counterAssist: counterAssist)
+         motionMode = try .init(handling: handling, ruleset: ruleset, scope: scope, stock: stock)
+     }
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    init(highway: HighwayFreeRideStockSportAuthority) throws {
++        guard StockPassData.sourceRevision == Self.sourceRevision,
++              PassAssistData.sourceRevision == Self.sourceRevision,
++              PassSuspensionData.sourceRevision == Self.sourceRevision,
++              StockPassTireData.sourceRevision == Self.sourceRevision,
++              PassMotionData.sourceRevision == Self.sourceRevision,
++              [StockPassMode.supportedRuleset, PassAssistMode.supportedRuleset,
++               PassMotionMode.supportedRuleset, PassSuspensionData.ruleset,
++               StockPassTireData.ruleset].allSatisfy({ $0 == Self.ruleset })
++        else { throw GroundedPassError.unsupportedMode }
++        handling = .sport; domain = .highwayFreeRide; practice = false; resolvedRailHistory = false
++        drivetrainMode = .init(highway: highway); assistMode = .init(highway: highway); motionMode = .init(highway: highway)
++    }
++    #endif
+ }
+ 
+ /// Actual source-road context and explicit outer contact state. Only the
+@@ -201,9 +217,18 @@
+         guard [controls.vehicleName,drive.vehicleName,tires.vehicleName,suspension.vehicleName,
+                translator.vehicleName].allSatisfy({ $0 == profile.name })
+         else { throw GroundedPassError.invalidState }
+-        let start: GroundedPassState
++        var start: GroundedPassState
+         if let initial = initial { start = initial }
+         else { start = try GroundedPassState.fresh(vehicleID: vehicleID, handling: configuration.handling.rawValue) }
++        #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++        if configuration.domain == .highwayFreeRide {
++            guard initial == nil, !allowsPracticeFlight, !allowsPracticePureRoll, vehicleID == 31,
++                  referenceTrig == .platform else { throw GroundedPassError.unsupportedMode }
++            // Actual fresh Arcade(963,31) (seed affects traffic, never chassis).
++            start = try GroundedPassState.fresh(vehicleID: 31, handling: "sport", x: -1.9)
++            start.drivetrain.rpm = 960
++        }
++        #endif
+         self.vehicleID = vehicleID; self.configuration = configuration
+         setup = profile; assist = controls; transmission = drive
+         tire = tires; springs = suspension; motion = translator; state = start
+@@ -227,7 +252,8 @@
+                  : (s.tumbleRoll == 0 && s.bankRate == 0)
+         else { throw GroundedPassError.unsupportedContact }
+         if crest == nil {
+-            guard [s.airPitch,s.airTime,s.flightAngle,s.flightRate,s.wheelImpulse,
++            guard (configuration.domain == .highwayFreeRide ? sessionRange(s.airPitch, 0...0.2) : s.airPitch == 0),
++                  [s.airTime,s.flightAngle,s.flightRate,s.wheelImpulse,
+                    s.preLanding,s.landing,s.touchSpeed].allSatisfy({ $0 == 0 })
+             else { throw GroundedPassError.unsupportedContact }
+         }
+@@ -974,6 +1000,12 @@
+               sessionRange(c.brake, 0...1), sessionRange(c.handbrake, 0...1)
+         else { throw GroundedPassError.invalidContext }
+ 
++        #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++        if configuration.domain == .highwayFreeRide {
++            let exact = try HighwayFreeRideGroundPrefix.road(at: state.motion.s)
++            guard road == exact, !road.airborne else { throw GroundedPassError.invalidContext }
++        }
++        #endif
+         // Copy the whole state once. Every subsequent component mutates only
+         // that local candidate; failure midway leaves the session untouched.
+         var next = state
+@@ -996,9 +1028,12 @@
+         guard !lineLock else { throw GroundedPassError.unsupportedLineLock }
+ 
+         // controls() consumes PRIOR axle load and prior body acceleration.
+-        let observation = PassAssistObservation(v: p.v, heading: p.heading, slip: p.slip,
++        var observation = PassAssistObservation(v: p.v, heading: p.heading, slip: p.slip,
+             yawRate: p.yawRate, longitudinal: u, lateral: w, ay: next.force.ay,
+             rearLoad: next.suspension.rearLoad, airborne: road.airborne)
++                #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++        if configuration.domain == .highwayFreeRide { observation.rearLongSlip = next.force.rear.longSlip }
++        #endif
+         try assist.step(state: &next.assists, command: c, observation: observation, dt: dt)
+ 
+         // drivetrain() uses the just-filtered pedals and synchronized wheel
+@@ -1006,6 +1041,13 @@
+         let drivetrainInput = PassDrivetrainInput(boost: next.assists.boost, nitro: next.assists.nitro,
+             longitudinal: u, frontWheel: frontWheel, rearWheel: rearWheel, airborne: road.airborne)
+         try transmission.step(state: &next.drivetrain, input: drivetrainInput, dt: dt)
++        #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++        // Source vehicle.js:83; only the axle torque is refused when the
++        // already-recovering stopped chassis points backwards. No other reset.
++        if configuration.domain == .highwayFreeRide && p.recovering && p.v == 0 && cs < 0 && !road.airborne {
++            next.drivetrain.axleTorque = 0
++        }
++        #endif
+ 
+         let loadInput = PassAxleLoadInput(speed: p.v, airV: crest?.airV ?? 0, ax: next.force.ax, ay: next.force.ay,
+             airborne: road.airborne, road: .init(slope: road.slope, vertical: road.vertical))
+@@ -1175,3 +1217,117 @@
+     }
+ }
+ #endif
++
++#if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++extension GroundedPassSession {
++    fileprivate mutating func commitHighwayRampDeckPitch(_ pitch: Double) throws {
++        guard configuration.domain == .highwayFreeRide, crest == nil, pendingCrest == nil,
++              sessionRange(pitch, 0...0.2) else { throw GroundedPassError.unsupportedContact }
++        var next = state; next.suspension.airPitch = pitch
++        try validateIdentityAndGround(next); state = next
++    }
++}
++#endif
++
++#if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++/// Private source-qualified, single canonical Arcade physical owner, only
++/// through ordinary dry stock Sport and real grounded ramp deck contact.
++/// Full flight, rail/traffic impact, spin/body contact, and scoring events
++/// intentionally remain unavailable. A failed next tick never advances any
++/// vehicle, traffic, ramp stream, score or timer. This is not a game Stage.
++struct HighwayFreeRideGroundPrefix {
++    enum Fault: Error, Equatable {case rampLip, rampSide, naturalCrest, railImpact, trafficImpact, passAward, prismAward, invalidState}
++    struct Snapshot: Equatable {
++        let ground: GroundedPassState
++        let time,airY,crestLoad: Double
++        let traffic: [SoloHighwayNPC]
++        let ramps: [SoloHighwayRamp]
++        let nextRamp: Double
++        let rampID: Int
++        let awards: SoloHighwayAwards
++        static func ==(a:Self,b:Self)->Bool{
++            a.ground==b.ground && a.time==b.time && a.airY==b.airY && a.crestLoad==b.crestLoad &&
++            a.traffic==b.traffic && a.ramps==b.ramps && a.nextRamp==b.nextRamp && a.rampID==b.rampID &&
++            a.awards.score==b.awards.score && a.awards.lastAward==b.awards.lastAward && a.awards.lastMove==b.awards.lastMove &&
++            a.awards.combo==b.awards.combo && a.awards.bestCombo==b.awards.bestCombo && a.awards.comboTime==b.awards.comboTime &&
++            a.awards.multiplier==b.awards.multiplier && a.awards.prisms==b.awards.prisms && a.awards.triples==b.awards.triples &&
++            a.awards.collectedInSet==b.awards.collectedInSet
++        }
++    }
++    let seed: UInt32
++    private var inner: GroundedPassSession
++    private var traffic: SoloHighwayTraffic
++    private var awards=SoloHighwayAwards()
++    private var time=0.0,airY=0.0,crestLoad=0.0
++    private(set) var terminalFault:Fault?
++    var snapshot: Snapshot { .init(ground:inner.state,time:time,airY:airY,crestLoad:crestLoad,
++        traffic:traffic.traffic,ramps:traffic.ramps,nextRamp:traffic.nextRamp,rampID:traffic.rampID,awards:awards) }
++    init(seed:UInt32) throws {
++        self.seed=seed; inner=try GroundedPassSession(vehicleID:31,configuration:.init(highway:.original))
++        traffic=SoloHighwayTraffic(seed:seed,arc:.worldFlight)
++    }
++    /// Original driveArcade physics sample: ±1 metre, never the existing
++    /// traffic/render slope's ±0.125 m. Curvature is zero even when the
++    /// visual seeded ribbon bends. No flat substitution.
++    static func road(at s:Double)throws->GroundedPassRoad {
++        guard s.isFinite, (0...4_000_000).contains(s) else{throw Fault.invalidState}
++        let centre=SoloHighwayRoute.height(s),before=SoloHighwayRoute.height(s-1),after=SoloHighwayRoute.height(s+1)
++        return .init(curvature:0,slope:(after-before)*0.5,vertical:before+after-2*centre)
++    }
++    @discardableResult mutating func step(_ command:PassAssistCommand)throws->GroundedPassReceipt {
++        if let terminalFault {throw terminalFault}
++        do { return try candidateStep(command) }
++        catch let fault as Fault {terminalFault=fault;throw fault}
++    }
++    private mutating func candidateStep(_ command:PassAssistCommand)throws->GroundedPassReceipt {
++        let dt=TickClock.stepSeconds,start=inner.state.motion,road=try Self.road(at:start.s)
++        var next=inner
++        let result=try next.step(command:command,road:road)
++        let p=next.state.motion,newCrest = -road.vertical * start.v * start.v
++        let nextTraffic=try traffic.candidateForHighwayGroundPrefix(station:p.s)
++        var newAir=0.0,pitch=next.state.suspension.airPitch+(0-next.state.suspension.airPitch)*(1-exp(-18*dt))
++        var supportedRamp=false
++        // The source p.airY may be positive on a deck while not airborne.
++        // Sample actual ramp stream and projected lateral position, no fake
++        // airborne jump or Canyon crest adapter. Stop at exact lip or side.
++        for ramp in nextTraffic.ramps {
++            let d=p.s-ramp.s
++            if d < -ramp.length || start.s>ramp.s{continue}
++            let x=p.x-(d>0 ? p.vx*dt*d/max(0.0001,p.s-start.s):0)
++            if abs(x-ramp.x)>1.677+0.84*abs(cos(p.yaw)){continue}
++            if d>=0 && airY<=0.075{continue}
++            newAir=ramp.height*(1+min(0,d)/ramp.length)
++            pitch=atan2(ramp.height,ramp.length)*min(1,max(0,newAir/0.36))
++            if d<0 || p.v==0{supportedRamp=true;break}
++            throw Fault.rampLip
++        }
++        if !supportedRamp {
++            if airY>0.01{throw Fault.rampSide}
++            let g=PassSuspension.gravity+0.00048*p.v*p.v
++            if p.v>22 {
++                if newCrest>g*1.12{throw Fault.naturalCrest}
++                if newCrest>g && next.state.suspension.support<0.3 {
++                    let grade=(SoloHighwayRoute.height(p.s+1)-SoloHighwayRoute.height(p.s-1))*0.5
++                    let delta=p.v*dt,ground=SoloHighwayRoute.height(p.s)
++                    if grade*delta-0.5*g*dt*dt>SoloHighwayRoute.height(p.s+delta)-ground+1e-6{throw Fault.naturalCrest}
++                }
++            }
++        }
++        try next.commitHighwayRampDeckPitch(pitch)
++        let observation=SoloHighwayPlayerObservation(s:p.s,x:p.x,v:p.v,vx:p.vx,yaw:p.yaw,airY:newAir)
++        try nextTraffic.step(afterPlayer:observation)
++        let extent=0.94*abs(cos(p.yaw))+2.11*abs(sin(p.yaw))
++        // Arcade is not the mountain impulse rail nor Switchback's rail.
++        if abs(p.x)+extent>=16{throw Fault.railImpact}
++        try nextTraffic.inspectHighwayGroundPrefixInteractions(observation)
++        var nextAwards=awards,tank=SoloHighwayPrismTank(fill:next.state.assists.tank,empty:next.state.assists.empty)
++        try nextAwards.stepClock()
++        if try nextAwards.collect(seed:seed,start:start.s,station:p.s,x:p.x,invulnerable:false,tank:&tank){throw Fault.prismAward}
++        // No actual score/impact/flight event was admitted. Atomic commit.
++        guard next.state.tick==inner.state.tick+1,nextTraffic.ticks==next.state.tick,newAir.isFinite,newAir>=0,
++              next.state.assists.tank==tank.fill,next.state.assists.empty==tank.empty else{throw Fault.invalidState}
++        inner=next;traffic=nextTraffic;awards=nextAwards;time+=dt;airY=newAir;crestLoad=newCrest
++        return result
++    }
++}
++#endif

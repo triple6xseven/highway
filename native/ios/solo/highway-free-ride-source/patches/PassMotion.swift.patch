@@ -1,0 +1,33 @@
+--- a/PassMotion.swift
++++ b/PassMotion.swift
+@@ -18,6 +18,7 @@
+ struct PassMotionMode {
+     static let supportedRuleset = PassMotionData.ruleset
+     let handling: PassMotionHandling
++    let domain: PassDriveDomain
+ 
+     init(handling: String, ruleset: String, scope: String, stock: Bool,
+          free: Bool = false, reverse: Bool = false, brakePivot: Bool = false,
+@@ -26,8 +27,11 @@
+               ruleset == Self.supportedRuleset, scope == "standalone-pass", stock,
+               !free, !reverse, !brakePivot, !forwardClutch, !citySport
+         else { throw PassMotionError.unsupportedMode }
+-        self.handling = h
+-    }
++        self.handling = h; domain = .standalonePass
++    }
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    init(highway: HighwayFreeRideStockSportAuthority) { handling = .sport; domain = .highwayFreeRide }
++    #endif
+ }
+ 
+ /// Generated exact current stock mass/drag from getSetup(id,null).
+@@ -165,7 +169,7 @@
+         if p.recovering && !after.bodyContact && !after.airborne && after.frontLoad > 0 && after.rearLoad > 0 &&
+             u > 5 && v > 5 && abs(p.yawRate) < 0.35 {
+             let straight = abs(p.yaw) < 0.30 && abs(p.slip) < 0.08
+-            let controlled = abs(p.yaw) < 0.60 && abs(p.slip) < 0.42 &&
++            let controlled = mode.domain == .standalonePass && abs(p.yaw) < 0.60 && abs(p.slip) < 0.42 &&
+                 abs(p.heading) < 0.22 && (after.railGap.map { $0 > 0.05 } ?? true) &&
+                 after.impact < 0.02
+             if straight || controlled { p.recovering = false }

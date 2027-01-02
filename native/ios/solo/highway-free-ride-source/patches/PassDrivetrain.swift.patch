@@ -1,0 +1,34 @@
+--- a/PassDrivetrain.swift
++++ b/PassDrivetrain.swift
+@@ -1,4 +1,10 @@
+ import Foundation
++
++enum PassDriveDomain: Equatable { case standalonePass, highwayFreeRide }
++#if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++/// Not a caller-supplied scope string or user tune. Selected only by the genuine local Highway source owner.
++enum HighwayFreeRideStockSportAuthority { case original }
++#endif
+ 
+ enum PassHandling: String, CaseIterable {
+     case sport, pro, noobies
+@@ -18,6 +24,7 @@
+ struct StockPassMode {
+     static let supportedRuleset = StockPassData.ruleset
+     let handling: PassHandling
++    let domain: PassDriveDomain
+ 
+     init(handling: String, ruleset: String, scope: String, stock: Bool,
+          reverse: Bool = false, burn: Double = 0,
+@@ -27,8 +34,11 @@
+               !reverse, burn == 0, extraSoloNitro == 0, overdrive == 0 else {
+             throw PassDrivetrainError.unsupportedMode
+         }
+-        self.handling = h
++        self.handling = h; domain = .standalonePass
+     }
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    init(highway: HighwayFreeRideStockSportAuthority) { handling = .sport; domain = .highwayFreeRide }
++    #endif
+ }
+ 
+ /// Stock values generated from getSetup(id, null), including the exact

@@ -1,0 +1,65 @@
+--- a/PassAssists.swift
++++ b/PassAssists.swift
+@@ -17,6 +17,7 @@
+ struct PassAssistMode {
+     static let supportedRuleset = PassAssistData.ruleset
+     let handling: PassAssistHandling
++    let domain: PassDriveDomain
+     let practice: Bool
+     let speedAssist, lockAssist, counterAssist: Double
+ 
+@@ -29,9 +30,15 @@
+               !reverse, !brakePivot, !citySport else { throw PassAssistError.unsupportedMode }
+         guard assistRange(speedAssist, 0...1), assistRange(lockAssist, 0...1),
+               assistRange(counterAssist, 0...1) else { throw PassAssistError.invalidInput }
+-        self.handling = h; self.practice = practice
++        self.handling = h; self.practice = practice; domain = .standalonePass
+         self.speedAssist = speedAssist; self.lockAssist = lockAssist; self.counterAssist = counterAssist
+     }
++    #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++    init(highway: HighwayFreeRideStockSportAuthority) {
++        handling = .sport; domain = .highwayFreeRide; practice = false
++        speedAssist = 1; lockAssist = 1; counterAssist = 1
++    }
++    #endif
+ }
+ 
+ /// Generated from getSetup(id,null), not caller-supplied rack constants.
+@@ -69,6 +76,10 @@
+ struct PassAssistObservation: Decodable, Equatable {
+     let v, heading, slip, yawRate, longitudinal, lateral, ay, rearLoad: Double
+     let airborne: Bool
++    var rearLongSlip: Double? = nil // original retained rear tyre longitudinal slip, Highway pivot only
++    // Preserve the original public Decodable shape. Only the canonical live
++    // session supplies the new retained value; wire fixtures cannot inject it.
++    private enum CodingKeys: String, CodingKey {case v,heading,slip,yawRate,longitudinal,lateral,ay,rearLoad,airborne}
+ }
+ 
+ struct PassAssists {
+@@ -106,7 +117,8 @@
+               assistRange(d.slip, -Double.pi...Double.pi),
+               assistRange(d.yawRate, -500...500), assistRange(d.longitudinal, -500...500),
+               assistRange(d.lateral, -500...500), assistRange(d.ay, -1000...1000),
+-              assistRange(d.rearLoad, 0...1e7) else { throw PassAssistError.invalidInput }
++              assistRange(d.rearLoad, 0...1e7),
++              mode.domain == .highwayFreeRide ? (d.rearLongSlip.map { assistRange($0, -1000...1000) } ?? false) : d.rearLongSlip == nil else { throw PassAssistError.invalidInput }
+ 
+         var p = state
+         let pro = mode.handling == .pro
+@@ -158,6 +170,16 @@
+             target += authority * slide * (request - target)
+         }
+ 
++        #if HIGHWAY_NATIVE_FREE_RIDE_SOURCE
++        // Original assists.js:139–143. Use PRIOR filtered pedals and the
++        // retained previous rearLongSlip, not raw current brake or new tyre force.
++        if mode.domain == .highwayFreeRide && !d.airborne && d.rearLoad > 0 && steer * d.yawRate > 0 {
++            let braking = min(p.brake, p.handbrake)
++            let sign = d.longitudinal == 0 ? 0.0 : d.longitudinal < 0 ? -1.0 : 1.0
++            let skid = assistUnit((braking - 0.10) * 2) * assistUnit((-d.rearLongSlip! * sign - 0.15) * 3)
++            target += skid * (request - target)
++        }
++        #endif
+         let rackStep = setup.steeringRate * dt * (1 + 0.19 * rescue)
+         p.wheelAngle += assistClamp((target - p.wheelAngle) * min(1, dt * 29), -rackStep, rackStep)
+         p.steer = assistClamp(p.wheelAngle / setup.lock, -1, 1)
