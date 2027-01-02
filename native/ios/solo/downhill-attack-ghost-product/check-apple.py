@@ -10,7 +10,7 @@ plan=json.loads((here/'GRAPH.json').read_bytes());roster={p.name:H(p.read_bytes(
 flags=json.loads((here/'PRODUCT-FLAGS.json').read_bytes());assert len(flags)==len(set(flags))==77
 assert not any(f in flags for f in ['HIGHWAY_NATIVE_VIOLET_UPRIGHT','HIGHWAY_NATIVE_VIOLET_PURE_ROLL'])
 priorLink=prior/'product-link/LINK-RECEIPT.json';priorUIKit=prior/'ui-result/UIKIT-WITNESS-RECEIPT.json'
-assert H(priorLink.read_bytes())=='42a3535535ca164dab4ecb635dec4701ac321ae663d06ee91ed95f7aad605' and H(priorUIKit.read_bytes())=='44afe3329d59fa8fed0c17eab83700b499b5eec0f3e6294ee2144367dad5f611'
+assert H(priorLink.read_bytes())=='42a3535535ca164dab4ecb635dec4701ac321ae663d06ee91ed95d95f7aad605' and H(priorUIKit.read_bytes())=='44afe3329d59fa8fed0c17eab83700b499b5eec0f3e6294ee2144367dad5f611'
 pl=json.loads(priorLink.read_bytes());pu=json.loads(priorUIKit.read_bytes());assert pl['actualAppleLink'] and pu['ok'] and pu['actualUIKitSimulator'] and pl['sourceGraph']==pu['graph']=='f8bd60cfd278e01bafab290b86bb1de2aacf0fbffa8a87dbfd783aa884d87df9' and pl['sourceRevision']==pu['sourceRevision']=='9a2507882742766af67d188c34386989070b5765'
 gplan=ghostGPU/'RUN-RECEIPT.json';graw=ghostGPU/'evidence/RECEIPT.json';gsdk=ghostSDK/'SDK-RECEIPT.json'
 assert H(gplan.read_bytes())=='293406027e21822f61f09cc1729184dff64f36c4a75f847f95b21e04641c5db8' and H(graw.read_bytes())=='cbacba86ac6c8de7155a6a31f1a6b72f120718182a022d54917083a949c8eecd' and H(gsdk.read_bytes())=='9415d6976630271d7f917eb156f75e4c8fcaa680d90501814d3f8b09a566e8fc'
@@ -20,6 +20,7 @@ assert len(gp['sourcePins'])==89 and all(roster[n]==v for n,v in gp['sourcePins'
 assert gp['flags']==flags[:-1] and gp['exactEncoding']=='6d5929e45d2f7f30af359299bd2423430b364be912d0536f66d770ddc2976837'
 assert len(gr['rows'])==30 and all(any(x['route']==i and x['pixelDiff']>0 for x in gr['rows']) for i in range(5))
 cityProof=cityGPU/'verified/VERIFIED-APPLE.json';cityPlan=cityGPU/'metal/PLAN.json'
+assert H(cityProof.read_bytes())=='27722ad2cf8d86474dafdd64b131e7b0d3a9ac61170b636141bbb9a144e69ad8' and H(cityPlan.read_bytes())=='469cee86bd0a3025427c9454a56a162e4493a611d34e664f09eaf693b4c07e2f'
 cp=json.loads(cityProof.read_bytes());cpp=json.loads(cityPlan.read_bytes())
 assert cp['sourceGraph']==cpp['graph']==plan['candidate'] and cp['nativeSharedColorDepthFrames']==29 and cp['actualGPU'] and not cp['physicalIPhone'] and not cp['drawablePresented'] and not cp['productActivation']
 assert len(cpp['actualSwiftPins'])==274 and cpp['physicalProductSelection']==147 and 'HIGHWAY_CITY_X_ORCHID_1166_CONTACT_QUALIFICATION' in cpp['flags']
@@ -27,6 +28,7 @@ assert len(cpp['actualSwiftPins'])==274 and cpp['physicalProductSelection']==147
 # the other non-product helper and harness are not product leaves.
 for n,v in cpp['actualSwiftPins'].items():
  if n in roster and n not in ('CityPracticeStage.swift','CityHeliosProductVisualAdmission.swift'):assert roster[n]==v,n
+assert H(host.read_bytes())=='e149989f6a987b5909ecfcd7f4806572846e035fcf3e47a0dddd39a699f57de3'
 h=json.loads(host.read_bytes());assert h['sourceGraph']==plan['candidate'] and h['fullGhostTouch'] and h['ghostCommittedTicks']==12827 and h['nativeGhostNegativeReplays']==4 and h['city1166Host'] and h['allSevenPB'] and h['originalTrialTicks']==207999
 assert roster['CityGroundedWallResponse.swift']=='0266f2c18bfbcac6e1f1c6af27a678d4c2abf9f8777aa332cb0801c1f806111e'
 solo=here.parent

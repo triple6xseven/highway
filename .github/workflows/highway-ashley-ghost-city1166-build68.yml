@@ -26,246 +26,22 @@ jobs:
             data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${pair%%:*}")
             [[ $(jq -r .head_sha <<<"$data") == "${pair#*:}" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
           done
-  combined-host:
-    runs-on: ubuntu-24.04
-    needs: qualified
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24.24.0'
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-pearl-frozen-original-fixtures
-          run-id: 53243105507
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/pearl-fixtures
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-original-gameplay-test-foundation
-          run-id: 53213456495
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/foundation
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-next-candidate-link-receipt-and-witness-shaders
-          run-id: 53224214672
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/candidate-link
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-next-city144-preserved-apple-replay
-          run-id: 53228250295
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/city-replay
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-north144-final-link-receipt-and-witness-shaders
-          run-id: 53228809505
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/final-link
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-west147-visual-frozen-inputs
-          run-id: 53252813296
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/west-inputs
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-west147-actual-apple-evidence
-          run-id: 53252813296
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/west-apple
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-frozen-original-fixtures
-          run-id: 53257870250
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/violet-fixtures
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-stage-pb-evidence
-          run-id: 53259108967
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/violet-stage-proof
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-combined-host
-          run-id: 53259931026
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/prior-host
-      - name: Exact combined source and original full grounded trials, PB, ghost and City contact
+      - name: Require retained successful exact-graph host and City Metal gates
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          lane=native/ios/solo/downhill-attack-ghost-product
-          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
-          python3 -B native/ios/solo/downhill-mountain-trials-source/prepare.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
-          python3 -B native/ios/solo/downhill-attack-ghost-source/prepare.py "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/ghost-selected"
-          city=bdde21d4da470a2a85665c9dfdc05dead148919e
-          git fetch --depth 1 --no-tags origin "$city";mkdir "$RUNNER_TEMP/city-x-source"
-          git archive "$city" native/ios/solo/city-x-1166 | tar -xf - -C "$RUNNER_TEMP/city-x-source"
-          citylane="$RUNNER_TEMP/city-x-source/native/ios/solo/city-x-1166"
-          echo "c391a43ebe6cacf4781e28c3e43357f94e70d80ad0d679b019cb540a6b2f7c3e  $citylane/qualify.py" | shasum -a 256 -c
-          python3 -B "$citylane/qualify.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city-x-selected"
-          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/ghost-selected" "$RUNNER_TEMP/city-x-selected" "$RUNNER_TEMP/ghost-city-selected" | tee "$RUNNER_TEMP/ghost-city-graph.json"
-          cmp "$RUNNER_TEMP/ghost-city-graph.json" "$lane/GRAPH.json"
-          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
-          git fetch --no-tags --depth=1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
-          node --max-old-space-size=4096 native/ios/solo/downhill-mountain-trials-source/generate-original.mjs "$PWD" "$RUNNER_TEMP/trials-original"
-          python3 native/ios/solo/downhill-mountain-trials-source/verify-fixtures.py "$RUNNER_TEMP/trials-original"
-          node "$lane/generate-grouped.mjs" "$PWD" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/grouped.bin"
-          bash "$lane/check-full-ghost.sh" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/grouped.bin" "$RUNNER_TEMP/full-ghost"
-          bash "$lane/check-host.sh" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/trials-original" "$RUNNER_TEMP/trials-host"
-          bash "$lane/check-practice.sh" "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/violet-stage-proof/pb.json" "$RUNNER_TEMP/trials-practice"
-          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
-          git fetch --no-tags --depth=1 origin "$pin"
-          mkdir -p "$RUNNER_TEMP/city-x-modules/three"
-          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
-          git show "$pin:package-lock.json" > "$RUNNER_TEMP/original-lock.json"
-          python3 - "$RUNNER_TEMP/three.tgz" "$RUNNER_TEMP/original-lock.json" <<'PYCODE'
-          import json,base64,hashlib,sys
-          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
-          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
-          PYCODE
-          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/city-x-modules/three"
-          python3 native/ios/solo/city-dry-network-source/frozen-source/prepare-route-source.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair"
-          for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
-          NODE_DISABLE_COMPILE_CACHE=1 node "$citylane/coast.mjs" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/west-inputs/tapes/west-other-stem-contact.json"
-          echo '6e562fcfc919673d30c116ee3be62a14ed17b629a1b89021f58c9f61738b0e23  '"$RUNNER_TEMP/coast.json" | shasum -a 256 -c
-          python3 "$lane/city-composed.py" "$PWD" "$citylane/qualify.py" host "$RUNNER_TEMP/ghost-city-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-host" "$RUNNER_TEMP/coast.json"
-          mkdir "$RUNNER_TEMP/host-proof"
-          python3 "$lane/verify-host.py" "$RUNNER_TEMP/trials-host/host-results.txt" "$RUNNER_TEMP/trials-practice/host-results.txt" "$RUNNER_TEMP/prior-host/HOST-RECEIPT.json" "$RUNNER_TEMP/full-ghost/host-results.txt" "$RUNNER_TEMP/city-host/STAGE-RESULTS.txt" "$RUNNER_TEMP/host-proof/HOST-RECEIPT.json"
-          cp "$RUNNER_TEMP/trials-host/host-results.txt" "$RUNNER_TEMP/host-proof/TRIALS.txt"
-          cp "$RUNNER_TEMP/trials-practice/host-results.txt" "$RUNNER_TEMP/host-proof/PRACTICE.txt"
-          cp "$RUNNER_TEMP/full-ghost/host-results.txt" "$RUNNER_TEMP/host-proof/FULL-GHOST.txt"
-          cp "$RUNNER_TEMP/city-host/STAGE-RESULTS.txt" "$RUNNER_TEMP/host-proof/CITY1166.txt"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: highway-native-build68-host-proof
-          path: ${{ runner.temp }}/host-proof/
-          if-no-files-found: error
-  city-gpu:
-    runs-on: macos-26-intel
-    needs: qualified
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24.24.0'
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-pearl-frozen-original-fixtures
-          run-id: 53243105507
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/pearl-fixtures
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-original-gameplay-test-foundation
-          run-id: 53213456495
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/foundation
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-next-candidate-link-receipt-and-witness-shaders
-          run-id: 53224214672
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/candidate-link
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-next-city144-preserved-apple-replay
-          run-id: 53228250295
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/city-replay
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-north144-final-link-receipt-and-witness-shaders
-          run-id: 53228809505
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/final-link
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-west147-visual-frozen-inputs
-          run-id: 53252813296
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/west-inputs
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-west147-actual-apple-evidence
-          run-id: 53252813296
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/west-apple
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-frozen-original-fixtures
-          run-id: 53257870250
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/violet-fixtures
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-stage-pb-evidence
-          run-id: 53259108967
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/violet-stage-proof
-      - uses: actions/download-artifact@v5
-        with:
-          name: highway-native-violet-combined-host
-          run-id: 53259931026
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/prior-host
-      - name: Actual composed City source and shared Metal 29 contact frames
-        run: |
-          set -euo pipefail
-          lane=native/ios/solo/downhill-attack-ghost-product
-          bash native/ios/solo/downhill-violet-product/prepare-runner.sh
-          python3 -B native/ios/solo/downhill-mountain-trials-source/prepare.py "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/trials-selected"
-          python3 -B native/ios/solo/downhill-attack-ghost-source/prepare.py "$RUNNER_TEMP/trials-selected" "$RUNNER_TEMP/ghost-selected"
-          city=bdde21d4da470a2a85665c9dfdc05dead148919e
-          git fetch --depth 1 --no-tags origin "$city";mkdir "$RUNNER_TEMP/city-x-source"
-          git archive "$city" native/ios/solo/city-x-1166 | tar -xf - -C "$RUNNER_TEMP/city-x-source"
-          citylane="$RUNNER_TEMP/city-x-source/native/ios/solo/city-x-1166"
-          echo "c391a43ebe6cacf4781e28c3e43357f94e70d80ad0d679b019cb540a6b2f7c3e  $citylane/qualify.py" | shasum -a 256 -c
-          python3 -B "$citylane/qualify.py" prepare "$RUNNER_TEMP/combined-selected" "$RUNNER_TEMP/city-x-selected"
-          python3 -B "$lane/prepare.py" "$RUNNER_TEMP/ghost-selected" "$RUNNER_TEMP/city-x-selected" "$RUNNER_TEMP/ghost-city-selected" | tee "$RUNNER_TEMP/ghost-city-graph.json"
-          cmp "$RUNNER_TEMP/ghost-city-graph.json" "$lane/GRAPH.json"
-          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
-          pin=9c9b6057e748332cb172de3b7a96a4158debb9c6
-          git fetch --no-tags --depth=1 origin "$pin"
-          mkdir -p "$RUNNER_TEMP/city-x-modules/three"
-          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$RUNNER_TEMP/three.tgz"
-          git show "$pin:package-lock.json" > "$RUNNER_TEMP/original-lock.json"
-          python3 - "$RUNNER_TEMP/three.tgz" "$RUNNER_TEMP/original-lock.json" <<'PYCODE'
-          import json,base64,hashlib,sys
-          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
-          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
-          PYCODE
-          tar -xzf "$RUNNER_TEMP/three.tgz" --strip-components=1 -C "$RUNNER_TEMP/city-x-modules/three"
-          python3 native/ios/solo/city-dry-network-source/frozen-source/prepare-route-source.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair"
-          for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
-          NODE_DISABLE_COMPILE_CACHE=1 node "$citylane/coast.mjs" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/west-inputs/tapes/west-other-stem-contact.json"
-          echo '6e562fcfc919673d30c116ee3be62a14ed17b629a1b89021f58c9f61738b0e23  '"$RUNNER_TEMP/coast.json" | shasum -a 256 -c
-          owner="$RUNNER_TEMP/city-x-owner"
-          git init -q "$owner"
-          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
-          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
-          python3 "$lane/city-composed.py" "$PWD" "$citylane/qualify.py" gpu "$RUNNER_TEMP/ghost-city-selected" "$owner" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-x-pair/original" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/city-current"
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: highway-native-build68-city-gpu
-          path: |
-            ${{ runner.temp }}/city-current/metal/PLAN.json
-            ${{ runner.temp }}/city-current/metal/APPLE-RESULTS.txt
-            ${{ runner.temp }}/city-current/metal/actual/*
-            ${{ runner.temp }}/city-current/verified/*
-          if-no-files-found: warn
+          run=53275482460
+          data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run")
+          [[ $(jq -r .head_sha <<<"$data") == "ef9989ef4b9f5074e7c9192e8bab92b4d905db98" && $(jq -r .status <<<"$data") == completed ]]
+          jobs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/jobs?filter=latest")
+          jq -e 'any(.jobs[]; .id == 164988566748 and .name == "combined-host" and .conclusion == "success") and any(.jobs[]; .id == 164988564445 and .name == "city-gpu" and .conclusion == "success")' <<<"$jobs"
+          for entry in "18455439879:88089d686eb1c437edf9d34919d6ac0028c1ee159f43f54f014512f08c832203" "18457173889:4f6f08bfd8d1020b65fb95650df3628b742388d496b32255c68033f41e915f14"; do
+            a=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${entry%%:*}")
+            [[ $(jq -r .digest <<<"$a") == "sha256:${entry#*:}" && $(jq -r .expired <<<"$a") == false && $(jq -r .workflow_run.id <<<"$a") == "$run" ]]
+          done
   package:
-    needs: [combined-host, city-gpu]
+    needs: qualified
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -383,10 +159,14 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-build68-host-proof
+          run-id: 53275482460
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/host-proof
       - uses: actions/download-artifact@v5
         with:
           name: highway-native-build68-city-gpu
+          run-id: 53275482460
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/city-current
       - name: Actual full Build68 iPhoneOS SDK and device simulator Metal link
         run: |
