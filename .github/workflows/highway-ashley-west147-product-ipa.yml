@@ -1,0 +1,219 @@
+name: Native West147 PB private encrypted build65
+on:
+  push:
+    branches: [ashley/native-city-west-orchid147-product-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-west147-product-ipa.yml'
+      - 'native/ios/solo/city-west-orchid147-product/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-west147-product-ipa
+  cancel-in-progress: false
+jobs:
+  verified:
+    if: github.ref == 'refs/heads/ashley/native-city-west-orchid147-product-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require actual West offscreen and previous PB independent proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for spec in '53252813296:23267b92f1f26ccd2e2238dd9b036c342a438ece' '53248754468:36abb69945f0d08dd104421fb37537b19db84857' '53246155740:12b45af633784de2bd462c6c59d3fa713da0a06c' '53244827606:5573e5eaf66faf9d5966d5486307ed2e20ebd4b7' '53248686887:f5879a5c540f75ea4fb1b235324d4fa3302ca515'; do
+            id=${spec%:*}; expected=${spec#*:}
+            data=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$id")
+            [[ $(jq -r .head_sha <<<"$data") == "$expected" && $(jq -r .status <<<"$data") == completed && $(jq -r .conclusion <<<"$data") == success ]]
+          done
+  product-host:
+    needs: verified
+    if: github.ref == 'refs/heads/ashley/native-city-west-orchid147-product-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - name: Compose exact activated candidate and verify product-selected real host Stage
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-west-orchid147-product
+          bash "$lane/prepare-runner.sh"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          python3 -B "$lane/run-product-host.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/product-selected" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/product-host"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-west147-product-host-evidence
+          path: ${{ runner.temp }}/product-host/STAGE-RESULTS.txt
+          if-no-files-found: warn
+  package:
+    needs: product-host
+    if: github.ref == 'refs/heads/ashley/native-city-west-orchid147-product-20270102'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned
+          run-id: 53185469018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/donor60
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-stock-bundle-evidence
+          run-id: 53244827606
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stock-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-practice-pb-original-frozen
+          run-id: 53246155740
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pb-original
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-product-host-evidence
+          path: ${{ runner.temp }}/host-proof
+      - name: Compose exact product, fresh real unsigned iPhoneOS SDK link
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          lane=native/ios/solo/city-west-orchid147-product
+          bash "$lane/prepare-runner.sh"
+          o="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B "$lane/check-apple.py" "$o/stage" "$RUNNER_TEMP/product-selected" "$RUNNER_TEMP/visible-qualification" "$o/scene" native/ios/solo/downhill-pearl-metal/PearlScene.metal "$RUNNER_TEMP/stock-proof/stock-bundle/RUN-RECEIPT.json" "$RUNNER_TEMP/stock-proof/stock-bundle/evidence/RECEIPT.json" "$RUNNER_TEMP/west-apple/west-actual-verified/VERIFIED-APPLE.json" "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$o/product-link"
+      - name: Actual UIKit Home map, West147 product map and preserved PB suites
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-west-orchid147-product
+          o="$RUNNER_TEMP/pearl-fixtures"
+          python3 -B native/ios/solo/downhill-pearl-ui/prepare-ui.py --plan "$o/stage" "$RUNNER_TEMP/visible-qualification" "$o/scene" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/final-link" "$o/ui-plan"
+          cp "$o/product-link/PearlScene.metallib" "$o/ui-plan/link/PearlScene.metallib"
+          python3 -B "$RUNNER_TEMP/pb-source/native/ios/solo/downhill-practice-pb-ui/prepare-pb-ui.py" "$o/pb-stage" "$o/ui-plan" "$RUNNER_TEMP/pb-original/practice-pb.json"
+          python3 -B "$lane/prepare-product-ui.py" "$RUNNER_TEMP/product-selected" "$o/ui-plan" "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json"
+          python3 -B "$o/ui-plan/ui-witness/run-ui-witness.py" "$RUNNER_TEMP/product-selected" "$o/ui-plan/link" "$o/ui-plan/assets" "$o/ui-result"
+      - name: Exact checked private IPA and authenticated encryption before upload
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/city-west-orchid147-product
+          o="$RUNNER_TEMP/pearl-fixtures"
+          cp "$RUNNER_TEMP/west-inputs/terrain-observed-west-orchid-147.json" "$RUNNER_TEMP/next-assets/CityHeliosPhysicalAssetsX44/"
+          donor="$RUNNER_TEMP/donor60/Highway-Native-Lab-0.1.29-build60-tidal-outskirts-unsigned.ipa"
+          proof="$RUNNER_TEMP/stock-proof/stock-bundle/evidence/RECEIPT.json"
+          ui="$o/ui-result/UIKIT-WITNESS-RECEIPT.json"
+          python3 -B "$lane/package.py" "$donor" "$RUNNER_TEMP/next-assets" "$o/scene" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/foundation" "$RUNNER_TEMP/final-link" "$o/product-link" "$proof" "$ui" "$RUNNER_TEMP/host-proof/STAGE-RESULTS.txt" "$RUNNER_TEMP/private-package"
+          ssl="$(brew --prefix openssl@3)/bin/openssl"; [[ -x "$ssl" ]]
+          mkdir "$RUNNER_TEMP/encrypted-package"
+          tar -cf "$RUNNER_TEMP/private-package.tar" -C "$RUNNER_TEMP/private-package" Highway-Native-Lab-0.1.34-build65-west147-unsigned.ipa BUILD-MANIFEST.json SHA256SUMS.txt
+          echo 'dfedab9e17d9141e20de186120c8c5103f11d67daf1c2b24dc3e2ea2b4aebdca  native/ios/solo/downhill-pearl-ipa/recipient-public.pem' | shasum -a 256 -c
+          "$ssl" cms -encrypt -aes-256-gcm -binary -outform DER -in "$RUNNER_TEMP/private-package.tar" -out "$RUNNER_TEMP/encrypted-package/Highway-Native-Lab-build65.cms" native/ios/solo/downhill-pearl-ipa/recipient-public.pem
+          (cd "$RUNNER_TEMP/encrypted-package" && shasum -a 256 Highway-Native-Lab-build65.cms > CIPHERTEXT-SHA256.txt)
+          rm -rf "$RUNNER_TEMP/private-package" "$RUNNER_TEMP/private-package.tar" "$o/product-link/HighwayNative"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-build65-private-encrypted-package
+          path: |
+            ${{ runner.temp }}/encrypted-package/Highway-Native-Lab-build65.cms
+            ${{ runner.temp }}/encrypted-package/CIPHERTEXT-SHA256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-west147-product-link-uikit-evidence
+          path: |
+            ${{ runner.temp }}/pearl-fixtures/product-link/LINK-RECEIPT.json
+            ${{ runner.temp }}/pearl-fixtures/ui-result/UIKIT-PROCESS-RECEIPT.json
+            ${{ runner.temp }}/pearl-fixtures/ui-result/UIKIT-WITNESS-RECEIPT.json
+          if-no-files-found: warn
