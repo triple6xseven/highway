@@ -149,6 +149,11 @@ jobs:
           for side in original observer; do ln -s "$RUNNER_TEMP/city-x-modules" "$RUNNER_TEMP/city-x-pair/$side/node_modules"; done
           NODE_DISABLE_COMPILE_CACHE=1 node "$citylane/coast.mjs" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/city-x-pair" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/west-inputs/tapes/west-other-stem-contact.json"
           echo '6e562fcfc919673d30c116ee3be62a14ed17b629a1b89021f58c9f61738b0e23  '"$RUNNER_TEMP/coast.json" | shasum -a 256 -c
+          owner="$RUNNER_TEMP/city-x-owner"
+          git init -q "$owner"
+          git -C "$owner" fetch --no-tags --depth=1 https://github.com/triple6xseven/highway.git c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          git -C "$owner" checkout -q --detach c2400efa5cdf94075fe21b2c36635b503bda8bf2
+          [[ $(git -C "$owner" rev-parse HEAD) == c2400efa5cdf94075fe21b2c36635b503bda8bf2 ]]
           python3 -B "$lane/qualify.py" gpu "$PWD" "$citylane/qualify.py" "$RUNNER_TEMP/close-selected" "$owner" "$RUNNER_TEMP/next-assets" "$RUNNER_TEMP/visible-qualification" "$RUNNER_TEMP/west-inputs/tapes" "$RUNNER_TEMP/city-x-pair/original" "$RUNNER_TEMP/coast.json" "$RUNNER_TEMP/close-metal"
       - name: Full real iPhoneOS SDK typecheck, including actual UIKit City controller
         run: |
