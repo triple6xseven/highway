@@ -101,7 +101,7 @@
       },
       "highway-native-saltglass-product-witness-apple-inputs": {
         "id": 18464846502,
-        "digest": "sha256:f55f8e7ec820d5e02cef990b489149cf88efd3543a93b481282c2da0ae0b0e1"
+        "digest": "sha256:f55f8e7ec820d5e02cef990b489149cf88efd3543a93b481282c2da0ae0ab0e1"
       },
       "highway-native-saltglass-product-witness-host": {
         "id": 18465090808,
