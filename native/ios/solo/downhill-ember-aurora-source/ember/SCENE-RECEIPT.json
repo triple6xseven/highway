@@ -1,0 +1,401 @@
+{
+  "sourceRevision": "2bb35b1ea71b80acae63d5effbf8e616adc08274",
+  "sourceTree": "bdbde5d7dbbece7035d350a02891de8e59e17daf",
+  "route": {
+    "id": "ridge6",
+    "index": 6,
+    "layout": 1,
+    "direction": 1,
+    "length": 2400,
+    "halfWidth": 6.4,
+    "sectionsMetres": 120,
+    "lapTranslation": [
+      7.638630274988359,
+      -139.20000000000002,
+      -1910.6606123401643
+    ],
+    "ranges": {
+      "tunnels": [
+        [
+          976,
+          1096
+        ],
+        [
+          1488,
+          1624
+        ]
+      ],
+      "bridges": [
+        [
+          600,
+          776
+        ],
+        [
+          2112,
+          2224
+        ]
+      ],
+      "lookouts": [
+        [
+          0,
+          176
+        ],
+        [
+          1272,
+          1400
+        ],
+        [
+          2224,
+          2400
+        ]
+      ]
+    }
+  },
+  "priorCanyonBytesEqual": true,
+  "sceneryManifestSHA": "a2efde3efbe3c72e76290d3de09f03b86192736657c0f817e5ff75ab4485c780",
+  "sceneryBinarySHA": "8116b515a0568eb08406529738fa391a4a5a26aa9a7e811cdeceff407f52fec2",
+  "ribbonPlanSHA": "b963b1760e2570de72b2e22fe7260994375408b759d0a80aed5a901e6d8e7f93",
+  "ribbonRowsSHA": "05258ba9a828d2c3e011a148a5a29bbfd248599f4acf39f8a498f32c6fb550d3",
+  "appearanceSHA": "7a45b556968c41cfb65b3186fb39c8c5eb8cc8d363a7ebd8b38faf91662522c2",
+  "totals": {
+    "uniqueSections": 20,
+    "bodyVertices": 91965,
+    "bodyIndices": 338856,
+    "bodyTriangles": 112952,
+    "haloPoints": 5298,
+    "windowBytes": 58656,
+    "packedBodyVertexBytes": 2207160,
+    "bodyIndexBytes": 677712,
+    "packedHaloBytes": 148344,
+    "skylineVertices": 4335,
+    "skylineTriangles": 6912,
+    "binaryBytes": 3209784
+  },
+  "words": 975318,
+  "bodyWindows": 1775,
+  "haloWindows": 669,
+  "authoredSky": {
+    "sharedRidgeVertexRows": true,
+    "sourcePalette": [
+      6693687,
+      16270612,
+      1576224,
+      "Foundry run"
+    ],
+    "ridgeTints": [
+      [
+        0.7265898544677595,
+        0.2091035399987327,
+        0.09161244919813098
+      ],
+      [
+        0.7265898544677595,
+        0.2091035399987327,
+        0.09161244919813098
+      ],
+      [
+        0.7265898544677595,
+        0.2091035399987327,
+        0.09161244919813098
+      ]
+    ],
+    "ridgeRotation": [
+      4.9799999999999995,
+      4.9799999999999995,
+      4.9799999999999995
+    ],
+    "routeRotationOffset": 4.9799999999999995,
+    "skyLow": [
+      0.9725494530586024,
+      0.27059435984523666,
+      0.07843578695633846
+    ],
+    "skyHigh": [
+      0.09412231523416364,
+      0.050984288964865475,
+      0.1254952949627403
+    ],
+    "sphereVertexShaderSHA": "95c6fd9738ecf4c9e122f444368129fceec0f9c606d1592f391d49966138855d",
+    "sphereFragmentShaderSHA": "995275fa511764196d8040ebfa322b78a760d46b442c163defa6318c2eee5ecf",
+    "sphereDrawRange": {
+      "start": 1734,
+      "count": 1428
+    },
+    "sourceSphereVertices": 627,
+    "sourceSphereIndices": 6528
+  },
+  "landmarkDetails": {
+    "portals": [
+      {
+        "s": 28,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600002288818359,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 128,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599980608706314,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 174,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600005483771881,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 256,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600036161687177,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 384,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.759995863873316,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 512,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599993355501207,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 866,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600093970640387,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 896,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600022264948108,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1152,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599822863568796,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1280,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600066854226919,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1392,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600405109221833,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1408,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599918336960025,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1664,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599703959138835,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1792,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600119498704717,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 1920,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600033094831095,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 2028,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600087485256268,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 2048,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599982279676714,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 2304,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7600029255100478,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      },
+      {
+        "s": 2336,
+        "haloMatches": 2,
+        "heatStripRows": 88,
+        "positiveBeamDistance": 0.7599573488709386,
+        "sourceColor": 16736295,
+        "heatStripColor": 16747320
+      }
+    ],
+    "expectedFoundries": 425,
+    "expectedPoles": 53,
+    "foundryBodyRows": 3400,
+    "foundryGlowPoints": 425,
+    "foundryEmberPoints": 2125,
+    "portalHeatRows": 1672,
+    "powerPoleRows": 424,
+    "originalOnly": true
+  },
+  "rays": {
+    "clear": 3005,
+    "intersections": [],
+    "portals": [
+      [
+        28,
+        8.08000007038084
+      ],
+      [
+        128,
+        8.079999781879188
+      ],
+      [
+        174,
+        8.0800000984703
+      ],
+      [
+        256,
+        8.080000385914113
+      ],
+      [
+        384,
+        8.079999590682561
+      ],
+      [
+        512,
+        8.079999621332338
+      ],
+      [
+        866,
+        8.080000990906207
+      ],
+      [
+        896,
+        8.079999899840644
+      ],
+      [
+        1152,
+        8.080000338445863
+      ],
+      [
+        1280,
+        8.080001596286422
+      ],
+      [
+        1392,
+        8.080001569031978
+      ],
+      [
+        1408,
+        8.079998150653253
+      ],
+      [
+        1664,
+        8.079995747804077
+      ],
+      [
+        1792,
+        8.079999987039628
+      ],
+      [
+        1920,
+        8.080003014207648
+      ],
+      [
+        2028,
+        8.080000903321434
+      ],
+      [
+        2048,
+        8.080000880142407
+      ],
+      [
+        2304,
+        8.080002572982664
+      ],
+      [
+        2336,
+        8.079996831989803
+      ]
+    ],
+    "tunnels": [
+      [
+        1000,
+        5.809999373871555
+      ],
+      [
+        1040,
+        5.810000149019494
+      ],
+      [
+        1080,
+        5.809997711570645
+      ],
+      [
+        1520,
+        5.809997250840766
+      ],
+      [
+        1560,
+        5.8100005908773085
+      ],
+      [
+        1600,
+        5.8100058051226
+      ]
+    ]
+  },
+  "actualGPU": false,
+  "productActivation": false
+}

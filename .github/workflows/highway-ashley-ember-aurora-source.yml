@@ -1,0 +1,299 @@
+name: Native Ember Circuit and Last Aurora original dual route source qualification
+on:
+  push:
+    branches: [ashley/native-ember-aurora-source-20270102]
+    paths:
+      - '.github/workflows/highway-ashley-ember-aurora-source.yml'
+      - 'native/ios/solo/downhill-ember-aurora-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: highway-native-ember-aurora-source
+  cancel-in-progress: true
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ashley/native-ember-aurora-source-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - name: Freeze both exact original layout1 courses, source physics and scenes
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == x86_64 ]]
+          git fetch --depth 1 origin 2bb35b1ea71b80acae63d5effbf8e616adc08274
+          lane=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/dual-geometry";mkdir -p "$o/node_modules/three"
+          curl --fail --silent --show-error --location https://registry.npmjs.org/three/-/three-0.187.0.tgz -o "$o/three.tgz"
+          git show 2bb35b1ea71b80acae63d5effbf8e616adc08274:package-lock.json > "$o/original-lock.json"
+          python3 - "$o/three.tgz" "$o/original-lock.json" <<'PYCODE'
+          import json,base64,hashlib,sys
+          expected=json.load(open(sys.argv[2]))['packages']['node_modules/three']['integrity']
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(open(sys.argv[1],'rb').read()).digest()).decode()==expected
+          PYCODE
+          tar -xzf "$o/three.tgz" --strip-components=1 -C "$o/node_modules/three"
+          for route in ember aurora; do
+            f="$o/$route";mkdir "$f"
+            node "$lane/$route/generate.mjs" "$GITHUB_WORKSPACE" "$f/geometry"
+            cmp "$f/geometry/source-receipt.json" "$lane/$route/SOURCE-RECEIPT.json"
+            node --max-old-space-size=4096 "$lane/$route/drive-oracle.mjs" "$f/geometry" "$f/drive.json" clean
+            node --max-old-space-size=4096 "$lane/$route/drive-oracle.mjs" "$f/geometry" "$f/rail-drive.json" tight-rail
+            node --max-old-space-size=4096 "$lane/$route/drive-oracle.mjs" "$f/geometry" "$f/flight-negative.json" high-flight
+            node --max-old-space-size=4096 "$lane/$route/generate-trials.mjs" "$GITHUB_WORKSPACE" "$f/geometry" "$f/trials"
+            cmp "$f/trials/MANIFEST.json" "$lane/$route/TRIALS-MANIFEST.json"
+            if [[ "$route" == ember ]];then
+              node --max-old-space-size=4096 "$lane/$route/generate-trials-alternate.mjs" "$GITHUB_WORKSPACE" "$f/geometry" "$f/trials-alternate"
+              cmp "$f/trials-alternate/MANIFEST.json" "$lane/$route/TRIALS-ALTERNATE-MANIFEST.json"
+            fi
+            if [[ "$route" == ember ]];then
+              node "$lane/$route/export-scene.mjs" "$GITHUB_WORKSPACE" "$o/node_modules" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$f/scene"
+            else
+              node "$lane/$route/export-scene.mjs" "$GITHUB_WORKSPACE" "$o/node_modules" "$f/drive.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.json" "$RUNNER_TEMP/foundation/product-assets/CanyonFullScenery.bin" "$f/scene"
+            fi
+            cmp "$f/scene/scene-receipt.json" "$lane/$route/SCENE-RECEIPT.json"
+          done
+          (cd "$o" && sha256sum -c "$GITHUB_WORKSPACE/$lane/DRIVE-PINS.txt")
+      - uses: actions/upload-artifact@v6
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          path: |
+            ${{ runner.temp }}/dual-geometry/ember/geometry/source-receipt.json
+            ${{ runner.temp }}/dual-geometry/ember/geometry/oracle.json
+            ${{ runner.temp }}/dual-geometry/ember/geometry/EmberRouteData.generated.swift
+            ${{ runner.temp }}/dual-geometry/ember/drive.json
+            ${{ runner.temp }}/dual-geometry/ember/rail-drive.json
+            ${{ runner.temp }}/dual-geometry/ember/flight-negative.json
+            ${{ runner.temp }}/dual-geometry/ember/scene/*.json
+            ${{ runner.temp }}/dual-geometry/ember/scene/*.bin
+            ${{ runner.temp }}/dual-geometry/ember/trials/*.json
+            ${{ runner.temp }}/dual-geometry/ember/trials-alternate/*.json
+            ${{ runner.temp }}/dual-geometry/aurora/geometry/source-receipt.json
+            ${{ runner.temp }}/dual-geometry/aurora/geometry/oracle.json
+            ${{ runner.temp }}/dual-geometry/aurora/geometry/AuroraRouteData.generated.swift
+            ${{ runner.temp }}/dual-geometry/aurora/drive.json
+            ${{ runner.temp }}/dual-geometry/aurora/rail-drive.json
+            ${{ runner.temp }}/dual-geometry/aurora/flight-negative.json
+            ${{ runner.temp }}/dual-geometry/aurora/scene/*.json
+            ${{ runner.temp }}/dual-geometry/aurora/scene/*.bin
+            ${{ runner.temp }}/dual-geometry/aurora/trials/*.json
+          if-no-files-found: error
+  physics:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          path: ${{ runner.temp }}/dual-fixtures
+      - name: Actual selected core physical drives and Mountain Trials for two new courses
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/dual-fixtures"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/orchard-selected" "$o/ember/geometry" "$o/aurora/geometry" "$o/native" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/NATIVE-GRAPH.json"
+          bash "$lane/check-native.sh" Ember "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/ember" "$o/ember-check"
+          bash "$lane/check-native.sh" Aurora "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/aurora" "$o/aurora-check"
+          bash "$lane/check-ember-trials.sh" "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/ember/trials-alternate" "$o/ember-trial-check"
+          TRIAL_CASE=route6-attack-clean-pulse80 bash "$lane/check-ember-diagnostic.sh" "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/ember/trials" "$o/ember-diagnostic-check"
+          bash "$lane/check-aurora-trials.sh" "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/aurora/trials" "$o/aurora-trial-check"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-ember-aurora-source-physics-qualification
+          path: |
+            ${{ runner.temp }}/dual-fixtures/native-graph.txt
+            ${{ runner.temp }}/dual-fixtures/*-check/host-results.txt
+          if-no-files-found: warn
+  metal:
+    needs: source
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-pearl-frozen-original-fixtures
+          run-id: 53243105507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pearl-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-original-gameplay-test-foundation
+          run-id: 53213456495
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/foundation
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-candidate-link-receipt-and-witness-shaders
+          run-id: 53224214672
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-next-city144-preserved-apple-replay
+          run-id: 53228250295
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/city-replay
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-north144-final-link-receipt-and-witness-shaders
+          run-id: 53228809505
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/final-link
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-visual-frozen-inputs
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-inputs
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-west147-actual-apple-evidence
+          run-id: 53252813296
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/west-apple
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-frozen-original-fixtures
+          run-id: 53257870250
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-stage-pb-evidence
+          run-id: 53259108967
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/violet-stage-proof
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-violet-combined-host
+          run-id: 53259931026
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-host
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-orchard-frozen-original-fixtures
+          run-id: 53274532073
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/orchard-fixtures
+      - uses: actions/download-artifact@v5
+        with:
+          name: highway-native-ember-aurora-frozen-original-fixtures
+          path: ${{ runner.temp }}/dual-fixtures
+      - name: Actual Apple two independent authored environments and distinctive sky controls
+        run: |
+          set -euo pipefail
+          lane=native/ios/solo/downhill-ember-aurora-source
+          o="$RUNNER_TEMP/dual-fixtures"
+          bash native/ios/solo/downhill-orchard-product/prepare-runner.sh
+          python3 -B "$lane/materialize.py" "$RUNNER_TEMP/orchard-selected" "$o/ember/geometry" "$o/aurora/geometry" "$o/native" | tee "$o/native-graph.txt"
+          cmp "$o/native-graph.txt" "$lane/NATIVE-GRAPH.json"
+          mkdir "$o/stock";cp "$RUNNER_TEMP/foundation/product-assets/"{SaffronRough.rgba,SaffronSky.xyz,SaffronSky.u16,CanyonFullScenery.bin,FoxfireFullScenery.json} "$o/stock/"
+          cp "$RUNNER_TEMP/pearl-fixtures/scene/"{PearlFullScenery.json,PearlFullScenery.bin} "$o/stock/"
+          cp "$RUNNER_TEMP/violet-fixtures/scene/"{VioletFullScenery.json,VioletFullScenery.bin} "$o/stock/"
+          python3 -B "$lane/prepare-metal.py" "$RUNNER_TEMP/orchard-selected" "$o/ember/scene" "$o/aurora/scene" "$o/render" | tee "$o/render-graph.txt"
+          cmp "$o/render-graph.txt" "$lane/RENDER-GRAPH.json"
+          bash "$lane/check-metal.sh" Ember "$GITHUB_WORKSPACE" "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/render" "$o/ember" "$o/stock" "$o/ember-metal"
+          bash "$lane/check-metal.sh" Aurora "$GITHUB_WORKSPACE" "$RUNNER_TEMP/orchard-selected" "$o/native" "$o/render" "$o/aurora" "$o/stock" "$o/aurora-metal"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: highway-native-ember-aurora-actual-metal-environment
+          path: |
+            ${{ runner.temp }}/dual-fixtures/render-graph.txt
+            ${{ runner.temp }}/dual-fixtures/ember-metal/readback/
+            ${{ runner.temp }}/dual-fixtures/aurora-metal/readback/
+          if-no-files-found: warn
