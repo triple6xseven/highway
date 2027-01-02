@@ -163,7 +163,10 @@ jobs:
           prior="$GITHUB_WORKSPACE/eight-product";src="$RUNNER_TEMP/layout2-source-fixtures";salt="$RUNNER_TEMP/saltglass-fixtures";pair="$RUNNER_TEMP/pair-fixtures";standalone="$RUNNER_TEMP/standalone-fixtures";o="$RUNNER_TEMP/standalone-product";mkdir "$o"
           (cd "$salt" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-saltglass-source/SOURCE-PINS.txt")
           (cd "$pair" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-kestrel-vesper-source/SOURCE-PINS.txt")
-          (cd "$standalone" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-sunline-lantern-blacksun-source/SOURCE-PINS.txt")
+          standaloneSource="$GITHUB_WORKSPACE/native/ios/solo/downhill-sunline-lantern-blacksun-source"
+          python3 -B "$standaloneSource/verify-source-pins.py" "$standalone"
+          cmp "$standalone/DIGITAL-PLAN.json" "$standaloneSource/DIGITAL-PLAN.json"
+          cmp "$standalone/source-verification.txt" "$standaloneSource/SOURCE-VERIFICATION.json"
           (cd "$src" && sha256sum -c "$GITHUB_WORKSPACE/native/ios/solo/downhill-layout2-trial-source/SOURCE-PINS.txt")
           python3 -B "$lane/compose-standalone-product.py" "$RUNNER_TEMP/pair-selected" "$RUNNER_TEMP/layout2-witness-selected" "$standalone" "$o/selected" | tee "$o/graph.json"
           cmp "$o/graph.json" "$lane/GRAPH.json"
