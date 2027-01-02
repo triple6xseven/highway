@@ -42,9 +42,25 @@ jobs:
           done
   package:
     needs: qualified
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
+      - name: Require actual Apple Silicon Xcode 26.3 device and iPhone simulator toolchains
+        run: |
+          set -euo pipefail
+          [[ $(uname -m) == arm64 ]]
+          xcode=/Applications/Xcode_26.3.app/Contents/Developer
+          [[ -d "$xcode" ]]
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphonesimulator --show-sdk-path
+          if ! xcrun --sdk iphoneos metal -v; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphoneos metal -v
+          fi
+          xcrun --sdk iphonesimulator metal -v
+          xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; assert any(x.get("isAvailable") and "iPhone" in x.get("name","") for rows in d.values() for x in rows)'
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
