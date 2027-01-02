@@ -12,7 +12,13 @@
             let b=before.pose.body
             try require(before.ticks==0 && b.x==0 && b.z==127 && b.azimuth==0 && b.v==0 && !session.presentationAvailable && handlers.currentLease()==nil,"exact open-road frozen product grid")
             var proof=CityAsterionPresentationProof(),lastRun:CityStageRun?,lastFrame:CityAsterionSourceFrame?,lastTerminal:CityStageCommandCompletion?,records=[[String:Any]](),stale=0,staleTerminals=0,ordinal=0
-            for (w,h) in [(986,455),(455,986)] {
+            // The product surface is explicitly landscape-only. Derive two
+            // real integer Eco extents from representative iPhone point sizes.
+            let large=try need(CitySourceEcoResolution.extent(pointsWidth:896,pointsHeight:414,nativeScale:3),"actual large landscape Eco extent")
+            let small=try need(CitySourceEcoResolution.extent(pointsWidth:667,pointsHeight:375,nativeScale:2),"actual small landscape Eco extent")
+            try require(large.width==986 && large.height==455 && small.width==734 && small.height==413 && large.width>large.height && small.width>small.height,"distinct actual admitted landscape extents")
+            try require(CitySourceEcoResolution.extent(pointsWidth:414,pointsHeight:896,nativeScale:3)==nil,"portrait surface refused by actual Eco gate")
+            for (w,h) in [(large.width,large.height),(small.width,small.height)] {
                 var first:CityAdvancedChaseProjection?,firstBoom:Double?
                 for (index,mode) in [CityChaseMode.stockReducedNoOptics,.stockReducedCloseNoOptics,.stockReducedNoOptics].enumerated() {
                     let close=mode == .stockReducedCloseNoOptics,run=try session.beginDrawablePreview()
@@ -36,8 +42,8 @@
                     try require(baseline.committed==0 && baseline.due==0 && session.readout.snapshot==before && session.physicalOwnerForHost==physicalOwner && handlers.currentLease()==nil && !session.presentationAvailable,"camera change cannot start physics")
                     let f=try need(try session.prepareAsterionSource(run:run,width:w,height:h),"actual initial camera source")
                     let v=f.camera.view
-                    let want=close ? (w<h ? 7.53:6.14)*0.84:7.53
-                    let fov:Double=w<h ? 64:(close ? 53:68)
+                    let want=close ? 6.14*0.84:7.53
+                    let fov:Double=close ? 53:68
                     try require(f.sceneScope==scope && f.sourceReadout==session.readout && f.camera.pose.physicalOwner==physicalOwner && f.camera.resetView && f.tick==before.ticks && session.acceptsAsterionSource(f),"current physical source receipt")
                     try require(v.drivingMode==mode && v.fov==fov && v.aspect==Double(w)/Double(h) && v.near==0.23 && v.far==915 && abs(f.camera.boom-want)<1e-10 && f.camera.terrainInput.eye==[v.eye.x,v.eye.y,v.eye.z],"original close and unchanged shared Chase at open grid")
                     if index==0 {first=v;firstBoom=f.camera.boom}
@@ -79,10 +85,34 @@
                     records.append(try need(record,"actual camera metadata"));lastRun=run;lastFrame=f;lastTerminal=terminal;ordinal+=1
                 }
             }
+            // Pure projection supports portrait mathematics (separate source
+            // checks), but the actual product Stage's full facade lane must
+            // refuse it. Neither Chase nor Close may weaken that boundary.
+            var portraitRefusals=0
+            for mode in [CityChaseMode.stockReducedNoOptics,.stockReducedCloseNoOptics] {
+                let run=try session.beginDrawablePreview()
+                try require(proof.begin(run,tick:before.ticks,owner:gpuOwner) && proof.poll(run,time:Double(ordinal+portraitRefusals+1),uploadReady:true) == .draw,"real portrait negative fresh gate")
+                try require(try session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacle,population:population,crestSupport:crest,drivingMode:mode),"real selected Stage source")
+                let baseline=try need(session.initialDrawableInterval(run:run),"actual negative zero interval")
+                try require(baseline.committed==0 && baseline.due==0 && session.readout.snapshot==before,"negative commits no physics")
+                do {
+                    _=try session.prepareAsterionSource(run:run,width:455,height:986)
+                    throw GateFailure.message("unsupported portrait Stage unexpectedly returned")
+                }catch CityHeliosFacadeError.view {portraitRefusals+=1}
+                // Failure consumes/drops the whole source interval. A later
+                // valid extent is NOT accepted in that same failed run.
+                try require(try session.prepareAsterionSource(run:run,width:986,height:455)==nil,"failed portrait has no reusable source receipt")
+                try require(try !session.openAsterionSource(run:run,terrain:composed.terrain,obstacles:obstacle,population:population,crestSupport:crest,drivingMode:mode),"failed run cannot reopen source")
+                if let old=lastFrame {try require(!session.acceptsAsterionSource(old),"old landscape receipt cannot certify unsupported portrait")}
+                try require(proof.pending==nil && !proof.canDrive && !session.presentationAvailable && handlers.currentLease()==nil && session.readout.snapshot==before && session.physicalOwnerForHost==physicalOwner,"portrait refusal grants no GPU/input/physics authority")
+                try require(session.pause(run:run),"actual negative Stage pause");proof.stop()
+                try require(session.readout.snapshot==before && session.activeRun==nil && handlers.currentLease()==nil,"portrait rejection remains atomic after pause")
+            }
+            try require(portraitRefusals==2,"both actual product portrait mounts refused")
             try session.retire();try require(!session.presentationAvailable && handlers.currentLease()==nil,"actual product owner retired")
             try require(records.count==6 && stale==5 && staleTerminals==5,"six physical owner frames")
-            let result:[String:Any]=["graph":graph,"actualApple":true,"actualGPU":true,"physicalIPhone":false,"actualUIKit":false,"drawablePresented":false,"productActivation":false,"samePhysicalSnapshot":true,"samePhysicalOwner":true,"selectedPhysicalDomain":147,"completedGPUCommands":records.count,"staleSourceRefusals":stale,"staleTerminalRefusals":staleTerminals,"frames":records]
+            let result:[String:Any]=["graph":graph,"actualApple":true,"actualGPU":true,"physicalIPhone":false,"actualUIKit":false,"drawablePresented":false,"productActivation":false,"samePhysicalSnapshot":true,"samePhysicalOwner":true,"selectedPhysicalDomain":147,"completedGPUCommands":records.count,"staleSourceRefusals":stale,"staleTerminalRefusals":staleTerminals,"portraitFacadeRefusals":portraitRefusals,"portraitEcoExtentRejected":true,"frames":records]
             try JSONSerialization.data(withJSONObject:result,options:[.sortedKeys,.withoutEscapingSlashes]).write(to:dest.appendingPathComponent("RECEIPT.json"))
-            print("CITY_CLOSE_ACTUAL_MAC_PRODUCT_OFFSCREEN_PASS graph=\(graph) frames=\(records.count) noDrawable=true noInput=true sameSnapshot=true")
+            print("CITY_CLOSE_ACTUAL_MAC_PRODUCT_OFFSCREEN_PASS graph=\(graph) frames=\(records.count) portraitRefusals=\(portraitRefusals) noDrawable=true noInput=true sameSnapshot=true")
         }
         try closeCameraProductSmoke()

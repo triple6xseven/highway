@@ -44,14 +44,14 @@ def materialize(repo,src,graph,dest):
 def verify_close(raw,old,plan,out):
     assert not out.exists();out.mkdir()
     prior=json.loads((old/'VERIFIED-APPLE.json').read_bytes());assert prior['sourceGraph']==P['candidate'] and prior['nativeSharedColorDepthFrames']==29 and prior['actualGPU'] and not prior['physicalIPhone'] and not prior['drawablePresented'] and not prior['productActivation']
-    a=json.loads((raw/'RECEIPT.json').read_bytes());assert a['graph']==P['candidate'] and a['actualApple'] and a['actualGPU'] and a['samePhysicalSnapshot'] and a['samePhysicalOwner'] and not a['actualUIKit'] and not a['physicalIPhone'] and not a['drawablePresented'] and not a['productActivation'] and a['selectedPhysicalDomain']==147 and a['completedGPUCommands']==6 and a['staleSourceRefusals']==a['staleTerminalRefusals']==5
+    a=json.loads((raw/'RECEIPT.json').read_bytes());assert a['graph']==P['candidate'] and a['actualApple'] and a['actualGPU'] and a['samePhysicalSnapshot'] and a['samePhysicalOwner'] and not a['actualUIKit'] and not a['physicalIPhone'] and not a['drawablePresented'] and not a['productActivation'] and a['selectedPhysicalDomain']==147 and a['completedGPUCommands']==6 and a['staleSourceRefusals']==a['staleTerminalRefusals']==5 and a['portraitFacadeRefusals']==2 and a['portraitEcoExtentRejected'] is True
     pr=json.loads(plan.read_bytes());assert pr['graph']==P['candidate'] and len(pr['actualSwiftPins'])==274 and len(pr['flags'])==61 and 'HIGHWAY_CITY_CLOSE_CHASE_SOURCE' in pr['flags'] and pr['physicalProductSelection']==147
     f=a['frames'];assert len(f)==6 and all(len({x[k]for x in f})==6 for k in ('epoch','camera','source','command')) and all(len({x[k]for x in f})==1 for k in ('stage','owner','physicalTick','physicalTile'))
     names=set();rows=[];groups=[]
-    for i,(w,h) in enumerate(((986,455),(455,986))):
+    for i,(w,h) in enumerate(((986,455),(734,413))):
         c=f[3*i:3*i+3];assert [v['mode']for v in c]==['chase','close','chase'] and all(x['width']==w and x['height']==h for x in c)
         assert all(c[0][k]==c[2][k]for k in ('fov','eye','target','clip','boom','skyDraws','skylineDraws','skylineRows','playerDraws','terrainDraws'))
-        assert c[0]['eye']!=c[1]['eye'] and c[0]['clip']!=c[1]['clip'] and c[0]['boom']==c[2]['boom']==7.53 and abs(c[1]['boom']-(7.53 if w<h else 6.14)*.84)<1e-10 and c[1]['fov']==(64 if w<h else 53) and c[0]['fov']==(64 if w<h else 68)
+        assert c[0]['eye']!=c[1]['eye'] and c[0]['clip']!=c[1]['clip'] and c[0]['boom']==c[2]['boom']==7.53 and abs(c[1]['boom']-6.14*.84)<1e-10 and c[1]['fov']==53 and c[0]['fov']==68 and w>h
         samples=[]
         for j,x in enumerate(c):
             assert x['label']==f'{w}x{h}-{j}-{x["mode"]}' and x['physicalPose']==[0,127,0,0] and x['physicalTick']==0 and x['physicalTile']==189 and x['actualTerminal'] and x['noPhysics'] and not x['inputLease'] and not x['drawablePresented'] and x['skyDraws']==1 and x['skylineDraws']>0 and x['skylineRows']>0 and x['playerDraws']>=5 and x['terrainDraws']>0
@@ -67,7 +67,7 @@ def verify_close(raw,old,plan,out):
         colorDiff=changed(samples[0][0],samples[1][0]);depthDiff=changed(samples[0][1],samples[1][1]);assert colorDiff>0 and depthDiff>0
         groups.append({'width':w,'height':h,'differentCloseColorPixels':colorDiff,'differentCloseDepthPixels':depthDiff,'restoredDefaultColorEqual':samples[0][0]==samples[2][0],'restoredDefaultDepthEqual':samples[0][1]==samples[2][1],'restoredDefaultCameraEqual':True})
     assert {p.name for p in raw.iterdir()}==names|{'RECEIPT.json'}
-    r={'sourceGraph':P['candidate'],'actualApple':True,'actualGPU':True,'nativeCloseOffscreenFrames':6,'rerunDefaultWest147Frames':29,'actualUIKit':False,'physicalIPhone':False,'drawablePresented':False,'productActivation':False,'samePhysicalOwner':True,'samePhysicalSnapshot':True,'staleSourceRefusals':5,'staleTerminalRefusals':5,'actualSwiftPins':len(pr['actualSwiftPins']),'gpuPlanSHA256':sha(plan),'closeRawReceiptSHA256':sha(raw/'RECEIPT.json'),'defaultRawAndOriginalReceiptSHA256':sha(old/'VERIFIED-APPLE.json'),'groups':groups,'rows':rows}
+    r={'sourceGraph':P['candidate'],'actualApple':True,'actualGPU':True,'nativeCloseOffscreenFrames':6,'rerunDefaultWest147Frames':29,'actualUIKit':False,'physicalIPhone':False,'drawablePresented':False,'productActivation':False,'samePhysicalOwner':True,'samePhysicalSnapshot':True,'staleSourceRefusals':5,'staleTerminalRefusals':5,'portraitFacadeRefusals':2,'portraitEcoExtentRejected':True,'actualSwiftPins':len(pr['actualSwiftPins']),'gpuPlanSHA256':sha(plan),'closeRawReceiptSHA256':sha(raw/'RECEIPT.json'),'defaultRawAndOriginalReceiptSHA256':sha(old/'VERIFIED-APPLE.json'),'groups':groups,'rows':rows}
     (out/'VERIFIED-CLOSE-APPLE.json').write_bytes(C(r));print('CITY_CLOSE_ACTUAL_MAC_COLOR_DEPTH_VERIFIED',P['candidate'],groups,flush=True)
 
 def gpu(repo,src,graph,owner,resources,qualification,tapes,original,tail,out):
